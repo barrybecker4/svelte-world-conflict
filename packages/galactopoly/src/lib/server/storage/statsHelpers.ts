@@ -38,7 +38,9 @@ export function normalizeStats(stats: DailyGameStats): DailyGameStats {
 /**
  * Prepare stats for storage by converting Infinity to null
  */
-export function prepareStatsForStorage(stats: DailyGameStats): DailyGameStats & { minDurationMinutes: number | null } {
+export function prepareStatsForStorage(
+    stats: DailyGameStats
+): Omit<DailyGameStats, 'minDurationMinutes'> & { minDurationMinutes: number | null } {
     return {
         ...stats,
         minDurationMinutes: serializeMinDuration(stats.minDurationMinutes)

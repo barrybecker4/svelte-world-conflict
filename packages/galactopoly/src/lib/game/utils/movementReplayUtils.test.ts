@@ -66,7 +66,7 @@ describe('movementReplayUtils', () => {
         });
 
         it('appends one or more replays', () => {
-            const gameState = { state: { recentMovementReplays: [] } };
+            const gameState = { state: { recentMovementReplays: [] } as any };
             const r1: MovementReplay = {
                 id: 'r1',
                 playerSlotIndex: 0,
@@ -92,7 +92,7 @@ describe('movementReplayUtils', () => {
         });
 
         it('trims to 10 items when adding multiple replays exceeds limit', () => {
-            const gameState = { state: { recentMovementReplays: [] as MovementReplay[] } };
+            const gameState = { state: { recentMovementReplays: [] as MovementReplay[] } as any };
             const makeReplay = (i: number): MovementReplay => ({
                 id: `r${i}`,
                 playerSlotIndex: 0,

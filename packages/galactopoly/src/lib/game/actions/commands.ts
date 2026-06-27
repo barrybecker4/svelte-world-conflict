@@ -1,34 +1,30 @@
-import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import type { Player, Card, MovementReplay } from '$lib/game/entities/gameTypes';
-import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
-import { LandingHandler, type LandingAction } from '$lib/game/mechanics/LandingHandler';
-import { wouldPassHyperwarp, calculateSpacesBetween } from '$lib/game/constants/movementOrder';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
-import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
-import { RentCalculator } from '$lib/game/mechanics/RentCalculator';
-import { CardManager } from '$lib/game/mechanics/CardManager';
-import { JailManager } from '$lib/game/mechanics/JailManager';
-import { BuildingManager } from '$lib/game/mechanics/BuildingManager';
-import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { getPropertyByAnyType, getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import { formatCredits } from '$lib/utils/formatUtils';
-import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
-import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
-import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
+import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
+import type {Card, MovementReplay, Player} from '$lib/game/entities/gameTypes';
+import {DiceRoller} from '$lib/game/mechanics/DiceRoller';
+import {type LandingAction, LandingHandler} from '$lib/game/mechanics/LandingHandler';
+import {calculateSpacesBetween, wouldPassHyperwarp} from '$lib/game/constants/movementOrder';
+import {TurnManager} from '$lib/game/mechanics/TurnManager';
+import {PropertyManager} from '$lib/game/mechanics/PropertyManager';
+import {RentCalculator} from '$lib/game/mechanics/RentCalculator';
+import {CardManager} from '$lib/game/mechanics/CardManager';
+import {JailManager} from '$lib/game/mechanics/JailManager';
+import {BuildingManager} from '$lib/game/mechanics/BuildingManager';
+import {AuctionManager} from '$lib/game/mechanics/AuctionManager';
+import {TradeManager} from '$lib/game/mechanics/TradeManager';
+import {GALACTOPOLY_CONSTANTS} from '$lib/game/constants/gameConstants';
+import {getPropertyByAnyType, getPropertyName} from '$lib/game/mechanics/propertyUtils';
+import {formatCredits} from '$lib/utils/formatUtils';
+import {formatPlayerNameForLog, formatPropertyNameForLog} from '$lib/utils/logMessageUtils';
+import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/playerEventFactory';
+import {processAutomaticLandingActions} from '$lib/game/utils/landingProcessing';
 import {
-    createMovementReplay,
-    createGoToPrisonReplays,
     addReplayToState,
+    createGoToPrisonReplays,
+    createMovementReplay,
     type DiceRoll
 } from '$lib/game/utils/movementReplayUtils';
-import { AiAuctionStrategy } from '$lib/game/ai/AiAuctionStrategy';
-import type {
-    ApplyGalactopolyResult,
-    GalactopolyAction,
-    GalactopolyActionPresentation
-} from './types';
+import {AiAuctionStrategy} from '$lib/game/ai/AiAuctionStrategy';
+import type {ApplyGalactopolyResult, GalactopolyAction, GalactopolyActionPresentation} from './types';
 
 function emptyPresentation(): GalactopolyActionPresentation {
     return {};
@@ -433,7 +429,6 @@ function handlePostJailMovement(
     passedHyperwarp: boolean;
 } {
     const oldPosition = gs.getPlayerPosition(playerSlot);
-    const passedHyperwarp = wouldPassHyperwarp(oldPosition, roll.total);
     const newPosition = gs.movePlayer(playerSlot, roll.total);
 
     const space = gs.getBoardSpaceAtPosition(newPosition);
@@ -1348,8 +1343,7 @@ export function applyGalactopolyAction(gs: GalactopolyGameState, action: Galacto
         case 'playerDisconnected':
             return applyPlayerDisconnected(gs, action.playerSlot);
         default: {
-            const _exhaustive: never = action;
-            throw new Error(`Unknown action type: ${(_exhaustive as GalactopolyAction).type}`);
+            throw new Error(`Unknown action type: ${(action as GalactopolyAction).type}`);
         }
     }
 }

@@ -141,7 +141,7 @@ describe('reduceGalactopoly replay', () => {
             recipientProperties: [],
             initiatorMoney: 0,
             recipientMoney: 100
-        } as const;
+        } as GalactopolyAction;
 
         const result = reduceGalactopoly(state, action);
         const wire = toWireAction(action, result);
