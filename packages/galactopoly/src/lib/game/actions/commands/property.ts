@@ -7,6 +7,7 @@ import {getPropertyByAnyType, getPropertyName} from '$lib/game/mechanics/propert
 import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/playerEventFactory';
 import {formatPlayerNameForLog, formatPropertyNameForLog} from '$lib/utils/logMessageUtils';
 import {formatCredits} from '$lib/utils/formatUtils';
+import {addToLotteryPool} from '$lib/game/utils/lotteryPoolUtils';
 import type {ApplyGalactopolyResult} from '../types';
 import {
     calculateAdjustedPrice,
@@ -132,7 +133,11 @@ export function applyPayRent(
     const rent = RentCalculator.calculateRent(gs, propertyId, owner, diceRoll);
 
     gs.forceSubtractCredits(playerSlot, rent);
-    gs.addCredits(owner, rent);
+    if (gs.state.settings.lotteryIncludesFees) {
+        addToLotteryPool(gs, rent);
+    } else {
+        gs.addCredits(owner, rent);
+    }
     syncNegativeCreditsTimer(gs, playerSlot);
 
     const payer = requirePlayer(gs, playerSlot);

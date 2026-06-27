@@ -2,7 +2,8 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import {
     processTaxLanding,
     processLotteryLanding,
-    processAutomaticLandingActions
+    processAutomaticLandingActions,
+    getLotteryLandingPayout
 } from './landingProcessing';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
@@ -115,6 +116,20 @@ describe('landingProcessing', () => {
         });
     });
 
+    describe('getLotteryLandingPayout', () => {
+        it('returns fixedLotteryPayout plus pool when lotteryIncludesFees is true', () => {
+            expect(getLotteryLandingPayout(defaultSettings, 300)).toBe(800);
+        });
+
+        it('returns fixedLotteryPayout only when lotteryIncludesFees is false', () => {
+            expect(getLotteryLandingPayout({ ...defaultSettings, lotteryIncludesFees: false }, 300)).toBe(500);
+        });
+
+        it('returns lotteryPool when fixedLotteryPayout is zero and fees are included', () => {
+            expect(getLotteryLandingPayout({ ...defaultSettings, fixedLotteryPayout: 0 }, 300)).toBe(300);
+        });
+    });
+
     describe('processLotteryLanding', () => {
         it('returns null when type is not lottery', () => {
             const result = processLotteryLanding(gameState, 0, { type: 'tax', space: { type: 'wealth-tax' } as any });
@@ -128,6 +143,15 @@ describe('landingProcessing', () => {
             expect(result!.playerEvent!.eventType).toBe('lottery');
             expect(result!.playerEvent!.message).toContain('Lottery');
             expect(gameState.getPlayerCredits(0)).toBe(creditsBefore + 500);
+            expect(gameState.state.lotteryPool).toBe(0);
+        });
+
+        it('resets lottery pool after payout when lotteryIncludesFees is true', () => {
+            gameState.state.lotteryPool = 100;
+            const creditsBefore = gameState.getPlayerCredits(0);
+            processLotteryLanding(gameState, 0, { type: 'lottery' });
+            expect(gameState.getPlayerCredits(0)).toBe(creditsBefore + 600);
+            expect(gameState.state.lotteryPool).toBe(0);
         });
 
         it('uses lotteryPool when fixedLotteryPayout is 0 and resets pool', () => {

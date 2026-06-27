@@ -6,6 +6,7 @@ import type { Card } from '../entities/gameTypes';
 import { getOtherActivePlayers } from './playerUtils';
 import { getNearestUtilityPosition, getNearestSpaceportPosition } from '../constants/boardLayout';
 import { calculateSpacesBetween, wouldPassHyperwarp } from '../constants/movementOrder';
+import { addToLotteryPool } from '../utils/lotteryPoolUtils';
 
 export class CardManager {
     /**
@@ -164,6 +165,7 @@ export class CardManager {
             const amount = Math.abs(action.value);
             // Card payments are mandatory - allow negative credits
             state.forceSubtractCredits(playerSlot, amount);
+            addToLotteryPool(state, amount);
         }
         return { success: true, credits: action.value };
     }
@@ -210,6 +212,7 @@ export class CardManager {
         if (totalCost > 0) {
             // Card repairs are mandatory - allow negative credits
             state.forceSubtractCredits(playerSlot, totalCost);
+            addToLotteryPool(state, totalCost);
         }
         return { success: true, credits: -totalCost };
     }
@@ -224,7 +227,7 @@ export class CardManager {
     ): { success: boolean; credits?: number } {
         if (action.value) {
             if (state.state.settings.lotteryIncludesFees) {
-                state.state.lotteryPool += action.value;
+                addToLotteryPool(state, action.value);
             } else {
                 state.addCredits(playerSlot, action.value);
             }

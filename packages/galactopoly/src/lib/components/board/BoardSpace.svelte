@@ -7,6 +7,8 @@
     import PrisonPlayers from './PrisonPlayers.svelte';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import { isPropertyInCompletedSet } from '$lib/game/mechanics/propertyUtils';
+    import { getLotteryLandingPayout } from '$lib/game/utils/landingProcessing';
+    import { formatCredits } from '$lib/utils/formatUtils';
 
     interface Props {
         space: BoardSpace;
@@ -165,6 +167,11 @@
         if (!playersInDiagonalOverlay?.size) return visitors;
         return visitors.filter(p => !playersInDiagonalOverlay.has(p.slotIndex));
     });
+
+    const lotteryPayout = $derived.by(() => {
+        if (space.type !== 'lottery' || !gameState) return null;
+        return getLotteryLandingPayout(gameState.settings, gameState.lotteryPool ?? 0);
+    });
 </script>
 
 <div
@@ -213,6 +220,9 @@
         {/if}
         {#if space.type === 'spaceport' && getPropertyPrice(space)}
             <div class="space-price">${getPropertyPrice(space)}</div>
+        {/if}
+        {#if lotteryPayout !== null}
+            <div class="space-price">{formatCredits(lotteryPayout)}</div>
         {/if}
     </div>
     {#if isPrisonSpace}

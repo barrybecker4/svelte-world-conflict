@@ -173,6 +173,7 @@ describe('TaxManager', () => {
     describe('payLuxuryTax', () => {
         it('should successfully pay luxury tax when player has enough credits', () => {
             state.state.playerCredits[0] = 2000;
+            state.state.settings.lotteryIncludesFees = true;
             const initialCredits = state.state.playerCredits[0];
             const expectedTax = Math.floor((2000 - 1000) * 0.1); // 100
 
@@ -181,6 +182,7 @@ describe('TaxManager', () => {
             expect(result.success).toBe(true);
             expect(result.amount).toBe(expectedTax);
             expect(state.state.playerCredits[0]).toBe(initialCredits - expectedTax);
+            expect(state.state.lotteryPool).toBe(expectedTax);
         });
 
         it('should fail when player cannot afford the tax', () => {
