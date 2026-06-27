@@ -3,7 +3,7 @@
  * Utilities to create mock game states for testing
  */
 import type { GalactopolyGameState } from '../../state/GalactopolyGameState';
-import type { GalactopolyGameStateData, Player, GameSettings } from '../../entities/gameTypes';
+import type { GalactopolyGameStateData, Player, GameSettings, TokenType } from '../../entities/gameTypes';
 import { GalactopolyGameStateFactory } from '../../state/GalactopolyGameStateFactory';
 import { GALACTOPOLY_CONSTANTS } from '../../constants/gameConstants';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
@@ -26,8 +26,8 @@ export function createTestGameState(
     } = {}
 ): GalactopolyGameState {
     const defaultPlayers: Player[] = options.players || [
-        { slotIndex: 0, name: 'Player 1', isAI: false },
-        { slotIndex: 1, name: 'Player 2', isAI: false }
+        { slotIndex: 0, name: 'Player 1', isAI: false, color: '#ffffff', token: 'rocket' },
+        { slotIndex: 1, name: 'Player 2', isAI: false, color: '#cccccc', token: 'star-4' }
     ];
 
     const defaultSettings: GameSettings = {
@@ -97,7 +97,9 @@ export function createTestPlayer(
     return {
         slotIndex,
         name,
-        isAI
+        isAI,
+        color: '#ffffff',
+        token: 'rocket' as TokenType
     };
 }
 

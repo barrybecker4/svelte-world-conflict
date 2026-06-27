@@ -48,7 +48,7 @@ describe('apiHelpers', () => {
         it('calls onGameStateUpdate with result.gameState on success', async () => {
             const onError = vi.fn();
             const onGameStateUpdate = vi.fn();
-            const gameState = { gameId: 'g1', status: 'active' } as GalactopolyGameStateData;
+            const gameState = { gameId: 'g1', status: 'active' } as unknown as GalactopolyGameStateData;
             const result = { gameState };
             const call = vi.fn().mockResolvedValue(result);
 

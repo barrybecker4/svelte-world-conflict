@@ -5,10 +5,10 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
-import type { PlayerSlot, GameSettings, GameRecord } from '$lib/game/entities/gameTypes';
+import type { Player, PlayerSlot, GameSettings, GameRecord } from '$lib/game/entities/gameTypes';
 import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
+import { logger, findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/shared';
 import { generateGameId } from '$lib/server/api-utils';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 
@@ -49,7 +49,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const gameId = generateGameId();
 
         // Create players from slots
-        const players = [];
+        const players: Player[] = [];
         let creatorAdded = false;
 
         for (const slot of playerSlots) {
@@ -75,7 +75,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         // Validate no duplicate player names in created players
         for (let i = 0; i < players.length; i++) {
-            const duplicate = findDuplicatePlayerName(players[i].name, players.slice(0, i));
+            const duplicate = findDuplicatePlayerName(players[i].name, players.slice(0, i) as unknown as PlayerLike[]);
             if (duplicate) {
                 return json({ error: `Duplicate player name: "${players[i].name}" is already taken` }, { status: 400 });
             }
@@ -157,7 +157,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
                     // Notify clients that the game has started with the updated state (AI turn already processed)
                     const { WebSocketNotifications } = await import('$lib/server/websocket/WebSocketNotifier');
-                    await WebSocketNotifications.gameStarted(gameId, gameRecord.gameState);
+                    await WebSocketNotifications.gameStarted(gameId, updatedStateJson);
                 }
             }
 

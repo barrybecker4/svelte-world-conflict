@@ -4,7 +4,7 @@ import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { addEvent as addEventStore } from '$lib/client/stores/playerEventStore';
 
-const mockGameState = { gameId: 'g1', status: 'active' } as GalactopolyGameStateData;
+const mockGameState = { gameId: 'g1', status: 'active' } as unknown as GalactopolyGameStateData;
 const mockPlayerEvent = { type: 'auction-bid', data: {} };
 
 const createMockApiClient = () => ({
@@ -29,17 +29,17 @@ vi.mock('multiplayer-framework/shared', async importOriginal => {
 describe('useAuctionActions', () => {
     const getGameId = () => 'game-1';
     const getPlayerId = () => 'player-1';
-    let onGameStateUpdate: ReturnType<typeof vi.fn>;
-    let onError: ReturnType<typeof vi.fn>;
-    let refreshIfOutOfDate: ReturnType<typeof vi.fn>;
+    let onGameStateUpdate: ReturnType<typeof vi.fn<(gameState: GalactopolyGameStateData) => void>>;
+    let onError: ReturnType<typeof vi.fn<(error: string) => void>>;
+    let refreshIfOutOfDate: ReturnType<typeof vi.fn<(err: unknown) => Promise<boolean>>>;
 
     beforeEach(() => {
         vi.clearAllMocks();
-        onGameStateUpdate = vi.fn();
-        onError = vi.fn();
-        refreshIfOutOfDate = vi.fn().mockResolvedValue(false);
+        onGameStateUpdate = vi.fn<(gameState: GalactopolyGameStateData) => void>();
+        onError = vi.fn<(error: string) => void>();
+        refreshIfOutOfDate = vi.fn<(err: unknown) => Promise<boolean>>().mockResolvedValue(false);
         vi.mocked(GameApiClient).mockImplementation(function () {
-            return createMockApiClient() as InstanceType<typeof GameApiClient>;
+            return createMockApiClient() as unknown as InstanceType<typeof GameApiClient>;
         });
     });
 
@@ -87,7 +87,7 @@ describe('useAuctionActions', () => {
             return {
                 ...createMockApiClient(),
                 placeAuctionBid: vi.fn().mockRejectedValue(new Error('Network error'))
-            } as InstanceType<typeof GameApiClient>;
+            } as unknown as InstanceType<typeof GameApiClient>;
         });
         const actions = getActions();
 
@@ -102,7 +102,7 @@ describe('useAuctionActions', () => {
             return {
                 ...createMockApiClient(),
                 placeAuctionBid: vi.fn().mockRejectedValue(new Error('Version conflict'))
-            } as InstanceType<typeof GameApiClient>;
+            } as unknown as InstanceType<typeof GameApiClient>;
         });
         const actions = getActions();
 
@@ -118,7 +118,7 @@ describe('useAuctionActions', () => {
             return {
                 ...createMockApiClient(),
                 passOnAuction: vi.fn().mockRejectedValue(new Error('Server error'))
-            } as InstanceType<typeof GameApiClient>;
+            } as unknown as InstanceType<typeof GameApiClient>;
         });
         const actions = getActions();
 
@@ -131,7 +131,7 @@ describe('useAuctionActions', () => {
             return {
                 ...createMockApiClient(),
                 endAuction: vi.fn().mockRejectedValue(new Error('End failed'))
-            } as InstanceType<typeof GameApiClient>;
+            } as unknown as InstanceType<typeof GameApiClient>;
         });
         const actions = getActions();
 
@@ -149,7 +149,7 @@ describe('useAuctionActions', () => {
             return {
                 ...createMockApiClient(),
                 endAuction: vi.fn().mockRejectedValue(new Error('Version conflict'))
-            } as InstanceType<typeof GameApiClient>;
+            } as unknown as InstanceType<typeof GameApiClient>;
         });
         const actions = getActions();
 

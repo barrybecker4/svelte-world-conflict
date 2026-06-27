@@ -22,6 +22,7 @@ describe('aiTurnProcessingUtils', () => {
     describe('calculateReplayDuration', () => {
         it('includes dice roll when present', () => {
             const replay: MovementReplay = {
+                id: 'replay-1',
                 playerSlotIndex: 0,
                 fromPosition: 0,
                 toPosition: 5,
@@ -36,6 +37,7 @@ describe('aiTurnProcessingUtils', () => {
 
         it('uses step duration for non-diagonal movement', () => {
             const replay: MovementReplay = {
+                id: 'replay-1',
                 playerSlotIndex: 0,
                 fromPosition: 0,
                 toPosition: 3,
@@ -50,6 +52,7 @@ describe('aiTurnProcessingUtils', () => {
 
         it('uses diagonal duration for diagonal movement', () => {
             const replay: MovementReplay = {
+                id: 'replay-1',
                 playerSlotIndex: 0,
                 fromPosition: 30,
                 toPosition: 0,
@@ -72,6 +75,7 @@ describe('aiTurnProcessingUtils', () => {
         it('sums replay durations and adds buffer', () => {
             const replays: MovementReplay[] = [
                 {
+                    id: 'replay-1',
                     playerSlotIndex: 0,
                     fromPosition: 0,
                     toPosition: 2,

@@ -7,6 +7,9 @@ declare global {
     function $state<T>(initial: T): T;
     function $state<T>(): T | undefined;
     function $derived<T>(expression: T): T;
+    namespace $derived {
+        function by<T>(fn: () => T): T;
+    }
     function $effect(fn: () => void | (() => void)): void;
     function $bindable<T>(fallback?: T): T;
 

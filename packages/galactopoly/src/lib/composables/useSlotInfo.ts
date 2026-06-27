@@ -65,7 +65,7 @@ export function useSlotInfo(gameId: string | (() => string), game: { value: Pend
                 game.value?.players
                     ?.map((p: any) => {
                         const slotInfo = getSlotInfo(p.slotIndex);
-                        return slotInfo ? { slotIndex: p.slotIndex, ...slotInfo } : null;
+                        return slotInfo ? { ...slotInfo, slotIndex: p.slotIndex } : null;
                     })
                     .filter((s): s is SlotInfo => s !== null) || []
             );
@@ -76,8 +76,8 @@ export function useSlotInfo(gameId: string | (() => string), game: { value: Pend
                 const slotInfo = getSlotInfo(index);
                 if (!slotInfo) return null;
                 return {
-                    slotIndex: index,
-                    ...slotInfo
+                    ...slotInfo,
+                    slotIndex: index
                 };
             })
             .filter((s): s is SlotInfo => s !== null && s.type !== null);

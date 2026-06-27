@@ -3,7 +3,7 @@ import { usePropertyActions } from '../usePropertyActions';
 import * as apiHelpers from '../utils/apiHelpers';
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 
-const mockGameState = { gameId: 'g1', status: 'active' } as GalactopolyGameStateData;
+const mockGameState = { gameId: 'g1', status: 'active' } as unknown as GalactopolyGameStateData;
 
 vi.mock('../utils/apiHelpers', async importOriginal => {
     const actual = await importOriginal<typeof apiHelpers>();

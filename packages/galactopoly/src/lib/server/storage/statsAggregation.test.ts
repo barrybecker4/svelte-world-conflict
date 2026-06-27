@@ -36,7 +36,7 @@ function createMinimalGame(overrides: Partial<GameRecord> = {}): GameRecord {
             { slotIndex: 0, name: 'Alice', isAI: false } as any,
             { slotIndex: 1, name: 'AI Bot', isAI: true } as any
         ],
-        gameState: {},
+        gameState: undefined,
         createdAt: now - 10 * 60 * 1000,
         lastUpdateAt: now,
         gameType: 'MULTIPLAYER',

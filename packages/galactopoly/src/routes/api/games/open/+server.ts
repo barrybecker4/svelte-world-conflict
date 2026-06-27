@@ -4,7 +4,8 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import type { GameRecord } from '$lib/server/storage/types';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger } from 'multiplayer-framework/shared';
 

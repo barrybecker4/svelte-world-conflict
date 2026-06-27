@@ -5,7 +5,7 @@
     import type { PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { SOUNDS, SOUND_ICONS } from '$lib/client/audio';
+    import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import PlayerSlotsSection from './PlayerSlotsSection.svelte';
     import GameSettingsSection from './GameSettingsSection.svelte';
     import { generateUniqueAiName, updateAllAiNames } from './aiNameUtils';
