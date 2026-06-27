@@ -142,8 +142,8 @@ export function useGameActions(
             // This ensures animations start before the game state updates
             await processMovementReplays(result.gameState, result.movementReplays);
 
-            // Update game state - animation store will control visual position during animation
             if (result.gameState) {
+                addPlayerEventsFromResponse(result.playerEvent);
                 callbacks.onGameStateUpdate(result.gameState);
             }
         } catch (err) {
@@ -193,8 +193,8 @@ export function useGameActions(
             const apiClient = new GameApiClient(getGameId());
             const result = await apiClient.bankrupt(getPlayerId());
 
-            // Update game state
             if (result.gameState) {
+                addPlayerEventsFromResponse(result.playerEvent);
                 callbacks.onGameStateUpdate(result.gameState);
             }
         } catch (err) {

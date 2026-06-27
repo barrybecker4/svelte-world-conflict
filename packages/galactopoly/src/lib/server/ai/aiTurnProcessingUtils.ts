@@ -8,9 +8,10 @@ import { AiTurnProcessor } from './AiTurnProcessor';
 import { logger } from 'multiplayer-framework/shared';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import type { GameStorage } from '../storage/GameStorage';
-import { createPlayerEvent } from '$lib/game/utils/playerEventFactory';
 import { persistAndBroadcastSnapshot } from '../api-utils';
 import type { ReduceGalactopolyResult } from '$lib/game/actions/reduce';
+import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
+import { aiActionsToPlayerEvents } from '$lib/game/utils/aiActionPlayerEvents';
 
 /**
  * Animation duration constants matching the client-side animation timings
@@ -65,50 +66,10 @@ function buildAiTurnPresentation(
     turnStartTimestamp: number,
     aiResult: Awaited<ReturnType<typeof AiTurnProcessor.processAiTurn>>
 ): ReduceGalactopolyResult {
-    const playerEvents: ReturnType<typeof createPlayerEvent>[] = [];
-
-    for (const action of aiResult.actions) {
-        if (action.type === 'bankrupt' && action.message) {
-            const player = currentGameState.getPlayerBySlot(currentPlayerSlot);
-            if (player) {
-                playerEvents.push(
-                    createPlayerEvent(
-                        currentPlayerSlot,
-                        player.name,
-                        player.token,
-                        'bankrupt',
-                        action.message
-                    )
-                );
-            }
-        } else if (action.type === 'none' && action.message && /prison|Prison/.test(action.message)) {
-            const player = currentGameState.getPlayerBySlot(currentPlayerSlot);
-            if (player) {
-                playerEvents.push(
-                    createPlayerEvent(
-                        currentPlayerSlot,
-                        player.name,
-                        player.token,
-                        'jail-action',
-                        action.message
-                    )
-                );
-            }
-        } else if (action.type === 'none' && action.message?.includes('from the Lottery')) {
-            const player = currentGameState.getPlayerBySlot(currentPlayerSlot);
-            if (player) {
-                playerEvents.push(
-                    createPlayerEvent(
-                        currentPlayerSlot,
-                        player.name,
-                        player.token,
-                        'lottery',
-                        action.message
-                    )
-                );
-            }
-        }
-    }
+    const player = currentGameState.getPlayerBySlot(currentPlayerSlot);
+    const playerEvents = player
+        ? aiActionsToPlayerEvents(currentPlayerSlot, player.name, player.token, aiResult.actions)
+        : [];
 
     const allReplays = currentGameState.state.recentMovementReplays || [];
     const currentPlayerReplays = allReplays.filter(
@@ -123,14 +84,34 @@ function buildAiTurnPresentation(
     };
 }
 
+function mergePresentation(
+    accumulated: GalactopolyActionPresentation,
+    next: ReduceGalactopolyResult
+): void {
+    if (next.presentation?.playerEvents?.length) {
+        accumulated.playerEvents = [...(accumulated.playerEvents ?? []), ...next.presentation.playerEvents];
+    }
+    if (next.presentation?.movementReplays?.length) {
+        accumulated.movementReplays = [
+            ...(accumulated.movementReplays ?? []),
+            ...next.presentation.movementReplays
+        ];
+    }
+}
+
+function hasPresentationContent(presentation: GalactopolyActionPresentation): boolean {
+    return (presentation.playerEvents?.length ?? 0) > 0 || (presentation.movementReplays?.length ?? 0) > 0;
+}
+
 export async function processAiTurns(
     gameState: GalactopolyGameState,
     gameId: string,
     gameStorage: GameStorage,
     logPrefix: string = '[ai-turns]',
     platform?: App.Platform
-): Promise<{ gameState: GalactopolyGameState; aiActions: any[] }> {
+): Promise<{ gameState: GalactopolyGameState; aiActions: any[]; presentation?: GalactopolyActionPresentation }> {
     const aiActions: any[] = [];
+    const accumulatedPresentation: GalactopolyActionPresentation = {};
     const maxAiTurns = 10;
     let turnCount = 0;
     let currentGameState = gameState;
@@ -175,6 +156,7 @@ export async function processAiTurns(
                 turnStartTimestamp,
                 aiResult
             );
+            mergePresentation(accumulatedPresentation, presentation);
 
             const allReplays = currentGameState.state.recentMovementReplays || [];
             const currentPlayerReplays = allReplays.filter(
@@ -216,5 +198,9 @@ export async function processAiTurns(
         }
     }
 
-    return { gameState: currentGameState, aiActions };
+    return {
+        gameState: currentGameState,
+        aiActions,
+        presentation: hasPresentationContent(accumulatedPresentation) ? accumulatedPresentation : undefined
+    };
 }
