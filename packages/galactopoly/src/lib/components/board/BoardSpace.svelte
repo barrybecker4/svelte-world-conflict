@@ -233,9 +233,6 @@
             {getPlayerColorBySlot}
         />
     {/if}
-    {#if import.meta.env.DEV}
-        <div class="debug-space-number">#{space.position}</div>
-    {/if}
 </div>
 
 <style>
@@ -371,21 +368,6 @@
 
     .board-space.clickable:active {
         transform: translateY(0);
-    }
-
-    .debug-space-number {
-        position: absolute;
-        bottom: 1px;
-        right: 1px;
-        font-size: 6px;
-        color: rgba(0, 0, 0, 0.8);
-        padding: 1px 2px;
-        border-radius: 2px;
-        font-family: monospace;
-        font-weight: bold;
-        pointer-events: none;
-        user-select: none;
-        z-index: 10;
     }
 
     .property-owner-icon {
