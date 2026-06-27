@@ -114,7 +114,7 @@ export class AiTurnProcessor {
                 actions
             );
 
-            if (gameState.isPlayerEliminated(playerSlot) || gameState.state.status === 'COMPLETED') {
+            if (gameState.isPlayerEliminated(playerSlot) || gameState.isGameComplete()) {
                 gameState.state.hasRolled = true;
                 turnEnded = true;
             } else if (gameState.isPlayerInJail(playerSlot)) {
@@ -254,7 +254,7 @@ export class AiTurnProcessor {
 
         // Loop to handle multiple rolls on doubles
         while (!turnEnded && rollCount < MAX_ROLLS_PER_TURN) {
-            if (gameState.isPlayerEliminated(playerSlot) || gameState.state.status === 'COMPLETED') {
+            if (gameState.isPlayerEliminated(playerSlot) || gameState.isGameComplete()) {
                 break;
             }
 
@@ -311,7 +311,7 @@ export class AiTurnProcessor {
                 roll
             );
 
-            if (gameState.isPlayerEliminated(playerSlot) || gameState.state.status === 'COMPLETED') {
+            if (gameState.isPlayerEliminated(playerSlot) || gameState.isGameComplete()) {
                 break;
             }
 
@@ -612,7 +612,7 @@ export class AiTurnProcessor {
         // Process the main roll loop
         await this.processRollLoop(gameState, playerSlot, player.name, gameId, gameStorage, actions);
 
-        if (gameState.state.status === 'COMPLETED' || gameState.isPlayerEliminated(playerSlot)) {
+        if (gameState.isGameComplete() || gameState.isPlayerEliminated(playerSlot)) {
             return {
                 success: true,
                 actions,

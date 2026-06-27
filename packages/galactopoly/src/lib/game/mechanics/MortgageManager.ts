@@ -6,7 +6,7 @@ import type { GalactopolyGameStateData } from '../entities/gameTypes';
 
 /** Read mortgaged property ids without mutating game state. */
 export function toMortgagedPropertyIds(
-    mortgagedProperties: GalactopolyGameStateData['mortgagedProperties'] | undefined | null
+    mortgagedProperties: GalactopolyGameStateData['mortgagedProperties'] | number[] | undefined | null
 ): number[] {
     if (mortgagedProperties instanceof Set) {
         return Array.from(mortgagedProperties);

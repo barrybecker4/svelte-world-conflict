@@ -116,12 +116,12 @@ export async function processAiTurns(
     let turnCount = 0;
     let currentGameState = gameState;
 
-    if (currentGameState.state.status === 'COMPLETED') {
+    if (currentGameState.isGameComplete()) {
         return { gameState: currentGameState, aiActions };
     }
 
     while (turnCount < maxAiTurns) {
-        if (currentGameState.state.status === 'COMPLETED') {
+        if (currentGameState.isGameComplete()) {
             break;
         }
 
@@ -187,7 +187,7 @@ export async function processAiTurns(
 
             turnCount++;
 
-            if (currentGameState.state.status === 'COMPLETED') {
+            if (currentGameState.isGameComplete()) {
                 break;
             }
 
