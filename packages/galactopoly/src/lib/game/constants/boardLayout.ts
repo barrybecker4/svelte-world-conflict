@@ -12,6 +12,8 @@
  */
 import type { BoardSpace, BoardSpaceType, SpacePort, Utility } from '$lib/game/entities/gameTypes';
 import { PROPERTIES } from './properties';
+import { calculateSpacesBetween } from './movementOrder';
+import { GALACTOPOLY_CONSTANTS } from './gameConstants';
 
 // Spaceport properties (not in main properties array, handled separately)
 export const SPACEPORT_PROPERTIES: SpacePort[] = [
@@ -215,18 +217,18 @@ export function getSpaceTypeAtPosition(position: number): BoardSpaceType | undef
     return getBoardSpaceAtPosition(position)?.type;
 }
 
-const BOARD_SIZE = 40;
-
 /**
- * From currentPos, advance clockwise and return the nearest position in the given list.
+ * From currentPos, advance clockwise (movement order) and return the nearest position in the given list.
  * If currently on one of the positions, returns the next one (go around the board).
  */
 export function getNearestPositionForward(currentPos: number, positions: number[]): number {
-    let minDist = BOARD_SIZE + 1;
+    const boardSize = GALACTOPOLY_CONSTANTS.BOARD_SIZE;
+    let minDist = boardSize + 1;
     let nearest = positions[0];
     for (const p of positions) {
-        let d = (p - currentPos + BOARD_SIZE) % BOARD_SIZE;
-        if (d === 0) d = BOARD_SIZE;
+        let d = calculateSpacesBetween(currentPos, p);
+        if (d < 0) continue;
+        if (d === 0) d = boardSize;
         if (d < minDist) {
             minDist = d;
             nearest = p;

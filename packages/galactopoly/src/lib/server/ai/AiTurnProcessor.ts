@@ -114,9 +114,10 @@ export class AiTurnProcessor {
                 actions
             );
 
-            // Check if player was sent to jail by a card action
-            // If so, turn ends immediately regardless of doubles
-            if (gameState.isPlayerInJail(playerSlot)) {
+            if (gameState.isPlayerEliminated(playerSlot) || gameState.state.status === 'COMPLETED') {
+                gameState.state.hasRolled = true;
+                turnEnded = true;
+            } else if (gameState.isPlayerInJail(playerSlot)) {
                 gameState.state.hasRolled = true;
                 gameState.state.doublesCount = 0; // Reset doubles count so turn can end
                 turnEnded = true;
@@ -253,6 +254,10 @@ export class AiTurnProcessor {
 
         // Loop to handle multiple rolls on doubles
         while (!turnEnded && rollCount < MAX_ROLLS_PER_TURN) {
+            if (gameState.isPlayerEliminated(playerSlot) || gameState.state.status === 'COMPLETED') {
+                break;
+            }
+
             rollCount++;
 
             // Roll dice
@@ -305,6 +310,10 @@ export class AiTurnProcessor {
                 rollResult.goToPrisonPosition,
                 roll
             );
+
+            if (gameState.isPlayerEliminated(playerSlot) || gameState.state.status === 'COMPLETED') {
+                break;
+            }
 
             // After first doubles roll: push state to client so they see the landing, then wait for animation before rolling again
             if (rollCount === 1 && roll.isDoubles && !rollResult.turnEnded) {
@@ -602,6 +611,14 @@ export class AiTurnProcessor {
 
         // Process the main roll loop
         await this.processRollLoop(gameState, playerSlot, player.name, gameId, gameStorage, actions);
+
+        if (gameState.state.status === 'COMPLETED' || gameState.isPlayerEliminated(playerSlot)) {
+            return {
+                success: true,
+                actions,
+                gameState
+            };
+        }
 
         // Process building decisions after roll loop completes
         const difficulty = (player.difficulty || 'medium') as AiDifficulty;

@@ -34,6 +34,24 @@ describe('aiActionPlayerEvents', () => {
             ).toBe('lottery');
         });
 
+        it('maps land-on actions', () => {
+            expect(
+                resolveAiActionEventType({
+                    type: 'land-on',
+                    message: 'Rival AI lands on Mars.'
+                })
+            ).toBe('land-on');
+        });
+
+        it('maps none actions with lands on phrasing', () => {
+            expect(
+                resolveAiActionEventType({
+                    type: 'none',
+                    message: 'Rival AI lands on Mars.'
+                })
+            ).toBe('land-on');
+        });
+
         it('ignores plain roll messages', () => {
             expect(
                 resolveAiActionEventType({
@@ -47,6 +65,7 @@ describe('aiActionPlayerEvents', () => {
     describe('aiActionsToPlayerEvents', () => {
         it('creates events for loggable AI actions', () => {
             const events = aiActionsToPlayerEvents(1, 'Rival AI', 'rocket', [
+                { type: 'land-on', message: 'Rival AI lands on Mars.' },
                 { type: 'none', message: 'Rival AI rolls 2 and 3 (total: 5)' },
                 {
                     type: 'bankrupt',
@@ -55,9 +74,9 @@ describe('aiActionPlayerEvents', () => {
                 }
             ]);
 
-            expect(events).toHaveLength(1);
-            expect(events[0]?.eventType).toBe('bankrupt');
-            expect(events[0]?.message).toContain('bankrupt');
+            expect(events).toHaveLength(2);
+            expect(events[0]?.eventType).toBe('land-on');
+            expect(events[1]?.eventType).toBe('bankrupt');
         });
 
         it('returns null for unmapped actions via aiActionToPlayerEvent', () => {
