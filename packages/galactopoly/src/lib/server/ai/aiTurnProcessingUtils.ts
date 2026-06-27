@@ -94,6 +94,19 @@ function buildAiTurnPresentation(
                     )
                 );
             }
+        } else if (action.type === 'none' && action.message?.includes('from the Lottery')) {
+            const player = currentGameState.getPlayerBySlot(currentPlayerSlot);
+            if (player) {
+                playerEvents.push(
+                    createPlayerEvent(
+                        currentPlayerSlot,
+                        player.name,
+                        player.token,
+                        'lottery',
+                        action.message
+                    )
+                );
+            }
         }
     }
 

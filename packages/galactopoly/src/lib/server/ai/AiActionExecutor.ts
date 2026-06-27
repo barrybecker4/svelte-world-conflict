@@ -17,6 +17,7 @@ import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
 import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
+import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
 import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
 import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 
@@ -82,6 +83,18 @@ export class AiActionExecutor {
     ): Promise<void> {
         const landingAction = LandingHandler.handleLanding(gameState, playerSlot, newPosition, rollTotal);
         landingAction.passedHyperwarp = passedHyperwarp;
+
+        if (landingAction.type === 'lottery') {
+            const processed = processAutomaticLandingActions(gameState, playerSlot, landingAction);
+            if (processed?.playerEvent) {
+                actions.push({
+                    type: 'none',
+                    message: processed.playerEvent.message
+                });
+            }
+            return;
+        }
+
         const decision = AiDecisionMaker.makeDecision(gameState, playerSlot, landingAction);
         await this.executeDecision(gameState, playerSlot, decision, actions, playerName);
     }
