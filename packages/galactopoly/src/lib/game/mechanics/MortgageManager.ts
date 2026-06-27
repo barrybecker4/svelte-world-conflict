@@ -4,6 +4,19 @@
  */
 import type { GalactopolyGameStateData } from '../entities/gameTypes';
 
+/** Read mortgaged property ids without mutating game state. */
+export function toMortgagedPropertyIds(
+    mortgagedProperties: GalactopolyGameStateData['mortgagedProperties'] | undefined | null
+): number[] {
+    if (mortgagedProperties instanceof Set) {
+        return Array.from(mortgagedProperties);
+    }
+    if (Array.isArray(mortgagedProperties)) {
+        return mortgagedProperties;
+    }
+    return [];
+}
+
 /**
  * Ensure mortgagedProperties is a Set, converting from array if needed
  */
@@ -17,11 +30,10 @@ export function ensureMortgagedPropertiesSet(state: GalactopolyGameStateData): S
 }
 
 /**
- * Check if a property is mortgaged
+ * Check if a property is mortgaged (read-only; does not mutate state)
  */
 export function isPropertyMortgaged(state: GalactopolyGameStateData, propertyId: number): boolean {
-    const mortgagedSet = ensureMortgagedPropertiesSet(state);
-    return mortgagedSet.has(propertyId);
+    return toMortgagedPropertyIds(state.mortgagedProperties).includes(propertyId);
 }
 
 /**

@@ -3,6 +3,9 @@ import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStat
 import type { GalactopolyGameStateData, GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
 import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { GalactopolySyncClient } from './GalactopolySyncClient';
+import { normalizeGameState } from '$lib/client/gameController/GameApiClient';
+import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { toMortgagedPropertyIds } from '$lib/game/mechanics/MortgageManager';
 
 const defaultSettings: GameSettings = {
     planetsCostMultiple: 1,
@@ -90,5 +93,68 @@ describe('GalactopolySyncClient', () => {
 
         expect(client.getSnapshot().localSeq).toBe(5);
         expect(client.getSnapshot().state!.playerCredits[0]).toBe(9999);
+    });
+
+    it('applyAction preserves mortgaged properties when cloning Set state', () => {
+        const client = new GalactopolySyncClient();
+        const initial = minimalState();
+        const playerSlot = initial.currentPlayerSlot;
+        const firstPropertyId = 1;
+        const secondPropertyId = 3;
+        initial.playerCredits[playerSlot] = 5000;
+        client.reset(initial);
+
+        client.applyAction(1, {
+            type: 'buyProperty',
+            playerSlot,
+            propertyId: firstPropertyId
+        });
+        client.applyAction(2, {
+            type: 'buyProperty',
+            playerSlot,
+            propertyId: secondPropertyId
+        });
+        client.applyAction(3, {
+            type: 'mortgage',
+            playerSlot,
+            propertyId: firstPropertyId,
+            action: 'mortgage'
+        });
+
+        const state = client.getSnapshot().state!;
+        expect(GalactopolyGameState.fromJSON(state).isPropertyMortgaged(firstPropertyId)).toBe(true);
+        expect(GalactopolyGameState.fromJSON(state).isPropertyMortgaged(secondPropertyId)).toBe(false);
+    });
+
+    it('applySnapshot preserves mortgaged properties from normalized API state', () => {
+        const client = new GalactopolySyncClient();
+        client.reset(minimalState());
+
+        const apiState = minimalState();
+        apiState.actionSeq = 2;
+        apiState.playerProperties[0] = [1];
+        apiState.mortgagedProperties = [1] as unknown as Set<number>;
+
+        client.applySnapshot(normalizeGameState(apiState), 2);
+
+        const state = client.getSnapshot().state!;
+        expect(GalactopolyGameState.fromJSON(state).isPropertyMortgaged(1)).toBe(true);
+    });
+
+    it('applyAction does not mutate live sync state before replacement', () => {
+        const client = new GalactopolySyncClient();
+        const initial = minimalState();
+        initial.mortgagedProperties = [1] as unknown as Set<number>;
+        client.reset(initial);
+
+        const liveState = client.getSnapshot().state!;
+        const before = [...toMortgagedPropertyIds(liveState.mortgagedProperties)];
+
+        client.applyAction(1, {
+            type: 'playerDisconnected',
+            playerSlot: 1
+        });
+
+        expect(toMortgagedPropertyIds(liveState.mortgagedProperties)).toEqual(before);
     });
 });

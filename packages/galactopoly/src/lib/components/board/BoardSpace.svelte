@@ -6,6 +6,7 @@
     import SpaceIcons from './SpaceIcons.svelte';
     import PrisonPlayers from './PrisonPlayers.svelte';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+    import { isPropertyMortgaged } from '$lib/game/mechanics/MortgageManager';
     import { isPropertyInCompletedSet } from '$lib/game/mechanics/propertyUtils';
     import { getLotteryLandingPayout } from '$lib/game/utils/landingProcessing';
     import { formatCredits } from '$lib/utils/formatUtils';
@@ -85,19 +86,9 @@
         return null;
     });
 
-    const isMortgaged = $derived.by(() => {
-        if (!gameState || !space.id) return false;
-        // Handle both Set (from GalactopolyGameState) and Array (from JSON)
-        // Also handle edge cases where it might be an object or undefined
-        if (gameState.mortgagedProperties instanceof Set) {
-            return gameState.mortgagedProperties.has(space.id);
-        }
-        if (Array.isArray(gameState.mortgagedProperties)) {
-            return (gameState.mortgagedProperties as number[]).includes(space.id);
-        }
-        // If it's neither a Set nor an array, treat as empty
-        return false;
-    });
+    const isMortgaged = $derived(
+        !!gameState && !!space.id && isPropertyMortgaged(gameState, space.id)
+    );
 
     const ownerPlayer = $derived.by(() => {
         const ownerSlot = propertyOwner;
