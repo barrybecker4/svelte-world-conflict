@@ -106,6 +106,9 @@
             prev ?? gameState,
             next
         );
+        if (next.status === 'COMPLETED' && next.eliminatedPlayers?.length) {
+            visibleEliminatedPlayers = new Set([...visibleEliminatedPlayers, ...next.eliminatedPlayers]);
+        }
         gameState = next;
     }
 
@@ -432,6 +435,10 @@
     // Clear visible eliminated players when turn advances (keep token visible for player whose Bankruptcy dialog is open or pending)
     $effect(() => {
         const currentTurnNumber = gameState?.turnNumber ?? 0;
+        if (gameState?.status === 'COMPLETED') {
+            previousTurnNumber = currentTurnNumber;
+            return;
+        }
         if (currentTurnNumber > previousTurnNumber) {
             const keepSlot = showEliminationDialog && eliminatedPlayer ? eliminatedPlayer.slotIndex : undefined;
             const toKeep = new Set(

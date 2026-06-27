@@ -49,7 +49,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const gsAfterEndTurn = GalactopolyGameState.fromJSON(stateAfterEndTurn);
-        const { gameState: finalGameState, aiActions } = await processAiTurns(
+        const { gameState: finalGameState, aiActions, presentation } = await processAiTurns(
             gsAfterEndTurn,
             gameId!,
             gameStorage,
@@ -75,7 +75,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return json({
             success: true,
             gameState: finalGameStateJson,
-            aiActions: aiActions.length > 0 ? aiActions : undefined
+            aiActions: aiActions.length > 0 ? aiActions : undefined,
+            movementReplays: presentation?.movementReplays,
+            playerEvent: presentation?.playerEvents
         });
     } catch (error) {
         return handleApiError(error, 'ending turn', { gameId: params.gameId });
