@@ -4,6 +4,7 @@
  */
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import { getPropertyPrice } from './propertyUtils';
+import { addToLotteryPool } from '../utils/lotteryPoolUtils';
 
 export class TaxManager {
     /**
@@ -49,6 +50,7 @@ export class TaxManager {
 
         // Taxes are mandatory - allow negative credits
         state.forceSubtractCredits(playerSlot, amount);
+        addToLotteryPool(state, amount);
 
         // Set timer if credits are now negative
         if (state.getPlayerCredits(playerSlot) < 0) {

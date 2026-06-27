@@ -4,10 +4,16 @@
  */
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
-import { LandingHandler, type LandingAction } from '$lib/game/mechanics/LandingHandler';
+import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import {
+    getLotteryLandingPayout,
+    shouldResetLotteryPoolAfterPayout
+} from '$lib/game/utils/lotteryPoolUtils';
+
+export { getLotteryLandingPayout } from '$lib/game/utils/lotteryPoolUtils';
 
 export interface ProcessedLandingAction {
     playerEvent?: PlayerEventPayload;
@@ -71,15 +77,15 @@ export function processLotteryLanding(
         return null;
     }
 
-    const payout =
-        gameState.state.settings.fixedLotteryPayout > 0
-            ? gameState.state.settings.fixedLotteryPayout
-            : gameState.state.lotteryPool;
+    const payout = getLotteryLandingPayout(
+        gameState.state.settings,
+        gameState.state.lotteryPool
+    );
 
     if (payout > 0) {
         gameState.addCredits(playerSlot, payout);
 
-        if (gameState.state.settings.fixedLotteryPayout === 0) {
+        if (shouldResetLotteryPoolAfterPayout(gameState.state.settings)) {
             gameState.state.lotteryPool = 0;
         }
 

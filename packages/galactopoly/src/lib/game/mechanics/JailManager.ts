@@ -5,6 +5,7 @@ import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import { GALACTOPOLY_CONSTANTS } from '../constants/gameConstants';
 import { DiceRoller } from './DiceRoller';
 import { validatePlayerInJail } from './validationHelpers';
+import { addToLotteryPool } from '../utils/lotteryPoolUtils';
 
 export class JailManager {
     /**
@@ -12,6 +13,7 @@ export class JailManager {
      */
     private static performJailPayment(state: GalactopolyGameState, playerSlot: number): void {
         state.subtractCredits(playerSlot, GALACTOPOLY_CONSTANTS.JAIL_FINE);
+        addToLotteryPool(state, GALACTOPOLY_CONSTANTS.JAIL_FINE);
         state.releaseFromJail(playerSlot);
     }
 
