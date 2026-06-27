@@ -41,8 +41,9 @@ export class AiJailEscapeStrategies {
 
     /**
      * Try to escape jail by paying a fine (on last turn or after max turns)
-     * If can't afford, tries to liquidate assets to raise the money
-     * @param forcePayment - If true, forces payment even if can't afford (will liquidate or bankrupt)
+     * If player can't afford, tries to liquidate assets to raise the money
+     * @param forcePayment - If true, forces payment even if the player can't afford it.
+     *      (will liquidate or cause a bankruptcy)
      */
     static tryEscapeWithFine(
         gameState: GalactopolyGameState,

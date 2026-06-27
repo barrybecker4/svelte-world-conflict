@@ -37,6 +37,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             result: result.extra?.result,
             landingAction: result.presentation?.landingAction,
             passedHyperwarp: result.presentation?.passedHyperwarp,
+            movementReplays: result.presentation?.movementReplays,
             gameState: stateData
         });
     } catch (error) {

@@ -1,0 +1,1 @@
+export { applyGalactopolyAction } from './apply';

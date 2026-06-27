@@ -55,6 +55,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             newPosition: gs.getPlayerPosition(playerSlot),
             landingAction: result.presentation?.landingAction,
             passedHyperwarp: result.presentation?.passedHyperwarp,
+            movementReplays: result.presentation?.movementReplays,
             gameState: stateData
         });
     } catch (error) {

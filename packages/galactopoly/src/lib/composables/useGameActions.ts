@@ -1,12 +1,10 @@
 /**
  * Composable for managing game actions (roll dice, end turn, jail actions, bankrupt)
  */
-import { tick } from 'svelte';
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
-import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
+import { waitForPlayerAnimations, queueApiMovementReplays } from '$lib/client/utils/gameStateUtils';
 import { useAudio, SOUNDS } from '$lib/client/audio';
 import { addEvent } from '$lib/client/stores/playerEventStore';
 import { logger } from 'multiplayer-framework/shared';
@@ -38,12 +36,11 @@ export interface UseGameActionsReturn {
 /**
  * Process movement replays and wait for Svelte to process the update
  */
-async function processMovementReplays(gameState: GalactopolyGameStateData | undefined): Promise<void> {
-    if (gameState?.recentMovementReplays && gameState.recentMovementReplays.length > 0) {
-        processNewMovementReplays(gameState.recentMovementReplays);
-        // Wait for Svelte to process the store update so reactive statements see it
-        await tick();
-    }
+async function processMovementReplays(
+    gameState: GalactopolyGameStateData | undefined,
+    movementReplays?: GalactopolyGameStateData['recentMovementReplays']
+): Promise<void> {
+    await queueApiMovementReplays(movementReplays, gameState);
 }
 
 /**
@@ -92,7 +89,7 @@ export function useGameActions(
 
             // Process movement replays BEFORE updating game state
             // This ensures the animation state is set before the reactive statement runs
-            await processMovementReplays(result.gameState);
+            await processMovementReplays(result.gameState, result.movementReplays);
 
             // Update game state immediately - dice roll happens instantly
             if (result.gameState) {
@@ -133,7 +130,7 @@ export function useGameActions(
 
             // Process movement replays before updating game state
             // This ensures animations start before the game state updates
-            await processMovementReplays(result.gameState);
+            await processMovementReplays(result.gameState, result.movementReplays);
 
             // Update game state - animation store will control visual position during animation
             if (result.gameState) {
@@ -157,7 +154,7 @@ export function useGameActions(
 
             // Process movement replays BEFORE updating game state
             // This ensures the animation state is set before the reactive statement runs
-            await processMovementReplays(result.gameState);
+            await processMovementReplays(result.gameState, result.movementReplays);
 
             // Update game state
             if (result.gameState) {

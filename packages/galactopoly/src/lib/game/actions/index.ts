@@ -6,4 +6,4 @@ export type {
 } from './types';
 export { reduceGalactopoly, toWireAction, type ReduceGalactopolyResult } from './reduce';
 export { stateForPersistence } from './stateForPersistence';
-export { applyGalactopolyAction } from './commands';
+export { applyGalactopolyAction } from './commands/index';

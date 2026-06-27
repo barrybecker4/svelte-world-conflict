@@ -1,6 +1,6 @@
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { applyGalactopolyAction } from './commands';
+import { applyGalactopolyAction } from './commands/index';
 import type { ApplyGalactopolyResult, GalactopolyAction, GalactopolyActionPresentation, GalactopolyWireAction } from './types';
 import { stateForPersistence } from './stateForPersistence';
 
