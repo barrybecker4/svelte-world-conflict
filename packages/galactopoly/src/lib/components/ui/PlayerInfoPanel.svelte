@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { GalactopolyGameStateData, Player } from '$lib/game/entities/gameTypes';
+    import { isPropertyMortgaged } from '$lib/game/mechanics/MortgageManager';
     import { Panel, Section } from 'shared-ui';
     import { formatCredits } from '$lib/utils/formatUtils';
 
@@ -34,7 +35,7 @@
                             {#if property}
                                 <div class="property-item">
                                     {property.name}
-                                    {#if gameState.mortgagedProperties.has(propId)}
+                                    {#if isPropertyMortgaged(gameState, propId)}
                                         <span class="mortgaged">(Mortgaged)</span>
                                     {/if}
                                 </div>

@@ -2,22 +2,19 @@
  * API client for Galactopoly game actions
  */
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import { toMortgagedPropertyIds } from '$lib/game/mechanics/MortgageManager';
 import * as gameManagement from './api/gameManagement';
 import * as gameActions from './api/gameActions';
 import * as buildingActions from './api/buildingActions';
 import * as tradeActions from './api/tradeActions';
 import * as auctionActions from './api/auctionActions';
 
-/**
- * Normalize game state by converting mortgagedProperties array to Set
- * This is needed because JSON serialization converts Sets to arrays
- */
+/** Normalize wire-format game state (mortgagedProperties as number[]). */
 export function normalizeGameState(state: GalactopolyGameStateData): GalactopolyGameStateData {
-    const newState = { ...state };
-    if (Array.isArray(newState.mortgagedProperties)) {
-        newState.mortgagedProperties = new Set(newState.mortgagedProperties);
-    }
-    return newState;
+    return {
+        ...state,
+        mortgagedProperties: toMortgagedPropertyIds(state.mortgagedProperties) as unknown as Set<number>
+    };
 }
 
 export class GameApiClient {

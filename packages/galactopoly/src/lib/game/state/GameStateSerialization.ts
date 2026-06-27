@@ -32,9 +32,11 @@ export function serializeGameState(state: GalactopolyGameStateData, rng: RandomN
  * @returns Prepared game state data
  */
 export function deserializeGameState(data: GalactopolyGameStateData | any): GalactopolyGameStateData {
-    // Convert Set to Array for JSON serialization
-    if (data.mortgagedProperties && Array.isArray(data.mortgagedProperties)) {
-        data.mortgagedProperties = new Set(data.mortgagedProperties);
+    const copy: GalactopolyGameStateData = { ...data };
+    if (copy.mortgagedProperties && Array.isArray(copy.mortgagedProperties)) {
+        copy.mortgagedProperties = new Set(copy.mortgagedProperties);
+    } else if (!(copy.mortgagedProperties instanceof Set)) {
+        copy.mortgagedProperties = new Set();
     }
-    return data;
+    return copy;
 }
