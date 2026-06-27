@@ -187,6 +187,10 @@ export async function processAiTurns(
 
             turnCount++;
 
+            if (currentGameState.state.status === 'COMPLETED') {
+                break;
+            }
+
             const nextPlayer = currentGameState.getCurrentPlayer();
             if (nextPlayer?.isAI && turnCount < maxAiTurns) {
                 const delayMs = animationDelay + ANIMATION_CONSTANTS.INTER_AI_BUFFER_MS;

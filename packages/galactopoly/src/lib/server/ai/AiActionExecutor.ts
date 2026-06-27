@@ -7,7 +7,7 @@ import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
 import { BuildingManager } from '$lib/game/mechanics/BuildingManager';
 import { CardManager } from '$lib/game/mechanics/CardManager';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
-import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
+import { LandingHandler, type LandingAction } from '$lib/game/mechanics/LandingHandler';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import { AiAuctionStrategy } from '$lib/game/ai/AiAuctionStrategy';
@@ -68,6 +68,25 @@ export class AiActionExecutor {
         return { newPosition: prisonPosition, isDiagonal: true };
     }
 
+    private static formatLandingMessage(
+        gameState: GalactopolyGameState,
+        playerName: string,
+        playerSlot: number,
+        newPosition: number,
+        landingAction: LandingAction
+    ): string | null {
+        if (landingAction.propertyId && landingAction.propertyName) {
+            return `${formatPlayerNameForLog(playerName, playerSlot)} lands on ${formatPropertyNameForLog(landingAction.propertyName, landingAction.propertyId)}`;
+        }
+
+        const space = landingAction.space ?? gameState.getBoardSpaceAtPosition(newPosition);
+        if (!space?.name) {
+            return null;
+        }
+
+        return `${formatPlayerNameForLog(playerName, playerSlot)} lands on ${space.name}`;
+    }
+
     /**
      * Handle normal landing on a space
      * Processes landing action, makes AI decision, and executes it
@@ -93,6 +112,17 @@ export class AiActionExecutor {
                 });
             }
             return;
+        }
+
+        const landingMessage = this.formatLandingMessage(
+            gameState,
+            playerName,
+            playerSlot,
+            newPosition,
+            landingAction
+        );
+        if (landingMessage) {
+            actions.push({ type: 'land-on', message: landingMessage });
         }
 
         const decision = AiDecisionMaker.makeDecision(gameState, playerSlot, landingAction);

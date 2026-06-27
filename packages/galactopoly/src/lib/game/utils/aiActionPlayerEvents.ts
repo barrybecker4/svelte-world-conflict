@@ -36,9 +36,12 @@ export function resolveAiActionEventType(action: AiActionLike): PlayerEventType 
             return 'auction-bid';
         case 'auction-end':
             return 'auction-end';
+        case 'land-on':
+            return 'land-on';
         case 'none':
             if (/prison|Prison/.test(action.message)) return 'jail-action';
             if (action.message.includes('from the Lottery')) return 'lottery';
+            if (action.message.includes('lands on')) return 'land-on';
             return null;
         default:
             return null;

@@ -240,6 +240,7 @@ export interface GameRecord {
 export type PlayerEventType =
     | 'buy-property'
     | 'decline-property'
+    | 'land-on'
     | 'pay-rent'
     | 'roll-doubles'
     | 'pay-tax'

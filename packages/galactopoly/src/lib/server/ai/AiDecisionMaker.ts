@@ -21,6 +21,7 @@ export interface AiAction {
         | 'build-colony'
         | 'build-city'
         | 'bankrupt'
+        | 'land-on'
         | 'roll-doubles'
         | 'auction-start'
         | 'auction-bid'

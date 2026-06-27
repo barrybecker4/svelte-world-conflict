@@ -156,8 +156,8 @@ describe('CardManager', () => {
                 state.setPlayerPosition(0, 2); // Random Events
                 const result = CardManager.executeCardAction(state, 0, card);
                 expect(result.success).toBe(true);
-                expect(result.newPosition).toBe(28); // Waste Disposal (first utility when advancing from 2)
-                expect(state.getPlayerPosition(0)).toBe(28);
+                expect(result.newPosition).toBe(32); // Fusion Power (nearest utility forward from Random Events)
+                expect(state.getPlayerPosition(0)).toBe(32);
             });
 
             it('should move to nearest utility and give 200 when passing Hyperwarp', () => {
@@ -168,11 +168,11 @@ describe('CardManager', () => {
                     description: 'Advance to the nearest Utility.',
                     action: { type: 'move', moveToNearest: 'utility', value: 200 }
                 };
-                state.setPlayerPosition(0, 19); // Logical 39; nearest utility is 28 (Fusion Power), path wraps past Hyperwarp
+                state.setPlayerPosition(0, 19); // Logical 39; nearest utility forward is Fusion Power (32), path wraps past Hyperwarp
                 const initialCredits = state.getPlayerCredits(0);
                 const result = CardManager.executeCardAction(state, 0, card);
                 expect(result.success).toBe(true);
-                expect(result.newPosition).toBe(28);
+                expect(result.newPosition).toBe(32);
                 expect(result.credits).toBe(200);
                 expect(state.getPlayerCredits(0)).toBe(initialCredits + 200);
             });
@@ -188,8 +188,8 @@ describe('CardManager', () => {
                 state.setPlayerPosition(0, 2);
                 const result = CardManager.executeCardAction(state, 0, card);
                 expect(result.success).toBe(true);
-                expect(result.newPosition).toBe(5); // Alpha Spaceport
-                expect(state.getPlayerPosition(0)).toBe(5);
+                expect(result.newPosition).toBe(35); // Beta Spaceport (nearest spaceport forward from Random Events)
+                expect(state.getPlayerPosition(0)).toBe(35);
             });
         });
 
