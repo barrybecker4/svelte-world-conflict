@@ -4,13 +4,9 @@ export const TANK_BATTLE_CONSTANTS = {
 
     TICK_RATE_HZ: 20,
     TICK_MS: 50,
-    /** Safety resync: force a gameUpdate broadcast at least this often even if nothing non-positional changed. */
-    EVENT_RESYNC_INTERVAL_MS: 1000,
     /** Client fire-hold poll interval while space is pressed. */
     INPUT_SEND_INTERVAL_MS: 25,
 
-    ARENA_WIDTH: 800,
-    ARENA_HEIGHT: 600,
     TILE_SIZE: 40,
     /** Each map wall tile is split into this many segments per axis (2 = 4 sub-blocks). */
     WALL_SUBTILES: 2,
@@ -19,19 +15,14 @@ export const TANK_BATTLE_CONSTANTS = {
     /** Distance from tank center to barrel tip — must match drawTank barrel length. */
     BARREL_TIP_OFFSET: 14,
     TANK_MAX_HP: 100,
-    BULLET_DAMAGE: 25,
     BULLET_RADIUS: 4,
-    BULLET_SPEED: 9,
     BULLET_MAX_AGE_TICKS: 60,
     /** Minimum ticks between shots (20 Hz → 10 ticks ≈ 0.5s). */
     FIRE_COOLDOWN_TICKS: 10,
 
     WALL_MAX_HP: 50,
-    WALL_BULLET_DAMAGE: 25,
 
     TANK_ROTATION_SPEED: 0.12,
-    TANK_MOVE_SPEED: 4,
-    TANK_REVERSE_SPEED: 2.5,
 
     COUNTDOWN_SECONDS: 3,
 

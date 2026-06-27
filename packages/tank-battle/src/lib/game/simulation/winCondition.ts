@@ -1,19 +1,6 @@
 import type { TankBattleState } from '$lib/game/entities/gameTypes';
 
 export function checkWinCondition(state: TankBattleState): void {
-    const alive = state.players
-        .map(p => p.slotIndex)
-        .filter(slot => {
-            const tank = state.tanks[slot];
-            return tank?.alive;
-        });
-
-    for (const slot of alive) {
-        if (!state.eliminated.includes(slot)) {
-            // still alive
-        }
-    }
-
     const newlyEliminated = state.players
         .map(p => p.slotIndex)
         .filter(slot => {

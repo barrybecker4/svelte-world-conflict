@@ -10,7 +10,7 @@ import {
 } from './collisions';
 import { simulateTick } from './tick';
 
-const speed = TANK_BATTLE_CONSTANTS.BULLET_SPEED;
+const speed = TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default;
 const r = TANK_BATTLE_CONSTANTS.BULLET_RADIUS;
 
 function makeBullet(overrides: Partial<BulletState> = {}): BulletState {

@@ -110,7 +110,7 @@ describe('simulateTick', () => {
                 id: 'b-test',
                 x: wall.x - 12,
                 y: wall.y + wall.height / 2,
-                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 vy: 0,
                 ownerId: 0,
                 age: 1
@@ -137,7 +137,7 @@ describe('simulateTick', () => {
                     id: `b-test-${i}`,
                     x: wall.x - 12,
                     y: wall.y + wall.height / 2,
-                    vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                    vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                     vy: 0,
                     ownerId: 0,
                     age: 1
@@ -176,8 +176,8 @@ describe('simulateTick', () => {
 
         for (const deg of angles) {
             const radians = (deg * Math.PI) / 180;
-            const vx = Math.cos(radians) * TANK_BATTLE_CONSTANTS.BULLET_SPEED;
-            const vy = Math.sin(radians) * TANK_BATTLE_CONSTANTS.BULLET_SPEED;
+            const vx = Math.cos(radians) * TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default;
+            const vy = Math.sin(radians) * TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default;
             const startX = tank.x - 40;
             const startY = tank.y - 40;
 
@@ -231,7 +231,7 @@ describe('simulateTick', () => {
                 id: 'b-wall-order',
                 x: 91,
                 y: 100,
-                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 vy: 0,
                 ownerId: 0,
                 age: 1
@@ -255,7 +255,7 @@ describe('simulateTick', () => {
                 id: 'b-ricochet',
                 x: 788,
                 y: 300,
-                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 vy: 0,
                 ownerId: 0,
                 age: 1
@@ -281,7 +281,7 @@ describe('simulateTick', () => {
                 id: 'b-cross',
                 x: 50,
                 y: 200,
-                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 vy: 0,
                 ownerId: 0,
                 age: 1
@@ -308,7 +308,7 @@ describe('simulateTick', () => {
                 id: 'b-direct',
                 x: 430,
                 y: 60,
-                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 vy: 0,
                 ownerId: 0,
                 age: 1

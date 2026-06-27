@@ -2,7 +2,7 @@ import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { BulletState, TankBattleState, TankState, WallSegment } from '$lib/game/entities/gameTypes';
 import { clampTankToArena, resolveTankTankCollision, resolveTankWallCollision } from './collisions';
 
-export function tankHasActiveBullet(state: TankBattleState, slotIndex: number): boolean {
+function tankHasActiveBullet(state: TankBattleState, slotIndex: number): boolean {
     return state.bullets.some(b => b.ownerId === slotIndex);
 }
 

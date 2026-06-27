@@ -67,8 +67,8 @@ describe('bulletSimulation', () => {
                 for (const probe of probes) {
                     for (let deg = 0; deg < 360; deg += 5) {
                         const angle = (deg * Math.PI) / 180;
-                        const vx = Math.cos(angle) * TANK_BATTLE_CONSTANTS.BULLET_SPEED;
-                        const vy = Math.sin(angle) * TANK_BATTLE_CONSTANTS.BULLET_SPEED;
+                        const vx = Math.cos(angle) * TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default;
+                        const vy = Math.sin(angle) * TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default;
 
                         const state = createInitialState('tb-sweep', map.id, makePlayers());
                         state.phase = 'playing';
@@ -101,7 +101,7 @@ describe('bulletSimulation', () => {
                                     (segment: WallSegment) => segment.id === hitWall.id
                                 );
                                 if (wall) {
-                                    wall.health -= TANK_BATTLE_CONSTANTS.WALL_BULLET_DAMAGE;
+                                    wall.health -= state.gameplaySettings.bulletDamage;
                                     if (wall.health <= 0) {
                                         wall.health = 0;
                                         wall.destroyed = true;
@@ -133,7 +133,7 @@ describe('bulletSimulation', () => {
                 id: 'b-edge',
                 x: state.arenaWidth - r - 5,
                 y: state.arenaHeight / 2,
-                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 vy: 0,
                 ownerId: 0,
                 age: 1
@@ -157,7 +157,7 @@ describe('bulletSimulation', () => {
                 id: 'b-edge',
                 x: r + 5,
                 y: state.arenaHeight / 2,
-                vx: -TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vx: -TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 vy: 0,
                 ownerId: 0,
                 age: 1
@@ -176,7 +176,7 @@ describe('bulletSimulation', () => {
                 x: state.arenaWidth / 2,
                 y: r + 5,
                 vx: 0,
-                vy: -TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: -TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 ownerId: 0,
                 age: 1
             };
@@ -194,7 +194,7 @@ describe('bulletSimulation', () => {
                 x: state.arenaWidth / 2,
                 y: state.arenaHeight - r - 5,
                 vx: 0,
-                vy: TANK_BATTLE_CONSTANTS.BULLET_SPEED,
+                vy: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default,
                 ownerId: 0,
                 age: 1
             };
@@ -211,8 +211,8 @@ describe('bulletSimulation', () => {
                 id: 'b-corner',
                 x: state.arenaWidth - r - 8,
                 y: state.arenaHeight - r - 8,
-                vx: TANK_BATTLE_CONSTANTS.BULLET_SPEED * 0.7,
-                vy: TANK_BATTLE_CONSTANTS.BULLET_SPEED * 0.7,
+                vx: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default * 0.7,
+                vy: TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default * 0.7,
                 ownerId: 0,
                 age: 1
             };
