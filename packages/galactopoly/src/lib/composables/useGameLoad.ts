@@ -3,7 +3,6 @@
  */
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
 import { clearEvents } from '$lib/client/stores/playerEventStore';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -46,9 +45,6 @@ export function useGameLoad(getGameId: () => string, callbacks: UseGameLoadCallb
             );
 
             if (response.gameState) {
-                if (response.gameState.recentMovementReplays && response.gameState.recentMovementReplays.length > 0) {
-                    processNewMovementReplays(response.gameState.recentMovementReplays);
-                }
                 setGameState(response.gameState);
                 setLoading(false);
             } else if (response.status === 'PENDING') {
@@ -69,7 +65,11 @@ export function useGameLoad(getGameId: () => string, callbacks: UseGameLoadCallb
     async function refreshIfOutOfDate(err: unknown): Promise<boolean> {
         const message = err instanceof Error ? err.message : '';
         const unreachable = message === 'Could not reach game server. Please check your connection and try again.';
-        if (message === 'Not your turn' || message === 'Version conflict') {
+        if (
+            message === 'Not your turn' ||
+            message === 'Version conflict' ||
+            message === 'No active auction'
+        ) {
             try {
                 await loadGame();
                 setError(null);

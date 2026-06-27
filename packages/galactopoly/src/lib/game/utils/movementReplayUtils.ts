@@ -8,11 +8,9 @@ export interface DiceRoll {
     die1: number;
     die2: number;
     total: number;
+    isDoubles?: boolean;
 }
 
-/**
- * Creates a standard movement replay
- */
 export function createMovementReplay(
     gameId: string,
     playerSlot: number,
@@ -43,10 +41,6 @@ export function createMovementReplay(
     return replay;
 }
 
-/**
- * Creates movement replays for "go to prison" scenarios
- * Returns two replays: stepwise to "go to prison" space, then diagonal to prison
- */
 export function createGoToPrisonReplays(
     gameId: string,
     playerSlot: number,
@@ -56,7 +50,6 @@ export function createGoToPrisonReplays(
 ): MovementReplay[] {
     const baseTimestamp = Date.now();
 
-    // First replay: Stepwise movement to "go to prison" space
     const stepwiseReplay: MovementReplay = {
         id: `movement-${gameId}-${baseTimestamp}-${playerSlot}-stepwise`,
         playerSlotIndex: playerSlot,
@@ -72,23 +65,19 @@ export function createGoToPrisonReplays(
         timestamp: baseTimestamp
     };
 
-    // Second replay: Diagonal movement from "go to prison" to prison
     const diagonalReplay: MovementReplay = {
         id: `movement-${gameId}-${baseTimestamp + 1}-${playerSlot}-diagonal`,
         playerSlotIndex: playerSlot,
         fromPosition: goToPrisonPosition,
-        toPosition: 0, // Prison
+        toPosition: 0,
         spaces: 0,
         isDiagonal: true,
-        timestamp: baseTimestamp + 1 // Slightly later timestamp to ensure proper ordering
+        timestamp: baseTimestamp + 1
     };
 
     return [stepwiseReplay, diagonalReplay];
 }
 
-/**
- * Adds movement replays to game state (with 10-item limit)
- */
 export function addReplayToState(gameState: { state: GalactopolyGameStateData }, replays: MovementReplay[]): void {
     if (!gameState.state.recentMovementReplays) {
         gameState.state.recentMovementReplays = [];
@@ -98,7 +87,6 @@ export function addReplayToState(gameState: { state: GalactopolyGameStateData },
         gameState.state.recentMovementReplays.push(replay);
     }
 
-    // Keep only last 10 replays
     const list = gameState.state.recentMovementReplays;
     if (list.length > 10) {
         list.splice(0, list.length - 10);

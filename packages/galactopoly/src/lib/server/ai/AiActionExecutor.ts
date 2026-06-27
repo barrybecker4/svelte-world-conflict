@@ -10,37 +10,39 @@ import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { TurnManager } from '$lib/game/mechanics/TurnManager';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import { AiAuctionStrategy } from './AiAuctionStrategy';
+import { AiAuctionStrategy } from '$lib/game/ai/AiAuctionStrategy';
 import { GameStorage } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { logger } from 'multiplayer-framework/shared';
 import { AiDecisionMaker, type AiAction } from './AiDecisionMaker';
 import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
+import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
+import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 
 export class AiActionExecutor {
     /**
-     * Persist game state and notify clients via WebSocket
+     * Persist game state and broadcast a snapshot (mid-turn checkpoint, no actionSeq increment).
      */
     static async persistAndNotify(
         gameState: GalactopolyGameState,
         gameId: string,
         gameStorage: GameStorage
     ): Promise<void> {
-        // Save game state (strongly consistent for ACTIVE games)
         const game = await gameStorage.getGameStrong(gameId);
-        if (game) {
-            const expectedLastUpdateAt = game.lastUpdateAt;
-            game.gameState = gameState.toJSON();
-            await gameStorage.saveGameStrong(game, expectedLastUpdateAt);
+        if (!game) {
+            return;
         }
 
-        // Broadcast update
+        const expectedLastUpdateAt = game.lastUpdateAt;
+        game.gameState = stateForPersistence(gameState.toJSON());
+        game.status = gameState.state.status;
+        await gameStorage.saveGameStrong(game, expectedLastUpdateAt);
+
         try {
-            await WebSocketNotifications.notifyGameUpdate(gameId, gameState.toJSON());
+            await broadcastGameSnapshot(gameId, game.gameState!);
         } catch (wsError) {
-            logger.warn('WebSocket notification failed:', wsError);
+            logger.warn('WebSocket snapshot broadcast failed:', wsError);
         }
     }
 
@@ -57,7 +59,7 @@ export class AiActionExecutor {
         gameState.putPlayerInJail(playerSlot);
         const prisonPosition = 0;
         gameState.setPlayerPosition(playerSlot, prisonPosition);
-        gameState.state.doublesCount = 0; // Reset doubles count so turn can end
+        gameState.state.doublesCount = 0;
         actions.push({
             type: 'none',
             message: `${formatPlayerNameForLog(playerName, playerSlot)} lands on Go to Interstellar Prison and is sent to prison`
@@ -318,7 +320,6 @@ export class AiActionExecutor {
         const mortgagedNames: string[] = [];
         const collectDetails = !!forRentMessage;
 
-        // Step 1: Sell all buildings
         const buildingsResult = this.sellAllBuildings(gameState, playerSlot, targetAmount, liquidationActions);
         if (buildingsResult.targetReached) {
             if (!collectDetails && liquidationActions.length > 0) {
@@ -332,7 +333,6 @@ export class AiActionExecutor {
                 : buildingsResult.totalRaised;
         }
 
-        // Step 2: Sell unimproved properties
         const propertiesResult = this.sellUnimprovedProperties(
             gameState,
             playerSlot,
@@ -352,7 +352,6 @@ export class AiActionExecutor {
             return collectDetails ? { totalRaised, soldToBankNames, mortgagedNames } : totalRaised;
         }
 
-        // Step 3: Mortgage properties
         const mortgageRaised = this.mortgageProperties(
             gameState,
             playerSlot,
@@ -389,7 +388,6 @@ export class AiActionExecutor {
         if (gameState.canAfford(playerSlot, decision.rent)) {
             gameState.subtractCredits(playerSlot, decision.rent);
             gameState.addCredits(decision.ownerSlot, decision.rent);
-            // Ensure message is set for logging
             if (!decision.message) {
                 const owner = gameState.getPlayerBySlot(decision.ownerSlot);
                 const ownerName = owner?.name || `Player ${decision.ownerSlot + 1}`;
@@ -411,7 +409,6 @@ export class AiActionExecutor {
             const soldToBankNames = typeof liquidationResult === 'number' ? [] : liquidationResult.soldToBankNames;
             const mortgagedNames = typeof liquidationResult === 'number' ? [] : liquidationResult.mortgagedNames;
 
-            // Try to pay rent again after liquidation
             if (gameState.canAfford(playerSlot, decision.rent)) {
                 gameState.subtractCredits(playerSlot, decision.rent);
                 gameState.addCredits(decision.ownerSlot, decision.rent);
@@ -443,7 +440,6 @@ export class AiActionExecutor {
                     });
                 }
             } else {
-                // Still can't afford - pay what they can and go bankrupt
                 const availableCredits = gameState.getPlayerCredits(playerSlot);
                 const amountPaid = Math.max(0, availableCredits);
 
@@ -452,10 +448,8 @@ export class AiActionExecutor {
                     gameState.addCredits(decision.ownerSlot, amountPaid);
                 }
 
-                // Player goes bankrupt - eliminate them
                 TurnManager.eliminatePlayer(gameState, playerSlot);
 
-                // Create bankruptcy action with detailed message
                 const propertyName = decision.propertyName || 'property';
                 const bankruptcyMessage = `${formatPlayerNameForLog(playerName, playerSlot)} went bankrupt after landing on ${formatPropertyNameForLog(propertyName, decision.propertyId)}. The rent was ${formatCredits(decision.rent)} credits, but they only had ${formatCredits(availableCredits)} credits. All their properties are returned to the bank.`;
 
@@ -538,8 +532,6 @@ export class AiActionExecutor {
         actions: AiAction[]
     ): Promise<void> {
         if (!decision.propertyId) return;
-
-        // Building was already executed by AiBuildingStrategy, just add the action
         actions.push(decision);
     }
 
@@ -553,8 +545,6 @@ export class AiActionExecutor {
         actions: AiAction[]
     ): Promise<void> {
         if (!decision.propertyId) return;
-
-        // Building was already executed by AiBuildingStrategy, just add the action
         actions.push(decision);
     }
 
@@ -608,7 +598,6 @@ export class AiActionExecutor {
                 break;
 
             default:
-                // No action needed
                 break;
         }
     }

@@ -1,0 +1,99 @@
+import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { applyGalactopolyAction } from './commands';
+import type { ApplyGalactopolyResult, GalactopolyAction, GalactopolyActionPresentation, GalactopolyWireAction } from './types';
+import { stateForPersistence } from './stateForPersistence';
+
+export interface ReduceGalactopolyResult {
+    presentation?: GalactopolyActionPresentation;
+    extra?: ApplyGalactopolyResult['extra'];
+}
+
+function captureMovementReplays(gs: GalactopolyGameState): GalactopolyActionPresentation['movementReplays'] {
+    const replays = gs.state.recentMovementReplays ?? [];
+    return replays.length > 0 ? replays.map(replay => ({ ...replay })) : undefined;
+}
+
+function clearEphemeralReplays(gs: GalactopolyGameState): void {
+    gs.state.recentMovementReplays = [];
+}
+
+function mergePresentation(
+    fromApply: GalactopolyActionPresentation,
+    movementReplays?: GalactopolyActionPresentation['movementReplays']
+): GalactopolyActionPresentation | undefined {
+    const merged: GalactopolyActionPresentation = {
+        ...fromApply,
+        movementReplays: fromApply.movementReplays ?? movementReplays
+    };
+
+    const hasContent =
+        (merged.movementReplays?.length ?? 0) > 0 ||
+        (merged.playerEvents?.length ?? 0) > 0 ||
+        merged.tradeOffer !== undefined ||
+        merged.landingAction !== undefined ||
+        merged.rollResult !== undefined ||
+        merged.passedHyperwarp !== undefined;
+
+    return hasContent ? merged : undefined;
+}
+
+/**
+ * Apply one authoritative action. Mutates `state` in place and increments `actionSeq`.
+ */
+export function reduceGalactopoly(
+    state: GalactopolyGameStateData,
+    action: GalactopolyAction
+): ReduceGalactopolyResult {
+    const gs = GalactopolyGameState.fromJSON(state);
+    const result = applyGalactopolyAction(gs, action);
+
+    const capturedReplays = captureMovementReplays(gs);
+    const presentation = mergePresentation(result.presentation, capturedReplays);
+    clearEphemeralReplays(gs);
+
+    const next = stateForPersistence(gs.toJSON());
+    Object.assign(state, next);
+    state.actionSeq = (state.actionSeq ?? 0) + 1;
+
+    return {
+        presentation,
+        extra: result.extra
+    };
+}
+
+/** Build a wire action from reducer output (attach presentation for animation/event metadata). */
+export function toWireAction(
+    action: GalactopolyAction,
+    result?: ReduceGalactopolyResult
+): GalactopolyWireAction {
+    const presentation: GalactopolyActionPresentation | undefined = result?.presentation
+        ? {
+              ...result.presentation,
+              tradeOffer: result.presentation.tradeOffer ?? result.extra?.tradeOffer
+          }
+        : result?.extra?.tradeOffer
+          ? { tradeOffer: result.extra.tradeOffer }
+          : undefined;
+
+    if (!presentation) {
+        return action;
+    }
+
+    const hasContent =
+        (presentation.movementReplays?.length ?? 0) > 0 ||
+        (presentation.playerEvents?.length ?? 0) > 0 ||
+        presentation.tradeOffer !== undefined ||
+        presentation.landingAction !== undefined ||
+        presentation.rollResult !== undefined ||
+        presentation.passedHyperwarp !== undefined;
+
+    if (!hasContent) {
+        return action;
+    }
+
+    return {
+        ...action,
+        presentation
+    };
+}

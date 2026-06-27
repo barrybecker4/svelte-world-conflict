@@ -1,25 +1,22 @@
 /**
- * Landing Action Utilities
- * Shared utilities for processing automatic landing actions (tax, lottery)
+ * Automatic landing action processing (tax, lottery).
+ * Shared by roll, jail-action, and action-sync commands.
  */
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
-import { LandingHandler } from '$lib/game/mechanics/LandingHandler';
+import { LandingHandler, type LandingAction } from '$lib/game/mechanics/LandingHandler';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
-import { createPlayerEvent } from './api-utils';
+import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
 
 export interface ProcessedLandingAction {
-    playerEvent?: ReturnType<typeof createPlayerEvent>;
+    playerEvent?: PlayerEventPayload;
 }
 
-/**
- * Processes tax landing action
- */
 export function processTaxLanding(
     gameState: GalactopolyGameState,
     playerSlot: number,
-    landingAction: LandingHandler.LandingAction
+    landingAction: LandingAction
 ): ProcessedLandingAction | null {
     if (landingAction.type !== 'tax' || !landingAction.space) {
         return null;
@@ -60,13 +57,10 @@ export function processTaxLanding(
     return null;
 }
 
-/**
- * Processes lottery landing action
- */
 export function processLotteryLanding(
     gameState: GalactopolyGameState,
     playerSlot: number,
-    landingAction: LandingHandler.LandingAction
+    landingAction: LandingAction
 ): ProcessedLandingAction | null {
     if (landingAction.type !== 'lottery') {
         return null;
@@ -77,18 +71,14 @@ export function processLotteryLanding(
         return null;
     }
 
-    // Calculate lottery payout
-    // Use fixedLotteryPayout if set, otherwise use lotteryPool
     const payout =
         gameState.state.settings.fixedLotteryPayout > 0
             ? gameState.state.settings.fixedLotteryPayout
             : gameState.state.lotteryPool;
 
     if (payout > 0) {
-        // Give player the payout
         gameState.addCredits(playerSlot, payout);
 
-        // If using lottery pool, reset it after payout
         if (gameState.state.settings.fixedLotteryPayout === 0) {
             gameState.state.lotteryPool = 0;
         }
@@ -107,25 +97,19 @@ export function processLotteryLanding(
     return null;
 }
 
-/**
- * Processes automatic landing actions (tax and lottery)
- * Returns player event if one was created
- */
 export function processAutomaticLandingActions(
     gameState: GalactopolyGameState,
     playerSlot: number,
-    landingAction: LandingHandler.LandingAction | null
+    landingAction: LandingAction | null
 ): ProcessedLandingAction | null {
     if (!landingAction) {
         return null;
     }
 
-    // Process tax
     if (landingAction.type === 'tax') {
         return processTaxLanding(gameState, playerSlot, landingAction);
     }
 
-    // Process lottery
     if (landingAction.type === 'lottery') {
         return processLotteryLanding(gameState, playerSlot, landingAction);
     }

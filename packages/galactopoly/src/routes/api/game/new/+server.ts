@@ -156,9 +156,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
                     );
 
                     // Notify clients that the game has started with the updated state (AI turn already processed)
-                    // The processAiTurns function already sent notifyAiAction, but we also need notifyGameStarted
                     const { WebSocketNotifications } = await import('$lib/server/websocket/WebSocketNotifier');
-                    await WebSocketNotifications.notifyGameStarted(gameId, gameRecord.gameState);
+                    await WebSocketNotifications.gameStarted(gameId, gameRecord.gameState);
                 }
             }
 

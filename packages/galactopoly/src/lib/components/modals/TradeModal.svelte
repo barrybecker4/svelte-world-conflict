@@ -25,8 +25,8 @@
             initiatorMoney: number;
             recipientMoney: number;
         }) => void;
-        onaccept?: (tradeId: string) => void;
-        onreject?: (tradeId: string) => void;
+        onaccept?: (tradeId: string) => void | Promise<void>;
+        onreject?: (tradeId: string) => void | Promise<void>;
         onnegotiate?: (tradeId: string, offer: {
             newInitiatorProperties: number[];
             newRecipientProperties: number[];
@@ -52,7 +52,7 @@
     const mode = $derived.by(() => {
         if (tradeOffer) {
             // If we're the recipient, we can view/accept/reject/negotiate
-            if (tradeOffer.recipientSlot === playerSlotIndex) {
+            if (Number(tradeOffer.recipientSlot) === Number(playerSlotIndex)) {
                 return 'view';
             }
             // If we're the initiator, we can only view (and maybe cancel later)
@@ -74,7 +74,9 @@
     // Determine recipient player
     const recipientSlot = $derived.by(() => {
         if (tradeOffer) {
-            return tradeOffer.recipientSlot === playerSlotIndex ? tradeOffer.initiatorSlot : tradeOffer.recipientSlot;
+            return Number(tradeOffer.recipientSlot) === Number(playerSlotIndex)
+                ? tradeOffer.initiatorSlot
+                : tradeOffer.recipientSlot;
         }
         return selectedRecipientSlot;
     });
@@ -187,6 +189,7 @@
     let recipientMoney = $state(0);
     let selectedRecipient = $state<number | null>(null);
     let isNegotiating = $state(false);
+    let isSubmitting = $state(false);
     let lastTradeOfferId = $state<string | null>(null);
     let wasOpen = $state(false);
 
@@ -195,6 +198,7 @@
         // Reset selectedRecipient when modal closes
         if (!isOpen && wasOpen) {
             selectedRecipient = null;
+            isSubmitting = false;
         }
         const previouslyOpen = wasOpen;
         wasOpen = isOpen;
@@ -260,15 +264,23 @@
         }
     }
 
-    function handleAccept() {
-        if (tradeOffer) {
-            onaccept?.(tradeOffer.id);
+    async function handleAccept() {
+        if (!tradeOffer || isSubmitting) return;
+        isSubmitting = true;
+        try {
+            await onaccept?.(tradeOffer.id);
+        } finally {
+            isSubmitting = false;
         }
     }
 
-    function handleReject() {
-        if (tradeOffer) {
-            onreject?.(tradeOffer.id);
+    async function handleReject() {
+        if (!tradeOffer || isSubmitting) return;
+        isSubmitting = true;
+        try {
+            await onreject?.(tradeOffer.id);
+        } finally {
+            isSubmitting = false;
         }
     }
 
@@ -396,13 +408,13 @@
                     Cancel
                 </Button>
             {:else}
-                <Button variant="primary" onclick={handleAccept}>
-                    Accept
+                <Button variant="primary" onclick={handleAccept} disabled={isSubmitting}>
+                    {isSubmitting ? 'Accepting...' : 'Accept'}
                 </Button>
-                <Button variant="secondary" onclick={handleNegotiate}>
+                <Button variant="secondary" onclick={handleNegotiate} disabled={isSubmitting}>
                     Negotiate
                 </Button>
-                <Button variant="ghost" onclick={handleReject}>
+                <Button variant="ghost" onclick={handleReject} disabled={isSubmitting}>
                     Reject
                 </Button>
             {/if}

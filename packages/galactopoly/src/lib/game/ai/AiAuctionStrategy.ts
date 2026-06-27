@@ -8,8 +8,9 @@ import { getPropertyByAnyType, getPropertyPrice } from '$lib/game/mechanics/prop
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
 import type { Property } from '$lib/game/entities/gameTypes';
 import { getActivePlayers } from '$lib/game/mechanics/playerUtils';
-import type { AiDifficulty } from './AiDecisionMaker';
 import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
 export class AiAuctionStrategy {
     /**

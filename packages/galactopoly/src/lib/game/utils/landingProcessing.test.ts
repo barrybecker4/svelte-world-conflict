@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { processTaxLanding, processLotteryLanding, processAutomaticLandingActions } from './landingActionUtils';
+import {
+    processTaxLanding,
+    processLotteryLanding,
+    processAutomaticLandingActions
+} from './landingProcessing';
 import { TaxManager } from '$lib/game/mechanics/TaxManager';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
 import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
@@ -8,7 +12,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe('landingActionUtils', () => {
+describe('landingProcessing', () => {
     let gameState: ReturnType<typeof GalactopolyGameStateFactory.createInitialState>;
     const defaultSettings: GameSettings = {
         planetsCostMultiple: 1,

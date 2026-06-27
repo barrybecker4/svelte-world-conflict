@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
-import { AiAuctionStrategy } from './AiAuctionStrategy';
+import { AiAuctionStrategy } from '$lib/game/ai/AiAuctionStrategy';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
 import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';

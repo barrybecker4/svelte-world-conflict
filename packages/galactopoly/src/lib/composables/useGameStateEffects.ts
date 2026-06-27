@@ -9,7 +9,7 @@ import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { logger } from 'multiplayer-framework/shared';
 
 export interface UseGameStateEffectsCallbacks {
-    onTradeDetected: (trade: TradeOffer) => void;
+    onTradeDetected: (trade: TradeOffer | null) => void;
     /** gameState is passed so the receiver can delay showing the modal until movement animation completes (e.g. last opponent bankrupt from landing). */
     onVictoryDetected: (
         winner: { slotIndex: number; name: string },
@@ -27,8 +27,7 @@ export interface UseGameStateEffectsCallbacks {
 export interface UseGameStateEffectsReturn {
     setupTradeEffect: (
         getGameState: () => GalactopolyGameStateData | null,
-        playerSlotIndex: number,
-        isTradeModalOpen: () => boolean
+        playerSlotIndex: number
     ) => () => void;
     setupVictoryEffect: (
         getGameState: () => GalactopolyGameStateData | null,
@@ -52,10 +51,11 @@ export function useGameStateEffects(
     getGameId: () => string,
     callbacks: UseGameStateEffectsCallbacks
 ): UseGameStateEffectsReturn {
+    const lastIncomingTradeKeyByPlayer = new Map<number, string>();
+
     const setupTradeEffect = (
         getGameState: () => GalactopolyGameStateData | null,
-        playerSlotIndex: number,
-        isTradeModalOpen: () => boolean
+        playerSlotIndex: number
     ): (() => void) => {
         // This function will be called from $effect in the component
         return () => {
@@ -66,12 +66,17 @@ export function useGameStateEffects(
             const pendingTrades = state.getPlayerTrades(playerSlotIndex);
 
             // Check if there's a trade where we're the recipient
-            const incomingTrade = pendingTrades.find(
-                t => t.recipientSlot === playerSlotIndex && t.status === 'pending'
-            );
-            if (incomingTrade && !isTradeModalOpen()) {
-                callbacks.onTradeDetected(incomingTrade);
+            const incomingTrade =
+                pendingTrades.find(
+                    t => Number(t.recipientSlot) === Number(playerSlotIndex) && t.status === 'pending'
+                ) ?? null;
+
+            const tradeKey = incomingTrade ? `${incomingTrade.id}:${incomingTrade.lastUpdated}` : '';
+            if (tradeKey === lastIncomingTradeKeyByPlayer.get(playerSlotIndex)) {
+                return;
             }
+            lastIncomingTradeKeyByPlayer.set(playerSlotIndex, tradeKey);
+            callbacks.onTradeDetected(incomingTrade);
         };
     };
 

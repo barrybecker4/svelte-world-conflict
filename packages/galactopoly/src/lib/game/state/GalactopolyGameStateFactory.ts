@@ -115,7 +115,8 @@ export class GalactopolyGameStateFactory {
             rngSeed,
             createdAt: Date.now(),
             lastUpdateTime: Date.now(),
-            recentMovementReplays: []
+            recentMovementReplays: [],
+            actionSeq: 0
         };
 
         return new GalactopolyGameState(stateData);

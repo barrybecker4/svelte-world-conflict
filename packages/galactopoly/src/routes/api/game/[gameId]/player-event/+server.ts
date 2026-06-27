@@ -6,8 +6,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { logger } from 'multiplayer-framework/shared';
 import type { PlayerEventPayload } from 'multiplayer-framework/shared';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
-import { validateAndLoadGame, saveGameState, notifyGameUpdate, validatePlatform } from '$lib/server/api-utils';
+import { validateAndLoadGame, validatePlatform } from '$lib/server/api-utils';
+import { executeGameAction } from '$lib/server/executeGameAction';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -57,16 +57,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ ok: true });
         }
 
-        gameState.state.disconnectedPlayerSlots = [...disconnectedSlots, playerSlot];
         logger.info(`Player ${player.name} (slot ${playerSlot}) left game ${gameId}; token removed from board`);
 
-        if (gameState.currentPlayerSlot === playerSlot) {
-            TurnManager.advanceTurn(gameState);
-        }
-        TurnManager.checkAndEndGameIfNeeded(gameState);
-
-        await saveGameState(game, gameState, gameStorage, platform);
-        await notifyGameUpdate(gameId, game.gameState, 'playerLeft');
+        await executeGameAction({
+            gameId,
+            game,
+            gameState,
+            gameStorage,
+            platform,
+            action: { type: 'playerDisconnected', playerSlot }
+        });
 
         return json({ ok: true });
     } catch (error) {

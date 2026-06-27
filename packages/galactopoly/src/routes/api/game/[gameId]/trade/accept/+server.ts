@@ -3,17 +3,8 @@
  */
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { TradeManager } from '$lib/game/mechanics/TradeManager';
-import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
-import {
-    validateAndLoadGame,
-    saveGameState,
-    notifyGameUpdate,
-    createPlayerEvent,
-    handleApiError
-} from '$lib/server/api-utils';
-import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
-import { formatCredits } from '$lib/utils/formatUtils';
+import { validateAndLoadGame, handleApiError } from '$lib/server/api-utils';
+import { executeGameAction } from '$lib/server/executeGameAction';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -23,7 +14,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             tradeId: string;
         };
 
-        // Validate and load game
         const validation = await validateAndLoadGame(gameId, platform, false);
         if ('error' in validation) {
             return validation.error;
@@ -31,53 +21,26 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const { gameStorage, game, gameState } = validation;
         const playerSlot = parseInt(body.playerId);
 
-        // Get the trade details BEFORE accepting (it will be removed during acceptance)
         const trade = gameState.getPendingTrades().find(t => t.id === body.tradeId);
         if (!trade) {
-            return json({ error: 'Trade offer not found' }, { status: 404 });
+            return json({
+                success: true,
+                gameState: game.gameState
+            });
         }
 
-        // Accept trade
-        const result = TradeManager.acceptTrade(gameState, body.tradeId, playerSlot);
-        if (!result.success) {
-            return json({ error: result.error }, { status: 400 });
-        }
-
-        // Save game state
-        await saveGameState(game, gameState, gameStorage);
-
-        // Get players for event
-        if (trade) {
-            const initiator = gameState.getPlayerBySlot(trade.initiatorSlot);
-            const recipient = gameState.getPlayerBySlot(trade.recipientSlot);
-
-            if (initiator && recipient) {
-                const initiatorProps = trade.initiatorProperties.map(getPropertyName).join(', ') || 'nothing';
-                const recipientProps = trade.recipientProperties.map(getPropertyName).join(', ') || 'nothing';
-                const initiatorMoneyStr = trade.initiatorMoney > 0 ? formatCredits(trade.initiatorMoney) : '';
-                const recipientMoneyStr = trade.recipientMoney > 0 ? formatCredits(trade.recipientMoney) : '';
-
-                const acceptingPlayer = playerSlot === trade.initiatorSlot ? initiator : recipient;
-                const otherPlayer = playerSlot === trade.initiatorSlot ? recipient : initiator;
-
-                const message = `${formatPlayerNameForLog(acceptingPlayer.name, playerSlot)} accepts the trade with ${formatPlayerNameForLog(otherPlayer.name, otherPlayer.slotIndex)}`;
-
-                const playerEvent = createPlayerEvent(
-                    playerSlot,
-                    acceptingPlayer.name,
-                    acceptingPlayer.token,
-                    'trade-accept',
-                    message
-                );
-
-                // Broadcast via WebSocket
-                await notifyGameUpdate(gameId!, game.gameState, 'trade-accept', [playerEvent]);
-            }
-        }
+        const { gameState: stateData } = await executeGameAction({
+            gameId: gameId!,
+            game,
+            gameState,
+            gameStorage,
+            platform,
+            action: { type: 'tradeAccept', playerSlot, tradeId: body.tradeId }
+        });
 
         return json({
             success: true,
-            gameState: game.gameState
+            gameState: stateData
         });
     } catch (error) {
         return handleApiError(error, 'accepting trade');
