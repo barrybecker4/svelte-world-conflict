@@ -39,13 +39,3 @@ export async function notifyGameEnded(
 ): Promise<void> {
     await roomNotifier(workerUrl).gameEnded(gameId, gameState);
 }
-
-/** @deprecated Use gameSnapshot / gameAction for live play */
-export async function notifyGameUpdate(
-    workerUrl: string,
-    gameId: string,
-    gameState: TankBattleState,
-    lastUpdateAt: number
-): Promise<void> {
-    await roomNotifier(workerUrl).gameUpdate(gameId, gameState, { lastUpdateAt });
-}

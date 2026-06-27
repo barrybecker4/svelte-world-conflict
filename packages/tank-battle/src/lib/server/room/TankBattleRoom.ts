@@ -62,14 +62,16 @@ export class TankBattleRoom {
     async alarm(): Promise<void> {
         if (!this.running) return;
 
+        await this.state.storage.setAlarm(Date.now() + TANK_BATTLE_CONSTANTS.TICK_MS);
+
         try {
             await this.runTick();
         } catch (error) {
             console.error(`[TankBattleRoom] Tick error for ${this.gameId}:`, error);
         }
 
-        if (this.running) {
-            await this.state.storage.setAlarm(Date.now() + TANK_BATTLE_CONSTANTS.TICK_MS);
+        if (!this.running) {
+            await this.state.storage.deleteAlarm();
         }
     }
 
@@ -143,7 +145,7 @@ export class TankBattleRoom {
         } else {
             await this.state.storage.put(STORAGE_KEY, this.gameRecord);
             await this.persistToKv(this.gameRecord);
-            await this.broadcastGameAction(action, state.actionSeq);
+            this.broadcastGameAction(action, state.actionSeq);
         }
 
         return json({ success: true });
@@ -245,7 +247,7 @@ export class TankBattleRoom {
         reduceTankBattle(state, action);
         this.gameRecord.lastUpdateAt = Date.now();
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
-        await this.broadcastGameAction(action, state.actionSeq);
+        this.broadcastGameAction(action, state.actionSeq);
     }
 
     private async runTick(): Promise<void> {
@@ -281,11 +283,11 @@ export class TankBattleRoom {
         this.gameRecord.lastUpdateAt = now;
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
         if (now - this.lastKvPersistAt >= 1000) {
-            await this.persistToKv(this.gameRecord);
             this.lastKvPersistAt = now;
+            void this.persistToKv(this.gameRecord);
         }
 
-        await this.broadcastGameAction(action, state.actionSeq);
+        this.broadcastGameAction(action, state.actionSeq);
 
         if (this.gameRecord.gameState.phase === 'finished') {
             await this.broadcastSnapshot();
@@ -340,7 +342,7 @@ export class TankBattleRoom {
             lastUpdateAt: this.gameRecord.lastUpdateAt
         };
 
-        await this.broadcastToSessions(message);
+        this.broadcastToSessions(message);
 
         try {
             await notifyGameSnapshot(
@@ -355,7 +357,7 @@ export class TankBattleRoom {
         }
     }
 
-    private async broadcastGameAction(action: TankBattleAction, seq: number): Promise<void> {
+    private broadcastGameAction(action: TankBattleAction, seq: number): void {
         if (!this.gameRecord) return;
 
         const message = {
@@ -366,22 +368,30 @@ export class TankBattleRoom {
             lastUpdateAt: this.gameRecord.lastUpdateAt
         };
 
-        await this.broadcastToSessions(message);
+        this.broadcastToSessions(message);
 
-        try {
-            await notifyGameAction(
-                this.env.SHARED_STATE_WORKER_URL,
-                this.gameRecord.gameId,
-                seq,
-                action,
-                this.gameRecord.lastUpdateAt
-            );
-        } catch (error) {
-            console.warn(`[TankBattleRoom] gameAction notify failed:`, error);
+        // tickFrame is delivered only via the room WebSocket; skip shared-worker notify
+        // so production ticks are not blocked on cross-worker HTTP (~20 Hz).
+        if (action.type !== 'tickFrame') {
+            this.notifySharedGameAction(action, seq);
         }
     }
 
-    private async broadcastToSessions(message: Record<string, unknown>): Promise<void> {
+    private notifySharedGameAction(action: TankBattleAction, seq: number): void {
+        if (!this.gameRecord) return;
+
+        void notifyGameAction(
+            this.env.SHARED_STATE_WORKER_URL,
+            this.gameRecord.gameId,
+            seq,
+            action,
+            this.gameRecord.lastUpdateAt
+        ).catch(error => {
+            console.warn(`[TankBattleRoom] gameAction notify failed:`, error);
+        });
+    }
+
+    private broadcastToSessions(message: Record<string, unknown>): void {
         const payload = JSON.stringify(message);
         for (const session of this.sessions.values()) {
             try {

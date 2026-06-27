@@ -11,12 +11,4 @@ export type TankBattleGameSnapshotMessage = GameSnapshotMessage<TankBattleState>
 
 export type TankBattleGameActionMessage = GameActionMessage<TankBattleAction>;
 
-/** @deprecated Use gameSnapshot */
-export interface TankBattleGameUpdateMessage extends BaseMessage {
-    type: 'gameUpdate';
-    gameId: string;
-    gameState: TankBattleState;
-    lastUpdateAt?: number;
-}
-
 export type TankBattleOutgoingMessage = TankBattleSubmitActionMessage | BaseMessage;
