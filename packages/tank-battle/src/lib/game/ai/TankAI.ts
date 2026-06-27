@@ -1,4 +1,4 @@
-import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+import type { TankBattleState } from '$lib/game/entities/gameTypes';
 import { getAiConfig } from './aiDifficultyConfig';
 import { getStateRng, persistRngState } from './stateRng';
 import { normalizeAngle, dist2d } from 'multiplayer-framework/shared';
@@ -13,13 +13,7 @@ export function processTankAI(state: TankBattleState): void {
         if (!tank?.alive) continue;
 
         const config = getAiConfig(player.difficulty ?? 'easy');
-        const input: TankInput = {
-            rotateLeft: false,
-            rotateRight: false,
-            thrustForward: false,
-            thrustReverse: false,
-            fire: false
-        };
+        tank.control = { steer: 'straight', thrust: 'parked' };
 
         const enemies = state.players
             .filter(p => p.slotIndex !== player.slotIndex)
@@ -27,7 +21,6 @@ export function processTankAI(state: TankBattleState): void {
             .filter(t => t?.alive);
 
         if (enemies.length === 0) {
-            tank.input = input;
             continue;
         }
 
@@ -41,23 +34,19 @@ export function processTankAI(state: TankBattleState): void {
         const angleDiff = normalizeAngle(angleToTarget - tank.angle);
 
         if (Math.abs(angleDiff) > config.aimThreshold) {
-            if (angleDiff > 0) input.rotateRight = true;
-            else input.rotateLeft = true;
+            tank.control.steer = angleDiff > 0 ? 'right' : 'left';
         } else if (rng.chance(config.thrustChance)) {
-            input.thrustForward = true;
+            tank.control.thrust = 'forwards';
         }
 
         if (Math.abs(angleDiff) < config.fireThreshold && rng.chance(config.fireChance)) {
-            input.fire = true;
-            tank.firePressed = true;
+            tank.firePending = true;
         }
 
         if (player.difficulty === 'easy' && rng.chance(0.05)) {
-            input.rotateLeft = !input.rotateLeft;
-            input.rotateRight = !input.rotateRight;
+            tank.control.steer =
+                tank.control.steer === 'left' ? 'right' : tank.control.steer === 'right' ? 'left' : 'straight';
         }
-
-        tank.input = input;
     }
 
     persistRngState(state, rng);

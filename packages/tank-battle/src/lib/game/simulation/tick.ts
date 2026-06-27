@@ -7,7 +7,7 @@ import {
     separateTankPair
 } from './collisions';
 import { damageTank, damageWall } from './damage';
-import { applyTankInput, tryFireBullet, updateTankPosition } from './tankPhysics';
+import { applyTankControl, tryFireBullet, updateTankPosition } from './tankPhysics';
 import { checkWinCondition } from './winCondition';
 
 export function advancePhase(state: TankBattleState): void {
@@ -49,13 +49,12 @@ export function simulateTick(state: TankBattleState): void {
         }
 
         if (canMove) {
-            applyTankInput(tank, tankSpeed, reverseSpeed);
+            applyTankControl(tank, tankSpeed, reverseSpeed);
 
-            const fireResult = tryFireBullet(tank, state.nextBulletId, bulletSpeed);
+            const fireResult = tryFireBullet(tank, state, state.nextBulletId, bulletSpeed);
             if (fireResult) {
                 state.bullets.push(fireResult.bullet);
                 state.nextBulletId = fireResult.nextId;
-                tank.hasActiveBullet = true;
             }
 
             const otherTanks = state.players
@@ -66,8 +65,6 @@ export function simulateTick(state: TankBattleState): void {
                 );
             updateTankPosition(tank, activeWalls, otherTanks, state.arenaWidth, state.arenaHeight);
         }
-
-        tank.firePressed = false;
     }
 
     if (canMove) {
@@ -153,9 +150,6 @@ export function simulateTick(state: TankBattleState): void {
     state.tick++;
 }
 
-function clearBulletOwner(state: TankBattleState, ownerId: number): void {
-    const tank = state.tanks[ownerId];
-    if (tank) {
-        tank.hasActiveBullet = false;
-    }
+function clearBulletOwner(_state: TankBattleState, _ownerId: number): void {
+    // Bullet ownership is derived from state.bullets; no per-tank flag to clear.
 }

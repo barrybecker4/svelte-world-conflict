@@ -35,8 +35,16 @@
     let isCreator = $state(false);
     let starting = $state(false);
     let loadError = $state<string | null>(null);
+    let hasStarted = $state(false);
+    let pollInterval: ReturnType<typeof setInterval> | null = null;
 
     const wsClient = getWebSocketClient();
+
+    function triggerGameStartedOnce() {
+        if (hasStarted) return;
+        hasStarted = true;
+        onGameStarted?.({ gameId });
+    }
 
     const mapName = $derived(
         MAP_DEFINITIONS.find(m => m.id === game?.pendingConfiguration?.settings?.mapId)?.name ?? 'Arena'
@@ -71,7 +79,7 @@
             isCreator = creatorInfo.isCreator;
         }
 
-        wsClient.onGameStarted(() => onGameStarted?.({ gameId }));
+        wsClient.onGameStarted(() => triggerGameStartedOnce());
         wsClient.onPlayerJoined(() => refreshGame());
         wsClient.on('playerLeft', () => refreshGame());
 
@@ -83,9 +91,17 @@
         }
 
         await refreshGame();
+
+        pollInterval = setInterval(() => {
+            void refreshGame();
+        }, TANK_BATTLE_CONSTANTS.WAITING_ROOM_POLL_INTERVAL_MS);
     });
 
     onDestroy(() => {
+        if (pollInterval !== null) {
+            clearInterval(pollInterval);
+            pollInterval = null;
+        }
         wsClient.disconnect();
     });
 
@@ -93,7 +109,7 @@
         try {
             const data = (await GameApiClient.getGame(gameId)) as { status: string } & PendingGameData;
             if (data.status !== 'PENDING') {
-                onGameStarted?.({ gameId });
+                triggerGameStartedOnce();
                 return;
             }
             game = data;
@@ -109,7 +125,7 @@
         starting = true;
         try {
             await GameApiClient.startGame(gameId);
-            onGameStarted?.({ gameId });
+            triggerGameStartedOnce();
         } finally {
             starting = false;
         }

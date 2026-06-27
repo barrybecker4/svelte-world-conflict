@@ -1,12 +1,11 @@
 import type { DurableObjectState } from '@cloudflare/workers-types';
 import type { TankBattleRoomEnv } from '$lib/server/room/roomEnv';
 import type { GameRecord } from '$lib/server/storage/types';
-import type { TankBattleState, TankInput } from '$lib/game/entities/gameTypes';
+import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { reduceTankBattle } from '$lib/game/actions/reduce';
-import type { TankBattleAction } from '$lib/game/actions/types';
+import type { SteerDirection, TankBattleAction, ThrustDirection } from '$lib/game/actions/types';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
-import { collectInputsForTick, type SlotInputRecord } from '$lib/server/room/roomInput';
 import { notifyGameEnded, notifyGameSnapshot, notifyGameAction } from '$lib/server/room/roomNotifier';
 
 const GAME_KEY_PREFIX = 'tb_game:';
@@ -23,7 +22,6 @@ export class TankBattleRoom {
     private gameRecord: GameRecord | null = null;
     private running = false;
     private sessions = new Map<string, RoomSession>();
-    private slotInputs = new Map<number, SlotInputRecord>();
     private readonly gameId: string;
     private lastTickMs = 0;
     private lastKvPersistAt = 0;
@@ -40,10 +38,6 @@ export class TankBattleRoom {
 
         if (url.pathname === '/websocket') {
             return this.handleWebSocket(request);
-        }
-
-        if (url.pathname === '/input' && request.method === 'POST') {
-            return this.handleHttpInput(request);
         }
 
         if (url.pathname === '/start' && request.method === 'POST') {
@@ -79,32 +73,6 @@ export class TankBattleRoom {
         }
     }
 
-    private async handleHttpInput(request: Request): Promise<Response> {
-        const body = (await request.json()) as {
-            slotIndex?: number;
-            input?: Partial<TankInput>;
-        };
-
-        await this.ensureLoaded();
-        if (!this.gameRecord?.gameState || this.gameRecord.gameState.phase === 'finished') {
-            return json({ error: 'Game not active' }, 400);
-        }
-
-        const { slotIndex, input } = body;
-        if (slotIndex === undefined || !input) {
-            return json({ error: 'slotIndex and input required' }, 400);
-        }
-
-        const tank = this.gameRecord.gameState.tanks[slotIndex];
-        if (!tank?.alive) {
-            return json({ success: true });
-        }
-
-        this.bufferInput(slotIndex, normalizeInput(input), 0);
-        await this.state.storage.put(STORAGE_KEY, this.gameRecord);
-        return json({ success: true });
-    }
-
     private async handleStart(request: Request): Promise<Response> {
         const body = (await request.json()) as { gameRecord?: GameRecord };
         if (!body.gameRecord?.gameState || body.gameRecord.status !== 'ACTIVE') {
@@ -120,7 +88,6 @@ export class TankBattleRoom {
         }
 
         this.gameRecord = incoming;
-        this.slotInputs.clear();
         await this.state.storage.put(STORAGE_KEY, this.gameRecord);
 
         if (!this.running) {
@@ -232,8 +199,8 @@ export class TankBattleRoom {
             return;
         }
 
-        if (type === 'input') {
-            await this.handleInputMessage(sessionId, session, data);
+        if (type === 'submitAction') {
+            await this.handleSubmitAction(sessionId, session, data);
             return;
         }
 
@@ -246,16 +213,7 @@ export class TankBattleRoom {
         this.sendToSession(sessionId, { type: 'error', error: `Unknown message type: ${String(type)}` });
     }
 
-    private bufferInput(slotIndex: number, input: TankInput, seq: number): void {
-        if (!this.gameRecord?.gameState) return;
-        this.slotInputs.set(slotIndex, {
-            input,
-            lastInputTick: this.gameRecord.gameState.tick,
-            seq
-        });
-    }
-
-    private async handleInputMessage(
+    private async handleSubmitAction(
         sessionId: string,
         session: RoomSession,
         data: Record<string, unknown>
@@ -263,23 +221,31 @@ export class TankBattleRoom {
         await this.ensureLoaded();
         if (!this.gameRecord?.gameState || this.gameRecord.gameState.phase === 'finished') return;
 
-        const slotIndex = typeof data.slotIndex === 'number' ? data.slotIndex : null;
-        const input = data.input as Partial<TankInput> | undefined;
-        const seq = typeof data.seq === 'number' ? data.seq : 0;
+        const action = parseClientAction(data.action);
+        if (!action) {
+            this.sendToSession(sessionId, { type: 'error', error: 'Invalid action' });
+            return;
+        }
 
-        if (slotIndex === null || !input) return;
-        if (session.slotIndex !== null && session.slotIndex !== slotIndex) return;
+        if (action.type === 'tickFrame') {
+            this.sendToSession(sessionId, { type: 'error', error: 'Clients cannot submit tickFrame' });
+            return;
+        }
 
-        const tank = this.gameRecord.gameState.tanks[slotIndex];
-        if (!tank?.alive) return;
+        if (action.type === 'resign') {
+            this.sendToSession(sessionId, { type: 'error', error: 'Use resign API for resign' });
+            return;
+        }
 
-        this.bufferInput(slotIndex, normalizeInput(input), seq);
+        if (session.slotIndex !== null && session.slotIndex !== action.slotIndex) {
+            return;
+        }
 
-        this.sendToSession(sessionId, {
-            type: 'inputAck',
-            seq,
-            serverTick: this.gameRecord.gameState.tick
-        });
+        const state = this.gameRecord.gameState;
+        reduceTankBattle(state, action);
+        this.gameRecord.lastUpdateAt = Date.now();
+        await this.state.storage.put(STORAGE_KEY, this.gameRecord);
+        await this.broadcastGameAction(action, state.actionSeq);
     }
 
     private async runTick(): Promise<void> {
@@ -309,8 +275,7 @@ export class TankBattleRoom {
         }
         this.lastTickMs = now;
 
-        const inputs = collectInputsForTick(this.slotInputs, state, state.tick);
-        const action: TankBattleAction = { type: 'tickFrame', tick: state.tick, inputs };
+        const action: TankBattleAction = { type: 'tickFrame' };
         reduceTankBattle(state, action);
 
         this.gameRecord.lastUpdateAt = now;
@@ -351,7 +316,6 @@ export class TankBattleRoom {
         }
 
         this.gameRecord = null;
-        this.slotInputs.clear();
     }
 
     private sendSnapshotToSession(sessionId: string, gameRecord: GameRecord): void {
@@ -497,18 +461,78 @@ function migrateGameRecord(record: GameRecord): void {
         legacy.actionSeq = legacy.tick ?? 0;
     }
 
+    for (const tank of Object.values(legacy.tanks)) {
+        migrateTankState(
+            tank as TankState & {
+                input?: {
+                    rotateLeft?: boolean;
+                    rotateRight?: boolean;
+                    thrustForward?: boolean;
+                    thrustReverse?: boolean;
+                };
+                hasActiveBullet?: boolean;
+                firePressed?: boolean;
+            }
+        );
+    }
+
     delete legacy.countdownEndsAt;
     delete legacy.lastTickAt;
 }
 
-function normalizeInput(input: Partial<TankInput>): TankInput {
-    return {
-        rotateLeft: !!input.rotateLeft,
-        rotateRight: !!input.rotateRight,
-        thrustForward: !!input.thrustForward,
-        thrustReverse: !!input.thrustReverse,
-        fire: !!input.fire
-    };
+function migrateTankState(
+    tank: TankState & {
+        input?: {
+            rotateLeft?: boolean;
+            rotateRight?: boolean;
+            thrustForward?: boolean;
+            thrustReverse?: boolean;
+        };
+        hasActiveBullet?: boolean;
+        firePressed?: boolean;
+    }
+): void {
+    if (!tank.control) {
+        const input = tank.input;
+        let steer: SteerDirection = 'straight';
+        let thrust: ThrustDirection = 'parked';
+        if (input?.rotateLeft && !input.rotateRight) steer = 'left';
+        else if (input?.rotateRight && !input.rotateLeft) steer = 'right';
+        if (input?.thrustForward && !input.thrustReverse) thrust = 'forwards';
+        else if (input?.thrustReverse && !input.thrustForward) thrust = 'backwards';
+        tank.control = { steer, thrust };
+    }
+    if (tank.firePending === undefined) {
+        tank.firePending = !!tank.firePressed;
+    }
+    delete tank.input;
+    delete tank.hasActiveBullet;
+    delete tank.firePressed;
+}
+
+function parseClientAction(raw: unknown): TankBattleAction | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const action = raw as Record<string, unknown>;
+    const type = action.type;
+    const slotIndex = typeof action.slotIndex === 'number' ? action.slotIndex : null;
+
+    if (type === 'steer' && slotIndex !== null) {
+        const direction = action.direction;
+        if (direction === 'left' || direction === 'straight' || direction === 'right') {
+            return { type: 'steer', slotIndex, direction };
+        }
+    }
+    if (type === 'thrust' && slotIndex !== null) {
+        const direction = action.direction;
+        if (direction === 'forwards' || direction === 'parked' || direction === 'backwards') {
+            return { type: 'thrust', slotIndex, direction };
+        }
+    }
+    if (type === 'fire' && slotIndex !== null) {
+        return { type: 'fire', slotIndex };
+    }
+
+    return null;
 }
 
 function parseSlotIndex(value: unknown): number | null {

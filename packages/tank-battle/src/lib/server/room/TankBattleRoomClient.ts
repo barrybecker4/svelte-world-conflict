@@ -142,22 +142,6 @@ export class TankBattleRoomClient {
         }
     }
 
-    async sendInput(gameId: string, slotIndex: number, input: Record<string, boolean>): Promise<void> {
-        const response = await this.roomFetch(
-            createRoomRequest(`/input?gameId=${encodeURIComponent(gameId)}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ slotIndex, input }),
-                signal: AbortSignal.timeout(3000)
-            })
-        );
-
-        if (!response.ok) {
-            const text = await response.text().catch(() => '');
-            throw new Error(`TankBattleRoom input failed (${response.status}): ${text}`);
-        }
-    }
-
     async resign(gameId: string, slotIndex: number): Promise<void> {
         const response = await this.roomFetch(
             createRoomRequest(`/resign?gameId=${encodeURIComponent(gameId)}`, {

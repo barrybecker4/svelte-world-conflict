@@ -22,14 +22,17 @@
         loadGame();
     });
 
-    async function loadGame() {
+    async function loadGame(options: { showLoading?: boolean } = {}) {
         if (!gameId) {
             error = 'Game ID required';
             loading = false;
             return;
         }
 
-        loading = true;
+        const showLoading = options.showLoading ?? (!gameState && !pendingGame);
+        if (showLoading) {
+            loading = true;
+        }
         error = null;
 
         try {
@@ -75,7 +78,7 @@
     <WaitingRoom
         {gameId}
         initialGame={pendingGame}
-        onGameStarted={loadGame}
+        onGameStarted={() => loadGame({ showLoading: false })}
         onGameLeft={() => goto('/')}
     />
 {:else if gameState && gameId}

@@ -69,15 +69,12 @@ describe('simulateTick', () => {
         const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
         state.phase = 'playing';
         const tank = state.tanks[0]!;
-        tank.input.fire = true;
-        tank.firePressed = true;
+        tank.firePending = true;
 
         simulateTick(state);
         expect(state.bullets.length).toBe(1);
-        expect(tank.hasActiveBullet).toBe(true);
 
-        tank.input.fire = true;
-        tank.firePressed = true;
+        tank.firePending = true;
         simulateTick(state);
         expect(state.bullets.length).toBe(1);
     });
@@ -92,12 +89,10 @@ describe('simulateTick', () => {
         shooter.x = target.x - TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET - 5;
         shooter.y = target.y;
         shooter.angle = 0;
-        shooter.input.fire = true;
-        shooter.firePressed = true;
+        shooter.firePending = true;
 
         for (let i = 0; i < TANK_BATTLE_CONSTANTS.FIRE_COOLDOWN_TICKS; i++) {
-            shooter.input.fire = true;
-            shooter.firePressed = true;
+            shooter.firePending = true;
             simulateTick(state);
         }
 
@@ -148,7 +143,6 @@ describe('simulateTick', () => {
                     age: 1
                 }
             ];
-            state.tanks[0]!.hasActiveBullet = false;
             simulateTick(state);
         }
 
@@ -166,8 +160,7 @@ describe('simulateTick', () => {
         tank.x = wall.x - TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET - 8;
         tank.y = wall.y + wall.height / 2;
         tank.angle = 0;
-        tank.input.fire = true;
-        tank.firePressed = true;
+        tank.firePending = true;
 
         simulateTick(state);
 
@@ -199,7 +192,6 @@ describe('simulateTick', () => {
                     age: 1
                 }
             ];
-            state.tanks[0]!.hasActiveBullet = true;
             tank.health = 100;
 
             let hit = false;
@@ -282,7 +274,7 @@ describe('simulateTick', () => {
         tank.x = 55;
         tank.y = 210;
         tank.angle = -Math.PI / 2;
-        tank.input.thrustForward = true;
+        tank.control.thrust = 'forwards';
 
         state.bullets = [
             {
@@ -341,16 +333,9 @@ describe('simulateTick', () => {
             health: 100,
             maxHealth: 100,
             alive: true,
-            hasActiveBullet: false,
-            fireCooldownRemaining: 0,
-            firePressed: false,
-            input: {
-                rotateLeft: false,
-                rotateRight: false,
-                thrustForward: false,
-                thrustReverse: false,
-                fire: false
-            }
+            control: { steer: 'straight' as const, thrust: 'parked' as const },
+            firePending: false,
+            fireCooldownRemaining: 0
         };
         const prevX = 150;
         const prevY = 150;
