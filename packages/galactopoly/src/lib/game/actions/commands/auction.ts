@@ -5,8 +5,8 @@ import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/player
 import {formatPlayerNameForLog, formatPropertyNameForLog} from '$lib/utils/logMessageUtils';
 import type {ApplyGalactopolyResult} from '../types';
 import {
-    createAuctionWinnerEvent,
     emptyPresentation,
+    endAuctionWithWinnerEvents,
     pushAiAuctionEvents,
     requirePlayer
 } from './helpers';
@@ -41,22 +41,16 @@ export function applyAuctionBid(
 
     const auction = gs.state.activeAuction!;
     const playerEvents = [auctionBidEvent(requirePlayer(gs, playerSlot), playerSlot, amount, auction.propertyId)];
-    pushAiAuctionEvents(gs, playerEvents);
+    const endResult = pushAiAuctionEvents(gs, playerEvents);
 
-    return { presentation: { playerEvents }, extra: { auction: gs.state.activeAuction } };
+    return {
+        presentation: { playerEvents },
+        extra: endResult ? auctionEndedExtra(endResult) : { auction: gs.state.activeAuction }
+    };
 }
 
 function shouldEndAuction(gs: GalactopolyGameState): boolean {
     return AuctionManager.checkOnlyOnePlayerRemaining(gs) || AuctionManager.checkAuctionExpired(gs);
-}
-
-function endAuctionWithWinnerEvents(gs: GalactopolyGameState, playerEvents: PlayerEventPayload[]) {
-    const endResult = AuctionManager.endAuction(gs);
-    if (!endResult.success) throw new Error(endResult.error || 'Failed to end auction');
-    if (endResult.winnerSlot !== undefined) {
-        playerEvents.push(createAuctionWinnerEvent(gs, endResult.winnerSlot, endResult.winningBid || 0));
-    }
-    return endResult;
 }
 
 function auctionEndedExtra(endResult: ReturnType<typeof AuctionManager.endAuction>) {

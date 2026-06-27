@@ -34,8 +34,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return json({
             success: true,
             gameState: stateData,
-            playerEvent: result.presentation?.playerEvents?.[0],
-            auction: result.extra?.auction
+            playerEvent: result.presentation?.playerEvents,
+            auction: result.extra?.auction,
+            auctionEnded: result.extra?.auctionEnded,
+            winner: result.extra?.winner,
+            winningBid: result.extra?.winningBid
         });
     } catch (error) {
         return handleApiError(error, 'placing bid');
