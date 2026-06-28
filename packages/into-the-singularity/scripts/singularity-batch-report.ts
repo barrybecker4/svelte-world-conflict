@@ -15,9 +15,9 @@ import type {
     SingularityBatchPolicyScenario
 } from '../src/lib/game/simulation/singularityTimelineBatchSimulation';
 import { formatBitcoinAmount } from '../src/lib/game/utils/currencyDisplay';
-import { formatEmployeeCount } from '../src/lib/game/utils/companyUtils';
-import { formatCompactCurrency } from '../src/lib/utils/compactNumberFormatting';
-import { INDUSTRIES } from '../src/lib/game/constants/config/industries';
+import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
+import { formatCompactCurrency } from '$lib/utils/compactNumberFormatting';
+import { INDUSTRIES } from '../src/lib/game/constants';
 import {
     SINGULARITY_BATCH_POLICY_SCENARIOS,
     bitcoinTransitionGateCalendarYear,
