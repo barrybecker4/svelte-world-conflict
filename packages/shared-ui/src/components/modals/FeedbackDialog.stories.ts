@@ -21,7 +21,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<FeedbackDialog>;
+} satisfies Meta<typeof FeedbackDialog>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

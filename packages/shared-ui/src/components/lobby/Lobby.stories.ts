@@ -52,7 +52,7 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<Lobby>;
+} satisfies Meta<typeof Lobby>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -24,7 +24,7 @@ const meta = {
             control: { type: 'number' }
         }
     }
-} satisfies Meta<CopyToClipboardButton>;
+} satisfies Meta<typeof CopyToClipboardButton>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

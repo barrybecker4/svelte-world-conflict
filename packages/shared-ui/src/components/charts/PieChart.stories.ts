@@ -16,7 +16,7 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<PieChart>;
+} satisfies Meta<typeof PieChart>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

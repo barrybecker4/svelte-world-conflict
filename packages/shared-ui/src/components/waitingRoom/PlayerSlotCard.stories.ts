@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
 import PlayerSlotCard from './PlayerSlotCard.svelte';
-import type { PlayerSlotInfo } from './PlayerSlotCard.svelte';
 
 const meta = {
     title: 'WaitingRoom/PlayerSlotCard',
@@ -11,7 +10,7 @@ const meta = {
             control: { type: 'number' }
         }
     }
-} satisfies Meta<PlayerSlotCard>;
+} satisfies Meta<typeof PlayerSlotCard>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

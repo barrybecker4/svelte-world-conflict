@@ -14,7 +14,7 @@ const meta = {
             options: ['sm', 'md', 'lg']
         }
     }
-} satisfies Meta<ConnectionStatus>;
+} satisfies Meta<typeof ConnectionStatus>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

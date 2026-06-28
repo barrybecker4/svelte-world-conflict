@@ -13,7 +13,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<WaitingRoomStatusMessage>;
+} satisfies Meta<typeof WaitingRoomStatusMessage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

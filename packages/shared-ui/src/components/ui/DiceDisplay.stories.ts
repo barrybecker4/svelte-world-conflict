@@ -23,7 +23,7 @@ const meta = {
             description: 'Additional offset for first die'
         }
     }
-} satisfies Meta<DiceDisplayWrapper>;
+} satisfies Meta<typeof DiceDisplayWrapper>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

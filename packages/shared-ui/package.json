@@ -8,7 +8,7 @@
         "./*": "./src/*"
     },
     "scripts": {
-        "check": "svelte-check --tsconfig tsconfig.json",
+        "check": "svelte-check --tsconfig tsconfig.json && tsc --noEmit -p tsconfig.json",
         "storybook": "storybook dev -p 6006",
         "storybook:clean": "rm -rf node_modules/.cache/storybook storybook-static && storybook dev -p 6006",
         "build-storybook": "storybook build"

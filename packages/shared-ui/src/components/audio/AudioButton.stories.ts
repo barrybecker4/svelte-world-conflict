@@ -11,7 +11,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<AudioButton>;
+} satisfies Meta<typeof AudioButton>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -19,7 +19,7 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<LoadingState>;
+} satisfies Meta<typeof LoadingState>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

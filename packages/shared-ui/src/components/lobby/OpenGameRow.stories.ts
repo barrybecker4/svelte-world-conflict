@@ -28,7 +28,7 @@ const meta = {
             control: { type: 'number' }
         }
     }
-} satisfies Meta<OpenGameRow>;
+} satisfies Meta<typeof OpenGameRow>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

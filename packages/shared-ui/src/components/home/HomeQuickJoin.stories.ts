@@ -22,7 +22,7 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<HomeQuickJoin>;
+} satisfies Meta<typeof HomeQuickJoin>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
