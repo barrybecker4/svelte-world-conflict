@@ -9,10 +9,13 @@ import {
     refreshGameLoopCacheAfterExternalSave
 } from '$lib/server/game/loop/GameLoopService';
 import { notifyGameUpdateSafe } from '$lib/server/websocket/notifyGameUpdateSafe';
+import { broadcastGameAction } from '$lib/server/websocket/gameBroadcast';
 import type { GameRecord, GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { isLocalNodeDev } from '$lib/server/runtimeUtils';
 import type { ActionType, ExecuteActionResult } from './actionHandlers';
+import type { SingularityWireAction } from '$lib/game/actions/types';
+import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
 
 type ActionRequestBody = {
     action: string;
@@ -105,7 +108,7 @@ async function executeAndSaveAction(context: ActionExecutionContext): Promise<Re
         return conflictResponse;
     }
 
-    return buildSuccessResponse(context.gameId, context.storage, context.game, context.actionType, exec);
+    return buildSuccessResponse(context.gameId, context.storage, context.game, context.actionType, exec, context.data, context.playerId);
 }
 
 /** Single reload + re-execute after optimistic concurrency conflict (not a poll loop). */
@@ -134,7 +137,7 @@ async function retryActionAfterConflict(context: ActionExecutionContext): Promis
         return retryConflictResponse;
     }
 
-    return buildSuccessResponse(context.gameId, context.storage, freshGame, context.actionType, retryExec);
+    return buildSuccessResponse(context.gameId, context.storage, freshGame, context.actionType, retryExec, context.data, context.playerId);
 }
 
 const ACTIONS_RETURNING_GAME_STATE: readonly ActionType[] = ['policy_vote', 'budget_update'];
@@ -144,11 +147,31 @@ async function buildSuccessResponse(
     storage: GameStorage,
     game: GameRecord,
     actionType: ActionType,
-    result: Extract<ExecuteActionResult, { ok: true }>
+    result: Extract<ExecuteActionResult, { ok: true }>,
+    originalActionData: unknown,
+    playerId: string
 ): Promise<Response> {
     refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
     const gameStatePayload = await getGameStatePayloadForAction(actionType, gameId, game, storage);
+
+    // Broadcast gameAction for action-sync clients (ADR 0009)
+    if (game.gameState) {
+        game.gameState.actionSeq = (game.gameState.actionSeq ?? 0) + 1;
+        const wireAction: SingularityWireAction = {
+            type: actionType,
+            playerId,
+            data: originalActionData
+        } as SingularityWireAction;
+        const reduceResult: ReduceSingularityResult = {
+            presentation: result.assetTrade ? { assetTradeResult: result.assetTrade } : undefined,
+            extra: result.assetTrade ? { assetTrade: result.assetTrade } : {}
+        };
+        broadcastGameAction(gameId, game.gameState, wireAction, reduceResult).catch(() => {});
+    }
+
+    // Legacy: keep gameUpdate during transition
     notifyGameUpdateSafe(game, gameId);
+
     const payload = buildActionPayload(result.assetTrade ? { assetTrade: result.assetTrade } : null, gameStatePayload, {
         lastUpdateAt: game.lastUpdateAt,
         players: game.players

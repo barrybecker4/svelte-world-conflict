@@ -71,3 +71,25 @@ _Avoid_: slice, dominance percent
 **Valuation**:
 Implied company worth from earnings, growth, tech, and **Monetary standard** rules.
 _Avoid_: market cap (unless UI says cap)
+
+## Action-sync protocol (ADR 0009)
+
+**Action** (wire):
+One authoritative game-state mutation, typed as `SingularityAction`, sent to clients as a `gameAction` WebSocket message after the server applies it.
+_Avoid_: command (ambiguous), event (reserved for `GameEvent` log entries)
+
+**seq** / **actionSeq**:
+Monotonic integer incremented by `reduceSingularity` for every applied **Action**; persisted in `GameState.actionSeq`; carried in `gameAction` envelopes for gap detection.
+_Avoid_: version, revision
+
+**Presentation**:
+Wire-only delta attached to a `SingularityWireAction` — carries `newEventLogEntries`, `newMacroHistoryEntries`, tick cursors, and trade/proposal results so clients can update UI without waiting for a full snapshot.
+_Avoid_: payload extras, metadata
+
+**Snapshot** (`gameSnapshot`):
+Full-state checkpoint broadcast on join, reconnect, game end, or after a sequence gap; used by `SingularitySyncClient.applySnapshot` to re-anchor local state.
+_Avoid_: full state push (old term), gameUpdate (legacy WS message)
+
+**SingularitySyncClient**:
+Client-side class that applies `gameAction` messages (with `SingularityWireAction` + presentation) and `gameSnapshot` messages to maintain local `GameStateData`, detect gaps, and fire state-change callbacks.
+_Avoid_: sync store, WS state manager

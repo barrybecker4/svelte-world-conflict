@@ -40,7 +40,8 @@ export function getOrCreateActiveLoop(gameId: string, gameState: GameState, game
         lastTick: now,
         lastBroadcast: now,
         lastSaveAt: 0,
-        accumulatedDays: 0
+        // Restore persisted fractional-day cursor (ADR 0009)
+        accumulatedDays: gameState.simulationAccumulatedDays ?? 0
     };
     activeLoops.set(gameId, created);
     return created;

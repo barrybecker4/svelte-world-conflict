@@ -13,8 +13,17 @@ vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
     }
 }));
 
-vi.mock('multiplayer-framework/shared', () => ({
-    logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+vi.mock('multiplayer-framework/shared', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('multiplayer-framework/shared')>();
+    return {
+        ...actual,
+        logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
+    };
+});
+
+vi.mock('$lib/server/websocket/gameBroadcast', () => ({
+    broadcastGameAction: vi.fn().mockResolvedValue(undefined),
+    broadcastGameSnapshot: vi.fn().mockResolvedValue(undefined)
 }));
 
 function company(id: string, founderId: string): Company {

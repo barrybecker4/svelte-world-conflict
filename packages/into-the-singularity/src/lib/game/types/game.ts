@@ -142,6 +142,16 @@ export interface GameState {
      * Cleared when local time votes are adjusted without a matching server snapshot.
      */
     serverActualTimeRate?: number;
+    /**
+     * Monotonic sequence number incremented by `reduceSingularity` for every applied action.
+     * Persisted alongside game state; used by `SingularitySyncClient` for gap detection.
+     */
+    actionSeq?: number;
+    /**
+     * Fractional-day accumulator carried across ticks. Moved from ephemeral `ActiveLoopEntry`
+     * to persisted state so the reducer is self-contained for simulation steps (ADR 0009).
+     */
+    simulationAccumulatedDays?: number;
 }
 
 export interface GameRecord {
@@ -190,4 +200,8 @@ export interface GameStateData {
     };
     macroHistory: Array<{ date: string; indicators: MacroHistorySnapshot }>; // Serialized dates
     simulationRng?: RNGState;
+    /** Action-sync sequence number — see `GameState.actionSeq`. */
+    actionSeq?: number;
+    /** Persisted fractional-day accumulator — see `GameState.simulationAccumulatedDays`. */
+    simulationAccumulatedDays?: number;
 }

@@ -4,7 +4,7 @@
  */
 
 import { gzipSync } from 'node:zlib';
-import type { GameStateData, GameRecord } from '$lib/game/types';
+import type { GameStateData, GameRecord, GameState, PlayerRecord } from '$lib/game/types';
 import type {
     BaseMessage,
     GameUpdateMessage,
@@ -19,6 +19,9 @@ import {
     isLocalDevelopment,
     logger
 } from 'multiplayer-framework/shared';
+import { broadcastGameAction as doBroadcastGameAction, broadcastGameSnapshot as doBroadcastGameSnapshot } from './gameBroadcast';
+import type { SingularityWireAction } from '$lib/game/actions/types';
+import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
 import { isConnectionError } from '../networkUtils';
 import { isLocalNodeDev } from '../runtimeUtils';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -260,10 +263,32 @@ async function postGzipNotification(url: string, body: string): Promise<Response
 }
 
 /**
+ * Broadcast an action-sync `gameAction` message (ADR 0009).
+ */
+async function gameAction(
+    game: GameRecord,
+    action: SingularityWireAction,
+    result: ReduceSingularityResult
+): Promise<void> {
+    if (!game.gameState) return;
+    await doBroadcastGameAction(game.gameId, game.gameState, action, result);
+}
+
+/**
+ * Broadcast a `gameSnapshot` checkpoint (join, reconnect, game end).
+ */
+async function gameSnapshot(game: GameRecord): Promise<void> {
+    if (!game.gameState) return;
+    await doBroadcastGameSnapshot(game.gameId, game.gameState, game.players);
+}
+
+/**
  * Export as an object to match the import pattern used in routes
  */
 export const WebSocketNotifications = {
     gameUpdate,
+    gameAction,
+    gameSnapshot,
     gameStarted,
     gameEnded,
     playerJoined,
