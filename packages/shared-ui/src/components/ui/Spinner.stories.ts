@@ -18,7 +18,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<Spinner>;
+} satisfies Meta<typeof Spinner>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

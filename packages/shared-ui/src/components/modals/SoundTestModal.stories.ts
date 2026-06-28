@@ -13,7 +13,7 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<SoundTestModal>;
+} satisfies Meta<typeof SoundTestModal>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

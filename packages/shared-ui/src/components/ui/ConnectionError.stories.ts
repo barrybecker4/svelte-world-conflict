@@ -16,7 +16,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<ConnectionError>;
+} satisfies Meta<typeof ConnectionError>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

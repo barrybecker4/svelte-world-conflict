@@ -22,7 +22,7 @@ const meta = {
             control: { type: 'number' }
         }
     }
-} satisfies Meta<FloatingTextWrapper>;
+} satisfies Meta<typeof FloatingTextWrapper>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

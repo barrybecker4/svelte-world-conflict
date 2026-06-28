@@ -10,7 +10,7 @@ const meta = {
             control: { type: 'object' }
         }
     }
-} satisfies Meta<FloatingTextDemo>;
+} satisfies Meta<typeof FloatingTextDemo>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -19,7 +19,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<HistoricalStatsModal>;
+} satisfies Meta<typeof HistoricalStatsModal>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

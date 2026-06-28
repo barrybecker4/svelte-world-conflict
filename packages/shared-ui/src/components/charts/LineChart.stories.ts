@@ -14,7 +14,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<LineChart>;
+} satisfies Meta<typeof LineChart>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

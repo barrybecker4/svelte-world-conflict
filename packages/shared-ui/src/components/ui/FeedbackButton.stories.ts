@@ -10,7 +10,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<FeedbackButton>;
+} satisfies Meta<typeof FeedbackButton>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

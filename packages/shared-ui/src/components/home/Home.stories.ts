@@ -19,7 +19,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<Home>;
+} satisfies Meta<typeof Home>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

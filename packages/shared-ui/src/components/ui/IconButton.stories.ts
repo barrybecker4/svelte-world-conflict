@@ -18,7 +18,7 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<IconButton>;
+} satisfies Meta<typeof IconButton>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

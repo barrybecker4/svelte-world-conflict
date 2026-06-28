@@ -19,7 +19,7 @@ const meta = {
             control: { type: 'number' }
         }
     }
-} satisfies Meta<DiceDisplayWrapper>;
+} satisfies Meta<typeof DiceDisplayWrapper>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -19,7 +19,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<Tooltip>;
+} satisfies Meta<typeof Tooltip>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

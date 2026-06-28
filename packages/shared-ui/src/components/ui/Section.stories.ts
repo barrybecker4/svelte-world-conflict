@@ -19,7 +19,7 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<Section>;
+} satisfies Meta<typeof Section>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

@@ -22,7 +22,7 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<GameInfoHeader>;
+} satisfies Meta<typeof GameInfoHeader>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

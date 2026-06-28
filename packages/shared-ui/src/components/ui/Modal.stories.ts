@@ -27,7 +27,7 @@ const meta = {
             control: { type: 'text' }
         }
     }
-} satisfies Meta<Modal>;
+} satisfies Meta<typeof Modal>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

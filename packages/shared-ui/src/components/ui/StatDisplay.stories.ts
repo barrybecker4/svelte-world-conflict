@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite';
 import StatDisplay from './StatDisplay.svelte';
-import type { StatItem } from './StatDisplay.svelte';
 
 const meta = {
     title: 'UI/StatDisplay',
@@ -14,12 +13,12 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<StatDisplay>;
+} satisfies Meta<typeof StatDisplay>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const sampleStats: StatItem[] = [
+const sampleStats = [
     { value: 100, label: 'Health', symbol: '❤️' },
     { value: 50, label: 'Mana', symbol: '💙' },
     { value: 25, label: 'Stamina', symbol: '⚡' },

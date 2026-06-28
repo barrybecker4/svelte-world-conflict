@@ -24,7 +24,7 @@ const meta = {
             control: { type: 'boolean' }
         }
     }
-} satisfies Meta<Panel>;
+} satisfies Meta<typeof Panel>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

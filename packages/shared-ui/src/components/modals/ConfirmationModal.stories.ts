@@ -31,7 +31,7 @@ const meta = {
             options: ['danger', 'warning', 'primary']
         }
     }
-} satisfies Meta<ConfirmationModal>;
+} satisfies Meta<typeof ConfirmationModal>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
