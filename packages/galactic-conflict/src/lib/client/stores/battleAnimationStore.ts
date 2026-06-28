@@ -46,6 +46,41 @@ export const battleAnimations: Writable<Map<string, BattleAnimationState>> = wri
 const processedReplayIds = new Set<string>();
 
 /**
+ * Replays waiting for the current animation at the same planet to finish
+ */
+const pendingReplaysByPlanet = new Map<number, BattleReplay[]>();
+
+function hasActiveAnimationAtPlanet(planetId: number): boolean {
+    for (const state of get(battleAnimations).values()) {
+        if (state.replay.planetId === planetId) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function enqueuePendingReplay(replay: BattleReplay): void {
+    const pending = pendingReplaysByPlanet.get(replay.planetId) ?? [];
+    pending.push(replay);
+    pendingReplaysByPlanet.set(replay.planetId, pending);
+}
+
+function startNextPendingReplay(planetId: number): void {
+    const pending = pendingReplaysByPlanet.get(planetId);
+    if (!pending || pending.length === 0) {
+        pendingReplaysByPlanet.delete(planetId);
+        return;
+    }
+
+    const nextReplay = pending.shift()!;
+    if (pending.length === 0) {
+        pendingReplaysByPlanet.delete(planetId);
+    }
+
+    startReplay(nextReplay);
+}
+
+/**
  * Helper function to update a battle animation state
  */
 function updateBattleAnimation(replayId: string, updater: (state: BattleAnimationState) => void): void {
@@ -62,19 +97,24 @@ function updateBattleAnimation(replayId: string, updater: (state: BattleAnimatio
  * Queue a battle replay for animation
  */
 export function queueBattleReplay(replay: BattleReplay): void {
-    // Skip if we've already processed this replay
     if (processedReplayIds.has(replay.id)) {
         return;
     }
     processedReplayIds.add(replay.id);
 
+    if (hasActiveAnimationAtPlanet(replay.planetId)) {
+        enqueuePendingReplay(replay);
+        return;
+    }
+
+    startReplay(replay);
+}
+
+function startReplay(replay: BattleReplay): void {
     console.log(
         `[BattleAnimation] Queueing replay for ${replay.planetName}: ${replay.attackerInitialShips} vs ${replay.defenderInitialShips}`
     );
 
-    // Capture pre-battle planet state from replay data
-    // This preserves the suspense by showing the planet as it was before the battle
-    // The planet in gameState has already been updated with the battle outcome
     const preBattlePlanetState: { ownerId: number | null; ships: number } = {
         ownerId: replay.defenderPlayerId === -1 ? null : replay.defenderPlayerId,
         ships: replay.defenderInitialShips
@@ -97,7 +137,6 @@ export function queueBattleReplay(replay: BattleReplay): void {
         return new Map(map);
     });
 
-    // Start the animation sequence
     playBattleAnimation(replay.id);
 }
 
@@ -234,10 +273,17 @@ async function showOutcome(replayId: string): Promise<void> {
  * Remove a battle animation
  */
 export function removeBattleAnimation(replayId: string): void {
+    const state = get(battleAnimations).get(replayId);
+    const planetId = state?.replay.planetId;
+
     battleAnimations.update(map => {
         map.delete(replayId);
         return new Map(map);
     });
+
+    if (planetId !== undefined) {
+        startNextPendingReplay(planetId);
+    }
 }
 
 /**
@@ -246,6 +292,7 @@ export function removeBattleAnimation(replayId: string): void {
 export function clearAllBattleAnimations(): void {
     battleAnimations.set(new Map());
     processedReplayIds.clear();
+    pendingReplaysByPlanet.clear();
 }
 
 /**

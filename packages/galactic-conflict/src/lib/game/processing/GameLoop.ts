@@ -71,20 +71,29 @@ function processArrivedArmadas(
         }
     }
 
-    // Process each arrived armada
+    const armadasByPlanet = new Map<number, string[]>();
     for (const armadaId of arrivedArmadas) {
         const armada = gameState.getArmada(armadaId);
-        if (armada) {
-            logger.info(
-                `[GameLoop] Processing arrived armada ${armadaId}: ` +
-                    `${armada.ships} ships from planet ${armada.sourcePlanetId} to ${armada.destinationPlanetId}, ` +
-                    `departureTime=${new Date(armada.departureTime).toISOString()}, ` +
-                    `arrivalTime=${new Date(armada.arrivalTime).toISOString()}, ` +
-                    `currentTime=${new Date(currentTime).toISOString()}, ` +
-                    `timeInTransit=${currentTime - armada.departureTime}ms`
-            );
+        if (!armada) {
+            continue;
         }
-        battleManager.handleArmadaArrival(armadaId);
+
+        logger.info(
+            `[GameLoop] Processing arrived armada ${armadaId}: ` +
+                `${armada.ships} ships from planet ${armada.sourcePlanetId} to ${armada.destinationPlanetId}, ` +
+                `departureTime=${new Date(armada.departureTime).toISOString()}, ` +
+                `arrivalTime=${new Date(armada.arrivalTime).toISOString()}, ` +
+                `currentTime=${new Date(currentTime).toISOString()}, ` +
+                `timeInTransit=${currentTime - armada.departureTime}ms`
+        );
+
+        const planetArmadas = armadasByPlanet.get(armada.destinationPlanetId) ?? [];
+        planetArmadas.push(armadaId);
+        armadasByPlanet.set(armada.destinationPlanetId, planetArmadas);
+    }
+
+    for (const [planetId, armadaIds] of armadasByPlanet) {
+        battleManager.handleArmadaArrivalsAtPlanet(planetId, armadaIds);
     }
 
     return arrivedArmadas.length > 0;

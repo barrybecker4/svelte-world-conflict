@@ -1,18 +1,19 @@
 /**
  * BattleManager - Handles battles at planets
  *
- * - Battles are resolved IMMEDIATELY when armada arrives
+ * - Battles are resolved IMMEDIATELY when armadas arrive
  * - Full battle replay is generated for client animation
  * - No delayed/scheduled battle rounds
  *
- * For multi-player battles (rare):
- * - All attackers gang up on the weakest participant
- * - Continue until one player remains
+ * When multiple armadas reach the same planet in one simulation step:
+ * - Friendly arrivals are merged into one reinforcement
+ * - Hostile arrivals from the same attacker are merged into one battle
+ * - Hostile arrivals from different attackers resolve sequentially vs the current owner
  */
 
 import type {
     Planet,
-    BattleReplay,
+    Armada,
     ReinforcementEvent,
     ConquestEvent,
     PlayerEliminationEvent
@@ -39,23 +40,73 @@ export class BattleManager {
             return;
         }
 
-        const planet = this.gameState.getPlanet(armada.destinationPlanetId);
+        this.handleArmadaArrivalsAtPlanet(armada.destinationPlanetId, [armadaId]);
+    }
+
+    /**
+     * Handle multiple armadas arriving at the same planet in one simulation step
+     */
+    handleArmadaArrivalsAtPlanet(planetId: number, armadaIds: string[]): void {
+        if (armadaIds.length === 0) {
+            return;
+        }
+
+        const planet = this.gameState.getPlanet(planetId);
         if (!planet) {
-            logger.warn(`Destination planet ${armada.destinationPlanetId} not found`);
+            logger.warn(`Planet ${planetId} not found`);
             return;
         }
 
-        // Remove armada from transit
-        this.gameState.removeArmada(armadaId);
+        const armadas = armadaIds
+            .map(id => this.gameState.getArmada(id))
+            .filter((armada): armada is Armada => armada !== undefined);
 
-        // Check if it's a reinforcement (same owner)
-        if (planet.ownerId === armada.ownerId) {
-            this.handleReinforcement(planet, armada.ships);
+        for (const armadaId of armadaIds) {
+            this.gameState.removeArmada(armadaId);
+        }
+
+        if (armadas.length === 0) {
             return;
         }
 
-        // Execute battle (resolved immediately)
-        this.executeBattle(planet, armada.ownerId, armada.ships);
+        const initialOwnerId = planet.ownerId;
+
+        const reinforcementShips = armadas
+            .filter(armada => armada.ownerId === initialOwnerId)
+            .reduce((sum, armada) => sum + armada.ships, 0);
+
+        if (reinforcementShips > 0) {
+            this.handleReinforcement(planet, reinforcementShips);
+        }
+
+        const attackerOrder: number[] = [];
+        const shipsByAttacker = new Map<number, number>();
+
+        for (const armadaId of armadaIds) {
+            const armada = armadas.find(candidate => candidate.id === armadaId);
+            if (!armada || armada.ownerId === initialOwnerId) {
+                continue;
+            }
+
+            if (!shipsByAttacker.has(armada.ownerId)) {
+                attackerOrder.push(armada.ownerId);
+                shipsByAttacker.set(armada.ownerId, 0);
+            }
+
+            shipsByAttacker.set(
+                armada.ownerId,
+                shipsByAttacker.get(armada.ownerId)! + armada.ships
+            );
+        }
+
+        for (const attackerId of attackerOrder) {
+            const currentPlanet = this.gameState.getPlanet(planetId);
+            if (!currentPlanet) {
+                return;
+            }
+
+            this.executeBattle(currentPlanet, attackerId, shipsByAttacker.get(attackerId)!);
+        }
     }
 
     /**
