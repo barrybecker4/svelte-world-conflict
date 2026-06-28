@@ -4,7 +4,7 @@
 
 import type { GameRecord, GameState } from '$lib/game/types';
 import { isEndYearOption } from '$lib/game/constants';
-import { enforceBitcoinStandardSanity } from '$lib/server/game/loop/bitcoinStandardSanity';
+import { enforceBitcoinStandardSanity } from '$lib/game/simulation/bitcoinStandardSanity';
 import {
     getCurrentGameYear,
     areAllCompaniesBankrupt,

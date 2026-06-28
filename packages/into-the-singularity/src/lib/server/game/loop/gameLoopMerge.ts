@@ -1,10 +1,12 @@
 import type { GameState, GameRecord } from '$lib/game/types';
-import { GameLoop } from './GameLoop';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import type { GameStorage } from '../../storage/GameStorage';
+import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
+import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
 
 export interface ActiveLoopEntry {
-    loop: GameLoop;
+    state: GameState;
+    broadcastState: SharePriceBroadcastState;
     game: GameRecord;
     lastTick: number;
     lastBroadcast: number;
@@ -25,9 +27,14 @@ export function mergeMacroHistoryIfLonger(freshDeserialized: GameState, prevStat
     return freshDeserialized;
 }
 
+function activateGameState(state: GameState): { state: GameState; broadcastState: SharePriceBroadcastState } {
+    hydrateGameState(state);
+    return { state, broadcastState: createSharePriceSidecar(state) };
+}
+
 /**
  * When another Pages instance (or the DO tick path) saved a newer `lastUpdateAt`, this worker's
- * cached loop still holds old policy votes / pending questions. Reload from the DO before ticking
+ * cached entry still holds old policy votes / pending questions. Reload from the DO before ticking
  * so multiplayer policy resolution and time pause match storage (avoids stuck "everyone voted" UI).
  */
 export async function reloadActiveLoopIfStorageIsNewer(
@@ -41,15 +48,16 @@ export async function reloadActiveLoopIfStorageIsNewer(
     if (meta.lastUpdateAt <= local) return;
     const fresh = await storage.getGame(gameId);
     if (!fresh?.gameState || fresh.status === 'COMPLETED') return;
-    const prevState = active.loop.getState();
     const freshDeserialized = deserializeGameState(fresh.gameState);
-    const mergedState = mergeMacroHistoryIfLonger(freshDeserialized, prevState);
+    const mergedState = mergeMacroHistoryIfLonger(freshDeserialized, active.state);
     active.game = fresh;
-    active.loop = new GameLoop(mergedState);
+    const activated = activateGameState(mergedState);
+    active.state = activated.state;
+    active.broadcastState = activated.broadcastState;
 }
 
 /**
- * Reload game from storage after version conflict and update active loop with merged state.
+ * Reload game from storage after version conflict and update active entry with merged state.
  * Returns the fresh GameRecord, or null if not found. Caller should delete from activeLoops
  * when fresh.status === 'COMPLETED'.
  */
@@ -62,10 +70,11 @@ export async function reloadAndMergeGameStateAfterConflict(
     if (!fresh) return null;
     if (fresh.status === 'COMPLETED') return fresh;
     if (!active || !fresh.gameState) return fresh;
-    const prevState = active.loop.getState();
     const freshDeserialized = deserializeGameState(fresh.gameState);
-    const mergedState = mergeMacroHistoryIfLonger(freshDeserialized, prevState);
+    const mergedState = mergeMacroHistoryIfLonger(freshDeserialized, active.state);
     active.game = fresh;
-    active.loop = new GameLoop(mergedState);
+    const activated = activateGameState(mergedState);
+    active.state = activated.state;
+    active.broadcastState = activated.broadcastState;
     return fresh;
 }

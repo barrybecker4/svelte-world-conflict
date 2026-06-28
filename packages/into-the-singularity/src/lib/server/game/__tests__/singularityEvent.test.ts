@@ -7,7 +7,8 @@ import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import { processBlackSwanEvents } from '$lib/game/events/EventProcessor';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
 import { createMacroSnapshotFromMacro } from '$lib/game/utils/macroSnapshotUtils';
-import { GameLoop } from '../loop/GameLoop';
+import { executeGameSimulationDay } from '$lib/game/simulation/simulationDay';
+import { hydrateGameState } from '$lib/game/simulation/hydrateGameState';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
@@ -167,8 +168,9 @@ describe('singularity deferred event', () => {
                 { date: new Date(state.currentDate), indicators: createMacroSnapshotFromMacro(state.macro) }
             ];
 
-            const loop = new GameLoop(state);
-            loop.processDayTick(undefined, new RandomNumberGenerator('singularity-near-day'));
+            hydrateGameState(state);
+            const broadcastState = { previousSharePriceByCompany: new Map(), lastSharePriceWarningDayByCompany: new Map() };
+            executeGameSimulationDay({ state, broadcastState, simulationRng: new RandomNumberGenerator('singularity-near-day') });
 
             expect(state.macro.singularityReached).toBe(false);
             expect(state.macro.singularityEventScheduledFor).toBeUndefined();
@@ -256,8 +258,9 @@ describe('singularity deferred event', () => {
                 { date: new Date('2030-02-15'), indicators: snapshotIndicators }
             ];
 
-            const loop = new GameLoop(state);
-            loop.processDayTick(undefined, new RandomNumberGenerator('bitcoin-quantum-day'));
+            hydrateGameState(state);
+            const broadcastState = { previousSharePriceByCompany: new Map(), lastSharePriceWarningDayByCompany: new Map() };
+            executeGameSimulationDay({ state, broadcastState, simulationRng: new RandomNumberGenerator('bitcoin-quantum-day') });
 
             expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_quantum_crack')).toBe(true);
             const lastSnapshot = state.macroHistory[state.macroHistory.length - 1];
