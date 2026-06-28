@@ -1,6 +1,6 @@
 import type { GameRecord, GameState } from '$lib/game/types';
-import { GameLoop } from './GameLoop';
 import type { ActiveLoopEntry } from './gameLoopMerge';
+import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
 
 const activeLoops = new Map<string, ActiveLoopEntry>();
 
@@ -22,20 +22,24 @@ export function getActiveLoopIds(): string[] {
 
 export function getActiveGameState(gameId: string): GameState | null {
     const active = activeLoops.get(gameId);
-    return active ? active.loop.getState() : null;
+    return active ? active.state : null;
 }
 
 export function getOrCreateActiveLoop(gameId: string, gameState: GameState, game: GameRecord): ActiveLoopEntry {
     const now = Date.now();
     const existing = activeLoops.get(gameId);
     if (existing) {
-        existing.loop = new GameLoop(existing.loop.getState());
+        // Re-hydrate state (normalise policy shape etc.) and refresh record
+        hydrateGameState(existing.state);
+        existing.broadcastState = createSharePriceSidecar(existing.state);
         existing.game = game;
         existing.lastTick = now;
         return existing;
     }
+    hydrateGameState(gameState);
     const created: ActiveLoopEntry = {
-        loop: new GameLoop(gameState),
+        state: gameState,
+        broadcastState: createSharePriceSidecar(gameState),
         game,
         lastTick: now,
         lastBroadcast: now,

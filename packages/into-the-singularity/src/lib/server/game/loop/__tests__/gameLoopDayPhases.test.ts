@@ -3,7 +3,7 @@ import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import { createMacroSnapshotFromMacro } from '$lib/game/utils/macroSnapshotUtils';
 import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
-import { executeGameSimulationDay } from '../gameLoopDayPhases';
+import { executeGameSimulationDay } from '$lib/game/simulation/simulationDay';
 
 function minimalConfig(overrides: Partial<GameConfiguration> = {}): GameConfiguration {
     return {

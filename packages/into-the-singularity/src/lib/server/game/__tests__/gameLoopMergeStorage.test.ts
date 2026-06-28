@@ -1,10 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { reloadActiveLoopIfStorageIsNewer, type ActiveLoopEntry } from '../loop/gameLoopMerge';
-import { GameLoop } from '../loop/GameLoop';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { minimalGameState, minimalCompany } from '$lib/game/ai/__tests__/aiTestHelpers';
 import { TimeControlImpl } from '$lib/game/time/TimeControl';
+import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
 import type { GameRecord } from '$lib/game/types';
 import type { GameStorage } from '$lib/server/storage/GameStorage';
 
@@ -22,8 +22,11 @@ function makeActive(lastUpdateAt: number, tickCount: number): ActiveLoopEntry {
         createdAt: 0,
         lastUpdateAt
     } as unknown as GameRecord;
+    const deserialized = deserializeGameState(serialized);
+    hydrateGameState(deserialized);
     return {
-        loop: new GameLoop(deserializeGameState(serialized)),
+        state: deserialized,
+        broadcastState: createSharePriceSidecar(deserialized),
         game,
         lastTick: 0,
         lastBroadcast: 0,
@@ -33,7 +36,7 @@ function makeActive(lastUpdateAt: number, tickCount: number): ActiveLoopEntry {
 }
 
 describe('reloadActiveLoopIfStorageIsNewer', () => {
-    it('reloads loop and game when DO lastUpdateAt is ahead of cached record', async () => {
+    it('reloads state and game when DO lastUpdateAt is ahead of cached record', async () => {
         const active = makeActive(100, 1);
         const freshTick = 42;
         const freshState = minimalGameState();
@@ -59,7 +62,7 @@ describe('reloadActiveLoopIfStorageIsNewer', () => {
         expect(storage.getGameMeta).toHaveBeenCalledWith('g1');
         expect(storage.getGame).toHaveBeenCalledWith('g1');
         expect(active.game.lastUpdateAt).toBe(200);
-        expect(active.loop.getState().tickCount).toBe(freshTick);
+        expect(active.state.tickCount).toBe(freshTick);
     });
 
     it('does not load full game when meta is older or equal', async () => {
@@ -72,7 +75,7 @@ describe('reloadActiveLoopIfStorageIsNewer', () => {
         await reloadActiveLoopIfStorageIsNewer('g1', storage, active);
 
         expect(storage.getGame).not.toHaveBeenCalled();
-        expect(active.loop.getState().tickCount).toBe(5);
+        expect(active.state.tickCount).toBe(5);
     });
 
     it('no-ops when getGameMeta returns null', async () => {

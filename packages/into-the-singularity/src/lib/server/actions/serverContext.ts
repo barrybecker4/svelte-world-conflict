@@ -1,21 +1,21 @@
 /**
- * Builds a `SingularityReducerServerContext` that injects existing server-side handlers
- * (executeAction, advanceSimulationTick, proposal handlers) into reduceSingularity.
+ * Builds a `SingularityReducerServerContext` that injects server-side handlers
+ * (executeAction, advanceSimulation, proposal handlers) into reduceSingularity.
  *
  * Keeps `lib/game/actions/reduce.ts` free of server-only imports so it remains
  * importable by the client-side sync client.
  */
 
 import { executeAction } from '$lib/server/routes/actionHandlers';
-import { advanceSimulationTick } from '$lib/server/game/loop/tickPipeline';
+import { advanceSimulation } from '$lib/game/simulation/advanceSimulation';
 import { createProposal } from '$lib/game/proposals/proposals';
 import { respondToProposal } from '$lib/game/proposals/proposals';
 import { evaluateProposalForAI } from '$lib/game/ai/AiProposalDecision';
 import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '$lib/game/proposals/proposalUtils';
-import { applyGameEndChecks } from '$lib/server/game/lifecycle/gameEndChecks';
-import { appendGameEndEvent } from '$lib/server/game/lifecycle/appendGameEndEvent';
+import { applyGameEndChecks } from '$lib/game/lifecycle/gameEndChecks';
+import { appendGameEndEvent } from '$lib/game/lifecycle/appendGameEndEvent';
 import { logger } from 'multiplayer-framework/shared';
-import type { GameLoop } from '$lib/server/game/loop/GameLoop';
+import type { ActiveLoopEntry } from '$lib/server/game/loop/gameLoopMerge';
 import type { GameRecord, GameState } from '$lib/game/types';
 import type {
     SingularityReducerServerContext,
@@ -26,20 +26,20 @@ import type {
 import type { SingularityPlayerAction, SingularityProposalAction, SingularityActionPresentation } from '$lib/game/actions/types';
 import type { GameEvent, SerializedGameEvent } from '$lib/game/types/events/gameEvent';
 
-        function serializeEventEntry(e: GameEvent): SerializedGameEvent {
-            return {
-                id: e.id,
-                type: e.type,
-                title: e.title,
-                description: e.description,
-                timestamp: e.timestamp instanceof Date ? e.timestamp.toISOString() : (e.timestamp as string),
-                ...(e.severity !== undefined && { severity: e.severity }),
-                ...(e.companyId !== undefined && { companyId: e.companyId }),
-                ...(e.companyName !== undefined && { companyName: e.companyName }),
-                ...(e.isGood !== undefined && { isGood: e.isGood }),
-                ...(e.data !== undefined && { data: e.data })
-            };
-        }
+function serializeEventEntry(e: GameEvent): SerializedGameEvent {
+    return {
+        id: e.id,
+        type: e.type,
+        title: e.title,
+        description: e.description,
+        timestamp: e.timestamp instanceof Date ? e.timestamp.toISOString() : (e.timestamp as string),
+        ...(e.severity !== undefined && { severity: e.severity }),
+        ...(e.companyId !== undefined && { companyId: e.companyId }),
+        ...(e.companyName !== undefined && { companyName: e.companyName }),
+        ...(e.isGood !== undefined && { isGood: e.isGood }),
+        ...(e.data !== undefined && { data: e.data })
+    };
+}
 
 function buildSimulationPresentation(
     state: GameState,
@@ -73,7 +73,7 @@ function buildSimulationPresentation(
     };
 }
 
-export function createSingularityServerContext(gameLoop: GameLoop): SingularityReducerServerContext {
+export function createSingularityServerContext(active: ActiveLoopEntry): SingularityReducerServerContext {
     return {
         executePlayerAction(
             game: GameRecord,
@@ -96,22 +96,25 @@ export function createSingularityServerContext(gameLoop: GameLoop): SingularityR
             now: number,
             elapsedSeconds: number
         ): AdvanceSimulationServerResult {
-            const state = gameLoop.getState();
+            const state = active.state;
             const prevEventLogLen = state.eventLog?.length ?? 0;
             const prevMacroHistoryLen = state.macroHistory?.length ?? 0;
-            const accumulatedDays = state.simulationAccumulatedDays ?? 0;
+            const accumulatedDays = active.accumulatedDays;
 
-            const tickResult = advanceSimulationTick({
-                gameLoop,
-                gameRecord: game,
-                now,
+            const tickResult = advanceSimulation({
+                state,
+                players: game.players,
                 elapsedSeconds,
-                accumulatedDays
+                accumulatedDays,
+                nowMs: now,
+                broadcastState: active.broadcastState
             });
 
-            const newState = gameLoop.getState();
+            // Sync persisted cursor back to entry
+            active.accumulatedDays = tickResult.accumulatedDays;
+
             const presentationDeltas = buildSimulationPresentation(
-                newState,
+                state,
                 prevEventLogLen,
                 prevMacroHistoryLen,
                 tickResult.daysProcessed,
@@ -125,7 +128,9 @@ export function createSingularityServerContext(gameLoop: GameLoop): SingularityR
                 stateMutated: tickResult.stateMutated,
                 gameCompleted: tickResult.gameCompleted,
                 newAccumulatedDays: tickResult.accumulatedDays,
-                presentationDeltas
+                presentationDeltas,
+                endReason: tickResult.endReason,
+                winnerCompanyId: tickResult.winnerCompanyId
             };
         },
 
@@ -174,7 +179,6 @@ export function createSingularityServerContext(gameLoop: GameLoop): SingularityR
                     }
                 }
 
-                // Check game end after proposal resolution
                 if (applyGameEndChecks(game, state)) {
                     appendGameEndEvent(state, game);
                 }

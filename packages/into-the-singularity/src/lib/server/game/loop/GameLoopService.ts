@@ -4,12 +4,11 @@
  */
 
 import type { GameState, GameRecord } from '$lib/game/types';
-import { GameLoop } from './GameLoop';
 import { GameStorage } from '../../storage/GameStorage';
 import { WebSocketNotifications } from '../../websocket/WebSocketNotifications';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
-import { logIfMemoryPressure } from './memoryPressureLogger';
+import { logIfMemoryPressure } from '$lib/server/game';
 import { computePagesTickElapsed, shouldSkipPagesTickAfterSimulation } from './tickPipeline';
 import {
     reloadAndMergeGameStateAfterConflict,
@@ -28,6 +27,7 @@ import {
 import { persistTickState } from './persistTickState';
 import { reduceSingularity } from '$lib/game/actions/reduce';
 import { createSingularityServerContext } from '$lib/server/actions/serverContext';
+import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
 import type { SingularityWireAction } from '$lib/game/actions/types';
 
 /**
@@ -39,22 +39,20 @@ export async function startGameLoop(gameId: string, storage: GameStorage): Promi
         return;
     }
 
-    // Load game state
     const game = await storage.getGame(gameId);
     if (!game || !game.gameState) {
         throw new Error(`Game ${gameId} not found or has no game state`);
     }
 
-    // Deserialize game state to ensure proper Map structures
     const gameState = deserializeGameState(game.gameState);
-    const gameLoop = new GameLoop(gameState);
+    hydrateGameState(gameState);
     setActiveLoop(gameId, {
-        loop: gameLoop,
+        state: gameState,
+        broadcastState: createSharePriceSidecar(gameState),
         game,
         lastTick: Date.now(),
         lastBroadcast: Date.now(),
         lastSaveAt: 0,
-        // Restore persisted fractional-day cursor (ADR 0009)
         accumulatedDays: gameState.simulationAccumulatedDays ?? 0
     });
 
@@ -74,10 +72,6 @@ export function stopGameLoop(gameId: string): void {
  * Process a single tick for a game.
  * Returns the (possibly updated) game record so callers don't need a second storage.getGame() call.
  * Returns null if the game was not found or already completed.
- *
- * Caches the game record in activeLoops to avoid loading full state every tick. Reloads from the
- * DO when `lastUpdateAt` has moved ahead (another instance handled policy_vote, etc.); see
- * `reloadActiveLoopIfStorageIsNewer`. Also loads on save conflict.
  */
 export async function processGameTick(gameId: string, storage: GameStorage): Promise<GameRecord | null> {
     const existing = getActiveLoop(gameId);
@@ -110,7 +104,7 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     }
 
     const action: SingularityWireAction = { type: 'advanceSimulation', now, elapsedSeconds };
-    const serverContext = createSingularityServerContext(active.loop);
+    const serverContext = createSingularityServerContext(active);
     const reduceResult = reduceSingularity(gameState, game.players, action, serverContext);
 
     const extra = reduceResult.extra ?? {};
@@ -118,6 +112,13 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const policyResolved = extra.policyResolved ?? false;
     const stateMutated = extra.stateMutated ?? false;
     const gameCompleted = extra.gameCompleted ?? false;
+
+    if (gameCompleted) {
+        game.status = 'COMPLETED';
+        game.completedAt = now;
+        if (extra.endReason) game.endReason = extra.endReason;
+        if (extra.winnerCompanyId) game.winnerCompanyId = extra.winnerCompanyId;
+    }
 
     // Keep active.accumulatedDays in sync with persisted field
     active.accumulatedDays = gameState.simulationAccumulatedDays ?? 0;
@@ -132,11 +133,10 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         return game;
     }
 
-    const currentState = active.loop.getState();
-    logIfMemoryPressure(currentState, gameId);
+    logIfMemoryPressure(active.state, gameId);
 
     game.lastTickAt = now;
-    if (stateMutated) game.gameState = currentState;
+    if (stateMutated) game.gameState = active.state;
 
     const saveSucceeded = await persistTickState(
         game,
@@ -171,10 +171,9 @@ export async function processAllTicks(storage: GameStorage): Promise<void> {
 
     for (const gameId of gameIds) {
         try {
-            await processGameTick(gameId, storage); // return value intentionally ignored here
+            await processGameTick(gameId, storage);
         } catch (error) {
             logger.error(`[GameLoopService] Error processing tick for ${gameId}:`, error);
-            // Remove from active loops on error
             deleteActiveLoop(gameId);
         }
     }
@@ -207,8 +206,9 @@ export function refreshGameLoopCacheAfterExternalSave(
     const active = getActiveLoop(gameId);
     if (!active || !savedGame.gameState) return;
     const freshDeserialized = deserializeGameState(savedGame.gameState);
-    const prevState = active.loop.getState();
-    const mergedState = mergeMacroHistoryIfLonger(freshDeserialized, prevState);
+    const mergedState = mergeMacroHistoryIfLonger(freshDeserialized, active.state);
+    hydrateGameState(mergedState);
     active.game = savedGame;
-    active.loop = new GameLoop(mergedState);
+    active.state = mergedState;
+    active.broadcastState = createSharePriceSidecar(mergedState);
 }

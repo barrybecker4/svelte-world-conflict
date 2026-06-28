@@ -1,4 +1,3 @@
-export { GameLoop, type GameLoopBroadcastState } from './loop/GameLoop';
 export type { GameRoomEnv, GameRoomDependencies, GameRoomLoopState } from './room/GameRoom';
 export { GameRoom } from './room/GameRoom';
 export {
@@ -21,9 +20,8 @@ export {
 } from './lifecycle/gameEndChecks';
 export { appendGameEndEvent } from './lifecycle/appendGameEndEvent';
 export { getWinnerCompanyName } from './lifecycle/getWinnerCompanyName';
-export { processTimeControl } from './loop/TimeControlProcessor';
-export { processDaysWithEndYearCheck } from './loop/timeControlUtils';
-export { updateCompany, type UpdateCompanyOptions } from './loop/CompanyUpdater';
+export { processTimeControl } from '$lib/game/simulation/TimeControlProcessor';
+export { updateCompany, type UpdateCompanyOptions } from '$lib/game/simulation/companyUpdater';
 export { determineBankruptcyCause } from './lifecycle/companyBankruptcyCause';
 export {
     processWeeklyUpdates,
@@ -37,7 +35,7 @@ export {
     distributeAITiers,
     type AITierCounts
 } from './weekly/WorkforceProcessor';
-export { generatePeriodicEvents } from './loop/EventGenerator';
+export { generatePeriodicEvents } from '$lib/game/simulation/EventGenerator';
 export { recordSnapshot, ensureMacroHistoryHasEntry, updateLastSnapshotAfterEvents } from './macro/MacroHistoryManager';
 export { logIfMemoryPressure } from './loop/memoryPressureLogger';
 export { createPlayersFromSlots, createGameStateIfActive, createGameRecord } from './lifecycle/newGameHelpers';

@@ -1,11 +1,11 @@
 /**
  * GameRoom Durable Object for Into the Singularity
- * Runs the authoritative game loop and manages game state
+ * Runs the authoritative game loop and manages game state.
+ * Uses the pure simulation kernel from lib/game/simulation/advanceSimulation.
  */
 
 import type { DurableObjectState } from '@cloudflare/workers-types';
-import type { GameRecord } from '$lib/game/types';
-import { GameLoop } from '../loop/GameLoop';
+import type { GameRecord, GameState } from '$lib/game/types';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { GameStorage } from '../../storage/GameStorage';
@@ -13,8 +13,10 @@ import { WebSocketNotifications } from '../../websocket/WebSocketNotifications';
 import { logger } from 'multiplayer-framework/shared';
 import { saveGameWithVersionRetry } from './gameRoomPersistence';
 import { logIfMemoryPressure } from '../loop/memoryPressureLogger';
-import { advanceSimulationTick } from '../loop/tickPipeline';
 import { isStorageRecordNewerThan } from './gameRoomFreshness';
+import { advanceSimulation } from '$lib/game/simulation/advanceSimulation';
+import { hydrateGameState, createSharePriceSidecar } from '$lib/game/simulation/hydrateGameState';
+import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
 
 export interface GameRoomEnv {
     INTO_THE_SINGULARITY_KV: KVNamespace;
@@ -29,22 +31,14 @@ export interface GameRoomDependencies {
 }
 
 export interface GameRoomLoopState {
-    gameLoop: GameLoop | null;
+    state: GameState | null;
+    broadcastState: SharePriceBroadcastState | null;
     gameRecord: GameRecord | null;
     tickInterval: ReturnType<typeof setInterval> | null;
     isRunning: boolean;
     lastTickTime: number;
     accumulatedDays: number;
     readonly TICK_INTERVAL_MS: number;
-}
-
-function getHumanPlayerIdsFromRecord(gameRecord: GameRecord | null): Set<string> | undefined {
-    if (!gameRecord) return undefined;
-    const players = gameRecord.players;
-    const humanPlayers = players.filter(p => !p.isAI);
-    const playerIds = humanPlayers.map(p => p.playerId);
-    const set = new Set(playerIds);
-    return set.size > 0 ? set : undefined;
 }
 
 export class GameRoom {
@@ -56,7 +50,8 @@ export class GameRoom {
         const gameStorage = GameStorage.create({ env } as unknown as App.Platform);
         this.dependencies = { state, env, gameId, gameStorage };
         this.loop = {
-            gameLoop: null,
+            state: null,
+            broadcastState: null,
             gameRecord: null,
             tickInterval: null,
             isRunning: false,
@@ -93,7 +88,7 @@ export class GameRoom {
         }
 
         await this.loadGameState();
-        if (!this.loop.gameLoop) {
+        if (!this.loop.state) {
             return new Response(JSON.stringify({ error: 'Game state not loaded' }), {
                 status: 400,
                 headers: { 'Content-Type': 'application/json' }
@@ -129,10 +124,10 @@ export class GameRoom {
         });
     }
 
-    /** Manual tick (same simulation rules as the interval loop: policy pause, proposals, end checks). */
+    /** Manual tick (same simulation rules as the interval loop). */
     private async handleTick(): Promise<Response> {
         await this.loadGameState();
-        if (!this.loop.gameLoop || !this.loop.gameRecord) {
+        if (!this.loop.state || !this.loop.gameRecord) {
             return new Response(JSON.stringify({ error: 'Game state not loaded' }), {
                 status: 400,
                 headers: { 'Content-Type': 'application/json' }
@@ -143,22 +138,12 @@ export class GameRoom {
         const elapsedSeconds = (now - this.loop.lastTickTime) / 1000;
         this.loop.lastTickTime = now;
 
-        const gameLoop = this.loop.gameLoop;
-        const gameRecord = this.loop.gameRecord;
-        const tickResult = advanceSimulationTick({
-            gameLoop,
-            gameRecord,
-            now,
-            elapsedSeconds,
-            accumulatedDays: this.loop.accumulatedDays
-        });
-        this.loop.accumulatedDays = tickResult.accumulatedDays;
+        const tickResult = this.runSimulationTick(elapsedSeconds, now);
 
-        if (gameRecord.status === 'COMPLETED') {
+        if (this.loop.gameRecord.status === 'COMPLETED') {
             await this.handleGameCompleted(tickResult.stateMutated);
-            const currentDate = gameLoop.getState().currentDate.toISOString();
             return new Response(
-                JSON.stringify({ message: 'Tick processed', stateChanged: tickResult.stateMutated, currentDate }),
+                JSON.stringify({ message: 'Tick processed', stateChanged: tickResult.stateMutated, currentDate: this.loop.state!.currentDate.toISOString() }),
                 { headers: { 'Content-Type': 'application/json' } }
             );
         }
@@ -168,12 +153,11 @@ export class GameRoom {
             await this.broadcastUpdate();
         }
 
-        const currentState = gameLoop.getState();
         return new Response(
             JSON.stringify({
                 message: 'Tick processed',
                 stateChanged: tickResult.stateMutated,
-                currentDate: currentState.currentDate.toISOString()
+                currentDate: this.loop.state!.currentDate.toISOString()
             }),
             { headers: { 'Content-Type': 'application/json' } }
         );
@@ -181,16 +165,15 @@ export class GameRoom {
 
     private async handleGetState(): Promise<Response> {
         await this.loadGameState();
-        if (!this.loop.gameLoop) {
+        if (!this.loop.state) {
             return new Response(JSON.stringify({ error: 'Game state not loaded' }), {
                 status: 400,
                 headers: { 'Content-Type': 'application/json' }
             });
         }
 
-        const state = this.loop.gameLoop.getState();
-        const humanPlayerIds = getHumanPlayerIdsFromRecord(this.loop.gameRecord);
-        const serialized = serializeGameState(state, humanPlayerIds);
+        const humanPlayerIds = this.getHumanPlayerIds();
+        const serialized = serializeGameState(this.loop.state, humanPlayerIds);
         return new Response(JSON.stringify(serialized), {
             headers: { 'Content-Type': 'application/json' }
         });
@@ -219,30 +202,54 @@ export class GameRoom {
     }
 
     private async runTickIteration(): Promise<void> {
-        if (!this.loop.isRunning || !this.loop.gameLoop || !this.loop.gameRecord) return;
+        if (!this.loop.isRunning || !this.loop.state || !this.loop.gameRecord) return;
         await this.ensureFreshFromStorage();
 
         const now = Date.now();
         const elapsedSeconds = (now - this.loop.lastTickTime) / 1000;
         this.loop.lastTickTime = now;
 
-        const gameLoop = this.loop.gameLoop!;
-        const gameRecord = this.loop.gameRecord!;
-        const tickResult = advanceSimulationTick({
-            gameLoop,
-            gameRecord,
-            now,
-            elapsedSeconds,
-            accumulatedDays: this.loop.accumulatedDays
-        });
-        this.loop.accumulatedDays = tickResult.accumulatedDays;
+        const tickResult = this.runSimulationTick(elapsedSeconds, now);
 
-        if (gameRecord.status === 'COMPLETED') {
+        if (this.loop.gameRecord.status === 'COMPLETED') {
             await this.handleGameCompleted(tickResult.stateMutated);
             return;
         }
 
         await this.maybePeriodicSaveAndBroadcast(now, tickResult.stateMutated);
+    }
+
+    /**
+     * Run one simulation tick. Mutates `this.loop.state` and `this.loop.gameRecord`.
+     * Persists `accumulatedDays` and game completion status onto the record.
+     */
+    private runSimulationTick(
+        elapsedSeconds: number,
+        nowMs: number
+    ): ReturnType<typeof advanceSimulation> {
+        const state = this.loop.state!;
+        const gameRecord = this.loop.gameRecord!;
+
+        const result = advanceSimulation({
+            state,
+            players: gameRecord.players,
+            elapsedSeconds,
+            accumulatedDays: this.loop.accumulatedDays,
+            nowMs,
+            broadcastState: this.loop.broadcastState ?? undefined
+        });
+
+        this.loop.accumulatedDays = result.accumulatedDays;
+        state.simulationAccumulatedDays = result.accumulatedDays;
+
+        if (result.gameCompleted) {
+            gameRecord.status = 'COMPLETED';
+            gameRecord.completedAt = nowMs;
+            if (result.endReason) gameRecord.endReason = result.endReason;
+            if (result.winnerCompanyId) gameRecord.winnerCompanyId = result.winnerCompanyId;
+        }
+
+        return result;
     }
 
     private async handleGameCompleted(stateChanged: boolean): Promise<void> {
@@ -259,73 +266,90 @@ export class GameRoom {
     }
 
     private async maybePeriodicSaveAndBroadcast(now: number, stateChanged: boolean): Promise<void> {
-        if (this.loop.gameLoop) {
-            const state = this.loop.gameLoop.getState();
-            logIfMemoryPressure(state, this.dependencies.gameId);
+        if (this.loop.state) {
+            logIfMemoryPressure(this.loop.state, this.dependencies.gameId);
         }
         if (stateChanged) {
             await this.saveGameState();
         }
-        if (this.loop.gameLoop!.shouldBroadcast()) {
+        const broadcastIntervalMs = 5000;
+        if (now - (this.loop.gameRecord?.lastUpdateAt ?? 0) >= broadcastIntervalMs) {
             await this.broadcastUpdate();
         }
     }
 
     /**
      * Reload from KV when another writer (e.g. Pages API) saved a newer `lastUpdateAt`.
-     * Without this, the DO keeps stale in-memory state and broadcasts old `pendingPolicyQuestions`.
      */
     private async ensureFreshFromStorage(): Promise<void> {
-        if (!this.loop.gameLoop || !this.loop.gameRecord) return;
+        if (!this.loop.state || !this.loop.gameRecord) return;
         const fresh = await this.dependencies.gameStorage.getGame(this.dependencies.gameId);
         if (!isStorageRecordNewerThan(this.loop.gameRecord, fresh) || !fresh?.gameState) return;
         this.loop.gameRecord = fresh;
-        this.loop.gameLoop = new GameLoop(deserializeGameState(fresh.gameState));
+        const deserialized = deserializeGameState(fresh.gameState);
+        hydrateGameState(deserialized);
+        this.loop.state = deserialized;
+        this.loop.broadcastState = createSharePriceSidecar(deserialized);
+        this.loop.accumulatedDays = deserialized.simulationAccumulatedDays ?? this.loop.accumulatedDays;
     }
 
     private async loadGameState(): Promise<void> {
-        if (!this.loop.gameLoop || !this.loop.gameRecord) {
+        if (!this.loop.state || !this.loop.gameRecord) {
             this.loop.gameRecord = await this.dependencies.gameStorage.getGame(this.dependencies.gameId);
             if (!this.loop.gameRecord || !this.loop.gameRecord.gameState) {
                 throw new Error(`Game ${this.dependencies.gameId} not found or has no game state`);
             }
 
-            const rawState = this.loop.gameRecord.gameState;
-            const gameState = deserializeGameState(rawState);
-            this.loop.gameLoop = new GameLoop(gameState);
+            const gameState = deserializeGameState(this.loop.gameRecord.gameState);
+            hydrateGameState(gameState);
+            this.loop.state = gameState;
+            this.loop.broadcastState = createSharePriceSidecar(gameState);
+            this.loop.accumulatedDays = gameState.simulationAccumulatedDays ?? 0;
             return;
         }
         await this.ensureFreshFromStorage();
     }
 
     private async saveGameState(): Promise<void> {
-        if (!this.loop.gameLoop || !this.loop.gameRecord) return;
+        if (!this.loop.state || !this.loop.gameRecord) return;
+
+        const state = this.loop.state;
+        const record = this.loop.gameRecord;
 
         await saveGameWithVersionRetry(
             this.dependencies.gameStorage,
-            () => this.loop.gameRecord!,
-            () => this.loop.gameLoop!.getState(),
+            () => record,
+            () => state,
             reloaded => {
                 this.loop.gameRecord = reloaded;
                 if (reloaded.gameState) {
                     const deserialized = deserializeGameState(reloaded.gameState);
-                    this.loop.gameLoop = new GameLoop(deserialized);
+                    hydrateGameState(deserialized);
+                    this.loop.state = deserialized;
+                    this.loop.broadcastState = createSharePriceSidecar(deserialized);
+                    this.loop.accumulatedDays = deserialized.simulationAccumulatedDays ?? this.loop.accumulatedDays;
                 }
             }
         );
     }
 
     private async broadcastUpdate(): Promise<void> {
-        if (!this.loop.gameRecord || !this.loop.gameLoop) return;
+        if (!this.loop.gameRecord || !this.loop.state) return;
         await this.ensureFreshFromStorage();
 
-        const state = this.loop.gameLoop.getState();
-        this.loop.gameRecord.gameState = state;
+        this.loop.gameRecord.gameState = this.loop.state;
 
         try {
             await WebSocketNotifications.gameUpdate(this.loop.gameRecord);
         } catch (error) {
             logger.error(`[GameRoom] Failed to broadcast update:`, error);
         }
+    }
+
+    private getHumanPlayerIds(): Set<string> | undefined {
+        if (!this.loop.gameRecord) return undefined;
+        const humanPlayers = this.loop.gameRecord.players.filter(p => !p.isAI);
+        const set = new Set(humanPlayers.map(p => p.playerId));
+        return set.size > 0 ? set : undefined;
     }
 }

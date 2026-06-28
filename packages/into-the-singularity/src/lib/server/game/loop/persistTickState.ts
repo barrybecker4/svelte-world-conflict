@@ -3,7 +3,7 @@ import type { GameStorage } from '../../storage/GameStorage';
 import { VersionConflictError } from '../../storage/GameStorage';
 import { notifyGameUpdateSafe } from '../../websocket/notifyGameUpdateSafe';
 import { broadcastGameAction } from '../../websocket/gameBroadcast';
-import type { GameLoop } from './GameLoop';
+import type { ActiveLoopEntry } from './gameLoopMerge';
 import type { SingularityWireAction } from '$lib/game/actions/types';
 import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
 
@@ -18,7 +18,7 @@ export interface TickBroadcastContext {
 export async function persistTickState(
     game: GameRecord,
     storage: GameStorage,
-    active: { loop: GameLoop; lastBroadcast: number; lastSaveAt: number },
+    active: Pick<ActiveLoopEntry, 'state' | 'lastBroadcast' | 'lastSaveAt'>,
     now: number,
     stateChanged: boolean,
     broadcastContext?: TickBroadcastContext
@@ -38,7 +38,7 @@ export async function persistTickState(
     const shouldBroadcast = stateChanged || now - active.lastBroadcast >= BROADCAST_INTERVAL_MS;
     if (!shouldBroadcast) return true;
     active.lastBroadcast = now;
-    game.gameState = active.loop.getState();
+    game.gameState = active.state;
 
     // New: broadcast gameAction for action-sync clients (ADR 0009)
     if (broadcastContext && game.gameState) {

@@ -6,9 +6,8 @@
  * - Client: omit context; `advanceSimulation` applies presentation deltas only, player actions
  *   are seq-tracked without state mutation (full state arrives via tick HTTP responses).
  *
- * Phase 1–4 constraint: simulation replay on the client is limited (no pure simulation kernel
- * yet). Phase 5 will move `advanceSimulationTick` logic to `lib/game/simulation/` enabling
- * deterministic client replay.
+ * The pure simulation kernel lives in `lib/game/simulation/advanceSimulation.ts` (ADR 0009 §Phase 5).
+ * Client-side replay applies presentation deltas only; the server runs the full kernel.
  */
 
 import type { GameState, GameRecord, PlayerRecord } from '$lib/game/types';
@@ -31,6 +30,9 @@ export interface ReduceSingularityResult {
         policyResolved?: boolean;
         stateMutated?: boolean;
         gameCompleted?: boolean;
+        /** Present when gameCompleted; caller should copy onto GameRecord. */
+        endReason?: GameRecord['endReason'];
+        winnerCompanyId?: string;
         proposalId?: string;
         newProposalId?: string;
         aiResponse?: 'accept' | 'decline' | 'counter';
@@ -48,6 +50,9 @@ export interface AdvanceSimulationServerResult {
     gameCompleted: boolean;
     newAccumulatedDays: number;
     presentationDeltas: SingularityActionPresentation;
+    /** Present when gameCompleted is true; callers should copy onto their GameRecord. */
+    endReason?: GameRecord['endReason'];
+    winnerCompanyId?: string;
 }
 
 export interface PlayerActionServerResult {
@@ -130,7 +135,9 @@ export function reduceSingularity(
                     daysProcessed: result.daysProcessed,
                     policyResolved: result.policyResolved,
                     stateMutated: result.stateMutated,
-                    gameCompleted: result.gameCompleted
+                    gameCompleted: result.gameCompleted,
+                    endReason: result.endReason,
+                    winnerCompanyId: result.winnerCompanyId
                 };
             } else {
                 // Client path: apply presentation deltas only (no simulation kernel yet)

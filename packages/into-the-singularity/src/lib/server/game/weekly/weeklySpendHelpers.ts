@@ -1,25 +1,2 @@
-import type { Company, GameState } from '$lib/game/types';
-import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
-
-export type WeeklySpendCategory = 'rd' | 'marketing' | 'engineering' | 'manufacturing';
-
-/** Discretionary dollars × weekly budget percentage for one category (matches legacy WeeklyUpdateProcessor). */
-export function calculateWeeklySpending(
-    company: Company,
-    category: WeeklySpendCategory,
-    macro?: GameState['macro']
-): number {
-    const discretionary =
-        company.weeklyBudgetRemaining !== undefined
-            ? company.weeklyBudgetRemaining
-            : CorporateCalculator.calculateSmoothedWeeklyDiscretionary(company, macro);
-    const percent =
-        category === 'rd'
-            ? company.weeklyBudget.rdPercent
-            : category === 'marketing'
-              ? company.weeklyBudget.marketingPercent
-              : category === 'engineering'
-                ? company.weeklyBudget.engineeringPercent
-                : company.weeklyBudget.manufacturingPercent;
-    return discretionary * (percent / 100);
-}
+/** @deprecated Use `$lib/game/simulation/weekly/weeklySpendHelpers` directly. */
+export { calculateWeeklySpending, type WeeklySpendCategory } from '$lib/game/simulation/weekly/weeklySpendHelpers';
