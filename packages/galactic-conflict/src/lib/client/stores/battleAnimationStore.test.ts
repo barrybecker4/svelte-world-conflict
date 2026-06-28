@@ -159,8 +159,8 @@ describe('battleAnimationStore', () => {
 
     describe('clearAllBattleAnimations', () => {
         it('should clear all battle animations', () => {
-            const replay1 = createMockBattleReplay({ id: 'replay-1' });
-            const replay2 = createMockBattleReplay({ id: 'replay-2' });
+            const replay1 = createMockBattleReplay({ id: 'replay-1', planetId: 1 });
+            const replay2 = createMockBattleReplay({ id: 'replay-2', planetId: 2 });
 
             queueBattleReplay(replay1);
             queueBattleReplay(replay2);
@@ -186,8 +186,8 @@ describe('battleAnimationStore', () => {
 
     describe('processNewBattleReplays', () => {
         it('should queue multiple new replays', () => {
-            const replay1 = createMockBattleReplay({ id: 'replay-1' });
-            const replay2 = createMockBattleReplay({ id: 'replay-2' });
+            const replay1 = createMockBattleReplay({ id: 'replay-1', planetId: 1 });
+            const replay2 = createMockBattleReplay({ id: 'replay-2', planetId: 2 });
 
             processNewBattleReplays([replay1, replay2]);
 
@@ -209,6 +209,51 @@ describe('battleAnimationStore', () => {
         it('should handle empty array', () => {
             expect(() => processNewBattleReplays([])).not.toThrow();
             expect(get(battleAnimations).size).toBe(0);
+        });
+    });
+
+    describe('per-planet replay queue', () => {
+        it('should show only one animation at a time for the same planet', () => {
+            const replay1 = createMockBattleReplay({ id: 'replay-1', planetId: 1 });
+            const replay2 = createMockBattleReplay({ id: 'replay-2', planetId: 1 });
+
+            queueBattleReplay(replay1);
+            queueBattleReplay(replay2);
+
+            const animations = get(battleAnimations);
+            expect(animations.size).toBe(1);
+            expect(animations.has('replay-1')).toBe(true);
+            expect(animations.has('replay-2')).toBe(false);
+        });
+
+        it('should start the next replay after the current one finishes', async () => {
+            const replay1 = createMockBattleReplay({ id: 'replay-1', planetId: 1, rounds: [] });
+            const replay2 = createMockBattleReplay({ id: 'replay-2', planetId: 1, rounds: [] });
+
+            queueBattleReplay(replay1);
+            queueBattleReplay(replay2);
+
+            await vi.advanceTimersByTimeAsync(
+                600 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED +
+                    100 +
+                    2500 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED
+            );
+
+            expect(get(battleAnimations).has('replay-1')).toBe(false);
+            expect(get(battleAnimations).has('replay-2')).toBe(true);
+        });
+
+        it('should still animate different planets in parallel', () => {
+            const replay1 = createMockBattleReplay({ id: 'replay-1', planetId: 1 });
+            const replay2 = createMockBattleReplay({ id: 'replay-2', planetId: 2 });
+
+            queueBattleReplay(replay1);
+            queueBattleReplay(replay2);
+
+            const animations = get(battleAnimations);
+            expect(animations.size).toBe(2);
+            expect(animations.has('replay-1')).toBe(true);
+            expect(animations.has('replay-2')).toBe(true);
         });
     });
 

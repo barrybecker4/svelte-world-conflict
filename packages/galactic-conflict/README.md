@@ -101,9 +101,9 @@ npm run dev
 ### Battles
 
 - Risk-style dice combat
-- Multiple players can fight at the same planet
-- Multi-player resolution: all players gang up on weakest until eliminated
-- Battle continues until one player remains
+- Multiple armadas can reach the same planet in one simulation step
+- Same-attacker arrivals are merged into one battle; different attackers resolve sequentially against the current owner
+- Battle overlay animations at a planet are shown one at a time
 
 ### Resources
 
