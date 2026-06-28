@@ -23,5 +23,5 @@
         "strictPropertyInitialization": false,
         "noImplicitThis": false
     },
-    "exclude": ["vite.config.js"]
+    "exclude": ["vite.config.js", "scripts/**"]
 }

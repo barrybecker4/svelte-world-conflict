@@ -16,6 +16,7 @@ A multiplayer grand strategy economic simulation where players navigate their co
 | [03-WORKFORCE-TECH.md](docs/03-WORKFORCE-TECH.md)   | Human employees, AI tiers, tech tree milestones          |
 | [04-POLITICS-EVENTS.md](docs/04-POLITICS-EVENTS.md) | Political system, black swan events, player interactions |
 | [05-VICTORY-UI-ARCH.md](docs/05-VICTORY-UI-ARCH.md) | Scoring, UI specs, technical architecture                |
+| [06-SYSTEM-MODEL.md](docs/06-SYSTEM-MODEL.md)       | Simulation stocks/flows, tick order, batch reports       |
 
 ---
 
@@ -144,31 +145,25 @@ Discord is a **hub after first touch**, not primary discovery. In parallel:
 
 ---
 
-## Implementation Phases
+## Batch simulation reports
 
-### Phase 1: Core Foundation
+Headless singularity timeline benchmarks (`singularity-batch-report`) run many seeded simulations and write timestamped **HTML + JSON** under `reports/` (gitignored). Use them to compare policy scenarios, days-to-singularity, and BTC transition timing.
 
-- Project setup, game state, single-player mode, time system
+From the repo root:
 
-### Phase 2: Economic Simulation
+```bash
+npm run simulate:singularity-report -w into-the-singularity -- --help
+```
 
-- Revenue/costs, markets, valuation, investments, tech tree
+Example (128 seeds × nine policy scenarios):
 
-### Phase 3: Bitcoin Standard
+```bash
+npm run simulate:singularity-report -w into-the-singularity -- --seeds 1-128 --paths none,pro-crypto,anti-crypto,fast-tech,slow-tech,fast-tech-anti-crypto,fast-tech-pro-crypto,slow-tech-pro-crypto,slow-tech-anti-crypto
+```
 
-- Dual currency, transition mechanics, deflationary economics
+`--paths` values match **Game Settings → Policy Scenario** (`none` = no preset). Total runs = seeds × paths.
 
-### Phase 4: Multiplayer
-
-- WebSockets, proposals, negotiations, M&A
-
-### Phase 5: AI & Events
-
-- AI players, black swans, cascades, politics
-
-### Phase 6: Polish
-
-- Full UI, tutorial, save/resume, spectator mode
+Full options, harness behavior, and report fields: [docs/06-SYSTEM-MODEL.md §5.3](docs/06-SYSTEM-MODEL.md#53-batch-reports-singularity-timeline-harness).
 
 ---
 
