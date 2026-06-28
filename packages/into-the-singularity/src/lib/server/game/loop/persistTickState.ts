@@ -2,17 +2,26 @@ import type { GameRecord } from '$lib/game/types';
 import type { GameStorage } from '../../storage/GameStorage';
 import { VersionConflictError } from '../../storage/GameStorage';
 import { notifyGameUpdateSafe } from '../../websocket/notifyGameUpdateSafe';
+import { broadcastGameAction } from '../../websocket/gameBroadcast';
 import type { GameLoop } from './GameLoop';
+import type { SingularityWireAction } from '$lib/game/actions/types';
+import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
 
 const BROADCAST_INTERVAL_MS = 5000;
 const SAVE_THROTTLE_MS = 4000;
+
+export interface TickBroadcastContext {
+    action: SingularityWireAction;
+    result: ReduceSingularityResult;
+}
 
 export async function persistTickState(
     game: GameRecord,
     storage: GameStorage,
     active: { loop: GameLoop; lastBroadcast: number; lastSaveAt: number },
     now: number,
-    stateChanged: boolean
+    stateChanged: boolean,
+    broadcastContext?: TickBroadcastContext
 ): Promise<boolean> {
     const saveThrottled = now - active.lastSaveAt < SAVE_THROTTLE_MS;
     // Always persist when simulation mutated: throttling only idle/no-op ticks avoids stale
@@ -30,6 +39,14 @@ export async function persistTickState(
     if (!shouldBroadcast) return true;
     active.lastBroadcast = now;
     game.gameState = active.loop.getState();
+
+    // New: broadcast gameAction for action-sync clients (ADR 0009)
+    if (broadcastContext && game.gameState) {
+        broadcastGameAction(game.gameId, game.gameState, broadcastContext.action, broadcastContext.result)
+            .catch(() => {});
+    }
+
+    // Legacy: keep gameUpdate broadcast during transition period
     notifyGameUpdateSafe(game, game.gameId);
     return true;
 }

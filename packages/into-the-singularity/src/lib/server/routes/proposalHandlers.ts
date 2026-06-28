@@ -8,11 +8,14 @@ import { createProposal, respondToProposal, cleanupExpiredProposals } from '$lib
 import { DealValidator } from '$lib/game/proposals/DealValidator';
 import { evaluateProposalForAI } from '$lib/game/ai/AiProposalDecision';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
+import { broadcastGameAction } from '$lib/server/websocket/gameBroadcast';
 import { findCompanyIdByFounderId, resolveCompaniesMap, resolvePlayersList } from '$lib/game/proposals/proposalUtils';
 import type { Company, GameRecord, GameState, Proposal, ProposalTerms, ProposalType } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameRecordWithState } from './gameLoadResponses';
 import { resolveCreateProposalContext } from './proposalContext';
+import type { SingularityWireAction } from '$lib/game/actions/types';
+import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
 
 export type CreateProposalBody = {
     playerId: string;
@@ -73,10 +76,19 @@ export async function handleCreateProposal(
     );
 
     if (toPlayer.isAI) {
-        return handleAiProposalResponse(game, proposal, toCompany, storage, fromCompanyId);
+        return handleAiProposalResponse(game, proposal, toCompany, storage, fromCompanyId, body.playerId);
     }
 
-    await persistAndNotifyGame(storage, game);
+    const createAction: SingularityWireAction = {
+        type: 'proposal_create',
+        playerId: body.playerId,
+        fromCompanyId,
+        toCompanyId,
+        proposalType: body.proposal.type,
+        terms: body.proposal.terms
+    };
+    const createResult: ReduceSingularityResult = { presentation: { proposalId: proposal.id } };
+    await persistAndNotifyGame(storage, game, { action: createAction, result: createResult });
     logger.debug(`Proposal ${proposal.id} created from=${fromCompanyId} to=${toCompanyId} type=${proposal.type}`);
     return json({ proposal });
 }
@@ -86,7 +98,8 @@ async function handleAiProposalResponse(
     proposal: Proposal,
     toCompany: Company,
     storage: GameStorage,
-    fromCompanyId: string
+    fromCompanyId: string,
+    playerId: string
 ): Promise<Response> {
     const state = game.gameState;
     const difficulty = state.config?.aiDifficulty ?? 'medium';
@@ -95,7 +108,25 @@ async function handleAiProposalResponse(
     if (!respondResult.success) {
         return json({ error: respondResult.error }, { status: 400 });
     }
-    await persistAndNotifyGame(storage, game);
+
+    const createAction: SingularityWireAction = {
+        type: 'proposal_create',
+        playerId,
+        fromCompanyId,
+        toCompanyId: toCompany.id,
+        proposalType: proposal.type,
+        terms: proposal.terms
+    };
+    const createResult: ReduceSingularityResult = {
+        presentation: {
+            proposalId: proposal.id,
+            aiResponse: aiResponse.response,
+            newProposalId: respondResult.newProposalId,
+            acquisitionImpact: respondResult.acquisitionImpact,
+            playerDealEventId: respondResult.playerDealEventId
+        }
+    };
+    await persistAndNotifyGame(storage, game, { action: createAction, result: createResult });
     logger.debug(
         `Proposal ${proposal.id} ai_response=${aiResponse.response} from=${fromCompanyId} to=${toCompany.id} type=${proposal.type}`
     );
@@ -114,8 +145,18 @@ async function handleAiProposalResponse(
     });
 }
 
-async function persistAndNotifyGame(storage: GameStorage, game: GameRecord): Promise<void> {
+async function persistAndNotifyGame(
+    storage: GameStorage,
+    game: GameRecord,
+    actionBroadcast?: { action: SingularityWireAction; result: ReduceSingularityResult }
+): Promise<void> {
     await storage.saveGame(game);
+    // New: broadcast gameAction for action-sync clients (ADR 0009)
+    if (actionBroadcast && game.gameState) {
+        game.gameState.actionSeq = (game.gameState.actionSeq ?? 0) + 1;
+        broadcastGameAction(game.gameId, game.gameState, actionBroadcast.action, actionBroadcast.result).catch(() => {});
+    }
+    // Legacy: keep gameUpdate during transition
     await WebSocketNotifications.gameUpdate(game);
 }
 
@@ -165,7 +206,21 @@ export async function handleRespondToProposal(
         return json({ error: result.error }, { status: 400 });
     }
 
-    await persistAndNotifyGame(storage, game);
+    const respondAction: SingularityWireAction = {
+        type: 'proposal_respond',
+        playerId: body.playerId,
+        proposalId,
+        response: body.response.response,
+        counterTerms: body.response.counterTerms
+    };
+    const respondResult2: ReduceSingularityResult = {
+        presentation: {
+            newProposalId: result.newProposalId,
+            acquisitionImpact: result.acquisitionImpact,
+            playerDealEventId: result.playerDealEventId
+        }
+    };
+    await persistAndNotifyGame(storage, game, { action: respondAction, result: respondResult2 });
     logger.debug(
         `Proposal ${proposalId} response=${body.response.response} by=${body.playerId} company=${responder.companyId}`
     );

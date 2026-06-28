@@ -1,7 +1,12 @@
 import { WebSocketClient } from 'multiplayer-framework/client';
-import type { BaseMessage } from 'multiplayer-framework/shared';
+import type { BaseMessage, GameActionMessage, GameSnapshotMessage } from 'multiplayer-framework/shared';
 import type { GameStateData, WeeklyBudget, InvestmentOrder, Proposal, ProposalTerms } from '$lib/game/types';
+import type { SingularityWireAction } from '$lib/game/actions/types';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+
+/** Action-sync message types (ADR 0009) */
+export type SingularityGameActionMessage = GameActionMessage<SingularityWireAction>;
+export type SingularityGameSnapshotMessage = GameSnapshotMessage<GameStateData>;
 export interface BudgetUpdateMessage extends BaseMessage {
     type: 'budget_update';
     budget: WeeklyBudget;

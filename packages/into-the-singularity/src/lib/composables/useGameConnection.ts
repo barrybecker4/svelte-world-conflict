@@ -16,11 +16,14 @@ import {
 import {
     registerGameEndHandler,
     registerGameUpdateHandler,
+    registerActionSyncHandlers,
     type GameUpdateCallback as TickGameUpdateCallback,
-    type GameEndCallback
+    type GameEndCallback,
+    type ActionSyncStateCallback
 } from '$lib/composables/connection/gameConnectionHandlers';
+import type { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
 
-export type { GameEndCallback, TickGameUpdateCallback as GameUpdateCallback };
+export type { GameEndCallback, TickGameUpdateCallback as GameUpdateCallback, ActionSyncStateCallback };
 
 export function useGameConnection() {
     let webSocketClient: GameWebSocketClient | null = null;
@@ -81,7 +84,9 @@ export function useGameConnection() {
         gameId: string,
         playerId: string | undefined,
         onGameUpdate: TickGameUpdateCallback,
-        onGameEnd?: GameEndCallback
+        onGameEnd?: GameEndCallback,
+        syncClient?: SingularitySyncClient,
+        onActionSyncStateChange?: ActionSyncStateCallback
     ): Promise<void> {
         if (typeof window === 'undefined') return Promise.resolve();
         disconnect();
@@ -93,6 +98,19 @@ export function useGameConnection() {
 
         registerGameEndHandler(webSocketClient, onGameEnd, stopTickPolling);
         registerGameUpdateHandler(webSocketClient, onGameUpdate, stopTickPolling);
+
+        // Register action-sync handlers if a sync client is provided (ADR 0009)
+        if (syncClient && onActionSyncStateChange) {
+            registerActionSyncHandlers(
+                webSocketClient,
+                syncClient,
+                onActionSyncStateChange,
+                () => {
+                    logger.debug('[useGameConnection] Seq gap detected — refreshing state');
+                    void poller.refreshNow();
+                }
+            );
+        }
 
         webSocketClient.onError(error => {
             logger.error('[useGameConnection] WebSocket error:', error);

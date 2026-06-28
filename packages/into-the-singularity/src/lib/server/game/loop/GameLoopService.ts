@@ -10,7 +10,7 @@ import { WebSocketNotifications } from '../../websocket/WebSocketNotifications';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import { logger } from 'multiplayer-framework/shared';
 import { logIfMemoryPressure } from './memoryPressureLogger';
-import { advanceSimulationTick, computePagesTickElapsed, shouldSkipPagesTickAfterSimulation } from './tickPipeline';
+import { computePagesTickElapsed, shouldSkipPagesTickAfterSimulation } from './tickPipeline';
 import {
     reloadAndMergeGameStateAfterConflict,
     mergeMacroHistoryIfLonger,
@@ -26,6 +26,9 @@ import {
     setActiveLoop
 } from './activeGameLoopRegistry';
 import { persistTickState } from './persistTickState';
+import { reduceSingularity } from '$lib/game/actions/reduce';
+import { createSingularityServerContext } from '$lib/server/actions/serverContext';
+import type { SingularityWireAction } from '$lib/game/actions/types';
 
 /**
  * Start the game loop for a game
@@ -51,7 +54,8 @@ export async function startGameLoop(gameId: string, storage: GameStorage): Promi
         lastTick: Date.now(),
         lastBroadcast: Date.now(),
         lastSaveAt: 0,
-        accumulatedDays: 0
+        // Restore persisted fractional-day cursor (ADR 0009)
+        accumulatedDays: gameState.simulationAccumulatedDays ?? 0
     });
 
     logger.debug(`[GameLoopService] Started game loop for ${gameId}`);
@@ -100,16 +104,31 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     const active = getOrCreateActiveLoop(gameId, gameState, game);
     active.lastTick = now;
 
-    const tickResult = advanceSimulationTick({
-        gameLoop: active.loop,
-        gameRecord: game,
-        now,
-        elapsedSeconds,
-        accumulatedDays: active.accumulatedDays
-    });
-    active.accumulatedDays = tickResult.accumulatedDays;
+    // Sync accumulatedDays from persisted state (ADR 0009)
+    if (gameState.simulationAccumulatedDays !== undefined) {
+        active.accumulatedDays = gameState.simulationAccumulatedDays;
+    }
 
-    if (shouldSkipPagesTickAfterSimulation(effectiveElapsedMs, tickResult)) {
+    const action: SingularityWireAction = { type: 'advanceSimulation', now, elapsedSeconds };
+    const serverContext = createSingularityServerContext(active.loop);
+    const reduceResult = reduceSingularity(gameState, game.players, action, serverContext);
+
+    const extra = reduceResult.extra ?? {};
+    const daysProcessed = extra.daysProcessed ?? 0;
+    const policyResolved = extra.policyResolved ?? false;
+    const stateMutated = extra.stateMutated ?? false;
+    const gameCompleted = extra.gameCompleted ?? false;
+
+    // Keep active.accumulatedDays in sync with persisted field
+    active.accumulatedDays = gameState.simulationAccumulatedDays ?? 0;
+
+    if (shouldSkipPagesTickAfterSimulation(effectiveElapsedMs, {
+        daysProcessed,
+        policyResolved,
+        stateMutated,
+        gameCompleted,
+        accumulatedDays: active.accumulatedDays
+    })) {
         return game;
     }
 
@@ -117,9 +136,16 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
     logIfMemoryPressure(currentState, gameId);
 
     game.lastTickAt = now;
-    if (tickResult.stateMutated) game.gameState = currentState;
+    if (stateMutated) game.gameState = currentState;
 
-    const saveSucceeded = await persistTickState(game, storage, active, now, tickResult.stateMutated);
+    const saveSucceeded = await persistTickState(
+        game,
+        storage,
+        active,
+        now,
+        stateMutated,
+        stateMutated ? { action, result: reduceResult } : undefined
+    );
     if (!saveSucceeded) {
         const fresh = await reloadAndMergeGameStateAfterConflict(gameId, storage, active);
         if (fresh) {
@@ -128,8 +154,9 @@ export async function processGameTick(gameId: string, storage: GameStorage): Pro
         }
     }
 
-    if (tickResult.gameCompleted) {
+    if (gameCompleted) {
         WebSocketNotifications.gameEnded(game.gameId, game).catch(() => {});
+        WebSocketNotifications.gameSnapshot(game).catch(() => {});
         deleteActiveLoop(gameId);
     }
 

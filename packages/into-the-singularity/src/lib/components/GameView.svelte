@@ -43,6 +43,7 @@
         getNextUnvotedPolicyQuestion as getNextUnvotedPolicyQuestionFromLib
     } from '$lib/client/policyVoteHandler';
     import { useGameConnection } from '$lib/composables/useGameConnection';
+    import { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
     import { useTimeRate } from '$lib/composables/useTimeRate';
     import { formatOtherPlayersTimeRateTooltip } from '$lib/composables/timeRateHelpers';
     import { getHasDealPending } from '$lib/composables/usePolicyBanner';
@@ -299,6 +300,7 @@
     );
 
     const gameConnection = useGameConnection();
+    const singularitySyncClient = new SingularitySyncClient();
 
     const policyModal = createPolicyModalState({
         getMacro: () => macro,
@@ -801,10 +803,20 @@
         }
 
         if (gameId && typeof window !== 'undefined' && !isSpectator) {
-            await gameConnection.connect(gameId, playerId ?? undefined, handleGameUpdate, (record) => {
-                updateGameEndFromRecord(gameEndSetters, record);
-                if (record.status === 'COMPLETED') clearTickIntervalSync();
-            });
+            await gameConnection.connect(
+                gameId,
+                playerId ?? undefined,
+                handleGameUpdate,
+                (record) => {
+                    updateGameEndFromRecord(gameEndSetters, record);
+                    if (record.status === 'COMPLETED') clearTickIntervalSync();
+                },
+                singularitySyncClient,
+                (gameStateData, _seq) => {
+                    // Action-sync state change: apply same update path as tick poll
+                    handleGameUpdate(gameStateData);
+                }
+            );
         }
         setupVisibilityListener();
         startPeriodicChecksInterval();
