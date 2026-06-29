@@ -1,4 +1,4 @@
-/** Standard Hasbro Boggle dice faces (16 dice, 4×4 board). */
+/** Standard 4×4 letter-dice faces (same distribution as the Hasbro Boggle boxed game). */
 export const BOGGLE_DICE: readonly (readonly string[])[] = [
     ['A', 'A', 'E', 'E', 'G', 'N'],
     ['A', 'B', 'B', 'J', 'O', 'O'],

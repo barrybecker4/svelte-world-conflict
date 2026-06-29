@@ -16,6 +16,13 @@
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { VERSION } from '$lib/version';
+    import {
+        GAME_HOME_TAGLINE,
+        GAME_IDENTIFIER,
+        GAME_INSTRUCTIONS_SUBTITLE,
+        GAME_TITLE
+    } from '$lib/config/gameBranding';
+    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
 
@@ -39,7 +46,7 @@
 
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
-        gameIdentifier: 'boggle',
+        gameIdentifier: GAME_IDENTIFIER,
         onUpdate: message => gamesManager?.handleLobbyUpdate(message),
         enabled: () => view === 'lobby' && !!gamesManager,
         onConnectionChange: connected => {
@@ -142,13 +149,17 @@
 {#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Boggle"
-        subtitle="Multiplayer word search"
+        gameTitle={GAME_TITLE}
+        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
         userName={playerName || undefined}
         version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
-    />
+    >
+        {#snippet legalFooter()}
+            <LegalFooter />
+        {/snippet}
+    </GameInstructionsModal>
 {/if}
 
 {#if showNewGameDialog && view === 'home'}
@@ -204,7 +215,7 @@
 
 {#if view === 'name'}
     <div class="name-screen">
-        <h1>Boggle</h1>
+        <h1>{GAME_TITLE}</h1>
         <p>Enter your name to continue</p>
         <form
             class="name-form"
@@ -219,26 +230,32 @@
             <input type="text" name="name" placeholder="Player name..." bind:value={playerName} />
             <Button variant="primary" type="submit">Continue</Button>
         </form>
+        <LegalFooter compact />
     </div>
 {:else if view === 'home'}
-    <Home
-        gameTitle="Boggle"
-        tagline="Race the clock to find words on a shared 4×4 board"
-        titleGradient={['#34d399', '#a78bfa']}
-        backgroundImageSrc="/images/boggle-home-bg.png"
-        backgroundGradient="linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48))"
-        onPlayLobby={goToLobby}
-        onConfigureNewGame={() => {
-            error = null;
-            showNewGameDialog = true;
-        }}
-        onHowToPlay={() => (showInstructionsModal = true)}
-        onJoin={handleJoinByGameId}
-    />
+    <div class="home-wrap">
+        <Home
+            gameTitle={GAME_TITLE}
+            tagline={GAME_HOME_TAGLINE}
+            titleGradient={['#34d399', '#a78bfa']}
+            backgroundImageSrc="/images/boggle-home-bg.png"
+            backgroundGradient="linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48))"
+            onPlayLobby={goToLobby}
+            onConfigureNewGame={() => {
+                error = null;
+                showNewGameDialog = true;
+            }}
+            onHowToPlay={() => (showInstructionsModal = true)}
+            onJoin={handleJoinByGameId}
+        />
+        <div class="home-legal">
+            <LegalFooter compact />
+        </div>
+    </div>
 {:else}
     <div class="lobby-page">
         <div class="lobby-header">
-            <h1>Boggle lobby</h1>
+            <h1>{GAME_TITLE} lobby</h1>
             <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
         </div>
         <div class="create-panel">
@@ -261,7 +278,7 @@
             <Button variant="primary" onclick={createAndGo}>Create game</Button>
         </div>
         <Lobby
-            gameTitle="Boggle"
+            gameTitle={GAME_TITLE}
             maxPlayers={MAX_PLAYERS}
             {playerName}
             showNameInput={showNameInput}
@@ -292,6 +309,26 @@
             url('/images/boggle-home-bg.png');
         background-size: cover;
         background-position: center;
+    }
+
+    .home-wrap {
+        position: relative;
+        min-height: 100dvh;
+    }
+
+    .home-legal {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: center;
+        padding: 0 1rem 1.25rem;
+        pointer-events: none;
+    }
+
+    .home-legal :global(.legal-footer) {
+        pointer-events: auto;
     }
 
     .name-form {

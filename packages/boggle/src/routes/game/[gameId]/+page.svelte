@@ -14,6 +14,8 @@
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { VERSION } from '$lib/version';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
+    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
     import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -298,12 +300,16 @@
 {#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
-        gameTitle="Boggle"
-        subtitle="Multiplayer word search"
+        gameTitle={GAME_TITLE}
+        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
         version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
-    />
+    >
+        {#snippet legalFooter()}
+            <LegalFooter />
+        {/snippet}
+    </GameInstructionsModal>
 {/if}
 
 {#if showQuitConfirm}
@@ -373,7 +379,7 @@
                 playerCount={joinedCount}
                 maxPlayers={g.maxPlayers}
                 isConnected={wsConnected}
-                headline={uiPhase === 'completed' ? 'Game over' : 'Boggle'}
+                headline={uiPhase === 'completed' ? 'Game over' : GAME_TITLE}
             >
                 {#snippet subtitle()}
                     <div class="live-counts">

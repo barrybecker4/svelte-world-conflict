@@ -12,7 +12,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - [Depths & Dragons](./packages/depths-and-dragons/CONTEXT.md) — LLM GM adventure, structured turns
 - [@dnd/game-core](./packages/dnd-game-core/CONTEXT.md) — pure rules, maps, and validated diff schemas (appendix to Depths)
 - [Fermi Showdown](./packages/fermi-showdown/CONTEXT.md) — Fermi estimation party game
-- [Boggle](./packages/boggle/CONTEXT.md) — multiplayer word search on a shared 4×4 board
+- [Word Shake](./packages/boggle/CONTEXT.md) — multiplayer word search on a shared 4×4 board (`packages/boggle`)
 - [Quantum Tic-Tac-Toe](./packages/quantum-tic-tac-toe/CONTEXT.md) — quantum marks and collapse
 - [Into the Singularity](./packages/into-the-singularity/CONTEXT.md) — grand-strategy economic simulation
 - [Tank Battle](./packages/tank-battle/CONTEXT.md) — real-time neon tank arena combat

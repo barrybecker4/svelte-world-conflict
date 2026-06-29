@@ -1,4 +1,4 @@
-# Boggle E2E quickstart
+# Word Shake E2E quickstart
 
 ```bash
 npm run build -w multiplayer-framework

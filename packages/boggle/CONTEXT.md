@@ -1,4 +1,4 @@
-# Boggle
+# Word Shake
 
 Multiplayer word search on a shared 4×4 letter grid. Uses the shared multiplayer platform for sync and persistence.
 
@@ -7,7 +7,7 @@ Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONT
 ## Language
 
 **Board**:
-The 4×4 grid of standard Boggle dice faces shown to all players for the session.
+The 4×4 grid of standard commercial letter-dice faces (same distribution as the Hasbro Boggle boxed game) shown to all players for the session.
 _Avoid_: grid only (when meaning the visible board)
 
 **Round**:
@@ -19,7 +19,7 @@ A **Player** enters a word via the text input; valid words append to their priva
 _Avoid_: guess, answer
 
 **Duplicate word**:
-A word found by two or more **Players**; standard Boggle rules award no points to anyone for that word.
+A word found by two or more **Players**; standard commercial scoring rules (as in the Hasbro Boggle boxed game) award no points to anyone for that word.
 _Avoid_: shared word
 
 **Breakdown**:
