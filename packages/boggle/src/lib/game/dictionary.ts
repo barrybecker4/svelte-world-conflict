@@ -1,7 +1,7 @@
 import wordsText from './data/words.txt?raw';
 import { MIN_WORD_LENGTH } from './constants';
 
-/** English words (words_alpha, length 3–12). Source: dwyl/english-words, Unlicense. */
+/** English words (length 3–12). Source: English OpenList (Merriam-Webster Collegiate–aligned; no acronyms). MIT. */
 let dictionary: Set<string> | null = null;
 
 export interface TrieNode {

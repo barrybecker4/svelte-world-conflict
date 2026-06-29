@@ -14,7 +14,8 @@
         "test": "vitest run",
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
-        "test:e2e:headed": "playwright test --headed"
+        "test:e2e:headed": "playwright test --headed",
+        "update-dictionary": "node scripts/update-dictionary.mjs"
     },
     "devDependencies": {
         "@playwright/test": "^1.49.1",
