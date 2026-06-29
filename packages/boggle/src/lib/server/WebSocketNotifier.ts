@@ -34,7 +34,7 @@ async function send(gameId: string, type: string, gameState: unknown): Promise<v
     });
     if (!res.ok) {
         const text = await res.text();
-        console.warn(`WebSocket notify ${type} failed: ${res.status} ${text}`);
+        throw new Error(`WebSocket notify ${type} failed: ${res.status} ${text}`);
     }
 }
 
@@ -49,7 +49,7 @@ async function sendLobbyMessage(message: LobbyUpdateMessage): Promise<void> {
     });
     if (!res.ok) {
         const text = await res.text();
-        console.warn(`WebSocket lobby notify failed: ${res.status} ${text}`);
+        throw new Error(`WebSocket lobby notify failed: ${res.status} ${text}`);
     }
 }
 
