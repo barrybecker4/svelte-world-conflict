@@ -64,6 +64,7 @@ export function createInitialBoggleState(roundDurationMs: number): BoggleGameSta
         diceSeed: 0,
         wordsBySlot: {},
         scores: {},
-        breakdown: null
+        breakdown: null,
+        allPuzzleWords: null
     };
 }

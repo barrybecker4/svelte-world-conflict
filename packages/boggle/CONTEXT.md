@@ -29,3 +29,7 @@ _Avoid_: scorecard
 **Leaderboard**:
 Final totals after scoring; highest score wins the session.
 _Avoid_: standings
+
+**Answer key**:
+The complete list of dictionary-valid words formable on the **Board**, revealed after the **Round** ends.
+_Avoid_: solution list, cheat sheet

@@ -16,6 +16,7 @@ describe('phases', () => {
         expect(game.status).toBe('ACTIVE');
         expect(game.boggle.grid).toHaveLength(4);
         expect(game.boggle.phaseEndsAt).toBe(61_000);
+        expect(game.boggle.allPuzzleWords).toBeNull();
     });
 
     it('advances to results then completed', () => {
@@ -27,6 +28,8 @@ describe('phases', () => {
         expect(advanceBogglePhases(game, 61_000)).toBe(true);
         expect(game.boggle.phase).toBe('RESULTS');
         expect(game.boggle.breakdown).not.toBeNull();
+        expect(game.boggle.allPuzzleWords).not.toBeNull();
+        expect(Array.isArray(game.boggle.allPuzzleWords)).toBe(true);
 
         expect(advanceBogglePhases(game, 61_000 + RESULTS_DWELL_MS)).toBe(true);
         expect(game.status).toBe('COMPLETED');

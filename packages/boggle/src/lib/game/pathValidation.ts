@@ -1,22 +1,6 @@
 import { MIN_WORD_LENGTH } from './constants';
 import { isKnownWord, normalizeWordInput } from './dictionary';
-
-const DIRS = [
-    [-1, -1],
-    [-1, 0],
-    [-1, 1],
-    [0, -1],
-    [0, 1],
-    [1, -1],
-    [1, 0],
-    [1, 1]
-] as const;
-
-function cellLetters(cell: string): string {
-    if (cell === 'Qu') return 'QU';
-    if (cell === 'Th') return 'TH';
-    return cell;
-}
+import { BOGGLE_DIRS, cellLetters, GRID_SIZE } from './gridTiles';
 
 function matchFromCell(cell: string, word: string): string | null {
     const letters = cellLetters(cell);
@@ -36,10 +20,10 @@ function dfs(grid: string[][], word: string, r: number, c: number, used: boolean
     if (remaining.length === 0) return true;
 
     used[r]![c] = true;
-    for (const [dr, dc] of DIRS) {
+    for (const [dr, dc] of BOGGLE_DIRS) {
         const nr = r + dr;
         const nc = c + dc;
-        if (nr < 0 || nr >= 4 || nc < 0 || nc >= 4 || used[nr]![nc]) continue;
+        if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE || used[nr]![nc]) continue;
         if (dfs(grid, remaining, nr, nc, used)) {
             used[r]![c] = false;
             return true;
@@ -53,9 +37,9 @@ export function canFormWordOnGrid(grid: string[][], rawWord: string): boolean {
     const word = normalizeWordInput(rawWord);
     if (word.length < MIN_WORD_LENGTH) return false;
 
-    for (let r = 0; r < 4; r++) {
-        for (let c = 0; c < 4; c++) {
-            const used = Array.from({ length: 4 }, () => Array(4).fill(false));
+    for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+            const used = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
             if (dfs(grid, word, r, c, used)) return true;
         }
     }
