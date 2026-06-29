@@ -225,6 +225,8 @@
         gameTitle="Boggle"
         tagline="Race the clock to find words on a shared 4×4 board"
         titleGradient={['#34d399', '#a78bfa']}
+        backgroundImageSrc="/images/boggle-home-bg.png"
+        backgroundGradient="linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48))"
         onPlayLobby={goToLobby}
         onConfigureNewGame={() => {
             error = null;
@@ -285,6 +287,11 @@
         justify-content: center;
         gap: 1rem;
         padding: 1rem;
+        background-image:
+            linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48)),
+            url('/images/boggle-home-bg.png');
+        background-size: cover;
+        background-position: center;
     }
 
     .name-form {
