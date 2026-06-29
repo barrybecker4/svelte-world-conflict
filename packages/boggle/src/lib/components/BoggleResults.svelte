@@ -1,6 +1,8 @@
 <script lang="ts">
-    import type { GameRecord, Player, SlotBreakdown } from '$lib/game/types';
+    import type { GameRecord, Player } from '$lib/game/types';
     import { pickWinners } from '$lib/game/scoring';
+    import AllWordsModal from './AllWordsModal.svelte';
+    import { Button } from 'shared-ui';
 
     interface Props {
         game: GameRecord;
@@ -9,20 +11,46 @@
 
     let { game, players }: Props = $props();
 
+    let showAllWords = $state(false);
+
     const breakdown = $derived(game.boggle.breakdown);
     const scores = $derived(game.boggle.scores);
+    const allPuzzleWords = $derived(game.boggle.allPuzzleWords);
     const winners = $derived(
         breakdown ? pickWinners(scores, players.filter(p => p.name).map(p => p.slotIndex)) : []
     );
 
-    function slotBreakdown(slot: number): SlotBreakdown | null {
+    const foundWords = $derived.by(() => {
+        const words = new Set<string>();
+        if (!breakdown) return words;
+        for (const slot of Object.values(breakdown.bySlot)) {
+            for (const w of slot.words) {
+                words.add(w.word.toUpperCase());
+            }
+        }
+        return words;
+    });
+
+    function slotBreakdown(slot: number) {
         return breakdown?.bySlot[String(slot)] ?? null;
     }
 </script>
 
 {#if breakdown}
     <div class="results" data-testid="boggle-results">
-        <h2>Final scores</h2>
+        <div class="results-header">
+            <h2>Final scores</h2>
+            {#if allPuzzleWords && allPuzzleWords.length > 0}
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    onclick={() => (showAllWords = true)}
+                    data-testid="show-all-words-btn"
+                >
+                    Show all words
+                </Button>
+            {/if}
+        </div>
         {#each players.filter(p => p.name) as player (player.slotIndex)}
             {@const slot = slotBreakdown(player.slotIndex)}
             <section class="player-result" class:winner={winners.includes(player.slotIndex)}>
@@ -57,6 +85,15 @@
             </section>
         {/each}
     </div>
+
+    {#if allPuzzleWords && allPuzzleWords.length > 0}
+        <AllWordsModal
+            isOpen={showAllWords}
+            allWords={allPuzzleWords}
+            {foundWords}
+            onclose={() => (showAllWords = false)}
+        />
+    {/if}
 {/if}
 
 <style>
@@ -64,9 +101,18 @@
         margin-top: 1.5rem;
     }
 
+    .results-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+    }
+
     .results h2 {
         font-size: 1.375rem;
-        margin-bottom: 1rem;
+        margin: 0;
     }
 
     .player-result {

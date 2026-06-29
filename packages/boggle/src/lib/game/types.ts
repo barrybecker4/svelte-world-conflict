@@ -28,6 +28,12 @@ export interface RoundBreakdown {
     duplicateWords: string[];
 }
 
+export interface PuzzleWord {
+    word: string;
+    length: number;
+    points: number;
+}
+
 export type WordsWire = string[] | { wordCount: number };
 
 export interface BoggleGameState {
@@ -40,6 +46,7 @@ export interface BoggleGameState {
     wordsBySlot: Record<string, string[]>;
     scores: Record<string, number>;
     breakdown: RoundBreakdown | null;
+    allPuzzleWords: PuzzleWord[] | null;
 }
 
 export interface GameRecord {

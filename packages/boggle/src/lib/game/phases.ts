@@ -1,5 +1,6 @@
 import type { GameRecord } from './types';
 import { shakeBoard } from './dice';
+import { findAllWordsOnGrid } from './puzzleSolver';
 import { scoreRound } from './scoring';
 import { RESULTS_DWELL_MS } from './constants';
 import { createInitialBoggleState } from './redact';
@@ -28,6 +29,7 @@ export function beginPlayingPhase(game: GameRecord, now: number): void {
     b.phaseEndsAt = now + b.roundDurationMs;
     b.wordsBySlot = {};
     b.breakdown = null;
+    b.allPuzzleWords = null;
     initScoresForPlayers(game);
 }
 
@@ -35,6 +37,7 @@ export function enterResultsPhase(game: GameRecord, now: number): void {
     const b = game.boggle;
     const breakdown = scoreRound(b.grid, b.wordsBySlot, occupiedSlots(game));
     b.breakdown = breakdown;
+    b.allPuzzleWords = findAllWordsOnGrid(b.grid);
     for (const slot of occupiedSlots(game)) {
         const key = slotKey(slot);
         b.scores[key] = breakdown.bySlot[key]?.roundPoints ?? 0;
