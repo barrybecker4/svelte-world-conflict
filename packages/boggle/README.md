@@ -1,6 +1,8 @@
-# Boggle
+# Word Shake
 
-Multiplayer word search on a shared 4×4 Boggle board. Up to 12 human players, configurable 1–10 minute rounds, standard Hasbro dice, and automatic scoring.
+Multiplayer word search on a shared 4×4 letter grid. Up to 12 human players, configurable 1–10 minute rounds, standard commercial letter-dice layout, and automatic scoring.
+
+Word Shake is an unofficial fan implementation inspired by the Hasbro Boggle boxed word game. Boggle is a trademark of Hasbro, Inc. Word Shake is not affiliated with, sponsored by, or endorsed by Hasbro.
 
 ## Development
 
@@ -29,3 +31,5 @@ npm run test:e2e:smoke -w boggle
 Follows the same multiplayer pattern as [fermi-showdown](../fermi-showdown): SvelteKit Pages API + KV (lobby) + Durable Object game state + WebSocket notify.
 
 Domain language: [CONTEXT.md](./CONTEXT.md).
+
+Legal notices: [static/ATTRIBUTION.md](./static/ATTRIBUTION.md).
