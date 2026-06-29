@@ -1,0 +1,431 @@
+<script lang="ts">
+    import { onMount, onDestroy } from 'svelte';
+    import { page } from '$app/stores';
+    import { goto } from '$app/navigation';
+    import {
+        LoadingState,
+        Button,
+        GameInfoHeader,
+        NameInput,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage,
+        ConfirmationModal,
+        GameInstructionsModal
+    } from 'shared-ui';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
+    import { WebSocketClient } from 'multiplayer-framework/client';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '$lib/GameApiClient';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import type { GameRecord } from '$lib/game/types';
+    import { getWordsForSlot, isWordsWire } from '$lib/game/redact';
+    import BoggleBoard from '$lib/components/BoggleBoard.svelte';
+    import WordEntry from '$lib/components/WordEntry.svelte';
+    import BoggleResults from '$lib/components/BoggleResults.svelte';
+
+    const storage = createClientStorage({ prefix: 'boggle_' });
+    const WAITING_POLL_MS = 2000;
+    const PLAY_POLL_MS = 2500;
+
+    type Phase = 'loading' | 'waiting' | 'playing' | 'completed' | 'error';
+
+    let uiPhase = $state<Phase>('loading');
+    let game = $state<GameRecord | null>(null);
+    let mySlotIndex = $state<number | null>(null);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+    let tick = $state(0);
+    let wordError = $state<string | null>(null);
+    let starting = $state(false);
+
+    let wsClient: WebSocketClient<GameRecord> | null = null;
+    let waitingPollId: ReturnType<typeof setInterval> | null = null;
+    let playingPollId: ReturnType<typeof setInterval> | null = null;
+    let tickId: ReturnType<typeof setInterval> | null = null;
+    let showQuitConfirm = $state(false);
+    let showInstructionsModal = $state(false);
+    let joining = $state(false);
+    let joinError = $state<string | null>(null);
+
+    const gameId = $derived($page.params.gameId as string);
+    const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
+    const joinedCount = $derived(game?.players.filter(p => p.name).length ?? 0);
+    const bogglePhase = $derived(game?.boggle.phase);
+    const myWords = $derived(game && mySlotIndex !== null ? getWordsForSlot(game, mySlotIndex) : []);
+    const canEnterWords = $derived(
+        game?.status === 'ACTIVE' && bogglePhase === 'PLAYING' && secsLeft() > 0 && mySlotIndex !== null
+    );
+
+    function secsLeft(): number {
+        if (!game?.boggle.phaseEndsAt) return 0;
+        return Math.max(0, Math.ceil((game.boggle.phaseEndsAt - Date.now()) / 1000));
+    }
+
+    function formatTimer(secs: number): string {
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getSlotInfo(slotIndex: number) {
+        if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
+        const p = game.players.find(x => x.slotIndex === slotIndex);
+        if (!p?.name) {
+            return {
+                type: 'open' as const,
+                name: 'Empty',
+                canJoin: false,
+                color: '#10b981',
+                isCurrentPlayer: false
+            };
+        }
+        return {
+            type: slotIndex === 0 ? ('creator' as const) : ('taken' as const),
+            name: p.name,
+            canJoin: false,
+            color: p.color,
+            isCurrentPlayer: mySlotIndex === slotIndex
+        };
+    }
+
+    async function handleJoinFromDeepLink(name: string) {
+        storage.savePlayerName(name);
+        joining = true;
+        joinError = null;
+        try {
+            const result = await GameApiClient.joinGame(gameId, name.trim());
+            storage.saveGameCreator(gameId, {
+                playerId: String(result.player.slotIndex),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name
+            });
+            mySlotIndex = result.player.slotIndex;
+            await loadGame({ silent: true });
+        } catch (e) {
+            joinError = e instanceof Error ? e.message : 'Failed to join';
+        } finally {
+            joining = false;
+        }
+    }
+
+    function wordCountLabel(slot: number): string {
+        if (!game) return '';
+        const entry: unknown = game.boggle.wordsBySlot[String(slot)];
+        if (Array.isArray(entry)) return String(entry.length);
+        if (isWordsWire(entry)) return String(entry.wordCount);
+        return '0';
+    }
+
+    async function loadGame(opts?: { silent?: boolean }) {
+        const silent = opts?.silent === true;
+        if (!silent) {
+            uiPhase = 'loading';
+            error = null;
+        }
+        try {
+            const creator = storage.loadGameCreator(gameId);
+            const slot = creator?.playerSlotIndex;
+            const api = new GameApiClient(gameId);
+            const data = await api.getGameState(slot ?? 0);
+
+            if (data.status === 'PENDING') {
+                game = data;
+                mySlotIndex = slot ?? null;
+                uiPhase = 'waiting';
+                connectWebSocket();
+                startWaitingPoll();
+                return;
+            }
+            if (data.status === 'ACTIVE') {
+                stopWaitingPoll();
+                game = data;
+                mySlotIndex = slot ?? null;
+                uiPhase = 'playing';
+                connectWebSocket();
+                startPlayingPoll();
+                return;
+            }
+            if (data.status === 'COMPLETED') {
+                stopWaitingPoll();
+                stopPlayingPoll();
+                game = data;
+                mySlotIndex = slot ?? null;
+                uiPhase = 'completed';
+                return;
+            }
+            if (!silent) {
+                error = `Unexpected status: ${data.status}`;
+                uiPhase = 'error';
+            }
+        } catch (e) {
+            if (!silent) {
+                error = e instanceof Error ? e.message : 'Failed to load game';
+                uiPhase = 'error';
+            }
+        }
+    }
+
+    function connectWebSocket() {
+        if (typeof window === 'undefined' || wsClient) return;
+        wsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG);
+        wsClient.onConnectionChange(c => (wsConnected = c));
+        wsClient.onGameUpdate(() => {
+            loadGame({ silent: true }).catch(() => {});
+        });
+        wsClient.onGameStarted(() => {
+            loadGame({ silent: true }).catch(() => {});
+        });
+        wsClient.connect(gameId);
+    }
+
+    function startWaitingPoll() {
+        stopWaitingPoll();
+        waitingPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), WAITING_POLL_MS);
+    }
+
+    function stopWaitingPoll() {
+        if (waitingPollId) clearInterval(waitingPollId);
+        waitingPollId = null;
+    }
+
+    function startPlayingPoll() {
+        stopPlayingPoll();
+        playingPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), PLAY_POLL_MS);
+    }
+
+    function stopPlayingPoll() {
+        if (playingPollId) clearInterval(playingPollId);
+        playingPollId = null;
+    }
+
+    async function handleHostStart() {
+        if (!isHost || mySlotIndex === null) return;
+        starting = true;
+        try {
+            const api = new GameApiClient(gameId);
+            await api.start(mySlotIndex);
+            await loadGame({ silent: true });
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Failed to start';
+        } finally {
+            starting = false;
+        }
+    }
+
+    async function handleAddWord(word: string) {
+        if (mySlotIndex === null || !game) return;
+        wordError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.addWord({
+                playerSlotIndex: mySlotIndex,
+                word,
+                expectedLastUpdateAt: game.lastUpdateAt
+            });
+            if (!result.ok) {
+                wordError = result.reason ?? 'Invalid word';
+                return;
+            }
+            if (result.game) game = result.game;
+        } catch (e) {
+            wordError = e instanceof Error ? e.message : 'Failed to add word';
+            await loadGame({ silent: true });
+        }
+    }
+
+    onMount(() => {
+        loadGame();
+        tickId = setInterval(() => tick++, 1000);
+    });
+
+    onDestroy(() => {
+        stopWaitingPoll();
+        stopPlayingPoll();
+        if (tickId) clearInterval(tickId);
+        wsClient?.disconnect();
+    });
+</script>
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Boggle"
+        subtitle="Multiplayer word search"
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    />
+{/if}
+
+{#if showQuitConfirm}
+    <ConfirmationModal
+        isOpen={showQuitConfirm}
+        title="Leave game?"
+        message="Return to the home page?"
+        confirmText="Leave"
+        onconfirm={() => goto('/')}
+        oncancel={() => (showQuitConfirm = false)}
+    />
+{/if}
+
+<div class="game-page">
+    {#if uiPhase === 'loading'}
+        <LoadingState loading={true} loadingText="Loading game..." />
+    {:else if uiPhase === 'error'}
+        <div class="error-panel">
+            <p>{error}</p>
+            <Button variant="primary" onclick={() => goto('/')}>Home</Button>
+        </div>
+    {:else if uiPhase === 'waiting' && game}
+        <div data-testid="waiting-room">
+            <GameInfoHeader
+                gameId={game.gameId}
+                playerCount={joinedCount}
+                maxPlayers={game.maxPlayers}
+                isConnected={wsConnected}
+            />
+            <WaitingRoomStatusMessage
+                openSlotsCount={game.maxPlayers - joinedCount}
+                gameId={game.gameId}
+                waitingText="The host can start early, or the game auto-starts when every seat is filled."
+            />
+            {#if mySlotIndex === null && joinedCount < game.maxPlayers}
+                <NameInput
+                    title="Join this game"
+                    buttonText="Join game"
+                    initialName={storage.loadPlayerName() ?? ''}
+                    loading={joining}
+                    error={joinError}
+                    onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+                />
+            {/if}
+            <div class="slots">
+                {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                    <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
+                {/each}
+            </div>
+            {#if isHost}
+                <div class="host-actions">
+                    <Button variant="primary" onclick={handleHostStart} disabled={starting || joinedCount < 1}>
+                        {starting ? 'Starting…' : 'Start game'}
+                    </Button>
+                </div>
+            {/if}
+            <div class="footer-actions">
+                <Button variant="ghost" onclick={() => (showInstructionsModal = true)}>Help</Button>
+                <Button variant="ghost" onclick={() => (showQuitConfirm = true)}>Quit</Button>
+            </div>
+        </div>
+    {:else if (uiPhase === 'playing' || uiPhase === 'completed') && game}
+        {@const g = game}
+        <div data-testid="game-interface">
+            <GameInfoHeader
+                gameId={g.gameId}
+                playerCount={joinedCount}
+                maxPlayers={g.maxPlayers}
+                isConnected={wsConnected}
+                headline={uiPhase === 'completed' ? 'Game over' : 'Boggle'}
+            >
+                {#snippet subtitle()}
+                    <div class="live-counts">
+                        {#each g.players.filter(p => p.name) as p (p.slotIndex)}
+                            <span class="count-pill" style:--pill-color={p.color}>
+                                {p.name}: {wordCountLabel(p.slotIndex)} words
+                            </span>
+                        {/each}
+                    </div>
+                {/snippet}
+            </GameInfoHeader>
+
+            {#key tick}
+                {#if bogglePhase === 'PLAYING'}
+                    <p class="timer" data-testid="game-timer">{formatTimer(secsLeft())}</p>
+                {/if}
+            {/key}
+
+            {#if g.boggle.grid.length > 0}
+                <BoggleBoard grid={g.boggle.grid} />
+            {/if}
+
+            {#if bogglePhase === 'PLAYING' && mySlotIndex !== null}
+                <WordEntry
+                    words={myWords}
+                    disabled={!canEnterWords}
+                    lastError={wordError}
+                    onsubmit={handleAddWord}
+                />
+            {/if}
+
+            {#if bogglePhase === 'RESULTS' || uiPhase === 'completed'}
+                <BoggleResults game={g} players={g.players} />
+            {/if}
+
+            <div class="footer-actions">
+                <Button variant="ghost" onclick={() => (showInstructionsModal = true)}>Help</Button>
+                <Button variant="ghost" onclick={() => goto('/')}>Home</Button>
+            </div>
+        </div>
+    {/if}
+</div>
+
+<style>
+    .game-page {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 1rem;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .slots {
+        display: grid;
+        gap: 0.5rem;
+        margin: 1rem 0;
+    }
+
+    .host-actions {
+        display: flex;
+        justify-content: center;
+        margin: 1rem 0;
+    }
+
+    .footer-actions {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: center;
+        margin-top: auto;
+        padding-top: 1rem;
+    }
+
+    .timer {
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--game-accent-primary, #34d399);
+        margin: 0.5rem 0;
+    }
+
+    .live-counts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        justify-content: flex-end;
+    }
+
+    .count-pill {
+        font-size: 0.75rem;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--pill-color) 25%, #18181b);
+        border: 1px solid color-mix(in srgb, var(--pill-color) 50%, #3f3f46);
+    }
+
+    .error-panel {
+        color: #f87171;
+        text-align: center;
+    }
+</style>

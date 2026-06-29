@@ -1,0 +1,117 @@
+<script lang="ts">
+    import { Button } from 'shared-ui';
+
+    interface Props {
+        words: string[];
+        disabled?: boolean;
+        onsubmit: (word: string) => void | Promise<void>;
+        lastError?: string | null;
+    }
+
+    let { words, disabled = false, onsubmit, lastError = null }: Props = $props();
+    let draft = $state('');
+
+    async function handleSubmit(e: Event) {
+        e.preventDefault();
+        const word = draft.trim();
+        if (!word || disabled) return;
+        draft = '';
+        await onsubmit(word);
+    }
+</script>
+
+<form class="word-entry" onsubmit={handleSubmit}>
+    <label class="sr-only" for="word-input">Enter a word</label>
+    <input
+        id="word-input"
+        type="text"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        placeholder="Type a word and press Enter"
+        bind:value={draft}
+        {disabled}
+        data-testid="word-input"
+    />
+    <Button variant="primary" type="submit" {disabled} data-testid="word-submit">Add</Button>
+</form>
+
+{#if lastError}
+    <p class="error" data-testid="word-error">{lastError}</p>
+{/if}
+
+{#if words.length > 0}
+    <div class="word-list" data-testid="my-words">
+        <h3>My words ({words.length})</h3>
+        <ul>
+            {#each words as word}
+                <li>{word}</li>
+            {/each}
+        </ul>
+    </div>
+{/if}
+
+<style>
+    .word-entry {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+
+    .word-entry input {
+        flex: 1;
+        min-height: 2.75rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        border: 1px solid #3f3f46;
+        background: #18181b;
+        color: #fafafa;
+        font-size: 1rem;
+    }
+
+    .word-entry input:focus-visible {
+        outline: 2px solid var(--game-accent-primary, #a78bfa);
+        outline-offset: 2px;
+    }
+
+    .error {
+        margin-top: 0.5rem;
+        color: #f87171;
+        font-size: 0.875rem;
+    }
+
+    .word-list {
+        margin-top: 1rem;
+    }
+
+    .word-list h3 {
+        font-size: 0.875rem;
+        color: #a1a1aa;
+        margin-bottom: 0.5rem;
+    }
+
+    .word-list ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.75rem;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .word-list li {
+        font-family: ui-monospace, monospace;
+        font-size: 0.9rem;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        border: 0;
+    }
+</style>

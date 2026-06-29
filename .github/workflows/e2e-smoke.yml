@@ -12,6 +12,7 @@ on:
             - 'packages/into-the-singularity/**'
             - 'packages/fermi-showdown/**'
             - 'packages/quantum-tic-tac-toe/**'
+            - 'packages/boggle/**'
             - 'packages/depths-and-dragons/**'
             - 'packages/tank-battle/**'
             - '.github/workflows/e2e-smoke.yml'
@@ -36,6 +37,7 @@ jobs:
                     - into-the-singularity
                     - fermi-showdown
                     - quantum-tic-tac-toe
+                    - boggle
                     - depths-and-dragons
                     - tank-battle
         steps:

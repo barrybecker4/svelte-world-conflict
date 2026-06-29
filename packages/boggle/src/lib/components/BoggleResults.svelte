@@ -1,0 +1,139 @@
+<script lang="ts">
+    import type { GameRecord, Player, SlotBreakdown } from '$lib/game/types';
+    import { pickWinners } from '$lib/game/scoring';
+
+    interface Props {
+        game: GameRecord;
+        players: Player[];
+    }
+
+    let { game, players }: Props = $props();
+
+    const breakdown = $derived(game.boggle.breakdown);
+    const scores = $derived(game.boggle.scores);
+    const winners = $derived(
+        breakdown ? pickWinners(scores, players.filter(p => p.name).map(p => p.slotIndex)) : []
+    );
+
+    function slotBreakdown(slot: number): SlotBreakdown | null {
+        return breakdown?.bySlot[String(slot)] ?? null;
+    }
+</script>
+
+{#if breakdown}
+    <div class="results" data-testid="boggle-results">
+        <h2>Final scores</h2>
+        {#each players.filter(p => p.name) as player (player.slotIndex)}
+            {@const slot = slotBreakdown(player.slotIndex)}
+            <section class="player-result" class:winner={winners.includes(player.slotIndex)}>
+                <header>
+                    <span class="dot" style:background={player.color}></span>
+                    <strong>{player.name}</strong>
+                    <span class="points">{scores[String(player.slotIndex)] ?? 0} pts</span>
+                    {#if winners.includes(player.slotIndex)}
+                        <span class="badge">Winner</span>
+                    {/if}
+                </header>
+                {#if slot && slot.words.length > 0}
+                    <ul>
+                        {#each slot.words as w}
+                            <li class:invalid={!w.valid || w.duplicate}>
+                                {w.word}
+                                <span class="pts">
+                                    {#if w.duplicate}
+                                        (duplicate)
+                                    {:else if !w.valid}
+                                        ({w.reason ?? 'invalid'})
+                                    {:else}
+                                        +{w.points}
+                                    {/if}
+                                </span>
+                            </li>
+                        {/each}
+                    </ul>
+                {:else}
+                    <p class="empty">No valid words</p>
+                {/if}
+            </section>
+        {/each}
+    </div>
+{/if}
+
+<style>
+    .results {
+        margin-top: 1.5rem;
+    }
+
+    .results h2 {
+        font-size: 1.125rem;
+        margin-bottom: 1rem;
+    }
+
+    .player-result {
+        border: 1px solid #3f3f46;
+        border-radius: 0.75rem;
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.75rem;
+        background: #18181b;
+    }
+
+    .player-result.winner {
+        border-color: var(--game-accent-primary, #a78bfa);
+    }
+
+    header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.5rem;
+    }
+
+    .dot {
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 999px;
+    }
+
+    .points {
+        margin-left: auto;
+        font-weight: 600;
+    }
+
+    .badge {
+        font-size: 0.75rem;
+        padding: 0.15rem 0.45rem;
+        border-radius: 999px;
+        background: var(--game-accent-primary, #a78bfa);
+        color: #18181b;
+    }
+
+    ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.75rem;
+    }
+
+    li {
+        font-family: ui-monospace, monospace;
+        font-size: 0.875rem;
+    }
+
+    li.invalid {
+        text-decoration: line-through;
+        color: #71717a;
+    }
+
+    .pts {
+        color: #a1a1aa;
+        font-size: 0.8rem;
+    }
+
+    .empty {
+        color: #71717a;
+        font-size: 0.875rem;
+        margin: 0;
+    }
+</style>

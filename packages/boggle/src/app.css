@@ -1,0 +1,19 @@
+@import 'tailwindcss';
+@import '../../shared-ui/src/styles/tokens.css';
+@import '../../shared-ui/src/styles/base.css';
+
+:root {
+    --bg-page: #09090b;
+    --game-accent-primary: #34d399;
+    --game-accent-secondary: #a78bfa;
+}
+
+:global(html) {
+    height: 100%;
+}
+
+:global(body) {
+    min-height: 100%;
+    background: #09090b;
+    color: #e4e4e7;
+}

@@ -1,0 +1,31 @@
+# Boggle
+
+Multiplayer word search on a shared 4×4 letter grid. Uses the shared multiplayer platform for sync and persistence.
+
+Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
+
+## Language
+
+**Board**:
+The 4×4 grid of standard Boggle dice faces shown to all players for the session.
+_Avoid_: grid only (when meaning the visible board)
+
+**Round**:
+One timed session on a single **Board** from lobby start through score reveal.
+_Avoid_: hand, level
+
+**Word submission**:
+A **Player** enters a word via the text input; valid words append to their private list during play.
+_Avoid_: guess, answer
+
+**Duplicate word**:
+A word found by two or more **Players**; standard Boggle rules award no points to anyone for that word.
+_Avoid_: shared word
+
+**Breakdown**:
+Per-**Player** list of submitted words with validity, duplicate status, and points after the timer ends.
+_Avoid_: scorecard
+
+**Leaderboard**:
+Final totals after scoring; highest score wins the session.
+_Avoid_: standings
