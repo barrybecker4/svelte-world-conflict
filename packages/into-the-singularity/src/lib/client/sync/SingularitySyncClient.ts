@@ -10,6 +10,7 @@ import type { GameStateData, GameState } from '$lib/game/types';
 import type { SingularityWireAction, SingularityActionPresentation } from '$lib/game/actions/types';
 import { detectSeqGap, shouldApplySnapshot } from 'multiplayer-framework/shared';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
+import { applyPolicySyncPresentationToData } from '$lib/game/state/policySyncPresentation';
 
 export interface SingularitySyncState {
     state: GameStateData | null;
@@ -37,6 +38,7 @@ function applySimulationPresentationToData(
     if (presentation.currentDate !== undefined) {
         state.currentDate = presentation.currentDate;
     }
+    applyPolicySyncPresentationToData(state, presentation);
 }
 
 function cloneGameStateData(state: GameStateData): GameStateData {
@@ -46,9 +48,9 @@ function cloneGameStateData(state: GameStateData): GameStateData {
 /** Live store state uses Maps; JSON clone drops them. Normalize to wire format first. */
 function toWireGameStateData(state: GameStateData | GameState): GameStateData {
     if (state.companies instanceof Map) {
-        return cloneGameStateData(serializeGameState(state));
+        return cloneGameStateData(serializeGameState(state as GameState));
     }
-    return cloneGameStateData(state);
+    return cloneGameStateData(state as GameStateData);
 }
 
 export class SingularitySyncClient {

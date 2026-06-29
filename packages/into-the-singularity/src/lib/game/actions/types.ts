@@ -1,6 +1,7 @@
 import type { ProposalTerms, ProposalType } from '$lib/game/types';
 import type { SerializedGameEvent } from '$lib/game/types/events/gameEvent';
 import type { MacroHistorySnapshot } from '$lib/game/types/macro/state';
+import type { GameStateData, PolicyDecision } from '$lib/game/types';
 
 // ─── Player action variants ───────────────────────────────────────────────────
 
@@ -57,6 +58,11 @@ export interface SingularityActionPresentation {
     currentDate?: string;
     daysProcessed?: number;
     policyResolved?: boolean;
+    /** Authoritative pause flag for clients (matches serializeGameState). */
+    policyPauseForHumanVotes?: boolean;
+    /** Serialized pending policy rows when queued, updated, or resolved. */
+    pendingPolicyQuestions?: GameStateData['macro']['pendingPolicyQuestions'];
+    policyDecisions?: Record<string, PolicyDecision>;
     gameCompleted?: boolean;
     // Player action results
     assetTradeResult?: { quantity?: number; executedPrice?: number };

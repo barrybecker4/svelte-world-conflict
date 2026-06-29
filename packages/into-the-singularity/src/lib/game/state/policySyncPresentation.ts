@@ -1,0 +1,85 @@
+/**
+ * Policy slice for action-sync presentation deltas (ADR 0009).
+ * Clients only receive tick/date/event deltas by default; policy votes need
+ * pending rows and pause flags or the cyan banner never appears until HTTP refresh.
+ */
+
+import type { GameState, GameStateData, PlayerRecord } from '$lib/game/types';
+import type { SingularityActionPresentation } from '$lib/game/actions/types';
+import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy } from '$lib/game/policy/policyQueue';
+import { mapToObject } from '$lib/game/utils/serializationUtils';
+
+export type PolicySyncPresentation = Pick<
+    SingularityActionPresentation,
+    'policyPauseForHumanVotes' | 'pendingPolicyQuestions' | 'policyDecisions'
+>;
+
+function serializePendingPolicyQuestions(
+    macro: GameState['macro']
+): NonNullable<GameStateData['macro']>['pendingPolicyQuestions'] {
+    return (macro.pendingPolicyQuestions || []).map(pq => ({
+        ...pq,
+        votes: pq.votes ? mapToObject(pq.votes) : {}
+    })) as unknown as NonNullable<GameStateData['macro']>['pendingPolicyQuestions'];
+}
+
+/** Build policy fields to attach to advanceSimulation presentation when votes are active or just resolved. */
+export function buildPolicySyncPresentation(
+    state: GameState,
+    players: PlayerRecord[],
+    policyResolved: boolean
+): PolicySyncPresentation {
+    const macro = state.macro;
+    if (!macro) return {};
+
+    const humanIds = new Set(players.filter(p => !p.isAI).map(p => p.playerId));
+    const activeHumanIds = getActiveHumanPlayerIds(state, humanIds);
+    const pauseForVotes = hasUnvotedPendingPolicy(macro, activeHumanIds);
+    const hasUnresolvedRows = (macro.pendingPolicyQuestions ?? []).some(pq => {
+        if (pq.resolved) return false;
+        const qid = pq.question?.id;
+        if (qid != null && macro.policyDecisions?.has(qid)) return false;
+        return true;
+    });
+
+    if (!policyResolved && !pauseForVotes && !hasUnresolvedRows) {
+        return {};
+    }
+
+    return {
+        policyPauseForHumanVotes: pauseForVotes,
+        pendingPolicyQuestions: serializePendingPolicyQuestions(macro),
+        policyDecisions: (macro.policyDecisions
+            ? mapToObject(macro.policyDecisions)
+            : {}) as unknown as PolicySyncPresentation['policyDecisions']
+    };
+}
+
+/** Apply policy presentation deltas onto wire-format game state (SingularitySyncClient). */
+export function applyPolicySyncPresentationToData(
+    state: GameStateData,
+    presentation: SingularityActionPresentation
+): void {
+    const hasPolicy =
+        presentation.policyPauseForHumanVotes !== undefined ||
+        presentation.pendingPolicyQuestions !== undefined ||
+        presentation.policyDecisions !== undefined;
+    if (!hasPolicy) return;
+
+    const macro = (state.macro ?? {}) as GameStateData['macro'];
+    state.macro = macro;
+
+    if (presentation.policyPauseForHumanVotes !== undefined) {
+        macro.policyPauseForHumanVotes = presentation.policyPauseForHumanVotes;
+    }
+    if (presentation.pendingPolicyQuestions !== undefined) {
+        macro.pendingPolicyQuestions =
+            presentation.pendingPolicyQuestions as unknown as NonNullable<
+                GameStateData['macro']
+            >['pendingPolicyQuestions'];
+    }
+    if (presentation.policyDecisions !== undefined) {
+        macro.policyDecisions =
+            presentation.policyDecisions as unknown as NonNullable<GameStateData['macro']>['policyDecisions'];
+    }
+}
