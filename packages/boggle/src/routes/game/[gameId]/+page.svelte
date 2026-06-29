@@ -23,6 +23,8 @@
     import BoggleBoard from '$lib/components/BoggleBoard.svelte';
     import WordEntry from '$lib/components/WordEntry.svelte';
     import BoggleResults from '$lib/components/BoggleResults.svelte';
+    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+    import { COUNTDOWN_WARNING_SECONDS } from '$lib/game/constants';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
     const WAITING_POLL_MS = 2000;
@@ -43,6 +45,9 @@
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
     let playingPollId: ReturnType<typeof setInterval> | null = null;
     let tickId: ReturnType<typeof setInterval> | null = null;
+    let countdownSoundSessionKey = '';
+    let countdownSoundLastTick = -1;
+    let countdownSoundPrevSecs: number | null = null;
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
     let joining = $state(false);
@@ -233,6 +238,49 @@
             await loadGame({ silent: true });
         }
     }
+
+    function boggleCountdownSessionKey(g: GameRecord): string {
+        return `PLAYING:${g.boggle.phaseEndsAt}`;
+    }
+
+    $effect(() => {
+        const currentTick = tick;
+        const g = game;
+        if (typeof window === 'undefined' || uiPhase !== 'playing' || !g || g.status !== 'ACTIVE') {
+            countdownSoundSessionKey = '';
+            countdownSoundLastTick = -1;
+            countdownSoundPrevSecs = null;
+            return;
+        }
+        if (g.boggle.phase !== 'PLAYING' || !g.boggle.phaseEndsAt) {
+            countdownSoundSessionKey = '';
+            countdownSoundLastTick = -1;
+            countdownSoundPrevSecs = null;
+            return;
+        }
+
+        const sessionKey = boggleCountdownSessionKey(g);
+        const sessionChanged = sessionKey !== countdownSoundSessionKey;
+        if (sessionChanged) {
+            countdownSoundSessionKey = sessionKey;
+            countdownSoundPrevSecs = null;
+        }
+        if (!sessionChanged && currentTick === countdownSoundLastTick) return;
+
+        countdownSoundLastTick = currentTick;
+        const secs = Math.max(0, Math.ceil((g.boggle.phaseEndsAt - Date.now()) / 1000));
+        if (secs > 0) {
+            if (secs <= COUNTDOWN_WARNING_SECONDS) {
+                playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
+            }
+            countdownSoundPrevSecs = secs;
+            return;
+        }
+        if (countdownSoundPrevSecs !== null && countdownSoundPrevSecs > 0) {
+            playSoundSafe(audioSystem, SOUNDS.TIME_UP);
+        }
+        countdownSoundPrevSecs = 0;
+    });
 
     onMount(() => {
         loadGame();

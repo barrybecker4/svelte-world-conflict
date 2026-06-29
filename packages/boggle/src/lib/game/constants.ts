@@ -26,4 +26,5 @@ export const MAX_ROUND_DURATION_MINUTES = 10;
 
 export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 export const RESULTS_DWELL_MS = 30_000;
+export const COUNTDOWN_WARNING_SECONDS = 10;
 export const MIN_WORD_LENGTH = 3;
