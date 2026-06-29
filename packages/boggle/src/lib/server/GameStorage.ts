@@ -38,14 +38,6 @@ export class GameStorage {
     }
 
     private async fetchGame(gameId: string): Promise<GameRecord | null> {
-        const kvKey = `${GAME_PREFIX}${gameId}`;
-        const kvGame = await this.kv.get<GameRecord>(kvKey);
-
-        // Lobby games are KV-only until the host starts; never let a DO miss block join.
-        if (kvGame?.status === 'PENDING') {
-            return kvGame;
-        }
-
         try {
             const remote = await this.remote.loadGame(gameId);
             if (remote && isBoggleGameRecord(remote)) {
@@ -60,7 +52,7 @@ export class GameStorage {
             logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
         }
 
-        return kvGame;
+        return this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
     }
 
     async getGame(gameId: string): Promise<GameRecord | null> {
@@ -143,9 +135,7 @@ export class GameStorage {
         }
         // Mirror ACTIVE games to KV so getGame can fall back when the DO is slow or unreachable.
         // Open-games list only tracks PENDING games, so ACTIVE KV copies are not listed in the lobby.
-        await this.kv.put(key, game).catch(error => {
-            logger.warn(`[GameStorage] Failed to mirror ACTIVE game to KV for ${game.gameId}:`, error);
-        });
+        await this.kv.put(key, game);
         await this.syncOpenGamesList(game);
     }
 
