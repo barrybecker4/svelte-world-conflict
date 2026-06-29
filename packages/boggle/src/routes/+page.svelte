@@ -54,6 +54,12 @@
         }
     });
 
+    $effect(() => {
+        if (view === 'lobby' && gamesManager) {
+            void gamesManager.loadOpenGames();
+        }
+    });
+
     function initGamesManager() {
         if (gamesManager) return;
         gamesManager = new OpenGamesManager();
@@ -63,7 +69,6 @@
             gamesManager.error.subscribe(v => (error = v)),
             gamesManager.wsConnected.subscribe(v => (wsConnected = v))
         ];
-        gamesManager.loadOpenGames();
     }
 
     onMount(() => {
@@ -72,6 +77,7 @@
             playerName = name.trim();
             showNameInput = false;
             view = 'home';
+            initGamesManager();
         }
     });
 
@@ -85,6 +91,7 @@
         storage.savePlayerName(name);
         showNameInput = false;
         view = 'home';
+        initGamesManager();
     }
 
     function handleNameChange(name: string) {

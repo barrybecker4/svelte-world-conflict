@@ -60,13 +60,13 @@
 
     .word-entry input {
         flex: 1;
-        min-height: 2.75rem;
+        min-height: 3rem;
         padding: 0.5rem 0.75rem;
         border-radius: 0.5rem;
         border: 1px solid #3f3f46;
         background: #18181b;
         color: #fafafa;
-        font-size: 1rem;
+        font-size: 1.125rem;
     }
 
     .word-entry input:focus-visible {
@@ -77,7 +77,7 @@
     .error {
         margin-top: 0.5rem;
         color: #f87171;
-        font-size: 0.875rem;
+        font-size: 1rem;
     }
 
     .word-list {
@@ -85,7 +85,7 @@
     }
 
     .word-list h3 {
-        font-size: 0.875rem;
+        font-size: 1rem;
         color: #a1a1aa;
         margin-bottom: 0.5rem;
     }
@@ -101,7 +101,7 @@
 
     .word-list li {
         font-family: ui-monospace, monospace;
-        font-size: 0.9rem;
+        font-size: 1.0625rem;
     }
 
     .sr-only {

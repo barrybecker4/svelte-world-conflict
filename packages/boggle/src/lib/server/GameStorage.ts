@@ -38,13 +38,29 @@ export class GameStorage {
     }
 
     private async fetchGame(gameId: string): Promise<GameRecord | null> {
+        const kvKey = `${GAME_PREFIX}${gameId}`;
+        const kvGame = await this.kv.get<GameRecord>(kvKey);
+
+        // Lobby games are KV-only until the host starts; never let a DO miss block join.
+        if (kvGame?.status === 'PENDING') {
+            return kvGame;
+        }
+
         try {
             const remote = await this.remote.loadGame(gameId);
-            if (remote) return remote;
+            if (remote && isBoggleGameRecord(remote)) {
+                return remote;
+            }
+            if (remote) {
+                logger.warn(
+                    `[GameStorage] Ignoring non-Boggle remote blob for ${gameId}; falling back to KV if present.`
+                );
+            }
         } catch (error) {
             logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
         }
-        return this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
+
+        return kvGame;
     }
 
     async getGame(gameId: string): Promise<GameRecord | null> {

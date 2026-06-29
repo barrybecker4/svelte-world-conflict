@@ -510,6 +510,7 @@
         flex-direction: column;
         align-items: center;
         gap: 0.75rem;
+        font-size: 1.0625rem;
     }
 
     .side-panel-toggle {
@@ -588,7 +589,7 @@
 
     .timer {
         text-align: center;
-        font-size: 1.5rem;
+        font-size: 2rem;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
         color: var(--game-accent-primary, #34d399);

@@ -65,14 +65,14 @@
     }
 
     .results h2 {
-        font-size: 1.125rem;
+        font-size: 1.375rem;
         margin-bottom: 1rem;
     }
 
     .player-result {
         border: 1px solid #3f3f46;
         border-radius: 0.75rem;
-        padding: 0.75rem 1rem;
+        padding: 0.9rem 1.15rem;
         margin-bottom: 0.75rem;
         background: #18181b;
     }
@@ -84,24 +84,26 @@
     header {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.6rem;
         margin-bottom: 0.5rem;
+        font-size: 1.125rem;
     }
 
     .dot {
-        width: 0.65rem;
-        height: 0.65rem;
+        width: 0.75rem;
+        height: 0.75rem;
         border-radius: 999px;
     }
 
     .points {
         margin-left: auto;
         font-weight: 600;
+        font-size: 1.1875rem;
     }
 
     .badge {
-        font-size: 0.75rem;
-        padding: 0.15rem 0.45rem;
+        font-size: 0.9375rem;
+        padding: 0.2rem 0.55rem;
         border-radius: 999px;
         background: var(--game-accent-primary, #a78bfa);
         color: #18181b;
@@ -118,7 +120,7 @@
 
     li {
         font-family: ui-monospace, monospace;
-        font-size: 0.875rem;
+        font-size: 1rem;
     }
 
     li.invalid {
@@ -128,12 +130,12 @@
 
     .pts {
         color: #a1a1aa;
-        font-size: 0.8rem;
+        font-size: 0.9375rem;
     }
 
     .empty {
         color: #71717a;
-        font-size: 0.875rem;
+        font-size: 1rem;
         margin: 0;
     }
 </style>

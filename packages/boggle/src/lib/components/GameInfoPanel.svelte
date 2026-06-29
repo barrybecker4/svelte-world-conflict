@@ -105,7 +105,7 @@
 
     .game-title {
         margin: 0 0 0.75rem;
-        font-size: 1.5rem;
+        font-size: 1.75rem;
         font-weight: 700;
         background: linear-gradient(135deg, var(--game-accent-soft), var(--game-accent));
         background-clip: text;
@@ -121,8 +121,8 @@
     }
 
     .count-pill {
-        font-size: 0.8rem;
-        padding: 0.25rem 0.6rem;
+        font-size: 0.95rem;
+        padding: 0.3rem 0.65rem;
         border-radius: 999px;
         background: color-mix(in srgb, var(--pill-color) 25%, #18181b);
         border: 1px solid color-mix(in srgb, var(--pill-color) 50%, #3f3f46);
