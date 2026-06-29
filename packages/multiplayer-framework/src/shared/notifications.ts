@@ -64,6 +64,7 @@ export async function sendNotification(options: SendNotificationOptions): Promis
         if (error instanceof Error) {
             const isConnectionError =
                 error.name === 'AbortError' ||
+                error.name === 'TimeoutError' ||
                 error.message.includes('fetch failed') ||
                 (error.cause &&
                     typeof error.cause === 'object' &&
