@@ -55,6 +55,31 @@ describe('SingularitySyncClient', () => {
             expect(client.applyAction(1, advanceAction())).toBe('no_state');
         });
 
+        it('applies policy presentation deltas for pending votes', () => {
+            const client = new SingularitySyncClient();
+            client.applySnapshot(makeGameState({ tickCount: 0 }), 0);
+
+            const pending = [
+                {
+                    question: { id: 'q1', milestoneId: 'm', questionText: 'Q?', baseProbability: 0.5, requirements: [], effectsYes: [], effectsNo: [] },
+                    votes: {},
+                    resolved: false,
+                    deadline: new Date(Date.now() + 60_000).toISOString(),
+                    voteDeadlineAt: Date.now() + 60_000
+                }
+            ] as unknown as import('$lib/game/types').GameStateData['macro']['pendingPolicyQuestions'];
+
+            const result = client.applyAction(1, advanceAction({
+                tickCount: 1,
+                policyPauseForHumanVotes: true,
+                pendingPolicyQuestions: pending
+            }));
+
+            expect(result).toBe('ok');
+            expect(client.getSnapshot().state?.macro?.policyPauseForHumanVotes).toBe(true);
+            expect(client.getSnapshot().state?.macro?.pendingPolicyQuestions).toHaveLength(1);
+        });
+
         it('applies advanceSimulation presentation deltas', () => {
             const client = new SingularitySyncClient();
             client.applySnapshot(makeGameState({ tickCount: 0 }), 0);

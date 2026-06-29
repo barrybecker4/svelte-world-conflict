@@ -19,6 +19,7 @@ import type {
 } from './types';
 import type { SerializedGameEvent } from '$lib/game/types/events/gameEvent';
 import type { MacroHistoryEntry } from '$lib/game/types';
+import { applyPolicySyncPresentationToData } from '$lib/game/state/policySyncPresentation';
 
 // ─── Result types ─────────────────────────────────────────────────────────────
 
@@ -111,6 +112,7 @@ function applySimulationDeltas(state: GameState, pres: SingularityActionPresenta
     if (pres.currentDate) {
         state.currentDate = new Date(pres.currentDate);
     }
+    applyPolicySyncPresentationToData(state as unknown as import('$lib/game/types').GameStateData, pres);
 }
 
 // ─── Main reducer ─────────────────────────────────────────────────────────────
@@ -193,6 +195,9 @@ export function toWireAction(
         (pres.newMacroHistoryEntries?.length ?? 0) > 0 ||
         pres.tickCount !== undefined ||
         pres.currentDate !== undefined ||
+        pres.policyPauseForHumanVotes !== undefined ||
+        pres.pendingPolicyQuestions !== undefined ||
+        pres.policyDecisions !== undefined ||
         pres.assetTradeResult !== undefined ||
         pres.proposalId !== undefined ||
         pres.newProposalId !== undefined ||

@@ -16,7 +16,7 @@ import { applyGameEndChecks } from '$lib/game/lifecycle/gameEndChecks';
 import { appendGameEndEvent } from '$lib/game/lifecycle/appendGameEndEvent';
 import { logger } from 'multiplayer-framework/shared';
 import type { ActiveLoopEntry } from '$lib/server/game/loop/gameLoopMerge';
-import type { GameRecord, GameState } from '$lib/game/types';
+import type { GameRecord, GameState, PlayerRecord } from '$lib/game/types';
 import type {
     SingularityReducerServerContext,
     AdvanceSimulationServerResult,
@@ -25,6 +25,7 @@ import type {
 } from '$lib/game/actions/reduce';
 import type { SingularityPlayerAction, SingularityProposalAction, SingularityActionPresentation } from '$lib/game/actions/types';
 import type { GameEvent, SerializedGameEvent } from '$lib/game/types/events/gameEvent';
+import { buildPolicySyncPresentation } from '$lib/game/state/policySyncPresentation';
 
 function serializeEventEntry(e: GameEvent): SerializedGameEvent {
     return {
@@ -43,6 +44,7 @@ function serializeEventEntry(e: GameEvent): SerializedGameEvent {
 
 function buildSimulationPresentation(
     state: GameState,
+    players: PlayerRecord[],
     prevEventLogLen: number,
     prevMacroHistoryLen: number,
     daysProcessed: number,
@@ -69,7 +71,8 @@ function buildSimulationPresentation(
         newMacroHistoryEntries: newMacroHistoryEntries.length > 0 ? newMacroHistoryEntries : undefined,
         daysProcessed,
         policyResolved,
-        gameCompleted
+        gameCompleted,
+        ...buildPolicySyncPresentation(state, players, policyResolved)
     };
 }
 
@@ -115,6 +118,7 @@ export function createSingularityServerContext(active: ActiveLoopEntry): Singula
 
             const presentationDeltas = buildSimulationPresentation(
                 state,
+                game.players,
                 prevEventLogLen,
                 prevMacroHistoryLen,
                 tickResult.daysProcessed,
