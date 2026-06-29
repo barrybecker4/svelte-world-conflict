@@ -49,4 +49,5 @@ script_name = "into-the-singularity-game-room"
 [env.production.vars]
 VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
 PUBLIC_CF_BEACON_TOKEN = "f3829cc7870943f7bac062bb0b9cb6e9"
+GAME_ROOM_WORKER_URL = "https://into-the-singularity-game-room.barrybecker4.workers.dev"
 

@@ -23,8 +23,8 @@
     animation: value-change 2s ease-out;
 }
 
-/* Shared game UI (from +layout.svelte) */
-:global(.game-button) {
+/* Shared game UI (global classes; plain CSS — not Svelte :global()) */
+.game-button {
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
     font-weight: 600;
@@ -33,33 +33,33 @@
     border: none;
 }
 
-:global(.game-button-primary) {
+.game-button-primary {
     background-color: #2563eb;
     color: white;
 }
 
-:global(.game-button-primary:hover) {
+.game-button-primary:hover {
     background-color: #1d4ed8;
 }
 
-:global(.game-button-secondary) {
+.game-button-secondary {
     background-color: #4b5563;
     color: white;
     border: 1px solid #6b7280;
 }
 
-:global(.game-button-secondary:hover) {
+.game-button-secondary:hover {
     background-color: #374151;
 }
 
-:global(.game-panel) {
+.game-panel {
     background-color: var(--game-surface-elevated);
     border: 1px solid var(--game-border);
     border-radius: 0.5rem;
     backdrop-filter: blur(4px);
 }
 
-:global(.modal-backdrop) {
+.modal-backdrop {
     background: rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(1px);
 }
