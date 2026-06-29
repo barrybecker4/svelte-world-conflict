@@ -21,7 +21,8 @@
         "test:e2e:headed": "playwright test --headed",
         "test:e2e:debug": "playwright test --debug",
         "simulate:singularity-report": "tsx scripts/singularity-batch-report.ts",
-        "deploy": "npm run build && wrangler pages deploy dist"
+        "deploy": "npm run deploy:room && npm run build && wrangler pages deploy dist",
+        "deploy:room": "wrangler deploy --env production -c worker/wrangler.toml"
     },
     "devDependencies": {
         "@eslint/compat": "^1.2.5",

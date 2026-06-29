@@ -13,6 +13,7 @@
     "deploy:depths-session": "wrangler deploy --env production -c packages/depths-and-dragons/worker/wrangler.toml",
     "deploy:tank-battle": "npm run deploy -w tank-battle",
     "deploy:tank-battle-room": "wrangler deploy --env production -c packages/tank-battle/worker/wrangler.toml",
+    "deploy:singularity-game-room": "wrangler deploy --env production -c packages/into-the-singularity/worker/wrangler.toml",
     "dev:depths-session": "wrangler dev -c packages/depths-and-dragons/worker/wrangler.toml --port 8788",
     "dev:depths-session:e2e": "wrangler dev -c packages/depths-and-dragons/worker/wrangler.toml --port 8788 --var E2E_STUB_LLM:true --var DND_SKIP_BEAT_PLAN:true",
     "dev:full": "concurrently -k \"npm run dev:websocket\" \"npm run dev -w world-conflict\"",

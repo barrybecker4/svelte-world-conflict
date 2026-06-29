@@ -476,8 +476,10 @@ npm run deploy -w world-conflict
 # Galactic Conflict
 npm run deploy -w galactic-conflict
 
-# Into the Singularity
+# Into the Singularity (Pages + game-room worker; deploy room worker first)
 npm run deploy -w into-the-singularity
+# Room worker only (required once before first Pages deploy, or after DO changes):
+npm run deploy:singularity-game-room
 
 # Tic Tac Toe
 npm run deploy -w tic-tac-toe
@@ -492,7 +494,7 @@ npm run deploy -w galactopoly
 npm run deploy -w usage-stats
 ```
 
-Each workspace `deploy` script runs `npm run build && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
+Each workspace `deploy` script runs `npm run build && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). **Into the Singularity** and **Tank Battle** also deploy a separate room worker first (`deploy:room` / `deploy:singularity-game-room`); Git-connected Pages builds will fail with `Script … not found` until that worker exists in your Cloudflare account. With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
 
 ## 🚨 Troubleshooting
 
