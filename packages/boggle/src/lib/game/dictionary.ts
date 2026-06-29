@@ -1,7 +1,7 @@
 import wordsText from './data/words.txt?raw';
 import { MIN_WORD_LENGTH } from './constants';
 
-/** English words (words_alpha, length ≥ 3). Source: dwyl/english-words, Unlicense. */
+/** English words (words_alpha, length 3–12). Source: dwyl/english-words, Unlicense. */
 let dictionary: Set<string> | null = null;
 
 function loadDictionary(): Set<string> {
