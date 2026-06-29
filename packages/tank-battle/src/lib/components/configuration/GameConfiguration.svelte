@@ -34,6 +34,7 @@
     let bulletDamage = $state<number>(gs.BULLET_DAMAGE.default);
     let tankSpeed = $state<number>(gs.TANK_SPEED.default);
     let bulletSpeed = $state<number>(gs.BULLET_SPEED.default);
+    let enableRenderInterpolation = $state(true);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -48,6 +49,9 @@
             if (savedConfig.bulletDamage != null) bulletDamage = savedConfig.bulletDamage;
             if (savedConfig.tankSpeed != null) tankSpeed = savedConfig.tankSpeed;
             if (savedConfig.bulletSpeed != null) bulletSpeed = savedConfig.bulletSpeed;
+            if (savedConfig.enableRenderInterpolation != null) {
+                enableRenderInterpolation = savedConfig.enableRenderInterpolation;
+            }
         }
 
         if (playerSlots.length === 0) {
@@ -71,7 +75,14 @@
 
     $effect(() => {
         if (isInitialLoad) return;
-        saveGameConfiguration({ mapId, playerSlots, bulletDamage, tankSpeed, bulletSpeed });
+        saveGameConfiguration({
+            mapId,
+            playerSlots,
+            bulletDamage,
+            tankSpeed,
+            bulletSpeed,
+            enableRenderInterpolation
+        });
     });
 
     function handleAddOpenSlot() {
@@ -116,9 +127,11 @@
                 {bulletDamage}
                 {tankSpeed}
                 {bulletSpeed}
+                {enableRenderInterpolation}
                 onBulletDamageChange={(v) => (bulletDamage = v)}
                 onTankSpeedChange={(v) => (tankSpeed = v)}
                 onBulletSpeedChange={(v) => (bulletSpeed = v)}
+                onEnableRenderInterpolationChange={(v) => (enableRenderInterpolation = v)}
             />
         </Section>
 
