@@ -13,7 +13,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const body = (await request.json()) as {
             playerSlotIndex?: number;
             word?: string;
-            expectedLastUpdateAt?: number;
         };
         const slot = body.playerSlotIndex;
         const word = (body.word ?? '').trim();
@@ -26,51 +25,57 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(platform!);
-        const game = await storage.getGame(gameId!);
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
-        }
-        if (!isPlayingPhase(game)) {
-            return json({ error: 'Word entry is closed' }, { status: 400 });
-        }
-        if (Date.now() >= game.boggle.phaseEndsAt) {
-            return json({ error: 'Time is up' }, { status: 400 });
-        }
 
-        const player = game.players.find(p => p.slotIndex === slot);
-        if (!player?.name) {
-            return json({ error: 'Invalid player slot' }, { status: 403 });
-        }
-
-        const key = String(slot);
-        const existing = game.boggle.wordsBySlot[key] ?? [];
-        const validation = validateWordSubmission(game.boggle.grid, word);
-        if (!validation.ok) {
-            return json({ ok: false, reason: validation.reason });
-        }
-
-        if (existing.some(w => w.toUpperCase() === validation.word)) {
-            return json({ ok: false, reason: 'Already submitted' });
-        }
-
-        game.boggle.wordsBySlot[key] = [...existing, validation.word];
-
-        try {
-            await storage.saveGame(game, body.expectedLastUpdateAt);
-        } catch (e) {
-            if (e instanceof VersionConflictError) {
-                return json({ error: e.message }, { status: 409 });
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const game = await storage.getGame(gameId!);
+            if (!game) {
+                return json({ error: 'Game not found' }, { status: 404 });
             }
-            throw e;
+            if (!isPlayingPhase(game)) {
+                return json({ error: 'Word entry is closed' }, { status: 400 });
+            }
+            if (Date.now() >= game.boggle.phaseEndsAt) {
+                return json({ error: 'Time is up' }, { status: 400 });
+            }
+
+            const player = game.players.find(p => p.slotIndex === slot);
+            if (!player?.name) {
+                return json({ error: 'Invalid player slot' }, { status: 403 });
+            }
+
+            const key = String(slot);
+            const existing = game.boggle.wordsBySlot[key] ?? [];
+            const validation = validateWordSubmission(game.boggle.grid, word);
+            if (!validation.ok) {
+                return json({ ok: false, reason: validation.reason });
+            }
+
+            if (existing.some(w => w.toUpperCase() === validation.word)) {
+                return json({ ok: false, reason: 'Already submitted' });
+            }
+
+            game.boggle.wordsBySlot[key] = [...existing, validation.word];
+
+            try {
+                await storage.saveGame(game, game.lastUpdateAt);
+            } catch (e) {
+                if (e instanceof VersionConflictError && attempt === 0) continue;
+                if (e instanceof VersionConflictError) {
+                    return json({ error: e.message }, { status: 409 });
+                }
+                throw e;
+            }
+
+            await WebSocketNotifications.gameUpdate(game);
+
+            return json({
+                ok: true,
+                word: validation.word,
+                game: redactGameForApi(game, slot)
+            });
         }
 
-        await WebSocketNotifications.gameUpdate(game);
-
-        return json({
-            ok: true,
-            word: validation.word,
-            game: redactGameForApi(game, slot)
-        });
+        return json({ error: 'Game was modified by another request. Please retry.' }, { status: 409 });
     } catch (error) {
         return handleApiError(error, 'adding word');
     }
