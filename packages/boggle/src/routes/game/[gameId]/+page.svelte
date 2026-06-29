@@ -6,6 +6,7 @@
         LoadingState,
         Button,
         GameInfoHeader,
+        IconButton,
         NameInput,
         PlayerSlotCard,
         WaitingRoomStatusMessage,
@@ -21,10 +22,11 @@
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import type { GameRecord } from '$lib/game/types';
-    import { getWordsForSlot, isWordsWire } from '$lib/game/redact';
+    import { getWordsForSlot } from '$lib/game/redact';
     import BoggleBoard from '$lib/components/BoggleBoard.svelte';
     import WordEntry from '$lib/components/WordEntry.svelte';
     import BoggleResults from '$lib/components/BoggleResults.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
     import { COUNTDOWN_WARNING_SECONDS } from '$lib/game/constants';
 
@@ -52,6 +54,7 @@
     let countdownSoundPrevSecs: number | null = null;
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
+    let sidePanelOpen = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
 
@@ -114,14 +117,6 @@
         } finally {
             joining = false;
         }
-    }
-
-    function wordCountLabel(slot: number): string {
-        if (!game) return '';
-        const entry: unknown = game.boggle.wordsBySlot[String(slot)];
-        if (Array.isArray(entry)) return String(entry.length);
-        if (isWordsWire(entry)) return String(entry.wordCount);
-        return '0';
     }
 
     async function loadGame(opts?: { silent?: boolean }) {
@@ -323,6 +318,74 @@
     />
 {/if}
 
+{#if (uiPhase === 'playing' || uiPhase === 'completed') && game}
+    {@const g = game}
+    {@const isGameOver = uiPhase === 'completed' || bogglePhase === 'RESULTS'}
+    <div class="game-interface" data-testid="game-interface">
+        <div class="game-layout">
+            {#if sidePanelOpen}
+                <div
+                    class="side-panel-backdrop"
+                    onclick={() => (sidePanelOpen = false)}
+                    onkeydown={e => e.key === 'Escape' && (sidePanelOpen = false)}
+                    role="button"
+                    tabindex="0"
+                    aria-label="Close side panel"
+                ></div>
+            {/if}
+
+            <div class="side-panel" class:open={sidePanelOpen}>
+                <GameInfoPanel
+                    game={g}
+                    players={g.players}
+                    {mySlotIndex}
+                    isConnected={wsConnected}
+                    {isGameOver}
+                    onShowInstructions={() => (showInstructionsModal = true)}
+                    onResign={() => (showQuitConfirm = true)}
+                    onLeave={() => goto('/')}
+                />
+            </div>
+
+            <div class="play-area">
+                <div class="side-panel-toggle">
+                    <IconButton
+                        title={sidePanelOpen ? 'Close side panel' : 'Open side panel'}
+                        onclick={() => (sidePanelOpen = !sidePanelOpen)}
+                        aria-label="Toggle side panel"
+                    >
+                        {sidePanelOpen ? '✕' : '☰'}
+                    </IconButton>
+                </div>
+
+                <div class="play-content">
+                    {#key tick}
+                        {#if bogglePhase === 'PLAYING'}
+                            <p class="timer" data-testid="game-timer">{formatTimer(secsLeft())}</p>
+                        {/if}
+                    {/key}
+
+                    {#if g.boggle.grid.length > 0}
+                        <BoggleBoard grid={g.boggle.grid} />
+                    {/if}
+
+                    {#if bogglePhase === 'PLAYING' && mySlotIndex !== null}
+                        <WordEntry
+                            words={myWords}
+                            disabled={!canEnterWords}
+                            lastError={wordError}
+                            onsubmit={handleAddWord}
+                        />
+                    {/if}
+
+                    {#if isGameOver}
+                        <BoggleResults game={g} players={g.players} />
+                    {/if}
+                </div>
+            </div>
+        </div>
+    </div>
+{:else}
 <div class="game-page">
     {#if uiPhase === 'loading'}
         <LoadingState loading={true} loadingText="Loading game..." />
@@ -371,57 +434,9 @@
                 <Button variant="ghost" onclick={() => (showQuitConfirm = true)}>Quit</Button>
             </div>
         </div>
-    {:else if (uiPhase === 'playing' || uiPhase === 'completed') && game}
-        {@const g = game}
-        <div data-testid="game-interface">
-            <GameInfoHeader
-                gameId={g.gameId}
-                playerCount={joinedCount}
-                maxPlayers={g.maxPlayers}
-                isConnected={wsConnected}
-                headline={uiPhase === 'completed' ? 'Game over' : GAME_TITLE}
-            >
-                {#snippet subtitle()}
-                    <div class="live-counts">
-                        {#each g.players.filter(p => p.name) as p (p.slotIndex)}
-                            <span class="count-pill" style:--pill-color={p.color}>
-                                {p.name}: {wordCountLabel(p.slotIndex)} words
-                            </span>
-                        {/each}
-                    </div>
-                {/snippet}
-            </GameInfoHeader>
-
-            {#key tick}
-                {#if bogglePhase === 'PLAYING'}
-                    <p class="timer" data-testid="game-timer">{formatTimer(secsLeft())}</p>
-                {/if}
-            {/key}
-
-            {#if g.boggle.grid.length > 0}
-                <BoggleBoard grid={g.boggle.grid} />
-            {/if}
-
-            {#if bogglePhase === 'PLAYING' && mySlotIndex !== null}
-                <WordEntry
-                    words={myWords}
-                    disabled={!canEnterWords}
-                    lastError={wordError}
-                    onsubmit={handleAddWord}
-                />
-            {/if}
-
-            {#if bogglePhase === 'RESULTS' || uiPhase === 'completed'}
-                <BoggleResults game={g} players={g.players} />
-            {/if}
-
-            <div class="footer-actions">
-                <Button variant="ghost" onclick={() => (showInstructionsModal = true)}>Help</Button>
-                <Button variant="ghost" onclick={() => goto('/')}>Home</Button>
-            </div>
-        </div>
     {/if}
 </div>
+{/if}
 
 <style>
     .game-page {
@@ -432,6 +447,103 @@
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
+    }
+
+    .game-interface {
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        background: #09090b;
+    }
+
+    .game-layout {
+        display: flex;
+        width: 100%;
+        height: 100%;
+    }
+
+    .side-panel {
+        width: 320px;
+        height: 100%;
+        background: rgba(15, 15, 26, 0.95);
+        border-right: 1px solid #374151;
+        overflow-y: auto;
+        flex-shrink: 0;
+    }
+
+    .play-area {
+        flex: 1;
+        height: 100%;
+        overflow-y: auto;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: clamp(0.5rem, 2vw, 1rem);
+        box-sizing: border-box;
+    }
+
+    .play-content {
+        width: 100%;
+        max-width: min(100%, 40rem);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .side-panel-toggle {
+        display: none;
+    }
+
+    .side-panel-backdrop {
+        display: none;
+    }
+
+    @media (max-width: 1024px) {
+        .side-panel {
+            position: fixed;
+            left: 0;
+            top: 0;
+            z-index: 1000;
+            width: 320px;
+            max-width: 85vw;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .side-panel.open {
+            transform: translateX(0);
+        }
+
+        .side-panel-backdrop {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            backdrop-filter: blur(2px);
+        }
+
+        .side-panel-toggle {
+            display: block;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 1001;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .side-panel {
+            width: 100%;
+            max-width: 100%;
+            max-height: 100vh;
+        }
     }
 
     .slots {
@@ -460,22 +572,7 @@
         font-weight: 700;
         font-variant-numeric: tabular-nums;
         color: var(--game-accent-primary, #34d399);
-        margin: 0.5rem 0;
-    }
-
-    .live-counts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.35rem;
-        justify-content: flex-end;
-    }
-
-    .count-pill {
-        font-size: 0.75rem;
-        padding: 0.15rem 0.5rem;
-        border-radius: 999px;
-        background: color-mix(in srgb, var(--pill-color) 25%, #18181b);
-        border: 1px solid color-mix(in srgb, var(--pill-color) 50%, #3f3f46);
+        margin: 0;
     }
 
     .error-panel {
