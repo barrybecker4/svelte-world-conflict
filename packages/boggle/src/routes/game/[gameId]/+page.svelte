@@ -226,8 +226,7 @@
             const api = new GameApiClient(gameId);
             const result = await api.addWord({
                 playerSlotIndex: mySlotIndex,
-                word,
-                expectedLastUpdateAt: game.lastUpdateAt
+                word
             });
             if (!result.ok) {
                 wordError = result.reason ?? 'Invalid word';

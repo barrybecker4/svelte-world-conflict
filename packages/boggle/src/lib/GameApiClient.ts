@@ -78,11 +78,7 @@ export class GameApiClient {
         return handleResponse(res, 'start game');
     }
 
-    async addWord(body: {
-        playerSlotIndex: number;
-        word: string;
-        expectedLastUpdateAt?: number;
-    }): Promise<AddWordResponse> {
+    async addWord(body: { playerSlotIndex: number; word: string }): Promise<AddWordResponse> {
         const res = await fetch(`/api/game/${this.gameId}/add-word`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
