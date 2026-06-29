@@ -10,7 +10,7 @@
     import { TankBattleRoomWebSocketClient } from '$lib/client/websocket/TankBattleRoomWebSocketClient';
     import { TankBattleSyncClient } from '$lib/client/sync/TankBattleSyncClient';
     import { InputHandler } from '$lib/client/input/InputHandler';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { loadGameCreator, loadGameConfiguration } from '$lib/client/stores/clientStorage';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
@@ -79,6 +79,7 @@
     let diagSnapshot = $state<DiagSnapshot | null>(null);
     // Render-loop lerp progress captured for each incoming state update.
     let _currentLerpT = 0;
+    const enableRenderInterpolation = loadGameConfiguration()?.enableRenderInterpolation ?? true;
 
     const roomClient = new TankBattleRoomWebSocketClient();
     const syncClient = new TankBattleSyncClient();
@@ -164,14 +165,16 @@
         }
 
         syncClient.onStateChange((newState, prev) => {
-            if (prev && shouldPushRenderSnapshot(prev, newState)) {
-                pushRenderSnapshots(prev, newState);
-            } else if (!prev) {
-                positionSnapshotB = {
-                    state: stateToPositionSnapshot(newState),
-                    time: performance.now()
-                };
-                positionSnapshotA = null;
+            if (enableRenderInterpolation) {
+                if (prev && shouldPushRenderSnapshot(prev, newState)) {
+                    pushRenderSnapshots(prev, newState);
+                } else if (!prev) {
+                    positionSnapshotB = {
+                        state: stateToPositionSnapshot(newState),
+                        time: performance.now()
+                    };
+                    positionSnapshotA = null;
+                }
             }
             handleAuthoritativeUpdate(newState, prev);
         });
@@ -225,7 +228,7 @@
         }, 100);
 
         function renderLoop() {
-            if (positionSnapshotB) {
+            if (enableRenderInterpolation && positionSnapshotB) {
                 const elapsed = performance.now() - positionSnapshotB.time;
                 const t = positionSnapshotA ? Math.min(1, elapsed / TANK_BATTLE_CONSTANTS.TICK_MS) : 1;
                 const interpolated = positionSnapshotA

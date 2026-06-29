@@ -5,18 +5,22 @@
         bulletDamage: number;
         tankSpeed: number;
         bulletSpeed: number;
+        enableRenderInterpolation: boolean;
         onBulletDamageChange: (v: number) => void;
         onTankSpeedChange: (v: number) => void;
         onBulletSpeedChange: (v: number) => void;
+        onEnableRenderInterpolationChange: (v: boolean) => void;
     }
 
     let {
         bulletDamage,
         tankSpeed,
         bulletSpeed,
+        enableRenderInterpolation,
         onBulletDamageChange,
         onTankSpeedChange,
-        onBulletSpeedChange
+        onBulletSpeedChange,
+        onEnableRenderInterpolationChange
     }: Props = $props();
 
     const dmg = TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_DAMAGE;
@@ -135,6 +139,19 @@
             </div>
         </div>
     </div>
+
+    <label
+        class="setting-checkbox"
+        title="Smooth tank and bullet positions between server ticks. Disable to compare raw tick-step rendering."
+    >
+        <input
+            type="checkbox"
+            checked={enableRenderInterpolation}
+            onchange={(e) => onEnableRenderInterpolationChange((e.target as HTMLInputElement).checked)}
+            data-testid="render-interpolation-checkbox"
+        />
+        Smooth movement (interpolation)
+    </label>
 </div>
 
 <style>
@@ -211,5 +228,20 @@
     .tick.active {
         color: var(--game-accent);
         font-weight: 600;
+    }
+
+    .setting-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        cursor: pointer;
+        margin-top: 0.25rem;
+    }
+
+    .setting-checkbox input {
+        accent-color: var(--game-accent);
+        cursor: pointer;
     }
 </style>

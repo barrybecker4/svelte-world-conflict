@@ -15,6 +15,8 @@ export interface TankBattleGameConfiguration {
     bulletDamage?: number;
     tankSpeed?: number;
     bulletSpeed?: number;
+    /** When false, tanks and bullets render at authoritative tick positions only. */
+    enableRenderInterpolation?: boolean;
 }
 
 const CREATOR_KEY = 'tb_creator';
