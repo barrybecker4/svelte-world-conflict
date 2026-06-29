@@ -66,8 +66,8 @@ export class TankBattleSyncClient {
             return false;
         }
 
-        const prev = this.syncState.state ? cloneGameState(this.syncState.state) : null;
-        const next = cloneGameState(this.syncState.state);
+        const prev = this.syncState.state;
+        const next = cloneGameState(prev);
         reduceTankBattle(next, action);
         this.syncState.state = next;
         this.syncState.localSeq = seq;

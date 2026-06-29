@@ -65,6 +65,26 @@ describe('TankBattleSyncClient', () => {
         expect(refs.at(-1)).toBe(after);
     });
 
+    it('applyAction passes uncloned prev with pre-mutation values', () => {
+        const client = new TankBattleSyncClient();
+        const initial = minimalState();
+        client.reset(initial);
+
+        const onChange = vi.fn();
+        client.onStateChange(onChange);
+
+        const before = client.getSnapshot().state!;
+        const tickBefore = before.tick;
+        client.applyAction(1, { type: 'tickFrame' });
+
+        expect(onChange).toHaveBeenCalledOnce();
+        const [next, prev] = onChange.mock.calls[0]!;
+        expect(prev).toBe(before);
+        expect(next).not.toBe(prev);
+        expect(prev.tick).toBe(tickBefore);
+        expect(next.tick).toBe(tickBefore + 1);
+    });
+
     it('resync applies authoritative snapshot from API-shaped payload', async () => {
         const client = new TankBattleSyncClient();
         client.reset(minimalState());
