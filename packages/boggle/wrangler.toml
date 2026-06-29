@@ -14,11 +14,12 @@ preview_id = "local-dev-boggle-kv"
 [env.preview]
 vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
 kv_namespaces = [
-    { binding = "BOGGLE_KV", id = "local-dev-boggle-kv" }
+    { binding = "BOGGLE_KV", id = "d07db895fddd48eca11ce2f5ea4be83f" }
 ]
 
 [env.production]
 vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
+
 kv_namespaces = [
-    { binding = "BOGGLE_KV", id = "00000000000000000000000000000000" }
+    { binding = "BOGGLE_KV", id = "5cd4c61058c041a58101d894157a652b" }
 ]

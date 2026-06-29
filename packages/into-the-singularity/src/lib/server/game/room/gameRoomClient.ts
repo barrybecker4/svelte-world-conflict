@@ -1,3 +1,4 @@
+import type { Fetcher } from '@cloudflare/workers-types';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameRecord } from '$lib/game/types';
 import { toStoredGameRecord } from '$lib/server/storage/gameRecordSerialization';
@@ -7,8 +8,12 @@ const GAME_ROOM_INTERNAL_ORIGIN = 'https://game-room.internal';
 const START_MAX_ATTEMPTS = 3;
 const START_RETRY_DELAY_MS = 400;
 
-function resolveGameRoomWorkerUrl(platform?: App.Platform | null): string {
-    const env = platform?.env as { GAME_ROOM_WORKER_URL?: string } | undefined;
+type GameRoomWorkerEnv = {
+    GAME_ROOM_WORKER_URL?: string;
+    GAME_ROOM_SERVICE?: Fetcher;
+};
+
+function resolveGameRoomWorkerUrl(env?: GameRoomWorkerEnv): string {
     return env?.GAME_ROOM_WORKER_URL?.replace(/\/$/, '') ?? DEFAULT_GAME_ROOM_WORKER_URL;
 }
 
@@ -26,6 +31,35 @@ function createRoomRequest(path: string, gameId: string, init?: RequestInit): Re
     return new Request(url, init);
 }
 
+async function roomRequestToHttpInit(request: Request): Promise<RequestInit> {
+    const init: RequestInit = {
+        method: request.method,
+        headers: request.headers,
+        signal: request.signal
+    };
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+        init.body = await request.text();
+    }
+    return init;
+}
+
+function resolveGameRoomFetch(platform?: App.Platform | null): (request: Request) => Promise<Response> {
+    const env = platform?.env as GameRoomWorkerEnv | undefined;
+    const baseUrl = resolveGameRoomWorkerUrl(env);
+    const useServiceBinding = !!env?.GAME_ROOM_SERVICE && !isLocalWorkerUrl(baseUrl);
+
+    if (useServiceBinding) {
+        const service = env!.GAME_ROOM_SERVICE!;
+        return (request) =>
+            service.fetch(request as unknown as Parameters<Fetcher['fetch']>[0]) as unknown as Promise<Response>;
+    }
+
+    return async (request) => {
+        const url = new URL(request.url);
+        return fetch(`${baseUrl}${url.pathname}${url.search}`, await roomRequestToHttpInit(request));
+    };
+}
+
 function sleep(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -40,28 +74,8 @@ async function gameRoomFetch(
     init: RequestInit,
     platform?: App.Platform | null
 ): Promise<Response> {
-    const binding = platform?.env?.GAME_ROOM;
-    const workerUrl = resolveGameRoomWorkerUrl(platform);
-
-    if (binding && !isLocalWorkerUrl(workerUrl)) {
-        const stub = binding.get(binding.idFromName(gameId));
-        return stub.fetch(createRoomRequest(path, gameId, init));
-    }
-
-    if (binding && isLocalWorkerUrl(workerUrl)) {
-        try {
-            const response = await fetch(`${workerUrl}${path}?gameId=${encodeURIComponent(gameId)}`, init);
-            if (response.ok || response.status !== 404) {
-                return response;
-            }
-        } catch {
-            // Fall through to DO binding for local dev when worker is down.
-        }
-        const stub = binding.get(binding.idFromName(gameId));
-        return stub.fetch(createRoomRequest(path, gameId, init));
-    }
-
-    return fetch(`${workerUrl}${path}?gameId=${encodeURIComponent(gameId)}`, init);
+    const roomFetch = resolveGameRoomFetch(platform);
+    return roomFetch(createRoomRequest(path, gameId, init));
 }
 
 function isGameRoomUnreachable(error: unknown): boolean {

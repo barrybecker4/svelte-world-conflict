@@ -21,6 +21,7 @@ tag = "v1"
 new_sqlite_classes = ["GameRoom"]
 
 [env.production]
+name = "into-the-singularity-game-room"
 kv_namespaces = [
     { binding = "INTO_THE_SINGULARITY_KV", id = "b59c3d4904ba473fbc4e4e781f8ecc78" }
 ]
@@ -32,3 +33,7 @@ LOG_LEVEL = "WARN"
 [[env.production.durable_objects.bindings]]
 name = "GAME_ROOM"
 class_name = "GameRoom"
+
+[[env.production.migrations]]
+tag = "v1"
+new_sqlite_classes = ["GameRoom"]
