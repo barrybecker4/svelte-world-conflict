@@ -5,7 +5,7 @@
 import { json } from '@sveltejs/kit';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { generateGameId, generatePlayerId, serializeGameStateForResponse } from '$lib/server/api-utils';
-import { startGameLoop } from '$lib/server/game/loop/GameLoopService';
+import { tryStartGameRoom } from '$lib/server/game/room/gameRoomClient';
 import {
     createGameRecord,
     createGameStateIfActive,
@@ -92,7 +92,9 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     await storage.saveGame(gameRecord);
     await notifyLobbyIfPending(gameRecord);
     await recordStats(platform, gameRecord);
-    await startLoopIfActive(gameRecord, gameState, gameId, storage);
+    if (gameRecord.status === 'ACTIVE' && gameState) {
+        await tryStartGameRoom(gameRecord, platform);
+    }
 
     logger.info(`Created game ${gameId} with player ${playerId}, status: ${gameStatus}`);
 
@@ -119,16 +121,4 @@ async function notifyLobbyIfPending(gameRecord: GameRecord): Promise<void> {
 async function recordStats(platform: App.Platform, gameRecord: GameRecord): Promise<void> {
     const statsService = GameStatsService.create(platform);
     await statsService.recordGameStarted(gameRecord);
-}
-
-async function startLoopIfActive(
-    gameRecord: { status: string },
-    gameState: GameState | null,
-    gameId: string,
-    storage: GameStorage
-): Promise<void> {
-    if (gameRecord.status !== 'ACTIVE' || !gameState) {
-        return;
-    }
-    await startGameLoop(gameId, storage);
 }

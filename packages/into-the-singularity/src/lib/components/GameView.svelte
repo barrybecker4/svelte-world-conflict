@@ -9,7 +9,6 @@
         macroState,
         formatGameDate,
         updateGameState,
-        clearGameState,
         setCurrentPlayerId
     } from '$lib/stores/gameState';
     import { registerLocalPolicyVoteAck, clearLocalPolicyVoteAck } from '$lib/stores/mergePendingPolicyVotes';
@@ -709,10 +708,9 @@
         return nextLog.filter((event) => !previousIds.has(event.id)).map((event) => event.type);
     }
 
-    function clearStaleGameState() {
+    function resetGameViewUiState() {
         const stateBeforeClear = get(gameState);
         const currentCompanyVal = get(currentCompany);
-        clearGameState();
         lastEventCount = -1;
         seenWorldEventDialogIds = new Set();
         seenBlackSwanDialogEventIds = new Set();
@@ -770,7 +768,7 @@
         isSpectator = resolved.spectateMode;
 
         if (!isSpectator) {
-            clearStaleGameState();
+            resetGameViewUiState();
         } else {
             lastEventCount = -1;
             seenWorldEventDialogIds = new Set();
@@ -803,7 +801,11 @@
         }
 
         if (gameId && typeof window !== 'undefined' && !isSpectator) {
-            await gameConnection.connect(
+            const initialState = get(gameState);
+            if (initialState) {
+                singularitySyncClient.reset(initialState as unknown as GameStateData, initialState.actionSeq ?? 0);
+            }
+            void gameConnection.connect(
                 gameId,
                 playerId ?? undefined,
                 handleGameUpdate,
@@ -813,10 +815,11 @@
                 },
                 singularitySyncClient,
                 (gameStateData, _seq) => {
-                    // Action-sync state change: apply same update path as tick poll
                     handleGameUpdate(gameStateData);
                 }
-            );
+            ).catch(error => {
+                logger.error('[GameView] WebSocket connection failed:', error);
+            });
         }
         setupVisibilityListener();
         startPeriodicChecksInterval();

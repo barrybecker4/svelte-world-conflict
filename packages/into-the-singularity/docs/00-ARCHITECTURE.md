@@ -26,19 +26,17 @@ flowchart TB
         apiJoin["POST /api/game/[id]/join"]
         apiStart["POST /api/game/[id]/start"]
         apiState["GET/PUT /api/game/[id]/state"]
-        apiTick["POST /api/game/[id]/tick"]
         apiAction["POST /api/game/[id]/action"]
         apiProposal["POST /api/game/[id]/proposal"]
         apiOther["leave, recap, macro-history, player-event, list, GET game meta"]
-        loopSvc["lib/server/game/loop/GameLoopService.ts"]
-        tickPipe["lib/server/game/loop/tickPipeline.ts advanceSimulationTick"]
+        gameRoomClient["lib/server/game/room/gameRoomClient.ts"]
         storage["lib/server/storage/GameStorage.ts"]
         remoteStore["WebSocketWorkerGameRecordStore DO HTTP"]
     end
 
     subgraph workers [Cloudflare Workers]
         mpWorker["multiplayer-framework worker WebSocket plus state store"]
-        roomWorker["packages/into-the-singularity/worker GameRoom DO optional"]
+        roomWorker["packages/into-the-singularity/worker GameRoom DO"]
     end
 
     lobby --> apiNew
@@ -47,10 +45,9 @@ flowchart TB
     gameView --> conn
     conn --> wsClient
     wsClient --> mpWorker
-    conn --> apiTick
-    apiTick --> loopSvc
-    loopSvc --> tickPipe
-    loopSvc --> storage
+    apiStart --> gameRoomClient
+    gameRoomClient --> roomWorker
+    roomWorker --> storage
     storage --> remoteStore
     remoteStore --> mpWorker
     gameView --> apiAction
@@ -59,11 +56,9 @@ flowchart TB
     play --> stores
 ```
 
-**Simulation choke point:** All calendar advancement and per-day orchestration funnel through `GameLoop` methods called from `advanceSimulationTick` in [tickPipeline.ts](../src/lib/server/game/loop/tickPipeline.ts). Pages-driven play uses [GameLoopService.ts](../src/lib/server/game/loop/GameLoopService.ts) (`processGameTick`). The optional [GameRoom.ts](../src/lib/server/game/room/GameRoom.ts) Durable Object uses the same `advanceSimulationTick` inside its interval and manual `/tick` handlers.
+**Simulation choke point:** Calendar advancement runs in the pure kernel [`advanceSimulation`](../src/lib/game/simulation/advanceSimulation.ts), invoked via `reduceSingularity` from the **GameRoom** Durable Object ([GameRoom.ts](../src/lib/server/game/room/GameRoom.ts)) on a 1s interval. Pages starts the room on game start via [gameRoomClient.ts](../src/lib/server/game/room/gameRoomClient.ts).
 
-**Per-day ordering, stocks/flows, randomness:** see [06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md). Ordered steps for a non-paused calendar day: [gameLoopDayPhases.ts `executeGameSimulationDay`](../src/lib/server/game/loop/gameLoopDayPhases.ts).
-
-**Dual realtime path:** The client keeps a WebSocket to the shared multiplayer worker for push notifications (game updates, lobby) while also **POST**ing `/api/game/[gameId]/tick` on a poll interval so the SvelteKit server advances simulation and persists. See [useGameConnection.ts](../src/lib/composables/useGameConnection.ts).
+**Realtime path:** Clients subscribe to the shared multiplayer WebSocket worker. GameRoom pushes `gameAction` presentation deltas each tick and `gameSnapshot` on player mutations / game end. HTTP is used for mutations, initial load (`GET /state`), and gap resync. See [useGameConnection.ts](../src/lib/composables/useGameConnection.ts) and [SingularitySyncClient.ts](../src/lib/client/sync/SingularitySyncClient.ts).
 
 ---
 
@@ -78,7 +73,6 @@ Paths are relative to the app origin. Typical verbs:
 - **`/api/game/[gameId]/join`** — player joins with `PlayerSetup`.
 - **`/api/game/[gameId]/start`** — host starts; initializes authoritative state.
 - **`/api/game/[gameId]/state`** — load or save full `GameRecord` / serialized state (versioned).
-- **`/api/game/[gameId]/tick`** — advance simulation one step; primary driver during active play when using Pages loop.
 - **`/api/game/[gameId]/action`** — player actions (budget, trades, etc.; see handler and server routes).
 - **`/api/game/[gameId]/proposal`** — negotiation / binding proposals.
 - **`/api/game/[gameId]/leave`** — disconnect player from game.

@@ -5,7 +5,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite dev",
-        "dev:worker": "cd worker && wrangler dev --config wrangler.toml",
+        "dev:worker": "wrangler dev --config worker/wrangler.toml --port 8788",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER,WORKER -c cyan,magenta,green \"vite dev --port 5175\" \"wrangler pages dev --local --kv INTO_THE_SINGULARITY_KV --proxy 5175\" \"npm run dev:worker\"",
         "dev:preview": "npm run build && concurrently -k -n BUILD,WRANGLER,WS,ROOM -c cyan,magenta,green,yellow \"vite build --watch\" \"wrangler pages dev --local dist\" \"cd ../multiplayer-framework/src/worker && wrangler dev --port 8787\" \"npm run dev:worker\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",

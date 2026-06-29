@@ -24,21 +24,7 @@ export function parseActionType(action: string): ActionType | null {
     return null;
 }
 
-/**
- * Maps in-game validation strings from action handlers to HTTP status.
- * Prefer explicit `{ ok: false, status }` on the route for new errors.
- *
- * Do not use `message.includes('not found')`: policy text "Policy question not found or already
- * resolved" is a stale/conflict case (400), not a missing resource (404).
- */
-export function httpStatusForHandlerError(message: string): 404 | 400 | 403 {
-    if (message === 'Game not found' || message === 'Company not found') return 404;
-    if (message.includes('Invalid')) return 400;
-    if (message.startsWith('Policy question') || message.includes('already voted on this question')) {
-        return 400;
-    }
-    return 403;
-}
+export { httpStatusForHandlerError } from './actionHandlers/handlerHttpStatus';
 
 type ActionSuccessResult = null | { assetTrade: { quantity?: number; executedPrice?: number } };
 

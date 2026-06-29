@@ -5,7 +5,7 @@
 import { json } from '@sveltejs/kit';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { generatePlayerId, validatePlayerSetup } from '$lib/server/api-utils';
-import { startGameLoop } from '$lib/server/game/loop/GameLoopService';
+import { tryStartGameRoom } from '$lib/server/game/room/gameRoomClient';
 import type { PlayerSetup, GameRecord, PlayerRecord } from '$lib/game/types';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import type { PlayerLike } from 'multiplayer-framework/shared';
@@ -54,7 +54,7 @@ export async function handleJoinGame(body: JoinGameBody, gameId: string, platfor
 
     if (willAutoStart) {
         await WebSocketNotifications.playerJoined(gameId, game);
-        await startGameIfReady(game, gameId, storage);
+        await startGameIfReady(game, gameId, storage, platform);
         await WebSocketNotifications.gameStarted(gameId, game);
         await WebSocketNotifications.lobbyGameRemoved(gameId);
     } else {
@@ -125,7 +125,12 @@ function addPlayerToGame(
     return player;
 }
 
-async function startGameIfReady(game: GameRecord, gameId: string, storage: GameStorage): Promise<void> {
+async function startGameIfReady(
+    game: GameRecord,
+    gameId: string,
+    storage: GameStorage,
+    platform: App.Platform
+): Promise<void> {
     if (!game.pendingConfiguration) {
         throw new Error('Game configuration not found');
     }
@@ -134,5 +139,5 @@ async function startGameIfReady(game: GameRecord, gameId: string, storage: GameS
     const playerSetups = ensurePlayerSetups(game.players, game.playerSetups, activeSlots);
     initializeGameForStart(game, activeSlots, playerSetups);
     await storage.saveGame(game);
-    await startGameLoop(gameId, storage);
+    await tryStartGameRoom(game, platform);
 }

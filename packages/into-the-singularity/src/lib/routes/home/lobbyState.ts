@@ -21,7 +21,8 @@ import {
 } from 'multiplayer-framework/shared';
 import { getCompanyNameFromPayload } from '$lib/client/lobby/lobbyApiParsers';
 import { saveGameCreator, savePlayerSetupDraft } from '$lib/client/stores/clientStorage';
-import type { PlayerSetup } from '$lib/game/types';
+import { initializeGameState } from '$lib/stores/gameState';
+import type { GameStateData, PlayerSetup } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 
 export type { LobbyGame, GameCreatedPayload };
@@ -110,7 +111,11 @@ export async function submitCreateGame(payload: GameCreatedPayload): Promise<{ e
         const companyName = getCompanyNameFromPayload(payload);
         savePlayerSetupDraft(payload.playerSetup);
         const creatorInfo = buildCreatorInfo(result.playerId, result.playerSlotIndex, companyName, true);
-        await saveCreatorAndGoto(result.gameId, creatorInfo, `/game/${result.gameId}`);
+        saveGameCreator(result.gameId, creatorInfo);
+        if (result.status === 'ACTIVE' && result.gameState) {
+            initializeGameState(result.gameState as GameStateData, result.playerId, result.gameId);
+        }
+        await goto(`/game/${result.gameId}`);
         return { error: null };
     } catch (error) {
         logger.error('Failed to create game:', error);

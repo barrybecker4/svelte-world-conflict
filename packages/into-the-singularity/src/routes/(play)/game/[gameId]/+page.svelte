@@ -33,6 +33,7 @@
         // Deep-linked visitor who is not part of this pending game:
         // send them to the home quick-join, which opens the join dialog prefilled.
         if (result.gameData?.status === 'PENDING' && !spectate && !loadGameCreator(id)) {
+            loading = false;
             await goto(`/?join=${encodeURIComponent(id)}`);
             return;
         }

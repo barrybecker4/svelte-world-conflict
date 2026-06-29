@@ -3,22 +3,24 @@ import { handleActionPost } from '../actionPostHandler';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import type { GameConfiguration, GameRecord, PlayerSetup } from '$lib/game/types';
 import { VersionConflictError } from '$lib/server/storage/versionConflict';
+import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
+import { notifyGameRoom } from '$lib/server/game/room/gameRoomClient';
 
-const notifyMock = vi.fn();
-vi.mock('$lib/server/websocket/notifyGameUpdateSafe', () => ({
-    notifyGameUpdateSafe: (...args: unknown[]) => notifyMock(...args)
+vi.mock('$lib/server/websocket/gameBroadcast', () => ({
+    broadcastGameAction: vi.fn(() => Promise.resolve()),
+    broadcastGameSnapshot: vi.fn(() => Promise.resolve())
+}));
+
+vi.mock('$lib/server/game/room/gameRoomClient', () => ({
+    notifyGameRoom: vi.fn(() => Promise.resolve())
 }));
 
 const loopMocks = vi.hoisted(() => ({
-    refresh: vi.fn(),
-    processGameTick: vi.fn().mockResolvedValue(undefined),
-    getGameState: vi.fn().mockReturnValue(null)
+    refresh: vi.fn()
 }));
 
 vi.mock('$lib/server/game/loop/GameLoopService', () => ({
-    refreshGameLoopCacheAfterExternalSave: (...a: unknown[]) => loopMocks.refresh(...a),
-    processGameTick: (...a: unknown[]) => loopMocks.processGameTick(...a),
-    getGameState: (...a: unknown[]) => loopMocks.getGameState(...a)
+    refreshGameLoopCacheAfterExternalSave: (...a: unknown[]) => loopMocks.refresh(...a)
 }));
 
 const storageMocks = vi.hoisted(() => ({
@@ -99,11 +101,10 @@ describe('handleActionPost', () => {
     beforeEach(() => {
         storageMocks.getGame.mockReset();
         storageMocks.saveGame.mockReset();
-        notifyMock.mockReset();
+        vi.mocked(broadcastGameSnapshot).mockClear();
+        vi.mocked(broadcastGameAction).mockClear();
+        vi.mocked(notifyGameRoom).mockClear();
         loopMocks.refresh.mockReset();
-        loopMocks.processGameTick.mockReset();
-        loopMocks.getGameState.mockReset();
-        loopMocks.getGameState.mockReturnValue(null);
     });
 
     it('retries once on version conflict then returns 200', async () => {
@@ -208,7 +209,7 @@ describe('handleActionPost', () => {
         expect(storageMocks.saveGame).toHaveBeenCalledTimes(2);
     });
 
-    it('notifies on successful action', async () => {
+    it('broadcasts snapshot on successful action', async () => {
         const game = makeActiveGame();
         storageMocks.getGame.mockResolvedValue(game);
         storageMocks.saveGame.mockResolvedValue(undefined);
@@ -224,6 +225,7 @@ describe('handleActionPost', () => {
         });
 
         expect(res.status).toBe(200);
-        expect(notifyMock).toHaveBeenCalledTimes(1);
+        expect(broadcastGameSnapshot).toHaveBeenCalledTimes(1);
+        expect(broadcastGameAction).toHaveBeenCalledTimes(1);
     });
 });

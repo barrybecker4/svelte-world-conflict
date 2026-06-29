@@ -11,10 +11,8 @@ import type { SingularityGameActionMessage, SingularityGameSnapshotMessage } fro
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
 import { processActionPresentation } from '$lib/client/sync/processActionPresentation';
-import type { GameEndRecord } from '$lib/composables/gameConnectionTickPolling';
-import {
-    extractRecordFromUnknown
-} from '$lib/composables/gameConnectionTickPolling';
+import type { GameEndRecord } from '$lib/composables/connection/gameConnectionTypes';
+import { extractRecordFromUnknown } from '$lib/composables/connection/gameConnectionTypes';
 
 export interface UseGameWebSocketCallbacks {
     onConnectionRestored?: () => void;
@@ -25,7 +23,6 @@ export interface UseGameWebSocketCallbacks {
     ) => void;
     onGameSnapshotApplied?: (state: GameStateData) => void;
     onGameEnded?: (record: GameEndRecord) => void;
-    stopPolling?: () => void;
 }
 
 export interface UseGameWebSocketReturn {
@@ -81,9 +78,6 @@ export function useGameWebSocket(
                 const record = extractRecordFromUnknown(payload);
                 if (!record) return;
                 callbacks.onGameEnded?.(record);
-                if (record.status === 'COMPLETED') {
-                    callbacks.stopPolling?.();
-                }
             });
 
             wsClient.onError(err => {
@@ -103,7 +97,8 @@ export function useGameWebSocket(
             await wsClient.connect(gameId);
             logger.debug('[useGameWebSocket] WebSocket setup complete');
         } catch (error) {
-            logger.warn('[useGameWebSocket] WebSocket setup failed (tick polling will continue):', error);
+            logger.error('[useGameWebSocket] WebSocket setup failed:', error);
+            throw error;
         }
     };
 

@@ -13,7 +13,7 @@ import { handleLoanOriginate, handleLoanPayoff } from './loanHandlers';
 import { handleBootVote, handleDeclareBankruptcy } from './socialHandlers';
 import { ensureDeserialized, findCompanyByPlayerId } from './shared';
 import type { ActionContext, AssetTradePayload, ExecuteActionResult } from './types';
-import { httpStatusForHandlerError } from '../actionRouteHelpers';
+import { httpStatusForHandlerError } from './handlerHttpStatus';
 
 export function executeAction(ctx: ActionContext): ExecuteActionResult {
     const { game, playerId, action, data } = ctx;

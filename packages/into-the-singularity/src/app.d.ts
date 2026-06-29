@@ -38,6 +38,7 @@ declare global {
                     idFromName(name: string): DurableObjectId;
                     get(id: DurableObjectId): DurableObjectStub;
                 };
+                GAME_ROOM_WORKER_URL?: string;
                 WEBSOCKET_HIBERNATION_SERVER: {
                     idFromName(name: string): any;
                     get(id: any): any;

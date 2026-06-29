@@ -1,5 +1,5 @@
 import type { GameRecord, GameState, GameStateData } from '$lib/game/types';
-import { getHumanPlayerIds } from '$lib/server/api-utils';
+import { getHumanPlayerIds } from '$lib/server/humanPlayerIds';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 
 export interface StoredGameRecord extends Omit<GameRecord, 'gameState' | 'playerSetups'> {

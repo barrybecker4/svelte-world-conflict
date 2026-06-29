@@ -3,6 +3,7 @@ import { handleReconnect, handleDisconnect } from '../playerEventHandler';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import type { GameConfiguration, GameRecord, PlayerSetup } from '$lib/game/types';
 import * as apiUtils from '$lib/server/api-utils';
+import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 
 const getGame = vi.fn();
 
@@ -12,9 +13,12 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
     }
 }));
 
-const notifyMock = vi.fn();
-vi.mock('$lib/server/websocket/notifyGameUpdateSafe', () => ({
-    notifyGameUpdateSafe: (...args: unknown[]) => notifyMock(...args)
+vi.mock('$lib/server/websocket/gameBroadcast', () => ({
+    broadcastGameSnapshot: vi.fn(() => Promise.resolve())
+}));
+
+vi.mock('$lib/server/game/room/gameRoomClient', () => ({
+    notifyGameRoom: vi.fn().mockResolvedValue(undefined)
 }));
 
 function config(): GameConfiguration {
@@ -78,7 +82,7 @@ afterEach(() => {
 describe('handleReconnect', () => {
     beforeEach(() => {
         getGame.mockReset();
-        notifyMock.mockReset();
+        vi.mocked(broadcastGameSnapshot).mockClear();
         vi.spyOn(apiUtils, 'saveGameWithConflictHandling').mockResolvedValue(null);
     });
 
@@ -93,14 +97,14 @@ describe('handleReconnect', () => {
         expect(res.status).toBe(200);
         expect(game.gameState!.macro.awayPlayerId).toBeNull();
         expect(apiUtils.saveGameWithConflictHandling).toHaveBeenCalled();
-        expect(notifyMock).toHaveBeenCalled();
+        expect(broadcastGameSnapshot).toHaveBeenCalled();
     });
 });
 
 describe('handleDisconnect', () => {
     beforeEach(() => {
         getGame.mockReset();
-        notifyMock.mockReset();
+        vi.mocked(broadcastGameSnapshot).mockClear();
         vi.spyOn(apiUtils, 'saveGameWithConflictHandling').mockResolvedValue(null);
     });
 

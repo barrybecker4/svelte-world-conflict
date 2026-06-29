@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { SingularitySyncClient } from './SingularitySyncClient';
 import type { GameStateData } from '$lib/game/types';
 import type { SingularityWireAction } from '$lib/game/actions/types';
+import { minimalGameState, minimalCompany } from '$lib/game/fixtures/minimalGameStateFixture';
+import { TimeControlImpl } from '$lib/game/time/TimeControl';
 
 function makeGameState(overrides: Partial<GameStateData> = {}): GameStateData {
     return {
@@ -112,6 +114,16 @@ describe('SingularitySyncClient', () => {
             client.reset(makeGameState({ tickCount: 0 }), 0);
             expect(client.getSnapshot().localSeq).toBe(0);
             expect(client.getSnapshot().state?.tickCount).toBe(0);
+        });
+
+        it('preserves companies when reset receives live GameState with Map fields', () => {
+            const client = new SingularitySyncClient();
+            const live = minimalGameState();
+            live.timeControl = new TimeControlImpl(1);
+            live.companies.set('c1', minimalCompany({ id: 'c1', founderId: 'p1' }));
+            client.reset(live, 0);
+            const companies = client.getSnapshot().state?.companies as Record<string, unknown> | undefined;
+            expect(companies && Object.keys(companies).length).toBe(1);
         });
     });
 });

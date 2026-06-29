@@ -36,7 +36,12 @@ export interface LobbyRegistry {
 }
 
 export class WebSocketWorkerGameRecordStore {
+    constructor(private readonly workerBaseUrl?: string) {}
+
     private getWorkerBaseUrl(): string {
+        if (this.workerBaseUrl) {
+            return this.workerBaseUrl.replace(/\/$/, '');
+        }
         return getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocalNodeDev());
     }
 
