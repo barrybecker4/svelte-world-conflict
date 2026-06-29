@@ -371,9 +371,9 @@
 
 <style>
     .game-page {
-        max-width: 40rem;
+        max-width: min(100%, 56rem);
         margin: 0 auto;
-        padding: 1rem;
+        padding: clamp(0.5rem, 2vw, 1rem);
         min-height: 100dvh;
         display: flex;
         flex-direction: column;
