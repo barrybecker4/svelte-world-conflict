@@ -37,4 +37,27 @@ test.describe('Smoke @smoke', () => {
             await context2.close();
         }
     });
+
+    test('two players auto-start when lobby fills, both leave waiting room', async ({ browser }) => {
+        const context1 = await browser.newContext();
+        const context2 = await browser.newContext();
+        const page1 = await context1.newPage();
+        const page2 = await context2.newPage();
+
+        try {
+            const { gameId } = await createBoggleGame(page1, TEST_PLAYERS.PLAYER1, GAME_SETTINGS.DUO);
+            await navigateToGame(page1, gameId);
+            await expect(page1.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+
+            await joinBoggleGame(page2, gameId, TEST_PLAYERS.PLAYER2);
+
+            await expect(page1.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
+            await expect(page2.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
+            await expect(page1.getByTestId('boggle-board')).toBeVisible();
+            await expect(page2.getByTestId('boggle-board')).toBeVisible();
+        } finally {
+            await context1.close();
+            await context2.close();
+        }
+    });
 });

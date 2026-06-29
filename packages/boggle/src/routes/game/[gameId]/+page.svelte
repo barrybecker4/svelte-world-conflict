@@ -133,6 +133,9 @@
             const data = await api.getGameState(slot ?? 0);
 
             if (data.status === 'PENDING') {
+                if (silent && (uiPhase === 'playing' || uiPhase === 'completed')) {
+                    return;
+                }
                 game = data;
                 mySlotIndex = slot ?? null;
                 uiPhase = 'waiting';
