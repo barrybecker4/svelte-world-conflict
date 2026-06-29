@@ -13,6 +13,10 @@ export const GET: RequestHandler = handleGameIdRoute('getting game state', async
     }
     const game = loaded.game;
 
+    if (game.status === 'ACTIVE') {
+        void storage.ensureGameRoomStarted(game);
+    }
+
     const humanPlayerIds = getHumanPlayerIds(game);
     const humanIdsOptional = humanPlayerIds.size > 0 ? humanPlayerIds : undefined;
     const gameStatePayload = serializeGameStateForResponse(game.gameState, humanIdsOptional);

@@ -44,10 +44,10 @@ export const POST: RequestHandler = handleGameIdPostRoute(
         cleanupExpiredProposalsOnGame(game);
 
         if (action === 'create') {
-            return await handleCreateProposal(game, body as CreateProposalBody, storage);
+            return await handleCreateProposal(game, body as CreateProposalBody, storage, platform);
         }
         if (action === 'respond') {
-            return await handleRespondToProposal(game, body as RespondProposalBody, storage);
+            return await handleRespondToProposal(game, body as RespondProposalBody, storage, platform);
         }
 
         return json({ error: 'Invalid action' }, { status: 400 });

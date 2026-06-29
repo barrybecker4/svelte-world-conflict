@@ -31,4 +31,6 @@ export interface CreateGameResult {
     gameId: string;
     playerId: string;
     playerSlotIndex: number;
+    status?: string;
+    gameState?: unknown;
 }

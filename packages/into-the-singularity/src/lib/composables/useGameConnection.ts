@@ -1,89 +1,47 @@
 import { GameWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
 import { logger } from 'multiplayer-framework/shared';
 import {
-    TICK_POLL_MS,
-    IDLE_SLOW_POLL_MS,
-    IDLE_DELAY_MS,
-    runTickPoll,
-    getTickIntervalFromFocus,
-    isDocumentVisible
-} from '$lib/composables/gameConnectionTickPolling';
-import { createGameConnectionPoller } from '$lib/composables/connection/gameConnectionPoller';
-import {
-    registerGameConnectionVisibilityHandler,
-    registerGameConnectionFocusHandler
-} from '$lib/composables/connection/gameConnectionBrowser';
-import {
     registerGameEndHandler,
     registerGameUpdateHandler,
     registerActionSyncHandlers,
-    type GameUpdateCallback as TickGameUpdateCallback,
-    type GameEndCallback,
     type ActionSyncStateCallback
 } from '$lib/composables/connection/gameConnectionHandlers';
 import type { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
+import {
+    type GameEndCallback,
+    type GameUpdateCallback,
+    fetchGameStateForResync
+} from '$lib/composables/connection/gameConnectionTypes';
 
-export type { GameEndCallback, TickGameUpdateCallback as GameUpdateCallback, ActionSyncStateCallback };
+export type { GameEndCallback, GameUpdateCallback, ActionSyncStateCallback };
 
 export function useGameConnection() {
     let webSocketClient: GameWebSocketClient | null = null;
     let connectedGameId: string | null = null;
-    let connectedOnGameUpdate: TickGameUpdateCallback | null = null;
+    let connectedOnGameUpdate: GameUpdateCallback | null = null;
     let connectedOnGameEnd: GameEndCallback | undefined;
-    let stopVisibilityHandler = () => {};
-    let stopFocusHandler = () => {};
+    let connectedSyncClient: SingularitySyncClient | null = null;
 
-    function createTickPoller() {
-        return createGameConnectionPoller(async () => {
-            if (connectedGameId == null || connectedOnGameUpdate == null) return;
-            await runTickPoll(connectedGameId, {
-                onGameUpdate: connectedOnGameUpdate,
-                stopPolling: stopTickPolling,
-                onGameEnd: connectedOnGameEnd
-            });
-        });
-    }
-
-    let poller = createTickPoller();
-
-    function stopTickPolling(): void {
-        poller.stop();
-    }
-
-    function hasConnectedGame(): boolean {
-        return connectedGameId != null && connectedOnGameUpdate != null;
-    }
-
-    function startTickPollingAt(intervalMilliseconds: number): void {
-        if (!hasConnectedGame()) return;
-        if (!isDocumentVisible()) return;
-        poller.start(intervalMilliseconds);
-    }
-
-    function stopBrowserHandlers(): void {
-        stopVisibilityHandler();
-        stopFocusHandler();
-        stopVisibilityHandler = () => {};
-        stopFocusHandler = () => {};
-    }
-
-    function registerBrowserHandlers(): void {
-        stopBrowserHandlers();
-        stopVisibilityHandler = registerGameConnectionVisibilityHandler({
-            onHidden: stopTickPolling,
-            onVisible: () => startTickPollingAt(getTickIntervalFromFocus())
-        });
-        stopFocusHandler = registerGameConnectionFocusHandler({
-            onFocused: () => startTickPollingAt(TICK_POLL_MS),
-            onIdleBlur: () => startTickPollingAt(IDLE_SLOW_POLL_MS),
-            idleDelayMilliseconds: IDLE_DELAY_MS
-        });
+    async function resyncFromServer(): Promise<void> {
+        if (connectedGameId == null || connectedSyncClient == null || connectedOnGameUpdate == null) return;
+        await connectedSyncClient.resyncFromRoom(async () => {
+            const loaded = await fetchGameStateForResync(connectedGameId!);
+            if (!loaded?.gameState) return null;
+            return {
+                gameState: loaded.gameState,
+                actionSeq: loaded.actionSeq ?? loaded.gameState.actionSeq
+            };
+        }, connectedGameId);
+        const state = connectedSyncClient.getSnapshot().state;
+        if (state) {
+            connectedOnGameUpdate(state);
+        }
     }
 
     function connect(
         gameId: string,
         playerId: string | undefined,
-        onGameUpdate: TickGameUpdateCallback,
+        onGameUpdate: GameUpdateCallback,
         onGameEnd?: GameEndCallback,
         syncClient?: SingularitySyncClient,
         onActionSyncStateChange?: ActionSyncStateCallback
@@ -95,19 +53,19 @@ export function useGameConnection() {
         connectedGameId = gameId;
         connectedOnGameUpdate = onGameUpdate;
         connectedOnGameEnd = onGameEnd;
+        connectedSyncClient = syncClient ?? null;
 
-        registerGameEndHandler(webSocketClient, onGameEnd, stopTickPolling);
-        registerGameUpdateHandler(webSocketClient, onGameUpdate, stopTickPolling);
+        registerGameEndHandler(webSocketClient, onGameEnd);
+        registerGameUpdateHandler(webSocketClient, onGameUpdate);
 
-        // Register action-sync handlers if a sync client is provided (ADR 0009)
         if (syncClient && onActionSyncStateChange) {
             registerActionSyncHandlers(
                 webSocketClient,
                 syncClient,
                 onActionSyncStateChange,
                 () => {
-                    logger.debug('[useGameConnection] Seq gap detected — refreshing state');
-                    void poller.refreshNow();
+                    logger.debug('[useGameConnection] Seq gap detected — resyncing state');
+                    void resyncFromServer();
                 }
             );
         }
@@ -116,36 +74,27 @@ export function useGameConnection() {
             logger.error('[useGameConnection] WebSocket error:', error);
         });
 
-        registerBrowserHandlers();
-        startTickPollingAt(getTickIntervalFromFocus());
-
         const connectPromise = webSocketClient.connect(gameId);
         connectPromise.catch(error => {
-            logger.warn('[useGameConnection] WebSocket connect failed (tick polling will continue):', error);
+            logger.error('[useGameConnection] WebSocket connect failed:', error);
+            throw error;
         });
         return connectPromise;
     }
 
-    /**
-     * Fetch latest state immediately (e.g. after policy vote) so UI updates within one round-trip
-     * instead of waiting for the next scheduled poll (1s or 10s when idle).
-     */
     async function requestImmediateRefresh(): Promise<void> {
-        if (!hasConnectedGame()) return;
-        await poller.refreshNow();
+        await resyncFromServer();
     }
 
     function disconnect(): void {
-        stopBrowserHandlers();
         connectedGameId = null;
         connectedOnGameUpdate = null;
         connectedOnGameEnd = undefined;
-        stopTickPolling();
+        connectedSyncClient = null;
         if (webSocketClient != null) {
             webSocketClient.disconnect();
             webSocketClient = null;
         }
-        poller = createTickPoller();
     }
 
     return { connect, disconnect, requestImmediateRefresh };

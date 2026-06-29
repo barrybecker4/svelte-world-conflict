@@ -8,10 +8,11 @@ import { logger } from 'multiplayer-framework/shared';
 import type { GameState, GameStateData, GameRecord } from '$lib/game/types';
 import { GameStorage, VersionConflictError } from '$lib/server/storage/GameStorage';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
-import { generateShortGameId } from 'shared-ui';
+import { generateShortGameId } from 'shared-ui/utils/gameId';
 import { isTimeoutError } from './networkUtils';
 import { validateGameId, GAME_ID_PREFIX } from '$lib/utils/gameId';
 
+export { getHumanPlayerIds } from '$lib/server/humanPlayerIds';
 export { validateGameId, GAME_ID_PREFIX };
 export { validateGameConfig, validatePlayerSetup } from './api-utilsValidate';
 
@@ -62,16 +63,6 @@ export async function saveGameWithConflictHandling(
         if (err instanceof VersionConflictError) return versionConflictResponse(err);
         throw err;
     }
-}
-
-/**
- * Get set of human player IDs (excludes AI) for time rate calculation and serialization
- */
-export function getHumanPlayerIds(game: GameRecord): Set<string> {
-    const players = game.players;
-    const humanPlayers = players.filter(p => !p.isAI);
-    const playerIds = humanPlayers.map(p => p.playerId);
-    return new Set(playerIds);
 }
 
 /**

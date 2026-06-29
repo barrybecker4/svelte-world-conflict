@@ -7,7 +7,8 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { saveGameWithConflictHandling } from '$lib/server/api-utils';
 import { deserializeGameState } from '$lib/game/state/gameStateDeserializer';
 import type { GameRecord } from '$lib/game/types';
-import { notifyGameUpdateSafe } from '$lib/server/websocket/notifyGameUpdateSafe';
+import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
+import { notifyGameRoom } from '$lib/server/game/room/gameRoomClient';
 
 export async function handleReconnect(platform: App.Platform, gameId: string, playerId: string): Promise<Response> {
     const storage = GameStorage.create(platform);
@@ -31,7 +32,10 @@ export async function handleReconnect(platform: App.Platform, gameId: string, pl
         return conflictResponse;
     }
 
-    notifyGameUpdateSafe(game, gameId);
+    if (game.gameState) {
+        broadcastGameSnapshot(gameId, game.gameState, game.players).catch(() => {});
+    }
+    void notifyGameRoom(gameId, platform);
     return json({ success: true, message: 'Reconnect processed; away state cleared' });
 }
 
@@ -64,10 +68,15 @@ export async function handleDisconnect(platform: App.Platform, gameId: string, p
         return json({ success: true, message: 'Disconnect ignored (game not active or no state)' });
     }
 
-    return await markActivePlayerAway(storage, game, playerId);
+    return await markActivePlayerAway(storage, game, playerId, platform);
 }
 
-async function markActivePlayerAway(storage: GameStorage, game: GameRecord, playerId: string): Promise<Response> {
+async function markActivePlayerAway(
+    storage: GameStorage,
+    game: GameRecord,
+    playerId: string,
+    platform: App.Platform
+): Promise<Response> {
     const gameState = deserializeGameState(game.gameState!);
     const player = game.players.find(p => p.playerId === playerId);
     const playerName = player?.name ?? 'A player';
@@ -88,7 +97,10 @@ async function markActivePlayerAway(storage: GameStorage, game: GameRecord, play
         return conflictResponse;
     }
 
-    notifyGameUpdateSafe(game, game.gameId);
+    if (game.gameState) {
+        broadcastGameSnapshot(game.gameId, game.gameState, game.players).catch(() => {});
+    }
+    void notifyGameRoom(game.gameId, platform);
 
     return json({
         success: true,

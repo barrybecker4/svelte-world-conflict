@@ -37,46 +37,37 @@ function createMockClient(): {
 }
 
 describe('gameConnectionHandlers', () => {
-    it('registerGameUpdateHandler passes lastUpdateAt in sync meta', () => {
+    it('registerGameUpdateHandler passes lastUpdateAt in sync meta for non-ACTIVE legacy updates', () => {
         const { client, emitUpdate } = createMockClient();
         const onGameUpdate = vi.fn() as GameUpdateCallback;
-        const stopPolling = vi.fn();
 
-        registerGameUpdateHandler(client, onGameUpdate, stopPolling);
+        registerGameUpdateHandler(client, onGameUpdate);
 
         emitUpdate({ tickCount: 1 } as GameStateData, {
-            status: 'ACTIVE',
+            status: 'COMPLETED',
             winnerCompanyId: 'w1',
             lastUpdateAt: 42
         });
 
         expect(onGameUpdate).toHaveBeenCalledWith({ tickCount: 1 }, expect.anything(), { lastUpdateAt: 42 });
-        expect(stopPolling).not.toHaveBeenCalled();
     });
 
-    it('registerGameUpdateHandler stops polling when message status is COMPLETED', () => {
+    it('registerGameUpdateHandler ignores ACTIVE legacy gameUpdate payloads', () => {
         const { client, emitUpdate } = createMockClient();
         const onGameUpdate = vi.fn() as GameUpdateCallback;
-        const stopPolling = vi.fn();
 
-        registerGameUpdateHandler(client, onGameUpdate, stopPolling);
+        registerGameUpdateHandler(client, onGameUpdate);
 
-        emitUpdate({ tickCount: 2 } as GameStateData, { status: 'COMPLETED', winnerCompanyId: 'win' });
+        emitUpdate({ tickCount: 2, status: 'ACTIVE' } as unknown as GameStateData, { winnerCompanyId: 'win' });
 
-        expect(stopPolling).toHaveBeenCalledTimes(1);
-        expect(onGameUpdate).toHaveBeenCalledWith(
-            { tickCount: 2 },
-            { status: 'COMPLETED', winnerCompanyId: 'win', winnerCompanyName: undefined, endReason: undefined },
-            undefined
-        );
+        expect(onGameUpdate).not.toHaveBeenCalled();
     });
 
-    it('registerGameEndHandler forwards record and stops polling on COMPLETED', () => {
+    it('registerGameEndHandler forwards record on COMPLETED', () => {
         const { client, emitEnded } = createMockClient();
         const onGameEnd = vi.fn() as GameEndCallback;
-        const stopPolling = vi.fn();
 
-        registerGameEndHandler(client, onGameEnd, stopPolling);
+        registerGameEndHandler(client, onGameEnd);
 
         emitEnded({ status: 'COMPLETED', winnerCompanyId: 'x' });
 
@@ -86,19 +77,16 @@ describe('gameConnectionHandlers', () => {
             winnerCompanyName: undefined,
             endReason: undefined
         });
-        expect(stopPolling).toHaveBeenCalledTimes(1);
     });
 
-    it('registerGameEndHandler does not stop polling when status is not COMPLETED', () => {
+    it('registerGameEndHandler forwards non-COMPLETED statuses', () => {
         const { client, emitEnded } = createMockClient();
         const onGameEnd = vi.fn() as GameEndCallback;
-        const stopPolling = vi.fn();
 
-        registerGameEndHandler(client, onGameEnd, stopPolling);
+        registerGameEndHandler(client, onGameEnd);
 
         emitEnded({ status: 'ACTIVE' });
 
         expect(onGameEnd).toHaveBeenCalled();
-        expect(stopPolling).not.toHaveBeenCalled();
     });
 });

@@ -1,8 +1,8 @@
 import type { GameRecord } from '$lib/game/types';
 import type { GameStorage } from '../../storage/GameStorage';
 import { VersionConflictError } from '../../storage/GameStorage';
-import { notifyGameUpdateSafe } from '../../websocket/notifyGameUpdateSafe';
 import { broadcastGameAction } from '../../websocket/gameBroadcast';
+import { notifyGameActionFromRoom } from '../room/roomNotifier';
 import type { ActiveLoopEntry } from './gameLoopMerge';
 import type { SingularityWireAction } from '$lib/game/actions/types';
 import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
@@ -21,7 +21,8 @@ export async function persistTickState(
     active: Pick<ActiveLoopEntry, 'state' | 'lastBroadcast' | 'lastSaveAt'>,
     now: number,
     stateChanged: boolean,
-    broadcastContext?: TickBroadcastContext
+    broadcastContext?: TickBroadcastContext,
+    websocketWorkerUrl?: string
 ): Promise<boolean> {
     const saveThrottled = now - active.lastSaveAt < SAVE_THROTTLE_MS;
     // Always persist when simulation mutated: throttling only idle/no-op ticks avoids stale
@@ -42,11 +43,19 @@ export async function persistTickState(
 
     // New: broadcast gameAction for action-sync clients (ADR 0009)
     if (broadcastContext && game.gameState) {
-        broadcastGameAction(game.gameId, game.gameState, broadcastContext.action, broadcastContext.result)
-            .catch(() => {});
+        if (websocketWorkerUrl) {
+            notifyGameActionFromRoom(
+                websocketWorkerUrl,
+                game.gameId,
+                game.gameState,
+                broadcastContext.action,
+                broadcastContext.result
+            ).catch(() => {});
+        } else {
+            broadcastGameAction(game.gameId, game.gameState, broadcastContext.action, broadcastContext.result).catch(
+                () => {}
+            );
+        }
     }
-
-    // Legacy: keep gameUpdate broadcast during transition period
-    notifyGameUpdateSafe(game, game.gameId);
     return true;
 }

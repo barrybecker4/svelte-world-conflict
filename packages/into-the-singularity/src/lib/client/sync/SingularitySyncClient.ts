@@ -6,9 +6,10 @@
  * For player/proposal actions, tracks seq only — full state arrives via tick HTTP poll.
  */
 
-import type { GameStateData } from '$lib/game/types';
+import type { GameStateData, GameState } from '$lib/game/types';
 import type { SingularityWireAction, SingularityActionPresentation } from '$lib/game/actions/types';
 import { detectSeqGap, shouldApplySnapshot } from 'multiplayer-framework/shared';
+import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 
 export interface SingularitySyncState {
     state: GameStateData | null;
@@ -40,6 +41,14 @@ function applySimulationPresentationToData(
 
 function cloneGameStateData(state: GameStateData): GameStateData {
     return JSON.parse(JSON.stringify(state)) as GameStateData;
+}
+
+/** Live store state uses Maps; JSON clone drops them. Normalize to wire format first. */
+function toWireGameStateData(state: GameStateData | GameState): GameStateData {
+    if (state.companies instanceof Map) {
+        return cloneGameStateData(serializeGameState(state));
+    }
+    return cloneGameStateData(state);
 }
 
 export class SingularitySyncClient {
@@ -140,10 +149,11 @@ export class SingularitySyncClient {
         this.applySnapshot(gs, loaded?.actionSeq ?? gs.actionSeq ?? 0);
     }
 
-    reset(initial: GameStateData, seq?: number): void {
+    reset(initial: GameStateData | GameState, seq?: number): void {
+        const wire = toWireGameStateData(initial);
         this.syncState = {
-            state: cloneGameStateData(initial),
-            localSeq: seq ?? initial.actionSeq ?? 0,
+            state: wire,
+            localSeq: seq ?? wire.actionSeq ?? 0,
             prevState: null
         };
         this.onChange?.(this.syncState.state!, null);

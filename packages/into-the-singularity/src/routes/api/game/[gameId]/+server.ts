@@ -12,6 +12,10 @@ export const GET: RequestHandler = handleGameIdRoute('getting game', async ({ ga
         return json({ error: 'Game not found' }, { status: 404 });
     }
 
+    if (game.status === 'ACTIVE') {
+        void storage.ensureGameRoomStarted(game);
+    }
+
     const winnerCompanyName = getWinnerCompanyName(game);
 
     return json({

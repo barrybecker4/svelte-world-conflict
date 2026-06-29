@@ -5,7 +5,7 @@ import type { GameConfiguration, PlayerSetup } from '$lib/game/types';
 const mocks = vi.hoisted(() => ({
     getGame: vi.fn(),
     saveGame: vi.fn(),
-    startGameLoop: vi.fn(),
+    startGameRoom: vi.fn(),
     playerJoined: vi.fn(),
     gameStarted: vi.fn(),
     lobbyGameUpdated: vi.fn(),
@@ -21,8 +21,8 @@ vi.mock('$lib/server/storage/GameStorage', () => ({
     }
 }));
 
-vi.mock('$lib/server/game/loop/GameLoopService', () => ({
-    startGameLoop: (...args: unknown[]) => mocks.startGameLoop(...args)
+vi.mock('$lib/server/game/room/gameRoomClient', () => ({
+    tryStartGameRoom: (...args: unknown[]) => mocks.startGameRoom(...args)
 }));
 
 vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
@@ -106,7 +106,7 @@ describe('handleJoinGame', () => {
     beforeEach(() => {
         mocks.getGame.mockReset();
         mocks.saveGame.mockReset();
-        mocks.startGameLoop.mockReset();
+        mocks.startGameRoom.mockReset();
         mocks.playerJoined.mockReset();
         mocks.gameStarted.mockReset();
         mocks.lobbyGameUpdated.mockReset();
@@ -144,7 +144,7 @@ describe('handleJoinGame', () => {
         );
         expect(res.status).toBe(200);
         expect(mocks.saveGame).toHaveBeenCalledTimes(1);
-        expect(mocks.startGameLoop).not.toHaveBeenCalled();
+        expect(mocks.startGameRoom).not.toHaveBeenCalled();
         expect(mocks.gameStarted).not.toHaveBeenCalled();
         expect(mocks.playerJoined).toHaveBeenCalled();
         expect(mocks.lobbyGameUpdated).toHaveBeenCalledTimes(1);
@@ -158,7 +158,7 @@ describe('handleJoinGame', () => {
             platform()
         );
         expect(res.status).toBe(200);
-        expect(mocks.startGameLoop).toHaveBeenCalledWith('its-join', expect.anything());
+        expect(mocks.startGameRoom).toHaveBeenCalledWith(expect.objectContaining({ gameId: 'its-join' }), expect.anything());
         expect(mocks.gameStarted).toHaveBeenCalled();
         expect(mocks.lobbyGameUpdated).not.toHaveBeenCalled();
         expect(mocks.lobbyGameRemoved).toHaveBeenCalledWith('its-join');

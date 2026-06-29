@@ -29,6 +29,8 @@ import {
 } from './openGamesListBuilder';
 import { saveActiveGame, saveCompletedGame, savePendingGame } from './gameStorageSavePaths';
 import { itsGameRecordKey, ITS_GAME_RECORD_KEY_PREFIX } from './gameStorageKeys';
+import { scheduleStopGameRoom, tryStartGameRoom } from '../game/room/gameRoomClient';
+import type { GameRoomEnv } from '../game/room/GameRoom';
 
 export type { StoredGameRecord } from './gameRecordSerialization';
 export { toStoredGameRecord } from './gameRecordSerialization';
@@ -44,11 +46,11 @@ export class GameStorage {
     private readonly storage: KVStorageAdapter;
     private readonly remoteContext: GameStorageRemoteContext;
 
-    constructor(storage: KVStorageAdapter, platform?: App.Platform) {
+    constructor(storage: KVStorageAdapter, platform?: App.Platform, remoteStore?: WebSocketWorkerGameRecordStore) {
         this.storage = storage;
         this.remoteContext = {
             platform: platform || null,
-            remoteStore: new WebSocketWorkerGameRecordStore()
+            remoteStore: remoteStore ?? new WebSocketWorkerGameRecordStore()
         };
     }
 
@@ -62,6 +64,18 @@ export class GameStorage {
         }
         const storageAdapter = new KVStorageAdapter(kv, 'INTO_THE_SINGULARITY_KV');
         return new GameStorage(storageAdapter, platform);
+    }
+
+    /** GameRoom DO worker: use local KV + SHARED_STATE_WORKER_URL for state DO (not production). */
+    static createForGameRoom(env: GameRoomEnv): GameStorage {
+        const kv = env.INTO_THE_SINGULARITY_KV;
+        if (!kv) {
+            throw new Error('INTO_THE_SINGULARITY_KV binding not found');
+        }
+        const storageAdapter = new KVStorageAdapter(kv, 'INTO_THE_SINGULARITY_KV');
+        const remoteStore = new WebSocketWorkerGameRecordStore(env.SHARED_STATE_WORKER_URL);
+        const platform = { env } as unknown as App.Platform;
+        return new GameStorage(storageAdapter, platform, remoteStore);
     }
 
     private getStatsService(): GameStatsService | null {
@@ -123,6 +137,14 @@ export class GameStorage {
         return fromKv ?? null;
     }
 
+    /** Ensure the GameRoom DO tick loop is running for an ACTIVE game (e.g. after refresh). */
+    async ensureGameRoomStarted(game: GameRecord): Promise<boolean> {
+        if (game.status !== 'ACTIVE' || !game.gameState) {
+            return false;
+        }
+        return tryStartGameRoom(game, this.remoteContext.platform ?? undefined);
+    }
+
     private async loadFromRemote(gameId: string): Promise<GameRecord | null> {
         try {
             const remoteStore = this.remoteContext.remoteStore;
@@ -167,12 +189,14 @@ export class GameStorage {
         }
         if (game.status === 'COMPLETED') {
             await saveCompletedGame(this.getSaveDeps(), game, previousStatus);
+            scheduleStopGameRoom(game.gameId, this.remoteContext.platform ?? undefined);
             return;
         }
         await saveActiveGame(this.getSaveDeps(), game, expectedLastUpdateAt);
     }
 
     async deleteGame(gameId: string): Promise<void> {
+        scheduleStopGameRoom(gameId, this.remoteContext.platform ?? undefined);
         await this.recordAbandonedIfNotCompleted(gameId);
         await this.deleteGameFromAllStores(gameId);
     }
@@ -257,6 +281,7 @@ export class GameStorage {
     }
 
     private getSaveDeps() {
+        const platform = this.remoteContext.platform;
         return {
             storage: this.storage,
             remoteStore: this.remoteContext.remoteStore,

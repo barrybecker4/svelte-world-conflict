@@ -3,13 +3,9 @@ import { executeAction } from '$lib/server/routes/actionHandlers';
 import { buildActionPayload, parseActionType } from '$lib/server/routes/actionRouteHelpers';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { getHumanPlayerIds, saveGameWithConflictHandling, serializeGameStateForResponse } from '$lib/server/api-utils';
-import {
-    getGameState,
-    processGameTick,
-    refreshGameLoopCacheAfterExternalSave
-} from '$lib/server/game/loop/GameLoopService';
-import { notifyGameUpdateSafe } from '$lib/server/websocket/notifyGameUpdateSafe';
-import { broadcastGameAction } from '$lib/server/websocket/gameBroadcast';
+import { refreshGameLoopCacheAfterExternalSave } from '$lib/server/game/loop/GameLoopService';
+import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
+import { notifyGameRoom } from '$lib/server/game/room/gameRoomClient';
 import type { GameRecord, GameStateData } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
 import { isLocalNodeDev } from '$lib/server/runtimeUtils';
@@ -30,6 +26,7 @@ type ActionExecutionContext = {
     actionType: ActionType;
     playerId: string;
     data: unknown;
+    platform: App.Platform;
 };
 
 export async function handleActionPost(params: {
@@ -69,7 +66,8 @@ export async function handleActionPost(params: {
         game,
         actionType,
         playerId: params.body.playerId,
-        data: params.body.data
+        data: params.body.data,
+        platform: params.platform
     });
 }
 
@@ -108,7 +106,16 @@ async function executeAndSaveAction(context: ActionExecutionContext): Promise<Re
         return conflictResponse;
     }
 
-    return buildSuccessResponse(context.gameId, context.storage, context.game, context.actionType, exec, context.data, context.playerId);
+    return buildSuccessResponse(
+        context.gameId,
+        context.storage,
+        context.game,
+        context.actionType,
+        exec,
+        context.data,
+        context.playerId,
+        context.platform
+    );
 }
 
 /** Single reload + re-execute after optimistic concurrency conflict (not a poll loop). */
@@ -137,7 +144,16 @@ async function retryActionAfterConflict(context: ActionExecutionContext): Promis
         return retryConflictResponse;
     }
 
-    return buildSuccessResponse(context.gameId, context.storage, freshGame, context.actionType, retryExec, context.data, context.playerId);
+    return buildSuccessResponse(
+        context.gameId,
+        context.storage,
+        freshGame,
+        context.actionType,
+        retryExec,
+        context.data,
+        context.playerId,
+        context.platform
+    );
 }
 
 const ACTIONS_RETURNING_GAME_STATE: readonly ActionType[] = ['policy_vote', 'budget_update'];
@@ -149,12 +165,12 @@ async function buildSuccessResponse(
     actionType: ActionType,
     result: Extract<ExecuteActionResult, { ok: true }>,
     originalActionData: unknown,
-    playerId: string
+    playerId: string,
+    platform?: App.Platform
 ): Promise<Response> {
     refreshGameLoopCacheAfterExternalSave(gameId, game, storage);
-    const gameStatePayload = await getGameStatePayloadForAction(actionType, gameId, game, storage);
+    const gameStatePayload = getGameStatePayloadForAction(actionType, game);
 
-    // Broadcast gameAction for action-sync clients (ADR 0009)
     if (game.gameState) {
         game.gameState.actionSeq = (game.gameState.actionSeq ?? 0) + 1;
         const wireAction: SingularityWireAction = {
@@ -167,10 +183,10 @@ async function buildSuccessResponse(
             extra: result.assetTrade ? { assetTrade: result.assetTrade } : {}
         };
         broadcastGameAction(gameId, game.gameState, wireAction, reduceResult).catch(() => {});
+        broadcastGameSnapshot(gameId, game.gameState, game.players).catch(() => {});
     }
 
-    // Legacy: keep gameUpdate during transition
-    notifyGameUpdateSafe(game, gameId);
+    void notifyGameRoom(gameId, platform);
 
     const payload = buildActionPayload(result.assetTrade ? { assetTrade: result.assetTrade } : null, gameStatePayload, {
         lastUpdateAt: game.lastUpdateAt,
@@ -179,20 +195,14 @@ async function buildSuccessResponse(
     return json(payload);
 }
 
-async function getGameStatePayloadForAction(
+function getGameStatePayloadForAction(
     actionType: ActionType,
-    gameId: string,
-    game: GameRecord,
-    storage: GameStorage
-): Promise<GameStateData | undefined> {
+    game: GameRecord
+): GameStateData | undefined {
     if (!ACTIONS_RETURNING_GAME_STATE.includes(actionType)) {
         return undefined;
     }
-    await processGameTick(gameId, storage);
-    const stateForResponse = getGameState(gameId);
-    if (!stateForResponse) {
-        return undefined;
-    }
+    if (!game.gameState) return undefined;
     const humanIds = getHumanPlayerIds(game);
-    return serializeGameStateForResponse(stateForResponse, humanIds);
+    return serializeGameStateForResponse(game.gameState, humanIds);
 }
