@@ -125,7 +125,11 @@ export class GameStorage {
             }
             throw error;
         }
-        await this.kv.delete(key).catch(() => {});
+        // Mirror ACTIVE games to KV so getGame can fall back when the DO is slow or unreachable.
+        // Open-games list only tracks PENDING games, so ACTIVE KV copies are not listed in the lobby.
+        await this.kv.put(key, game).catch(error => {
+            logger.warn(`[GameStorage] Failed to mirror ACTIVE game to KV for ${game.gameId}:`, error);
+        });
         await this.syncOpenGamesList(game);
     }
 

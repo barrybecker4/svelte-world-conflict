@@ -52,6 +52,7 @@
     let countdownSoundSessionKey = '';
     let countdownSoundLastTick = -1;
     let countdownSoundPrevSecs: number | null = null;
+    let timerExpiredPollScheduled = false;
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
     let sidePanelOpen = $state(false);
@@ -231,7 +232,13 @@
             }
             if (result.game) game = result.game;
         } catch (e) {
-            wordError = e instanceof Error ? e.message : 'Failed to add word';
+            const msg = e instanceof Error ? e.message : 'Failed to add word';
+            const phaseEndErrors = new Set(['Game not found', 'Time is up', 'Word entry is closed']);
+            if (phaseEndErrors.has(msg)) {
+                wordError = null;
+            } else {
+                wordError = msg;
+            }
             await loadGame({ silent: true });
         }
     }
@@ -277,6 +284,19 @@
             playSoundSafe(audioSystem, SOUNDS.TIME_UP);
         }
         countdownSoundPrevSecs = 0;
+    });
+
+    $effect(() => {
+        tick;
+        const g = game;
+        if (!g || g.boggle.phase !== 'PLAYING') {
+            timerExpiredPollScheduled = false;
+            return;
+        }
+        if (secsLeft() === 0 && !timerExpiredPollScheduled) {
+            timerExpiredPollScheduled = true;
+            loadGame({ silent: true }).catch(() => {});
+        }
     });
 
     onMount(() => {
@@ -369,7 +389,7 @@
                         <BoggleBoard grid={g.boggle.grid} />
                     {/if}
 
-                    {#if bogglePhase === 'PLAYING' && mySlotIndex !== null}
+                    {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsLeft() > 0}
                         <WordEntry
                             words={myWords}
                             disabled={!canEnterWords}
