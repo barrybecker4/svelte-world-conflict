@@ -5,7 +5,7 @@ export const POLICY_QUESTIONS_AI_WORKERS_VIABLE: PolicyQuestion[] = [
     {
         id: 'ai_own_property',
         milestoneId: 'ai_workers_viable',
-        questionText: 'Should AI agents be able to own property (including digital assets and Bitcoin wallets)?',
+        questionText: 'Should AI agents be able to own property (including digital assets)?',
         baseProbability: 0.45,
         requirements: [],
         effectsYes: [
