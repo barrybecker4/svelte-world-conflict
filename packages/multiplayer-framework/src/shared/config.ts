@@ -24,8 +24,9 @@ export function isLocalDevelopment(urlOrHostname?: URL | string): boolean {
         hostname = window.location.hostname;
         port = window.location.port;
     } else {
-        // No context available, assume production
-        return false;
+        // Server-side context (no window, e.g. SvelteKit SSR): use NODE_ENV as signal
+        const proc = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process;
+        return proc?.env?.NODE_ENV === 'development';
     }
 
     // Check for localhost/127.0.0.1 or local dev port (8787 for wrangler dev)
