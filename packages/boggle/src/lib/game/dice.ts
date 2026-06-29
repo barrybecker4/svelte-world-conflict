@@ -1,0 +1,57 @@
+/** Standard Hasbro Boggle dice faces (16 dice, 4×4 board). */
+export const BOGGLE_DICE: readonly (readonly string[])[] = [
+    ['A', 'A', 'E', 'E', 'G', 'N'],
+    ['A', 'B', 'B', 'J', 'O', 'O'],
+    ['A', 'C', 'H', 'O', 'P', 'S'],
+    ['A', 'F', 'F', 'K', 'P', 'S'],
+    ['A', 'O', 'O', 'O', 'T', 'T'],
+    ['B', 'I', 'J', 'O', 'Qu', 'X'],
+    ['C', 'I', 'M', 'O', 'T', 'U'],
+    ['D', 'E', 'I', 'L', 'R', 'X'],
+    ['D', 'E', 'L', 'R', 'V', 'Y'],
+    ['D', 'I', 'S', 'T', 'T', 'Y'],
+    ['E', 'E', 'G', 'H', 'W', 'T'],
+    ['E', 'I', 'O', 'S', 'S', 'T'],
+    ['E', 'L', 'R', 'T', 'T', 'Y'],
+    ['G', 'K', 'Qu', 'W', 'Th', 'W'],
+    ['H', 'I', 'N', 'P', 'R', 'S'],
+    ['H', 'L', 'N', 'N', 'R', 'Z']
+] as const;
+
+export interface ShakeResult {
+    grid: string[][];
+    diceSeed: number;
+}
+
+function mulberry32(seed: number): () => number {
+    let t = seed >>> 0;
+    return () => {
+        t += 0x6d2b79f5;
+        let r = Math.imul(t ^ (t >>> 15), 1 | t);
+        r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+function shuffleInPlace<T>(arr: T[], rand: () => number): void {
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [arr[i], arr[j]] = [arr[j]!, arr[i]!];
+    }
+}
+
+export function shakeBoard(seed?: number): ShakeResult {
+    const diceSeed = seed ?? Math.floor(Math.random() * 0x7fffffff);
+    const rand = mulberry32(diceSeed);
+
+    const dice = BOGGLE_DICE.map(faces => [...faces]);
+    shuffleInPlace(dice, rand);
+
+    const faces: string[] = dice.map(f => f[Math.floor(rand() * f.length)]!);
+    const grid: string[][] = [];
+    for (let r = 0; r < 4; r++) {
+        grid.push(faces.slice(r * 4, r * 4 + 4));
+    }
+
+    return { grid, diceSeed };
+}

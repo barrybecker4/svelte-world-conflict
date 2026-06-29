@@ -1,0 +1,42 @@
+{
+    "name": "boggle",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite dev --port 5181",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5181\" \"wrangler pages dev --local --kv BOGGLE_KV --proxy 5181\"",
+        "prebuild": "cd ../multiplayer-framework && npm run build",
+        "build": "vite build",
+        "preview": "wrangler pages dev dist",
+        "prepare": "svelte-kit sync || echo ''",
+        "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
+        "test": "vitest run",
+        "test:e2e": "playwright test",
+        "test:e2e:smoke": "playwright test smoke --workers=1",
+        "test:e2e:headed": "playwright test --headed"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.49.1",
+        "@sveltejs/adapter-cloudflare": "^7.2.0",
+        "@sveltejs/kit": "^2.53.0",
+        "@sveltejs/vite-plugin-svelte": "^7.0.0",
+        "@tailwindcss/vite": "^4.2.2",
+        "@types/node": "^24.0.1",
+        "concurrently": "^9.1.2",
+        "e2e-shared": "*",
+        "svelte": "^5.55.10",
+        "svelte-check": "^4.4.8",
+        "tailwindcss": "^4.2.2",
+        "typescript": "6.0.3",
+        "vite": "8.0.5",
+        "vitest": "4.1.7"
+    },
+    "dependencies": {
+        "@cloudflare/workers-types": "^4.20250614.0",
+        "multiplayer-framework": "*",
+        "shared-ui": "*",
+        "wrangler": "^4.20.0"
+    },
+    "license": "AGPL-3.0-only"
+}

@@ -1,0 +1,24 @@
+name = "boggle"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a"
+
+[[kv_namespaces]]
+binding = "BOGGLE_KV"
+id = "local-dev-boggle-kv"
+preview_id = "local-dev-boggle-kv"
+
+[env.preview]
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
+kv_namespaces = [
+    { binding = "BOGGLE_KV", id = "local-dev-boggle-kv" }
+]
+
+[env.production]
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
+kv_namespaces = [
+    { binding = "BOGGLE_KV", id = "00000000000000000000000000000000" }
+]

@@ -1,0 +1,74 @@
+import type { GameRecord } from './types';
+import { shakeBoard } from './dice';
+import { scoreRound } from './scoring';
+import { RESULTS_DWELL_MS } from './constants';
+import { createInitialBoggleState } from './redact';
+
+function slotKey(slot: number): string {
+    return String(slot);
+}
+
+export function occupiedSlots(game: GameRecord): number[] {
+    return game.players.filter(p => p.name.trim()).map(p => p.slotIndex);
+}
+
+export function initScoresForPlayers(game: GameRecord): void {
+    for (const slot of occupiedSlots(game)) {
+        game.boggle.scores[slotKey(slot)] = 0;
+    }
+}
+
+export function beginPlayingPhase(game: GameRecord, now: number): void {
+    const b = game.boggle;
+    const { grid, diceSeed } = shakeBoard(now);
+    b.grid = grid;
+    b.diceSeed = diceSeed;
+    b.phase = 'PLAYING';
+    b.phaseStartedAt = now;
+    b.phaseEndsAt = now + b.roundDurationMs;
+    b.wordsBySlot = {};
+    b.breakdown = null;
+    initScoresForPlayers(game);
+}
+
+export function enterResultsPhase(game: GameRecord, now: number): void {
+    const b = game.boggle;
+    const breakdown = scoreRound(b.grid, b.wordsBySlot, occupiedSlots(game));
+    b.breakdown = breakdown;
+    for (const slot of occupiedSlots(game)) {
+        const key = slotKey(slot);
+        b.scores[key] = breakdown.bySlot[key]?.roundPoints ?? 0;
+    }
+    b.phase = 'RESULTS';
+    b.phaseStartedAt = now;
+    b.phaseEndsAt = now + RESULTS_DWELL_MS;
+}
+
+export function finishGame(game: GameRecord): void {
+    game.status = 'COMPLETED';
+    game.boggle.phase = 'RESULTS';
+}
+
+export function advanceBogglePhases(game: GameRecord, now: number): boolean {
+    if (game.status !== 'ACTIVE') return false;
+    const b = game.boggle;
+    let changed = false;
+
+    if (b.phase === 'PLAYING' && now >= b.phaseEndsAt) {
+        enterResultsPhase(game, now);
+        changed = true;
+    }
+
+    if (b.phase === 'RESULTS' && now >= b.phaseEndsAt) {
+        finishGame(game);
+        changed = true;
+    }
+
+    return changed;
+}
+
+export function isPlayingPhase(game: GameRecord): boolean {
+    return game.status === 'ACTIVE' && game.boggle.phase === 'PLAYING';
+}
+
+export { createInitialBoggleState };

@@ -1,0 +1,70 @@
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+
+export type BogglePhase = 'PLAYING' | 'RESULTS';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI?: boolean;
+}
+
+export interface WordResult {
+    word: string;
+    length: number;
+    points: number;
+    valid: boolean;
+    duplicate: boolean;
+    reason?: string;
+}
+
+export interface SlotBreakdown {
+    words: WordResult[];
+    roundPoints: number;
+}
+
+export interface RoundBreakdown {
+    bySlot: Record<string, SlotBreakdown>;
+    duplicateWords: string[];
+}
+
+export type WordsWire = string[] | { wordCount: number };
+
+export interface BoggleGameState {
+    roundDurationMs: number;
+    phase: BogglePhase;
+    phaseStartedAt: number;
+    phaseEndsAt: number;
+    grid: string[][];
+    diceSeed: number;
+    wordsBySlot: Record<string, string[]>;
+    scores: Record<string, number>;
+    breakdown: RoundBreakdown | null;
+}
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    hostSlotIndex: number;
+    maxPlayers: number;
+    players: Player[];
+    boggle: BoggleGameState;
+    createdAt: number;
+    lastUpdateAt?: number;
+    activity?: { at: number; message: string }[];
+}
+
+export interface OpenGameInfo {
+    gameId: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    roundDurationMinutes?: number;
+    players?: Player[];
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+    lastUpdated: number;
+}
