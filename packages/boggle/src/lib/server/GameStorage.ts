@@ -1,5 +1,6 @@
 import { logger } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
+import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isBoggleGameRecord } from '$lib/game/guards';
@@ -26,8 +27,10 @@ export class VersionConflictError extends Error {
 export class GameStorage {
     private kv: KVStorage;
     private remote: WebSocketWorkerGameRecordStore;
+    private platform: App.Platform;
 
     constructor(platform: App.Platform) {
+        this.platform = platform;
         this.kv = new KVStorage(platform);
         this.remote = new WebSocketWorkerGameRecordStore();
     }
@@ -108,11 +111,15 @@ export class GameStorage {
         }
 
         if (game.status === 'COMPLETED') {
+            const wasAlreadyCompleted = existing?.status === 'COMPLETED';
             await this.kv.put(key, game);
             try {
                 await this.remote.deleteGame(game.gameId);
             } catch (error) {
                 logger.warn(`[GameStorage] DO delete failed for completed ${game.gameId}:`, error);
+            }
+            if (!wasAlreadyCompleted) {
+                await GameStatsService.create(this.platform).recordGameCompleted(game);
             }
             return;
         }
@@ -188,5 +195,6 @@ export class GameStorage {
         } catch {
             /* ignore */
         }
+        await GameStatsService.create(this.platform).recordGameAbandoned(gameId);
     }
 }

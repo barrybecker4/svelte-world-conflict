@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { createNewGameRecord } from '$lib/game/initialState';
 import { handleApiError, generateGameId } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
@@ -56,6 +57,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             activateGameFromLobby(game, Date.now());
         }
         await storage.saveGame(game);
+        await GameStatsService.create(platform!).recordGameStarted();
 
         if (game.status === 'PENDING') {
             await WebSocketNotifications.lobbyGameCreated(game);
