@@ -16,23 +16,14 @@ export interface DailyGameStats {
     gamesWithMultipleHumans: number;
     totalHumanPlayers: number;
     totalAiPlayers: number;
+    /** Human display names from games that incremented gamesStarted (may not have completed). */
+    startedPlayerNames: string[];
     uniquePlayerNames: string[];
 
-    /** Sum of valid words found across completed games (for averages). */
-    totalTurns: number;
-    minTurns: number;
-    maxTurns: number;
-
-    endReasons: {
-        elimination: number;
-        turnLimit: number;
-        resignation: number;
-    };
-    winners: {
-        human: number;
-        ai: number;
-        drawn: number;
-    };
+    /** Sum of valid non-duplicate words found per completed game (for daily averages). */
+    wordsFoundSum: number;
+    /** Sum of puzzle word counts per completed game (for daily averages). */
+    possibleWordsSum: number;
 
     errors: StatsError[];
 }

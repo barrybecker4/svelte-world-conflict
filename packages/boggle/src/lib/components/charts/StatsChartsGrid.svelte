@@ -10,6 +10,18 @@
 
     let { stats, dateLabels, CHART_COLORS }: Props = $props();
 
+    function whoPlayedNames(stat: DailyGameStats): string[] {
+        const started = stat.startedPlayerNames ?? [];
+        const fromCompleted = stat.uniquePlayerNames ?? [];
+        const merged = new Set<string>([...started, ...fromCompleted]);
+        return Array.from(merged).sort((a, b) => a.localeCompare(b));
+    }
+
+    function avgWords(sum: number, completedGames: number): number {
+        if (completedGames <= 0) return 0;
+        return Math.round(sum / completedGames);
+    }
+
     const gamesPlayedDatasets = $derived([
         { label: 'Games Started', data: stats.map(s => s.gamesStarted), color: CHART_COLORS.blue },
         { label: 'Completed', data: stats.map(s => s.completedGames), color: CHART_COLORS.green },
@@ -23,24 +35,15 @@
 
     const wordsDatasets = $derived([
         {
-            label: 'Min Words',
-            data: stats.map(s => (s.minTurns === Infinity || s.minTurns === null ? 0 : s.minTurns)),
+            label: 'Avg Words Found',
+            data: stats.map(s => avgWords(s.wordsFoundSum ?? 0, s.completedGames)),
             color: CHART_COLORS.cyan
         },
-        { label: 'Max Words', data: stats.map(s => s.maxTurns), color: CHART_COLORS.orange },
         {
-            label: 'Avg Words',
-            data: stats.map(s =>
-                s.completedGames > 0 ? Math.round(s.totalTurns / s.completedGames) : 0
-            ),
-            color: CHART_COLORS.yellow
+            label: 'Avg Possible Words',
+            data: stats.map(s => avgWords(s.possibleWordsSum ?? 0, s.completedGames)),
+            color: CHART_COLORS.orange
         }
-    ]);
-
-    const winnersDatasets = $derived([
-        { label: 'Human Wins', data: stats.map(s => s.winners?.human ?? 0), color: CHART_COLORS.green },
-        { label: 'AI Wins', data: stats.map(s => s.winners?.ai ?? 0), color: CHART_COLORS.red },
-        { label: 'Draws', data: stats.map(s => s.winners?.drawn ?? 0), color: CHART_COLORS.yellow }
     ]);
 </script>
 
@@ -51,10 +54,6 @@
 
     <div class="chart-cell">
         <LineChart title="Valid Words per Round" labels={dateLabels} datasets={wordsDatasets} height="220px" />
-    </div>
-
-    <div class="chart-cell">
-        <LineChart title="Round Winners" labels={dateLabels} datasets={winnersDatasets} height="220px" />
     </div>
 
     <div class="table-cell">
@@ -69,11 +68,12 @@
                 </thead>
                 <tbody>
                     {#each stats as stat}
+                        {@const names = whoPlayedNames(stat)}
                         <tr>
                             <td class="date-cell">{stat.date}</td>
                             <td class="players-cell">
-                                {#if stat.uniquePlayerNames && stat.uniquePlayerNames.length > 0}
-                                    {stat.uniquePlayerNames.join(', ')}
+                                {#if names.length > 0}
+                                    {names.join(', ')}
                                 {:else}
                                     <span class="no-players">-</span>
                                 {/if}

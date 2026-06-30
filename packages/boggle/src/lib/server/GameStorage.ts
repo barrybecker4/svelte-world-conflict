@@ -100,6 +100,15 @@ export class GameStorage {
         return fresh && isBoggleGameRecord(fresh) ? fresh : game;
     }
 
+    private async recordRoundStatsIfNeeded(game: GameRecord, existing: GameRecord | null): Promise<void> {
+        if (!game.boggle.breakdown) return;
+        if (game.boggle.roundStatsRecorded || existing?.boggle.roundStatsRecorded) return;
+        if (game.boggle.phase !== 'RESULTS' && game.status !== 'COMPLETED') return;
+
+        await GameStatsService.create(this.platform).recordRoundCompleted(game);
+        game.boggle.roundStatsRecorded = true;
+    }
+
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = `${GAME_PREFIX}${game.gameId}`;
         const existing = await this.fetchGame(game.gameId);
@@ -111,18 +120,17 @@ export class GameStorage {
         }
 
         if (game.status === 'COMPLETED') {
-            const wasAlreadyCompleted = existing?.status === 'COMPLETED';
+            await this.recordRoundStatsIfNeeded(game, existing);
             await this.kv.put(key, game);
             try {
                 await this.remote.deleteGame(game.gameId);
             } catch (error) {
                 logger.warn(`[GameStorage] DO delete failed for completed ${game.gameId}:`, error);
             }
-            if (!wasAlreadyCompleted) {
-                await GameStatsService.create(this.platform).recordGameCompleted(game);
-            }
             return;
         }
+
+        await this.recordRoundStatsIfNeeded(game, existing);
 
         try {
             await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
