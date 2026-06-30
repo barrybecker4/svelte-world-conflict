@@ -15,12 +15,12 @@ export const PLAYER_COLORS = [
 
 export const MAX_PLAYERS = 12;
 export const MIN_PLAYERS = 1;
-export const DEFAULT_MAX_PLAYERS = 3;
+export const DEFAULT_MAX_PLAYERS = 2;
 
 export const MIN_ROUND_DURATION_MS = 60_000;
 export const MAX_ROUND_DURATION_MS = 600_000;
 export const DEFAULT_ROUND_DURATION_MS = 180_000;
-export const DEFAULT_ROUND_DURATION_MINUTES = 3;
+export const DEFAULT_ROUND_DURATION_MINUTES = 2;
 export const MIN_ROUND_DURATION_MINUTES = 1;
 export const MAX_ROUND_DURATION_MINUTES = 10;
 
