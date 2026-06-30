@@ -132,7 +132,7 @@
         }
     }
 
-    syncClient.onStateChange((state, _prev, action) => {
+    syncClient.onStateChange((state, action) => {
         handleSyncStateChange(state, action);
     });
 
