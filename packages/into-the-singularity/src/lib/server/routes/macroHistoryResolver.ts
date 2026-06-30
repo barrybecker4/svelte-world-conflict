@@ -1,4 +1,3 @@
-import { getGameState } from '$lib/server/game/loop/GameLoopService';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { getHumanPlayerIds } from '$lib/server/api-utils';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
@@ -11,29 +10,7 @@ export type MacroHistoryResolution =
     | { kind: 'notFound' }
     | { kind: 'stateMissing' };
 
-export function getMacroDataFromMemory(
-    gameId: string
-): { macroHistory: MacroPoint[]; currentDate: Date | string } | null {
-    const inMemoryState = getGameState(gameId);
-    if (!inMemoryState?.macroHistory) {
-        return null;
-    }
-    return {
-        macroHistory: inMemoryState.macroHistory,
-        currentDate: inMemoryState.currentDate
-    };
-}
-
 export async function resolveMacroHistoryData(gameId: string, platform: App.Platform): Promise<MacroHistoryResolution> {
-    const fromMemory = getMacroDataFromMemory(gameId);
-    if (fromMemory) {
-        return {
-            kind: 'ok',
-            macroHistory: fromMemory.macroHistory,
-            currentDate: fromMemory.currentDate
-        };
-    }
-
     const storage = GameStorage.create(platform);
     const game = await storage.getGame(gameId);
     if (!game) {

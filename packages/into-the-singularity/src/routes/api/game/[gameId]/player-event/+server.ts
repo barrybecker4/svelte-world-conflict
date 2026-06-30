@@ -1,6 +1,6 @@
 import type { RequestHandler } from './$types';
 import { logger } from 'multiplayer-framework/shared';
-import { handleReconnect, handleDisconnect } from '$lib/server/routes/playerEventHandler';
+import { handlePlayerEventPost } from '$lib/server/routes/playerEventPostHandler';
 import { parsePlayerEventRequest } from '$lib/server/routes/playerEventRequest';
 import { handleGameIdPostRoute } from '$lib/server/routes/gameRouteShell';
 
@@ -15,9 +15,6 @@ export const POST: RequestHandler = handleGameIdPostRoute(
 
         logger.info(`[PlayerEvent] Game ${gameId}, Player ${body.playerId}, Event: ${body.type}`);
 
-        if (body.type === 'reconnect') {
-            return await handleReconnect(platform, gameId, body.playerId);
-        }
-        return await handleDisconnect(platform, gameId, body.playerId);
+        return handlePlayerEventPost({ gameId, body, platform });
     }
 );

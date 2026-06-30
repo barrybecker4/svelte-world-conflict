@@ -1,14 +1,5 @@
 export type { GameRoomEnv, GameRoomDependencies, GameRoomLoopState } from './room/GameRoom';
 export { GameRoom } from './room/GameRoom';
-export {
-    startGameLoop,
-    stopGameLoop,
-    processGameTick,
-    processAllTicks,
-    getGameState,
-    isGameLoopRunning,
-    refreshGameLoopCacheAfterExternalSave
-} from './loop/GameLoopService';
 export { saveGameWithVersionRetry } from './room/gameRoomPersistence';
 export {
     applyGameEndChecks,

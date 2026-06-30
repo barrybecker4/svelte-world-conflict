@@ -53,12 +53,16 @@ flowchart TB
     gameView --> apiAction
     gameView --> apiProposal
     gameView --> apiState
+    apiAction --> gameRoomClient
+    apiProposal --> gameRoomClient
     play --> stores
 ```
 
 **Simulation choke point:** Calendar advancement runs in the pure kernel [`advanceSimulation`](../src/lib/game/simulation/advanceSimulation.ts), invoked via `reduceSingularity` from the **GameRoom** Durable Object ([GameRoom.ts](../src/lib/server/game/room/GameRoom.ts)) on a 1s interval. Pages starts the room on game start via [gameRoomClient.ts](../src/lib/server/game/room/gameRoomClient.ts).
 
-**Realtime path:** Clients subscribe to the shared multiplayer WebSocket worker. GameRoom pushes `gameAction` presentation deltas each tick and `gameSnapshot` on player mutations / game end. HTTP is used for mutations, initial load (`GET /state`), and gap resync. See [useGameConnection.ts](../src/lib/composables/useGameConnection.ts) and [SingularitySyncClient.ts](../src/lib/client/sync/SingularitySyncClient.ts).
+**ACTIVE authority (ADR 0010):** For ACTIVE games, GameRoom is the **sole writer** — ticks and player mutations (action, proposal, player-event) run in the DO. Pages proxies ACTIVE POSTs to GameRoom via `GAME_ROOM_SERVICE`; PENDING lobby routes still write KV directly.
+
+**Realtime path:** Clients subscribe to the shared multiplayer WebSocket worker. GameRoom pushes `gameAction` presentation deltas each tick and `gameSnapshot` on player mutations / game end. HTTP POST mutations are proxied to GameRoom; `GET /state` and gap resync read from storage. See [useGameConnection.ts](../src/lib/composables/useGameConnection.ts) and [SingularitySyncClient.ts](../src/lib/client/sync/SingularitySyncClient.ts).
 
 ---
 
@@ -68,7 +72,6 @@ Paths are relative to the app origin. Typical verbs:
 
 - **`/api/game/new`** — create lobby game record.
 - **`/api/game/list`** — list / discover games (lobby).
-- **`/api/game/process-all`** — POST; runs `processAllTicks` for every active game (server-side batch tick).
 - **`/api/game/[gameId]`** (GET) — lightweight game metadata (status, players, winner fields); not full state.
 - **`/api/game/[gameId]/join`** — player joins with `PlayerSetup`.
 - **`/api/game/[gameId]/start`** — host starts; initializes authoritative state.
@@ -91,7 +94,8 @@ Shared route wiring patterns live under [lib/server/routes/](../src/lib/server/r
 [GameStorage.ts](../src/lib/server/storage/GameStorage.ts) implements the hybrid model described in its file header:
 
 - **PENDING** lobby games: KV (`KVStorageAdapter` on `INTO_THE_SINGULARITY_KV`) is acceptable for eventual consistency.
-- **ACTIVE** and **COMPLETED** gameplay: strongly consistent reads/writes go through [WebSocketWorkerGameRecordStore.ts](../src/lib/server/storage/WebSocketWorkerGameRecordStore.ts), which calls the **multiplayer-framework** worker HTTP API (`GET`/`PUT` `/state?gameId=...`) backed by a Durable Object game-state store. Version fields and conflict handling matter for concurrent writers (e.g. policy votes from another instance).
+- **ACTIVE** gameplay: GameRoom DO is the sole writer; persistence goes through [WebSocketWorkerGameRecordStore.ts](../src/lib/server/storage/WebSocketWorkerGameRecordStore.ts) (shared game-state DO). **COMPLETED** games: KV only, DO cleared.
+- **Reads** of ACTIVE state may come from storage or GameRoom `/state` (macro-history uses storage or room proxy).
 
 Key prefixes and save paths are centralized in [gameStorageKeys.ts](../src/lib/server/storage/gameStorageKeys.ts) and [gameStorageSavePaths.ts](../src/lib/server/storage/gameStorageSavePaths.ts).
 
@@ -112,7 +116,7 @@ Serialization of rich types (Maps, dates) for wire/storage: [gameStateSerializer
 
 - **`src/lib/game/`** — Domain logic and data: `types/`, `constants/`, company formulas, market, macro, tech tree, policy queues, events, proposals, AI heuristics. Prefer **no** Cloudflare or `$app` imports here so unit tests stay fast and portable.
 
-- **`src/lib/server/game/`** — Authoritative simulation glue: [GameLoop.ts](../src/lib/server/game/loop/GameLoop.ts), [CompanyUpdater.ts](../src/lib/server/game/loop/CompanyUpdater.ts), **`weekly/`** ([WeeklyUpdateProcessor.ts](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts) plus modular `weekly*.ts`; see [06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md)), [EventGenerator.ts](../src/lib/server/game/loop/EventGenerator.ts), lifecycle ([gameStartHelpers.ts](../src/lib/server/game/lifecycle/gameStartHelpers.ts), [gameEndChecks.ts](../src/lib/server/game/lifecycle/gameEndChecks.ts)), and the **GameRoom** Durable Object class.
+- **`src/lib/server/game/`** — Authoritative simulation glue: [GameLoop.ts](../src/lib/server/game/loop/GameLoop.ts), [CompanyUpdater.ts](../src/lib/server/game/loop/CompanyUpdater.ts), **`weekly/`** ([WeeklyUpdateProcessor.ts](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts) plus modular `weekly*.ts`; see [06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md)), [EventGenerator.ts](../src/lib/server/game/loop/EventGenerator.ts), lifecycle ([gameStartHelpers.ts](../src/lib/server/game/lifecycle/gameStartHelpers.ts), [gameEndChecks.ts](../src/lib/server/game/lifecycle/gameEndChecks.ts)), **GameRoom** Durable Object, and [activeGameMutations/](../src/lib/server/game/room/activeGameMutations/) (player action / proposal / player-event apply + persist).
 
 - **`src/lib/server/storage/`** — `GameStorage`, KV/DO bridges, open-games cache, stats, version conflict types.
 

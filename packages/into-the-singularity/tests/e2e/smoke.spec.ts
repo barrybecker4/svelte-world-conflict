@@ -43,4 +43,27 @@ test.describe('Smoke @smoke', () => {
             await context2.close();
         }
     });
+
+    test('time_vote action succeeds after game started', async ({ page }) => {
+        await page.goto('/');
+        await skipInstructions(page);
+
+        const { gameId, playerId } = await createSingularityGame(page, TEST_PLAYERS.PLAYER1);
+        await navigateToGame(page, gameId);
+        await ensureSingularityGameStarted(page);
+        await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: 60000 });
+
+        const response = await page.request.post(`/api/game/${gameId}/action`, {
+            data: {
+                action: 'time_vote',
+                playerId,
+                data: { rate: 2 }
+            },
+            timeout: 30000
+        });
+
+        expect(response.ok()).toBe(true);
+        const json = (await response.json()) as { error?: string };
+        expect(json.error).toBeUndefined();
+    });
 });

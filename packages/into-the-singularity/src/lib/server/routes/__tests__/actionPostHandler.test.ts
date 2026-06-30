@@ -2,30 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleActionPost } from '../actionPostHandler';
 import { createInitialGameState } from '$lib/game/state/gameStateFactory';
 import type { GameConfiguration, GameRecord, PlayerSetup } from '$lib/game/types';
-import { VersionConflictError } from '$lib/server/storage/versionConflict';
-import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
-import { notifyGameRoom } from '$lib/server/game/room/gameRoomClient';
 
-vi.mock('$lib/server/websocket/gameBroadcast', () => ({
-    broadcastGameAction: vi.fn(() => Promise.resolve()),
-    broadcastGameSnapshot: vi.fn(() => Promise.resolve())
-}));
-
-vi.mock('$lib/server/game/room/gameRoomClient', () => ({
-    notifyGameRoom: vi.fn(() => Promise.resolve())
-}));
-
-const loopMocks = vi.hoisted(() => ({
-    refresh: vi.fn()
-}));
-
-vi.mock('$lib/server/game/loop/GameLoopService', () => ({
-    refreshGameLoopCacheAfterExternalSave: (...a: unknown[]) => loopMocks.refresh(...a)
+const forwardMocks = vi.hoisted(() => ({
+    forwardActiveMutation: vi.fn()
 }));
 
 const storageMocks = vi.hoisted(() => ({
-    getGame: vi.fn(),
-    saveGame: vi.fn()
+    getGame: vi.fn()
+}));
+
+vi.mock('$lib/server/game/room/gameRoomClient', () => ({
+    forwardActiveMutation: forwardMocks.forwardActiveMutation
 }));
 
 vi.mock('$lib/server/storage/GameStorage', async importOriginal => {
@@ -34,8 +21,7 @@ vi.mock('$lib/server/storage/GameStorage', async importOriginal => {
         ...actual,
         GameStorage: {
             create: () => ({
-                getGame: storageMocks.getGame,
-                saveGame: storageMocks.saveGame
+                getGame: storageMocks.getGame
             })
         }
     };
@@ -100,23 +86,27 @@ function platform(): App.Platform {
 describe('handleActionPost', () => {
     beforeEach(() => {
         storageMocks.getGame.mockReset();
-        storageMocks.saveGame.mockReset();
-        vi.mocked(broadcastGameSnapshot).mockClear();
-        vi.mocked(broadcastGameAction).mockClear();
-        vi.mocked(notifyGameRoom).mockClear();
-        loopMocks.refresh.mockReset();
+        forwardMocks.forwardActiveMutation.mockReset();
     });
 
-    it('retries once on version conflict then returns 200', async () => {
-        const game = makeActiveGame();
-        let saveCount = 0;
-        storageMocks.getGame.mockResolvedValue(game);
-        storageMocks.saveGame.mockImplementation(async () => {
-            saveCount++;
-            if (saveCount === 1) {
-                throw new VersionConflictError('its-action', game.lastUpdateAt ?? 0, 999, 'conflict');
-            }
+    it('returns 400 for invalid action without loading game', async () => {
+        const res = await handleActionPost({
+            gameId: 'its-action',
+            body: {
+                action: 'not_a_valid_action',
+                playerId: 'player-1',
+                data: {}
+            },
+            platform: platform()
         });
+
+        expect(res.status).toBe(400);
+        expect(storageMocks.getGame).not.toHaveBeenCalled();
+        expect(forwardMocks.forwardActiveMutation).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when game is missing', async () => {
+        storageMocks.getGame.mockResolvedValue(null);
 
         const res = await handleActionPost({
             gameId: 'its-action',
@@ -128,29 +118,8 @@ describe('handleActionPost', () => {
             platform: platform()
         });
 
-        expect(res.status).toBe(200);
-        expect(storageMocks.saveGame).toHaveBeenCalledTimes(2);
-        expect(storageMocks.getGame).toHaveBeenCalledTimes(2);
-    });
-
-    it('returns 409 when reload after conflict has no state', async () => {
-        const game = makeActiveGame();
-        storageMocks.getGame.mockResolvedValueOnce(game).mockResolvedValueOnce({ ...game, gameState: null });
-        storageMocks.saveGame.mockRejectedValue(
-            new VersionConflictError('its-action', game.lastUpdateAt ?? 0, 999, 'conflict')
-        );
-
-        const res = await handleActionPost({
-            gameId: 'its-action',
-            body: {
-                action: 'rd_focus',
-                playerId: 'player-1',
-                data: { milestoneId: null }
-            },
-            platform: platform()
-        });
-
-        expect(res.status).toBe(409);
+        expect(res.status).toBe(404);
+        expect(forwardMocks.forwardActiveMutation).not.toHaveBeenCalled();
     });
 
     it('returns 500 when game exists but gameState is null', async () => {
@@ -169,63 +138,73 @@ describe('handleActionPost', () => {
 
         expect(res.status).toBe(500);
         expect(await res.json()).toEqual({ error: 'Game state not initialized' });
-        expect(storageMocks.saveGame).not.toHaveBeenCalled();
+        expect(forwardMocks.forwardActiveMutation).not.toHaveBeenCalled();
     });
 
-    it('returns 400 for invalid action without loading game', async () => {
+    it('returns 400 when game is not active', async () => {
+        const game = { ...makeActiveGame(), status: 'PENDING' as const };
+        storageMocks.getGame.mockResolvedValue(game);
+
         const res = await handleActionPost({
             gameId: 'its-action',
             body: {
-                action: 'not_a_valid_action',
+                action: 'rd_focus',
                 playerId: 'player-1',
-                data: {}
+                data: { milestoneId: 'agi' }
             },
             platform: platform()
         });
 
         expect(res.status).toBe(400);
-        expect(storageMocks.getGame).not.toHaveBeenCalled();
+        expect(forwardMocks.forwardActiveMutation).not.toHaveBeenCalled();
     });
 
-    it('returns 409 when retry save also conflicts', async () => {
-        const game = makeActiveGame();
-        const freshGame = { ...game, lastUpdateAt: 1 };
-        storageMocks.getGame.mockResolvedValueOnce(game).mockResolvedValueOnce(freshGame);
-        storageMocks.saveGame.mockImplementation(async () => {
-            throw new VersionConflictError('its-action', game.lastUpdateAt ?? 0, 999, 'conflict');
-        });
-
-        const res = await handleActionPost({
-            gameId: 'its-action',
-            body: {
-                action: 'rd_focus',
-                playerId: 'player-1',
-                data: { milestoneId: 'agi' }
-            },
-            platform: platform()
-        });
-
-        expect(res.status).toBe(409);
-        expect(storageMocks.saveGame).toHaveBeenCalledTimes(2);
-    });
-
-    it('broadcasts snapshot on successful action', async () => {
+    it('forwards ACTIVE games to GameRoom via forwardActiveMutation', async () => {
         const game = makeActiveGame();
         storageMocks.getGame.mockResolvedValue(game);
-        storageMocks.saveGame.mockResolvedValue(undefined);
+        forwardMocks.forwardActiveMutation.mockResolvedValue(
+            new Response(JSON.stringify({ success: true }), { status: 200 })
+        );
+
+        const body = {
+            action: 'time_vote',
+            playerId: 'player-1',
+            data: { rate: 2 }
+        };
 
         const res = await handleActionPost({
             gameId: 'its-action',
-            body: {
-                action: 'rd_focus',
-                playerId: 'player-1',
-                data: { milestoneId: 'agi' }
-            },
+            body,
             platform: platform()
         });
 
         expect(res.status).toBe(200);
-        expect(broadcastGameSnapshot).toHaveBeenCalledTimes(1);
-        expect(broadcastGameAction).toHaveBeenCalledTimes(1);
+        expect(forwardMocks.forwardActiveMutation).toHaveBeenCalledTimes(1);
+        const [plat, gameId, forwardFn] = forwardMocks.forwardActiveMutation.mock.calls[0];
+        expect(plat).toBeDefined();
+        expect(gameId).toBe('its-action');
+        const mockClient = { forwardAction: vi.fn().mockResolvedValue(new Response('{}', { status: 200 })) };
+        await forwardFn(mockClient);
+        expect(mockClient.forwardAction).toHaveBeenCalledWith('its-action', body);
+    });
+
+    it('returns 503 when GameRoom is unreachable', async () => {
+        const game = makeActiveGame();
+        storageMocks.getGame.mockResolvedValue(game);
+        forwardMocks.forwardActiveMutation.mockResolvedValue(
+            new Response(JSON.stringify({ error: 'Game room unavailable' }), { status: 503 })
+        );
+
+        const res = await handleActionPost({
+            gameId: 'its-action',
+            body: {
+                action: 'rd_focus',
+                playerId: 'player-1',
+                data: { milestoneId: 'agi' }
+            },
+            platform: platform()
+        });
+
+        expect(res.status).toBe(503);
     });
 });

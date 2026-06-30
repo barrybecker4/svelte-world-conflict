@@ -31,7 +31,7 @@ import { prerequisitesMetForMacro } from './techTreePrerequisites';
  *   scaled down (`computeParallelFrontierDamp` in `techTree.ts`); tooltips use the same factor.
  * - **Difficulty exponent** — global pace uses `impulse / pow(difficulty, exponent)` so late nodes do
  *   not fall off a cliff vs early (`techProgress.ts`).
- * - **Simulation stopped** — `GameLoopService` does not tick `COMPLETED` games; policy pause freezes
+ * - **Simulation stopped** — `GameRoom` does not tick `COMPLETED` games; policy pause freezes
  *   time for human players (`GameLoop.maybePauseForPendingPolicy`).
  *
  * Use `diagnoseGlobalTechFrontier` with `state.tickCount` and `state.currentDate` to see blockers.

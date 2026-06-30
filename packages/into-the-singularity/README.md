@@ -79,10 +79,86 @@ Exact milestone definitions live in the codebase under `src/lib/game/techTree/` 
 
 ## Tech Stack
 
-- **Frontend**: Svelte + TypeScript
-- **Backend**: Cloudflare Workers + Durable Objects
-- **Storage**: D1 (SQLite), KV, R2
-- **Real-time**: WebSockets
+- **Frontend**: SvelteKit + TypeScript
+- **Backend**: Cloudflare Pages (SvelteKit API) + **GameRoom** Durable Object worker (simulation ticks + ACTIVE mutations)
+- **Storage**: KV (lobby), shared game-state Durable Object (ACTIVE/COMPLETED via multiplayer-framework worker)
+- **Real-time**: Shared WebSocket worker (`gameAction` / `gameSnapshot` push)
+
+---
+
+## Local development
+
+Singularity needs **three local processes** for full gameplay (time advancing, actions, WebSocket sync):
+
+| Process | Port | Role |
+| -------- | ----- | ----- |
+| SvelteKit (Vite) | 5175 | UI (proxied by Pages dev) |
+| Pages dev | (wrangler) | API routes, KV bindings |
+| **GameRoom worker** | **8791** | 1 Hz simulation tick loop + authoritative ACTIVE mutations |
+| Shared WebSocket worker | 8787 | Push sync + shared game-state store |
+
+**Recommended** (from repo root):
+
+```bash
+npm run dev -w into-the-singularity
+```
+
+Starts the shared WebSocket worker (8787) plus the full Singularity stack (Vite + Pages/KV + GameRoom on 8791).
+
+**Singularity stack only** (no WebSocket worker — game creation and realtime push will fail until you start it separately):
+
+```bash
+npm run dev:wrangler -w into-the-singularity
+```
+
+Or start the WebSocket worker in another terminal:
+
+```bash
+npm run dev:websocket
+```
+
+This runs Vite, `wrangler pages dev`, and the GameRoom worker together. Do **not** use plain Vite alone for playtesting an ACTIVE game — simulation will not run.
+
+```bash
+# UI-only (no KV, no GameRoom — lobby shell only)
+npm run dev:vite -w into-the-singularity
+
+# GameRoom worker alone (usually not needed; dev:wrangler starts it)
+npm run dev:worker -w into-the-singularity
+```
+
+**Verify GameRoom** is the service on 8791 (not another app):
+
+```bash
+curl -s http://127.0.0.1:8791/health
+# {"ok":true,"service":"into-the-singularity-game-room"}
+```
+
+If time does not advance, check the terminal for `[gameRoomClient] GameRoom start failed` — usually the worker is not running or port 8791 is occupied. Port **8791** is used deliberately (8788 is the Depths session worker in this monorepo).
+
+Optional env (see root [`.env.example`](../../.env.example)): `VITE_LOG_LEVEL`, `LOG_LEVEL`, `FETCH_INITIAL_ASSET_PRICES`.
+
+Architecture: [docs/00-ARCHITECTURE.md](docs/00-ARCHITECTURE.md). Authority model: [docs/adr/0010-singularity-game-room-authority.md](../../docs/adr/0010-singularity-game-room-authority.md).
+
+### Tests
+
+```bash
+npm run test -w into-the-singularity
+npm run test:e2e:smoke -w into-the-singularity   # requires dev:full stack or equivalent
+```
+
+### Deployment
+
+Two Cloudflare Workers plus Pages:
+
+1. **GameRoom worker** (`into-the-singularity-game-room`) — simulation + ACTIVE mutations
+2. **Pages app** (`into-the-singularity`) — UI and API (proxies ACTIVE POSTs to GameRoom via service binding)
+3. **Shared WebSocket worker** — deploy first for realtime sync
+
+```bash
+npm run deploy:worker                    # shared WebSocket worker (repo root)
+npm run deploy -w into-the-singularity   # GameRoom worker + Pages build/deploy
+```
 
 ---
 
