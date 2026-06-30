@@ -19,6 +19,7 @@ export interface OpenGameDisplay {
     maxPlayers: number;
     createdAt: number;
     roundDurationMinutes?: number;
+    boardSize?: number;
     players?: Array<{ slotIndex: number; name: string }>;
 }
 

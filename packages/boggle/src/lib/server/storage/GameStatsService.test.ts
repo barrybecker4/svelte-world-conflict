@@ -13,6 +13,7 @@ function makeGame(overrides: Partial<GameRecord> = {}): GameRecord {
             { slotIndex: 1, name: 'Bob', color: '#000' }
         ],
         boggle: {
+            boardSize: 4,
             roundDurationMs: 120_000,
             phase: 'RESULTS',
             phaseStartedAt: 0,

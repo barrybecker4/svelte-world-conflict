@@ -4,12 +4,15 @@
     import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, Panel, Button } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import {
+        BOARD_SIZES,
+        DEFAULT_BOARD_SIZE,
         DEFAULT_MAX_PLAYERS,
         DEFAULT_ROUND_DURATION_MINUTES,
         MAX_PLAYERS,
         MAX_ROUND_DURATION_MINUTES,
         MIN_PLAYERS,
-        MIN_ROUND_DURATION_MINUTES
+        MIN_ROUND_DURATION_MINUTES,
+        type BoardSize
     } from '$lib/game/constants';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -43,6 +46,7 @@
 
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
     let roundDurationMinutes = $state(DEFAULT_ROUND_DURATION_MINUTES);
+    let boardSize = $state<BoardSize>(DEFAULT_BOARD_SIZE);
 
     let unsub: (() => void)[] = [];
 
@@ -124,7 +128,8 @@
         try {
             const result = await GameApiClient.createGame(playerName, {
                 maxPlayers: resolvedMax,
-                roundDurationMinutes: resolvedMinutes
+                roundDurationMinutes: resolvedMinutes,
+                boardSize
             });
             showNewGameDialog = false;
             storage.saveGameCreator(result.gameId, {
@@ -192,13 +197,21 @@
             <Panel variant="dark" size="md" customClass="new-game-panel">
                 <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
                 <p class="dialog-hint">
-                    Set player seats and round length. The host can start when ready, or the game auto-starts when all
-                    seats are filled.
+                    Set player seats, board size, and round length. The host can start when ready, or the game
+                    auto-starts when all seats are filled.
                 </p>
                 <div class="dialog-fields">
                     <label>
                         Human player seats
                         <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
+                    </label>
+                    <label>
+                        Board size
+                        <select bind:value={boardSize}>
+                            {#each BOARD_SIZES as size (size)}
+                                <option value={size}>{size}×{size}</option>
+                            {/each}
+                        </select>
                     </label>
                     <label>
                         Round duration (minutes)
@@ -281,6 +294,14 @@
                 <label>
                     Human player seats
                     <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
+                </label>
+                <label>
+                    Board size
+                    <select bind:value={boardSize}>
+                        {#each BOARD_SIZES as size (size)}
+                            <option value={size}>{size}×{size}</option>
+                        {/each}
+                    </select>
                 </label>
                 <label>
                     Round duration (minutes)
@@ -402,7 +423,8 @@
         font-size: 0.875rem;
     }
 
-    .dialog-fields input {
+    .dialog-fields input,
+    .dialog-fields select {
         padding: 0.5rem 0.65rem;
         border-radius: 0.5rem;
         border: 1px solid #3f3f46;
@@ -467,7 +489,8 @@
         font-size: 0.875rem;
     }
 
-    .row input {
+    .row input,
+    .row select {
         padding: 0.5rem 0.65rem;
         border-radius: 0.5rem;
         border: 1px solid #3f3f46;

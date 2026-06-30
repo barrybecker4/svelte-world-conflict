@@ -4,9 +4,11 @@
     }
 
     let { grid }: Props = $props();
+
+    const size = $derived(grid.length);
 </script>
 
-<div class="board" data-testid="boggle-board">
+<div class="board" data-testid="boggle-board" style:--board-size={size}>
     {#each grid as row, r}
         <div class="row">
             {#each row as cell, c}
@@ -27,7 +29,7 @@
 
     .row {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(var(--board-size, 4), 1fr);
         gap: clamp(0.25rem, 1.5vw, 0.5rem);
     }
 

@@ -14,9 +14,17 @@ describe('phases', () => {
         const game = createNewGameRecord('boggle-test', 'Host', 2, PLAYER_COLORS, 60_000);
         activateGameFromLobby(game, 1_000);
         expect(game.status).toBe('ACTIVE');
+        expect(game.boggle.boardSize).toBe(4);
         expect(game.boggle.grid).toHaveLength(4);
         expect(game.boggle.phaseEndsAt).toBe(61_000);
         expect(game.boggle.allPuzzleWords).toBeNull();
+    });
+
+    it('honors configured board size', () => {
+        const game = createNewGameRecord('boggle-test', 'Host', 1, PLAYER_COLORS, 60_000, 5);
+        beginPlayingPhase(game, 1_000);
+        expect(game.boggle.grid).toHaveLength(5);
+        expect(game.boggle.grid[0]).toHaveLength(5);
     });
 
     it('advances to results then completed', () => {

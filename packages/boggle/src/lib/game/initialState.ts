@@ -10,12 +10,15 @@ export function emptyPlayer(slotIndex: number, color: string): Player {
     };
 }
 
+import type { BoardSize } from './constants';
+
 export function createNewGameRecord(
     gameId: string,
     hostName: string,
     maxPlayers: number,
     playerColors: string[],
-    roundDurationMs: number
+    roundDurationMs: number,
+    boardSize: BoardSize = 4
 ): GameRecord {
     const now = Date.now();
     const players: Player[] = [];
@@ -39,7 +42,7 @@ export function createNewGameRecord(
         hostSlotIndex: 0,
         maxPlayers,
         players,
-        boggle: createInitialBoggleState(roundDurationMs),
+        boggle: createInitialBoggleState(roundDurationMs, boardSize),
         createdAt: now,
         activity: []
     };

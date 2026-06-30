@@ -37,6 +37,8 @@ export interface PuzzleWord {
 export type WordsWire = string[] | { wordCount: number };
 
 export interface BoggleGameState {
+    /** Defaults to 4 for games created before board-size config existed. */
+    boardSize?: number;
     roundDurationMs: number;
     phase: BogglePhase;
     phaseStartedAt: number;
@@ -70,6 +72,7 @@ export interface OpenGameInfo {
     playerCount: number;
     maxPlayers: number;
     roundDurationMinutes?: number;
+    boardSize?: number;
     players?: Player[];
 }
 
