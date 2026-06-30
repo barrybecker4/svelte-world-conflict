@@ -21,8 +21,12 @@
         return [...groups.entries()].sort((a, b) => b[0] - a[0]);
     });
 
+    const totalPoints = $derived(allWords.reduce((sum, entry) => sum + entry.points, 0));
+
     const title = $derived(
-        allWords.length === 1 ? 'All words in this puzzle (1 word)' : `All words in this puzzle (${allWords.length} words)`
+        allWords.length === 1
+            ? `All words in this puzzle (1 word, ${totalPoints} pts)`
+            : `All words in this puzzle (${allWords.length} words, ${totalPoints} pts)`
     );
 </script>
 
