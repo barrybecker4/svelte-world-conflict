@@ -47,6 +47,8 @@ export interface BoggleGameState {
     scores: Record<string, number>;
     breakdown: RoundBreakdown | null;
     allPuzzleWords: PuzzleWord[] | null;
+    /** Set after daily round stats are recorded (when results are scored). */
+    roundStatsRecorded?: boolean;
 }
 
 export interface GameRecord {

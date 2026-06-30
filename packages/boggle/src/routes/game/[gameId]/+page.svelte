@@ -53,6 +53,7 @@
     let countdownSoundLastTick = -1;
     let countdownSoundPrevSecs: number | null = null;
     let timerExpiredPollScheduled = false;
+    let resultsExpiredPollScheduled = false;
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
     let sidePanelOpen = $state(false);
@@ -291,12 +292,24 @@
     $effect(() => {
         tick;
         const g = game;
-        if (!g || g.boggle.phase !== 'PLAYING') {
+        if (!g) {
             timerExpiredPollScheduled = false;
+            resultsExpiredPollScheduled = false;
             return;
         }
-        if (secsLeft() === 0 && !timerExpiredPollScheduled) {
-            timerExpiredPollScheduled = true;
+
+        if (g.boggle.phase === 'PLAYING') {
+            resultsExpiredPollScheduled = false;
+            if (secsLeft() === 0 && !timerExpiredPollScheduled) {
+                timerExpiredPollScheduled = true;
+                loadGame({ silent: true }).catch(() => {});
+            }
+            return;
+        }
+
+        timerExpiredPollScheduled = false;
+        if (g.boggle.phase === 'RESULTS' && secsLeft() === 0 && !resultsExpiredPollScheduled) {
+            resultsExpiredPollScheduled = true;
             loadGame({ silent: true }).catch(() => {});
         }
     });

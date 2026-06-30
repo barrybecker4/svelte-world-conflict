@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import type { Player } from '$lib/game/types';
 import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
 import type { PlayerLike } from 'multiplayer-framework/shared';
@@ -58,6 +59,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         await storage.saveGame(updatedGame);
+        await GameStatsService.create(platform!).recordPlayersSeen(updatedGame);
 
         if (updatedGame.status === 'ACTIVE') {
             await WebSocketNotifications.gameStarted(updatedGame);

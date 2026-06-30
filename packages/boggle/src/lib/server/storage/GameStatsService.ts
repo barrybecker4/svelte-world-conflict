@@ -3,6 +3,8 @@ import type { DailyGameStats, StatsError } from './types';
 import type { GameRecord } from '$lib/game/types';
 import { isBoggleGameRecord } from '$lib/game/guards';
 import { occupiedSlots } from '$lib/game/phases';
+import { findAllWordsOnGrid } from '$lib/game/puzzleSolver';
+import { validateWordSubmission } from '$lib/game/pathValidation';
 import { logger } from 'multiplayer-framework/shared';
 
 const STATS_KEY_PREFIX = 'boggle_stats:';
@@ -16,20 +18,10 @@ function createEmptyStats(date: string): DailyGameStats {
         gamesWithMultipleHumans: 0,
         totalHumanPlayers: 0,
         totalAiPlayers: 0,
+        startedPlayerNames: [],
         uniquePlayerNames: [],
-        totalTurns: 0,
-        minTurns: Infinity,
-        maxTurns: 0,
-        endReasons: {
-            elimination: 0,
-            turnLimit: 0,
-            resignation: 0
-        },
-        winners: {
-            human: 0,
-            ai: 0,
-            drawn: 0
-        },
+        wordsFoundSum: 0,
+        possibleWordsSum: 0,
         errors: []
     };
 }
@@ -44,68 +36,91 @@ function getDateKeyNDaysAgo(daysAgo: number): string {
     return date.toISOString().split('T')[0];
 }
 
+function humanPlayers(game: GameRecord) {
+    return game.players.filter(p => p.name.trim() && !p.isAI);
+}
+
+function mergePlayerNames(stats: DailyGameStats, game: GameRecord, field: 'startedPlayerNames' | 'uniquePlayerNames'): void {
+    const namesSet = new Set(stats[field] ?? []);
+    for (const player of humanPlayers(game)) {
+        const name = player.name.trim();
+        if (name) namesSet.add(name);
+    }
+    stats[field] = Array.from(namesSet);
+}
+
+function normalizeDailyGameStats(stats: DailyGameStats): void {
+    if (stats.startedPlayerNames === undefined) {
+        stats.startedPlayerNames = [];
+    }
+    if (stats.uniquePlayerNames === undefined) {
+        stats.uniquePlayerNames = [];
+    }
+    if (stats.wordsFoundSum === undefined) {
+        const legacy = stats as DailyGameStats & { totalTurns?: number };
+        stats.wordsFoundSum = legacy.totalTurns ?? 0;
+    }
+    if (stats.possibleWordsSum === undefined) {
+        stats.possibleWordsSum = 0;
+    }
+}
+
 function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
-    const humanPlayers = game.players.filter(p => p.name.trim() && !p.isAI);
+    const humans = humanPlayers(game);
     const aiPlayers = game.players.filter(p => p.name.trim() && p.isAI);
 
-    stats.totalHumanPlayers += humanPlayers.length;
+    stats.totalHumanPlayers += humans.length;
     stats.totalAiPlayers += aiPlayers.length;
 
-    if (humanPlayers.length >= 2) {
+    if (humans.length >= 2) {
         stats.gamesWithMultipleHumans++;
     }
 
-    const namesSet = new Set(stats.uniquePlayerNames);
-    for (const player of humanPlayers) {
-        const name = player.name?.trim();
-        if (name) {
-            namesSet.add(name);
-        }
-    }
-    stats.uniquePlayerNames = Array.from(namesSet);
+    mergePlayerNames(stats, game, 'uniquePlayerNames');
 }
 
-function validWordsInGame(game: GameRecord): number {
+function wordsFoundFromBreakdown(game: GameRecord): number {
     const breakdown = game.boggle.breakdown;
     if (!breakdown) return 0;
 
-    let total = 0;
+    const found = new Set<string>();
     for (const slot of occupiedSlots(game)) {
-        const words = breakdown.bySlot[String(slot)]?.words ?? [];
-        total += words.filter(w => w.valid && !w.duplicate).length;
+        for (const w of breakdown.bySlot[String(slot)]?.words ?? []) {
+            if (w.valid && !w.duplicate) {
+                found.add(w.word);
+            }
+        }
     }
-    return total;
+    return found.size;
 }
 
-function updateWordStats(stats: DailyGameStats, words: number): void {
-    stats.totalTurns += words;
-    stats.minTurns = Math.min(stats.minTurns === Infinity ? words : stats.minTurns, words);
-    stats.maxTurns = Math.max(stats.maxTurns, words);
+export function wordsFoundInGame(game: GameRecord): number {
+    if (game.boggle.grid?.length) {
+        const found = new Set<string>();
+        for (const slot of occupiedSlots(game)) {
+            const submitted = game.boggle.wordsBySlot[String(slot)] ?? [];
+            for (const raw of submitted) {
+                const validation = validateWordSubmission(game.boggle.grid, raw);
+                if (validation.ok) {
+                    found.add(validation.word);
+                }
+            }
+        }
+        if (found.size > 0) return found.size;
+    }
+
+    return wordsFoundFromBreakdown(game);
 }
 
-function updateWinnerStats(stats: DailyGameStats, game: GameRecord): void {
-    const seated = game.players.filter(p => p.name.trim());
-    if (seated.length === 0) {
-        stats.winners.drawn++;
-        return;
-    }
+export function possibleWordsInGame(game: GameRecord): number {
+    if (game.boggle.allPuzzleWords) return game.boggle.allPuzzleWords.length;
+    if (!game.boggle.grid?.length) return 0;
+    return findAllWordsOnGrid(game.boggle.grid).length;
+}
 
-    let max = -Infinity;
-    for (const p of seated) {
-        max = Math.max(max, game.boggle.scores[String(p.slotIndex)] ?? 0);
-    }
-
-    const leaders = seated.filter(p => (game.boggle.scores[String(p.slotIndex)] ?? 0) === max);
-    if (leaders.length !== 1) {
-        stats.winners.drawn++;
-        return;
-    }
-
-    if (leaders[0].isAI) {
-        stats.winners.ai++;
-    } else {
-        stats.winners.human++;
-    }
+function updateWordStats(stats: DailyGameStats, game: GameRecord): void {
+    stats.wordsFoundSum += wordsFoundInGame(game);
+    stats.possibleWordsSum += possibleWordsInGame(game);
 }
 
 export class GameStatsService {
@@ -128,9 +143,7 @@ export class GameStatsService {
         const existing = await this.kv.get<DailyGameStats>(key);
 
         if (existing) {
-            if (existing.minTurns === null || existing.minTurns === undefined) {
-                existing.minTurns = Infinity;
-            }
+            normalizeDailyGameStats(existing);
             return existing;
         }
 
@@ -139,42 +152,56 @@ export class GameStatsService {
 
     private async saveStats(stats: DailyGameStats): Promise<void> {
         const key = this.getStatsKey(stats.date);
-        const toSave = {
-            ...stats,
-            minTurns: stats.minTurns === Infinity ? null : stats.minTurns
-        };
-        await this.kv.put(key, toSave);
+        await this.kv.put(key, stats);
     }
 
-    async recordGameCompleted(game: GameRecord): Promise<void> {
+    async recordRoundCompleted(game: GameRecord): Promise<void> {
         try {
             if (!isBoggleGameRecord(game)) return;
 
             const date = getTodayDateKey();
-            logger.info(`Recording Boggle game completion for ${game.gameId} on ${date}`);
+            const wordsFound = wordsFoundInGame(game);
+            const possibleWords = possibleWordsInGame(game);
+            logger.info(
+                `Recording Boggle round stats for ${game.gameId} on ${date}: ${wordsFound} words found, ${possibleWords} possible`
+            );
 
             const stats = await this.getOrCreateStats(date);
 
             stats.completedGames++;
             updatePlayerCounts(stats, game);
-            updateWordStats(stats, validWordsInGame(game));
-            stats.endReasons.elimination++;
-            updateWinnerStats(stats, game);
+            updateWordStats(stats, game);
 
             await this.saveStats(stats);
         } catch (error) {
-            logger.error('Error recording Boggle game completion stats:', error);
+            logger.error('Error recording Boggle round stats:', error);
         }
     }
 
-    async recordGameStarted(): Promise<void> {
+    async recordGameStarted(game?: GameRecord): Promise<void> {
         try {
             const date = getTodayDateKey();
             const stats = await this.getOrCreateStats(date);
             stats.gamesStarted++;
+            if (game && isBoggleGameRecord(game)) {
+                mergePlayerNames(stats, game, 'startedPlayerNames');
+            }
             await this.saveStats(stats);
         } catch (error) {
             logger.error('Error recording Boggle game started stats:', error);
+        }
+    }
+
+    async recordPlayersSeen(game: GameRecord): Promise<void> {
+        try {
+            if (!isBoggleGameRecord(game)) return;
+
+            const date = getTodayDateKey();
+            const stats = await this.getOrCreateStats(date);
+            mergePlayerNames(stats, game, 'startedPlayerNames');
+            await this.saveStats(stats);
+        } catch (error) {
+            logger.error('Error recording Boggle players seen stats:', error);
         }
     }
 
@@ -215,9 +242,7 @@ export class GameStatsService {
             const stats = await this.kv.get<DailyGameStats>(key);
 
             if (stats) {
-                if (stats.minTurns === null || stats.minTurns === undefined) {
-                    stats.minTurns = Infinity;
-                }
+                normalizeDailyGameStats(stats);
             }
 
             return stats;
