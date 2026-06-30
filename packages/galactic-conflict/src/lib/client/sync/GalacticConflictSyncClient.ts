@@ -10,22 +10,16 @@ function cloneGameState(state: GalacticGameStateData): GalacticGameStateData {
 export interface GalacticConflictSyncState {
     state: GalacticGameStateData | null;
     localSeq: number;
-    prevState: GalacticGameStateData | null;
 }
 
 export class GalacticConflictSyncClient {
     private syncState: GalacticConflictSyncState = {
         state: null,
-        localSeq: 0,
-        prevState: null
+        localSeq: 0
     };
 
     private onChange:
-        | ((
-              state: GalacticGameStateData,
-              prev: GalacticGameStateData | null,
-              action?: GalacticConflictAction
-          ) => void)
+        | ((state: GalacticGameStateData, action?: GalacticConflictAction) => void)
         | null = null;
 
     getSnapshot(): GalacticConflictSyncState {
@@ -33,11 +27,7 @@ export class GalacticConflictSyncClient {
     }
 
     onStateChange(
-        callback: (
-            state: GalacticGameStateData,
-            prev: GalacticGameStateData | null,
-            action?: GalacticConflictAction
-        ) => void
+        callback: (state: GalacticGameStateData, action?: GalacticConflictAction) => void
     ): void {
         this.onChange = callback;
     }
@@ -52,13 +42,11 @@ export class GalacticConflictSyncClient {
             return;
         }
 
-        const prev = this.syncState.state;
         this.syncState = {
             state: cloneGameState(gameState),
-            localSeq: seq,
-            prevState: prev ? cloneGameState(prev) : null
+            localSeq: seq
         };
-        this.onChange?.(this.syncState.state!, prev);
+        this.onChange?.(this.syncState.state!);
     }
 
     applyAction(seq: number, action: GalacticConflictAction, lastUpdateAt?: number): 'ok' | 'duplicate' | 'gap' | 'no_state' {
@@ -74,14 +62,12 @@ export class GalacticConflictSyncClient {
             return 'no_state';
         }
 
-        const prev = cloneGameState(this.syncState.state);
         const next = cloneGameState(this.syncState.state);
         reduceGalacticConflict(next, action);
         this.syncState.state = next;
         this.syncState.localSeq = seq;
-        this.syncState.prevState = prev;
         void lastUpdateAt;
-        this.onChange?.(next, prev, action);
+        this.onChange?.(next, action);
         return 'ok';
     }
 
@@ -98,9 +84,8 @@ export class GalacticConflictSyncClient {
     reset(initial: GalacticGameStateData, seq?: number): void {
         this.syncState = {
             state: cloneGameState(initial),
-            localSeq: seq ?? initial.actionSeq ?? 0,
-            prevState: null
+            localSeq: seq ?? initial.actionSeq ?? 0
         };
-        this.onChange?.(this.syncState.state!, null);
+        this.onChange?.(this.syncState.state!);
     }
 }
