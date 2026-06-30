@@ -1,6 +1,6 @@
 import { MIN_WORD_LENGTH } from './constants';
 import { isKnownWord, normalizeWordInput } from './dictionary';
-import { BOGGLE_DIRS, cellLetters, GRID_SIZE } from './gridTiles';
+import { BOGGLE_DIRS, cellLetters, getGridSize } from './gridTiles';
 
 function matchFromCell(cell: string, word: string): string | null {
     const letters = cellLetters(cell);
@@ -11,7 +11,7 @@ function matchFromCell(cell: string, word: string): string | null {
     return null;
 }
 
-function dfs(grid: string[][], word: string, r: number, c: number, used: boolean[][]): boolean {
+function dfs(grid: string[][], word: string, r: number, c: number, used: boolean[][], size: number): boolean {
     if (word.length === 0) return true;
 
     const remaining = matchFromCell(grid[r]![c]!, word);
@@ -23,8 +23,8 @@ function dfs(grid: string[][], word: string, r: number, c: number, used: boolean
     for (const [dr, dc] of BOGGLE_DIRS) {
         const nr = r + dr;
         const nc = c + dc;
-        if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE || used[nr]![nc]) continue;
-        if (dfs(grid, remaining, nr, nc, used)) {
+        if (nr < 0 || nr >= size || nc < 0 || nc >= size || used[nr]![nc]) continue;
+        if (dfs(grid, remaining, nr, nc, used, size)) {
             used[r]![c] = false;
             return true;
         }
@@ -37,10 +37,11 @@ export function canFormWordOnGrid(grid: string[][], rawWord: string): boolean {
     const word = normalizeWordInput(rawWord);
     if (word.length < MIN_WORD_LENGTH) return false;
 
-    for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < GRID_SIZE; c++) {
-            const used = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
-            if (dfs(grid, word, r, c, used)) return true;
+    const size = getGridSize(grid);
+    for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+            const used = Array.from({ length: size }, () => Array(size).fill(false));
+            if (dfs(grid, word, r, c, used, size)) return true;
         }
     }
     return false;

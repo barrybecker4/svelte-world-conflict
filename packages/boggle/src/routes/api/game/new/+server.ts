@@ -13,7 +13,8 @@ import {
     MAX_ROUND_DURATION_MS,
     MIN_ROUND_DURATION_MINUTES,
     MIN_ROUND_DURATION_MS,
-    PLAYER_COLORS
+    PLAYER_COLORS,
+    resolveBoardSize
 } from '$lib/game/constants';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 import { redactGameForApi } from '$lib/game/redact';
@@ -28,6 +29,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             playerName?: string;
             maxPlayers?: number;
             roundDurationMinutes?: number;
+            boardSize?: number;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) {
@@ -48,9 +50,17 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             MAX_ROUND_DURATION_MINUTES
         );
         const roundDurationMs = clamp(minutes * 60_000, MIN_ROUND_DURATION_MS, MAX_ROUND_DURATION_MS);
+        const boardSize = resolveBoardSize(body.boardSize);
 
         const gameId = generateGameId();
-        const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, roundDurationMs);
+        const game = createNewGameRecord(
+            gameId,
+            playerName,
+            maxPlayers,
+            PLAYER_COLORS,
+            roundDurationMs,
+            boardSize
+        );
 
         const storage = GameStorage.create(platform!);
         if (isLobbyReadyToStart(game)) {

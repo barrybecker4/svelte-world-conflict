@@ -24,6 +24,16 @@ export const DEFAULT_ROUND_DURATION_MINUTES = 2;
 export const MIN_ROUND_DURATION_MINUTES = 1;
 export const MAX_ROUND_DURATION_MINUTES = 10;
 
+export const BOARD_SIZES = [4, 5, 6] as const;
+export type BoardSize = (typeof BOARD_SIZES)[number];
+export const DEFAULT_BOARD_SIZE: BoardSize = 4;
+
+export function resolveBoardSize(size: unknown): BoardSize {
+    return typeof size === 'number' && (BOARD_SIZES as readonly number[]).includes(size)
+        ? (size as BoardSize)
+        : DEFAULT_BOARD_SIZE;
+}
+
 export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 export const RESULTS_DWELL_MS = 30_000;
 export const COUNTDOWN_WARNING_SECONDS = 10;

@@ -2,7 +2,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo } from '$lib/game/types';
-import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
+import { resolveBoardSize, STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isBoggleGameRecord } from '$lib/game/guards';
 import { advanceBogglePhases } from '$lib/game/phases';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
@@ -192,6 +192,7 @@ export class GameStorage {
             playerCount: game.players.filter(p => p.name).length,
             maxPlayers: game.maxPlayers,
             roundDurationMinutes: Math.round(game.boggle.roundDurationMs / 60_000),
+            boardSize: resolveBoardSize(game.boggle.boardSize),
             players: game.players
         };
     }

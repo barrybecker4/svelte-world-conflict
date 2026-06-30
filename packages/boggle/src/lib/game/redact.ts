@@ -54,8 +54,11 @@ export function isWordsWire(entry: unknown): entry is { wordCount: number } {
     return !!entry && typeof entry === 'object' && 'wordCount' in entry && !Array.isArray(entry);
 }
 
-export function createInitialBoggleState(roundDurationMs: number): BoggleGameState {
+import type { BoardSize } from './constants';
+
+export function createInitialBoggleState(roundDurationMs: number, boardSize: BoardSize = 4): BoggleGameState {
     return {
+        boardSize,
         roundDurationMs,
         phase: 'PLAYING',
         phaseStartedAt: 0,

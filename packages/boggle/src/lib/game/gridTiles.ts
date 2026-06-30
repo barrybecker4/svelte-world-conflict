@@ -1,5 +1,3 @@
-export const GRID_SIZE = 4;
-
 export const BOGGLE_DIRS = [
     [-1, -1],
     [-1, 0],
@@ -10,6 +8,10 @@ export const BOGGLE_DIRS = [
     [1, 0],
     [1, 1]
 ] as const;
+
+export function getGridSize(grid: string[][]): number {
+    return grid.length;
+}
 
 export function cellLetters(cell: string): string {
     if (cell === 'Qu') return 'QU';

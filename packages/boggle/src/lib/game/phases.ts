@@ -2,7 +2,7 @@ import type { GameRecord } from './types';
 import { shakeBoard } from './dice';
 import { findAllWordsOnGrid } from './puzzleSolver';
 import { scoreRound } from './scoring';
-import { RESULTS_DWELL_MS } from './constants';
+import { resolveBoardSize, RESULTS_DWELL_MS } from './constants';
 import { createInitialBoggleState } from './redact';
 
 function slotKey(slot: number): string {
@@ -21,7 +21,7 @@ export function initScoresForPlayers(game: GameRecord): void {
 
 export function beginPlayingPhase(game: GameRecord, now: number): void {
     const b = game.boggle;
-    const { grid, diceSeed } = shakeBoard(now);
+    const { grid, diceSeed } = shakeBoard(now, resolveBoardSize(game.boggle.boardSize));
     b.grid = grid;
     b.diceSeed = diceSeed;
     b.phase = 'PLAYING';

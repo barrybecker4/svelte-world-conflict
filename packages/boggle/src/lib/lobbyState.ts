@@ -17,6 +17,7 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
         maxPlayers: g.maxPlayers,
         createdAt: g.createdAt,
         roundDurationMinutes: g.roundDurationMinutes,
+        boardSize: g.boardSize,
         players: g.players
     };
 }

@@ -28,7 +28,7 @@
     import BoggleResults from '$lib/components/BoggleResults.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
-    import { COUNTDOWN_WARNING_SECONDS } from '$lib/game/constants';
+    import { COUNTDOWN_WARNING_SECONDS, resolveBoardSize } from '$lib/game/constants';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
     const WAITING_POLL_MS = 2000;
@@ -442,6 +442,11 @@
                 gameId={game.gameId}
                 waitingText="The host can start early, or the game auto-starts when every seat is filled."
             />
+            <p class="game-settings" data-testid="waiting-room-settings">
+                {resolveBoardSize(game.boggle.boardSize)}×{resolveBoardSize(game.boggle.boardSize)} board · {Math.round(
+                    game.boggle.roundDurationMs / 60_000
+                )} min round
+            </p>
             {#if mySlotIndex === null && joinedCount < game.maxPlayers}
                 <NameInput
                     title="Join this game"
@@ -482,6 +487,13 @@
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
+    }
+
+    .game-settings {
+        margin: 0;
+        font-size: 0.875rem;
+        color: #a1a1aa;
+        text-align: center;
     }
 
     .game-interface {
