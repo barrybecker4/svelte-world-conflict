@@ -9,7 +9,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
 PUBLIC_CF_BEACON_TOKEN = "f3829cc7870943f7bac062bb0b9cb6e9"
-GAME_ROOM_WORKER_URL = "http://127.0.0.1:8788"
+GAME_ROOM_WORKER_URL = "http://127.0.0.1:8791"
 
 [[kv_namespaces]]
 binding = "INTO_THE_SINGULARITY_KV"
@@ -32,7 +32,7 @@ service = "into-the-singularity-game-room"
 [env.preview.vars]
 VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
 PUBLIC_CF_BEACON_TOKEN = "f3829cc7870943f7bac062bb0b9cb6e9"
-GAME_ROOM_WORKER_URL = "http://127.0.0.1:8788"
+GAME_ROOM_WORKER_URL = "http://127.0.0.1:8791"
 
 [env.production]
 kv_namespaces = [

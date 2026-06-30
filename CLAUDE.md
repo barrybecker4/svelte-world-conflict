@@ -19,7 +19,8 @@ npm run dev:websocket                               # Start WebSocket worker onl
 npm run dev -w world-conflict                       # Start specific game (requires worker)
 npm run dev -w galactic-conflict
 npm run dev -w galactopoly
-npm run dev -w into-the-singularity
+npm run dev -w into-the-singularity                 # WebSocket worker + Vite + Pages/KV + GameRoom (8791)
+npm run dev:wrangler -w into-the-singularity        # Singularity stack only (no WebSocket worker on 8787)
 npm run dev -w fermi-showdown
 npm run dev -w depths-and-dragons
 npm run dev -w tank-battle

@@ -9,6 +9,12 @@ export { GameRoom };
 export default {
     async fetch(request: Request, env: { GAME_ROOM: DurableObjectNamespace }): Promise<Response> {
         const url = new URL(request.url);
+        if (url.pathname === '/health' || url.pathname.endsWith('/health')) {
+            return new Response(JSON.stringify({ ok: true, service: 'into-the-singularity-game-room' }), {
+                headers: { 'Content-Type': 'application/json' }
+            });
+        }
+
         const gameId = url.searchParams.get('gameId');
         if (!gameId) {
             return new Response(JSON.stringify({ error: 'gameId query parameter required' }), {
@@ -21,9 +27,11 @@ export default {
         if (
             path.endsWith('/start') ||
             path.endsWith('/stop') ||
+            path.endsWith('/action') ||
+            path.endsWith('/proposal') ||
+            path.endsWith('/player-event') ||
             path.endsWith('/tick') ||
-            path.endsWith('/state') ||
-            path.endsWith('/notify')
+            path.endsWith('/state')
         ) {
             const id = env.GAME_ROOM.idFromName(gameId);
             const stub = env.GAME_ROOM.get(id);

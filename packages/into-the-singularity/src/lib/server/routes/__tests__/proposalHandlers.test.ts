@@ -1,29 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleCreateProposal, handleRespondToProposal } from '../proposalHandlers';
-import type { GameRecordWithState } from '../gameLoadResponses';
-import type { Company, GameState, Proposal } from '$lib/game/types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
+import { applyProposalMutation } from '$lib/server/game/room/activeGameMutations/applyProposal';
+import type { Company, Proposal } from '$lib/game/types';
+import type { MutationLoopContext } from '$lib/server/game/room/activeGameMutations/types';
+import { createInitialGameState } from '$lib/game/state/gameStateFactory';
+import type { GameConfiguration, GameRecord, PlayerSetup } from '$lib/game/types';
 
-const saveGame = vi.fn();
-const gameUpdate = vi.fn();
-
-vi.mock('$lib/server/websocket/WebSocketNotifications', () => ({
-    WebSocketNotifications: {
-        gameUpdate: (...args: unknown[]) => gameUpdate(...args)
-    }
+const persistMock = vi.hoisted(() => ({
+    persistMutationWithAction: vi.fn()
 }));
 
-vi.mock('multiplayer-framework/shared', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('multiplayer-framework/shared')>();
-    return {
-        ...actual,
-        logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() }
-    };
-});
-
-vi.mock('$lib/server/websocket/gameBroadcast', () => ({
-    broadcastGameAction: vi.fn().mockResolvedValue(undefined),
-    broadcastGameSnapshot: vi.fn().mockResolvedValue(undefined)
+vi.mock('$lib/server/game/room/activeGameMutations/persistAndBroadcast', () => ({
+    persistMutationWithAction: persistMock.persistMutationWithAction
 }));
 
 function company(id: string, founderId: string): Company {
@@ -48,51 +35,88 @@ function company(id: string, founderId: string): Company {
     } as Company;
 }
 
-function baseGame(): GameRecordWithState {
-    const proposals = new Map<string, Proposal>();
-    const gameState = {
-        companies: new Map([
-            ['c1', company('c1', 'p1')],
-            ['c2', company('c2', 'p2')]
-        ]),
-        macro: { proposals: new Map(), policyDecisions: new Map(), pendingPolicyQuestions: [] },
-        proposals,
-        config: { aiDifficulty: 'medium' }
-    } as unknown as GameState;
+function minimalConfig(): GameConfiguration {
     return {
+        maxPlayers: 4,
+        aiPlayerCount: 0,
+        aiDifficulty: 'medium',
+        startDate: new Date('2030-01-01'),
+        endCondition: { type: 'lastPlayerStanding' },
+        baseTimeRate: 1,
+        startingTier: 'small',
+        startingCapitalRange: [0, 0],
+        startingEmployeeRange: [0, 0],
+        initialAssetPrices: {
+            stockIndex: 100,
+            bondIndex: 100,
+            goldPerOz: 2000,
+            bitcoinPrice: 50000,
+            realEstateIndex: 100
+        },
+        blackSwanMultiplier: 1,
+        inflationVolatilityMultiplier: 1,
+        btcPassiveAdoptionDailyK: 0.00042,
+        wealthWeight: 0.7,
+        humanityWeight: 0.3
+    } as GameConfiguration;
+}
+
+function minimalSetup(): PlayerSetup {
+    return {
+        companyName: 'Co',
+        industry: 'ai_ml',
+        location: 'san_francisco',
+        startingTier: 'small'
+    };
+}
+
+function mutationContext(): MutationLoopContext {
+    const gameRecord: GameRecord = {
         gameId: 'g1',
         status: 'ACTIVE',
         players: [
             { playerId: 'p1', name: 'P1', isAI: false, joinedAt: 0, slotIndex: 0, companyId: 'c1' },
             { playerId: 'p2', name: 'P2', isAI: false, joinedAt: 0, slotIndex: 1, companyId: 'c2' }
         ],
-        gameState,
+        gameState: null,
         createdAt: 0,
         lastUpdateAt: 0
     };
+    const state = createInitialGameState(minimalConfig(), minimalSetup(), 'p1');
+    state.companies = new Map([
+        ['c1', company('c1', 'p1')],
+        ['c2', company('c2', 'p2')]
+    ]);
+    gameRecord.gameState = state;
+    return {
+        gameRecord,
+        state,
+        broadcastState: null,
+        lastSaveAt: 0,
+        accumulatedDays: 0
+    };
 }
 
-describe('handleCreateProposal', () => {
+const storage = { saveGame: vi.fn() } as unknown as import('$lib/server/storage/GameStorage').GameStorage;
+
+describe('applyProposalMutation', () => {
     beforeEach(() => {
-        saveGame.mockReset();
-        gameUpdate.mockReset();
+        persistMock.persistMutationWithAction.mockReset();
+        persistMock.persistMutationWithAction.mockResolvedValue(undefined);
     });
 
-    it('returns 400 when proposal body is missing', async () => {
-        const storage = { saveGame } as unknown as GameStorage;
-        const res = await handleCreateProposal(baseGame(), { playerId: 'p1' }, storage);
-        expect(res.status).toBe(400);
-    });
-});
-
-describe('handleRespondToProposal', () => {
-    beforeEach(() => {
-        saveGame.mockReset();
-        gameUpdate.mockReset();
+    it('returns 400 when create body is missing proposal', async () => {
+        const loop = mutationContext();
+        const result = await applyProposalMutation(loop, storage, undefined, {
+            action: 'create',
+            playerId: 'p1'
+        });
+        expect(result).toEqual({ ok: false, status: 400, body: { error: 'Proposal data required' } });
+        expect(persistMock.persistMutationWithAction).not.toHaveBeenCalled();
     });
 
-    it('returns 403 when player company is not the recipient', async () => {
-        const game = baseGame();
+    it('returns 403 when responder company is not the recipient', async () => {
+        const loop = mutationContext();
         const proposal: Proposal = {
             id: 'pr1',
             fromCompanyId: 'c1',
@@ -103,22 +127,29 @@ describe('handleRespondToProposal', () => {
             createdAt: new Date(),
             expiresAt: new Date()
         };
-        game.gameState.proposals.set('pr1', proposal);
-        const storage = { saveGame } as unknown as GameStorage;
-        const res = await handleRespondToProposal(
-            game,
-            {
-                playerId: 'p1',
-                response: { proposalId: 'pr1', response: 'accept' }
-            },
-            storage
-        );
-        expect(res.status).toBe(403);
+        loop.state.proposals.set('pr1', proposal);
+
+        const result = await applyProposalMutation(loop, storage, undefined, {
+            action: 'respond',
+            playerId: 'p1',
+            response: { proposalId: 'pr1', response: 'accept' }
+        });
+
+        expect(result).toEqual({
+            ok: false,
+            status: 403,
+            body: { error: 'Not authorized to respond to this proposal' }
+        });
+        expect(persistMock.persistMutationWithAction).not.toHaveBeenCalled();
     });
 
-    it('returns 400 when response payload is missing', async () => {
-        const storage = { saveGame } as unknown as GameStorage;
-        const res = await handleRespondToProposal(baseGame(), { playerId: 'p2' }, storage);
-        expect(res.status).toBe(400);
+    it('returns 400 when respond body is missing response', async () => {
+        const loop = mutationContext();
+        const result = await applyProposalMutation(loop, storage, undefined, {
+            action: 'respond',
+            playerId: 'p2'
+        });
+        expect(result).toEqual({ ok: false, status: 400, body: { error: 'Response data required' } });
+        expect(persistMock.persistMutationWithAction).not.toHaveBeenCalled();
     });
 });

@@ -1,6 +1,6 @@
 /**
  * Utility for processing time control calculations
- * Eliminates duplication between GameRoom and GameLoopService
+ * Shared time-control logic used by GameRoom tick processing
  */
 
 import type { GameState, PlayerRecord, PlayerId } from '$lib/game/types';

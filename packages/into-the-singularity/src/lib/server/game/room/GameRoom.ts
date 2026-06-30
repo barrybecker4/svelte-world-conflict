@@ -23,6 +23,11 @@ import type { SingularityWireAction } from '$lib/game/actions/types';
 import type { ActiveLoopEntry } from '../loop/gameLoopMerge';
 import { shouldSkipPagesTickAfterSimulation } from '../loop/tickPipeline';
 import { persistTickState } from '../loop/persistTickState';
+import { applyPlayerAction, type ActionRequestBody } from './activeGameMutations/applyPlayerAction';
+import { applyProposalMutation, type ProposalPostBody } from './activeGameMutations/applyProposal';
+import { applyPlayerEventMutation, type PlayerEventBody } from './activeGameMutations/applyPlayerEvent';
+import { jsonResponse } from './activeGameMutations/types';
+import type { MutationLoopContext } from './activeGameMutations/types';
 
 export interface GameRoomEnv {
     INTO_THE_SINGULARITY_KV: KVNamespace;
@@ -90,10 +95,9 @@ export class GameRoom {
                 await drainRequestBody(request);
                 return this.handleStop();
             }
-            if (path.endsWith('/notify')) {
-                await drainRequestBody(request);
-                return await this.handleNotify();
-            }
+            if (path.endsWith('/action')) return await this.handleAction(request);
+            if (path.endsWith('/proposal')) return await this.handleProposal(request);
+            if (path.endsWith('/player-event')) return await this.handlePlayerEvent(request);
             if (path.endsWith('/tick')) return await this.handleTick();
             if (path.endsWith('/state')) return await this.handleGetState();
             await drainRequestBody(request);
@@ -153,17 +157,84 @@ export class GameRoom {
         });
     }
 
-    private async handleNotify(): Promise<Response> {
+    private async handleAction(request: Request): Promise<Response> {
+        const body = (await request.json()) as ActionRequestBody;
+        const ready = await this.ensureActiveMutationReady();
+        if (!ready.ok) return ready.response;
+
+        const result = await applyPlayerAction(
+            this.getMutationLoopContext(),
+            this.dependencies.gameStorage,
+            this.dependencies.env.SHARED_STATE_WORKER_URL,
+            body
+        );
+        return jsonResponse(result);
+    }
+
+    private async handleProposal(request: Request): Promise<Response> {
+        const body = (await request.json()) as ProposalPostBody;
+        const ready = await this.ensureActiveMutationReady();
+        if (!ready.ok) return ready.response;
+
+        const result = await applyProposalMutation(
+            this.getMutationLoopContext(),
+            this.dependencies.gameStorage,
+            this.dependencies.env.SHARED_STATE_WORKER_URL,
+            body
+        );
+        return jsonResponse(result);
+    }
+
+    private async handlePlayerEvent(request: Request): Promise<Response> {
+        const body = (await request.json()) as PlayerEventBody;
+        const ready = await this.ensureActiveMutationReady();
+        if (!ready.ok) return ready.response;
+
+        const result = await applyPlayerEventMutation(
+            this.getMutationLoopContext(),
+            this.dependencies.gameStorage,
+            this.dependencies.env.SHARED_STATE_WORKER_URL,
+            body
+        );
+        return jsonResponse(result);
+    }
+
+    private async ensureActiveMutationReady(): Promise<{ ok: true } | { ok: false; response: Response }> {
         await this.loadGameState();
-        if (!this.shouldContinueSimulation()) {
-            this.stopLoop('notify: game not active');
-            return new Response(JSON.stringify({ reloaded: true, running: false }), {
-                headers: { 'Content-Type': 'application/json' }
-            });
+        if (!this.loop.state || !this.loop.gameRecord) {
+            return {
+                ok: false,
+                response: new Response(JSON.stringify({ error: 'Game state not loaded' }), {
+                    status: 400,
+                    headers: { 'Content-Type': 'application/json' }
+                })
+            };
         }
-        return new Response(JSON.stringify({ reloaded: true, running: this.loop.isRunning }), {
-            headers: { 'Content-Type': 'application/json' }
-        });
+        if (this.loop.gameRecord.status !== 'ACTIVE') {
+            return {
+                ok: false,
+                response: new Response(JSON.stringify({ error: 'Game is not active' }), {
+                    status: 400,
+                    headers: { 'Content-Type': 'application/json' }
+                })
+            };
+        }
+        if (!this.loop.isRunning) {
+            this.loop.isRunning = true;
+            this.loop.lastTickTime = Date.now();
+            this.startTickLoop();
+        }
+        return { ok: true };
+    }
+
+    private getMutationLoopContext(): MutationLoopContext {
+        return {
+            gameRecord: this.loop.gameRecord!,
+            state: this.loop.state!,
+            broadcastState: this.loop.broadcastState,
+            lastSaveAt: this.loop.lastSaveAt,
+            accumulatedDays: this.loop.accumulatedDays
+        };
     }
 
     /** Manual tick (same simulation rules as the interval loop). */
@@ -252,7 +323,9 @@ export class GameRoom {
 
     private async runTickIteration(): Promise<void> {
         if (!this.loop.isRunning) return;
-        await this.loadGameState();
+        if (!this.loop.state || !this.loop.gameRecord) {
+            await this.loadGameState();
+        }
 
         if (!this.shouldContinueSimulation()) {
             this.stopLoop('self-heal: game not active or missing');
@@ -412,10 +485,7 @@ export class GameRoom {
                 throw new Error(`Game ${this.loop.gameId} not found or has no game state`);
             }
             this.applyLoadedRecord(record);
-            return;
         }
-
-        await this.ensureFreshFromStorage();
     }
 
     private getHumanPlayerIds(): Set<string> | undefined {
