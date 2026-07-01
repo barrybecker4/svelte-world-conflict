@@ -942,7 +942,7 @@
         />
 
         <div class="flex min-h-0 flex-1 overflow-hidden">
-            <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="11.5rem" expandPanelOnSmallMobile={false} panelClass="singularity-sidebar-panel" mainClass="h-full overflow-hidden">
+            <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="11.5rem" expandPanelOnSmallMobile={false} panelClass="singularity-sidebar-panel" mainClass="flex h-full min-h-0 flex-col overflow-hidden">
                 {#snippet panel()}
                     <GameSidebar
                         currentPage={currentPage}
@@ -984,7 +984,7 @@
                 {/snippet}
                 {#snippet main()}
                     <div
-                        class="min-h-0 flex-1 px-4 pb-4 {currentPage === 'map'
+                        class="min-h-0 h-full flex-1 px-4 pb-4 {currentPage === 'map'
                             ? 'flex flex-col overflow-visible pt-2'
                             : currentPage === 'research' || currentPage === 'events'
                               ? 'flex flex-col overflow-hidden pt-2'
