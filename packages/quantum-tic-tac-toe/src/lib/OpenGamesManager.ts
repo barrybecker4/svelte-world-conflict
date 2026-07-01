@@ -12,8 +12,6 @@ import {
 
 const lobbyMergeOptions = createQuantumTttLobbyMergeOptions();
 
-const POLL_INTERVAL_MS = 10_000;
-
 export interface OpenGameDisplay {
     gameId: string;
     status: string;
@@ -34,7 +32,6 @@ export class OpenGamesManager {
     wsConnected = writable(false);
 
     private destroyed = false;
-    private pollInterval: ReturnType<typeof setInterval> | null = null;
 
     async loadOpenGames(): Promise<void> {
         if (this.destroyed) return;
@@ -65,13 +62,6 @@ export class OpenGamesManager {
             setLoading: (loading) => this.loading.set(loading),
             onFallbackLoad: () => void this.loadOpenGames()
         });
-    }
-
-    startAutoRefresh(): void {
-        if (this.pollInterval) clearInterval(this.pollInterval);
-        this.pollInterval = setInterval(() => {
-            if (!this.destroyed) void this.loadOpenGames();
-        }, POLL_INTERVAL_MS);
     }
 
     getSlotInfo(game: LobbyGameRow, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
@@ -132,9 +122,5 @@ export class OpenGamesManager {
 
     destroy(): void {
         this.destroyed = true;
-        if (this.pollInterval) {
-            clearInterval(this.pollInterval);
-            this.pollInterval = null;
-        }
     }
 }
