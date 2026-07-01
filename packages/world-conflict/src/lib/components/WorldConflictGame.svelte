@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from 'svelte';
     import { goto } from '$app/navigation';
-    import { LoadingState, SoundTestModal, AdBanner, GameInstructionsModal, ConfirmationModal, TurnBanner } from 'shared-ui';
+    import { LoadingState, SoundTestModal, AdBanner, GameInstructionsModal, ConfirmationModal, TurnBanner, CollapsibleSidePanel } from 'shared-ui';
     import GameInfoPanel from './GameInfoPanel.svelte';
     import GameSummaryPanel from './GameSummaryPanel.svelte';
     import TempleUpgradePanel from './TempleUpgradePanel.svelte';
@@ -54,6 +54,7 @@
     let gameWinner: Player | 'DRAWN_GAME' | null = null;
     let showSoundTestModal = false;
     let showResignConfirmModal = false;
+    let sidePanelOpen = false;
 
     // Ad configuration
     $: adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
@@ -158,68 +159,83 @@
 {:else}
     <div class="game-root">
     <div class="game-container" data-testid="game-interface">
-        <!-- Left nav: panel + ad at bottom -->
-        <div class="left-nav" style="--left-nav-width: {GAME_CONSTANTS.SIDE_PANEL_WIDTH}px">
-            {#if showGameSummary && $gameState}
-                <GameSummaryPanel
-                    gameState={$gameState}
-                    players={$players}
-                    winner={gameWinner}
-                    onPlayAgain={handlePlayAgain}
-                />
-            {:else if inBuildMode && buildRegion !== null}
-                <TempleUpgradePanel
-                    regionIndex={buildRegion}
-                    gameState={$gameState}
-                    currentPlayer={$currentPlayer}
-                    onPurchase={upgradeIndex => controller.purchaseUpgrade(buildRegion, upgradeIndex)}
-                    onDone={() => controller.closeTempleUpgradePanel()}
-                />
-            {:else}
-                <GameInfoPanel
-                    gameState={$gameState}
-                    players={$players}
-                    {playerSlotIndex}
-                    {moveMode}
-                    replayPlayer={$replayPlayer}
-                    replayingPlayerSlot={$replayingPlayerSlot}
-                    onEndTurn={() => controller.endTurn()}
-                    onUndo={() => controller.undo()}
-                    {canUndo}
-                    battleInProgress={$battleInProgress}
-                    endTurnInProgress={$endTurnInProgress}
-                    isConnected={$isConnected}
-                    onReconnect={() => controller.reconnect()}
-                    onShowInstructions={() => controller.showInstructions()}
-                    onResign={() => (showResignConfirmModal = true)}
-                    onLeave={() => goto('/')}
-                    onOpenSoundTest={() => (showSoundTestModal = true)}
-                />
-            {/if}
-            {#if showAds}
-                <div class="left-nav-ad">
-                    <AdBanner {adUnitId} adFormat="rectangle" className="left-nav-ad-banner" />
+        <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="{GAME_CONSTANTS.SIDE_PANEL_WIDTH}px">
+            {#snippet panel()}
+                <div class="left-nav">
+                    {#if showGameSummary && $gameState}
+                        <GameSummaryPanel
+                            gameState={$gameState}
+                            players={$players}
+                            winner={gameWinner}
+                            onPlayAgain={handlePlayAgain}
+                        />
+                    {:else if inBuildMode && buildRegion !== null}
+                        <TempleUpgradePanel
+                            regionIndex={buildRegion}
+                            gameState={$gameState}
+                            currentPlayer={$currentPlayer}
+                            onPurchase={upgradeIndex => controller.purchaseUpgrade(buildRegion, upgradeIndex)}
+                            onDone={() => controller.closeTempleUpgradePanel()}
+                        />
+                    {:else}
+                        <GameInfoPanel
+                            gameState={$gameState}
+                            players={$players}
+                            {playerSlotIndex}
+                            {moveMode}
+                            replayPlayer={$replayPlayer}
+                            replayingPlayerSlot={$replayingPlayerSlot}
+                            onEndTurn={() => {
+                                sidePanelOpen = false;
+                                controller.endTurn();
+                            }}
+                            onUndo={() => controller.undo()}
+                            {canUndo}
+                            battleInProgress={$battleInProgress}
+                            endTurnInProgress={$endTurnInProgress}
+                            isConnected={$isConnected}
+                            onReconnect={() => controller.reconnect()}
+                            onShowInstructions={() => {
+                                sidePanelOpen = false;
+                                controller.showInstructions();
+                            }}
+                            onResign={() => {
+                                sidePanelOpen = false;
+                                showResignConfirmModal = true;
+                            }}
+                            onLeave={() => goto('/')}
+                            onOpenSoundTest={() => {
+                                sidePanelOpen = false;
+                                showSoundTestModal = true;
+                            }}
+                        />
+                    {/if}
+                    {#if showAds}
+                        <div class="left-nav-ad">
+                            <AdBanner {adUnitId} adFormat="rectangle" className="left-nav-ad-banner" />
+                        </div>
+                    {/if}
                 </div>
-            {/if}
-        </div>
-
-        <!-- Game Map -->
-        <div class="map-wrapper" bind:this={mapContainer} data-testid="game-map">
-            <GameMap
-                regions={$regions}
-                currentPlayer={$currentPlayer ?? null}
-                {selectedRegion}
-                {validTargetRegions}
-                gameState={$gameState}
-                showTurnHighlights={($shouldHighlightRegions ?? true) && !$gameState?.endResult}
-                tutorialTips={$tutorialTips}
-                battleInProgress={$battleInProgress}
-                onRegionClick={region => controller.handleRegionClick(region, $isMyTurn ?? false)}
-                onTempleClick={regionIndex => controller.handleTempleClick(regionIndex, $isMyTurn ?? false)}
-                onDismissTooltip={tooltipId => controller.dismissTooltip(tooltipId)}
-            />
-            <FloatingTextManager bind:this={floatingTextManager} mapContainer={mapContainer} regions={$regions} />
-        </div>
+            {/snippet}
+            {#snippet main()}
+                <div class="map-wrapper" bind:this={mapContainer} data-testid="game-map">
+                    <GameMap
+                        regions={$regions}
+                        currentPlayer={$currentPlayer ?? null}
+                        {selectedRegion}
+                        {validTargetRegions}
+                        gameState={$gameState}
+                        showTurnHighlights={($shouldHighlightRegions ?? true) && !$gameState?.endResult}
+                        tutorialTips={$tutorialTips}
+                        battleInProgress={$battleInProgress}
+                        onRegionClick={region => controller.handleRegionClick(region, $isMyTurn ?? false)}
+                        onTempleClick={regionIndex => controller.handleTempleClick(regionIndex, $isMyTurn ?? false)}
+                        onDismissTooltip={tooltipId => controller.dismissTooltip(tooltipId)}
+                    />
+                    <FloatingTextManager bind:this={floatingTextManager} mapContainer={mapContainer} regions={$regions} />
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
 
         <!-- Replay Banner - shows before replaying other players' moves -->
         {#if $shouldShowReplayBanner && $replayPlayer}
@@ -332,20 +348,19 @@
     .game-root {
         position: relative;
         z-index: 2147483646;
+        height: 100dvh;
     }
 
     .game-container {
-        display: flex;
-        height: 100vh;
+        height: 100dvh;
         background: var(--bg-page);
     }
 
     .left-nav {
         display: flex;
         flex-direction: column;
-        width: var(--left-nav-width);
-        flex-shrink: 0;
-        height: 100vh;
+        width: 100%;
+        height: 100%;
     }
 
     /* Panels inside left-nav flex to make room for ad at bottom */

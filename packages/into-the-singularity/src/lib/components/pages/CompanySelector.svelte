@@ -17,30 +17,31 @@
 
 {#if allCompanies.length > 1}
     <div class="game-panel p-4 shrink-0">
-        <div class="flex flex-wrap gap-2 border-b border-gray-700 pb-2">
+        <div class="flex flex-wrap gap-1 sm:gap-2 border-b border-gray-700 pb-2">
             {#each allCompanies as comp}
                 <button
                     type="button"
-                    class="cursor-pointer px-4 py-2 text-sm font-medium border-b-2 transition-colors text-left {selectedCompanyId === comp.id
+                    class="cursor-pointer px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors text-left max-w-full {selectedCompanyId === comp.id
                         ? 'border-blue-500 text-blue-400'
                         : 'border-transparent text-gray-400 hover:text-gray-300'}"
                     onclick={() => onSelect(comp.id)}
+                    title={comp.name}
                 >
-                    <span class="inline-flex flex-wrap items-center gap-x-1">
+                    <span class="inline-flex max-w-full items-center gap-x-1">
                         {#if winnerCompanyId && comp.id === winnerCompanyId}
-                            <span class="mr-1">🏆</span>
+                            <span class="mr-1 hidden sm:inline">🏆</span>
                         {:else if playerIsAIMap.get(comp.founderId)}
-                            <span class="mr-1">🤖</span>
+                            <span class="mr-1 hidden sm:inline">🤖</span>
                         {:else}
-                            <span class="mr-1">👤</span>
+                            <span class="mr-1 hidden sm:inline">👤</span>
                         {/if}
-                        <span class={comp.status === 'bankrupt' ? 'line-through' : ''}>{comp.name}</span>
+                        <span class="truncate max-w-[8rem] sm:max-w-none {comp.status === 'bankrupt' ? 'line-through' : ''}">{comp.name}</span>
                         {#if comp.founderId === playerId}
-                            <span class="ml-2 text-xs text-gray-500">(You)</span>
+                            <span class="ml-1 sm:ml-2 text-[10px] sm:text-xs text-gray-500">(You)</span>
                         {/if}
                     </span>
                     {#if comp.isAI}
-                        <span class="mt-0.5 block text-[10px] font-normal leading-tight text-gray-500">
+                        <span class="mt-0.5 hidden sm:block text-[10px] font-normal leading-tight text-gray-500 {selectedCompanyId === comp.id ? 'max-sm:block' : ''}">
                             {AI_STANCE_LABELS[normalizeAiStance(comp.aiStance)]}
                             {#if comp.aiDifficulty}
                                 <span class="text-gray-600"> · {getAiDifficultyDisplayValue(comp)}</span>
@@ -56,11 +57,11 @@
         <div class="text-sm text-gray-400">
             Showing:
             {#if winnerCompanyId && allCompanies[0].id === winnerCompanyId}
-                <span class="mr-1">🏆</span>
+                <span class="mr-1 hidden sm:inline">🏆</span>
             {:else if playerIsAIMap.get(allCompanies[0].founderId)}
-                <span class="mr-1">🤖</span>
+                <span class="mr-1 hidden sm:inline">🤖</span>
             {:else}
-                <span class="mr-1">👤</span>
+                <span class="mr-1 hidden sm:inline">👤</span>
             {/if}
             <span class="text-white font-medium {allCompanies[0].status === 'bankrupt' ? 'line-through' : ''}">{allCompanies[0].name}</span>
             {#if allCompanies[0].isAI}

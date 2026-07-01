@@ -68,7 +68,7 @@
     import DealModal from './modals/DealModal.svelte';
     import AcquisitionImpactModal from './modals/AcquisitionImpactModal.svelte';
     import PolicyQuestionModal from './PolicyQuestionModal.svelte';
-    import { FeedbackDialog, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
+    import { CollapsibleSidePanel, FeedbackDialog, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
     import { getEventsToToast } from '$lib/client/toastEvents';
     import { findNextUnseenAcquisitionImpactForAcquirer } from '$lib/client/acquisitionImpactFromEventLog';
     import { computeMilestonePatentSoundDelta } from '$lib/client/gameView/milestonePatentSoundDelta';
@@ -133,6 +133,7 @@
     let requestedTimeRate = $state(1);
     let voteUpdateCounter = $state(0);
     let currentPage = $state<PageId>('dashboard');
+    let sidePanelOpen = $state(false);
     let blackSwanPending = $state<ActiveEvent[]>([]);
     let lastEventCount = -1; // -1 = uninitialized, don't show pre-existing events on join-in-progress
     let lastPolicyDebugLog = 0;
@@ -940,77 +941,104 @@
             onBootVote={gameLeaveActions.sendBootVote}
         />
 
-        <div class="flex flex-1 overflow-hidden">
-            <GameSidebar
-                currentPage={currentPage}
-                onPageChange={(p) => (currentPage = p)}
-                onOpenDeals={() => {
-                    if (!isSpectator) showDealModal = true;
-                }}
-                showLeaveActions={showLeaveActions}
-                showBankruptcyButton={showBankruptcyButton}
-                onLeave={gameLeaveActions.handleLeaveToHome}
-                onDeclareBankruptcy={() => (showDeclareBankruptcyModal = true)}
-                isDeclaringBankruptcy={isDeclaringBankruptcy}
-                onOpenFeedback={() => (showFeedbackDialog = true)}
-                onShowInstructions={() => (showInstructionsModal = true)}
-                audioSystem={audioSystem}
-                playClick={playClick}
-                showRecapLink={gameStatus === 'COMPLETED'}
-                onOpenRecap={openGameRecap}
-            />
-
-            <div
-                class="min-h-0 flex-1 px-4 pb-4 {currentPage === 'map'
-                    ? 'flex flex-col overflow-visible pt-2'
-                    : currentPage === 'research' || currentPage === 'events'
-                      ? 'flex flex-col overflow-hidden pt-2'
-                    : currentPage === 'allocate'
-                      ? 'overflow-y-auto pt-0'
-                      : 'overflow-y-auto pt-2'}"
-            >
-                <div
-                    class="{currentPage === 'map' || currentPage === 'research' ? 'shrink-0 space-y-2' : 'contents'}"
-                >
-                    {#if tutorialTips.length > 0}
-                        <TutorialTipBanner
-                            tips={tutorialTips}
-                            onDismiss={(id) => tutorialCoordinator.dismissTooltip(id)}
-                        />
-                    {/if}
-                    {#if showSuggestedActions}
-                        <SuggestedActions
-                            progress={onboardingProgress}
-                            hasPolicyVotePending={policyModal.hasPolicyVotePending}
-                            policyNeedsYourVote={!!policyModal.pendingQuestion}
-                            policyModalAvailable={policyModal.showPolicyActionButton}
-                            hasBlackSwanPending={blackSwanPending.length > 0}
-                            currentPage={currentPage}
-                            tickCount={tickCount}
-                            onNavigate={(p) => (currentPage = p)}
-                            onOpenPolicyModal={() => policyModal.openModal()}
-                        />
-                    {/if}
-                </div>
-                <div
-                    class="{currentPage === 'research'
-                        ? 'flex min-h-0 w-full flex-1 flex-col'
-                        : currentPage === 'events'
-                          ? 'flex min-h-0 w-full max-w-4xl flex-1 flex-col'
-                        : currentPage === 'map'
-                          ? 'flex min-h-0 w-full min-w-0 flex-1 flex-col'
-                          : currentPage === 'world'
-                            ? 'w-full'
-                            : 'max-w-4xl'}"
-                >
-                    {#each PAGE_CONFIG as pageConfig (pageConfig.id)}
-                        {#if currentPage === pageConfig.id}
-                            {@const PageComponent = pageConfig.component}
-                            <PageComponent />
-                        {/if}
-                    {/each}
-                </div>
-            </div>
+        <div class="flex min-h-0 flex-1 overflow-hidden">
+            <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="11.5rem" expandPanelOnSmallMobile={false} panelClass="singularity-sidebar-panel" mainClass="h-full overflow-hidden">
+                {#snippet panel()}
+                    <GameSidebar
+                        currentPage={currentPage}
+                        onPageChange={(p) => {
+                            currentPage = p;
+                            sidePanelOpen = false;
+                        }}
+                        onOpenDeals={() => {
+                            if (!isSpectator) showDealModal = true;
+                            sidePanelOpen = false;
+                        }}
+                        showLeaveActions={showLeaveActions}
+                        showBankruptcyButton={showBankruptcyButton}
+                        onLeave={() => {
+                            sidePanelOpen = false;
+                            gameLeaveActions.handleLeaveToHome();
+                        }}
+                        onDeclareBankruptcy={() => {
+                            sidePanelOpen = false;
+                            showDeclareBankruptcyModal = true;
+                        }}
+                        isDeclaringBankruptcy={isDeclaringBankruptcy}
+                        onOpenFeedback={() => {
+                            sidePanelOpen = false;
+                            showFeedbackDialog = true;
+                        }}
+                        onShowInstructions={() => {
+                            sidePanelOpen = false;
+                            showInstructionsModal = true;
+                        }}
+                        audioSystem={audioSystem}
+                        playClick={playClick}
+                        showRecapLink={gameStatus === 'COMPLETED'}
+                        onOpenRecap={() => {
+                            sidePanelOpen = false;
+                            openGameRecap();
+                        }}
+                    />
+                {/snippet}
+                {#snippet main()}
+                    <div
+                        class="min-h-0 flex-1 px-4 pb-4 {currentPage === 'map'
+                            ? 'flex flex-col overflow-visible pt-2'
+                            : currentPage === 'research' || currentPage === 'events'
+                              ? 'flex flex-col overflow-hidden pt-2'
+                            : currentPage === 'allocate'
+                              ? 'overflow-y-auto pt-0'
+                              : 'overflow-y-auto pt-2'}"
+                    >
+                        <div
+                            class="{currentPage === 'map' || currentPage === 'research' ? 'shrink-0 space-y-2' : 'contents'}"
+                        >
+                            {#if tutorialTips.length > 0}
+                                <TutorialTipBanner
+                                    tips={tutorialTips}
+                                    onDismiss={(id) => tutorialCoordinator.dismissTooltip(id)}
+                                />
+                            {/if}
+                            {#if showSuggestedActions}
+                                <SuggestedActions
+                                    progress={onboardingProgress}
+                                    hasPolicyVotePending={policyModal.hasPolicyVotePending}
+                                    policyNeedsYourVote={!!policyModal.pendingQuestion}
+                                    policyModalAvailable={policyModal.showPolicyActionButton}
+                                    hasBlackSwanPending={blackSwanPending.length > 0}
+                                    currentPage={currentPage}
+                                    tickCount={tickCount}
+                                    onNavigate={(p) => {
+                                        currentPage = p;
+                                        sidePanelOpen = false;
+                                    }}
+                                    onOpenPolicyModal={() => policyModal.openModal()}
+                                />
+                            {/if}
+                        </div>
+                        <div
+                            class="{currentPage === 'research'
+                                ? 'flex min-h-0 w-full flex-1 flex-col'
+                                : currentPage === 'events'
+                                  ? 'flex min-h-0 w-full max-w-4xl flex-1 flex-col'
+                                : currentPage === 'map'
+                                  ? 'flex min-h-0 w-full min-w-0 flex-1 flex-col'
+                                  : currentPage === 'world'
+                                    ? 'w-full'
+                                    : 'max-w-4xl'}"
+                        >
+                            {#each PAGE_CONFIG as pageConfig (pageConfig.id)}
+                                {#if currentPage === pageConfig.id}
+                                    {@const PageComponent = pageConfig.component}
+                                    <PageComponent />
+                                {/if}
+                            {/each}
+                        </div>
+                    </div>
+                {/snippet}
+            </CollapsibleSidePanel>
         </div>
 
         <BlackSwanEventDialog
@@ -1218,4 +1246,15 @@
         <div>Loading game...</div>
     </div>
 {/if}
+
+<style>
+    :global(.singularity-sidebar-panel) {
+        background: #09090b;
+        border-right: 1px solid #27272a;
+    }
+
+    :global(.singularity-sidebar-panel.open) {
+        padding-top: 3.25rem;
+    }
+</style>
 

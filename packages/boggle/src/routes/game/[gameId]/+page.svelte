@@ -6,7 +6,7 @@
         LoadingState,
         Button,
         GameInfoHeader,
-        IconButton,
+        CollapsibleSidePanel,
         NameInput,
         PlayerSlotCard,
         WaitingRoomStatusMessage,
@@ -357,68 +357,54 @@
     {@const g = game}
     {@const isGameOver = uiPhase === 'completed' || bogglePhase === 'RESULTS'}
     <div class="game-interface" data-testid="game-interface">
-        <div class="game-layout">
-            {#if sidePanelOpen}
-                <div
-                    class="side-panel-backdrop"
-                    onclick={() => (sidePanelOpen = false)}
-                    onkeydown={e => e.key === 'Escape' && (sidePanelOpen = false)}
-                    role="button"
-                    tabindex="0"
-                    aria-label="Close side panel"
-                ></div>
-            {/if}
-
-            <div class="side-panel" class:open={sidePanelOpen}>
+        <CollapsibleSidePanel bind:open={sidePanelOpen}>
+            {#snippet panel()}
                 <GameInfoPanel
                     game={g}
                     players={g.players}
                     {mySlotIndex}
                     isConnected={wsConnected}
                     {isGameOver}
-                    onShowInstructions={() => (showInstructionsModal = true)}
-                    onResign={() => (showQuitConfirm = true)}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
+                    onResign={() => {
+                        sidePanelOpen = false;
+                        showQuitConfirm = true;
+                    }}
                     onLeave={() => goto('/')}
                 />
-            </div>
+            {/snippet}
+            {#snippet main()}
+                <div class="play-area">
+                    <div class="play-content">
+                        {#key tick}
+                            {#if bogglePhase === 'PLAYING'}
+                                <p class="timer" data-testid="game-timer">{formatTimer(secsLeft())}</p>
+                            {/if}
+                        {/key}
 
-            <div class="play-area">
-                <div class="side-panel-toggle">
-                    <IconButton
-                        title={sidePanelOpen ? 'Close side panel' : 'Open side panel'}
-                        onclick={() => (sidePanelOpen = !sidePanelOpen)}
-                        aria-label="Toggle side panel"
-                    >
-                        {sidePanelOpen ? '✕' : '☰'}
-                    </IconButton>
-                </div>
-
-                <div class="play-content">
-                    {#key tick}
-                        {#if bogglePhase === 'PLAYING'}
-                            <p class="timer" data-testid="game-timer">{formatTimer(secsLeft())}</p>
+                        {#if g.boggle.grid.length > 0}
+                            <BoggleBoard grid={g.boggle.grid} />
                         {/if}
-                    {/key}
 
-                    {#if g.boggle.grid.length > 0}
-                        <BoggleBoard grid={g.boggle.grid} />
-                    {/if}
+                        {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsLeft() > 0}
+                            <WordEntry
+                                words={myWords}
+                                disabled={!canEnterWords}
+                                lastError={wordError}
+                                onsubmit={handleAddWord}
+                            />
+                        {/if}
 
-                    {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsLeft() > 0}
-                        <WordEntry
-                            words={myWords}
-                            disabled={!canEnterWords}
-                            lastError={wordError}
-                            onsubmit={handleAddWord}
-                        />
-                    {/if}
-
-                    {#if isGameOver}
-                        <BoggleResults game={g} players={g.players} />
-                    {/if}
+                        {#if isGameOver}
+                            <BoggleResults game={g} players={g.players} />
+                        {/if}
+                    </div>
                 </div>
-            </div>
-        </div>
+            {/snippet}
+        </CollapsibleSidePanel>
     </div>
 {:else}
 <div class="game-page">
@@ -503,21 +489,6 @@
         background: #09090b;
     }
 
-    .game-layout {
-        display: flex;
-        width: 100%;
-        height: 100%;
-    }
-
-    .side-panel {
-        width: 320px;
-        height: 100%;
-        background: rgba(15, 15, 26, 0.95);
-        border-right: 1px solid #374151;
-        overflow-y: auto;
-        flex-shrink: 0;
-    }
-
     .play-area {
         flex: 1;
         height: 100%;
@@ -538,60 +509,6 @@
         align-items: center;
         gap: 0.75rem;
         font-size: 1.0625rem;
-    }
-
-    .side-panel-toggle {
-        display: none;
-    }
-
-    .side-panel-backdrop {
-        display: none;
-    }
-
-    @media (max-width: 1024px) {
-        .side-panel {
-            position: fixed;
-            left: 0;
-            top: 0;
-            z-index: 1000;
-            width: 320px;
-            max-width: 85vw;
-            transform: translateX(-100%);
-            transition: transform 0.3s ease-in-out;
-            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
-        }
-
-        .side-panel.open {
-            transform: translateX(0);
-        }
-
-        .side-panel-backdrop {
-            display: block;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 999;
-            backdrop-filter: blur(2px);
-        }
-
-        .side-panel-toggle {
-            display: block;
-            position: fixed;
-            top: 1rem;
-            left: 1rem;
-            z-index: 1001;
-        }
-    }
-
-    @media (max-width: 768px) {
-        .side-panel {
-            width: 100%;
-            max-width: 100%;
-            max-height: 100vh;
-        }
     }
 
     .slots {

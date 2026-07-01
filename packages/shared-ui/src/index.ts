@@ -1,3 +1,6 @@
+// Layout
+export { default as CollapsibleSidePanel } from './components/layout/CollapsibleSidePanel.svelte';
+
 // UI Components
 export { default as Button } from './components/ui/Button.svelte';
 export { default as CopyToClipboardButton } from './components/ui/CopyToClipboardButton.svelte';

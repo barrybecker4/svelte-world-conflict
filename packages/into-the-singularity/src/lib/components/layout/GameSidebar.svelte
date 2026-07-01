@@ -105,7 +105,7 @@
     }
 </script>
 
-<div class="w-52 shrink-0 border-r border-zinc-800 bg-zinc-950 px-2 pt-2 pb-3">
+<div class="sidebar-root shrink-0 border-r border-zinc-800 bg-zinc-950 px-2 pt-2 pb-3">
     <nav class="space-y-1">
         {#each navItems as item (item.kind === 'page' ? item.id : 'deals')}
             {@const Icon = item.icon}
@@ -183,6 +183,13 @@
 </div>
 
 <style>
+    .sidebar-root {
+        width: 100%;
+        min-width: 0;
+        height: 100%;
+        box-sizing: border-box;
+    }
+
     .bankrupt-button {
         padding: 0.25rem;
         border-radius: 0.375rem;
