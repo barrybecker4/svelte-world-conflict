@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { ConnectionError, GameInstructionsModal, IconButton } from 'shared-ui';
+    import { ConfirmationModal, ConnectionError, GameInstructionsModal, IconButton } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import type { TankBattleState } from '$lib/game/entities/gameTypes';
     import type { SteerDirection, ThrustDirection } from '$lib/game/actions/types';
@@ -34,7 +34,6 @@
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import ResignConfirmModal from '$lib/components/modals/ResignConfirmModal.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 2000;
     const ROOM_WORKER_INSTRUCTIONS =
@@ -438,8 +437,14 @@
     />
 {/if}
 
-<ResignConfirmModal
+<ConfirmationModal
     isOpen={showResignConfirmModal}
+    title="Resign from Battle?"
+    message="Are you sure you want to resign? Your tank will be destroyed."
+    subMessage="You'll still be able to watch the rest of the battle."
+    confirmText="Resign"
+    cancelText="Cancel"
+    variant="danger"
     onconfirm={handleConfirmResign}
     oncancel={handleCancelResign}
 />

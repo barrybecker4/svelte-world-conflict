@@ -1,6 +1,5 @@
 <script lang="ts">
-    import { LineChart } from 'shared-ui';
-    import PlayerHistoryTable from './PlayerHistoryTable.svelte';
+    import { ChartsGrid, LineChart, PlayerHistoryTable, whoPlayedNames } from 'shared-ui';
     import type { DailyGameStats } from '$lib/server/storage/types';
 
     interface Props {
@@ -29,9 +28,11 @@
         { label: 'Time Limit', data: stats.map(s => s.endReasons?.timeLimit ?? 0), color: CHART_COLORS.yellow },
         { label: 'Resignation', data: stats.map(s => s.endReasons?.resignation ?? 0), color: CHART_COLORS.purple }
     ]);
+
+    const playerHistoryRows = $derived(stats.map(s => ({ date: s.date, names: whoPlayedNames(s) })));
 </script>
 
-<div class="charts-grid">
+<ChartsGrid>
     <div class="chart-cell">
         <LineChart
             title="Games Played"
@@ -40,7 +41,7 @@
             height="220px"
         />
     </div>
-    
+
     <div class="chart-cell">
         <LineChart
             title="Game Duration (minutes)"
@@ -49,7 +50,7 @@
             height="220px"
         />
     </div>
-    
+
     <div class="chart-cell">
         <LineChart
             title="Game End Reasons"
@@ -59,23 +60,5 @@
         />
     </div>
 
-    <PlayerHistoryTable {stats} />
-</div>
-
-<style>
-    .charts-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 16px;
-    }
-
-    .chart-cell {
-        min-height: 220px;
-    }
-
-    @media (max-width: 768px) {
-        .charts-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-</style>
+    <PlayerHistoryTable rows={playerHistoryRows} />
+</ChartsGrid>

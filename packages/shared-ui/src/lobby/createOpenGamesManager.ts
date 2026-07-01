@@ -1,0 +1,110 @@
+import { writable, type Writable } from 'svelte/store';
+import type { LobbyMergeOptions, LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import { applyLobbyUpdateToStore } from './applyLobbyUpdate';
+import type { LobbyGameRow, LobbyGamesManagerLike } from './types';
+import { getSlotInfoFromGame, type BaseSlotInfo } from '../utils/slotUtils';
+
+type OpenGameDisplayRow = LobbyGameRow & { status: string };
+
+export interface OpenGamesManagerDeps<TDisplay extends OpenGameDisplayRow, TFetched = TDisplay> {
+    /** Fetch the raw list of open games from the server. */
+    fetchGames(): Promise<TFetched[]>;
+    /** Map a raw fetched game into the display shape stored in `games`. */
+    toDisplay(raw: TFetched): TDisplay;
+    /** Merge a freshly fetched list with what's already in the store (preserves optimistic/local state). */
+    mergeFetchedWithExisting(current: TDisplay[], fetched: TDisplay[]): TDisplay[];
+    /** Options controlling how `LobbyUpdateMessage`s are folded into the games store. */
+    mergeOptions: LobbyMergeOptions<TDisplay>;
+    /** Per-game slot rendering (open/creator/taken/ai/etc). */
+    getSlotInfo(game: LobbyGameRow, slotIndex: number): BaseSlotInfo & { canJoin: boolean };
+    /** Per-game join behavior (API call + local storage + navigation). */
+    joinGameInSlot(
+        gameId: string,
+        slotIndex: number,
+        ctx: { setError: (message: string | null) => void }
+    ): void | Promise<void>;
+}
+
+/**
+ * Generic lobby "open games" manager: stores + fetch/merge/WebSocket-update lifecycle shared by
+ * every game's lobby. Games inject their own fetch/display-mapping/slot/join logic via `deps`.
+ */
+export class OpenGamesManager<TDisplay extends OpenGameDisplayRow, TFetched = TDisplay>
+    implements LobbyGamesManagerLike
+{
+    games: Writable<TDisplay[]> = writable([]);
+    loading: Writable<boolean> = writable(true);
+    error: Writable<string | null> = writable(null);
+    wsConnected: Writable<boolean> = writable(false);
+
+    private destroyed = false;
+
+    constructor(private readonly deps: OpenGamesManagerDeps<TDisplay, TFetched>) {}
+
+    async loadOpenGames(): Promise<void> {
+        if (this.destroyed) return;
+        this.loading.set(true);
+        this.error.set(null);
+        try {
+            const list = await this.deps.fetchGames();
+            if (this.destroyed) return;
+            const display = list.map((raw) => this.deps.toDisplay(raw));
+            let current: TDisplay[] = [];
+            const unsub = this.games.subscribe((v) => {
+                current = v;
+            });
+            unsub();
+            this.games.set(this.deps.mergeFetchedWithExisting(current, display));
+        } catch (e) {
+            if (!this.destroyed) {
+                this.error.set(e instanceof Error ? e.message : 'Failed to load games');
+            }
+        } finally {
+            if (!this.destroyed) this.loading.set(false);
+        }
+    }
+
+    handleLobbyUpdate(message?: LobbyUpdateMessage): void {
+        if (this.destroyed) return;
+        applyLobbyUpdateToStore(this.games, message, this.deps.mergeOptions, {
+            setLoading: (loading) => this.loading.set(loading),
+            onFallbackLoad: () => void this.loadOpenGames()
+        });
+    }
+
+    getSlotInfo(game: LobbyGameRow, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
+        return this.deps.getSlotInfo(game, slotIndex);
+    }
+
+    async joinGameInSlot(gameId: string, slotIndex: number): Promise<void> {
+        await this.deps.joinGameInSlot(gameId, slotIndex, {
+            setError: (message) => this.error.set(message)
+        });
+    }
+
+    destroy(): void {
+        this.destroyed = true;
+    }
+}
+
+/**
+ * Shared slot-info logic for simple 1v1/host-first lobbies: slot 0 is the creator, other taken
+ * slots show the player's name, everything else is open.
+ */
+export function simpleHostSlotInfo(
+    game: LobbyGameRow,
+    slotIndex: number,
+    maxPlayers: number
+): BaseSlotInfo & { canJoin: boolean } {
+    const base = getSlotInfoFromGame({ players: game.players, pendingConfiguration: undefined }, slotIndex, {
+        maxPlayers
+    });
+    const player = game.players?.find((p) => p.slotIndex === slotIndex);
+    if (slotIndex === 0 && player?.name) {
+        return { ...base, type: 'creator', name: player.name, canJoin: false };
+    }
+    if (player?.name) {
+        return { ...base, type: 'taken', name: player.name, canJoin: false };
+    }
+    return { ...base, type: 'open', name: 'Join', canJoin: true };
+}

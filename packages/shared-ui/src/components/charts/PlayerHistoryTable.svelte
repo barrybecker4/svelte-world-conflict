@@ -1,10 +1,16 @@
 <script lang="ts">
-    import type { DailyGameStats } from '$lib/server/storage/types';
+    import type { PlayerHistoryRow } from '../../types';
 
-    export let stats: DailyGameStats[];
+    interface Props {
+        rows: PlayerHistoryRow[];
+        /** Row hover tint (rgba/hex); defaults to the blue used by most games. */
+        hoverColor?: string;
+    }
+
+    let { rows, hoverColor = 'rgba(59, 130, 246, 0.1)' }: Props = $props();
 </script>
 
-<div class="table-cell">
+<div class="table-cell" style="--player-history-hover: {hoverColor}">
     <h3>Who Played</h3>
     <div class="player-table-wrapper">
         <table class="player-table">
@@ -15,12 +21,12 @@
                 </tr>
             </thead>
             <tbody>
-                {#each stats as stat}
+                {#each rows as row}
                     <tr>
-                        <td class="date-cell">{stat.date}</td>
+                        <td class="date-cell">{row.date}</td>
                         <td class="players-cell">
-                            {#if stat.uniquePlayerNames && stat.uniquePlayerNames.length > 0}
-                                {stat.uniquePlayerNames.join(', ')}
+                            {#if row.names.length > 0}
+                                {row.names.join(', ')}
                             {:else}
                                 <span class="no-players">-</span>
                             {/if}
@@ -78,7 +84,7 @@
     }
 
     .player-table tr:hover td {
-        background: rgba(59, 130, 246, 0.1);
+        background: var(--player-history-hover, rgba(59, 130, 246, 0.1));
     }
 
     .date-cell {
