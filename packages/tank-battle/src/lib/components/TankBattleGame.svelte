@@ -8,7 +8,7 @@
     import { NEUTRAL_STEER, NEUTRAL_THRUST } from '$lib/game/constants/tankControl';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { TankBattleRoomWebSocketClient } from '$lib/client/websocket/TankBattleRoomWebSocketClient';
-    import { TankBattleSyncClient } from '$lib/client/sync/TankBattleSyncClient';
+    import { TankBattleSyncClient, cloneGameState } from '$lib/client/sync/TankBattleSyncClient';
     import { InputHandler } from '$lib/client/input/InputHandler';
     import { loadGameCreator, loadGameConfiguration } from '$lib/client/stores/clientStorage';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -19,8 +19,8 @@
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import { shouldPushRenderSnapshot } from '$lib/client/interpolation/renderSnapshot';
     import {
+        createRenderPositionsRef,
         lerpPositionSnapshot,
-        mergeRenderState,
         stateToPositionSnapshot,
         type PositionSnapshot
     } from '$lib/client/interpolation/snapshotInterpolation';
@@ -47,10 +47,10 @@
 
     let { gameId, initialState }: Props = $props();
 
-    /** Latest authoritative server snapshot — used for game-logic checks. */
-    let latestState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
-    /** Interpolated rendering state updated every rAF frame. */
-    let displayState = $state<TankBattleState>(untrack(() => ({ ...initialState })));
+    /** Latest authoritative server snapshot — used for game-logic checks and HUD. */
+    let latestState = $state<TankBattleState>(untrack(() => cloneGameState(initialState)));
+    /** Interpolated positions updated every rAF without Svelte reactivity. */
+    const renderPositionsRef = createRenderPositionsRef();
     let positionSnapshotA: { state: PositionSnapshot; time: number } | null = null;
     let positionSnapshotB: { state: PositionSnapshot; time: number } | null = null;
     let rafId: number | null = null;
@@ -89,12 +89,12 @@
 
     const myPlayerName = $derived(
         localSlotIndex !== null
-            ? displayState.players.find(p => p.slotIndex === localSlotIndex)?.name
+            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
             : undefined
     );
 
     const countdownText = $derived(
-        formatCountdownText(displayState.phase, displayState.countdownTicksRemaining)
+        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining)
     );
 
     const canControl = $derived(
@@ -234,10 +234,10 @@
                 const interpolated = positionSnapshotA
                     ? lerpPositionSnapshot(positionSnapshotA.state, positionSnapshotB.state, t)
                     : positionSnapshotB.state;
-                displayState = mergeRenderState(latestState, interpolated);
+                renderPositionsRef.current = interpolated;
                 _currentLerpT = t;
             } else {
-                displayState = latestState;
+                renderPositionsRef.current = null;
             }
             rafId = requestAnimationFrame(renderLoop);
         }
@@ -387,7 +387,7 @@
 
             <div class="side-panel" class:open={sidePanelOpen}>
                 <GameInfoPanel
-                    gameState={displayState}
+                    gameState={latestState}
                     {localSlotIndex}
                     {isSpectating}
                     {hasResigned}
@@ -411,10 +411,16 @@
                     </IconButton>
                 </div>
 
-                <ArenaCanvas gameState={displayState} {explosionSpawns} {impactSpawns} {countdownText} />
+                <ArenaCanvas
+                    gameState={latestState}
+                    {renderPositionsRef}
+                    {explosionSpawns}
+                    {impactSpawns}
+                    {countdownText}
+                />
 
                 <GameHUD
-                    state={displayState}
+                    state={latestState}
                     bind:showResultOverlay
                 />
             </div>

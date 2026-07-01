@@ -3,23 +3,21 @@ import type { TankBattleAction } from '$lib/game/actions/types';
 import { reduceTankBattle } from '$lib/game/actions/reduce';
 import { detectSeqGap, shouldApplySnapshot } from 'multiplayer-framework/shared';
 
-/** Game state is JSON-serializable; JSON clone avoids Svelte $state proxy DataCloneError. */
-function cloneGameState(state: TankBattleState): TankBattleState {
+/** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
+ *  JSON round-trip: game state is JSON-serializable and this works on Svelte $state/$props proxies. */
+export function cloneGameState(state: TankBattleState): TankBattleState {
     return JSON.parse(JSON.stringify(state)) as TankBattleState;
 }
 
 export interface TankBattleSyncState {
     state: TankBattleState | null;
     localSeq: number;
-    /** Previous authoritative state for render interpolation */
-    prevState: TankBattleState | null;
 }
 
 export class TankBattleSyncClient {
     private syncState: TankBattleSyncState = {
         state: null,
-        localSeq: 0,
-        prevState: null
+        localSeq: 0
     };
 
     private onChange: ((state: TankBattleState, prev: TankBattleState | null) => void) | null = null;
@@ -47,8 +45,7 @@ export class TankBattleSyncClient {
         const prev = this.syncState.state;
         this.syncState = {
             state: cloneGameState(gameState),
-            localSeq: seq,
-            prevState: prev ? cloneGameState(prev) : null
+            localSeq: seq
         };
         this.onChange?.(this.syncState.state!, prev);
     }
@@ -71,7 +68,6 @@ export class TankBattleSyncClient {
         reduceTankBattle(next, action);
         this.syncState.state = next;
         this.syncState.localSeq = seq;
-        this.syncState.prevState = prev;
         void lastUpdateAt;
         this.onChange?.(next, prev);
         return true;
@@ -90,8 +86,7 @@ export class TankBattleSyncClient {
     reset(initial: TankBattleState, seq?: number): void {
         this.syncState = {
             state: cloneGameState(initial),
-            localSeq: seq ?? initial.actionSeq,
-            prevState: null
+            localSeq: seq ?? initial.actionSeq
         };
         this.onChange?.(this.syncState.state!, null);
     }

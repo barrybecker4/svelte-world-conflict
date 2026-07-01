@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { TankBattleState } from '$lib/game/entities/gameTypes';
+    import type { RenderPositionsRef } from '$lib/client/interpolation/snapshotInterpolation';
     import {
         createExplosion,
         type ExplosionEffect,
@@ -14,12 +15,19 @@
 
     interface Props {
         gameState: TankBattleState;
+        renderPositionsRef?: RenderPositionsRef;
         explosionSpawns?: ExplosionSpawn[];
         impactSpawns?: ImpactSpawn[];
         countdownText?: string;
     }
 
-    let { gameState, explosionSpawns = [], impactSpawns = [], countdownText = '' }: Props = $props();
+    let {
+        gameState,
+        renderPositionsRef = undefined,
+        explosionSpawns = [],
+        impactSpawns = [],
+        countdownText = ''
+    }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
     let activeExplosions = $state<ExplosionEffect[]>([]);
@@ -70,7 +78,8 @@
                 activeExplosions,
                 activeImpacts,
                 countdownText,
-                now
+                now,
+                renderPositionsRef?.current ?? null
             );
 
             if (remainingExplosions.length !== activeExplosions.length) {

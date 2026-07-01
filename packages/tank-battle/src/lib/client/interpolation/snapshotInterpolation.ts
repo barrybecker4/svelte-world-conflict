@@ -1,4 +1,4 @@
-import type { TankBattleState } from '$lib/game/entities/gameTypes';
+import type { BulletState, TankBattleState, TankState } from '$lib/game/entities/gameTypes';
 import { lerp, lerpAngle } from 'multiplayer-framework/shared';
 
 export interface PositionSnapshotTank {
@@ -85,6 +85,36 @@ export function stateToPositionSnapshot(state: TankBattleState): PositionSnapsho
     };
 }
 
+export interface TankRenderPose {
+    x: number;
+    y: number;
+    angle: number;
+    vx: number;
+    vy: number;
+}
+
+/** Resolve tank draw pose from authoritative state and optional interpolated positions. */
+export function resolveTankRenderPose(
+    tank: TankState,
+    slot: number,
+    positions: PositionSnapshot | null | undefined
+): TankRenderPose {
+    const pos = positions?.tanks[slot];
+    if (!pos) {
+        return { x: tank.x, y: tank.y, angle: tank.angle, vx: tank.vx, vy: tank.vy };
+    }
+    return { x: pos.x, y: pos.y, angle: pos.angle, vx: pos.vx, vy: pos.vy };
+}
+
+/** Resolve bullet draw position from authoritative state and optional interpolated positions. */
+export function resolveBulletRenderPos(
+    bullet: BulletState,
+    positions: PositionSnapshot | null | undefined
+): { x: number; y: number } {
+    const pos = positions?.bullets.find(b => b.id === bullet.id);
+    return pos ? { x: pos.x, y: pos.y } : { x: bullet.x, y: bullet.y };
+}
+
 /** Overlay interpolated positions onto authoritative state for rendering only. */
 export function mergeRenderState(
     eventState: TankBattleState,
@@ -93,17 +123,22 @@ export function mergeRenderState(
     const tanks = { ...eventState.tanks };
     for (const [slotStr, tank] of Object.entries(eventState.tanks)) {
         const slot = Number(slotStr);
-        const pos = position.tanks[slot];
-        if (pos) {
-            tanks[slot] = { ...tank, x: pos.x, y: pos.y, angle: pos.angle, vx: pos.vx, vy: pos.vy };
-        }
+        tanks[slot] = { ...tank, ...resolveTankRenderPose(tank, slot, position) };
     }
 
-    const eventBulletsById = new Map(eventState.bullets.map(b => [b.id, b]));
-    const bullets = position.bullets.map(b => {
-        const existing = eventBulletsById.get(b.id);
-        return existing ? { ...existing, x: b.x, y: b.y } : existing!;
-    }).filter(Boolean);
+    const bullets = eventState.bullets.map(bullet => ({
+        ...bullet,
+        ...resolveBulletRenderPos(bullet, position)
+    }));
 
     return { ...eventState, tanks, bullets };
+}
+
+/** Mutable holder updated by the render loop without triggering Svelte reactivity. */
+export interface RenderPositionsRef {
+    current: PositionSnapshot | null;
+}
+
+export function createRenderPositionsRef(): RenderPositionsRef {
+    return { current: null };
 }
