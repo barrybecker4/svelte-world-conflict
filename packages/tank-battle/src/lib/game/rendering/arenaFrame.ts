@@ -1,6 +1,11 @@
 import type { TankBattleState } from '$lib/game/entities/gameTypes';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
+import type { PositionSnapshot } from '$lib/client/interpolation/snapshotInterpolation';
+import {
+    resolveBulletRenderPos,
+    resolveTankRenderPose
+} from '$lib/client/interpolation/snapshotInterpolation';
 import { drawTank } from '$lib/game/rendering/drawTank';
 import {
     getExplosionShakeOffset,
@@ -57,7 +62,8 @@ export function renderArenaFrame(
     activeExplosions: ExplosionEffect[],
     activeImpacts: ImpactEffect[],
     countdownText: string,
-    now: number
+    now: number,
+    renderPositions: PositionSnapshot | null = null
 ): RenderArenaFrameResult {
     const w = gameState.arenaWidth;
     const h = gameState.arenaHeight;
@@ -89,8 +95,9 @@ export function renderArenaFrame(
     ctx.shadowBlur = 0;
 
     for (const bullet of gameState.bullets) {
+        const { x, y } = resolveBulletRenderPos(bullet, renderPositions);
         ctx.beginPath();
-        ctx.arc(bullet.x, bullet.y, TANK_BATTLE_CONSTANTS.BULLET_RADIUS, 0, Math.PI * 2);
+        ctx.arc(x, y, TANK_BATTLE_CONSTANTS.BULLET_RADIUS, 0, Math.PI * 2);
         ctx.fillStyle = '#fef08a';
         ctx.shadowColor = '#facc15';
         ctx.shadowBlur = 10;
@@ -108,18 +115,19 @@ export function renderArenaFrame(
     for (const player of gameState.players) {
         const tank = gameState.tanks[player.slotIndex];
         if (!tank?.alive) continue;
+        const pose = resolveTankRenderPose(tank, player.slotIndex, renderPositions);
         const damageLevel = getTankDamageLevel(tank.health, tank.maxHealth);
         drawTank(
             ctx,
-            tank.x,
-            tank.y,
-            tank.angle,
+            pose.x,
+            pose.y,
+            pose.angle,
             player.color,
             getPlayerGlow(player.slotIndex),
             damageLevel,
             now
         );
-        drawTankHealthBar(ctx, tank.x, tank.y - 20, tank.health, tank.maxHealth);
+        drawTankHealthBar(ctx, pose.x, pose.y - 20, tank.health, tank.maxHealth);
     }
 
     const remainingImpacts: ImpactEffect[] = [];
