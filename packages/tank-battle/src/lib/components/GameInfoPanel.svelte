@@ -84,7 +84,8 @@
     <PlayerLeaderboard {sortedPlayers} {localSlotIndex} />
 
     <div class="controls-hint">
-        <span>Arrows to drive · Space to fire</span>
+        <span class="controls-hint-desktop">Arrows to drive · Space to fire</span>
+        <span class="controls-hint-mobile">On-screen buttons to drive · FIRE to shoot</span>
     </div>
 
     {#if isFinished && onNewGame}
@@ -210,6 +211,20 @@
         font-size: 0.8rem;
         text-align: center;
         margin-bottom: 0.75rem;
+    }
+
+    .controls-hint-mobile {
+        display: none;
+    }
+
+    @media (max-width: 1024px) {
+        .controls-hint-desktop {
+            display: none;
+        }
+
+        .controls-hint-mobile {
+            display: inline;
+        }
     }
 
     .action-section {

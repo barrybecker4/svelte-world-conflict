@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { get } from 'svelte/store';
     import { goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, GameInstructionsModal } from 'shared-ui';
+    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import type { GalacticGameStateData, Planet } from '$lib/game/entities/gameTypes';
     import GalaxyMap from './galaxy/GalaxyMap.svelte';
     import GameInfoPanel from './GameInfoPanel.svelte';
@@ -480,6 +480,7 @@
     }
 
     function handleResignClick() {
+        sidePanelOpen = false;
         showResignConfirmModal = true;
     }
 
@@ -520,49 +521,37 @@
     {#if connectionError}
         <ConnectionError errorMessage={connectionError} />
     {:else if $gameState}
-        <div class="game-layout">
-            {#if sidePanelOpen}
-                <div
-                    class="side-panel-backdrop"
-                    onclick={() => sidePanelOpen = false}
-                    onkeydown={(e) => e.key === 'Escape' && (sidePanelOpen = false)}
-                    role="button"
-                    tabindex="0"
-                    aria-label="Close side panel"
-                ></div>
-            {/if}
-            <div class="side-panel" class:open={sidePanelOpen}>
+        <CollapsibleSidePanel bind:open={sidePanelOpen}>
+            {#snippet panel()}
                 <GameInfoPanel
                     gameState={$gameState}
                     currentPlayerId={$currentPlayerId}
                     onNewGame={handleNewGame}
                     onResign={handleResignClick}
                     onLeave={handleLeaveGame}
-                    onShowInstructions={() => showInstructionsModal = true}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
                     {hasResigned}
                 />
-            </div>
-            <div class="map-area">
-                <button
-                    class="side-panel-toggle"
-                    onclick={() => sidePanelOpen = !sidePanelOpen}
-                    aria-label="Toggle side panel"
-                >
-                    {sidePanelOpen ? '✕' : '☰'}
-                </button>
-                <GalaxyMap
-                    gameState={$gameState}
-                    currentPlayerId={$currentPlayerId}
-                    selectedPlanetId={$selectedPlanetId}
-                    {hasResigned}
-                    tutorialTooltips={tutorialTooltips}
-                    onPlanetClick={handlePlanetClick}
-                    on:dragSend={handleDragSend}
-                    on:doubleClick={handlePlanetDoubleClick}
-                    onDismissTooltip={handleDismissTooltip}
-                />
-            </div>
-        </div>
+            {/snippet}
+            {#snippet main()}
+                <div class="map-area">
+                    <GalaxyMap
+                        gameState={$gameState}
+                        currentPlayerId={$currentPlayerId}
+                        selectedPlanetId={$selectedPlanetId}
+                        {hasResigned}
+                        tutorialTooltips={tutorialTooltips}
+                        onPlanetClick={handlePlanetClick}
+                        on:dragSend={handleDragSend}
+                        on:doubleClick={handlePlanetDoubleClick}
+                        onDismissTooltip={handleDismissTooltip}
+                    />
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
     {:else}
         <div class="loading">Loading game...</div>
     {/if}
@@ -632,15 +621,9 @@
 <style>
     .game-container {
         width: 100vw;
-        height: 100vh;
+        height: 100dvh;
         overflow: hidden;
         background: #0a0a14;
-    }
-
-    .game-layout {
-        display: flex;
-        width: 100%;
-        height: 100%;
     }
 
     .map-area {
@@ -648,19 +631,6 @@
         height: 100%;
         overflow: hidden;
         position: relative;
-        z-index: 1;
-    }
-
-    .side-panel {
-        width: 320px;
-        height: 100%;
-        background: rgba(15, 15, 26, 0.95);
-        border-right: 1px solid #374151;
-        overflow-y: auto;
-    }
-
-    .side-panel-toggle {
-        display: none;
     }
 
     .loading {
@@ -670,77 +640,5 @@
         height: 100%;
         color: #a78bfa;
         font-size: 1.5rem;
-    }
-
-    .side-panel-backdrop {
-        display: none;
-    }
-
-    @media (max-width: 1024px) {
-        .side-panel {
-            position: fixed;
-            left: 0;
-            top: 0;
-            z-index: 1000;
-            width: 320px;
-            max-width: 85vw;
-            transform: translateX(-100%);
-            transition: transform 0.3s ease-in-out;
-            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
-        }
-
-        .side-panel.open {
-            transform: translateX(0);
-        }
-
-        .side-panel-backdrop {
-            display: block;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 999;
-            backdrop-filter: blur(2px);
-        }
-
-        .side-panel-toggle {
-            display: block;
-            position: fixed;
-            top: 1rem;
-            left: 1rem;
-            z-index: 1001;
-            background: rgba(15, 15, 26, 0.95);
-            border: 1px solid #374151;
-            color: #e5e7eb;
-            width: 2.5rem;
-            height: 2.5rem;
-            border-radius: 0.5rem;
-            cursor: pointer;
-            font-size: 1.25rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-            transition: all 0.2s;
-        }
-
-        .side-panel-toggle:hover {
-            background: rgba(30, 30, 46, 0.95);
-            border-color: #4b5563;
-        }
-
-        .map-area {
-            width: 100%;
-        }
-    }
-
-    @media (max-width: 768px) {
-        .side-panel {
-            width: 100%;
-            max-width: 100%;
-            max-height: 100vh;
-        }
     }
 </style>

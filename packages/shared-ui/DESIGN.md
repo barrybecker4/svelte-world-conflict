@@ -35,6 +35,7 @@ Player colors and board/map palettes are game-specific and stay in each game pac
 
 ## Component inventory (shared-ui)
 
+- **Layout**: `CollapsibleSidePanel` (in-game side nav — desktop fixed panel, mobile off-canvas drawer)
 - **Primitives**: `Button` (variants: primary, secondary, danger, success, ghost; sizes sm/md/lg),
   `IconButton`, `Panel` (default, dark, glass, error, success), `Section`, `Modal`, `Spinner`,
   `LoadingState`, `Tooltip`, `MetricTooltip`, `ComparisonValueTooltip`, `StatDisplay`,

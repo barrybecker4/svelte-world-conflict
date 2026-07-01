@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, GameInstructionsModal, IconButton } from 'shared-ui';
+    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import type { TankBattleState } from '$lib/game/entities/gameTypes';
     import type { SteerDirection, ThrustDirection } from '$lib/game/actions/types';
@@ -34,6 +34,7 @@
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    import MobileTankControls from '$lib/components/MobileTankControls.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 2000;
     const ROOM_WORKER_INSTRUCTIONS =
@@ -340,6 +341,7 @@
     }
 
     function handleResignClick() {
+        sidePanelOpen = false;
         showResignConfirmModal = true;
     }
 
@@ -372,19 +374,8 @@
     </div>
 {:else}
     <div class="game-container" data-testid="game-interface">
-        <div class="game-layout">
-            {#if sidePanelOpen}
-                <div
-                    class="side-panel-backdrop"
-                    onclick={() => (sidePanelOpen = false)}
-                    onkeydown={e => e.key === 'Escape' && (sidePanelOpen = false)}
-                    role="button"
-                    tabindex="0"
-                    aria-label="Close side panel"
-                ></div>
-            {/if}
-
-            <div class="side-panel" class:open={sidePanelOpen}>
+        <CollapsibleSidePanel bind:open={sidePanelOpen}>
+            {#snippet panel()}
                 <GameInfoPanel
                     gameState={latestState}
                     {localSlotIndex}
@@ -395,35 +386,39 @@
                     onNewGame={handleNewGame}
                     onResign={localSlotIndex !== null ? handleResignClick : undefined}
                     onLeave={handleNewGame}
-                    onShowInstructions={() => (showInstructionsModal = true)}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
                 />
-            </div>
+            {/snippet}
+            {#snippet main()}
+                <div class="arena-area">
+                    <div class="arena-canvas-wrap">
+                        <ArenaCanvas
+                            gameState={latestState}
+                            {renderPositionsRef}
+                            {explosionSpawns}
+                            {impactSpawns}
+                            {countdownText}
+                        />
 
-            <div class="arena-area">
-                <div class="side-panel-toggle">
-                    <IconButton
-                        title={sidePanelOpen ? 'Close side panel' : 'Open side panel'}
-                        onclick={() => (sidePanelOpen = !sidePanelOpen)}
-                        aria-label="Toggle side panel"
-                    >
-                        {sidePanelOpen ? '✕' : '☰'}
-                    </IconButton>
+                        <GameHUD
+                            state={latestState}
+                            bind:showResultOverlay
+                        />
+                    </div>
+
+                    <MobileTankControls
+                        enabled={canControl}
+                        onSteer={submitSteer}
+                        onThrust={submitThrust}
+                        onFire={submitFire}
+                        onFirstTouch={() => audioSystem.unlockFromUserGesture()}
+                    />
                 </div>
-
-                <ArenaCanvas
-                    gameState={latestState}
-                    {renderPositionsRef}
-                    {explosionSpawns}
-                    {impactSpawns}
-                    {countdownText}
-                />
-
-                <GameHUD
-                    state={latestState}
-                    bind:showResultOverlay
-                />
-            </div>
-        </div>
+            {/snippet}
+        </CollapsibleSidePanel>
     </div>
 {/if}
 
@@ -502,21 +497,6 @@
         background: #0a0a14;
     }
 
-    .game-layout {
-        display: flex;
-        width: 100%;
-        height: 100%;
-    }
-
-    .side-panel {
-        width: 320px;
-        height: 100%;
-        background: rgba(15, 15, 26, 0.95);
-        border-right: 1px solid #374151;
-        overflow-y: auto;
-        flex-shrink: 0;
-    }
-
     .arena-area {
         flex: 1;
         height: 100%;
@@ -529,56 +509,33 @@
         box-sizing: border-box;
     }
 
-    .side-panel-toggle {
-        display: none;
-    }
-
-    .side-panel-backdrop {
-        display: none;
-    }
-
     @media (max-width: 1024px) {
-        .side-panel {
-            position: fixed;
-            left: 0;
-            top: 0;
-            z-index: 1000;
-            width: 320px;
-            max-width: 85vw;
-            transform: translateX(-100%);
-            transition: transform 0.3s ease-in-out;
+        .arena-area {
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            padding: 0.5rem;
+            padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
         }
 
-        .side-panel.open {
-            transform: translateX(0);
-        }
-
-        .side-panel-backdrop {
-            display: block;
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 999;
-        }
-
-        .side-panel-toggle {
-            display: block;
-            position: fixed;
-            top: 1rem;
-            left: 1rem;
-            z-index: 1001;
+        .arena-canvas-wrap {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
         }
     }
 
-    @media (max-width: 768px) {
-        .side-panel {
-            width: 100%;
-            max-width: 100%;
-            max-height: 100vh;
-        }
+    .arena-canvas-wrap {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
     }
 
     .diag-overlay {

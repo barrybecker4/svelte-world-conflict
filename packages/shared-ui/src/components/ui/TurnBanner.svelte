@@ -50,13 +50,16 @@
             clearTimeout(timer);
         }
 
-        timer = setTimeout(() => {
-            fadingOut = true;
-            setTimeout(() => {
-                animationComplete = true;
-                onComplete();
-            }, 500);
-        }, duration - 500);
+        if (duration > 0) {
+            const fadeStartMs = Math.max(0, duration - 500);
+            timer = setTimeout(() => {
+                fadingOut = true;
+                setTimeout(() => {
+                    animationComplete = true;
+                    onComplete();
+                }, 500);
+            }, fadeStartMs);
+        }
 
         return () => {
             if (timer) clearTimeout(timer);
@@ -116,9 +119,11 @@
             style="background: {playerColor};"
         >
             {#if prefix}
-                {@render prefix()}
+                <span class="banner-prefix">
+                    {@render prefix()}
+                </span>
             {/if}
-            {resolvedBannerText}
+            <span class="banner-text">{resolvedBannerText}</span>
         </div>
     </div>
 {/if}
@@ -138,14 +143,15 @@
     .banner {
         position: absolute;
         top: 40%;
-        left: -2.5%;
-        height: 10.8%;
-        width: 105%;
+        left: 0;
+        width: 100%;
+        min-height: 3.5rem;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        padding-right: 10%;
+        padding: 0.4em 1rem;
         border: 2px solid black;
         color: white;
         z-index: 100;
@@ -158,9 +164,22 @@
             opacity 0.8s ease-in-out,
             transform 0.8s ease-in-out;
         pointer-events: auto;
+        box-sizing: border-box;
 
         opacity: 0;
         transform: translate3d(10px, -20px, 0);
+    }
+
+    .banner-prefix {
+        display: inline-flex;
+        flex-shrink: 0;
+    }
+
+    .banner-text {
+        text-align: center;
+        overflow-wrap: anywhere;
+        max-width: 88%;
+        line-height: 1.15;
     }
 
     .banner.animating {
@@ -179,8 +198,9 @@
 
     @media (max-width: 640px) {
         .banner {
-            font-size: clamp(1rem, 4vh, 3rem);
-            height: 8%;
+            font-size: clamp(0.875rem, 3.5vw, 1.75rem);
+            min-height: 2.75rem;
+            padding: 0.35em 0.75rem;
         }
     }
 </style>
