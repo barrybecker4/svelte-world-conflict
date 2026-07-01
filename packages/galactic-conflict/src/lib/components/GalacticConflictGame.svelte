@@ -2,13 +2,14 @@
     import { onMount, onDestroy } from 'svelte';
     import { get } from 'svelte/store';
     import { goto } from '$app/navigation';
-    import { ConnectionError, GameInstructionsModal } from 'shared-ui';
+    import { ConfirmationModal, ConnectionError, GameInstructionsModal } from 'shared-ui';
     import type { GalacticGameStateData, Planet } from '$lib/game/entities/gameTypes';
     import GalaxyMap from './galaxy/GalaxyMap.svelte';
     import GameInfoPanel from './GameInfoPanel.svelte';
     import SendArmadaModal from './modals/SendArmadaModal.svelte';
     import BuildShipsModal from './modals/BuildShipsModal.svelte';
-    import ResignConfirmModal from './modals/ResignConfirmModal.svelte';
+    import ActionErrorToast from './hud/ActionErrorToast.svelte';
+    import ThrottlingIndicator from './hud/ThrottlingIndicator.svelte';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import { GalacticConflictSyncClient } from '$lib/client/sync/GalacticConflictSyncClient';
     import { processSimulationPresentation } from '$lib/client/hooks/useBattleCoordinator';
@@ -16,6 +17,7 @@
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { RequestThrottler } from '$lib/client/utils/requestThrottler';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { startGalacticEventKeepAlive } from '$lib/client/hooks/useGalacticEventKeepAlive';
     import {
         gameState,
         selectedPlanetId,
@@ -139,7 +141,6 @@
     let connectionError = $state<string | null>(null);
     let hasResigned = $state(false);
     let gameEndSoundPlayed = $state(false);
-    let devEventProcessingInterval: ReturnType<typeof setInterval> | null = null;
     let keepAliveCleanup: (() => void) | null = null;
     let connectionUnsubscribe: (() => void) | null = null;
     const processedEventIds = new Set<string>();
@@ -227,113 +228,6 @@
         }
     });
 
-    /**
-     * Lightweight keep-alive for event processing.
-     *
-     * Events are primarily processed on-demand when:
-     * - Game state is loaded via API calls
-     * - Player actions occur (send armada, build ships, etc.)
-     *
-     * This keep-alive only runs when:
-     * - Tab is visible (not hidden)
-     * - Game is active (not completed)
-     * - Less than 10 minutes since last user activity
-     *
-     * Stops automatically when tab is hidden or after inactivity.
-     */
-    function startEventProcessingKeepAlive() {
-        // Run in both dev and production - ensures events are processed quickly
-        // In production, this provides immediate event processing while scheduled functions provide backup
-        const INACTIVITY_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
-        const KEEP_ALIVE_INTERVAL_MS = 2 * 1000; // 2 seconds - ensures events are processed quickly
-        let lastActivityTime = Date.now();
-        let isTabVisible = true;
-
-        // Track user activity (mouse, keyboard, touch)
-        const updateActivity = () => {
-            lastActivityTime = Date.now();
-        };
-        const activityEvents = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click'];
-        activityEvents.forEach(event => {
-            document.addEventListener(event, updateActivity, { passive: true });
-        });
-
-        // Track tab visibility
-        const handleVisibilityChange = () => {
-            isTabVisible = !document.hidden;
-            if (isTabVisible) {
-                lastActivityTime = Date.now(); // Reset on tab focus
-            }
-        };
-        document.addEventListener('visibilitychange', handleVisibilityChange);
-
-        // Clear any existing interval
-        if (devEventProcessingInterval) {
-            clearInterval(devEventProcessingInterval);
-            devEventProcessingInterval = null;
-        }
-
-        logger.debug('Starting lightweight event processing keep-alive');
-        devEventProcessingInterval = setInterval(async () => {
-            // Stop if game is completed
-            const currentState = get(gameState);
-            if (currentState?.status === 'COMPLETED') {
-                if (devEventProcessingInterval) {
-                    logger.debug('Game completed - stopping event processing keep-alive');
-                    clearInterval(devEventProcessingInterval);
-                    devEventProcessingInterval = null;
-                }
-                // Clean up listeners
-                activityEvents.forEach(event => {
-                    document.removeEventListener(event, updateActivity);
-                });
-                document.removeEventListener('visibilitychange', handleVisibilityChange);
-                return;
-            }
-
-            // Stop if tab is hidden
-            if (!isTabVisible) {
-                logger.debug('Tab hidden - pausing event processing keep-alive');
-                return;
-            }
-
-            // Stop if inactive for too long
-            const timeSinceActivity = Date.now() - lastActivityTime;
-            if (timeSinceActivity > INACTIVITY_TIMEOUT_MS) {
-                logger.debug(`Inactive for ${Math.round(timeSinceActivity / 1000)}s - stopping event processing keep-alive`);
-                if (devEventProcessingInterval) {
-                    clearInterval(devEventProcessingInterval);
-                    devEventProcessingInterval = null;
-                }
-                // Clean up listeners
-                activityEvents.forEach(event => {
-                    document.removeEventListener(event, updateActivity);
-                });
-                document.removeEventListener('visibilitychange', handleVisibilityChange);
-                return;
-            }
-
-            // Trigger event processing (non-blocking, errors are handled server-side)
-            try {
-                await processGameEventsAndSync();
-            } catch (error) {
-                logger.debug('Event processing trigger failed (non-critical):', error);
-            }
-        }, KEEP_ALIVE_INTERVAL_MS);
-
-        // Clean up on component destroy
-        return () => {
-            if (devEventProcessingInterval) {
-                clearInterval(devEventProcessingInterval);
-                devEventProcessingInterval = null;
-            }
-            activityEvents.forEach(event => {
-                document.removeEventListener(event, updateActivity);
-            });
-            document.removeEventListener('visibilitychange', handleVisibilityChange);
-        };
-    }
-
     onMount(async () => {
         if (!syncInitialized) {
             initializeSync(initialState);
@@ -388,11 +282,8 @@
             return;
         }
 
-        // Start lightweight keep-alive for event processing (dev only, stops after inactivity)
-        const cleanup = startEventProcessingKeepAlive();
-        if (cleanup) {
-            keepAliveCleanup = cleanup;
-        }
+        // Start lightweight keep-alive for event processing (stops after inactivity/tab hidden)
+        keepAliveCleanup = startGalacticEventKeepAlive(processGameEventsAndSync);
 
         visibilityRefetchHandler = () => {
             if (!document.hidden) {
@@ -414,10 +305,6 @@
         if (keepAliveCleanup) {
             keepAliveCleanup();
             keepAliveCleanup = null;
-        }
-        if (devEventProcessingInterval) {
-            clearInterval(devEventProcessingInterval);
-            devEventProcessingInterval = null;
         }
     });
 
@@ -711,8 +598,14 @@
     />
 {/if}
 
-<ResignConfirmModal
+<ConfirmationModal
     isOpen={showResignConfirmModal}
+    title="Resign from Game?"
+    message="Are you sure you want to resign? Your planets will become neutral and your fleets will be disbanded."
+    subMessage="You'll still be able to watch the rest of the game."
+    confirmText="Resign"
+    cancelText="Cancel"
+    variant="danger"
     onconfirm={handleConfirmResign}
     oncancel={handleCancelResign}
 />
@@ -729,18 +622,11 @@
 {/if}
 
 {#if actionError}
-    <div class="action-error-toast" role="alert">
-        <span class="error-icon">⚠️</span>
-        <span class="error-message">{actionError}</span>
-        <button class="error-dismiss" onclick={() => actionError = null}>×</button>
-    </div>
+    <ActionErrorToast message={actionError} onDismiss={() => actionError = null} />
 {/if}
 
 {#if isThrottling}
-    <div class="throttling-indicator" role="status" aria-live="polite">
-        <span class="throttling-icon">⏳</span>
-        <span class="throttling-message">Processing request...</span>
-    </div>
+    <ThrottlingIndicator />
 {/if}
 
 <style>
@@ -857,92 +743,4 @@
             max-height: 100vh;
         }
     }
-
-    /* Action error toast */
-    .action-error-toast {
-        position: fixed;
-        bottom: 2rem;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(220, 38, 38, 0.95);
-        color: white;
-        padding: 0.75rem 1rem;
-        border-radius: 0.5rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        z-index: 1000;
-        animation: slideUp 0.3s ease-out;
-    }
-
-    @keyframes slideUp {
-        from {
-            opacity: 0;
-            transform: translateX(-50%) translateY(1rem);
-        }
-        to {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-    }
-
-    .error-icon {
-        font-size: 1.1rem;
-    }
-
-    .error-message {
-        font-size: 0.9rem;
-        font-weight: 500;
-    }
-
-    .error-dismiss {
-        background: none;
-        border: none;
-        color: white;
-        font-size: 1.2rem;
-        cursor: pointer;
-        padding: 0 0.25rem;
-        opacity: 0.8;
-        transition: opacity 0.2s;
-    }
-
-    .error-dismiss:hover {
-        opacity: 1;
-    }
-
-    /* Throttling indicator */
-    .throttling-indicator {
-        position: fixed;
-        bottom: 2rem;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(59, 130, 246, 0.95);
-        color: white;
-        padding: 0.75rem 1rem;
-        border-radius: 0.5rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-        z-index: 999;
-        animation: slideUp 0.3s ease-out;
-        font-size: 0.9rem;
-        font-weight: 500;
-    }
-
-    .throttling-icon {
-        font-size: 1.1rem;
-        animation: pulse 1.5s ease-in-out infinite;
-    }
-
-    @keyframes pulse {
-        0%, 100% {
-            opacity: 1;
-        }
-        50% {
-            opacity: 0.6;
-        }
-    }
-
 </style>

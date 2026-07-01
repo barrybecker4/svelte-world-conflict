@@ -29,6 +29,8 @@ export type { ToastOptions, ToastVariant, ToastItem, ToastType } from './stores/
 export { default as LineChart } from './components/charts/LineChart.svelte';
 export { default as PieChart } from './components/charts/PieChart.svelte';
 export { default as StackedBarChart } from './components/charts/StackedBarChart.svelte';
+export { default as ChartsGrid } from './components/charts/ChartsGrid.svelte';
+export { default as PlayerHistoryTable } from './components/charts/PlayerHistoryTable.svelte';
 
 // Audio
 export { default as AudioButton } from './components/audio/AudioButton.svelte';
@@ -52,6 +54,8 @@ export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
 export { applyLobbyUpdate, applyLobbyUpdateToStore } from './lobby/applyLobbyUpdate';
 export type { ApplyLobbyUpdateContext } from './lobby/applyLobbyUpdate';
 export type { LobbyGameRow, LobbyGamesManagerLike } from './lobby/types';
+export { OpenGamesManager, simpleHostSlotInfo } from './lobby/createOpenGamesManager';
+export type { OpenGamesManagerDeps } from './lobby/createOpenGamesManager';
 export { useAudio, type AudioState } from './composables/useAudio';
 
 // Home Components
@@ -77,6 +81,7 @@ export * from './utils/browserDetection';
 export * from './utils/gameInfo';
 export * from './utils/gameId';
 export * from './utils/inviteLink';
+export * from './utils/playerHistory';
 
 // Types
 export type {
@@ -85,6 +90,7 @@ export type {
     AudioSystem,
     ComparisonTooltipRow,
     Dataset,
+    PlayerHistoryRow,
     SoundItem,
     StackedBarDataset,
     TutorialCard,

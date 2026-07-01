@@ -51,6 +51,11 @@ export interface StackedBarDataset {
     color: string;
 }
 
+export interface PlayerHistoryRow {
+    date: string;
+    names: string[];
+}
+
 /** Optional vertical markers for LineChart (category x-axis by data index). */
 export interface VerticalChartMarker {
     xIndex: number;

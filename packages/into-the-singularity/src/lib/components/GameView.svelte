@@ -11,7 +11,6 @@
         updateGameState,
         setCurrentPlayerId
     } from '$lib/stores/gameState';
-    import { registerLocalPolicyVoteAck, clearLocalPolicyVoteAck } from '$lib/stores/mergePendingPolicyVotes';
     import { currencyMode, toggleCurrencyMode } from '$lib/stores/currencyDisplay';
     import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
@@ -30,17 +29,14 @@
     import { logger } from 'multiplayer-framework/shared';
     import { asMap, keysOf } from '$lib/game/utils/mapOrRecord';
     import { findCompanyById } from '$lib/game/utils/companyUtils';
-    import { ensureVotesMap } from '$lib/game/utils/policyShape';
     import { createPolicyModalState } from '$lib/composables/policy/usePolicyModalState.svelte';
+    import { usePolicyVoteActions } from '$lib/composables/policy/usePolicyVoteActions';
+    import { useGameLeaveActions } from '$lib/composables/useGameLeaveActions';
     import { applyGameStateUpdate } from '$lib/client/applyGameStateUpdate';
     import { resolveGameAndPlayerId, getRequestedTimeRateFromState, getExistingBankruptcyEventIds } from '$lib/client/gameViewInit';
     import { runPeriodicGameChecks } from '$lib/client/periodic/runPeriodicGameChecks';
     import { applyPeriodicChecksResult } from '$lib/client/gameViewUpdateHandler';
     import { getGameOverWinnerName } from '$lib/client/gameOverWinner';
-    import {
-        parsePolicyVoteResponse,
-        getNextUnvotedPolicyQuestion as getNextUnvotedPolicyQuestionFromLib
-    } from '$lib/client/policyVoteHandler';
     import { useGameConnection } from '$lib/composables/useGameConnection';
     import { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
     import { useTimeRate } from '$lib/composables/useTimeRate';
@@ -55,7 +51,6 @@
         startGameEndPoll
     } from '$lib/composables/useGameEndState';
     import { getEndGameStandings, getMyEndStats } from '$lib/composables/game-end/endGameSummary';
-    import { fetchWithConflictRetry } from '$lib/utils/fetchWithConflictRetry';
     import DashboardPage from './pages/DashboardPage.svelte';
     import CompanyPage from './pages/CompanyPage.svelte';
     import AllocatePage from './pages/AllocatePage.svelte';
@@ -309,6 +304,24 @@
         getHumanPlayerIds: () => humanPlayerIdsSet,
         isSpectator: () => isSpectator,
         requestImmediateRefresh: () => gameConnection.requestImmediateRefresh()
+    });
+
+    const policyVoteActions = usePolicyVoteActions({
+        getGameId: () => gameId,
+        getPlayerId: () => playerId,
+        isSpectator: () => isSpectator,
+        getPolicyModal: () => policyModal,
+        requestImmediateRefresh: () => gameConnection.requestImmediateRefresh(),
+        handleGameUpdate: (data, record, syncMeta) => handleGameUpdate(data, record, syncMeta)
+    });
+
+    const gameLeaveActions = useGameLeaveActions({
+        getGameId: () => gameId,
+        getPlayerId: () => playerId,
+        isSpectator: () => isSpectator,
+        getIsSendingBootVote: () => isSendingBootVote,
+        setIsSendingBootVote: (v) => { isSendingBootVote = v; },
+        setHasQuitGame: (v) => { hasQuitGame = v; }
     });
 
     let hasDealPending = $derived(getHasDealPending(gameStateData));
@@ -857,73 +870,6 @@
         }).catch(() => {});
     }
 
-    async function sendBootVote() {
-        if (isSpectator || !gameId || !playerId || isSendingBootVote) return;
-        isSendingBootVote = true;
-        try {
-            const response = await fetch(`/api/game/${gameId}/action`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'boot_vote', playerId, data: {} })
-            });
-            if (!response.ok) {
-                const jsonPromise = response.json();
-                const errorPayload = await jsonPromise.catch(() => ({ error: 'Failed' }));
-                logger.warn('[GameView] Boot vote failed:', errorPayload);
-            }
-        } finally {
-            isSendingBootVote = false;
-        }
-    }
-
-    async function declareBankruptcy() {
-        if (isSpectator || !gameId || !playerId) return;
-        try {
-            const response = await fetchWithConflictRetry(
-                `/api/game/${gameId}/action`,
-                {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: 'declare_bankruptcy',
-                        playerId,
-                        data: {}
-                    })
-                },
-                { maxRetries: 3 }
-            );
-            if (!response.ok) {
-                const textPromise = response.text();
-                const errorText = await textPromise.catch(() => '');
-                throw new Error(errorText || 'Failed to declare bankruptcy');
-            }
-            hasQuitGame = true;
-        } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            logger.error('[GameView] Failed to declare bankruptcy:', error);
-            alert(`Failed to declare bankruptcy: ${message}`);
-        }
-    }
-
-    async function handleLeaveToHome() {
-        if (isSpectator) {
-            goto('/');
-            return;
-        }
-        if (gameId && playerId) {
-            try {
-                await fetch(`/api/game/${gameId}/leave`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ playerId })
-                });
-            } catch (e) {
-                logger.warn('[GameView] Leave API failed (navigating anyway):', e);
-            }
-        }
-        goto('/');
-    }
-
     function playClick() {
         playSoundSafe(audioSystem, SOUNDS.CLICK);
     }
@@ -935,123 +881,6 @@
         showGameRecap = true;
     }
 
-    function applyOptimisticPolicyVote(
-        questionId: string,
-        pid: string,
-        vote: 'yes' | 'no',
-        lobbyDollars: number
-    ) {
-        const state = get(gameState);
-        if (!state?.macro?.pendingPolicyQuestions) return;
-        const pq = state.macro.pendingPolicyQuestions.find(
-            (p) => p.question.id === questionId && !p.resolved
-        );
-        if (!pq) return;
-        ensureVotesMap(pq).set(pid, { vote, lobbyDollars });
-        updateGameState(state, pid, gameId ?? undefined);
-    }
-
-    function getNextUnvotedPolicyQuestion(): import('$lib/game/types').PendingPolicyQuestion | null {
-        const state = get(gameState);
-        const comp = get(currentCompany);
-        return getNextUnvotedPolicyQuestionFromLib(
-            state?.macro?.pendingPolicyQuestions,
-            playerId,
-            comp?.status,
-            state?.macro?.policyDecisions
-        );
-    }
-
-    function markPolicyQuestionResolvedOptimistically(questionId: string) {
-        const state = get(gameState);
-        if (!state?.macro?.pendingPolicyQuestions) return;
-        const pq = state.macro.pendingPolicyQuestions.find((p) => p.question.id === questionId);
-        if (!pq) return;
-        pq.resolved = true;
-        updateGameState(state, playerId ?? undefined, gameId ?? undefined);
-    }
-
-    async function handlePolicyVote(
-        questionId: string,
-        vote: 'yes' | 'no',
-        lobbyDollars: number
-    ) {
-        if (isSpectator || !gameId || !playerId || policyModal.voteInFlight) return;
-        registerLocalPolicyVoteAck(gameId, playerId, questionId, vote, lobbyDollars);
-        const macroAtVote = get(macroState);
-        const latched =
-            macroAtVote?.pendingPolicyQuestions?.find((p) => p.question.id === questionId && !p.resolved) ??
-            null;
-        policyModal.beginVote(latched);
-        try {
-            const response = await fetchWithConflictRetry(
-                `/api/game/${gameId}/action`,
-                {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: 'policy_vote',
-                        playerId,
-                        data: { questionId, vote, lobbyDollars }
-                    })
-                },
-                { maxRetries: 3 }
-            );
-            const jsonPayload = (await response.json().catch(() => ({}))) as {
-                error?: string;
-                gameState?: import('$lib/game/types').GameStateData;
-                lastUpdateAt?: number;
-                players?: PlayerRecord[];
-            };
-            const parsed = parsePolicyVoteResponse(response, jsonPayload);
-            if (parsed.kind === 'already_voted' || parsed.kind === 'not_found_resolved') {
-                policyModal.closeModal();
-                policyModal.markQuestionPrompted(questionId);
-                if (gameId) setOnboardingProgress(gameId, { hasCompletedFirstPolicyVote: true });
-                if (parsed.kind === 'already_voted') {
-                    applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
-                } else {
-                    markPolicyQuestionResolvedOptimistically(questionId);
-                }
-                playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
-                gameConnection.requestImmediateRefresh();
-                return;
-            }
-            if (parsed.kind === 'error') {
-                clearLocalPolicyVoteAck(gameId, playerId, questionId);
-                gameConnection.requestImmediateRefresh();
-                alert(parsed.message ?? 'Failed to submit vote');
-                return;
-            }
-            policyModal.closeModal();
-            policyModal.markQuestionPrompted(questionId);
-            if (gameId) setOnboardingProgress(gameId, { hasCompletedFirstPolicyVote: true });
-            applyOptimisticPolicyVote(questionId, playerId, vote, lobbyDollars);
-            // Before handleGameUpdate so feedback runs even if store merge throws.
-            playSoundSafe(audioSystem, SOUNDS.POLICY_VOTE);
-            if (parsed.gameState) {
-                handleGameUpdate(parsed.gameState, undefined, {
-                    lastUpdateAt: parsed.lastUpdateAt,
-                    forceApply: true,
-                    players: parsed.players
-                });
-            } else {
-                gameConnection.requestImmediateRefresh();
-            }
-            const next = getNextUnvotedPolicyQuestion();
-            if (next && next.question.id !== questionId) {
-                policyModal.showModal = true;
-            }
-        } catch (error: unknown) {
-            if (gameId && playerId) {
-                clearLocalPolicyVoteAck(gameId, playerId, questionId);
-            }
-            logger.error('[GameView] Failed to submit policy vote:', error);
-            alert(error instanceof Error ? error.message : 'Failed to submit vote');
-        } finally {
-            policyModal.endVote();
-        }
-    }
 </script>
 
 {#if gameStateData && company}
@@ -1108,7 +937,7 @@
             awayPlayerName={awayPlayerName}
             haveIVotedToBoot={haveIVotedToBoot}
             isSendingBootVote={isSendingBootVote}
-            onBootVote={sendBootVote}
+            onBootVote={gameLeaveActions.sendBootVote}
         />
 
         <div class="flex flex-1 overflow-hidden">
@@ -1120,7 +949,7 @@
                 }}
                 showLeaveActions={showLeaveActions}
                 showBankruptcyButton={showBankruptcyButton}
-                onLeave={handleLeaveToHome}
+                onLeave={gameLeaveActions.handleLeaveToHome}
                 onDeclareBankruptcy={() => (showDeclareBankruptcyModal = true)}
                 isDeclaringBankruptcy={isDeclaringBankruptcy}
                 onOpenFeedback={() => (showFeedbackDialog = true)}
@@ -1240,7 +1069,7 @@
                 playClick();
                 if (!gameId || !playerId) return;
                 isDeclaringBankruptcy = true;
-                await declareBankruptcy();
+                await gameLeaveActions.declareBankruptcy();
                 isDeclaringBankruptcy = false;
                 showDeclareBankruptcyModal = false;
             }}
@@ -1278,7 +1107,7 @@
             formatCurrency={(amount) => (macro ? formatCurrencyUtil(amount ?? 0, macro, mode) : String(amount ?? 0))}
             forecastGameState={policyModal.showModal ? gameStateData : null}
             forecastHumanPlayerIds={policyModal.showModal ? policyForecastHumanPlayerIds : []}
-            onVote={(id, vote, dollars) => { playClick(); handlePolicyVote(id, vote, dollars); }}
+            onVote={(id, vote, dollars) => { playClick(); policyVoteActions.handlePolicyVote(id, vote, dollars); }}
             onDismissReadOnly={() => {
                 playClick();
                 policyModal.closeModal();
