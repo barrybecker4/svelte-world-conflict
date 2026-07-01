@@ -5,7 +5,10 @@ export type GameKvBinding =
     | 'INTO_THE_SINGULARITY_KV'
     | 'FERMI_SHOWDOWN_KV'
     | 'QUANTUM_TTT_KV'
-    | 'DND_KV';
+    | 'DND_KV'
+    | 'TANK_BATTLE_KV'
+    | 'BOGGLE_KV'
+    | 'CAPABLANCA_SHOGI_KV';
 
 export interface GameStatsConfigEntry {
     id: string;
@@ -72,5 +75,29 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         statsPrefix: 'dnd_stats:',
         color: '#06b6d4',
         mergeStartedNames: true
+    },
+    {
+        id: 'tank-battle',
+        label: 'Tank Battle',
+        kvBinding: 'TANK_BATTLE_KV',
+        statsPrefix: 'tb_stats:',
+        color: '#22d3ee',
+        mergeStartedNames: false
+    },
+    {
+        id: 'word-shake',
+        label: 'Word Shake',
+        kvBinding: 'BOGGLE_KV',
+        statsPrefix: 'boggle_stats:',
+        color: '#34d399',
+        mergeStartedNames: true
+    },
+    {
+        id: 'capablanca-shogi',
+        label: 'Capablanca Shogi Chess',
+        kvBinding: 'CAPABLANCA_SHOGI_KV',
+        statsPrefix: 'csc_stats:',
+        color: '#a78bfa',
+        mergeStartedNames: false
     }
 ];
