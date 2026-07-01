@@ -13,7 +13,7 @@
   <text x="87.84" y="32.04" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Word Shake</text>
   <text x="87.84" y="40.32000000000001" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Capablanca Shogi Chess</text>
   <text x="87.84" y="48.6" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Tank Battle</text>
-  <text x="87.84" y="56.88" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Depths & Dragons</text>
+  <text x="87.84" y="56.88" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Depths &amp; Dragons</text>
   <rect x="180.36" y="72.36" width="69.12" height="69.12" fill="#18181b"/>
   <image xlink:href="../assets/qr-code.png" x="183.24" y="75.24" width="63.36" height="63.36"/>
   <text x="12.6" y="123.84000000000002" font-family="Helvetica Neue" font-weight="600" font-size="7" fill="#cbd5e1">Scan to play</text>
