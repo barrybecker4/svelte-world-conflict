@@ -662,13 +662,13 @@
     });
 </script>
 
-<div class="map-page-root flex h-full min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden">
+<div class="map-page-root flex min-h-0 min-w-0 flex-1 flex-col gap-2">
     <h1 class="relative z-10 shrink-0 text-xl font-semibold text-slate-100">Map</h1>
     <p class="relative z-10 max-w-2xl shrink-0 text-sm text-slate-400">
         Companies are shown at their headquarters. Circle size reflects net worth (square-root scale). Your company
         uses the highlight color; acquired companies match their owner. Bankrupt companies use a dashed, muted style.
     </p>
-    <div class="relative z-10 flex flex-wrap items-center gap-2 text-xs">
+    <div class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 text-xs">
         <span class="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-emerald-200">Active</span>
         <span class="rounded border border-sky-500/40 bg-sky-500/15 px-2 py-1 text-sky-200">Acquired</span>
         <span class="rounded border border-zinc-500/40 bg-zinc-500/15 px-2 py-1 text-zinc-200">Bankrupt</span>
@@ -678,9 +678,9 @@
             </span>
         {/each}
     </div>
-    <div class="relative z-10 rounded-md border border-zinc-700/80 bg-zinc-900/70 p-2">
+    <div class="relative z-10 shrink-0 rounded-md border border-zinc-700/80 bg-zinc-900/70 p-2">
         <p class="mb-2 text-xs font-semibold text-zinc-200">Location Attributes</p>
-        <div class="grid grid-cols-1 gap-1 text-xs text-zinc-200 md:grid-cols-2 xl:grid-cols-3">
+        <div class="grid max-h-[min(40vh,14rem)] grid-cols-1 gap-1 overflow-y-auto text-xs text-zinc-200 md:grid-cols-2 xl:grid-cols-3">
             {#each LOCATION_ATTRIBUTES as attr (attr.id)}
                 <div class="map-attribute-row rounded px-1 py-0.5 hover:bg-zinc-800/70">
                     <label class="flex min-w-0 cursor-pointer items-center gap-2">
@@ -707,7 +707,7 @@
     </div>
     <div
         bind:this={mapContainer}
-        class="map-leaflet-container relative z-0 min-h-0 w-full min-w-0 flex-1 overflow-hidden rounded-lg border border-zinc-800 bg-black"
+        class="map-leaflet-container relative z-0 min-h-[500px] w-full min-w-0 flex-1 overflow-hidden rounded-lg border border-zinc-800 bg-black"
         role="application"
         aria-label="World map of companies"
     ></div>
@@ -718,7 +718,7 @@
     :global(.map-leaflet-container.leaflet-container) {
         font-family: inherit;
         height: 100%;
-        min-height: 0;
+        min-height: 600px;
         width: 100%;
         border-radius: 0.5rem;
         background: #000 !important;

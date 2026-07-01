@@ -93,14 +93,18 @@
 
 <style>
     .collapsible-root {
+        flex: 1;
         width: 100%;
+        min-width: 0;
         height: 100%;
+        min-height: 0;
     }
 
     .collapsible-layout {
         display: flex;
         width: 100%;
         height: 100%;
+        min-height: 0;
     }
 
     .collapsible-panel {
