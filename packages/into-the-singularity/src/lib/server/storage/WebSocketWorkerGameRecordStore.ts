@@ -136,8 +136,7 @@ export class WebSocketWorkerGameRecordStore {
             const baseDetail = isTimeout
                 ? `Save request to game server timed out after ${SAVE_TIMEOUT_MS}ms (tried ${SAVE_MAX_RETRIES} times). The real-time sync service may be unavailable. Please try again.`
                 : `Cannot connect to game server: ${lastError instanceof Error ? lastError.message : String(lastError)}`;
-            const hint =
-                ' Restart the WebSocket worker (npm run dev:websocket). For local dev you can set ALLOW_KV_FALLBACK=true to save to KV when the worker is down.';
+            const hint = ' Restart the WebSocket worker (npm run dev:websocket).';
             throw new Error(baseDetail + hint);
         }
         throw lastError;

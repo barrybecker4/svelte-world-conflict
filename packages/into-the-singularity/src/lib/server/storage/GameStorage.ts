@@ -8,7 +8,6 @@
 import { KVStorageAdapter } from 'multiplayer-framework/server';
 import type { GameRecord, PlayerRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
-import { isConnectionError } from '../networkUtils';
 import { hydrateStoredRecord } from './hydrateStoredRecord';
 import { toStoredGameRecord, type StoredGameRecord } from './gameRecordSerialization';
 
@@ -128,7 +127,9 @@ export class GameStorage {
     }
 
     /**
-     * Get a game by ID. DO first (ACTIVE), then KV (PENDING). Same pattern as galactic-conflict.
+     * Get a game by ID. DO first (ACTIVE), then KV (PENDING).
+     * Throws if the DO is reachable but returns an error — only falls back to KV when the DO
+     * has no record for this gameId (i.e. PENDING games not yet in the DO).
      */
     async getGame(gameId: string): Promise<GameRecord | null> {
         const remote = await this.loadFromRemote(gameId);
@@ -146,17 +147,10 @@ export class GameStorage {
     }
 
     private async loadFromRemote(gameId: string): Promise<GameRecord | null> {
-        try {
-            const remoteStore = this.remoteContext.remoteStore;
-            const remote = await remoteStore.loadGame(gameId);
-            if (!remote) return null;
-            return hydrateStoredRecord(remote as StoredGameRecord);
-        } catch (error) {
-            if (!isConnectionError(error)) {
-                logger.warn(`[GameStorage] Error loading from DO for ${gameId}:`, error);
-            }
-            return null;
-        }
+        const remoteStore = this.remoteContext.remoteStore;
+        const remote = await remoteStore.loadGame(gameId);
+        if (!remote) return null;
+        return hydrateStoredRecord(remote as StoredGameRecord);
     }
 
     private async loadFromKv(gameId: string): Promise<GameRecord | null> {

@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { saveActiveGame } from '../gameStorageSavePaths';
 import type { GameRecord } from '$lib/game/types';
 import { RemoteVersionConflictError, VersionConflictError } from '../versionConflict';
-import { itsGameRecordKey } from '../gameStorageKeys';
 
 vi.mock('multiplayer-framework/shared', () => ({
     logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() }
@@ -51,7 +50,7 @@ describe('gameStorageSavePaths', () => {
             ).rejects.toBeInstanceOf(VersionConflictError);
         });
 
-        it('throws connection errors when KV fallback is disabled via deps', async () => {
+        it('throws when DO save fails', async () => {
             const err = new Error('fetch failed');
             const remoteStore = {
                 saveGame: vi.fn().mockRejectedValue(err),
@@ -59,37 +58,9 @@ describe('gameStorageSavePaths', () => {
             };
             const storage = { put: vi.fn(), delete: vi.fn() };
             await expect(
-                saveActiveGame(
-                    baseDeps({
-                        storage,
-                        remoteStore: remoteStore as never,
-                        isKvFallbackAllowed: () => false
-                    }),
-                    activeGame()
-                )
+                saveActiveGame(baseDeps({ storage, remoteStore: remoteStore as never }), activeGame())
             ).rejects.toBe(err);
             expect(storage.put).not.toHaveBeenCalled();
-        });
-
-        it('writes to KV when DO save fails and deps allow fallback', async () => {
-            const err = new Error('econnrefused');
-            const remoteStore = {
-                saveGame: vi.fn().mockRejectedValue(err),
-                removeFromLobbyRegistry: vi.fn()
-            };
-            const storage = { put: vi.fn(), delete: vi.fn() };
-            await saveActiveGame(
-                baseDeps({
-                    storage,
-                    remoteStore: remoteStore as never,
-                    isKvFallbackAllowed: () => true
-                }),
-                activeGame()
-            );
-            expect(storage.put).toHaveBeenCalledWith(
-                itsGameRecordKey('g-active'),
-                expect.objectContaining({ gameId: 'g-active', status: 'ACTIVE' })
-            );
         });
     });
 });
