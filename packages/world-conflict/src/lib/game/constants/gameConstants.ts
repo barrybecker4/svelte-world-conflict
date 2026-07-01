@@ -43,9 +43,8 @@ export const GAME_CONSTANTS = {
     TIMER_TICK_INTERVAL_MS: 1000, // Timer countdown interval
     TIMER_GLOW_DURATION_MS: 300, // Timer visual glow duration
 
-    // Network/Polling (milliseconds)
+    // Network (milliseconds)
     ERROR_MESSAGE_TIMEOUT_MS: 3000, // Auto-dismiss error messages
-    LOBBY_POLL_INTERVAL_MS: 10000, // Lobby refresh interval
 
     // Game lifecycle
     // Timeout for stale open games (30 minutes) - games not joined within this time are removed

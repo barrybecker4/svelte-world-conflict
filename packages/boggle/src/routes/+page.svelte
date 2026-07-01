@@ -54,7 +54,7 @@
         config: WEBSOCKET_CONFIG,
         gameIdentifier: GAME_IDENTIFIER,
         onUpdate: message => gamesManager?.handleLobbyUpdate(message),
-        enabled: () => view === 'lobby' && !!gamesManager,
+        enabled: () => !!gamesManager,
         onConnectionChange: connected => {
             if (gamesManager) gamesManager.wsConnected.set(connected);
         }

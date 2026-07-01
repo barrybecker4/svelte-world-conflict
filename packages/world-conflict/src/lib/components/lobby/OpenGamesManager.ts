@@ -32,8 +32,6 @@ export class OpenGamesManager {
     public error: Writable<string | null> = writable(null);
     public wsConnected: Writable<boolean> = writable(false);
 
-    private refreshInterval: number | null = null;
-    private wsUnsubscribe: (() => void) | null = null;
     private isDestroyed = false;
     private hasLoadedOnce = false;
 
@@ -47,8 +45,6 @@ export class OpenGamesManager {
 
     async initialize() {
         await this.loadOpenGames();
-        await this.setupRealtimeUpdates();
-        this.startAutoRefresh();
     }
 
     async loadOpenGames() {
@@ -58,7 +54,7 @@ export class OpenGamesManager {
         }
 
         try {
-            // Only show loading indicator on initial load, not on subsequent polls
+            // Only show loading indicator on initial load, not on subsequent refetches
             if (!this.hasLoadedOnce) {
                 this.loading.set(true);
             }
@@ -99,20 +95,6 @@ export class OpenGamesManager {
             setLoading: (loading) => this.loading.set(loading),
             onFallbackLoad: () => void this.loadOpenGames()
         });
-    }
-
-    private async setupRealtimeUpdates() {
-        if (typeof window === 'undefined') return;
-        this.wsConnected.set(false);
-    }
-
-    private startAutoRefresh() {
-        // Auto-refresh every 10 seconds as backup
-        this.refreshInterval = window.setInterval(() => {
-            if (!this.isDestroyed) {
-                this.loadOpenGames();
-            }
-        }, GAME_CONSTANTS.LOBBY_POLL_INTERVAL_MS);
     }
 
     async joinGameInSlot(gameId: string, slotIndex: number) {
@@ -170,21 +152,6 @@ export class OpenGamesManager {
         }
 
         this.isDestroyed = true;
-
-        if (this.refreshInterval !== null) {
-            window.clearInterval(this.refreshInterval);
-            this.refreshInterval = null;
-        }
-
-        if (this.wsUnsubscribe) {
-            this.wsUnsubscribe();
-            this.wsUnsubscribe = null;
-        }
-
-        // Note: We do not disconnect the WebSocket here because it's a shared singleton
-        // that may be used by other parts of the app (e.g., active game sessions).
-        // We only clean up our local subscriptions and polling.
-
         this.wsConnected.set(false);
     }
 }

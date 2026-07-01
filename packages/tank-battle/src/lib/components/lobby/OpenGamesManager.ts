@@ -34,7 +34,6 @@ export class OpenGamesManager {
     public error: Writable<string | null> = writable(null);
     public wsConnected: Writable<boolean> = writable(false);
 
-    private refreshInterval: number | null = null;
     private errorClearTimeout: ReturnType<typeof setTimeout> | null = null;
     private isDestroyed = false;
     private hasLoadedOnce = false;
@@ -52,7 +51,6 @@ export class OpenGamesManager {
 
     async initialize() {
         await this.loadOpenGames();
-        this.startAutoRefresh();
     }
 
     async loadOpenGames() {
@@ -98,14 +96,6 @@ export class OpenGamesManager {
             setLoading: loading => this.loading.set(loading),
             onFallbackLoad: () => void this.loadOpenGames()
         });
-    }
-
-    private startAutoRefresh() {
-        this.refreshInterval = window.setInterval(() => {
-            if (!this.isDestroyed) {
-                this.loadOpenGames();
-            }
-        }, TANK_BATTLE_CONSTANTS.LOBBY_POLL_INTERVAL_MS);
     }
 
     async joinGameInSlot(gameId: string, slotIndex: number) {
@@ -160,11 +150,6 @@ export class OpenGamesManager {
         }
 
         this.isDestroyed = true;
-
-        if (this.refreshInterval !== null) {
-            window.clearInterval(this.refreshInterval);
-            this.refreshInterval = null;
-        }
 
         if (this.errorClearTimeout !== null) {
             clearTimeout(this.errorClearTimeout);

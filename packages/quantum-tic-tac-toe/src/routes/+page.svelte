@@ -59,7 +59,6 @@
             gamesManager.wsConnected.subscribe((v) => (wsConnected = v))
         ];
         gamesManager.loadOpenGames();
-        gamesManager.startAutoRefresh();
     }
 
     onMount(() => {

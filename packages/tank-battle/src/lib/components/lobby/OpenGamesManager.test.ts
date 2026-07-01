@@ -23,10 +23,6 @@ import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 describe('OpenGamesManager', () => {
     beforeEach(() => {
         vi.useFakeTimers();
-        vi.stubGlobal('window', {
-            setInterval: vi.fn(() => 1),
-            clearInterval: vi.fn()
-        });
         vi.mocked(GameApiClient.getOpenGames).mockResolvedValue({ games: [] });
     });
 
@@ -36,13 +32,14 @@ describe('OpenGamesManager', () => {
         vi.clearAllMocks();
     });
 
-    it('clears refresh interval on destroy', async () => {
+    it('destroy is idempotent and clears connection state', async () => {
         const manager = new OpenGamesManager();
         await manager.initialize();
 
         manager.destroy();
+        manager.destroy();
 
-        expect(window.clearInterval).toHaveBeenCalled();
+        expect(get(manager.wsConnected)).toBe(false);
         expect(get(manager.error)).toBeNull();
     });
 
