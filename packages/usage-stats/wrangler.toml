@@ -38,6 +38,21 @@ binding = "DND_KV"
 id = "local-dev-dnd-kv"
 preview_id = "local-dev-dnd-kv"
 
+[[kv_namespaces]]
+binding = "TANK_BATTLE_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[[kv_namespaces]]
+binding = "BOGGLE_KV"
+id = "local-dev-boggle-kv"
+preview_id = "local-dev-boggle-kv"
+
+[[kv_namespaces]]
+binding = "CAPABLANCA_SHOGI_KV"
+id = "local-dev-storage-capablanca-shogi"
+preview_id = "local-dev-storage-capablanca-shogi"
+
 [env.preview]
 kv_namespaces = [
     { binding = "WORLD_CONFLICT_KV", id = "a776ced349e4415ab2b2f7c519fb9642" },
@@ -46,7 +61,10 @@ kv_namespaces = [
     { binding = "INTO_THE_SINGULARITY_KV", id = "local-dev-storage" },
     { binding = "FERMI_SHOWDOWN_KV", id = "local-dev-fermi-kv" },
     { binding = "QUANTUM_TTT_KV", id = "local-dev-storage" },
-    { binding = "DND_KV", id = "8c0c36eda15549caa10205c483f3305d" }
+    { binding = "DND_KV", id = "8c0c36eda15549caa10205c483f3305d" },
+    { binding = "TANK_BATTLE_KV", id = "ede927ec9824480a826da32f105f4715" },
+    { binding = "BOGGLE_KV", id = "d07db895fddd48eca11ce2f5ea4be83f" },
+    { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" }
 ]
 
 [env.production]
@@ -57,5 +75,8 @@ kv_namespaces = [
     { binding = "INTO_THE_SINGULARITY_KV", id = "b59c3d4904ba473fbc4e4e781f8ecc78" },
     { binding = "FERMI_SHOWDOWN_KV", id = "61a48c02f7d84fedaa976737ed868b40" },
     { binding = "QUANTUM_TTT_KV", id = "49df8e734ddd4899aad96d899c83c79a" },
-    { binding = "DND_KV", id = "26ec4a8d11ae4a82a16cacc54f1240ea" }
+    { binding = "DND_KV", id = "26ec4a8d11ae4a82a16cacc54f1240ea" },
+    { binding = "TANK_BATTLE_KV", id = "ede927ec9824480a826da32f105f4715" },
+    { binding = "BOGGLE_KV", id = "5cd4c61058c041a58101d894157a652b" },
+    { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" }
 ]
