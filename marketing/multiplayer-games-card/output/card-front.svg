@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="259.2pt" height="151.20000000000002pt" viewBox="0 0 259.2 151.20000000000002">
+  <defs>
+    <linearGradient id="bottomFade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f172a" stop-opacity="0"/>
+      <stop offset="55%" stop-color="#0f172a" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.88"/>
+    </linearGradient>
+    <filter id="textShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0.6" dy="-0.6" stdDeviation="0.4" flood-color="#000000" flood-opacity="0.85"/>
+    </filter>
+  </defs>
+  <title>Card Front</title>
+  <rect width="100%" height="100%" fill="#0f172a"/>
+  <image xlink:href="../assets/hero-constellation-1260x735.png" x="2%" y="0" width="96%" height="80.95238095238095%"/>
+  <rect x="0" y="122.40000000000002" width="259.2" height="28.8" fill="url(#bottomFade)"/>
+  <text filter="url(#textShadow)" x="12.6" y="129.60000000000002" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="13" fill="#f8fafc">Barry Becker&apos;s Multiplayer Games</text>
+  <text filter="url(#textShadow)" x="12.6" y="141.12" font-family="Helvetica Neue, Helvetica, Arial" font-size="9" fill="#cbd5e1">Play in your browser · No install · Real-time with friends</text>
+</svg>

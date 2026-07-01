@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="259.2pt" height="151.20000000000002pt" viewBox="0 0 259.2 151.20000000000002">
+  <title>Card Back</title>
+  <rect width="100%" height="100%" fill="#0f172a"/>
+  <text x="12.6" y="20.599999999999998" font-family="Helvetica Neue" font-weight="600" font-size="8" fill="#f8fafc">10 multiplayer games · barrybecker4.org</text>
+  <text x="12.6" y="23.76" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Galactic Conflict</text>
+  <text x="12.6" y="32.04" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">World Conflict</text>
+  <text x="12.6" y="40.32000000000001" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Galactopoly</text>
+  <text x="12.6" y="48.6" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Into the Singularity</text>
+  <text x="12.6" y="56.88" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Quantum Tic-tac-toe</text>
+  <text x="87.84" y="23.76" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Fermi Showdown</text>
+  <text x="87.84" y="32.04" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Word Shake</text>
+  <text x="87.84" y="40.32000000000001" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Capablanca Shogi Chess</text>
+  <text x="87.84" y="48.6" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Tank Battle</text>
+  <text x="87.84" y="56.88" font-family="Helvetica Neue" font-size="6.5" fill="#f8fafc">Depths & Dragons</text>
+  <rect x="180.36" y="72.36" width="69.12" height="69.12" fill="#18181b"/>
+  <image xlink:href="../assets/qr-code.png" x="183.24" y="75.24" width="63.36" height="63.36"/>
+  <text x="12.6" y="123.84000000000002" font-family="Helvetica Neue" font-weight="600" font-size="7" fill="#cbd5e1">Scan to play</text>
+  <text x="12.6" y="133.92000000000002" font-family="Helvetica Neue" font-size="6" fill="#94a3b8">barrybecker4.org/programming-projects/multiplayer-games.html</text>
+  <text x="12.6" y="144.0" font-family="Helvetica Neue" font-size="5.5" fill="#94a3b8">Made by Barry Becker · Open source (AGPL)</text>
+</svg>
