@@ -7,6 +7,8 @@
         worldHeight: number;
         gravityMultiplier: number;
         phaserRange: number;
+        shipMaxSpeed: number;
+        shipThrustAccel: number;
         respawnDelaySec: number;
         matchMinutes: number;
         onPlanetCountChange: (v: number) => void;
@@ -14,6 +16,8 @@
         onWorldHeightChange: (v: number) => void;
         onGravityMultiplierChange: (v: number) => void;
         onPhaserRangeChange: (v: number) => void;
+        onShipMaxSpeedChange: (v: number) => void;
+        onShipThrustAccelChange: (v: number) => void;
         onRespawnDelayChange: (v: number) => void;
         onMatchMinutesChange: (v: number) => void;
     }
@@ -24,6 +28,8 @@
         worldHeight,
         gravityMultiplier,
         phaserRange,
+        shipMaxSpeed,
+        shipThrustAccel,
         respawnDelaySec,
         matchMinutes,
         onPlanetCountChange,
@@ -31,6 +37,8 @@
         onWorldHeightChange,
         onGravityMultiplierChange,
         onPhaserRangeChange,
+        onShipMaxSpeedChange,
+        onShipThrustAccelChange,
         onRespawnDelayChange,
         onMatchMinutesChange
     }: Props = $props();
@@ -108,6 +116,34 @@
             data-testid="phaser-range-slider"
         />
         <span>{phaserRange}px</span>
+    </div>
+    <div class="setting-row">
+        <label for="ship-max-speed">Ship max speed</label>
+        <input
+            id="ship-max-speed"
+            type="range"
+            min={cfg.SHIP_MAX_SPEED.min}
+            max={cfg.SHIP_MAX_SPEED.max}
+            step={cfg.SHIP_MAX_SPEED.step}
+            value={shipMaxSpeed}
+            oninput={(e) => onShipMaxSpeedChange(Number((e.target as HTMLInputElement).value))}
+            data-testid="ship-max-speed-slider"
+        />
+        <span>{shipMaxSpeed}</span>
+    </div>
+    <div class="setting-row">
+        <label for="ship-thrust-accel">Thrust force</label>
+        <input
+            id="ship-thrust-accel"
+            type="range"
+            min={cfg.SHIP_THRUST_ACCEL.min}
+            max={cfg.SHIP_THRUST_ACCEL.max}
+            step={cfg.SHIP_THRUST_ACCEL.step}
+            value={shipThrustAccel}
+            oninput={(e) => onShipThrustAccelChange(Number((e.target as HTMLInputElement).value))}
+            data-testid="ship-thrust-accel-slider"
+        />
+        <span>{shipThrustAccel.toFixed(2)}</span>
     </div>
     <div class="setting-row">
         <label for="respawn">Respawn delay</label>

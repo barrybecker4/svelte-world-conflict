@@ -56,6 +56,8 @@ function makeState(ship: ShipState): SpaceWarState {
             worldHeight: 5000,
             gravityMultiplier: 1,
             phaserRange: 300,
+            shipMaxSpeed: 8,
+            shipThrustAccel: 0.35,
             respawnDelaySec: 3,
             matchMinutes: 5
         },
@@ -131,7 +133,7 @@ describe('resolveShipPlanetContact', () => {
         const ship = makeShip({
             x: PLANET.x,
             y: PLANET.y - surfaceDist() + 2,
-            vx: SPACE_WAR_CONSTANTS.SHIP_MAX_SPEED,
+            vx: SPACE_WAR_CONSTANTS.CONFIG.SHIP_MAX_SPEED.default,
             vy: 0,
             shieldEnergy: 50
         });

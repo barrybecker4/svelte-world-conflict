@@ -16,6 +16,8 @@ export function createInitialState(
         worldHeight: settings?.worldHeight ?? cfg.WORLD_HEIGHT.default,
         gravityMultiplier: settings?.gravityMultiplier ?? cfg.GRAVITY_MULTIPLIER.default,
         phaserRange: settings?.phaserRange ?? cfg.PHASER_RANGE.default,
+        shipMaxSpeed: settings?.shipMaxSpeed ?? cfg.SHIP_MAX_SPEED.default,
+        shipThrustAccel: settings?.shipThrustAccel ?? cfg.SHIP_THRUST_ACCEL.default,
         respawnDelaySec: settings?.respawnDelaySec ?? cfg.RESPAWN_DELAY_SEC.default,
         matchMinutes: settings?.matchMinutes ?? cfg.MATCH_MINUTES.default
     };

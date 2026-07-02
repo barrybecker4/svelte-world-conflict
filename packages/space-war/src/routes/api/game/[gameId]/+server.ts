@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
+import { migrateSpaceWarState } from '$lib/game/simulation/shipPhysics';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
@@ -28,6 +29,10 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             if (refreshed?.gameState) {
                 gameRecord = refreshed;
             }
+        }
+
+        if (gameRecord.gameState) {
+            migrateSpaceWarState(gameRecord.gameState);
         }
 
         return json({

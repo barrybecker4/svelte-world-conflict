@@ -50,6 +50,8 @@ function makeState(): SpaceWarState {
             worldHeight: 1500,
             gravityMultiplier: 1,
             phaserRange: 300,
+            shipMaxSpeed: 8,
+            shipThrustAccel: 0.35,
             respawnDelaySec: 3,
             matchMinutes: 5
         },

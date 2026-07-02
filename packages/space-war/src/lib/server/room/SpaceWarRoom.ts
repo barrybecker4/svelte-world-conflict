@@ -3,6 +3,7 @@ import type { SpaceWarRoomEnv } from '$lib/server/room/roomEnv';
 import type { GameRecord } from '$lib/server/storage/types';
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { migrateSpaceWarState } from '$lib/game/simulation/shipPhysics';
 import { reduceSpaceWar } from '$lib/game/actions/reduce';
 import type { SpaceWarAction } from '$lib/game/actions/types';
 import { isSpaceWarQuiescent } from '$lib/game/simulation/quiescence';
@@ -472,6 +473,8 @@ function migrateGameRecord(record: GameRecord): void {
     if (gs.actionSeq === undefined) {
         gs.actionSeq = gs.tick ?? 0;
     }
+
+    migrateSpaceWarState(gs);
 }
 
 function parseClientAction(raw: unknown): SpaceWarAction | null {
