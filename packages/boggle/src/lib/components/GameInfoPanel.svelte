@@ -65,7 +65,7 @@
     {#if isGameOver && onLeave}
         <div class="action-section">
             <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn" data-testid="leave-btn">
-                Leave
+                Play Again
             </Button>
         </div>
     {/if}
