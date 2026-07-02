@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '$lib/game/entities/gameTypes';
+    import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
     import PlayerSlot from '$lib/components/common/PlayerSlot.svelte';
 
     interface Props {
@@ -16,7 +17,7 @@
         <PlayerSlot
             {slot}
             isCurrent={slot.slotIndex === 0}
-            showRemoveButton={playerSlots.length > 2}
+            showRemoveButton={playerSlots.length > SPACE_WAR_CONSTANTS.MIN_PLAYERS}
             onRemove={() => onRemove(slot.slotIndex)}
             onDifficultyChange={d => onDifficultyChange(slot.slotIndex, d)}
         />
