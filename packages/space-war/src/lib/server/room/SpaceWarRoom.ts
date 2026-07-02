@@ -8,6 +8,7 @@ import type { SpaceWarAction } from '$lib/game/actions/types';
 import { isSpaceWarQuiescent } from '$lib/game/simulation/quiescence';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { notifyGameEnded, notifyGameSnapshot, notifyGameAction } from '$lib/server/room/roomNotifier';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 
 const GAME_KEY_PREFIX = 'sw_game:';
 const STORAGE_KEY = 'gameRecord';
@@ -319,6 +320,7 @@ export class SpaceWarRoom {
         this.running = false;
         this.gameRecord.status = 'COMPLETED';
         await this.persistToKv(this.gameRecord);
+        await GameStatsService.createFromKv(this.env.SPACE_WAR_KV).recordGameCompleted(this.gameRecord);
         await this.state.storage.delete(STORAGE_KEY);
 
         if (this.gameRecord.gameState) {

@@ -11,6 +11,7 @@ declare global {
                 QUANTUM_TTT_KV: import('@cloudflare/workers-types').KVNamespace;
                 DND_KV: import('@cloudflare/workers-types').KVNamespace;
                 TANK_BATTLE_KV: import('@cloudflare/workers-types').KVNamespace;
+                SPACE_WAR_KV: import('@cloudflare/workers-types').KVNamespace;
                 BOGGLE_KV: import('@cloudflare/workers-types').KVNamespace;
                 CAPABLANCA_SHOGI_KV: import('@cloudflare/workers-types').KVNamespace;
             };

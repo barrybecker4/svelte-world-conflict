@@ -7,6 +7,7 @@ export type GameKvBinding =
     | 'QUANTUM_TTT_KV'
     | 'DND_KV'
     | 'TANK_BATTLE_KV'
+    | 'SPACE_WAR_KV'
     | 'BOGGLE_KV'
     | 'CAPABLANCA_SHOGI_KV';
 
@@ -82,6 +83,14 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         kvBinding: 'TANK_BATTLE_KV',
         statsPrefix: 'tb_stats:',
         color: '#22d3ee',
+        mergeStartedNames: false
+    },
+    {
+        id: 'space-war',
+        label: 'Space War',
+        kvBinding: 'SPACE_WAR_KV',
+        statsPrefix: 'sw_stats:',
+        color: '#f97316',
         mergeStartedNames: false
     },
     {

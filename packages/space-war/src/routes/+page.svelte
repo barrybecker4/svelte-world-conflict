@@ -1,8 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { GameInstructionsModal, Lobby, NameInput, useLobbyWebSocket } from 'shared-ui';
+    import { GameInstructionsModal, Lobby, NameInput, useLobbyWebSocket, Button } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
+    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
@@ -17,6 +18,7 @@
 
     let currentView = $state<View>('home');
     let showInstructionsModal = $state(false);
+    let showStats = $state(false);
     let playerName = $state('');
     let showNameInput = $state(true);
     let gamesManager = $state<OpenGamesManager | undefined>(undefined);
@@ -157,7 +159,16 @@
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}
-            />
+            >
+                {#snippet statsButton()}
+                    <Button variant="ghost" size="sm" onclick={() => (showStats = true)} data-testid="historical-stats-btn">
+                        Historical stats
+                    </Button>
+                {/snippet}
+                {#snippet statsModal()}
+                    <HistoricalStatsModal bind:isOpen={showStats} />
+                {/snippet}
+            </Home>
         {:else if currentView === 'configure'}
             <GameConfiguration onBackHome={goHome} onGameCreated={handleGameCreated} />
         {:else if currentView === 'lobby'}
