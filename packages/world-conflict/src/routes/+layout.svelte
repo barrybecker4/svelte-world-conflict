@@ -1,21 +1,5 @@
 <script lang="ts">
     import '../app.css';
-    import { onMount } from 'svelte';
-
-    onMount(() => {
-        // Extract publisher ID from the meta tag in app.html
-        const metaTag = document.querySelector('meta[name="google-adsense-account"]');
-        const publisherId = metaTag?.getAttribute('content');
-
-        if (publisherId) {
-            // Dynamically inject the AdSense script
-            const script = document.createElement('script');
-            script.async = true;
-            script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`;
-            script.crossOrigin = 'anonymous';
-            document.head.appendChild(script);
-        }
-    });
 </script>
 
 <main>

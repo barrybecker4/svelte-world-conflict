@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { AdBanner, Button, Panel, Section } from 'shared-ui';
+    import { Button, NameInput, Panel, Section } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import PlayerSlots from './PlayerSlots.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
@@ -34,9 +34,7 @@
     let creating = false;
     let error: string | null = null;
     let mapPreviewPanel: any;
-
-    const adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
-    const showAds = !!adUnitId;
+    let showNamePrompt = false;
 
     // Player slot state from PlayerSlotManager
     let activePlayerCount = 0;
@@ -58,13 +56,33 @@
     onMount(() => {
         loadStoredPlayerName();
         loadStoredConfiguration();
+        syncPlayerNameFromSetSlot();
+        showNamePrompt = !playerName?.trim();
     });
 
     function loadStoredPlayerName() {
         const storedName = loadPlayerName();
-        if (storedName) {
-            playerName = storedName;
+        if (storedName?.trim()) {
+            playerName = storedName.trim();
         }
+    }
+
+    function syncPlayerNameFromSetSlot() {
+        if (playerName?.trim()) {
+            return;
+        }
+
+        const setSlot = playerSlots.find(slot => slot.type === 'Set');
+        if (setSlot?.customName?.trim()) {
+            playerName = setSlot.customName.trim();
+            savePlayerName(playerName);
+        }
+    }
+
+    function handleNamePromptSubmit({ name }: { name: string }) {
+        playerName = name.trim();
+        savePlayerName(playerName);
+        showNamePrompt = false;
     }
 
     function loadStoredConfiguration() {
@@ -190,6 +208,18 @@
 </script>
 
 <div class="game-configuration">
+    {#if showNamePrompt}
+        <div class="name-prompt">
+            <NameInput
+                value={playerName}
+                title="Enter Your Name"
+                placeholder="Player name..."
+                buttonText="Continue"
+                autofocus={true}
+                onsubmit={handleNamePromptSubmit}
+            />
+        </div>
+    {:else}
     <div class="configuration-main">
         <!-- Left Panel: Configuration -->
         <Panel variant="dark" blur={true} customClass="config-panel">
@@ -236,6 +266,7 @@
             {playerSlots}
         />
     </div>
+    {/if}
 </div>
 
 <style>
@@ -247,6 +278,11 @@
         align-items: center;
         justify-content: center;
         padding: var(--space-5, 20px);
+    }
+
+    .name-prompt {
+        width: 100%;
+        max-width: 420px;
     }
 
     .configuration-main {
@@ -262,21 +298,6 @@
         max-height: 100%;
         flex-direction: column;
         display: flex;
-    }
-
-    .config-panel-scroll {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-    }
-
-    .config-panel-ad {
-        flex-shrink: 0;
-        display: flex;
-        justify-content: center;
-        padding: 0.5rem;
-        background: rgba(15, 23, 42, 0.5);
-        border-top: 1px solid var(--border-light, #374151);
     }
 
     .config-nav {

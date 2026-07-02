@@ -38,6 +38,13 @@
     user-select: none;
 }
 
+/* Suppress AdSense mobile anchor overlays; we only use explicit AdBanner slots */
+:global(ins.adsbygoogle[data-anchor-status]) {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+}
+
 .region {
     cursor: pointer;
     transition: all 0.2s ease;

@@ -36,7 +36,8 @@
 
     // Ad configuration - use environment variable or default
     const adUnitId = import.meta.env.VITE_ADSENSE_AD_UNIT_ID || '';
-    const showAds = $derived(adUnitId && (currentView === 'lobby' || currentView === 'configure'));
+    const showMobileAds = $derived(adUnitId && currentView === 'lobby');
+    let mobileAdVisible = $state(false);
 
     const { initializeAudio } = useAudio();
 
@@ -215,9 +216,16 @@
         {/if}
     </div>
 
-    {#if showAds}
-        <div class="ad-banner-mobile">
-            <AdBanner {adUnitId} adFormat="horizontal" className="mobile-ad" />
+    {#if showMobileAds}
+        <div class="ad-banner-mobile" class:is-visible={mobileAdVisible}>
+            <AdBanner
+                {adUnitId}
+                adFormat="horizontal"
+                className="mobile-ad"
+                onVisibilityChange={(visible) => {
+                    mobileAdVisible = visible;
+                }}
+            />
         </div>
     {/if}
 </div>
@@ -239,14 +247,19 @@
         right: 0;
         z-index: 100;
         display: none;
-        background: rgba(0, 0, 0, 0.8);
         padding: 0.5rem;
         text-align: center;
+        background: rgba(15, 23, 42, 0.95);
+        border-top: 1px solid rgba(71, 85, 105, 0.4);
     }
 
     @media (max-width: 1023px) {
-        .ad-banner-mobile {
+        .ad-banner-mobile.is-visible {
             display: block;
+        }
+
+        .page-container:has(.ad-banner-mobile.is-visible) .main-content {
+            padding-bottom: 6.5rem;
         }
     }
 </style>

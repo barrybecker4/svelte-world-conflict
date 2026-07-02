@@ -7,6 +7,7 @@
     adSlot?: string;
     fullWidthResponsive?: boolean;
     className?: string;
+    onVisibilityChange?: (visible: boolean) => void;
   }
 
   let {
@@ -14,7 +15,8 @@
     adFormat = 'auto',
     adSlot = '',
     fullWidthResponsive = true,
-    className = ''
+    className = '',
+    onVisibilityChange
   }: Props = $props();
 
   let adContainer = $state<HTMLDivElement | null>(null);
@@ -22,10 +24,16 @@
   let adError = $state(false);
   let adScriptLoaded = $state(false);
 
+  const LOAD_TIMEOUT_MS = 8000;
+  const MIN_AD_HEIGHT = 40;
+  const MIN_AD_WIDTH = 40;
+
   // Check if AdSense is enabled (publisher ID configured)
   let adsEnabled = $derived(typeof window !== 'undefined' &&
     (import.meta.env.VITE_ADSENSE_PUBLISHER_ID ||
      import.meta.env.VITE_ADSENSE_ENABLED === 'true'));
+
+  let isVisible = $derived(adsEnabled && !!adUnitId && !adError);
 
   // Determine ad size based on format
   let adSize = $derived(getAdSize(adFormat));
@@ -95,6 +103,28 @@
     });
   }
 
+  function measureAdContent(container: HTMLElement): boolean {
+    const candidates = container.querySelectorAll('ins.adsbygoogle, iframe, div[id^="aswift_"]');
+    for (const element of candidates) {
+      const { height, width } = element.getBoundingClientRect();
+      if (height >= MIN_AD_HEIGHT && width >= MIN_AD_WIDTH) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async function waitForAdFill(): Promise<boolean> {
+    const deadline = Date.now() + LOAD_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      if (adContainer && measureAdContent(adContainer)) {
+        return true;
+      }
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    return false;
+  }
+
   async function loadAd() {
     if (!adsEnabled || !adUnitId || adLoaded || adError) {
       return;
@@ -145,10 +175,18 @@
         // Push ad to AdSense
         try {
           ((window as any).adsbygoogle = (window as any).adsbygoogle || []).push({});
-          adLoaded = true;
         } catch (err) {
           console.warn('AdSense push error (may be blocked):', err);
           adError = true;
+          return;
+        }
+
+        const filled = await waitForAdFill();
+        if (filled) {
+          adLoaded = true;
+        } else {
+          adError = true;
+          cleanupEmptyAdContainers();
         }
       }
     } catch (err) {
@@ -183,8 +221,11 @@
     return undefined;
   });
 
+  $effect(() => {
+    onVisibilityChange?.(adsEnabled && !!adUnitId && adLoaded);
+  });
+
   onMount(() => {
-    // Lazy load ad after a short delay
     const timer = setTimeout(() => {
       loadAd();
     }, 500);
@@ -196,13 +237,13 @@
 
 </script>
 
-{#if adsEnabled && adUnitId && !adError}
+{#if isVisible}
   <div
     class="ad-banner-container {className} {adLoaded ? 'ad-loaded' : ''} {!adLoaded && !adError ? 'ad-loading' : ''}"
     bind:this={adContainer}
-    style="min-height: {adFormat === 'auto' ? '100px' : adSize.height}; width: {adFormat === 'auto' ? '100%' : adSize.width}; {adSize.style}"
+    style="min-height: {adLoaded ? (adFormat === 'auto' ? '100px' : adSize.height) : '0'}; width: {adFormat === 'auto' ? '100%' : adSize.width}; {adSize.style}"
   >
-    {#if !adLoaded}
+    {#if !adLoaded && !adError}
       <div class="ad-loading">
         <div class="ad-loading-spinner"></div>
       </div>
@@ -217,8 +258,6 @@
     justify-content: center;
     margin: 0 auto;
     position: relative;
-    border-top: 1px solid rgba(71, 85, 105, 0.3);
-    padding-top: 1rem;
     width: 100%;
   }
 
@@ -232,7 +271,7 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    min-height: 100px;
+    min-height: 0;
     opacity: 0.5;
   }
 
