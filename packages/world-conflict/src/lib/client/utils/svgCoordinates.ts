@@ -71,3 +71,47 @@ function isPointInRegion(x: number, y: number, region: Region): boolean {
 
     return inside;
 }
+
+/**
+ * Convert SVG-relative tooltip percentages to container-relative percentages.
+ * Accounts for preserveAspectRatio letterboxing within the map container.
+ */
+export function getAdjustedTooltipPosition(
+    svgElement: SVGSVGElement | null,
+    tooltipX: number,
+    tooltipY: number
+): { x: number; y: number } {
+    if (!svgElement) {
+        return { x: tooltipX, y: tooltipY };
+    }
+
+    const container = svgElement.parentElement;
+    if (!container) {
+        return { x: tooltipX, y: tooltipY };
+    }
+
+    const svgRect = svgElement.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const viewBox = svgElement.viewBox.baseVal;
+
+    const scaleX = svgRect.width / viewBox.width;
+    const scaleY = svgRect.height / viewBox.height;
+    const scale = Math.min(scaleX, scaleY);
+
+    const actualSvgWidth = viewBox.width * scale;
+    const actualSvgHeight = viewBox.height * scale;
+
+    const offsetX = (containerRect.width - actualSvgWidth) / 2;
+    const offsetY = (containerRect.height - actualSvgHeight) / 2;
+
+    const svgXPercent = tooltipX / 100;
+    const svgYPercent = tooltipY / 100;
+
+    const containerX = offsetX + svgXPercent * actualSvgWidth;
+    const containerY = offsetY + svgYPercent * actualSvgHeight;
+
+    return {
+        x: (containerX / containerRect.width) * 100,
+        y: (containerY / containerRect.height) * 100
+    };
+}

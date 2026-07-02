@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { createEventDispatcher } from 'svelte';
+    import { createEventDispatcher, onMount } from 'svelte';
     import type { PlayerSlot } from '$lib/game/entities/PlayerSlot';
 
     const dispatch = createEventDispatcher();
@@ -13,6 +13,16 @@
     let nameInput: HTMLInputElement;
 
     $: isSetSlot = playerSlot.type === 'Set';
+
+    onMount(() => {
+        if (isSetSlot && !playerSlot.customName?.trim()) {
+            editingName = true;
+            setTimeout(() => {
+                nameInput?.focus();
+                nameInput?.select();
+            }, 0);
+        }
+    });
 
     function handleSlotTypeChange(event: Event) {
         const newType = (event.target as HTMLSelectElement).value;

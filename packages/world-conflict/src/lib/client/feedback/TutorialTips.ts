@@ -8,7 +8,7 @@ export interface TooltipData {
     text: string;
     width?: number;
 }
-const TIP_WIDTH = 14;
+const TIP_WIDTH = 22;
 
 // Instruction keys for tracking (use simple keys, not the full text)
 const INSTRUCTION_KEYS = {

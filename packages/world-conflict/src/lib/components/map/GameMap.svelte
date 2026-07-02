@@ -11,7 +11,11 @@
         canInteractWithTemple as canInteractWithTempleFromUtil
     } from './mapRegionStyle';
 import type { TooltipData } from '$lib/client/feedback/TutorialTips';
-import { screenToSVGCoordinates, findRegionAtPosition } from '$lib/client/utils/svgCoordinates';
+import {
+    screenToSVGCoordinates,
+    findRegionAtPosition,
+    getAdjustedTooltipPosition
+} from '$lib/client/utils/svgCoordinates';
 import SvgDefinitions from './SvgDefinitions.svelte';
 import RegionRenderer from './RegionRenderer.svelte';
     import Army from './Army.svelte';
@@ -270,10 +274,11 @@ import RegionRenderer from './RegionRenderer.svelte';
 
     <!-- Tutorial Tooltips (passthrough so touch/drag works on map when tooltip is visible) -->
     {#each tutorialTips as tooltip (tooltip.id)}
+        {@const adjustedPosition = getAdjustedTooltipPosition(svgElement, tooltip.x, tooltip.y)}
         <Tooltip
             id={tooltip.id}
-            x={tooltip.x}
-            y={tooltip.y}
+            x={adjustedPosition.x}
+            y={adjustedPosition.y}
             text={tooltip.text}
             width={tooltip.width || 7}
             passthrough={true}
