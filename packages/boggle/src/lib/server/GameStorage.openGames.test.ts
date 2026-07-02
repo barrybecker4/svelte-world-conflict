@@ -20,7 +20,14 @@ describe('GameStorage.getOpenGames', () => {
         const gameA = pendingGame('boggle-aaa', 'Alice');
         const gameB = pendingGame('boggle-bbb', 'Bob');
         const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
-        const kv = (storage as unknown as { kv: { list: Function; get: Function } }).kv;
+        const kv = (
+            storage as unknown as {
+                kv: {
+                    list: (prefix?: string) => Promise<{ keys: Array<{ name: string }> }>;
+                    get: <T>(key: string) => Promise<T | null>;
+                };
+            }
+        ).kv;
 
         vi.spyOn(kv, 'list').mockResolvedValue({
             keys: [{ name: `${GAME_PREFIX}boggle-aaa` }, { name: `${GAME_PREFIX}boggle-bbb` }]
@@ -40,7 +47,14 @@ describe('GameStorage.getOpenGames', () => {
         const active = pendingGame('boggle-active', 'Host');
         activateGameFromLobby(active, Date.now());
         const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
-        const kv = (storage as unknown as { kv: { list: Function; get: Function } }).kv;
+        const kv = (
+            storage as unknown as {
+                kv: {
+                    list: (prefix?: string) => Promise<{ keys: Array<{ name: string }> }>;
+                    get: <T>(key: string) => Promise<T | null>;
+                };
+            }
+        ).kv;
 
         vi.spyOn(kv, 'list').mockResolvedValue({
             keys: [{ name: `${GAME_PREFIX}boggle-active` }]
@@ -55,7 +69,14 @@ describe('GameStorage.getOpenGames', () => {
         const full = pendingGame('boggle-full', 'Host', 2);
         full.players[1] = { ...full.players[1]!, name: 'Guest' };
         const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
-        const kv = (storage as unknown as { kv: { list: Function; get: Function } }).kv;
+        const kv = (
+            storage as unknown as {
+                kv: {
+                    list: (prefix?: string) => Promise<{ keys: Array<{ name: string }> }>;
+                    get: <T>(key: string) => Promise<T | null>;
+                };
+            }
+        ).kv;
 
         vi.spyOn(kv, 'list').mockResolvedValue({
             keys: [{ name: `${GAME_PREFIX}boggle-full` }]

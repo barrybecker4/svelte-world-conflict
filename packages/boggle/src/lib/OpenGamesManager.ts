@@ -2,6 +2,7 @@ import { OpenGamesManager as BaseOpenGamesManager, simpleHostSlotInfo } from 'sh
 import { GameApiClient } from '$lib/GameApiClient';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
+import { joinBoggleGame } from '$lib/client/playerSession';
 import type { OpenGameInfo } from '$lib/game/types';
 import {
     createBoggleLobbyMergeOptions,
@@ -39,12 +40,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Open
                 }
                 setError(null);
                 try {
-                    const result = await GameApiClient.joinGame(gameId, playerName);
-                    storage.saveGameCreator(gameId, {
-                        playerId: String(result.player.slotIndex),
-                        playerSlotIndex: result.player.slotIndex,
-                        playerName: result.player.name
-                    });
+                    await joinBoggleGame(storage, gameId, playerName);
                     await goto(`/game/${gameId}`);
                 } catch (e) {
                     setError(e instanceof Error ? e.message : 'Failed to join');

@@ -4,16 +4,13 @@
     import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, Panel, Button } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import {
-        BOARD_SIZES,
         DEFAULT_BOARD_SIZE,
         DEFAULT_MAX_PLAYERS,
         DEFAULT_ROUND_DURATION_MINUTES,
         MAX_PLAYERS,
-        MAX_ROUND_DURATION_MINUTES,
-        MIN_PLAYERS,
-        MIN_ROUND_DURATION_MINUTES,
         type BoardSize
     } from '$lib/game/constants';
+    import { clampMaxPlayers, clampRoundDurationMinutes } from '$lib/game/gameOptions';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
@@ -27,6 +24,9 @@
         GAME_TITLE
     } from '$lib/config/gameBranding';
     import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
+    import { joinBoggleGame, saveBogglePlayerSession } from '$lib/client/playerSession';
+    import { getErrorMessage } from '$lib/errorMessage';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
 
@@ -110,19 +110,11 @@
         initGamesManager();
     }
 
-    function clampHumanPlayers(n: number): number {
-        return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(n)));
-    }
-
-    function clampMinutes(n: number): number {
-        return Math.min(MAX_ROUND_DURATION_MINUTES, Math.max(MIN_ROUND_DURATION_MINUTES, Math.trunc(n)));
-    }
-
     async function createAndGo() {
         if (!playerName.trim()) return;
         error = null;
-        const resolvedMax = clampHumanPlayers(maxPlayers);
-        const resolvedMinutes = clampMinutes(roundDurationMinutes);
+        const resolvedMax = clampMaxPlayers(maxPlayers);
+        const resolvedMinutes = clampRoundDurationMinutes(roundDurationMinutes);
         maxPlayers = resolvedMax;
         roundDurationMinutes = resolvedMinutes;
         try {
@@ -132,14 +124,10 @@
                 boardSize
             });
             showNewGameDialog = false;
-            storage.saveGameCreator(result.gameId, {
-                playerId: String(result.playerSlotIndex),
-                playerSlotIndex: result.playerSlotIndex,
-                playerName: result.player.name
-            });
+            saveBogglePlayerSession(storage, result.gameId, result.player);
             await goto(`/game/${result.gameId}`);
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to create game';
+            error = getErrorMessage(e) || 'Failed to create game';
         }
     }
 
@@ -147,15 +135,10 @@
         if (!playerName.trim() || !gameId.trim()) return;
         error = null;
         try {
-            const result = await GameApiClient.joinGame(gameId.trim(), playerName);
-            storage.saveGameCreator(gameId.trim(), {
-                playerId: String(result.player.slotIndex),
-                playerSlotIndex: result.player.slotIndex,
-                playerName: result.player.name
-            });
+            await joinBoggleGame(storage, gameId, playerName);
             await goto(`/game/${gameId.trim()}`);
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to join game';
+            error = getErrorMessage(e) || 'Failed to join game';
         }
     }
 </script>
@@ -201,27 +184,7 @@
                     auto-starts when all seats are filled.
                 </p>
                 <div class="dialog-fields">
-                    <label>
-                        Human player seats
-                        <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
-                    </label>
-                    <label>
-                        Board size
-                        <select bind:value={boardSize}>
-                            {#each BOARD_SIZES as size (size)}
-                                <option value={size}>{size}×{size}</option>
-                            {/each}
-                        </select>
-                    </label>
-                    <label>
-                        Round duration (minutes)
-                        <input
-                            type="number"
-                            min={MIN_ROUND_DURATION_MINUTES}
-                            max={MAX_ROUND_DURATION_MINUTES}
-                            bind:value={roundDurationMinutes}
-                        />
-                    </label>
+                    <NewGameOptionsFields bind:maxPlayers bind:boardSize bind:roundDurationMinutes />
                 </div>
                 {#if error}
                     <p class="dialog-err">{error}</p>
@@ -290,29 +253,7 @@
         </div>
         <div class="create-panel">
             <h2>New game options</h2>
-            <div class="row">
-                <label>
-                    Human player seats
-                    <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
-                </label>
-                <label>
-                    Board size
-                    <select bind:value={boardSize}>
-                        {#each BOARD_SIZES as size (size)}
-                            <option value={size}>{size}×{size}</option>
-                        {/each}
-                    </select>
-                </label>
-                <label>
-                    Round duration (minutes)
-                    <input
-                        type="number"
-                        min={MIN_ROUND_DURATION_MINUTES}
-                        max={MAX_ROUND_DURATION_MINUTES}
-                        bind:value={roundDurationMinutes}
-                    />
-                </label>
-            </div>
+            <NewGameOptionsFields bind:maxPlayers bind:boardSize bind:roundDurationMinutes layout="row" />
             <Button variant="primary" onclick={createAndGo}>Create game</Button>
         </div>
         <Lobby
@@ -411,25 +352,20 @@
     }
 
     .dialog-fields {
-        display: flex;
-        flex-direction: column;
+        display: block;
+    }
+
+    .dialog-fields :global(.stack) {
         gap: 0.75rem;
     }
 
-    .dialog-fields label {
-        display: flex;
-        flex-direction: column;
-        gap: 0.35rem;
+    .dialog-fields :global(label) {
         font-size: 0.875rem;
     }
 
-    .dialog-fields input,
-    .dialog-fields select {
+    .dialog-fields :global(input),
+    .dialog-fields :global(select) {
         padding: 0.5rem 0.65rem;
-        border-radius: 0.5rem;
-        border: 1px solid #3f3f46;
-        background: #09090b;
-        color: #fafafa;
     }
 
     .dialog-err {
@@ -473,28 +409,5 @@
     .create-panel h2 {
         margin: 0 0 0.75rem;
         font-size: 1rem;
-    }
-
-    .row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .row label {
-        display: flex;
-        flex-direction: column;
-        gap: 0.35rem;
-        font-size: 0.875rem;
-    }
-
-    .row input,
-    .row select {
-        padding: 0.5rem 0.65rem;
-        border-radius: 0.5rem;
-        border: 1px solid #3f3f46;
-        background: #09090b;
-        color: #fafafa;
     }
 </style>
