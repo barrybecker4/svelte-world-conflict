@@ -1,6 +1,10 @@
-const EXPLOSION_DURATION_MS = 1800;
-const PARTICLE_COUNT = 32;
-const SMOKE_COUNT = 8;
+const SHIP_EXPLOSION_DURATION_MS = 2000;
+const SHIP_PARTICLE_COUNT = 44;
+const SHIP_SMOKE_COUNT = 12;
+
+export function isShipExplosionAlive(effect: ExplosionEffect, now: number): boolean {
+    return now - effect.startedAt < SHIP_EXPLOSION_DURATION_MS;
+}
 
 export interface ExplosionSpawn {
     x: number;
@@ -35,25 +39,25 @@ function seededRandom(seed: number): number {
     return x - Math.floor(x);
 }
 
-export function createExplosion(x: number, y: number, color: string, now = performance.now()): ExplosionEffect {
+export function createShipExplosion(x: number, y: number, color: string, now = performance.now()): ExplosionEffect {
     const particles: Particle[] = [];
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
+    for (let i = 0; i < SHIP_PARTICLE_COUNT; i++) {
         const seed = i + x * 0.1 + y * 0.1;
         particles.push({
-            angle: (Math.PI * 2 * i) / PARTICLE_COUNT + seededRandom(seed) * 0.5,
-            speed: 3 + seededRandom(seed + 1) * 5,
-            size: 2.5 + seededRandom(seed + 2) * 4,
-            isSpark: seededRandom(seed + 3) > 0.5
+            angle: (Math.PI * 2 * i) / SHIP_PARTICLE_COUNT + seededRandom(seed) * 0.5,
+            speed: 4 + seededRandom(seed + 1) * 7,
+            size: 3 + seededRandom(seed + 2) * 5,
+            isSpark: seededRandom(seed + 3) > 0.45
         });
     }
 
     const smoke: SmokePuff[] = [];
-    for (let i = 0; i < SMOKE_COUNT; i++) {
+    for (let i = 0; i < SHIP_SMOKE_COUNT; i++) {
         const seed = i * 7 + x + y;
         smoke.push({
-            offsetX: (seededRandom(seed) - 0.5) * 16,
-            offsetY: (seededRandom(seed + 1) - 0.5) * 12,
-            radius: 8 + seededRandom(seed + 2) * 12
+            offsetX: (seededRandom(seed) - 0.5) * 24,
+            offsetY: (seededRandom(seed + 1) - 0.5) * 20,
+            radius: 10 + seededRandom(seed + 2) * 16
         });
     }
 
@@ -63,11 +67,11 @@ export function createExplosion(x: number, y: number, color: string, now = perfo
 export function getExplosionShakeOffset(explosions: ExplosionEffect[], now: number): { x: number; y: number } {
     for (const effect of explosions) {
         const age = now - effect.startedAt;
-        if (age < 250) {
-            const intensity = 1 - age / 250;
+        if (age < 350) {
+            const intensity = 1 - age / 350;
             return {
-                x: (Math.random() - 0.5) * 6 * intensity,
-                y: (Math.random() - 0.5) * 6 * intensity
+                x: (Math.random() - 0.5) * 10 * intensity,
+                y: (Math.random() - 0.5) * 10 * intensity
             };
         }
     }
@@ -80,14 +84,14 @@ export function updateAndDrawExplosion(
     now: number
 ): boolean {
     const age = now - effect.startedAt;
-    if (age >= EXPLOSION_DURATION_MS) return false;
+    if (age >= SHIP_EXPLOSION_DURATION_MS) return false;
 
-    const t = age / EXPLOSION_DURATION_MS;
+    const t = age / SHIP_EXPLOSION_DURATION_MS;
     const { x, y, color, particles, smoke } = effect;
 
-    if (age < 120) {
-        const flashAlpha = 1 - age / 120;
-        const flashRadius = 14 + age * 1.2;
+    if (age < 160) {
+        const flashAlpha = 1 - age / 160;
+        const flashRadius = 18 + age * 1.5;
         const gradient = ctx.createRadialGradient(x, y, 0, x, y, flashRadius);
         gradient.addColorStop(0, `rgba(255, 255, 255, ${flashAlpha})`);
         gradient.addColorStop(0.35, `rgba(251, 146, 60, ${flashAlpha * 0.9})`);
@@ -103,7 +107,7 @@ export function updateAndDrawExplosion(
     if (coreAlpha > 0) {
         ctx.fillStyle = `rgba(254, 240, 138, ${coreAlpha * 0.8})`;
         ctx.beginPath();
-        ctx.arc(x, y, 10 * (1 - t * 0.6), 0, Math.PI * 2);
+        ctx.arc(x, y, 14 * (1 - t * 0.6), 0, Math.PI * 2);
         ctx.fill();
     }
 
@@ -111,17 +115,17 @@ export function updateAndDrawExplosion(
     for (let i = 0; i < ringColors.length; i++) {
         const ringT = Math.max(0, Math.min(1, (age - i * 50) / 600));
         if (ringT <= 0 || ringT >= 1) continue;
-        const radius = 10 + ringT * 55;
-        const alpha = (1 - ringT) * 0.85;
+        const radius = 12 + ringT * 72;
+        const alpha = (1 - ringT) * 0.9;
         ctx.strokeStyle = `${ringColors[i]}${alpha})`;
-        ctx.lineWidth = 3 - ringT * 1.5;
+        ctx.lineWidth = 4 - ringT * 2;
         ctx.beginPath();
         ctx.arc(x, y, radius, 0, Math.PI * 2);
         ctx.stroke();
     }
 
     for (const particle of particles) {
-        const dist = particle.speed * age * 0.07 * (1 - t * 0.4);
+        const dist = particle.speed * age * 0.08 * (1 - t * 0.35);
         const px = x + Math.cos(particle.angle) * dist;
         const py = y + Math.sin(particle.angle) * dist;
         ctx.globalAlpha = 1 - t;
@@ -139,7 +143,7 @@ export function updateAndDrawExplosion(
 
     for (const puff of smoke) {
         const smokeAge = Math.max(0, age - 80);
-        const smokeT = smokeAge / (EXPLOSION_DURATION_MS - 80);
+        const smokeT = smokeAge / (SHIP_EXPLOSION_DURATION_MS - 80);
         if (smokeT >= 1) continue;
         const sx = x + puff.offsetX + smokeAge * 0.025;
         const sy = y + puff.offsetY - smokeAge * 0.05;
