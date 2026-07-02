@@ -5,11 +5,7 @@ export function generateGameId(): string {
     return `boggle-${hex}`;
 }
 
-export function getErrorMessage(error: unknown): string {
-    if (error instanceof Error) return error.message;
-    return String(error);
-}
-
+import { getErrorMessage } from '$lib/errorMessage';
 export function handleApiError(error: unknown, context: string, status = 500) {
     const message = getErrorMessage(error);
     console.error(`Error ${context}:`, error);

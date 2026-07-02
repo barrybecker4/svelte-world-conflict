@@ -28,13 +28,28 @@
     import BoggleResults from '$lib/components/BoggleResults.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
-    import { COUNTDOWN_WARNING_SECONDS, resolveBoardSize } from '$lib/game/constants';
+    import { resolveBoardSize } from '$lib/game/constants';
+    import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
+    import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
+    import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
+    import {
+        INITIAL_COUNTDOWN_SOUND_STATE,
+        stepBoggleCountdownSound,
+        type CountdownSoundState
+    } from '$lib/client/countdownSound';
+    import { stepPhaseExpiry } from '$lib/client/phaseExpiry';
+    import {
+        canSubmitWords,
+        isWordEntryClosedError,
+        joinBoggleGame
+    } from '$lib/client/playerSession';
+    import { getErrorMessage } from '$lib/errorMessage';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
     const WAITING_POLL_MS = 2000;
     const PLAY_POLL_MS = 2500;
 
-    type Phase = 'loading' | 'waiting' | 'playing' | 'completed' | 'error';
+    type Phase = GameUiPhase;
 
     let uiPhase = $state<Phase>('loading');
     let game = $state<GameRecord | null>(null);
@@ -49,11 +64,8 @@
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
     let playingPollId: ReturnType<typeof setInterval> | null = null;
     let tickId: ReturnType<typeof setInterval> | null = null;
-    let countdownSoundSessionKey = '';
-    let countdownSoundLastTick = -1;
-    let countdownSoundPrevSecs: number | null = null;
-    let timerExpiredPollScheduled = false;
-    let resultsExpiredPollScheduled = false;
+    let countdownSoundState: CountdownSoundState = INITIAL_COUNTDOWN_SOUND_STATE;
+    let phaseExpiryFlags = { timerExpiredScheduled: false, resultsExpiredScheduled: false };
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
     let sidePanelOpen = $state(false);
@@ -65,40 +77,19 @@
     const joinedCount = $derived(game?.players.filter(p => p.name).length ?? 0);
     const bogglePhase = $derived(game?.boggle.phase);
     const myWords = $derived(game && mySlotIndex !== null ? getWordsForSlot(game, mySlotIndex) : []);
-    const canEnterWords = $derived(
-        game?.status === 'ACTIVE' && bogglePhase === 'PLAYING' && secsLeft() > 0 && mySlotIndex !== null
-    );
+    const canEnterWords = $derived(game && mySlotIndex !== null ? canSubmitWords(game, mySlotIndex) : false);
 
-    function secsLeft(): number {
-        if (!game?.boggle.phaseEndsAt) return 0;
-        return Math.max(0, Math.ceil((game.boggle.phaseEndsAt - Date.now()) / 1000));
-    }
-
-    function formatTimer(secs: number): string {
-        const m = Math.floor(secs / 60);
-        const s = secs % 60;
-        return `${m}:${String(s).padStart(2, '0')}`;
-    }
-
-    function getSlotInfo(slotIndex: number) {
-        if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
-        const p = game.players.find(x => x.slotIndex === slotIndex);
-        if (!p?.name) {
-            return {
-                type: 'open' as const,
-                name: 'Empty',
-                canJoin: false,
-                color: '#10b981',
-                isCurrentPlayer: false
-            };
+    function applyPollMode(mode: 'waiting' | 'playing' | 'none') {
+        if (mode === 'waiting') {
+            startWaitingPoll();
+            return;
         }
-        return {
-            type: slotIndex === 0 ? ('creator' as const) : ('taken' as const),
-            name: p.name,
-            canJoin: false,
-            color: p.color,
-            isCurrentPlayer: mySlotIndex === slotIndex
-        };
+        stopWaitingPoll();
+        if (mode === 'playing') {
+            startPlayingPoll();
+            return;
+        }
+        stopPlayingPoll();
     }
 
     async function handleJoinFromDeepLink(name: string) {
@@ -106,16 +97,11 @@
         joining = true;
         joinError = null;
         try {
-            const result = await GameApiClient.joinGame(gameId, name.trim());
-            storage.saveGameCreator(gameId, {
-                playerId: String(result.player.slotIndex),
-                playerSlotIndex: result.player.slotIndex,
-                playerName: result.player.name
-            });
+            const result = await joinBoggleGame(storage, gameId, name.trim());
             mySlotIndex = result.player.slotIndex;
             await loadGame({ silent: true });
         } catch (e) {
-            joinError = e instanceof Error ? e.message : 'Failed to join';
+            joinError = getErrorMessage(e) || 'Failed to join';
         } finally {
             joining = false;
         }
@@ -129,45 +115,31 @@
         }
         try {
             const creator = storage.loadGameCreator(gameId);
-            const slot = creator?.playerSlotIndex;
+            const slot = creator?.playerSlotIndex ?? null;
             const api = new GameApiClient(gameId);
             const data = await api.getGameState(slot ?? 0);
+            const resolved = resolveGameLoad({
+                data,
+                slotIndex: slot,
+                currentUiPhase: uiPhase,
+                silent
+            });
 
-            if (data.status === 'PENDING') {
-                if (silent && (uiPhase === 'playing' || uiPhase === 'completed')) {
-                    return;
-                }
-                game = data;
-                mySlotIndex = slot ?? null;
-                uiPhase = 'waiting';
-                connectWebSocket();
-                startWaitingPoll();
-                return;
-            }
-            if (data.status === 'ACTIVE') {
-                stopWaitingPoll();
-                game = data;
-                mySlotIndex = slot ?? null;
-                uiPhase = 'playing';
-                connectWebSocket();
-                startPlayingPoll();
-                return;
-            }
-            if (data.status === 'COMPLETED') {
-                stopWaitingPoll();
-                stopPlayingPoll();
-                game = data;
-                mySlotIndex = slot ?? null;
-                uiPhase = 'completed';
-                return;
-            }
-            if (!silent) {
-                error = `Unexpected status: ${data.status}`;
+            if (resolved.kind === 'skip') return;
+            if (resolved.kind === 'error') {
+                error = resolved.message;
                 uiPhase = 'error';
+                return;
             }
+
+            game = resolved.game;
+            mySlotIndex = resolved.slotIndex;
+            uiPhase = resolved.uiPhase;
+            connectWebSocket();
+            applyPollMode(resolved.pollMode);
         } catch (e) {
             if (!silent) {
-                error = e instanceof Error ? e.message : 'Failed to load game';
+                error = getErrorMessage(e) || 'Failed to load game';
                 uiPhase = 'error';
             }
         }
@@ -214,7 +186,7 @@
             await api.start(mySlotIndex);
             await loadGame({ silent: true });
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to start';
+            error = getErrorMessage(e) || 'Failed to start';
         } finally {
             starting = false;
         }
@@ -235,81 +207,35 @@
             }
             if (result.game) game = result.game;
         } catch (e) {
-            const msg = e instanceof Error ? e.message : 'Failed to add word';
-            const phaseEndErrors = new Set(['Game not found', 'Time is up', 'Word entry is closed']);
-            if (phaseEndErrors.has(msg)) {
-                wordError = null;
-            } else {
-                wordError = msg;
-            }
+            const msg = getErrorMessage(e) || 'Failed to add word';
+            wordError = isWordEntryClosedError(msg) ? null : msg;
             await loadGame({ silent: true });
         }
     }
 
-    function boggleCountdownSessionKey(g: GameRecord): string {
-        return `PLAYING:${g.boggle.phaseEndsAt}`;
-    }
-
     $effect(() => {
+        if (typeof window === 'undefined') return;
         const currentTick = tick;
         const g = game;
-        if (typeof window === 'undefined' || uiPhase !== 'playing' || !g || g.status !== 'ACTIVE') {
-            countdownSoundSessionKey = '';
-            countdownSoundLastTick = -1;
-            countdownSoundPrevSecs = null;
-            return;
-        }
-        if (g.boggle.phase !== 'PLAYING' || !g.boggle.phaseEndsAt) {
-            countdownSoundSessionKey = '';
-            countdownSoundLastTick = -1;
-            countdownSoundPrevSecs = null;
-            return;
-        }
+        if (!g) return;
 
-        const sessionKey = boggleCountdownSessionKey(g);
-        const sessionChanged = sessionKey !== countdownSoundSessionKey;
-        if (sessionChanged) {
-            countdownSoundSessionKey = sessionKey;
-            countdownSoundPrevSecs = null;
-        }
-        if (!sessionChanged && currentTick === countdownSoundLastTick) return;
-
-        countdownSoundLastTick = currentTick;
-        const secs = Math.max(0, Math.ceil((g.boggle.phaseEndsAt - Date.now()) / 1000));
-        if (secs > 0) {
-            if (secs <= COUNTDOWN_WARNING_SECONDS) {
-                playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
-            }
-            countdownSoundPrevSecs = secs;
-            return;
-        }
-        if (countdownSoundPrevSecs !== null && countdownSoundPrevSecs > 0) {
-            playSoundSafe(audioSystem, SOUNDS.TIME_UP);
-        }
-        countdownSoundPrevSecs = 0;
+        const { state, action } = stepBoggleCountdownSound(countdownSoundState, {
+            currentTick,
+            game: g,
+            uiPhase
+        });
+        countdownSoundState = state;
+        if (action === 'tick') playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
+        if (action === 'timeUp') playSoundSafe(audioSystem, SOUNDS.TIME_UP);
     });
 
     $effect(() => {
+        if (typeof window === 'undefined') return;
         tick;
         const g = game;
-        if (!g) {
-            timerExpiredPollScheduled = false;
-            resultsExpiredPollScheduled = false;
-            return;
-        }
-
-        if (g.boggle.phase === 'PLAYING') {
-            resultsExpiredPollScheduled = false;
-            if (secsLeft() === 0 && !timerExpiredPollScheduled) {
-                timerExpiredPollScheduled = true;
-                loadGame({ silent: true }).catch(() => {});
-            }
-            return;
-        }
-
-        timerExpiredPollScheduled = false;
-        if (g.boggle.phase === 'RESULTS' && secsLeft() === 0 && !resultsExpiredPollScheduled) {
-            resultsExpiredPollScheduled = true;
+        const next = stepPhaseExpiry(g, phaseExpiryFlags);
+        phaseExpiryFlags = next;
+        if (next.shouldReload) {
             loadGame({ silent: true }).catch(() => {});
         }
     });
@@ -381,7 +307,9 @@
                     <div class="play-content">
                         {#key tick}
                             {#if bogglePhase === 'PLAYING'}
-                                <p class="timer" data-testid="game-timer">{formatTimer(secsLeft())}</p>
+                                <p class="timer" data-testid="game-timer">
+                                    {formatTimer(secsUntilPhaseEnd(g.boggle.phaseEndsAt))}
+                                </p>
                             {/if}
                         {/key}
 
@@ -389,7 +317,7 @@
                             <BoggleBoard grid={g.boggle.grid} />
                         {/if}
 
-                        {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsLeft() > 0}
+                        {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0}
                             <WordEntry
                                 words={myWords}
                                 disabled={!canEnterWords}
@@ -445,7 +373,10 @@
             {/if}
             <div class="slots">
                 {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
-                    <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
+                    <PlayerSlotCard
+                        {slotIndex}
+                        slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex)}
+                    />
                 {/each}
             </div>
             {#if isHost}
