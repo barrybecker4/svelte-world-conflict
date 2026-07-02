@@ -2,16 +2,38 @@
     import type { SpaceWarState } from '$lib/game/entities/gameTypes';
     import { renderArenaFrame } from '$lib/game/rendering/arenaFrame';
     import { updateCamera, type CameraState } from '$lib/client/camera/viewport';
+    import {
+        createShipExplosion,
+        type ExplosionEffect,
+        type ExplosionSpawn
+    } from '$lib/game/rendering/drawExplosion';
+    import {
+        createPhotonImpact,
+        type ImpactEffect,
+        type ImpactSpawn
+    } from '$lib/game/rendering/drawImpact';
 
     interface Props {
         gameState: SpaceWarState;
         localSlotIndex: number | null;
         phaserFlash?: { x: number; y: number; angle: number; range: number; alpha: number } | null;
+        explosionSpawns?: ExplosionSpawn[];
+        impactSpawns?: ImpactSpawn[];
     }
 
-    let { gameState, localSlotIndex, phaserFlash = null }: Props = $props();
+    let {
+        gameState,
+        localSlotIndex,
+        phaserFlash = null,
+        explosionSpawns = [],
+        impactSpawns = []
+    }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
+    let activeExplosions = $state<ExplosionEffect[]>([]);
+    let activeImpacts = $state<ImpactEffect[]>([]);
+    let consumedExplosionCount = 0;
+    let consumedImpactCount = 0;
 
     /** Mutable refs so the rAF loop always reads the latest props. */
     const live = {
@@ -24,6 +46,26 @@
         live.gameState = gameState;
         live.localSlotIndex = localSlotIndex;
         live.phaserFlash = phaserFlash;
+    });
+
+    $effect(() => {
+        if (explosionSpawns.length <= consumedExplosionCount) return;
+        const now = performance.now();
+        const newEffects = explosionSpawns
+            .slice(consumedExplosionCount)
+            .map(spawn => createShipExplosion(spawn.x, spawn.y, spawn.color, now));
+        consumedExplosionCount = explosionSpawns.length;
+        activeExplosions = [...activeExplosions, ...newEffects];
+    });
+
+    $effect(() => {
+        if (impactSpawns.length <= consumedImpactCount) return;
+        const now = performance.now();
+        const newEffects = impactSpawns
+            .slice(consumedImpactCount)
+            .map(spawn => createPhotonImpact(spawn.x, spawn.y, now));
+        consumedImpactCount = impactSpawns.length;
+        activeImpacts = [...activeImpacts, ...newEffects];
     });
 
     let camera: CameraState = { x: 0, y: 0 };
@@ -55,6 +97,7 @@
 
         let frameId: number;
         function draw() {
+            const now = performance.now();
             const state = live.gameState;
             const slot = live.localSlotIndex;
             const myShip = slot !== null ? state.ships[slot] : null;
@@ -62,14 +105,29 @@
                 camera = updateCamera(camera, myShip.x, myShip.y, viewportWidth, viewportHeight);
             }
 
-            renderArenaFrame(context, state, {
-                cameraX: camera.x,
-                cameraY: camera.y,
-                viewportWidth,
-                viewportHeight,
-                localSlotIndex: slot,
-                phaserFlash: live.phaserFlash ?? null
-            });
+            const { remainingExplosions, remainingImpacts } = renderArenaFrame(
+                context,
+                state,
+                {
+                    cameraX: camera.x,
+                    cameraY: camera.y,
+                    viewportWidth,
+                    viewportHeight,
+                    localSlotIndex: slot,
+                    phaserFlash: live.phaserFlash ?? null,
+                    now
+                },
+                activeExplosions,
+                activeImpacts
+            );
+
+            if (remainingExplosions.length !== activeExplosions.length) {
+                activeExplosions = remainingExplosions;
+            }
+            if (remainingImpacts.length !== activeImpacts.length) {
+                activeImpacts = remainingImpacts;
+            }
+
             frameId = requestAnimationFrame(draw);
         }
         frameId = requestAnimationFrame(draw);

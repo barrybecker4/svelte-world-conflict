@@ -19,6 +19,12 @@
         formatCountdownText,
         isPlayerSpectating
     } from '$lib/client/gameSession/spaceWarSession';
+    import {
+        collectNewShipExplosionSpawns,
+        collectPhotonImpactSpawns
+    } from '$lib/game/rendering/effectSpawns';
+    import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
+    import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -42,6 +48,9 @@
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
     let phaserFlash = $state<{ x: number; y: number; angle: number; range: number; alpha: number } | null>(null);
+    let explosionSpawns = $state<ExplosionSpawn[]>([]);
+    let impactSpawns = $state<ImpactSpawn[]>([]);
+    const seenExplosionIds = new Set<string>();
     let lastSentControl: ShipControl = { ...NEUTRAL_SHIP_CONTROL };
     let warningInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -114,6 +123,14 @@
     }
 
     function handleAuthoritativeUpdate(newState: SpaceWarState, prev: SpaceWarState | null) {
+        if (prev) {
+            const newExplosions = collectNewShipExplosionSpawns(prev, newState, seenExplosionIds);
+            const newImpacts = collectPhotonImpactSpawns(prev, newState);
+            if (newExplosions.length > 0 || newImpacts.length > 0) {
+                explosionSpawns = [...explosionSpawns, ...newExplosions];
+                impactSpawns = [...impactSpawns, ...newImpacts];
+            }
+        }
         latestState = newState;
         if (!prev) return;
         const effects = computeStateUpdateEffects(prev, newState, localSlotIndex);
@@ -234,7 +251,13 @@
             {/snippet}
             {#snippet main()}
                 <div class="arena-area">
-                    <ArenaCanvas gameState={latestState} {localSlotIndex} {phaserFlash} />
+                    <ArenaCanvas
+                        gameState={latestState}
+                        {localSlotIndex}
+                        {phaserFlash}
+                        {explosionSpawns}
+                        {impactSpawns}
+                    />
                     <div class="hud-overlay">
                         <GameHUD gameState={latestState} {localSlotIndex} {countdownText} />
                     </div>

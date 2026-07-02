@@ -10,6 +10,8 @@ export const SPACE_WAR_CONSTANTS = {
 
     SHIP_RADIUS: 12,
     PLANET_RADIUS: 80,
+    PLANET_RADIUS_MIN: 20,
+    PLANET_RADIUS_MAX: 100,
     PLANET_MIN_SEPARATION: 300,
     PHOTON_RADIUS: 4,
 
@@ -50,8 +52,8 @@ export const SPACE_WAR_CONSTANTS = {
 
     CONFIG: {
         PLANET_COUNT: { min: 1, max: 10, step: 1, default: 2 },
-        WORLD_WIDTH: { min: 2000, max: 7000, step: 100, default: 3000 },
-        WORLD_HEIGHT: { min: 1500, max: 8500, step: 100, default: 2000 },
+        WORLD_WIDTH: { min: 1000, max: 7000, step: 100, default: 2000 },
+        WORLD_HEIGHT: { min: 700, max: 8500, step: 100, default: 1500 },
         GRAVITY_MULTIPLIER: { min: 0.5, max: 2, step: 0.1, default: 1 },
         PHASER_RANGE: { min: 100, max: 600, step: 50, default: 300 },
         RESPAWN_DELAY_SEC: { min: 2, max: 10, step: 1, default: 3 },

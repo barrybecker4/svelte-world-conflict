@@ -119,20 +119,6 @@ export function drawPhoton(ctx: CanvasRenderingContext2D, x: number, y: number):
     ctx.fill();
     ctx.shadowBlur = 0;
 }
-
-export function drawExplosion(ctx: CanvasRenderingContext2D, x: number, y: number, progress: number): void {
-    const radius = 10 + progress * 30;
-    const alpha = 1 - progress;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(251, 146, 60, ${alpha * 0.6})`;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x, y, radius * 0.6, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
-    ctx.fill();
-}
-
 export function drawPhaserBeam(
     ctx: CanvasRenderingContext2D,
     x1: number,

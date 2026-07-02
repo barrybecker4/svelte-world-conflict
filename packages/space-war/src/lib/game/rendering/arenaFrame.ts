@@ -1,8 +1,19 @@
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerGlow } from '$lib/game/constants/playerConfigs';
 import { getWrapOffsets } from '$lib/client/camera/viewport';
-import { drawShip, drawPlanet, drawPhoton, drawExplosion, drawPhaserBeam } from '$lib/game/rendering/drawShip';
+import { drawShip, drawPlanet, drawPhoton, drawPhaserBeam } from '$lib/game/rendering/drawShip';
 import { drawStarField, getStarField } from '$lib/game/rendering/starField';
+import {
+    getExplosionShakeOffset,
+    isShipExplosionAlive,
+    updateAndDrawExplosion,
+    type ExplosionEffect
+} from '$lib/game/rendering/drawExplosion';
+import {
+    isPhotonImpactAlive,
+    updateAndDrawPhotonImpact,
+    type ImpactEffect
+} from '$lib/game/rendering/drawImpact';
 
 export interface RenderArenaOptions {
     cameraX: number;
@@ -11,14 +22,23 @@ export interface RenderArenaOptions {
     viewportHeight: number;
     localSlotIndex: number | null;
     phaserFlash?: { x: number; y: number; angle: number; range: number; alpha: number } | null;
+    now?: number;
+}
+
+export interface RenderArenaFrameResult {
+    remainingExplosions: ExplosionEffect[];
+    remainingImpacts: ImpactEffect[];
 }
 
 export function renderArenaFrame(
     ctx: CanvasRenderingContext2D,
     state: SpaceWarState,
-    options: RenderArenaOptions
-): void {
+    options: RenderArenaOptions,
+    activeExplosions: ExplosionEffect[] = [],
+    activeImpacts: ImpactEffect[] = []
+): RenderArenaFrameResult {
     const { cameraX, cameraY, viewportWidth, viewportHeight, localSlotIndex } = options;
+    const now = options.now ?? performance.now();
     const offsets = getWrapOffsets(
         cameraX,
         cameraY,
@@ -28,13 +48,15 @@ export function renderArenaFrame(
         viewportHeight
     );
 
+    const shake = getExplosionShakeOffset(activeExplosions, now);
+
     ctx.fillStyle = '#030712';
     ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 
     const stars = getStarField(state.gameId, state.worldWidth, state.worldHeight);
 
     ctx.save();
-    ctx.translate(-cameraX, -cameraY);
+    ctx.translate(-cameraX + shake.x, -cameraY + shake.y);
 
     drawStarField(ctx, stars, cameraX, cameraY, viewportWidth, viewportHeight, offsets);
 
@@ -54,11 +76,6 @@ export function renderArenaFrame(
                 continue;
             }
             drawPhoton(ctx, photon.x, photon.y);
-        }
-
-        for (const explosion of state.explosions) {
-            const progress = 1 - explosion.ticksRemaining / 20;
-            drawExplosion(ctx, explosion.x, explosion.y, progress);
         }
 
         for (const ship of Object.values(state.ships)) {
@@ -81,6 +98,20 @@ export function renderArenaFrame(
             });
         }
 
+        for (const effect of activeImpacts) {
+            if (!isVisible(effect.x, effect.y, cameraX, cameraY, viewportWidth, viewportHeight, offset, 30)) {
+                continue;
+            }
+            updateAndDrawPhotonImpact(ctx, effect, now);
+        }
+
+        for (const effect of activeExplosions) {
+            if (!isVisible(effect.x, effect.y, cameraX, cameraY, viewportWidth, viewportHeight, offset, 80)) {
+                continue;
+            }
+            updateAndDrawExplosion(ctx, effect, now);
+        }
+
         ctx.restore();
     }
 
@@ -92,6 +123,11 @@ export function renderArenaFrame(
     }
 
     ctx.restore();
+
+    return {
+        remainingExplosions: activeExplosions.filter(e => isShipExplosionAlive(e, now)),
+        remainingImpacts: activeImpacts.filter(e => isPhotonImpactAlive(e, now))
+    };
 }
 
 function isVisible(
