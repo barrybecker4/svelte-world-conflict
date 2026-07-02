@@ -21,7 +21,9 @@
     } from '$lib/client/gameSession/spaceWarSession';
     import {
         collectNewShipExplosionSpawns,
-        collectPhotonImpactSpawns
+        collectPhotonImpactSpawns,
+        collectPhaserFirerVisuals,
+        buildPhaserVisual
     } from '$lib/game/rendering/effectSpawns';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
@@ -47,7 +49,7 @@
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
-    let phaserFlash = $state<{ x: number; y: number; angle: number; range: number; alpha: number } | null>(null);
+    let phaserFlashes = $state<{ x: number; y: number; endX: number; endY: number; alpha: number }[]>([]);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
     let impactSpawns = $state<ImpactSpawn[]>([]);
     const seenExplosionIds = new Set<string>();
@@ -91,6 +93,18 @@
         lastSentControl = { ...control };
     }
 
+    function showPhaserFlashes(
+        flashes: { x: number; y: number; endX: number; endY: number }[],
+        impacts: ImpactSpawn[]
+    ) {
+        if (flashes.length === 0) return;
+        phaserFlashes = flashes.map(f => ({ ...f, alpha: 1 }));
+        if (impacts.length > 0) {
+            impactSpawns = [...impactSpawns, ...impacts];
+        }
+        setTimeout(() => (phaserFlashes = []), 100);
+    }
+
     function handleInputChange(change: {
         control: ShipControl;
         firePhaser: boolean;
@@ -102,16 +116,12 @@
         submitControl(change.control);
         if (change.firePhaser) {
             roomClient.submitAction({ type: 'firePhaser', slotIndex: localSlotIndex });
-            const ship = latestState.ships[localSlotIndex];
-            if (ship) {
-                phaserFlash = {
-                    x: ship.x,
-                    y: ship.y,
-                    angle: ship.angle,
-                    range: latestState.gameplaySettings.phaserRange,
-                    alpha: 1
-                };
-                setTimeout(() => (phaserFlash = null), 100);
+            const visual = buildPhaserVisual(latestState, localSlotIndex);
+            if (visual) {
+                showPhaserFlashes(
+                    [visual.flash],
+                    visual.impact ? [visual.impact] : []
+                );
             }
         }
         if (change.firePhoton) {
@@ -126,6 +136,15 @@
         if (prev) {
             const newExplosions = collectNewShipExplosionSpawns(prev, newState, seenExplosionIds);
             const newImpacts = collectPhotonImpactSpawns(prev, newState);
+            const phaserVisuals = collectPhaserFirerVisuals(prev, newState).filter(
+                visual => visual.slotIndex !== localSlotIndex
+            );
+            if (phaserVisuals.length > 0) {
+                showPhaserFlashes(
+                    phaserVisuals.map(v => v.flash),
+                    phaserVisuals.flatMap(v => (v.impact ? [v.impact] : []))
+                );
+            }
             if (newExplosions.length > 0 || newImpacts.length > 0) {
                 explosionSpawns = [...explosionSpawns, ...newExplosions];
                 impactSpawns = [...impactSpawns, ...newImpacts];
@@ -254,7 +273,7 @@
                     <ArenaCanvas
                         gameState={latestState}
                         {localSlotIndex}
-                        {phaserFlash}
+                        {phaserFlashes}
                         {explosionSpawns}
                         {impactSpawns}
                     />

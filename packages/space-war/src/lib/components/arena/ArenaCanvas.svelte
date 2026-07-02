@@ -9,6 +9,7 @@
     } from '$lib/game/rendering/drawExplosion';
     import {
         createPhotonImpact,
+        createPhaserImpact,
         type ImpactEffect,
         type ImpactSpawn
     } from '$lib/game/rendering/drawImpact';
@@ -16,7 +17,7 @@
     interface Props {
         gameState: SpaceWarState;
         localSlotIndex: number | null;
-        phaserFlash?: { x: number; y: number; angle: number; range: number; alpha: number } | null;
+        phaserFlashes?: { x: number; y: number; endX: number; endY: number; alpha: number }[];
         explosionSpawns?: ExplosionSpawn[];
         impactSpawns?: ImpactSpawn[];
     }
@@ -24,7 +25,7 @@
     let {
         gameState,
         localSlotIndex,
-        phaserFlash = null,
+        phaserFlashes = [],
         explosionSpawns = [],
         impactSpawns = []
     }: Props = $props();
@@ -39,13 +40,13 @@
     const live = {
         gameState,
         localSlotIndex,
-        phaserFlash: phaserFlash as Props['phaserFlash']
+        phaserFlashes: phaserFlashes as Props['phaserFlashes']
     };
 
     $effect(() => {
         live.gameState = gameState;
         live.localSlotIndex = localSlotIndex;
-        live.phaserFlash = phaserFlash;
+        live.phaserFlashes = phaserFlashes;
     });
 
     $effect(() => {
@@ -63,7 +64,11 @@
         const now = performance.now();
         const newEffects = impactSpawns
             .slice(consumedImpactCount)
-            .map(spawn => createPhotonImpact(spawn.x, spawn.y, now));
+            .map(spawn =>
+                spawn.variant === 'phaser'
+                    ? createPhaserImpact(spawn.x, spawn.y, now)
+                    : createPhotonImpact(spawn.x, spawn.y, now)
+            );
         consumedImpactCount = impactSpawns.length;
         activeImpacts = [...activeImpacts, ...newEffects];
     });
@@ -114,7 +119,7 @@
                     viewportWidth,
                     viewportHeight,
                     localSlotIndex: slot,
-                    phaserFlash: live.phaserFlash ?? null,
+                    phaserFlashes: live.phaserFlashes ?? [],
                     now
                 },
                 activeExplosions,
