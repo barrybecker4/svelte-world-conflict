@@ -3,23 +3,23 @@ import type { RotateDirection, ShiftEnergyDirection } from '$lib/game/actions/ty
 
 export function keysToShipControl(keys: ReadonlySet<string>): ShipControl {
     let rotate: RotateDirection = 'straight';
-    if (keys.has('a')) rotate = 'left';
-    else if (keys.has('d')) rotate = 'right';
+    if (keys.has('a') || keys.has('arrowleft')) rotate = 'left';
+    else if (keys.has('d') || keys.has('arrowright')) rotate = 'right';
 
     return {
         rotate,
-        thrust: keys.has('s'),
+        thrust: keys.has('s') || keys.has('arrowup'),
         cloak: keys.has('w'),
         shiftEnergy: keys.has('z') ? 'toWeapon' : keys.has('c') ? 'toShield' : 'none'
     };
 }
 
 export function keysFirePhaser(keys: ReadonlySet<string>): boolean {
-    return keys.has('q');
+    return keys.has('q') || keys.has('arrowdown');
 }
 
 export function keysFirePhoton(keys: ReadonlySet<string>): boolean {
-    return keys.has('e');
+    return keys.has('e') || keys.has(' ');
 }
 
 export function keysHyperspace(keys: ReadonlySet<string>): boolean {
