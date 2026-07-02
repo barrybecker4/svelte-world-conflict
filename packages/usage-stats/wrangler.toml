@@ -44,6 +44,11 @@ id = "local-dev-storage"
 preview_id = "local-dev-storage"
 
 [[kv_namespaces]]
+binding = "SPACE_WAR_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[[kv_namespaces]]
 binding = "BOGGLE_KV"
 id = "local-dev-boggle-kv"
 preview_id = "local-dev-boggle-kv"
@@ -63,6 +68,7 @@ kv_namespaces = [
     { binding = "QUANTUM_TTT_KV", id = "local-dev-storage" },
     { binding = "DND_KV", id = "8c0c36eda15549caa10205c483f3305d" },
     { binding = "TANK_BATTLE_KV", id = "ede927ec9824480a826da32f105f4715" },
+    { binding = "SPACE_WAR_KV", id = "ede927ec9824480a826da32f105f4715" },
     { binding = "BOGGLE_KV", id = "d07db895fddd48eca11ce2f5ea4be83f" },
     { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" }
 ]

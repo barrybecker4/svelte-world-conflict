@@ -1,13 +1,22 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
     import { Home } from 'shared-ui';
 
     interface Props {
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
+        statsButton?: Snippet;
+        statsModal?: Snippet;
     }
 
-    let { onPlayLobby, onConfigureNewGame, onHowToPlay }: Props = $props();
+    let {
+        onPlayLobby,
+        onConfigureNewGame,
+        onHowToPlay,
+        statsButton,
+        statsModal
+    }: Props = $props();
 </script>
 
 <Home
@@ -19,4 +28,6 @@
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}
+    {statsButton}
+    {statsModal}
 />

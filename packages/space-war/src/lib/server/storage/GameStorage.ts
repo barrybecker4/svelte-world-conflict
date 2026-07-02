@@ -25,6 +25,7 @@ import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { SpaceWarRoomClient } from '$lib/server/room/SpaceWarRoomClient';
+import { recordGameStatsAfterSave } from './gameStatsAfterSave';
 
 const GAME_KEY_PREFIX = 'sw_game:';
 
@@ -83,6 +84,7 @@ export class GameStorage {
             } catch (error) {
                 logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
             }
+            await recordGameStatsAfterSave(this.platform, game, previousStatus);
             await this.cacheCoordinator.onGameSaved(game, previousStatus);
             if (previousStatus === 'ACTIVE') {
                 logger.info(`Game ${game.gameId} completed. Winner: ${game.gameState?.winnerId ?? 'draw'}`);
@@ -100,6 +102,7 @@ export class GameStorage {
             );
         }
 
+        await recordGameStatsAfterSave(this.platform, game, previousStatus);
         await this.cacheCoordinator.onGameSaved(game, previousStatus);
     }
 
