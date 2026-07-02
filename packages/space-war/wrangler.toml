@@ -1,0 +1,38 @@
+name = "space-war"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ROOM_WORKER_URL = "http://127.0.0.1:8792"
+
+[[kv_namespaces]]
+binding = "SPACE_WAR_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[[services]]
+binding = "SPACE_WAR_ROOM_SERVICE"
+service = "space-war-room"
+
+[env.preview]
+vars = { ROOM_WORKER_URL = "https://space-war-room.barrybecker4.workers.dev" }
+
+[[env.preview.services]]
+binding = "SPACE_WAR_ROOM_SERVICE"
+service = "space-war-room"
+
+[[env.preview.kv_namespaces]]
+binding = "SPACE_WAR_KV"
+id = "ede927ec9824480a826da32f105f4715"
+
+[env.production]
+vars = { ROOM_WORKER_URL = "https://space-war-room.barrybecker4.workers.dev" }
+
+[[env.production.services]]
+binding = "SPACE_WAR_ROOM_SERVICE"
+service = "space-war-room"
+
+[[env.production.kv_namespaces]]
+binding = "SPACE_WAR_KV"
+id = "ede927ec9824480a826da32f105f4715"

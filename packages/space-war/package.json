@@ -1,0 +1,48 @@
+{
+    "name": "space-war",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "npm run dev:wrangler",
+        "dev:vite": "vite dev --port 5182",
+        "dev:room": "wrangler dev -c worker/wrangler.toml --port 8792 --inspector-port 0",
+        "dev:clean": "rm -rf worker/.wrangler/state .wrangler/state",
+        "dev:kill": "pkill -9 workerd 2>/dev/null; pkill -9 -f 'wrangler dev' 2>/dev/null; pkill -9 -f 'wrangler pages' 2>/dev/null; echo done",
+        "dev:wrangler": "npm run dev:clean && concurrently -k -n VITE,WRANGLER,ROOM -c cyan,magenta,green \"vite dev --port 5182\" \"wrangler pages dev --local --kv SPACE_WAR_KV --proxy 5182 --inspector-port 0\" \"npm run dev:room\"",
+        "dev:full": "concurrently -k -n WS,APP -c green,magenta \"npm run dev:websocket --prefix ../..\" \"npm run dev:wrangler\"",
+        "prebuild": "cd ../multiplayer-framework && npm run build",
+        "build": "vite build",
+        "preview": "wrangler pages dev --local --kv SPACE_WAR_KV dist",
+        "prepare": "svelte-kit sync || echo ''",
+        "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
+        "test": "vitest",
+        "test:e2e": "playwright test",
+        "test:e2e:smoke": "playwright test smoke --workers=1",
+        "deploy": "npm run deploy:room && npm run build && wrangler pages deploy dist --branch master",
+        "deploy:room": "wrangler deploy --env production -c worker/wrangler.toml"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.49.1",
+        "@sveltejs/adapter-cloudflare": "^7.2.0",
+        "@sveltejs/kit": "^2.53.0",
+        "@sveltejs/vite-plugin-svelte": "^7.0.0",
+        "@tailwindcss/vite": "^4.2.2",
+        "@types/node": "^24.0.1",
+        "e2e-shared": "*",
+        "concurrently": "^9.1.2",
+        "svelte": "^5.55.10",
+        "svelte-check": "^4.4.8",
+        "tailwindcss": "^4.2.2",
+        "typescript": "6.0.3",
+        "vite": "8.0.5",
+        "vitest": "4.1.7"
+    },
+    "dependencies": {
+        "@cloudflare/workers-types": "^4.20250614.0",
+        "multiplayer-framework": "*",
+        "shared-ui": "*",
+        "wrangler": "^4.20.0"
+    },
+    "license": "AGPL-3.0-only"
+}
