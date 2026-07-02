@@ -1,4 +1,5 @@
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
+import { unwrapNearReference } from '$lib/game/simulation/toroidal';
 
 export interface Star {
     x: number;
@@ -50,30 +51,30 @@ export function generateStarField(gameId: string, worldWidth: number, worldHeigh
 export function drawStarField(
     ctx: CanvasRenderingContext2D,
     stars: Star[],
+    refX: number,
+    refY: number,
     cameraX: number,
     cameraY: number,
     viewportWidth: number,
     viewportHeight: number,
-    offsets: Array<{ ox: number; oy: number }>
+    worldWidth: number,
+    worldHeight: number
 ): void {
     const margin = 4;
 
     for (const star of stars) {
-        for (const offset of offsets) {
-            const sx = star.x + offset.ox;
-            const sy = star.y + offset.oy;
-            if (
-                sx < cameraX - margin ||
-                sx > cameraX + viewportWidth + margin ||
-                sy < cameraY - margin ||
-                sy > cameraY + viewportHeight + margin
-            ) {
-                continue;
-            }
-
-            const color = star.tint === 'cyan' ? '165, 243, 252' : '255, 255, 255';
-            ctx.fillStyle = `rgba(${color}, ${star.alpha})`;
-            ctx.fillRect(sx - star.radius / 2, sy - star.radius / 2, star.radius, star.radius);
+        const { x: sx, y: sy } = unwrapNearReference(star.x, star.y, refX, refY, worldWidth, worldHeight);
+        if (
+            sx < cameraX - margin ||
+            sx > cameraX + viewportWidth + margin ||
+            sy < cameraY - margin ||
+            sy > cameraY + viewportHeight + margin
+        ) {
+            continue;
         }
+
+        const color = star.tint === 'cyan' ? '165, 243, 252' : '255, 255, 255';
+        ctx.fillStyle = `rgba(${color}, ${star.alpha})`;
+        ctx.fillRect(sx - star.radius / 2, sy - star.radius / 2, star.radius, star.radius);
     }
 }

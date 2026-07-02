@@ -49,7 +49,7 @@
 
     {#if myPlayer}
         <div class="hud-row">
-            <span class="label">K / D</span>
+            <span class="label">Kills / Deaths</span>
             <span class="value" data-testid="kills-deaths">{myPlayer.kills} / {myPlayer.deaths}</span>
         </div>
     {/if}

@@ -107,7 +107,15 @@
             const slot = live.localSlotIndex;
             const myShip = slot !== null ? state.ships[slot] : null;
             if (myShip && myShip.alive && myShip.respawnTicksRemaining <= 0) {
-                camera = updateCamera(camera, myShip.x, myShip.y, viewportWidth, viewportHeight);
+                camera = updateCamera(
+                    camera,
+                    myShip.x,
+                    myShip.y,
+                    viewportWidth,
+                    viewportHeight,
+                    state.worldWidth,
+                    state.worldHeight
+                );
             }
 
             const { remainingExplosions, remainingImpacts } = renderArenaFrame(
