@@ -1,4 +1,5 @@
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { toroidalDelta1D } from '$lib/game/simulation/toroidal';
 
 export interface CameraState {
     x: number;
@@ -13,12 +14,14 @@ export function updateCamera(
     targetX: number,
     targetY: number,
     viewportWidth: number,
-    viewportHeight: number
+    viewportHeight: number,
+    worldWidth: number,
+    worldHeight: number
 ): CameraState {
     const centerX = camera.x + viewportWidth / 2;
     const centerY = camera.y + viewportHeight / 2;
-    const dx = targetX - centerX;
-    const dy = targetY - centerY;
+    const dx = toroidalDelta1D(centerX, targetX, worldWidth);
+    const dy = toroidalDelta1D(centerY, targetY, worldHeight);
 
     let newCenterX = centerX;
     let newCenterY = centerY;
@@ -34,34 +37,6 @@ export function updateCamera(
         x: newCenterX - viewportWidth / 2,
         y: newCenterY - viewportHeight / 2
     };
-}
-
-export function getWrapOffsets(
-    cameraX: number,
-    cameraY: number,
-    worldWidth: number,
-    worldHeight: number,
-    viewportWidth: number,
-    viewportHeight: number
-): Array<{ ox: number; oy: number }> {
-    const offsets: Array<{ ox: number; oy: number }> = [{ ox: 0, oy: 0 }];
-
-    const margin = 200;
-    const left = cameraX - margin;
-    const right = cameraX + viewportWidth + margin;
-    const top = cameraY - margin;
-    const bottom = cameraY + viewportHeight + margin;
-
-    if (left < 0) offsets.push({ ox: worldWidth, oy: 0 });
-    if (right > worldWidth) offsets.push({ ox: -worldWidth, oy: 0 });
-    if (top < 0) offsets.push({ ox: 0, oy: worldHeight });
-    if (bottom > worldHeight) offsets.push({ ox: 0, oy: -worldHeight });
-    if (left < 0 && top < 0) offsets.push({ ox: worldWidth, oy: worldHeight });
-    if (right > worldWidth && top < 0) offsets.push({ ox: -worldWidth, oy: worldHeight });
-    if (left < 0 && bottom > worldHeight) offsets.push({ ox: worldWidth, oy: -worldHeight });
-    if (right > worldWidth && bottom > worldHeight) offsets.push({ ox: -worldWidth, oy: -worldHeight });
-
-    return offsets;
 }
 
 export { SPACE_WAR_CONSTANTS };

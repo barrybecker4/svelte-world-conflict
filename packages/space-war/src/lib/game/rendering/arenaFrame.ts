@@ -1,6 +1,6 @@
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerGlow } from '$lib/game/constants/playerConfigs';
-import { getWrapOffsets } from '$lib/client/camera/viewport';
+import { unwrapBeamEndpoint, unwrapNearReference } from '$lib/game/simulation/toroidal';
 import { drawShip, drawPlanet, drawPhoton, drawPhaserBeam } from '$lib/game/rendering/drawShip';
 import { drawStarField, getStarField } from '$lib/game/rendering/starField';
 import {
@@ -39,85 +39,70 @@ export function renderArenaFrame(
 ): RenderArenaFrameResult {
     const { cameraX, cameraY, viewportWidth, viewportHeight, localSlotIndex } = options;
     const now = options.now ?? performance.now();
-    const offsets = getWrapOffsets(
-        cameraX,
-        cameraY,
-        state.worldWidth,
-        state.worldHeight,
-        viewportWidth,
-        viewportHeight
-    );
+    const { worldWidth, worldHeight } = state;
+    const refX = cameraX + viewportWidth / 2;
+    const refY = cameraY + viewportHeight / 2;
 
     const shake = getExplosionShakeOffset(activeExplosions, now);
 
     ctx.fillStyle = '#030712';
     ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 
-    const stars = getStarField(state.gameId, state.worldWidth, state.worldHeight);
+    const stars = getStarField(state.gameId, worldWidth, worldHeight);
 
     ctx.save();
     ctx.translate(-cameraX + shake.x, -cameraY + shake.y);
 
-    drawStarField(ctx, stars, cameraX, cameraY, viewportWidth, viewportHeight, offsets);
+    drawStarField(ctx, stars, refX, refY, cameraX, cameraY, viewportWidth, viewportHeight, worldWidth, worldHeight);
 
-    for (const offset of offsets) {
-        ctx.save();
-        ctx.translate(offset.ox, offset.oy);
+    for (const planet of state.planets) {
+        const { x, y } = unwrapNearReference(planet.x, planet.y, refX, refY, worldWidth, worldHeight);
+        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 120)) continue;
+        drawPlanet(ctx, x, y, planet.radius);
+    }
 
-        for (const planet of state.planets) {
-            if (!isVisible(planet.x, planet.y, cameraX, cameraY, viewportWidth, viewportHeight, offset, 120)) {
-                continue;
-            }
-            drawPlanet(ctx, planet.x, planet.y, planet.radius);
-        }
+    for (const photon of state.photons) {
+        const { x, y } = unwrapNearReference(photon.x, photon.y, refX, refY, worldWidth, worldHeight);
+        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 20)) continue;
+        drawPhoton(ctx, x, y);
+    }
 
-        for (const photon of state.photons) {
-            if (!isVisible(photon.x, photon.y, cameraX, cameraY, viewportWidth, viewportHeight, offset, 20)) {
-                continue;
-            }
-            drawPhoton(ctx, photon.x, photon.y);
-        }
+    for (const ship of Object.values(state.ships)) {
+        if (!ship.alive && ship.respawnTicksRemaining <= 0) continue;
+        if (ship.respawnTicksRemaining > 0) continue;
+        if (ship.hyperspacePhase === 'out') continue;
 
-        for (const ship of Object.values(state.ships)) {
-            if (!ship.alive && ship.respawnTicksRemaining <= 0) continue;
-            if (ship.respawnTicksRemaining > 0) continue;
-            if (ship.hyperspacePhase === 'out') continue;
+        const isLocal = ship.slotIndex === localSlotIndex;
+        if (ship.isCloaked && !isLocal) continue;
 
-            const isLocal = ship.slotIndex === localSlotIndex;
-            if (ship.isCloaked && !isLocal) continue;
+        const { x, y } = unwrapNearReference(ship.x, ship.y, refX, refY, worldWidth, worldHeight);
+        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 30)) continue;
 
-            if (!isVisible(ship.x, ship.y, cameraX, cameraY, viewportWidth, viewportHeight, offset, 30)) {
-                continue;
-            }
+        const color = getPlayerColor(ship.slotIndex);
+        const glow = getPlayerGlow(ship.slotIndex);
+        drawShip(ctx, { ...ship, x, y }, color, glow, {
+            ghosted: ship.isCloaked && isLocal,
+            localPlayer: isLocal
+        });
+    }
 
-            const color = getPlayerColor(ship.slotIndex);
-            const glow = getPlayerGlow(ship.slotIndex);
-            drawShip(ctx, ship, color, glow, {
-                ghosted: ship.isCloaked && isLocal,
-                localPlayer: isLocal
-            });
-        }
+    for (const effect of activeImpacts) {
+        const { x, y } = unwrapNearReference(effect.x, effect.y, refX, refY, worldWidth, worldHeight);
+        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 30)) continue;
+        updateAndDrawPhotonImpact(ctx, { ...effect, x, y }, now);
+    }
 
-        for (const effect of activeImpacts) {
-            if (!isVisible(effect.x, effect.y, cameraX, cameraY, viewportWidth, viewportHeight, offset, 30)) {
-                continue;
-            }
-            updateAndDrawPhotonImpact(ctx, effect, now);
-        }
-
-        for (const effect of activeExplosions) {
-            if (!isVisible(effect.x, effect.y, cameraX, cameraY, viewportWidth, viewportHeight, offset, 80)) {
-                continue;
-            }
-            updateAndDrawExplosion(ctx, effect, now);
-        }
-
-        ctx.restore();
+    for (const effect of activeExplosions) {
+        const { x, y } = unwrapNearReference(effect.x, effect.y, refX, refY, worldWidth, worldHeight);
+        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 80)) continue;
+        updateAndDrawExplosion(ctx, { ...effect, x, y }, now);
     }
 
     if (options.phaserFlashes) {
         for (const f of options.phaserFlashes) {
-            drawPhaserBeam(ctx, f.x, f.y, f.endX, f.endY, f.alpha);
+            const start = unwrapNearReference(f.x, f.y, refX, refY, worldWidth, worldHeight);
+            const end = unwrapBeamEndpoint(start.x, start.y, f.endX, f.endY, worldWidth, worldHeight);
+            drawPhaserBeam(ctx, start.x, start.y, end.endX, end.endY, f.alpha);
         }
     }
 
@@ -136,10 +121,7 @@ function isVisible(
     cameraY: number,
     vw: number,
     vh: number,
-    offset: { ox: number; oy: number },
     margin: number
 ): boolean {
-    const sx = x + offset.ox;
-    const sy = y + offset.oy;
-    return sx >= cameraX - margin && sx <= cameraX + vw + margin && sy >= cameraY - margin && sy <= cameraY + vh + margin;
+    return x >= cameraX - margin && x <= cameraX + vw + margin && y >= cameraY - margin && y <= cameraY + vh + margin;
 }
