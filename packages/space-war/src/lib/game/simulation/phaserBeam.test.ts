@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
+import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
+import { computePhaserBeam } from '$lib/game/simulation/phaserBeam';
+
+function makeShip(overrides: Partial<ShipState> = {}): ShipState {
+    const halfCapacity = SPACE_WAR_CONSTANTS.TOTAL_ENERGY_CAPACITY / 2;
+    return {
+        slotIndex: 0,
+        x: 0,
+        y: 0,
+        angle: 0,
+        vx: 0,
+        vy: 0,
+        weaponEnergy: halfCapacity,
+        shieldEnergy: halfCapacity,
+        weaponCapacity: halfCapacity,
+        shieldCapacity: halfCapacity,
+        alive: true,
+        invulnerableTicks: 0,
+        respawnTicksRemaining: 0,
+        isCloaked: false,
+        hyperspacePhase: null,
+        hyperspaceTicksRemaining: 0,
+        control: { ...NEUTRAL_SHIP_CONTROL },
+        firePhaserPending: false,
+        firePhotonPending: false,
+        hyperspacePending: false,
+        lastImpulseEnergyTick: 0,
+        lastCloakEnergyTick: 0,
+        ...overrides
+    };
+}
+
+function makeState(ships: Record<number, ShipState>, overrides: Partial<SpaceWarState> = {}): SpaceWarState {
+    return {
+        gameId: 'test',
+        phase: 'playing',
+        gameplaySettings: {
+            planetCount: 1,
+            worldWidth: 6000,
+            worldHeight: 5000,
+            gravityMultiplier: 1,
+            phaserRange: 300,
+            respawnDelaySec: 3,
+            matchMinutes: 5
+        },
+        countdownTicksRemaining: 0,
+        matchTicksRemaining: 1000,
+        worldWidth: 6000,
+        worldHeight: 5000,
+        players: [],
+        ships,
+        planets: [],
+        photons: [],
+        explosions: [],
+        tick: 0,
+        nextPhotonId: 1,
+        nextExplosionId: 1,
+        rngSeed: 'test',
+        rngState: null,
+        actionSeq: 0,
+        ...overrides
+    };
+}
+
+describe('computePhaserBeam', () => {
+    it('extends to max range when nothing is in the way', () => {
+        const ship = makeShip({ x: 100, y: 100, angle: 0 });
+        const state = makeState({ 0: ship });
+
+        const beam = computePhaserBeam(state, ship);
+
+        expect(beam.beamLength).toBe(300);
+        expect(beam.endX).toBeCloseTo(400);
+        expect(beam.endY).toBeCloseTo(100);
+        expect(beam.hitX).toBeNull();
+        expect(beam.hitShip).toBeNull();
+    });
+
+    it('stops at the nearest ship along the beam', () => {
+        const ship = makeShip({ slotIndex: 0, x: 0, y: 0, angle: 0 });
+        const target = makeShip({ slotIndex: 1, x: 120, y: 0 });
+        const state = makeState({ 0: ship, 1: target });
+
+        const beam = computePhaserBeam(state, ship);
+
+        expect(beam.beamLength).toBeCloseTo(120 - SPACE_WAR_CONSTANTS.SHIP_RADIUS, 5);
+        expect(beam.hitShip).toBe(target);
+        expect(beam.hitX).not.toBeNull();
+    });
+
+    it('stops at a planet before a ship behind it', () => {
+        const ship = makeShip({ slotIndex: 0, x: 0, y: 0, angle: 0 });
+        const target = makeShip({ slotIndex: 1, x: 400, y: 0 });
+        const state = makeState(
+            { 0: ship, 1: target },
+            {
+                planets: [{ id: 'p0', x: 150, y: 0, radius: 80, mass: 1 }]
+            }
+        );
+
+        const beam = computePhaserBeam(state, ship);
+
+        expect(beam.beamLength).toBeCloseTo(150 - 80, 5);
+        expect(beam.hitShip).toBeNull();
+        expect(beam.hitX).not.toBeNull();
+    });
+});

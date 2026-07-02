@@ -1,0 +1,150 @@
+import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { PhotonState, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
+import { wrappedDelta } from '$lib/game/simulation/toroidal';
+
+export interface PhaserBeamResult {
+    beamLength: number;
+    endX: number;
+    endY: number;
+    hitX: number | null;
+    hitY: number | null;
+    hitShip: ShipState | null;
+}
+
+export function computePhaserBeam(state: SpaceWarState, ship: ShipState): PhaserBeamResult {
+    const range = state.gameplaySettings.phaserRange;
+    const cos = Math.cos(ship.angle);
+    const sin = Math.sin(ship.angle);
+    const endX = ship.x + cos * range;
+    const endY = ship.y + sin * range;
+
+    let closestDist = range;
+    let hitShip: ShipState | null = null;
+
+    for (const other of Object.values(state.ships)) {
+        if (other.slotIndex === ship.slotIndex) continue;
+        if (!other.alive || other.respawnTicksRemaining > 0) continue;
+        if (other.isCloaked) continue;
+        if (other.invulnerableTicks > 0) continue;
+
+        const hit = rayCircleIntersect(
+            ship.x,
+            ship.y,
+            endX,
+            endY,
+            other.x,
+            other.y,
+            SPACE_WAR_CONSTANTS.SHIP_RADIUS,
+            state.worldWidth,
+            state.worldHeight
+        );
+        if (hit !== null && hit < closestDist) {
+            closestDist = hit;
+            hitShip = other;
+        }
+    }
+
+    for (const planet of state.planets) {
+        const hit = rayCircleIntersect(
+            ship.x,
+            ship.y,
+            endX,
+            endY,
+            planet.x,
+            planet.y,
+            planet.radius,
+            state.worldWidth,
+            state.worldHeight
+        );
+        if (hit !== null && hit < closestDist) {
+            closestDist = hit;
+            hitShip = null;
+        }
+    }
+
+    const beamLength = closestDist;
+    const actualEndX = ship.x + cos * beamLength;
+    const actualEndY = ship.y + sin * beamLength;
+    const blocked = closestDist < range;
+
+    return {
+        beamLength,
+        endX: actualEndX,
+        endY: actualEndY,
+        hitX: blocked ? actualEndX : null,
+        hitY: blocked ? actualEndY : null,
+        hitShip
+    };
+}
+
+export function isPhotonInBeam(
+    ship: ShipState,
+    photon: PhotonState,
+    beamLength: number,
+    width: number,
+    height: number
+): boolean {
+    const { dist } = wrappedDelta(ship.x, ship.y, photon.x, photon.y, width, height);
+    if (dist > beamLength + SPACE_WAR_CONSTANTS.PHOTON_RADIUS) return false;
+
+    const cos = Math.cos(ship.angle);
+    const sin = Math.sin(ship.angle);
+    const endX = ship.x + cos * beamLength;
+    const endY = ship.y + sin * beamLength;
+
+    const hit = rayCircleIntersect(
+        ship.x,
+        ship.y,
+        endX,
+        endY,
+        photon.x,
+        photon.y,
+        SPACE_WAR_CONSTANTS.PHOTON_RADIUS,
+        width,
+        height
+    );
+    return hit !== null;
+}
+
+export function rayCircleIntersect(
+    ox: number,
+    oy: number,
+    ex: number,
+    ey: number,
+    cx: number,
+    cy: number,
+    radius: number,
+    width: number,
+    height: number
+): number | null {
+    const { dx, dy, dist } = wrappedDelta(ox, oy, cx, cy, width, height);
+    const rdx = ex - ox;
+    const rdy = ey - oy;
+    const rayLen = Math.hypot(rdx, rdy);
+    if (rayLen < 0.001) return null;
+
+    const ux = rdx / rayLen;
+    const uy = rdy / rayLen;
+    const t = dx * ux + dy * uy;
+    if (t < 0 || t > rayLen) return null;
+
+    const closestX = dx - t * ux;
+    const closestY = dy - t * uy;
+    const perpDist = Math.hypot(closestX, closestY);
+    if (perpDist > radius) return null;
+
+    const entryDist = t - Math.sqrt(radius * radius - perpDist * perpDist);
+    if (entryDist < 0 || entryDist > rayLen) return null;
+    return entryDist;
+}
+
+export function findShipsThatFiredPhaser(prev: SpaceWarState, next: SpaceWarState): ShipState[] {
+    const fired: ShipState[] = [];
+    for (const ship of Object.values(next.ships)) {
+        const prevShip = prev.ships[ship.slotIndex];
+        if (prevShip?.firePhaserPending && !ship.firePhaserPending) {
+            fired.push(ship);
+        }
+    }
+    return fired;
+}

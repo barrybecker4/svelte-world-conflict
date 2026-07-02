@@ -1,8 +1,50 @@
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import { getPlayerColor } from '$lib/game/constants/playerConfigs';
 import { wrappedDelta } from '$lib/game/simulation/toroidal';
+import { computePhaserBeam, findShipsThatFiredPhaser } from '$lib/game/simulation/phaserBeam';
 import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
 import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
+
+export interface PhaserFlashSpawn {
+    slotIndex: number;
+    x: number;
+    y: number;
+    endX: number;
+    endY: number;
+}
+
+export interface PhaserVisualSpawn {
+    slotIndex: number;
+    flash: PhaserFlashSpawn;
+    impact: ImpactSpawn | null;
+}
+
+export function buildPhaserVisual(state: SpaceWarState, slotIndex: number): PhaserVisualSpawn | null {
+    const ship = state.ships[slotIndex];
+    if (!ship) return null;
+
+    const beam = computePhaserBeam(state, ship);
+    return {
+        slotIndex,
+        flash: {
+            slotIndex,
+            x: ship.x,
+            y: ship.y,
+            endX: beam.endX,
+            endY: beam.endY
+        },
+        impact:
+            beam.hitX !== null && beam.hitY !== null
+                ? { x: beam.hitX, y: beam.hitY, variant: 'phaser' }
+                : null
+    };
+}
+
+export function collectPhaserFirerVisuals(prev: SpaceWarState, next: SpaceWarState): PhaserVisualSpawn[] {
+    return findShipsThatFiredPhaser(prev, next)
+        .map(ship => buildPhaserVisual(next, ship.slotIndex))
+        .filter((visual): visual is PhaserVisualSpawn => visual !== null);
+}
 
 export function collectNewShipExplosionSpawns(
     prev: SpaceWarState,

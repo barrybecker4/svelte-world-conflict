@@ -21,7 +21,7 @@ export interface RenderArenaOptions {
     viewportWidth: number;
     viewportHeight: number;
     localSlotIndex: number | null;
-    phaserFlash?: { x: number; y: number; angle: number; range: number; alpha: number } | null;
+    phaserFlashes?: { x: number; y: number; endX: number; endY: number; alpha: number }[];
     now?: number;
 }
 
@@ -115,11 +115,10 @@ export function renderArenaFrame(
         ctx.restore();
     }
 
-    if (options.phaserFlash) {
-        const f = options.phaserFlash;
-        const endX = f.x + Math.cos(f.angle) * f.range;
-        const endY = f.y + Math.sin(f.angle) * f.range;
-        drawPhaserBeam(ctx, f.x, f.y, endX, endY, f.alpha);
+    if (options.phaserFlashes) {
+        for (const f of options.phaserFlashes) {
+            drawPhaserBeam(ctx, f.x, f.y, f.endX, f.endY, f.alpha);
+        }
     }
 
     ctx.restore();
