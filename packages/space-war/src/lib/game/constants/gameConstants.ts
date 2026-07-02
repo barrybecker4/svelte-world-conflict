@@ -5,8 +5,8 @@ export const SPACE_WAR_CONSTANTS = {
     TICK_RATE_HZ: 30,
     TICK_MS: 1000 / 30,
 
-    WORLD_WIDTH: 6000,
-    WORLD_HEIGHT: 5000,
+    WORLD_WIDTH: 4000,
+    WORLD_HEIGHT: 3000,
 
     SHIP_RADIUS: 12,
     PLANET_RADIUS: 80,
@@ -50,8 +50,8 @@ export const SPACE_WAR_CONSTANTS = {
 
     CONFIG: {
         PLANET_COUNT: { min: 1, max: 10, step: 1, default: 2 },
-        WORLD_WIDTH: { min: 3000, max: 10000, step: 500, default: 6000 },
-        WORLD_HEIGHT: { min: 2500, max: 8500, step: 500, default: 5000 },
+        WORLD_WIDTH: { min: 2000, max: 7000, step: 100, default: 3000 },
+        WORLD_HEIGHT: { min: 1500, max: 8500, step: 100, default: 2000 },
         GRAVITY_MULTIPLIER: { min: 0.5, max: 2, step: 0.1, default: 1 },
         PHASER_RANGE: { min: 100, max: 600, step: 50, default: 300 },
         RESPAWN_DELAY_SEC: { min: 2, max: 10, step: 1, default: 3 },
