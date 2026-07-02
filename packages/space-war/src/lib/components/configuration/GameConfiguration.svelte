@@ -24,6 +24,8 @@
             playerSlots: PlayerSlot[];
             settings: {
                 planetCount: number;
+                worldWidth: number;
+                worldHeight: number;
                 gravityMultiplier: number;
                 phaserRange: number;
                 respawnDelaySec: number;
@@ -36,6 +38,8 @@
 
     let playerSlots: PlayerSlot[] = $state([]);
     let planetCount = $state<number>(cfg.PLANET_COUNT.default);
+    let worldWidth = $state<number>(cfg.WORLD_WIDTH.default);
+    let worldHeight = $state<number>(cfg.WORLD_HEIGHT.default);
     let gravityMultiplier = $state<number>(cfg.GRAVITY_MULTIPLIER.default);
     let phaserRange = $state<number>(cfg.PHASER_RANGE.default);
     let respawnDelaySec = $state<number>(cfg.RESPAWN_DELAY_SEC.default);
@@ -48,6 +52,8 @@
         if (savedConfig) {
             if (savedConfig.playerSlots?.length) playerSlots = savedConfig.playerSlots;
             if (savedConfig.planetCount != null) planetCount = savedConfig.planetCount;
+            if (savedConfig.worldWidth != null) worldWidth = savedConfig.worldWidth;
+            if (savedConfig.worldHeight != null) worldHeight = savedConfig.worldHeight;
             if (savedConfig.gravityMultiplier != null) gravityMultiplier = savedConfig.gravityMultiplier;
             if (savedConfig.phaserRange != null) phaserRange = savedConfig.phaserRange;
             if (savedConfig.respawnDelaySec != null) respawnDelaySec = savedConfig.respawnDelaySec;
@@ -71,6 +77,8 @@
         saveGameConfiguration({
             playerSlots,
             planetCount,
+            worldWidth,
+            worldHeight,
             gravityMultiplier,
             phaserRange,
             respawnDelaySec,
@@ -100,7 +108,7 @@
     function createGame() {
         onGameCreated?.({
             playerSlots,
-            settings: { planetCount, gravityMultiplier, phaserRange, respawnDelaySec, matchMinutes }
+            settings: { planetCount, worldWidth, worldHeight, gravityMultiplier, phaserRange, respawnDelaySec, matchMinutes }
         });
     }
 </script>
@@ -117,11 +125,15 @@
         <Section title="World Settings" borderBottom={true}>
             <GameSettingsPanel
                 {planetCount}
+                {worldWidth}
+                {worldHeight}
                 {gravityMultiplier}
                 {phaserRange}
                 {respawnDelaySec}
                 {matchMinutes}
                 onPlanetCountChange={(v) => (planetCount = v)}
+                onWorldWidthChange={(v) => (worldWidth = v)}
+                onWorldHeightChange={(v) => (worldHeight = v)}
                 onGravityMultiplierChange={(v) => (gravityMultiplier = v)}
                 onPhaserRangeChange={(v) => (phaserRange = v)}
                 onRespawnDelayChange={(v) => (respawnDelaySec = v)}

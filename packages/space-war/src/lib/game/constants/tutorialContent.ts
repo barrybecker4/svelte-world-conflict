@@ -23,7 +23,7 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Planets & Scoring',
         content: [
-            'Planets pull ships and photons. Touching a planet drains shields at 2 units/sec.',
+            'Planets pull ships and photons. They are solid — slow contact drains shields; a fast hit destroys your ship.',
             'Most kills when time expires wins. You respawn after a short delay.'
         ]
     }

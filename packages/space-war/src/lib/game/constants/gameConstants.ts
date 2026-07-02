@@ -22,6 +22,7 @@ export const SPACE_WAR_CONSTANTS = {
     PHOTON_ENERGY_COST: 1,
     HYPERSPACE_ENERGY_COST: 8,
     PLANET_SHIELD_DRAIN_PER_SEC: 2,
+    PLANET_IMPACT_DEATH_SPEED: 4,
 
     BASE_PHASER_DAMAGE: 10,
     PHOTON_DAMAGE_MULTIPLIER: 2,
@@ -48,7 +49,9 @@ export const SPACE_WAR_CONSTANTS = {
     DEFAULT_MATCH_MINUTES: 5,
 
     CONFIG: {
-        PLANET_COUNT: { min: 1, max: 5, step: 1, default: 2 },
+        PLANET_COUNT: { min: 1, max: 10, step: 1, default: 2 },
+        WORLD_WIDTH: { min: 3000, max: 10000, step: 500, default: 6000 },
+        WORLD_HEIGHT: { min: 2500, max: 8500, step: 500, default: 5000 },
         GRAVITY_MULTIPLIER: { min: 0.5, max: 2, step: 0.1, default: 1 },
         PHASER_RANGE: { min: 100, max: 600, step: 50, default: 300 },
         RESPAWN_DELAY_SEC: { min: 2, max: 10, step: 1, default: 3 },

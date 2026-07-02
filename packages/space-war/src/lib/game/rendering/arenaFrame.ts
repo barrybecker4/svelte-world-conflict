@@ -2,6 +2,7 @@ import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerGlow } from '$lib/game/constants/playerConfigs';
 import { getWrapOffsets } from '$lib/client/camera/viewport';
 import { drawShip, drawPlanet, drawPhoton, drawExplosion, drawPhaserBeam } from '$lib/game/rendering/drawShip';
+import { drawStarField, getStarField } from '$lib/game/rendering/starField';
 
 export interface RenderArenaOptions {
     cameraX: number;
@@ -30,8 +31,12 @@ export function renderArenaFrame(
     ctx.fillStyle = '#030712';
     ctx.fillRect(0, 0, viewportWidth, viewportHeight);
 
+    const stars = getStarField(state.gameId, state.worldWidth, state.worldHeight);
+
     ctx.save();
     ctx.translate(-cameraX, -cameraY);
+
+    drawStarField(ctx, stars, cameraX, cameraY, viewportWidth, viewportHeight, offsets);
 
     for (const offset of offsets) {
         ctx.save();

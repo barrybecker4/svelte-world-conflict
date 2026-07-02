@@ -12,6 +12,8 @@ export interface GameCreatorInfo {
 export interface SpaceWarGameConfiguration {
     playerSlots?: PlayerSlot[];
     planetCount?: number;
+    worldWidth?: number;
+    worldHeight?: number;
     gravityMultiplier?: number;
     phaserRange?: number;
     respawnDelaySec?: number;

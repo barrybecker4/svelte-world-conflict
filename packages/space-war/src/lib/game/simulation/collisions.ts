@@ -1,7 +1,9 @@
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { PhotonState, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { wrappedDelta } from '$lib/game/simulation/toroidal';
-import { applyShieldDamage, destroyShip } from '$lib/game/simulation/combat';
+import { wrapPosition, wrappedDelta } from '$lib/game/simulation/toroidal';
+import { destroyShip } from '$lib/game/simulation/combat';
+
+const DT = SPACE_WAR_CONSTANTS.TICK_MS / 1000;
 
 const lastDamageBySlot = new Map<number, number>();
 
@@ -43,7 +45,11 @@ export function checkPhotonCollisions(state: SpaceWarState): void {
                 if (ship.shieldEnergy <= 0) {
                     destroyShip(state, ship.slotIndex);
                 } else {
-                    applyShieldDamage(ship, photonDamage, state);
+                    ship.shieldEnergy -= photonDamage;
+                    if (ship.shieldEnergy <= 0) {
+                        ship.shieldEnergy = 0;
+                        destroyShip(state, ship.slotIndex);
+                    }
                 }
                 destroyed = true;
                 break;
@@ -56,29 +62,68 @@ export function checkPhotonCollisions(state: SpaceWarState): void {
     state.photons = remaining;
 }
 
-export function checkPlanetContact(state: SpaceWarState): void {
-    const drain = SPACE_WAR_CONSTANTS.PLANET_SHIELD_DRAIN_PER_SEC * (SPACE_WAR_CONSTANTS.TICK_MS / 1000);
+export function resolveShipPlanetContact(state: SpaceWarState, ship: ShipState): void {
+    if (!ship.alive || ship.respawnTicksRemaining > 0) return;
 
-    for (const ship of Object.values(state.ships)) {
-        if (!ship.alive || ship.respawnTicksRemaining > 0) continue;
-        if (ship.invulnerableTicks > 0) continue;
+    const minDist = (planetRadius: number) => planetRadius + SPACE_WAR_CONSTANTS.SHIP_RADIUS;
+    const drain = SPACE_WAR_CONSTANTS.PLANET_SHIELD_DRAIN_PER_SEC * DT;
 
-        for (const planet of state.planets) {
-            const { dist } = wrappedDelta(ship.x, ship.y, planet.x, planet.y, state.worldWidth, state.worldHeight);
-            if (dist < planet.radius + SPACE_WAR_CONSTANTS.SHIP_RADIUS) {
-                recordDamageAttacker(ship.slotIndex, ship.slotIndex);
-                if (ship.shieldEnergy <= 0) {
-                    destroyShip(state, ship.slotIndex);
-                } else {
-                    ship.shieldEnergy -= drain;
-                    if (ship.shieldEnergy <= 0) {
-                        ship.shieldEnergy = 0;
-                        destroyShip(state, ship.slotIndex);
-                    }
-                }
-                break;
+    for (const planet of state.planets) {
+        const { dx, dy, dist } = wrappedDelta(
+            ship.x,
+            ship.y,
+            planet.x,
+            planet.y,
+            state.worldWidth,
+            state.worldHeight
+        );
+        const surfaceDist = minDist(planet.radius);
+        if (dist >= surfaceDist) continue;
+
+        let nx: number;
+        let ny: number;
+        if (dist > 0) {
+            nx = -dx / dist;
+            ny = -dy / dist;
+        } else {
+            nx = 1;
+            ny = 0;
+        }
+        const approachSpeed = Math.max(0, -(ship.vx * nx + ship.vy * ny));
+
+        if (ship.invulnerableTicks <= 0) {
+            recordDamageAttacker(ship.slotIndex, ship.slotIndex);
+            if (approachSpeed >= SPACE_WAR_CONSTANTS.PLANET_IMPACT_DEATH_SPEED) {
+                destroyShip(state, ship.slotIndex);
+                return;
+            }
+            if (ship.shieldEnergy <= 0) {
+                destroyShip(state, ship.slotIndex);
+                return;
+            }
+            ship.shieldEnergy -= drain;
+            if (ship.shieldEnergy <= 0) {
+                ship.shieldEnergy = 0;
+                destroyShip(state, ship.slotIndex);
+                return;
             }
         }
+
+        ship.x = planet.x + nx * surfaceDist;
+        ship.y = planet.y + ny * surfaceDist;
+        const wrapped = wrapPosition(ship.x, ship.y, state.worldWidth, state.worldHeight);
+        ship.x = wrapped.x;
+        ship.y = wrapped.y;
+
+        const towardX = dist > 0 ? dx / dist : -nx;
+        const towardY = dist > 0 ? dy / dist : -ny;
+        const inwardSpeed = ship.vx * towardX + ship.vy * towardY;
+        if (inwardSpeed > 0) {
+            ship.vx -= inwardSpeed * towardX;
+            ship.vy -= inwardSpeed * towardY;
+        }
+
+        break;
     }
 }
 

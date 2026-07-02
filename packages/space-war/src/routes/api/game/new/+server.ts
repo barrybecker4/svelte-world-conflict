@@ -59,6 +59,8 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
 
     const gameSettings: GameSettings = {
         planetCount: settings.planetCount ?? SPACE_WAR_CONSTANTS.CONFIG.PLANET_COUNT.default,
+        worldWidth: settings.worldWidth ?? SPACE_WAR_CONSTANTS.CONFIG.WORLD_WIDTH.default,
+        worldHeight: settings.worldHeight ?? SPACE_WAR_CONSTANTS.CONFIG.WORLD_HEIGHT.default,
         gravityMultiplier: settings.gravityMultiplier ?? SPACE_WAR_CONSTANTS.CONFIG.GRAVITY_MULTIPLIER.default,
         phaserRange: settings.phaserRange ?? SPACE_WAR_CONSTANTS.CONFIG.PHASER_RANGE.default,
         respawnDelaySec: settings.respawnDelaySec ?? SPACE_WAR_CONSTANTS.CONFIG.RESPAWN_DELAY_SEC.default,

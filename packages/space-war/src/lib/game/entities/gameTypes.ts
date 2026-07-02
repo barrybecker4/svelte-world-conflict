@@ -22,6 +22,8 @@ export interface PlayerSlot {
 
 export interface GameSettings {
     planetCount?: number;
+    worldWidth?: number;
+    worldHeight?: number;
     gravityMultiplier?: number;
     phaserRange?: number;
     respawnDelaySec?: number;
@@ -30,6 +32,8 @@ export interface GameSettings {
 
 export interface GameplaySettings {
     planetCount: number;
+    worldWidth: number;
+    worldHeight: number;
     gravityMultiplier: number;
     phaserRange: number;
     respawnDelaySec: number;

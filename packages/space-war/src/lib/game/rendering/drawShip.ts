@@ -1,5 +1,59 @@
 import type { ShipState } from '$lib/game/entities/gameTypes';
 
+const THRUST_OUTER_NOZZLE_X = -10;
+const THRUST_INNER_NOZZLE_X = -8;
+const THRUST_FLICKER_BASE = 0.85;
+const THRUST_FLICKER_AMP = 0.15;
+const THRUST_FLICKER_PERIOD_MS = 45;
+const THRUST_LENGTH_BASE = 8;
+const THRUST_LENGTH_AMP = 2.5;
+const THRUST_LENGTH_PERIOD_MS = 60;
+const THRUST_WIDTH_BASE = 3.5;
+const THRUST_WIDTH_AMP = 0.8;
+const THRUST_WIDTH_PERIOD_MS = 35;
+const THRUST_OUTER_TIP_RATIO = 0.55;
+const THRUST_INNER_TIP_BACK_RATIO = 0.65;
+const THRUST_INNER_TIP_FRONT_RATIO = 0.35;
+const THRUST_INNER_WIDTH_RATIO = 0.45;
+const THRUST_OUTER_SHADOW_BLUR = 8;
+const THRUST_INNER_SHADOW_BLUR = 4;
+const THRUST_GLOW_COLOR = '#f97316';
+const THRUST_OUTER_COLOR = 'rgba(251, 146, 60, 0.85)';
+const THRUST_INNER_COLOR = 'rgba(254, 240, 138, 0.95)';
+
+function drawThrustFlame(ctx: CanvasRenderingContext2D): void {
+    const t = Date.now();
+    const flicker = THRUST_FLICKER_BASE + Math.sin(t / THRUST_FLICKER_PERIOD_MS) * THRUST_FLICKER_AMP;
+    const length = (THRUST_LENGTH_BASE + Math.sin(t / THRUST_LENGTH_PERIOD_MS) * THRUST_LENGTH_AMP) * flicker;
+    const halfWidth = THRUST_WIDTH_BASE + Math.sin(t / THRUST_WIDTH_PERIOD_MS) * THRUST_WIDTH_AMP;
+    const innerHalfWidth = halfWidth * THRUST_INNER_WIDTH_RATIO;
+
+    ctx.save();
+    ctx.shadowColor = THRUST_GLOW_COLOR;
+    ctx.shadowBlur = THRUST_OUTER_SHADOW_BLUR;
+
+    ctx.beginPath();
+    ctx.moveTo(THRUST_OUTER_NOZZLE_X, 0);
+    ctx.lineTo(THRUST_OUTER_NOZZLE_X - length, -halfWidth);
+    ctx.lineTo(THRUST_OUTER_NOZZLE_X - length * THRUST_OUTER_TIP_RATIO, 0);
+    ctx.lineTo(THRUST_OUTER_NOZZLE_X - length, halfWidth);
+    ctx.closePath();
+    ctx.fillStyle = THRUST_OUTER_COLOR;
+    ctx.fill();
+
+    ctx.shadowBlur = THRUST_INNER_SHADOW_BLUR;
+    ctx.beginPath();
+    ctx.moveTo(THRUST_INNER_NOZZLE_X, 0);
+    ctx.lineTo(THRUST_INNER_NOZZLE_X - length * THRUST_INNER_TIP_BACK_RATIO, -innerHalfWidth);
+    ctx.lineTo(THRUST_INNER_NOZZLE_X - length * THRUST_INNER_TIP_FRONT_RATIO, 0);
+    ctx.lineTo(THRUST_INNER_NOZZLE_X - length * THRUST_INNER_TIP_BACK_RATIO, innerHalfWidth);
+    ctx.closePath();
+    ctx.fillStyle = THRUST_INNER_COLOR;
+    ctx.fill();
+
+    ctx.restore();
+}
+
 export function drawShip(
     ctx: CanvasRenderingContext2D,
     ship: ShipState,
@@ -17,6 +71,10 @@ export function drawShip(
 
     if (ship.invulnerableTicks > 0 && localPlayer) {
         ctx.globalAlpha = 0.5 + Math.sin(Date.now() / 80) * 0.3;
+    }
+
+    if (ship.control.thrust) {
+        drawThrustFlame(ctx);
     }
 
     ctx.beginPath();

@@ -4,7 +4,7 @@ import { findRandomSafePosition } from '$lib/game/planets/generatePlanets';
 import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 import { consumeLastAttacker } from '$lib/game/simulation/collisions';
 import { tryFirePhaser, tryFirePhoton } from '$lib/game/simulation/combat';
-import { checkPhotonCollisions, checkPlanetContact } from '$lib/game/simulation/collisions';
+import { checkPhotonCollisions, resolveShipPlanetContact } from '$lib/game/simulation/collisions';
 import { updateCloak, startHyperspace, updateHyperspace } from '$lib/game/simulation/hyperspace';
 import { applyGravityToPhoton, integratePhoton } from '$lib/game/simulation/photonPhysics';
 import {
@@ -69,8 +69,15 @@ export function simulateTick(state: SpaceWarState): void {
 
         applyShipRotation(ship);
         applyShipThrust(ship, state);
-        applyGravityToShip(ship, state.planets, state.gameplaySettings.gravityMultiplier);
+        applyGravityToShip(
+            ship,
+            state.planets,
+            state.gameplaySettings.gravityMultiplier,
+            state.worldWidth,
+            state.worldHeight
+        );
         integrateShipMotion(ship, state.worldWidth, state.worldHeight);
+        resolveShipPlanetContact(state, ship);
         rechargeShipEnergy(ship);
         shiftShipEnergyCapacity(ship);
 
@@ -90,7 +97,6 @@ export function simulateTick(state: SpaceWarState): void {
 
     state.photons = state.photons.filter(p => p.age < SPACE_WAR_CONSTANTS.PHOTON_MAX_AGE_TICKS);
     checkPhotonCollisions(state);
-    checkPlanetContact(state);
 
     state.explosions = state.explosions
         .map(e => ({ ...e, ticksRemaining: e.ticksRemaining - 1 }))

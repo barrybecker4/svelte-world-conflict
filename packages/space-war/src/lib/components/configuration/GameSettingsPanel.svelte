@@ -3,11 +3,15 @@
 
     interface Props {
         planetCount: number;
+        worldWidth: number;
+        worldHeight: number;
         gravityMultiplier: number;
         phaserRange: number;
         respawnDelaySec: number;
         matchMinutes: number;
         onPlanetCountChange: (v: number) => void;
+        onWorldWidthChange: (v: number) => void;
+        onWorldHeightChange: (v: number) => void;
         onGravityMultiplierChange: (v: number) => void;
         onPhaserRangeChange: (v: number) => void;
         onRespawnDelayChange: (v: number) => void;
@@ -16,11 +20,15 @@
 
     let {
         planetCount,
+        worldWidth,
+        worldHeight,
         gravityMultiplier,
         phaserRange,
         respawnDelaySec,
         matchMinutes,
         onPlanetCountChange,
+        onWorldWidthChange,
+        onWorldHeightChange,
         onGravityMultiplierChange,
         onPhaserRangeChange,
         onRespawnDelayChange,
@@ -44,6 +52,34 @@
             data-testid="planet-count-slider"
         />
         <span>{planetCount}</span>
+    </div>
+    <div class="setting-row">
+        <label for="world-width">Arena width</label>
+        <input
+            id="world-width"
+            type="range"
+            min={cfg.WORLD_WIDTH.min}
+            max={cfg.WORLD_WIDTH.max}
+            step={cfg.WORLD_WIDTH.step}
+            value={worldWidth}
+            oninput={(e) => onWorldWidthChange(Number((e.target as HTMLInputElement).value))}
+            data-testid="world-width-slider"
+        />
+        <span>{worldWidth}</span>
+    </div>
+    <div class="setting-row">
+        <label for="world-height">Arena height</label>
+        <input
+            id="world-height"
+            type="range"
+            min={cfg.WORLD_HEIGHT.min}
+            max={cfg.WORLD_HEIGHT.max}
+            step={cfg.WORLD_HEIGHT.step}
+            value={worldHeight}
+            oninput={(e) => onWorldHeightChange(Number((e.target as HTMLInputElement).value))}
+            data-testid="world-height-slider"
+        />
+        <span>{worldHeight}</span>
     </div>
     <div class="setting-row">
         <label for="gravity">Gravity</label>
@@ -111,7 +147,7 @@
     }
     .setting-row {
         display: grid;
-        grid-template-columns: 7rem 1fr 3rem;
+        grid-template-columns: 6.5rem 1fr 3.5rem;
         align-items: center;
         gap: 0.5rem;
         font-size: 0.85rem;
