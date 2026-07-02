@@ -14,6 +14,11 @@ import {
     updateAndDrawPhotonImpact,
     type ImpactEffect
 } from '$lib/game/rendering/drawImpact';
+import {
+    drawHyperspaceEffect,
+    getHyperspaceShipAlpha
+} from '$lib/game/rendering/drawHyperspace';
+import { hyperspacePhaseProgress } from '$lib/game/simulation/hyperspace';
 
 export interface RenderArenaOptions {
     cameraX: number;
@@ -70,16 +75,65 @@ export function renderArenaFrame(
     for (const ship of Object.values(state.ships)) {
         if (!ship.alive && ship.respawnTicksRemaining <= 0) continue;
         if (ship.respawnTicksRemaining > 0) continue;
-        if (ship.hyperspacePhase === 'out') continue;
 
         const isLocal = ship.slotIndex === localSlotIndex;
-        if (ship.isCloaked && !isLocal) continue;
+        if (ship.isCloaked && !isLocal && ship.hyperspacePhase === null) continue;
+
+        if (ship.hyperspacePhase === 'out') {
+            const originX = ship.hyperspaceOriginX ?? ship.x;
+            const originY = ship.hyperspaceOriginY ?? ship.y;
+            const originAngle = ship.hyperspaceOriginAngle ?? ship.angle;
+            const { x, y } = unwrapNearReference(originX, originY, refX, refY, worldWidth, worldHeight);
+            if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 80)) continue;
+
+            const color = getPlayerColor(ship.slotIndex);
+            const glow = getPlayerGlow(ship.slotIndex);
+            drawHyperspaceEffect(
+                ctx,
+                x,
+                y,
+                originAngle,
+                color,
+                glow,
+                'out',
+                hyperspacePhaseProgress(ship),
+                ship.slotIndex,
+                now
+            );
+            continue;
+        }
 
         const { x, y } = unwrapNearReference(ship.x, ship.y, refX, refY, worldWidth, worldHeight);
-        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 30)) continue;
+        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 80)) continue;
 
         const color = getPlayerColor(ship.slotIndex);
         const glow = getPlayerGlow(ship.slotIndex);
+
+        if (ship.hyperspacePhase === 'in') {
+            const progress = hyperspacePhaseProgress(ship);
+            drawHyperspaceEffect(
+                ctx,
+                x,
+                y,
+                ship.angle,
+                color,
+                glow,
+                'in',
+                progress,
+                ship.slotIndex,
+                now
+            );
+            const shipAlpha = getHyperspaceShipAlpha('in', progress);
+            if (shipAlpha > 0.02) {
+                drawShip(ctx, { ...ship, x, y }, color, glow, {
+                    ghosted: ship.isCloaked && isLocal,
+                    localPlayer: isLocal,
+                    alpha: shipAlpha
+                });
+            }
+            continue;
+        }
+
         drawShip(ctx, { ...ship, x, y }, color, glow, {
             ghosted: ship.isCloaked && isLocal,
             localPlayer: isLocal

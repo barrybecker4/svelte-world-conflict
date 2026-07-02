@@ -71,6 +71,9 @@ export interface ShipState {
     isCloaked: boolean;
     hyperspacePhase: HyperspacePhase;
     hyperspaceTicksRemaining: number;
+    hyperspaceOriginX: number | null;
+    hyperspaceOriginY: number | null;
+    hyperspaceOriginAngle: number | null;
     control: ShipControl;
     firePhaserPending: boolean;
     firePhotonPending: boolean;

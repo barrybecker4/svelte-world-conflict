@@ -126,6 +126,9 @@ function processShipRespawn(state: SpaceWarState, ship: ShipState): void {
     ship.invulnerableTicks = SPACE_WAR_CONSTANTS.RESPAWN_INVULNERABILITY_TICKS;
     ship.isCloaked = false;
     ship.hyperspacePhase = null;
+    ship.hyperspaceOriginX = null;
+    ship.hyperspaceOriginY = null;
+    ship.hyperspaceOriginAngle = null;
 
     consumeLastAttacker(ship.slotIndex);
 }

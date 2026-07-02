@@ -59,15 +59,15 @@ export function drawShip(
     ship: ShipState,
     color: string,
     glow: string,
-    options: { ghosted?: boolean; localPlayer?: boolean } = {}
+    options: { ghosted?: boolean; localPlayer?: boolean; alpha?: number } = {}
 ): void {
-    const { ghosted = false, localPlayer = false } = options;
+    const { ghosted = false, localPlayer = false, alpha = 1 } = options;
     ctx.save();
     ctx.translate(ship.x, ship.y);
     ctx.rotate(ship.angle);
 
-    const alpha = ghosted ? 0.35 : 1;
-    ctx.globalAlpha = alpha;
+    const baseAlpha = ghosted ? 0.35 : alpha;
+    ctx.globalAlpha = baseAlpha;
 
     if (ship.invulnerableTicks > 0 && localPlayer) {
         ctx.globalAlpha = 0.5 + Math.sin(Date.now() / 80) * 0.3;

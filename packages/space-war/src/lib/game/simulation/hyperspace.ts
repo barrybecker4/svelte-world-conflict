@@ -3,11 +3,24 @@ import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
 import { findRandomSafePosition } from '$lib/game/planets/generatePlanets';
 import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 
+export function hyperspacePhaseProgress(ship: ShipState): number {
+    if (ship.hyperspacePhase === null) return 0;
+    const total =
+        ship.hyperspacePhase === 'out'
+            ? SPACE_WAR_CONSTANTS.HYPERSPACE_OUT_TICKS
+            : SPACE_WAR_CONSTANTS.HYPERSPACE_IN_TICKS;
+    const elapsed = total - ship.hyperspaceTicksRemaining;
+    return Math.min(1, Math.max(0, elapsed / total));
+}
+
 export function startHyperspace(state: SpaceWarState, ship: ShipState): void {
     if (ship.hyperspacePhase !== null) return;
     if (ship.weaponEnergy < SPACE_WAR_CONSTANTS.HYPERSPACE_ENERGY_COST) return;
 
     ship.weaponEnergy -= SPACE_WAR_CONSTANTS.HYPERSPACE_ENERGY_COST;
+    ship.hyperspaceOriginX = ship.x;
+    ship.hyperspaceOriginY = ship.y;
+    ship.hyperspaceOriginAngle = ship.angle;
     ship.hyperspacePhase = 'out';
     ship.hyperspaceTicksRemaining = SPACE_WAR_CONSTANTS.HYPERSPACE_OUT_TICKS;
     ship.isCloaked = false;
@@ -32,6 +45,9 @@ export function updateHyperspace(state: SpaceWarState, ship: ShipState): void {
     } else {
         ship.hyperspacePhase = null;
         ship.hyperspaceTicksRemaining = 0;
+        ship.hyperspaceOriginX = null;
+        ship.hyperspaceOriginY = null;
+        ship.hyperspaceOriginAngle = null;
     }
 }
 
