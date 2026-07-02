@@ -7,7 +7,22 @@ import {
     keysToShipControl
 } from './keysToShipControl';
 
-const PREVENT_DEFAULT_KEYS = new Set(['q', 'w', 'e', 'a', 's', 'd', 'z', 'x', 'c']);
+const PREVENT_DEFAULT_KEYS = new Set([
+    'q',
+    'w',
+    'e',
+    'a',
+    's',
+    'd',
+    'z',
+    'x',
+    'c',
+    'arrowleft',
+    'arrowright',
+    'arrowup',
+    'arrowdown',
+    ' '
+]);
 
 export interface InputChange {
     control: ShipControl;
@@ -81,8 +96,8 @@ export class InputHandler {
         if (PREVENT_DEFAULT_KEYS.has(key)) {
             e.preventDefault();
         }
-        const firePhaser = key === 'q';
-        const firePhoton = key === 'e';
+        const firePhaser = key === 'q' || key === 'arrowdown';
+        const firePhoton = key === 'e' || key === ' ';
         const hyperspace = key === 'x';
         this.keys.add(key);
         if (this.enabled) {
