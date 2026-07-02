@@ -1,23 +1,26 @@
 export const TUTORIAL_CARDS = [
     {
-        title: 'Movement',
+        title: 'Controls',
         content: [
-            'A/D rotate your ship. S holds thrust forward.',
-            'Momentum and planet gravity affect your trajectory.'
-        ]
+            'Arrow keys and Space are alternatives.',
+            'On mobile, use on-screen buttons.'
+        ],
+        image: '/tutorial/keyboard-controls.svg',
+        imageAlt:
+            'QWE ASD ZXC keyboard: Q fire phasers, W cloak, E fire photons; A rotate CCW, S impulse engines, D rotate CW; Z weapon energy, X hyper space, C shield energy.'
     },
     {
         title: 'Weapons',
         content: [
-            'Q fires phasers — short-range hitscan beams.',
-            'E fires photon torpedoes — slow projectiles affected by gravity.'
+            'Phasers are short-range hitscan beams.',
+            'Photons are slow projectiles affected by gravity.'
         ]
     },
     {
         title: 'Energy',
         content: [
             'Weapon and shield pools recharge over time.',
-            'Z/C shift max capacity between pools. W cloaks (invisible to others, ghosted to you). X hyperspace jumps.'
+            'Z/C shift max capacity between pools. W cloaks. X hyperspace jumps.'
         ]
     },
     {

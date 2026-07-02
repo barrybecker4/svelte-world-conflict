@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { SpaceWarState } from '$lib/game/entities/gameTypes';
     import { countAliveShips, sortPlayersByScore } from '$lib/game/ui/leaderboard';
-    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog } from 'shared-ui';
+    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { VERSION } from '$lib/version';
     import PlayerLeaderboard from './info-panel/PlayerLeaderboard.svelte';
@@ -73,25 +73,31 @@
 
     <PlayerLeaderboard players={sortedPlayers} {localSlotIndex} />
 
-    <div class="actions">
+    {#if isFinished && onNewGame}
+        <div class="action-section">
+            <Button variant="primary" size="md" onclick={onNewGame} customClass="new-game-btn" data-testid="new-game-button">
+                New Game
+            </Button>
+        </div>
+    {:else if isSpectating && !isFinished && onLeave}
+        <div class="action-section">
+            <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn">Leave</Button>
+        </div>
+    {/if}
+
+    <div class="icon-buttons">
+        <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
         {#if onShowInstructions}
-            <Button variant="ghost" size="sm" onclick={onShowInstructions}>Controls</Button>
+            <IconButton title="Instructions" onclick={onShowInstructions} data-testid="instructions-btn">❓</IconButton>
         {/if}
-        {#if onResign && !hasResigned && !isFinished}
-            <Button variant="ghost" size="sm" onclick={onResign} data-testid="resign-button">Resign</Button>
+        {#if onResign && !hasResigned && !isFinished && !isSpectating}
+            <IconButton title="Resign" onclick={onResign} data-testid="resign-button">🏳️</IconButton>
         {/if}
-        {#if onNewGame}
-            <Button variant="primary" size="sm" onclick={onNewGame} data-testid="new-game-button">New Game</Button>
-        {/if}
-        {#if onLeave}
-            <Button variant="ghost" size="sm" onclick={onLeave}>Leave</Button>
-        {/if}
+        <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
     </div>
 
-    <div class="footer">
+    <div class="connection-status-bottom" data-testid="connection-status">
         <ConnectionStatus {isConnected} size="sm" />
-        <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-        <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
     </div>
 </div>
 
@@ -110,6 +116,7 @@
         gap: 1rem;
         padding: 1rem;
         min-width: 14rem;
+        min-height: 100%;
     }
     .status-section { display: flex; flex-direction: column; gap: 0.25rem; }
     .status-label { font-size: 0.65rem; color: var(--text-secondary); letter-spacing: 0.05em; }
@@ -120,6 +127,25 @@
     .player-dot { width: 10px; height: 10px; border-radius: 50%; }
     .my-name { font-weight: 600; }
     .my-hp-text { font-size: 0.8rem; color: var(--text-secondary); }
-    .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .footer { display: flex; align-items: center; gap: 0.5rem; margin-top: auto; }
+    .action-section {
+        padding-top: 0.75rem;
+        border-top: 1px solid #374151;
+        margin-bottom: 0.75rem;
+    }
+    :global(.leave-btn),
+    :global(.new-game-btn) {
+        width: 100%;
+    }
+    .icon-buttons {
+        display: flex;
+        gap: 0.5rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid #374151;
+        margin-top: auto;
+    }
+    .connection-status-bottom {
+        margin-top: 0.75rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid #374151;
+    }
 </style>

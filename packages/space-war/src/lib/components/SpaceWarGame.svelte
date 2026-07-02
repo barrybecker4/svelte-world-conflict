@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel } from 'shared-ui';
+    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import type { SpaceWarState, ShipControl } from '$lib/game/entities/gameTypes';
     import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
@@ -31,6 +31,7 @@
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import MobileShipControls from '$lib/components/MobileShipControls.svelte';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
 
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the space war room worker, run from the repo root:\nnpm run dev -w space-war\nThen refresh this page.';
@@ -45,6 +46,7 @@
     let latestState = $state<SpaceWarState>(untrack(() => cloneGameState(initialState)));
     let localSlotIndex = $state<number | null>(null);
     let showResignConfirmModal = $state(false);
+    let showInstructionsModal = $state(false);
     let hasResigned = $state(false);
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
@@ -70,6 +72,11 @@
         latestState.ships[localSlotIndex]?.alive &&
         (latestState.ships[localSlotIndex]?.respawnTicksRemaining ?? 0) <= 0 &&
         !hasResigned
+    );
+    const myPlayerName = $derived(
+        localSlotIndex !== null
+            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
+            : undefined
     );
 
     function submitControl(control: ShipControl) {
@@ -266,6 +273,10 @@
                     onNewGame={handleNewGame}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
                     onLeave={handleNewGame}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
                 />
             {/snippet}
             {#snippet main()}
@@ -291,6 +302,17 @@
             {/snippet}
         </CollapsibleSidePanel>
     </div>
+{/if}
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Space War"
+        userName={myPlayerName}
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    />
 {/if}
 
 <ConfirmationModal
