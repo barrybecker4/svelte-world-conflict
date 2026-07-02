@@ -35,4 +35,4 @@ service = "space-war-room"
 
 [[env.production.kv_namespaces]]
 binding = "SPACE_WAR_KV"
-id = "ede927ec9824480a826da32f105f4715"
+id = "fb7baf0757b144598f0bc3306201987c"
