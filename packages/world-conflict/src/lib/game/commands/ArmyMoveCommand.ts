@@ -29,6 +29,10 @@ export class ArmyMoveCommand extends Command {
             errors.push(`Only ${availableSoldiers} soldiers available`);
         }
 
+        if (availableSoldiers - this.count < 1) {
+            errors.push('Must leave at least 1 soldier in source region');
+        }
+
         // Check if regions are neighbors (requires regions data)
         const regions = this.gameState.regions;
         const sourceRegion = regions.find((r: Region) => r.index === this.source);

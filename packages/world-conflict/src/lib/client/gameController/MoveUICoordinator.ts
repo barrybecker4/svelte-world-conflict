@@ -47,7 +47,11 @@ export class MoveUICoordinator {
             !newState.isMoving;
 
         if (shouldShowModal) {
-            this.modalManager.showSoldierSelection(newState.maxSoldiers, newState.selectedSoldierCount);
+            if (newState.maxSoldiers > 0) {
+                this.modalManager.showSoldierSelection(newState.maxSoldiers, newState.selectedSoldierCount);
+            } else {
+                this.cancelSoldierSelection();
+            }
         } else {
             this.modalManager.hideSoldierSelection();
         }
@@ -66,13 +70,17 @@ export class MoveUICoordinator {
      * Confirm soldier selection and execute the move
      */
     confirmSoldierSelection(count: number): void {
-        this.moveState.update(s => ({ ...s, selectedSoldierCount: count }));
+        const soldierCount = Number(count);
+        if (!Number.isFinite(soldierCount) || soldierCount < 1) {
+            return;
+        }
+        this.moveState.update(s => ({ ...s, selectedSoldierCount: soldierCount }));
         this.modalManager.hideSoldierSelection();
 
         const moveSystem = this.gameStore.getMoveSystem();
         moveSystem?.processAction({
             type: ADJUST_SOLDIERS,
-            payload: { soldierCount: count }
+            payload: { soldierCount }
         });
     }
 

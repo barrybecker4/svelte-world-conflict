@@ -64,7 +64,11 @@ export class BattleCoordinator {
 
         if (!result.success) {
             this.battleInProgressStore.set(false);
-            throw new Error(result.error || 'Move failed');
+            const message = result.error || 'Move failed';
+            if (typeof window !== 'undefined') {
+                window.alert(message);
+            }
+            throw new Error(message);
         }
 
         // Queue the move to be sent to server at turn end

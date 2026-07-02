@@ -10,17 +10,19 @@
 
     let { maxSoldiers, currentSelection, onConfirm, onCancel }: Props = $props();
 
-    let selectedCount = $state(0);
+    let selectedCount = $state(1);
     let isOpen = $state(true);
 
     $effect(() => {
         if (isOpen) {
-            selectedCount = currentSelection;
+            selectedCount = Math.max(1, Math.min(Number(currentSelection) || 1, maxSoldiers));
         }
     });
 
-    // Clamp selection to valid range
-    const clampedSelection = $derived(Math.max(1, Math.min(selectedCount, maxSoldiers)));
+    // Clamp selection to valid range (range inputs may emit strings on some mobile browsers)
+    const clampedSelection = $derived(
+        Math.max(1, Math.min(Number(selectedCount) || 1, maxSoldiers))
+    );
 
     function handleConfirm() {
         onConfirm(clampedSelection);

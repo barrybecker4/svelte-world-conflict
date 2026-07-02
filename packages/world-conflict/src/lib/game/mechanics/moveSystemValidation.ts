@@ -5,13 +5,18 @@
 import type { MoveState } from './moveTypes';
 import type { GameStateData } from '$lib/game/entities/gameTypes';
 
+/** At least one soldier must remain in the source region after a move. */
+export function getMaxMovableSoldiers(soldierCount: number): number {
+    return Math.max(0, soldierCount - 1);
+}
+
 export function canSelectSourceRegion(gameState: GameStateData, regionIndex: number): boolean {
     const currentPlayerSlot = gameState.currentPlayerSlot;
     const owner = gameState.ownersByRegion[regionIndex];
     if (owner !== currentPlayerSlot) return false;
     if (gameState.conqueredRegions?.includes(regionIndex)) return false;
     const soldiers = gameState.soldiersByRegion[regionIndex] || [];
-    return soldiers.length > 0;
+    return getMaxMovableSoldiers(soldiers.length) > 0;
 }
 
 export function canSelectTargetRegion(
@@ -30,7 +35,7 @@ export function canSelectTargetRegion(
         return { valid: false };
     }
     const availableSoldiers = gameState.soldiersByRegion[state.sourceRegion]?.length || 0;
-    if (availableSoldiers < 1) {
+    if (getMaxMovableSoldiers(availableSoldiers) < 1) {
         return { valid: false, shouldCancel: true };
     }
     return { valid: true };
@@ -41,6 +46,6 @@ export function getValidTargetRegions(gameState: GameStateData, sourceRegionInde
     if (!sourceRegion) return [];
     if (gameState.conqueredRegions?.includes(sourceRegionIndex)) return [];
     const availableSoldiers = gameState.soldiersByRegion[sourceRegionIndex]?.length || 0;
-    if (availableSoldiers < 1) return [];
+    if (getMaxMovableSoldiers(availableSoldiers) < 1) return [];
     return sourceRegion.neighbors || [];
 }

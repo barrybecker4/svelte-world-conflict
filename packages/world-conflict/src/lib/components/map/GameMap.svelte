@@ -175,7 +175,7 @@ import RegionRenderer from './RegionRenderer.svelte';
      * regardless of viewport aspect ratio and layer stacking (e.g. armies on top).
      */
     function handleMapClick(event: MouseEvent): void {
-        if (event.button !== 0 || !svgElement) return;
+        if (!svgElement) return;
         const svgPoint = screenToSVGCoordinates(event as PointerEvent, svgElement);
         if (!svgPoint) return;
         const region = findRegionAtPosition(regions, svgPoint.x, svgPoint.y);

@@ -1,5 +1,6 @@
 import type { Region, Player, GameStateData } from '$lib/game/entities/gameTypes';
 import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
+import { getMaxMovableSoldiers } from '$lib/game/mechanics/moveSystemValidation';
 
 export function getBorderColor(region: Region, selectedRegion: Region | null): string {
     if (selectedRegion && selectedRegion.index === region.index) return '#facc15';
@@ -48,7 +49,7 @@ export function canHighlightForTurn(
     if (playerToHighlight.slotIndex !== gameState.currentPlayerSlot) return false;
     const isOwnedByCurrentPlayer = gameState.ownersByRegion?.[region.index] === gameState.currentPlayerSlot;
     const soldierCount = gameState.soldiersByRegion?.[region.index]?.length || 0;
-    const hasMovableSoldiers = soldierCount > 0;
+    const hasMovableSoldiers = getMaxMovableSoldiers(soldierCount) > 0;
     const wasConqueredThisTurn = gameState.conqueredRegions?.includes(region.index) || false;
     return isOwnedByCurrentPlayer && hasMovableSoldiers && !wasConqueredThisTurn;
 }

@@ -12,7 +12,12 @@ import {
 } from './moveConstants';
 import type { GameStateData } from '$lib/game/entities/gameTypes';
 import { logger } from 'multiplayer-framework/shared';
-import { canSelectSourceRegion, canSelectTargetRegion, getValidTargetRegions } from './moveSystemValidation';
+import {
+    canSelectSourceRegion,
+    canSelectTargetRegion,
+    getMaxMovableSoldiers,
+    getValidTargetRegions
+} from './moveSystemValidation';
 
 export class MoveSystem {
     private state: MoveState;
@@ -127,13 +132,17 @@ export class MoveSystem {
             return;
         }
         const soldiers = this.gameState.soldiersByRegion[regionIndex] || [];
+        const maxMovable = getMaxMovableSoldiers(soldiers.length);
+        if (maxMovable < 1) {
+            return;
+        }
         this.updateState({
             mode: SELECT_TARGET,
             sourceRegion: regionIndex,
             targetRegion: null,
             buildRegion: null,
-            maxSoldiers: soldiers.length,
-            selectedSoldierCount: Math.min(soldiers.length, 1),
+            maxSoldiers: maxMovable,
+            selectedSoldierCount: 1,
             isMoving: false,
             availableMoves: this.state.availableMoves
         });
@@ -171,14 +180,15 @@ export class MoveSystem {
      * Step 2: Adjust soldier count
      */
     private adjustSoldierCount(count: number): void {
-        if (count < 1 || count > this.state.maxSoldiers) {
+        const soldierCount = Number(count);
+        if (!Number.isFinite(soldierCount) || soldierCount < 1 || soldierCount > this.state.maxSoldiers) {
             logger.warn('Invalid soldier count:', count);
             return;
         }
 
         this.updateState({
             ...this.state,
-            selectedSoldierCount: count,
+            selectedSoldierCount: soldierCount,
             isMoving: true
         });
         this.executeMove();
@@ -198,10 +208,19 @@ export class MoveSystem {
             }
             return;
         }
+        const availableSoldiers =
+            this.gameState.soldiersByRegion[this.state.sourceRegion]?.length || 0;
+        const maxMovable = getMaxMovableSoldiers(availableSoldiers);
+        if (maxMovable < 1) {
+            this.cancelMove();
+            return;
+        }
         this.updateState({
             ...this.state,
             targetRegion: regionIndex,
             mode: ADJUST_SOLDIERS,
+            maxSoldiers: maxMovable,
+            selectedSoldierCount: Math.min(this.state.selectedSoldierCount || 1, maxMovable),
             isMoving: false
         });
     }

@@ -131,4 +131,16 @@ describe('ArmyMoveCommand', () => {
             }
         });
     });
+
+    describe('validation', () => {
+        it('rejects moves that would leave the source region empty', () => {
+            const gameState = createConquestGameState('leave-one-soldier');
+            const player = gameState.players[0];
+            const command = new ArmyMoveCommand(gameState, player, 0, 1, 9);
+            const validation = command.validate();
+
+            expect(validation.valid).toBe(false);
+            expect(validation.errors.join(', ')).toContain('leave at least 1 soldier');
+        });
+    });
 });
