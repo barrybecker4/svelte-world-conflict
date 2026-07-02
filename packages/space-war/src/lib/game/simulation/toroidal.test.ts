@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     toroidalDelta1D,
+    toroidalCopiesInView,
     unwrapBeamEndpoint,
     unwrapNearReference,
     wrapCoordinate,
@@ -37,5 +38,58 @@ describe('toroidal', () => {
     it('unwraps beam endpoints across the seam', () => {
         const end = unwrapBeamEndpoint(5990, 100, 6010, 100, 6000, 5000);
         expect(end).toEqual({ endX: 6010, endY: 100 });
+    });
+
+    it('yields adjacent toroidal copies when a large body straddles the seam', () => {
+        const worldWidth = 2000;
+        const worldHeight = 1500;
+        const planetX = 100;
+        const planetY = 750;
+        const radius = 80;
+        const margin = radius + 20;
+        const viewportWidth = 800;
+        const viewportHeight = 600;
+
+        const nearLeftEdge = [...toroidalCopiesInView(
+            planetX,
+            planetY,
+            worldWidth,
+            worldHeight,
+            -50,
+            450,
+            viewportWidth,
+            viewportHeight,
+            margin
+        )];
+        expect(nearLeftEdge).toEqual([{ x: 100, y: 750 }]);
+
+        const nearRightSeam = [...toroidalCopiesInView(
+            planetX,
+            planetY,
+            worldWidth,
+            worldHeight,
+            1300,
+            450,
+            viewportWidth,
+            viewportHeight,
+            margin
+        )];
+        expect(nearRightSeam).toEqual([{ x: 2100, y: 750 }]);
+
+        const unwrapFlipCamera = 1101;
+        const flipped = unwrapNearReference(planetX, planetY, unwrapFlipCamera + viewportWidth / 2, 750, worldWidth, worldHeight);
+        expect(flipped.x).toBe(2100);
+        const stableCopies = [...toroidalCopiesInView(
+            planetX,
+            planetY,
+            worldWidth,
+            worldHeight,
+            unwrapFlipCamera,
+            450,
+            viewportWidth,
+            viewportHeight,
+            margin
+        )];
+        expect(stableCopies).toEqual([]);
     });
 });

@@ -1,6 +1,6 @@
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerGlow } from '$lib/game/constants/playerConfigs';
-import { unwrapBeamEndpoint, unwrapNearReference } from '$lib/game/simulation/toroidal';
+import { unwrapBeamEndpoint, unwrapNearReference, toroidalCopiesInView } from '$lib/game/simulation/toroidal';
 import { drawShip, drawPlanet, drawPhoton, drawPhaserBeam } from '$lib/game/rendering/drawShip';
 import { drawStarField, getStarField } from '$lib/game/rendering/starField';
 import {
@@ -61,9 +61,20 @@ export function renderArenaFrame(
     drawStarField(ctx, stars, refX, refY, cameraX, cameraY, viewportWidth, viewportHeight, worldWidth, worldHeight);
 
     for (const planet of state.planets) {
-        const { x, y } = unwrapNearReference(planet.x, planet.y, refX, refY, worldWidth, worldHeight);
-        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 120)) continue;
-        drawPlanet(ctx, x, y, planet.radius);
+        const margin = planet.radius + 20;
+        for (const { x, y } of toroidalCopiesInView(
+            planet.x,
+            planet.y,
+            worldWidth,
+            worldHeight,
+            cameraX,
+            cameraY,
+            viewportWidth,
+            viewportHeight,
+            margin
+        )) {
+            drawPlanet(ctx, x, y, planet.radius);
+        }
     }
 
     for (const photon of state.photons) {

@@ -62,6 +62,63 @@ export function wrappedDelta(ax: number, ay: number, bx: number, by: number, wid
     return { dx, dy, distSq, dist: Math.sqrt(distSq) };
 }
 
+export function isInExpandedViewport(
+    x: number,
+    y: number,
+    cameraX: number,
+    cameraY: number,
+    viewportWidth: number,
+    viewportHeight: number,
+    margin: number
+): boolean {
+    return (
+        x >= cameraX - margin &&
+        x <= cameraX + viewportWidth + margin &&
+        y >= cameraY - margin &&
+        y <= cameraY + viewportHeight + margin
+    );
+}
+
+/** Yield every toroidal copy of a point whose center lies in the expanded viewport. */
+export function* toroidalCopiesInView(
+    x: number,
+    y: number,
+    worldWidth: number,
+    worldHeight: number,
+    cameraX: number,
+    cameraY: number,
+    viewportWidth: number,
+    viewportHeight: number,
+    margin: number
+): Generator<{ x: number; y: number }> {
+    if (worldWidth <= 0 || worldHeight <= 0) {
+        if (isInExpandedViewport(x, y, cameraX, cameraY, viewportWidth, viewportHeight, margin)) {
+            yield { x, y };
+        }
+        return;
+    }
+
+    const minX = cameraX - margin;
+    const maxX = cameraX + viewportWidth + margin;
+    const minY = cameraY - margin;
+    const maxY = cameraY + viewportHeight + margin;
+
+    const minTx = Math.floor((minX - x) / worldWidth);
+    const maxTx = Math.floor((maxX - x) / worldWidth);
+    const minTy = Math.floor((minY - y) / worldHeight);
+    const maxTy = Math.floor((maxY - y) / worldHeight);
+
+    for (let tx = minTx; tx <= maxTx; tx++) {
+        for (let ty = minTy; ty <= maxTy; ty++) {
+            const ux = x + tx * worldWidth;
+            const uy = y + ty * worldHeight;
+            if (isInExpandedViewport(ux, uy, cameraX, cameraY, viewportWidth, viewportHeight, margin)) {
+                yield { x: ux, y: uy };
+            }
+        }
+    }
+}
+
 export function defaultWorldSize() {
     return {
         width: SPACE_WAR_CONSTANTS.WORLD_WIDTH,

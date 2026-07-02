@@ -25,6 +25,7 @@
         collectPhaserFirerVisuals,
         buildPhaserVisual
     } from '$lib/game/rendering/effectSpawns';
+    import { predictedShipAngleAfterRotation } from '$lib/game/simulation/shipPhysics';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
@@ -123,12 +124,16 @@
         submitControl(change.control);
         if (change.firePhaser) {
             roomClient.submitAction({ type: 'firePhaser', slotIndex: localSlotIndex });
-            const visual = buildPhaserVisual(latestState, localSlotIndex);
-            if (visual) {
-                showPhaserFlashes(
-                    [visual.flash],
-                    visual.impact ? [visual.impact] : []
-                );
+            const ship = latestState.ships[localSlotIndex];
+            if (ship) {
+                const angle = predictedShipAngleAfterRotation(ship, change.control.rotate);
+                const visual = buildPhaserVisual(latestState, localSlotIndex, angle);
+                if (visual) {
+                    showPhaserFlashes(
+                        [visual.flash],
+                        visual.impact ? [visual.impact] : []
+                    );
+                }
             }
         }
         if (change.firePhoton) {

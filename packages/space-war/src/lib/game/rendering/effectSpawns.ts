@@ -19,17 +19,21 @@ export interface PhaserVisualSpawn {
     impact: ImpactSpawn | null;
 }
 
-export function buildPhaserVisual(state: SpaceWarState, slotIndex: number): PhaserVisualSpawn | null {
+export function buildPhaserVisual(
+    state: SpaceWarState,
+    slotIndex: number,
+    angle?: number
+): PhaserVisualSpawn | null {
     const ship = state.ships[slotIndex];
     if (!ship) return null;
 
-    const beam = computePhaserBeam(state, ship);
+    const beam = computePhaserBeam(state, ship, angle ?? ship.angle);
     return {
         slotIndex,
         flash: {
             slotIndex,
-            x: ship.x,
-            y: ship.y,
+            x: beam.originX,
+            y: beam.originY,
             endX: beam.endX,
             endY: beam.endY
         },

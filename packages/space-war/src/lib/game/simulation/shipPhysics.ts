@@ -41,34 +41,37 @@ export function applyShipRotation(ship: ShipState): void {
     }
 }
 
-export function applyShipThrust(ship: ShipState, state: SpaceWarState): void {
-    if (!ship.control.thrust) return;
-    if (ship.weaponEnergy < 1) return;
-
-    const now = state.tick;
-    const ticksSince = now - ship.lastImpulseEnergyTick;
-    const ticksPerCost = Math.round(SPACE_WAR_CONSTANTS.TICK_RATE_HZ / SPACE_WAR_CONSTANTS.IMPULSE_ENERGY_PER_SEC);
-    if (ticksSince < ticksPerCost) return;
-
-    ship.weaponEnergy -= 1;
-    ship.lastImpulseEnergyTick = now;
-
-    const thrustAccel = resolveShipThrustAccel(state.gameplaySettings);
-    const ax = Math.cos(ship.angle) * thrustAccel;
-    const ay = Math.sin(ship.angle) * thrustAccel;
-    ship.vx += ax;
-    ship.vy += ay;
+export function predictedShipAngleAfterRotation(
+    ship: ShipState,
+    rotate: ShipState['control']['rotate']
+): number {
+    if (rotate === 'left') return ship.angle - SPACE_WAR_CONSTANTS.SHIP_ROTATION_SPEED;
+    if (rotate === 'right') return ship.angle + SPACE_WAR_CONSTANTS.SHIP_ROTATION_SPEED;
+    return ship.angle;
 }
 
-export function applyGravityToShip(
-    ship: ShipState,
+export function applyShipThrust(ship: ShipState, state: SpaceWarState): void {
+    if (!ship.control.thrust) return;
+
+    const thrustAccel = resolveShipThrustAccel(state.gameplaySettings);
+    ship.vx += Math.cos(ship.angle) * thrustAccel;
+    ship.vy += Math.sin(ship.angle) * thrustAccel;
+    clampShipSpeed(ship, resolveShipMaxSpeed(state.gameplaySettings));
+}
+
+export function computeGravityAccel(
+    x: number,
+    y: number,
     planets: PlanetState[],
     gravityMultiplier: number,
     width: number,
     height: number
-): void {
+): { ax: number; ay: number } {
+    let ax = 0;
+    let ay = 0;
+
     for (const planet of planets) {
-        const { dx, dy, distSq } = wrappedDeltaForShip(ship, planet, width, height);
+        const { dx, dy, distSq } = wrappedDeltaAtPosition(x, y, planet, width, height);
         if (distSq < 1) continue;
         const dist = Math.sqrt(distSq);
         const surfaceDist = planet.radius + SPACE_WAR_CONSTANTS.SHIP_RADIUS;
@@ -76,19 +79,37 @@ export function applyGravityToShip(
         const force =
             (SPACE_WAR_CONSTANTS.BASE_GRAVITY_STRENGTH * gravityMultiplier * planet.mass) /
             (effectiveDist * effectiveDist);
-        ship.vx += (force * dx) / dist * DT;
-        ship.vy += (force * dy) / dist * DT;
+        ax += (force * dx) / dist;
+        ay += (force * dy) / dist;
     }
+
+    return { ax, ay };
 }
 
-export function integrateShipMotion(ship: ShipState, width: number, height: number): void {
-    ship.vx *= SPACE_WAR_CONSTANTS.SHIP_FRICTION;
-    ship.vy *= SPACE_WAR_CONSTANTS.SHIP_FRICTION;
+/** Leapfrog (kick-drift-kick) integration for gravity — stable orbits without energy drift. */
+export function integrateShipMotion(
+    ship: ShipState,
+    planets: PlanetState[],
+    gravityMultiplier: number,
+    width: number,
+    height: number
+): void {
+    // Velocity and position are per simulation tick (30 Hz); gravity uses half-tick kicks.
+    const halfStep = 0.5;
+
+    const g0 = computeGravityAccel(ship.x, ship.y, planets, gravityMultiplier, width, height);
+    ship.vx += g0.ax * halfStep;
+    ship.vy += g0.ay * halfStep;
+
     ship.x += ship.vx;
     ship.y += ship.vy;
     const wrapped = wrapPosition(ship.x, ship.y, width, height);
     ship.x = wrapped.x;
     ship.y = wrapped.y;
+
+    const g1 = computeGravityAccel(ship.x, ship.y, planets, gravityMultiplier, width, height);
+    ship.vx += g1.ax * halfStep;
+    ship.vy += g1.ay * halfStep;
 }
 
 export function rechargeShipEnergy(ship: ShipState): void {
@@ -115,14 +136,15 @@ export function shiftShipEnergyCapacity(ship: ShipState): void {
     }
 }
 
-function wrappedDeltaForShip(
-    ship: ShipState,
+function wrappedDeltaAtPosition(
+    x: number,
+    y: number,
     planet: PlanetState,
     width: number,
     height: number
 ): { dx: number; dy: number; distSq: number } {
-    let dx = planet.x - ship.x;
-    let dy = planet.y - ship.y;
+    let dx = planet.x - x;
+    let dy = planet.y - y;
     if (dx > width / 2) dx -= width;
     if (dx < -width / 2) dx += width;
     if (dy > height / 2) dy -= height;

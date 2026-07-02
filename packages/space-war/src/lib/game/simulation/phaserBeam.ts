@@ -4,6 +4,8 @@ import { wrappedDelta } from '$lib/game/simulation/toroidal';
 
 export interface PhaserBeamResult {
     beamLength: number;
+    originX: number;
+    originY: number;
     endX: number;
     endY: number;
     hitX: number | null;
@@ -11,12 +13,25 @@ export interface PhaserBeamResult {
     hitShip: ShipState | null;
 }
 
-export function computePhaserBeam(state: SpaceWarState, ship: ShipState): PhaserBeamResult {
+export function shipNosePosition(ship: ShipState, angle = ship.angle): { x: number; y: number } {
+    const offset = SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET;
+    return {
+        x: ship.x + Math.cos(angle) * offset,
+        y: ship.y + Math.sin(angle) * offset
+    };
+}
+
+export function computePhaserBeam(
+    state: SpaceWarState,
+    ship: ShipState,
+    angle = ship.angle
+): PhaserBeamResult {
     const range = state.gameplaySettings.phaserRange;
-    const cos = Math.cos(ship.angle);
-    const sin = Math.sin(ship.angle);
-    const endX = ship.x + cos * range;
-    const endY = ship.y + sin * range;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const { x: originX, y: originY } = shipNosePosition(ship, angle);
+    const endX = originX + cos * range;
+    const endY = originY + sin * range;
 
     let closestDist = range;
     let hitShip: ShipState | null = null;
@@ -28,8 +43,8 @@ export function computePhaserBeam(state: SpaceWarState, ship: ShipState): Phaser
         if (other.invulnerableTicks > 0) continue;
 
         const hit = rayCircleIntersect(
-            ship.x,
-            ship.y,
+            originX,
+            originY,
             endX,
             endY,
             other.x,
@@ -46,8 +61,8 @@ export function computePhaserBeam(state: SpaceWarState, ship: ShipState): Phaser
 
     for (const planet of state.planets) {
         const hit = rayCircleIntersect(
-            ship.x,
-            ship.y,
+            originX,
+            originY,
             endX,
             endY,
             planet.x,
@@ -63,12 +78,14 @@ export function computePhaserBeam(state: SpaceWarState, ship: ShipState): Phaser
     }
 
     const beamLength = closestDist;
-    const actualEndX = ship.x + cos * beamLength;
-    const actualEndY = ship.y + sin * beamLength;
+    const actualEndX = originX + cos * beamLength;
+    const actualEndY = originY + sin * beamLength;
     const blocked = closestDist < range;
 
     return {
         beamLength,
+        originX,
+        originY,
         endX: actualEndX,
         endY: actualEndY,
         hitX: blocked ? actualEndX : null,
@@ -82,19 +99,18 @@ export function isPhotonInBeam(
     photon: PhotonState,
     beamLength: number,
     width: number,
-    height: number
+    height: number,
+    angle = ship.angle
 ): boolean {
-    const { dist } = wrappedDelta(ship.x, ship.y, photon.x, photon.y, width, height);
-    if (dist > beamLength + SPACE_WAR_CONSTANTS.PHOTON_RADIUS) return false;
-
-    const cos = Math.cos(ship.angle);
-    const sin = Math.sin(ship.angle);
-    const endX = ship.x + cos * beamLength;
-    const endY = ship.y + sin * beamLength;
+    const { x: originX, y: originY } = shipNosePosition(ship, angle);
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const endX = originX + cos * beamLength;
+    const endY = originY + sin * beamLength;
 
     const hit = rayCircleIntersect(
-        ship.x,
-        ship.y,
+        originX,
+        originY,
         endX,
         endY,
         photon.x,
