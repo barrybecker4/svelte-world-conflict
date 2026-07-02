@@ -9,6 +9,7 @@ export const SPACE_WAR_CONSTANTS = {
     WORLD_HEIGHT: 3000,
 
     SHIP_RADIUS: 12,
+    SHIP_NOSE_OFFSET: 14,
     PLANET_RADIUS: 80,
     PLANET_RADIUS_MIN: 20,
     PLANET_RADIUS_MAX: 100,
@@ -31,7 +32,7 @@ export const SPACE_WAR_CONSTANTS = {
     BASE_GRAVITY_STRENGTH: 8000,
 
     SHIP_ROTATION_SPEED: 0.09,
-    SHIP_FRICTION: 0.995,
+    SHIP_FRICTION: 1,
 
     PHOTON_SPEED: 6,
     PHOTON_MAX_AGE_TICKS: 600,
@@ -54,8 +55,8 @@ export const SPACE_WAR_CONSTANTS = {
         WORLD_HEIGHT: { min: 700, max: 8500, step: 100, default: 1500 },
         GRAVITY_MULTIPLIER: { min: 0.5, max: 4, step: 0.1, default: 1 },
         PHASER_RANGE: { min: 100, max: 600, step: 50, default: 300 },
-        SHIP_MAX_SPEED: { min: 3, max: 40, step: 1, default: 8 },
-        SHIP_THRUST_ACCEL: { min: 0.1, max: 2, step: 0.1, default: 0.4 },
+        SHIP_MAX_SPEED: { min: 5, max: 40, step: 1, default: 10 },
+        SHIP_THRUST_ACCEL: { min: 0.2, max: 2.5, step: 0.05, default: 0.5 },
         RESPAWN_DELAY_SEC: { min: 2, max: 20, step: 1, default: 3 },
         MATCH_MINUTES: { min: 1, max: 10, step: 1, default: 5 }
     },

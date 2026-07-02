@@ -87,6 +87,37 @@ function maxSpeedAfterTicks(state: SpaceWarState, ticks: number): number {
 }
 
 describe('ship max speed cap', () => {
+    it('reaches shipMaxSpeed within about a second of sustained thrust', () => {
+        const maxSpeed = 10;
+        const state = makeState(
+            makeShip({
+                vx: 0,
+                vy: 0,
+                control: { ...NEUTRAL_SHIP_CONTROL, thrust: true }
+            }),
+            { shipMaxSpeed: maxSpeed, shipThrustAccel: 0.5 }
+        );
+        const maxObserved = maxSpeedAfterTicks(state, 30);
+        expect(maxObserved).toBeGreaterThanOrEqual(maxSpeed - 0.05);
+    });
+
+    it('applies thrust every tick while the impulse key is held', () => {
+        const state = makeState(
+            makeShip({
+                vx: 0,
+                vy: 0,
+                control: { ...NEUTRAL_SHIP_CONTROL, thrust: true }
+            }),
+            { shipMaxSpeed: 40, shipThrustAccel: 2 }
+        );
+        simulateTick(state);
+        const speedAfterOneTick = Math.hypot(state.ships[0]!.vx, state.ships[0]!.vy);
+        expect(speedAfterOneTick).toBeGreaterThan(0);
+        simulateTick(state);
+        const speedAfterTwoTicks = Math.hypot(state.ships[0]!.vx, state.ships[0]!.vy);
+        expect(speedAfterTwoTicks).toBeGreaterThan(speedAfterOneTick);
+    });
+
     it('caps thrust-only acceleration at shipMaxSpeed in open space', () => {
         const state = makeState(makeShip());
         const maxObserved = maxSpeedAfterTicks(state, 300);
@@ -111,20 +142,59 @@ describe('ship max speed cap', () => {
         expect(Math.hypot(ship.vx, ship.vy)).toBeCloseTo(3);
     });
 
-    it('caps speed after gravity adds velocity near a planet', () => {
+    it('allows gravity sling above shipMaxSpeed when not thrusting', () => {
         const state = makeState(
             makeShip({
-                x: 2100,
+                x: 2400,
                 y: 1500,
                 angle: Math.PI / 2,
                 vx: 0,
                 vy: 0,
-                control: { ...NEUTRAL_SHIP_CONTROL, thrust: true }
+                control: { ...NEUTRAL_SHIP_CONTROL, thrust: false }
             }),
-            { gravityMultiplier: 2, planetCount: 1, shipMaxSpeed: 3 }
+            { gravityMultiplier: 2, planetCount: 1, shipMaxSpeed: 2 }
         );
         state.planets = [{ id: 'p0', x: 2000, y: 1500, radius: 80, mass: 2 }];
-        const maxObserved = maxSpeedAfterTicks(state, 900);
-        expect(maxObserved).toBeLessThanOrEqual(state.gameplaySettings.shipMaxSpeed + 1e-6);
+        const maxObserved = maxSpeedAfterTicks(state, 90);
+        expect(maxObserved).toBeGreaterThan(state.gameplaySettings.shipMaxSpeed);
+    });
+});
+
+describe('orbit stability', () => {
+    it('coasts in a stable-ish orbit without thrust', () => {
+        const G = SPACE_WAR_CONSTANTS.BASE_GRAVITY_STRENGTH;
+        const orbitRadius = 200;
+        const px = 1000;
+        const py = 750;
+        const vCirc = Math.sqrt(G / orbitRadius);
+        const state = makeState(
+            makeShip({
+                x: px + orbitRadius,
+                y: py,
+                vx: 0,
+                vy: vCirc,
+                control: { ...NEUTRAL_SHIP_CONTROL, thrust: false }
+            }),
+            {
+                gravityMultiplier: 1,
+                planetCount: 1,
+                shipMaxSpeed: 10,
+                shipThrustAccel: 0.5,
+                worldWidth: 2000,
+                worldHeight: 1500
+            }
+        );
+        state.worldWidth = 2000;
+        state.worldHeight = 1500;
+        state.planets = [{ id: 'p0', x: px, y: py, radius: 80, mass: 1 }];
+        const surfaceDist = 80 + SPACE_WAR_CONSTANTS.SHIP_RADIUS;
+
+        for (let i = 0; i < 450; i++) {
+            simulateTick(state);
+            const ship = state.ships[0]!;
+            const dist = Math.hypot(ship.x - px, ship.y - py);
+            expect(dist).toBeGreaterThanOrEqual(surfaceDist);
+            expect(ship.alive).toBe(true);
+        }
     });
 });

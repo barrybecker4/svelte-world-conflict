@@ -71,14 +71,16 @@ function makeState(ships: Record<number, ShipState>, overrides: Partial<SpaceWar
 }
 
 describe('computePhaserBeam', () => {
-    it('extends to max range when nothing is in the way', () => {
+    it('extends to max range from the ship nose when nothing is in the way', () => {
         const ship = makeShip({ x: 100, y: 100, angle: 0 });
         const state = makeState({ 0: ship });
 
         const beam = computePhaserBeam(state, ship);
 
+        expect(beam.originX).toBeCloseTo(100 + SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET);
+        expect(beam.originY).toBeCloseTo(100);
         expect(beam.beamLength).toBe(300);
-        expect(beam.endX).toBeCloseTo(400);
+        expect(beam.endX).toBeCloseTo(100 + SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET + 300);
         expect(beam.endY).toBeCloseTo(100);
         expect(beam.hitX).toBeNull();
         expect(beam.hitShip).toBeNull();
@@ -91,7 +93,10 @@ describe('computePhaserBeam', () => {
 
         const beam = computePhaserBeam(state, ship);
 
-        expect(beam.beamLength).toBeCloseTo(120 - SPACE_WAR_CONSTANTS.SHIP_RADIUS, 5);
+        expect(beam.beamLength).toBeCloseTo(
+            120 - SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET - SPACE_WAR_CONSTANTS.SHIP_RADIUS,
+            5
+        );
         expect(beam.hitShip).toBe(target);
         expect(beam.hitX).not.toBeNull();
     });
@@ -108,7 +113,7 @@ describe('computePhaserBeam', () => {
 
         const beam = computePhaserBeam(state, ship);
 
-        expect(beam.beamLength).toBeCloseTo(150 - 80, 5);
+        expect(beam.beamLength).toBeCloseTo(150 - SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET - 80, 5);
         expect(beam.hitShip).toBeNull();
         expect(beam.hitX).not.toBeNull();
     });

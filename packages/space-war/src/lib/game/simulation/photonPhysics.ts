@@ -2,8 +2,6 @@ import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { PhotonState, PlanetState } from '$lib/game/entities/gameTypes';
 import { wrapPosition } from '$lib/game/simulation/toroidal';
 
-const DT = SPACE_WAR_CONSTANTS.TICK_MS / 1000;
-
 export function applyGravityToPhoton(
     photon: PhotonState,
     planets: PlanetState[],
@@ -22,8 +20,8 @@ export function applyGravityToPhoton(
         if (distSq < 1) continue;
         const force = (SPACE_WAR_CONSTANTS.BASE_GRAVITY_STRENGTH * gravityMultiplier * planet.mass) / distSq;
         const dist = Math.sqrt(distSq);
-        photon.vx += (force * dx) / dist * DT;
-        photon.vy += (force * dy) / dist * DT;
+        photon.vx += (force * dx) / dist;
+        photon.vy += (force * dy) / dist;
     }
 }
 
