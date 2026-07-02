@@ -57,6 +57,9 @@ export function destroyShip(state: SpaceWarState, slotIndex: number): void {
     ship.vy = 0;
     ship.isCloaked = false;
     ship.hyperspacePhase = null;
+    ship.hyperspaceOriginX = null;
+    ship.hyperspaceOriginY = null;
+    ship.hyperspaceOriginAngle = null;
     ship.respawnTicksRemaining =
         state.gameplaySettings.respawnDelaySec * SPACE_WAR_CONSTANTS.TICK_RATE_HZ;
 
