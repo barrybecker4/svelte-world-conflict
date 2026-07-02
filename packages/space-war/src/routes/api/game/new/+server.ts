@@ -63,6 +63,8 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         worldHeight: settings.worldHeight ?? SPACE_WAR_CONSTANTS.CONFIG.WORLD_HEIGHT.default,
         gravityMultiplier: settings.gravityMultiplier ?? SPACE_WAR_CONSTANTS.CONFIG.GRAVITY_MULTIPLIER.default,
         phaserRange: settings.phaserRange ?? SPACE_WAR_CONSTANTS.CONFIG.PHASER_RANGE.default,
+        shipMaxSpeed: settings.shipMaxSpeed ?? SPACE_WAR_CONSTANTS.CONFIG.SHIP_MAX_SPEED.default,
+        shipThrustAccel: settings.shipThrustAccel ?? SPACE_WAR_CONSTANTS.CONFIG.SHIP_THRUST_ACCEL.default,
         respawnDelaySec: settings.respawnDelaySec ?? SPACE_WAR_CONSTANTS.CONFIG.RESPAWN_DELAY_SEC.default,
         matchMinutes: settings.matchMinutes ?? SPACE_WAR_CONSTANTS.CONFIG.MATCH_MINUTES.default
     };

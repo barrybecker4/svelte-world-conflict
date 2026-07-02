@@ -28,6 +28,8 @@
                 worldHeight: number;
                 gravityMultiplier: number;
                 phaserRange: number;
+                shipMaxSpeed: number;
+                shipThrustAccel: number;
                 respawnDelaySec: number;
                 matchMinutes: number;
             };
@@ -42,6 +44,8 @@
     let worldHeight = $state<number>(cfg.WORLD_HEIGHT.default);
     let gravityMultiplier = $state<number>(cfg.GRAVITY_MULTIPLIER.default);
     let phaserRange = $state<number>(cfg.PHASER_RANGE.default);
+    let shipMaxSpeed = $state<number>(cfg.SHIP_MAX_SPEED.default);
+    let shipThrustAccel = $state<number>(cfg.SHIP_THRUST_ACCEL.default);
     let respawnDelaySec = $state<number>(cfg.RESPAWN_DELAY_SEC.default);
     let matchMinutes = $state<number>(cfg.MATCH_MINUTES.default);
     let isInitialLoad = $state(true);
@@ -56,6 +60,8 @@
             if (savedConfig.worldHeight != null) worldHeight = savedConfig.worldHeight;
             if (savedConfig.gravityMultiplier != null) gravityMultiplier = savedConfig.gravityMultiplier;
             if (savedConfig.phaserRange != null) phaserRange = savedConfig.phaserRange;
+            if (savedConfig.shipMaxSpeed != null) shipMaxSpeed = savedConfig.shipMaxSpeed;
+            if (savedConfig.shipThrustAccel != null) shipThrustAccel = savedConfig.shipThrustAccel;
             if (savedConfig.respawnDelaySec != null) respawnDelaySec = savedConfig.respawnDelaySec;
             if (savedConfig.matchMinutes != null) matchMinutes = savedConfig.matchMinutes;
         }
@@ -81,6 +87,8 @@
             worldHeight,
             gravityMultiplier,
             phaserRange,
+            shipMaxSpeed,
+            shipThrustAccel,
             respawnDelaySec,
             matchMinutes
         });
@@ -108,7 +116,7 @@
     function createGame() {
         onGameCreated?.({
             playerSlots,
-            settings: { planetCount, worldWidth, worldHeight, gravityMultiplier, phaserRange, respawnDelaySec, matchMinutes }
+            settings: { planetCount, worldWidth, worldHeight, gravityMultiplier, phaserRange, shipMaxSpeed, shipThrustAccel, respawnDelaySec, matchMinutes }
         });
     }
 </script>
@@ -129,6 +137,8 @@
                 {worldHeight}
                 {gravityMultiplier}
                 {phaserRange}
+                {shipMaxSpeed}
+                {shipThrustAccel}
                 {respawnDelaySec}
                 {matchMinutes}
                 onPlanetCountChange={(v) => (planetCount = v)}
@@ -136,6 +146,8 @@
                 onWorldHeightChange={(v) => (worldHeight = v)}
                 onGravityMultiplierChange={(v) => (gravityMultiplier = v)}
                 onPhaserRangeChange={(v) => (phaserRange = v)}
+                onShipMaxSpeedChange={(v) => (shipMaxSpeed = v)}
+                onShipThrustAccelChange={(v) => (shipThrustAccel = v)}
                 onRespawnDelayChange={(v) => (respawnDelaySec = v)}
                 onMatchMinutesChange={(v) => (matchMinutes = v)}
             />

@@ -1,8 +1,37 @@
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { PlanetState, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
+import type { GameplaySettings, PlanetState, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
 import { wrapPosition } from '$lib/game/simulation/toroidal';
 
 const DT = SPACE_WAR_CONSTANTS.TICK_MS / 1000;
+const cfg = SPACE_WAR_CONSTANTS.CONFIG;
+
+export function resolveShipMaxSpeed(settings: GameplaySettings): number {
+    return settings.shipMaxSpeed ?? cfg.SHIP_MAX_SPEED.default;
+}
+
+export function resolveShipThrustAccel(settings: GameplaySettings): number {
+    return settings.shipThrustAccel ?? cfg.SHIP_THRUST_ACCEL.default;
+}
+
+export function normalizeGameplaySettings(settings: GameplaySettings): GameplaySettings {
+    return {
+        ...settings,
+        shipMaxSpeed: resolveShipMaxSpeed(settings),
+        shipThrustAccel: resolveShipThrustAccel(settings)
+    };
+}
+
+export function migrateSpaceWarState(state: SpaceWarState): void {
+    state.gameplaySettings = normalizeGameplaySettings(state.gameplaySettings);
+}
+
+export function clampShipSpeed(ship: ShipState, maxSpeed: number): void {
+    const speed = Math.hypot(ship.vx, ship.vy);
+    if (speed <= maxSpeed) return;
+    const scale = maxSpeed / speed;
+    ship.vx *= scale;
+    ship.vy *= scale;
+}
 
 export function applyShipRotation(ship: ShipState): void {
     if (ship.control.rotate === 'left') {
@@ -24,17 +53,11 @@ export function applyShipThrust(ship: ShipState, state: SpaceWarState): void {
     ship.weaponEnergy -= 1;
     ship.lastImpulseEnergyTick = now;
 
-    const ax = Math.cos(ship.angle) * SPACE_WAR_CONSTANTS.SHIP_THRUST_ACCEL;
-    const ay = Math.sin(ship.angle) * SPACE_WAR_CONSTANTS.SHIP_THRUST_ACCEL;
+    const thrustAccel = resolveShipThrustAccel(state.gameplaySettings);
+    const ax = Math.cos(ship.angle) * thrustAccel;
+    const ay = Math.sin(ship.angle) * thrustAccel;
     ship.vx += ax;
     ship.vy += ay;
-
-    const speed = Math.hypot(ship.vx, ship.vy);
-    if (speed > SPACE_WAR_CONSTANTS.SHIP_MAX_SPEED) {
-        const scale = SPACE_WAR_CONSTANTS.SHIP_MAX_SPEED / speed;
-        ship.vx *= scale;
-        ship.vy *= scale;
-    }
 }
 
 export function applyGravityToShip(

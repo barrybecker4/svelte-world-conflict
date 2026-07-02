@@ -13,6 +13,8 @@ function minimalState(overrides: Partial<SpaceWarState> = {}): SpaceWarState {
             worldHeight: 5000,
             gravityMultiplier: 1,
             phaserRange: 400,
+            shipMaxSpeed: 8,
+            shipThrustAccel: 0.35,
             respawnDelaySec: 5,
             matchMinutes: 10
         },

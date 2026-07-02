@@ -67,6 +67,8 @@ function createCompletedGame(winnerId: number, winnerIsAi: boolean): GameRecord 
                 worldHeight: 600,
                 gravityMultiplier: 1,
                 phaserRange: 100,
+                shipMaxSpeed: 8,
+                shipThrustAccel: 0.35,
                 respawnDelaySec: 3,
                 matchMinutes: 5
             }

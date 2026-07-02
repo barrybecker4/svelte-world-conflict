@@ -46,6 +46,8 @@ function makeState(ships: Record<number, ShipState>, overrides: Partial<SpaceWar
             worldHeight: 5000,
             gravityMultiplier: 1,
             phaserRange: 300,
+            shipMaxSpeed: 8,
+            shipThrustAccel: 0.35,
             respawnDelaySec: 3,
             matchMinutes: 5
         },

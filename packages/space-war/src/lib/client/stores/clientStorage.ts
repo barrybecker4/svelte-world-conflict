@@ -16,6 +16,8 @@ export interface SpaceWarGameConfiguration {
     worldHeight?: number;
     gravityMultiplier?: number;
     phaserRange?: number;
+    shipMaxSpeed?: number;
+    shipThrustAccel?: number;
     respawnDelaySec?: number;
     matchMinutes?: number;
 }

@@ -2,6 +2,7 @@ import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import type { SpaceWarAction } from '$lib/game/actions/types';
 import { reduceSpaceWar } from '$lib/game/actions/reduce';
 import { detectSeqGap, shouldApplySnapshot } from 'multiplayer-framework/shared';
+import { migrateSpaceWarState } from '$lib/game/simulation/shipPhysics';
 
 /** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
  *  JSON round-trip: game state is JSON-serializable and this works on Svelte $state/$props proxies. */
@@ -43,8 +44,10 @@ export class SpaceWarSyncClient {
         }
 
         const prev = this.syncState.state;
+        const snapshot = cloneGameState(gameState);
+        migrateSpaceWarState(snapshot);
         this.syncState = {
-            state: cloneGameState(gameState),
+            state: snapshot,
             localSeq: seq
         };
         this.onChange?.(this.syncState.state!, prev);

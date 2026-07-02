@@ -11,13 +11,18 @@ import {
     applyGravityToShip,
     applyShipRotation,
     applyShipThrust,
+    clampShipSpeed,
     integrateShipMotion,
+    migrateSpaceWarState,
     rechargeShipEnergy,
+    resolveShipMaxSpeed,
     shiftShipEnergyCapacity
 } from '$lib/game/simulation/shipPhysics';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
 
 export function simulateTick(state: SpaceWarState): void {
+    migrateSpaceWarState(state);
+
     if (state.phase === 'countdown') {
         state.countdownTicksRemaining--;
         if (state.countdownTicksRemaining <= 0) {
@@ -76,6 +81,7 @@ export function simulateTick(state: SpaceWarState): void {
             state.worldWidth,
             state.worldHeight
         );
+        clampShipSpeed(ship, resolveShipMaxSpeed(state.gameplaySettings));
         integrateShipMotion(ship, state.worldWidth, state.worldHeight);
         resolveShipPlanetContact(state, ship);
         rechargeShipEnergy(ship);

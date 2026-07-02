@@ -26,6 +26,8 @@ export interface GameSettings {
     worldHeight?: number;
     gravityMultiplier?: number;
     phaserRange?: number;
+    shipMaxSpeed?: number;
+    shipThrustAccel?: number;
     respawnDelaySec?: number;
     matchMinutes?: number;
 }
@@ -36,6 +38,8 @@ export interface GameplaySettings {
     worldHeight: number;
     gravityMultiplier: number;
     phaserRange: number;
+    shipMaxSpeed: number;
+    shipThrustAccel: number;
     respawnDelaySec: number;
     matchMinutes: number;
 }
