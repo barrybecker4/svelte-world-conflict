@@ -12,14 +12,16 @@ export function createInitialState(
     const cfg = SPACE_WAR_CONSTANTS.CONFIG;
     const gameplaySettings = {
         planetCount: settings?.planetCount ?? cfg.PLANET_COUNT.default,
+        worldWidth: settings?.worldWidth ?? cfg.WORLD_WIDTH.default,
+        worldHeight: settings?.worldHeight ?? cfg.WORLD_HEIGHT.default,
         gravityMultiplier: settings?.gravityMultiplier ?? cfg.GRAVITY_MULTIPLIER.default,
         phaserRange: settings?.phaserRange ?? cfg.PHASER_RANGE.default,
         respawnDelaySec: settings?.respawnDelaySec ?? cfg.RESPAWN_DELAY_SEC.default,
         matchMinutes: settings?.matchMinutes ?? cfg.MATCH_MINUTES.default
     };
 
-    const width = SPACE_WAR_CONSTANTS.WORLD_WIDTH;
-    const height = SPACE_WAR_CONSTANTS.WORLD_HEIGHT;
+    const width = gameplaySettings.worldWidth;
+    const height = gameplaySettings.worldHeight;
 
     const rngSeed = `sw-${gameId}`;
     const rng = new RandomNumberGenerator(rngSeed);
@@ -62,9 +64,9 @@ export function createInitialState(
 
     return {
         gameId,
-        phase: 'countdown',
+        phase: 'playing',
         gameplaySettings,
-        countdownTicksRemaining: SPACE_WAR_CONSTANTS.COUNTDOWN_SECONDS * SPACE_WAR_CONSTANTS.TICK_RATE_HZ,
+        countdownTicksRemaining: 0,
         matchTicksRemaining: gameplaySettings.matchMinutes * 60 * SPACE_WAR_CONSTANTS.TICK_RATE_HZ,
         worldWidth: width,
         worldHeight: height,

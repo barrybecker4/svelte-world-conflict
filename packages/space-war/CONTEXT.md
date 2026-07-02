@@ -7,7 +7,7 @@
 - **Photon torpedo**: slow projectile affected by planet gravity; double phaser damage.
 - **Cloak**: ship invisible to opponents; ghosted to the cloaking player; cannot fire while cloaked.
 - **Hyperspace**: teleport to a random safe location (costs energy).
-- **Planet**: gravity source; contact drains shields at 2 units/sec.
+- **Planet**: gravity source; solid surface — slow contact drains shields at 2 units/sec, high-speed impact is fatal.
 
 ## Match rules
 

@@ -11,9 +11,10 @@ function players(): Player[] {
 }
 
 describe('isSpaceWarQuiescent', () => {
-    it('is not quiescent during countdown so ticks advance the timer', () => {
+    it('starts in playing phase so battle begins immediately', () => {
         const state = createInitialState('sw-q', players());
-        expect(state.phase).toBe('countdown');
+        expect(state.phase).toBe('playing');
+        expect(state.countdownTicksRemaining).toBe(0);
         expect(isSpaceWarQuiescent(state)).toBe(false);
     });
 

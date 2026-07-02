@@ -107,6 +107,8 @@
         playerSlots: unknown[];
         settings: {
             planetCount: number;
+            worldWidth: number;
+            worldHeight: number;
             gravityMultiplier: number;
             phaserRange: number;
             respawnDelaySec: number;

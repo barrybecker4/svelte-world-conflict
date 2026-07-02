@@ -38,6 +38,7 @@
     let pollInterval: ReturnType<typeof setInterval> | null = null;
 
     const wsClient = getWebSocketClient();
+    const cfg = SPACE_WAR_CONSTANTS.CONFIG;
 
     function triggerGameStartedOnce() {
         if (hasStarted) return;
@@ -48,7 +49,7 @@
     const settingsSummary = $derived(() => {
         const s = game?.pendingConfiguration?.settings;
         if (!s) return 'Default world';
-        return `${s.planetCount ?? 2} planets · ${s.matchMinutes ?? 5} min`;
+        return `${s.planetCount ?? cfg.PLANET_COUNT.default} planets · ${s.worldWidth ?? cfg.WORLD_WIDTH.default}×${s.worldHeight ?? cfg.WORLD_HEIGHT.default} · ${s.matchMinutes ?? cfg.MATCH_MINUTES.default} min`;
     });
 
     const openSlotsCount = $derived(game ? countOpenSlots(game) : 0);

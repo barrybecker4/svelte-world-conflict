@@ -37,12 +37,22 @@ export function applyShipThrust(ship: ShipState, state: SpaceWarState): void {
     }
 }
 
-export function applyGravityToShip(ship: ShipState, planets: PlanetState[], gravityMultiplier: number): void {
+export function applyGravityToShip(
+    ship: ShipState,
+    planets: PlanetState[],
+    gravityMultiplier: number,
+    width: number,
+    height: number
+): void {
     for (const planet of planets) {
-        const { dx, dy, distSq } = wrappedDeltaForShip(ship, planet, SPACE_WAR_CONSTANTS.WORLD_WIDTH, SPACE_WAR_CONSTANTS.WORLD_HEIGHT);
+        const { dx, dy, distSq } = wrappedDeltaForShip(ship, planet, width, height);
         if (distSq < 1) continue;
-        const force = (SPACE_WAR_CONSTANTS.BASE_GRAVITY_STRENGTH * gravityMultiplier * planet.mass) / distSq;
         const dist = Math.sqrt(distSq);
+        const surfaceDist = planet.radius + SPACE_WAR_CONSTANTS.SHIP_RADIUS;
+        const effectiveDist = Math.max(dist, surfaceDist);
+        const force =
+            (SPACE_WAR_CONSTANTS.BASE_GRAVITY_STRENGTH * gravityMultiplier * planet.mass) /
+            (effectiveDist * effectiveDist);
         ship.vx += (force * dx) / dist * DT;
         ship.vy += (force * dy) / dist * DT;
     }
