@@ -3,6 +3,7 @@ export const TUTORIAL_CARDS = [
         title: 'Controls',
         content: [
             'Arrow keys and Space are alternatives.',
+            'Use < and > or , and . (or +/− on mobile) to zoom the viewport.',
             'On mobile, use on-screen buttons.'
         ],
         image: '/tutorial/keyboard-controls.svg',

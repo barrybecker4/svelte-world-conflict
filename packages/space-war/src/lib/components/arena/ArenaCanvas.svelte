@@ -3,6 +3,7 @@
     import { renderArenaFrame } from '$lib/game/rendering/arenaFrame';
     import type { PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
     import { updateCamera, type CameraState } from '$lib/client/camera/viewport';
+    import { recenterCameraForZoom, worldViewportSize } from '$lib/client/camera/viewportZoom';
     import {
         createShipExplosion,
         type ExplosionEffect,
@@ -22,6 +23,7 @@
         phaserFlashes?: PhaserFlashDisplay[];
         explosionSpawns?: ExplosionSpawn[];
         impactSpawns?: ImpactSpawn[];
+        zoom?: number;
     }
 
     let {
@@ -30,7 +32,8 @@
         localPredictedAngle = null,
         phaserFlashes = [],
         explosionSpawns = [],
-        impactSpawns = []
+        impactSpawns = [],
+        zoom = 1
     }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
@@ -44,7 +47,8 @@
         gameState,
         localSlotIndex,
         localPredictedAngle,
-        phaserFlashes: phaserFlashes as Props['phaserFlashes']
+        phaserFlashes: phaserFlashes as Props['phaserFlashes'],
+        zoom
     };
 
     $effect(() => {
@@ -52,6 +56,18 @@
         live.localSlotIndex = localSlotIndex;
         live.localPredictedAngle = localPredictedAngle;
         live.phaserFlashes = phaserFlashes;
+        live.zoom = zoom;
+    });
+
+    let camera: CameraState = { x: 0, y: 0 };
+    let lastZoom = zoom;
+    let viewportWidth = 800;
+    let viewportHeight = 600;
+
+    $effect(() => {
+        if (zoom === lastZoom) return;
+        camera = recenterCameraForZoom(camera, viewportWidth, viewportHeight, lastZoom, zoom);
+        lastZoom = zoom;
     });
 
     $effect(() => {
@@ -78,8 +94,6 @@
         activeImpacts = [...activeImpacts, ...newEffects];
     });
 
-    let camera: CameraState = { x: 0, y: 0 };
-
     $effect(() => {
         if (!canvasEl) return;
 
@@ -87,9 +101,6 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         const context = ctx;
-
-        let viewportWidth = 800;
-        let viewportHeight = 600;
 
         const resize = () => {
             const rect = canvas.parentElement?.getBoundingClientRect();
@@ -110,14 +121,17 @@
             const now = performance.now();
             const state = live.gameState;
             const slot = live.localSlotIndex;
+            const currentZoom = live.zoom;
+            const worldVW = worldViewportSize(viewportWidth, currentZoom);
+            const worldVH = worldViewportSize(viewportHeight, currentZoom);
             const myShip = slot !== null ? state.ships[slot] : null;
             if (myShip && myShip.alive && myShip.respawnTicksRemaining <= 0) {
                 camera = updateCamera(
                     camera,
                     myShip.x,
                     myShip.y,
-                    viewportWidth,
-                    viewportHeight,
+                    worldVW,
+                    worldVH,
                     state.worldWidth,
                     state.worldHeight
                 );
@@ -131,6 +145,7 @@
                     cameraY: camera.y,
                     viewportWidth,
                     viewportHeight,
+                    zoom: currentZoom,
                     localSlotIndex: slot,
                     localPredictedAngle: live.localPredictedAngle,
                     phaserFlashes: live.phaserFlashes ?? [],

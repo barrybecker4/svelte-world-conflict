@@ -1,6 +1,6 @@
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerGlow } from '$lib/game/constants/playerConfigs';
-import { unwrapNearReference, toroidalCopiesInView } from '$lib/game/simulation/toroidal';
+import { toroidalCopiesInView } from '$lib/game/simulation/toroidal';
 import { phaserBeamDisplayEndpoints, type PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
 import { drawShip, drawPlanet, drawPhoton, drawPhaserBeam } from '$lib/game/rendering/drawShip';
 import { drawStarField, getStarField } from '$lib/game/rendering/starField';
@@ -28,6 +28,7 @@ export interface RenderArenaOptions {
     cameraY: number;
     viewportWidth: number;
     viewportHeight: number;
+    zoom?: number;
     localSlotIndex: number | null;
     phaserFlashes?: PhaserFlashDisplay[];
     localPredictedAngle?: number | null;
@@ -47,10 +48,13 @@ export function renderArenaFrame(
     activeImpacts: ImpactEffect[] = []
 ): RenderArenaFrameResult {
     const { cameraX, cameraY, viewportWidth, viewportHeight, localSlotIndex } = options;
+    const zoom = options.zoom ?? 1;
+    const worldViewportWidth = viewportWidth / zoom;
+    const worldViewportHeight = viewportHeight / zoom;
     const now = options.now ?? performance.now();
     const { worldWidth, worldHeight } = state;
-    const refX = cameraX + viewportWidth / 2;
-    const refY = cameraY + viewportHeight / 2;
+    const refX = cameraX + worldViewportWidth / 2;
+    const refY = cameraY + worldViewportHeight / 2;
 
     const shake = getExplosionShakeOffset(activeExplosions, now);
 
@@ -60,9 +64,27 @@ export function renderArenaFrame(
     const stars = getStarField(state.gameId, worldWidth, worldHeight);
 
     ctx.save();
-    ctx.translate(-cameraX + shake.x, -cameraY + shake.y);
+    ctx.setTransform(
+        zoom,
+        0,
+        0,
+        zoom,
+        -cameraX * zoom + shake.x,
+        -cameraY * zoom + shake.y
+    );
 
-    drawStarField(ctx, stars, refX, refY, cameraX, cameraY, viewportWidth, viewportHeight, worldWidth, worldHeight);
+    drawStarField(
+        ctx,
+        stars,
+        refX,
+        refY,
+        cameraX,
+        cameraY,
+        worldViewportWidth,
+        worldViewportHeight,
+        worldWidth,
+        worldHeight
+    );
 
     for (const planet of state.planets) {
         const margin = planet.radius + 20;
@@ -73,8 +95,8 @@ export function renderArenaFrame(
             worldHeight,
             cameraX,
             cameraY,
-            viewportWidth,
-            viewportHeight,
+            worldViewportWidth,
+            worldViewportHeight,
             margin
         )) {
             drawPlanet(ctx, x, y, planet.radius);
@@ -82,9 +104,19 @@ export function renderArenaFrame(
     }
 
     for (const photon of state.photons) {
-        const { x, y } = unwrapNearReference(photon.x, photon.y, refX, refY, worldWidth, worldHeight);
-        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 20)) continue;
-        drawPhoton(ctx, x, y);
+        for (const { x, y } of toroidalCopiesInView(
+            photon.x,
+            photon.y,
+            worldWidth,
+            worldHeight,
+            cameraX,
+            cameraY,
+            worldViewportWidth,
+            worldViewportHeight,
+            20
+        )) {
+            drawPhoton(ctx, x, y);
+        }
     }
 
     for (const ship of Object.values(state.ships)) {
@@ -100,92 +132,133 @@ export function renderArenaFrame(
             const originX = ship.hyperspaceOriginX ?? ship.x;
             const originY = ship.hyperspaceOriginY ?? ship.y;
             const originAngle = ship.hyperspaceOriginAngle ?? ship.angle;
-            const { x, y } = unwrapNearReference(originX, originY, refX, refY, worldWidth, worldHeight);
-            if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 80)) continue;
 
             const color = getPlayerColor(ship.slotIndex);
             const glow = getPlayerGlow(ship.slotIndex);
-            drawHyperspaceEffect(
-                ctx,
-                x,
-                y,
-                originAngle,
-                color,
-                glow,
-                'out',
-                hyperspacePhaseProgress(ship),
-                ship.slotIndex,
-                now
-            );
-            continue;
-        }
-
-        const { x, y } = unwrapNearReference(ship.x, ship.y, refX, refY, worldWidth, worldHeight);
-        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 80)) continue;
-
-        const color = getPlayerColor(ship.slotIndex);
-        const glow = getPlayerGlow(ship.slotIndex);
-
-        if (ship.hyperspacePhase === 'in') {
-            const progress = hyperspacePhaseProgress(ship);
-            drawHyperspaceEffect(
-                ctx,
-                x,
-                y,
-                displayAngle,
-                color,
-                glow,
-                'in',
-                progress,
-                ship.slotIndex,
-                now
-            );
-            const shipAlpha = getHyperspaceShipAlpha('in', progress);
-            if (shipAlpha > 0.02) {
-                drawShip(ctx, { ...ship, x, y, angle: displayAngle }, color, glow, {
-                    ghosted: ship.isCloaked && isLocal,
-                    localPlayer: isLocal,
-                    alpha: shipAlpha
-                });
+            for (const { x, y } of toroidalCopiesInView(
+                originX,
+                originY,
+                worldWidth,
+                worldHeight,
+                cameraX,
+                cameraY,
+                worldViewportWidth,
+                worldViewportHeight,
+                80
+            )) {
+                drawHyperspaceEffect(
+                    ctx,
+                    x,
+                    y,
+                    originAngle,
+                    color,
+                    glow,
+                    'out',
+                    hyperspacePhaseProgress(ship),
+                    ship.slotIndex,
+                    now
+                );
             }
             continue;
         }
 
-        drawShip(ctx, { ...ship, x, y, angle: displayAngle }, color, glow, {
-            ghosted: ship.isCloaked && isLocal,
-            localPlayer: isLocal
-        });
+        const color = getPlayerColor(ship.slotIndex);
+        const glow = getPlayerGlow(ship.slotIndex);
+
+        for (const { x, y } of toroidalCopiesInView(
+            ship.x,
+            ship.y,
+            worldWidth,
+            worldHeight,
+            cameraX,
+            cameraY,
+            worldViewportWidth,
+            worldViewportHeight,
+            80
+        )) {
+            if (ship.hyperspacePhase === 'in') {
+                const progress = hyperspacePhaseProgress(ship);
+                drawHyperspaceEffect(
+                    ctx,
+                    x,
+                    y,
+                    displayAngle,
+                    color,
+                    glow,
+                    'in',
+                    progress,
+                    ship.slotIndex,
+                    now
+                );
+                const shipAlpha = getHyperspaceShipAlpha('in', progress);
+                if (shipAlpha > 0.02) {
+                    drawShip(ctx, { ...ship, x, y, angle: displayAngle }, color, glow, {
+                        ghosted: ship.isCloaked && isLocal,
+                        localPlayer: isLocal,
+                        alpha: shipAlpha
+                    });
+                }
+                continue;
+            }
+
+            drawShip(ctx, { ...ship, x, y, angle: displayAngle }, color, glow, {
+                ghosted: ship.isCloaked && isLocal,
+                localPlayer: isLocal
+            });
+        }
     }
 
-    const planetContacts = collectDamagingPlanetContacts(state)
-        .map(contact => {
-            const { x, y } = unwrapNearReference(
-                contact.contactX,
-                contact.contactY,
-                refX,
-                refY,
-                worldWidth,
-                worldHeight
-            );
-            return { ...contact, contactX: x, contactY: y };
-        })
-        .filter(contact =>
-            isVisible(contact.contactX, contact.contactY, cameraX, cameraY, viewportWidth, viewportHeight, 30)
-        );
-    if (planetContacts.length > 0) {
-        drawPlanetContactSparks(ctx, planetContacts, now);
+    const planetContacts = collectDamagingPlanetContacts(state);
+    const visiblePlanetContacts = [];
+    for (const contact of planetContacts) {
+        for (const { x, y } of toroidalCopiesInView(
+            contact.contactX,
+            contact.contactY,
+            worldWidth,
+            worldHeight,
+            cameraX,
+            cameraY,
+            worldViewportWidth,
+            worldViewportHeight,
+            30
+        )) {
+            visiblePlanetContacts.push({ ...contact, contactX: x, contactY: y });
+        }
+    }
+    if (visiblePlanetContacts.length > 0) {
+        drawPlanetContactSparks(ctx, visiblePlanetContacts, now);
     }
 
     for (const effect of activeImpacts) {
-        const { x, y } = unwrapNearReference(effect.x, effect.y, refX, refY, worldWidth, worldHeight);
-        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 30)) continue;
-        updateAndDrawPhotonImpact(ctx, { ...effect, x, y }, now);
+        for (const { x, y } of toroidalCopiesInView(
+            effect.x,
+            effect.y,
+            worldWidth,
+            worldHeight,
+            cameraX,
+            cameraY,
+            worldViewportWidth,
+            worldViewportHeight,
+            30
+        )) {
+            updateAndDrawPhotonImpact(ctx, { ...effect, x, y }, now);
+        }
     }
 
     for (const effect of activeExplosions) {
-        const { x, y } = unwrapNearReference(effect.x, effect.y, refX, refY, worldWidth, worldHeight);
-        if (!isVisible(x, y, cameraX, cameraY, viewportWidth, viewportHeight, 80)) continue;
-        updateAndDrawExplosion(ctx, { ...effect, x, y }, now);
+        for (const { x, y } of toroidalCopiesInView(
+            effect.x,
+            effect.y,
+            worldWidth,
+            worldHeight,
+            cameraX,
+            cameraY,
+            worldViewportWidth,
+            worldViewportHeight,
+            80
+        )) {
+            updateAndDrawExplosion(ctx, { ...effect, x, y }, now);
+        }
     }
 
     if (options.phaserFlashes) {
@@ -216,16 +289,4 @@ export function renderArenaFrame(
         remainingExplosions: activeExplosions.filter(e => isShipExplosionAlive(e, now)),
         remainingImpacts: activeImpacts.filter(e => isPhotonImpactAlive(e, now))
     };
-}
-
-function isVisible(
-    x: number,
-    y: number,
-    cameraX: number,
-    cameraY: number,
-    vw: number,
-    vh: number,
-    margin: number
-): boolean {
-    return x >= cameraX - margin && x <= cameraX + vw + margin && y >= cameraY - margin && y <= cameraY + vh + margin;
 }

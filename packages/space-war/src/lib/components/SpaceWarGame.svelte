@@ -31,9 +31,11 @@
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
+    import ViewportZoomControls from '$lib/components/arena/ViewportZoomControls.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import MobileShipControls from '$lib/components/MobileShipControls.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { stepZoom } from '$lib/client/camera/viewportZoom';
 
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the space war room worker, run from the repo root:\nnpm run dev -w space-war\nThen refresh this page.';
@@ -59,6 +61,7 @@
     const seenExplosionIds = new Set<string>();
     let lastSentControl: ShipControl = { ...NEUTRAL_SHIP_CONTROL };
     let localControl = $state<ShipControl>({ ...NEUTRAL_SHIP_CONTROL });
+    let viewportZoom = $state(1);
     let warningInterval: ReturnType<typeof setInterval> | null = null;
 
     const roomClient = new SpaceWarRoomWebSocketClient();
@@ -132,6 +135,21 @@
         const visual = buildPhaserVisual(latestState, localSlotIndex, angle);
         if (visual) {
             showPhaserFlashes([visual.flash], visual.impact ? [visual.impact] : []);
+        }
+    }
+
+    function stepViewportZoom(direction: 'in' | 'out') {
+        viewportZoom = stepZoom(viewportZoom, direction);
+    }
+
+    function onZoomKey(e: KeyboardEvent) {
+        if (e.repeat) return;
+        if (e.key === '<' || e.key === ',') {
+            stepViewportZoom('out');
+            e.preventDefault();
+        } else if (e.key === '>' || e.key === '.') {
+            stepViewportZoom('in');
+            e.preventDefault();
         }
     }
 
@@ -224,6 +242,7 @@
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(handleInputChange);
+        window.addEventListener('keydown', onZoomKey);
         roomClient.startPingInterval();
 
         warningInterval = setInterval(() => {
@@ -241,6 +260,7 @@
 
     onDestroy(() => {
         if (warningInterval) clearInterval(warningInterval);
+        window.removeEventListener('keydown', onZoomKey);
         inputHandler.stop();
         roomClient.disconnect();
     });
@@ -305,7 +325,15 @@
                         {phaserFlashes}
                         {explosionSpawns}
                         {impactSpawns}
+                        zoom={viewportZoom}
                     />
+                    <div class="zoom-overlay">
+                        <ViewportZoomControls
+                            zoom={viewportZoom}
+                            onZoomIn={() => stepViewportZoom('in')}
+                            onZoomOut={() => stepViewportZoom('out')}
+                        />
+                    </div>
                     <div class="hud-overlay">
                         <GameHUD gameState={latestState} {localSlotIndex} {countdownText} />
                     </div>
@@ -363,6 +391,12 @@
         right: 0.75rem;
         z-index: 2;
         pointer-events: none;
+    }
+    .zoom-overlay {
+        position: absolute;
+        top: 0.75rem;
+        left: 0.75rem;
+        z-index: 2;
     }
     .room-error-container {
         padding: 2rem;

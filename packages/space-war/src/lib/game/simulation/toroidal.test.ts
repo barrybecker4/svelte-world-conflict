@@ -92,4 +92,29 @@ describe('toroidal', () => {
         )];
         expect(stableCopies).toEqual([]);
     });
+
+    it('yields copies when viewport spans more than one world width', () => {
+        const worldWidth = 4000;
+        const worldHeight = 3000;
+        const photonX = 100;
+        const photonY = 500;
+        const cameraX = 4000;
+        const viewportWidth = 5333;
+        const viewportHeight = 4000;
+
+        const copies = [...toroidalCopiesInView(
+            photonX,
+            photonY,
+            worldWidth,
+            worldHeight,
+            cameraX,
+            0,
+            viewportWidth,
+            viewportHeight,
+            20
+        )];
+
+        expect(copies.some(c => c.x === 8100 && c.y === 500)).toBe(true);
+        expect(copies.some(c => c.x === 100 && c.y === 500)).toBe(false);
+    });
 });
