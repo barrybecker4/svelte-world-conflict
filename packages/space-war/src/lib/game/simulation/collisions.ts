@@ -37,7 +37,6 @@ export function checkPhotonCollisions(state: SpaceWarState): void {
             if (!ship.alive || ship.respawnTicksRemaining > 0) continue;
             if (ship.isCloaked) continue;
             if (ship.invulnerableTicks > 0) continue;
-            if (ship.slotIndex === photon.ownerId) continue;
 
             const { dist } = wrappedDelta(photon.x, photon.y, ship.x, ship.y, state.worldWidth, state.worldHeight);
             if (dist < SPACE_WAR_CONSTANTS.SHIP_RADIUS + SPACE_WAR_CONSTANTS.PHOTON_RADIUS) {

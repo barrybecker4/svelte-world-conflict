@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
 import type { PlanetState, Player, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { collectDamagingPlanetContacts, resolveShipPlanetContact } from '$lib/game/simulation/collisions';
+import {
+    checkPhotonCollisions,
+    collectDamagingPlanetContacts,
+    resolveShipPlanetContact
+} from '$lib/game/simulation/collisions';
 import { wrappedDelta } from '$lib/game/simulation/toroidal';
 
 const PLANET: PlanetState = {
@@ -82,6 +86,32 @@ function makeState(ship: ShipState): SpaceWarState {
 function surfaceDist(): number {
     return PLANET.radius + SPACE_WAR_CONSTANTS.SHIP_RADIUS;
 }
+
+describe('checkPhotonCollisions', () => {
+    it('damages the firing ship when its photon torpedo hits it', () => {
+        const ship = makeShip({ x: 500, y: 500, shieldEnergy: 50 });
+        const state = makeState(ship);
+        state.planets = [];
+        state.photons = [
+            {
+                id: 'photon-0',
+                x: ship.x,
+                y: ship.y,
+                vx: 0,
+                vy: 0,
+                ownerId: ship.slotIndex,
+                age: 10
+            }
+        ];
+        const photonDamage =
+            SPACE_WAR_CONSTANTS.BASE_PHASER_DAMAGE * SPACE_WAR_CONSTANTS.PHOTON_DAMAGE_MULTIPLIER;
+
+        checkPhotonCollisions(state);
+
+        expect(ship.shieldEnergy).toBeCloseTo(50 - photonDamage, 5);
+        expect(state.photons).toHaveLength(0);
+    });
+});
 
 describe('resolveShipPlanetContact', () => {
     it('ejects a ship placed inside a planet to the surface', () => {

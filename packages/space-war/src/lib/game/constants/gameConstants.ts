@@ -55,7 +55,7 @@ export const SPACE_WAR_CONSTANTS = {
         WORLD_HEIGHT: { min: 700, max: 8500, step: 100, default: 1500 },
         GRAVITY_MULTIPLIER: { min: 0.2, max: 3, step: 0.1, default: 1 },
         PHASER_RANGE: { min: 100, max: 600, step: 50, default: 300 },
-        SHIP_MAX_SPEED: { min: 2, max: 40, step: 1, default: 10 },
+        SHIP_MAX_SPEED: { min: 2, max: 30, step: 1, default: 8 },
         SHIP_THRUST_ACCEL: { min: 0.1, max: 2.0, step: 0.05, default: 0.4 },
         RESPAWN_DELAY_SEC: { min: 2, max: 20, step: 1, default: 3 },
         MATCH_MINUTES: { min: 1, max: 10, step: 1, default: 5 }
