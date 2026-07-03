@@ -54,7 +54,7 @@
         config: WEBSOCKET_CONFIG,
         gameIdentifier: GAME_IDENTIFIER,
         onUpdate: message => gamesManager?.handleLobbyUpdate(message),
-        enabled: () => !!gamesManager,
+        enabled: () => view === 'lobby' && !!gamesManager,
         onConnectionChange: connected => {
             if (gamesManager) gamesManager.wsConnected.set(connected);
         }
@@ -75,6 +75,7 @@
             gamesManager.error.subscribe(v => (error = v)),
             gamesManager.wsConnected.subscribe(v => (wsConnected = v))
         ];
+        void gamesManager.loadOpenGames();
     }
 
     onMount(() => {
@@ -83,7 +84,6 @@
             playerName = name.trim();
             showNameInput = false;
             view = 'home';
-            initGamesManager();
         }
     });
 
@@ -97,7 +97,6 @@
         storage.savePlayerName(name);
         showNameInput = false;
         view = 'home';
-        initGamesManager();
     }
 
     function handleNameChange(name: string) {
