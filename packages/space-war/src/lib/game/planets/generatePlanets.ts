@@ -31,6 +31,38 @@ function planetsOverlap(
     });
 }
 
+function findNonOverlappingPosition(
+    radius: number,
+    planets: PlanetState[],
+    width: number,
+    height: number,
+    rng: RandomNumberGenerator,
+    maxAttempts = 200
+): { x: number; y: number } | null {
+    const margin = PLANET_RADIUS_MAX + 100;
+    if (width < margin * 2 || height < margin * 2) return null;
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const x = margin + rng.next() * (width - margin * 2);
+        const y = margin + rng.next() * (height - margin * 2);
+        if (!planetsOverlap(x, y, radius, planets, width, height)) {
+            return { x, y };
+        }
+    }
+
+    const step = 40;
+    const candidates: { x: number; y: number }[] = [];
+    for (let x = margin; x <= width - margin; x += step) {
+        for (let y = margin; y <= height - margin; y += step) {
+            if (!planetsOverlap(x, y, radius, planets, width, height)) {
+                candidates.push({ x, y });
+            }
+        }
+    }
+    if (candidates.length === 0) return null;
+    return candidates[Math.floor(rng.next() * candidates.length)]!;
+}
+
 export function generatePlanets(
     count: number,
     width: number,
@@ -38,33 +70,23 @@ export function generatePlanets(
     rng: RandomNumberGenerator
 ): PlanetState[] {
     const planets: PlanetState[] = [];
-    const margin = PLANET_RADIUS_MAX + 100;
-    const maxAttempts = 200;
 
-    for (let i = 0; i < count; i++) {
+    const specs = Array.from({ length: count }, (_, i) => {
         const radius = randomPlanetRadius(rng);
-        const mass = planetMassFromRadius(radius);
-        let placed = false;
+        return { index: i, radius, mass: planetMassFromRadius(radius) };
+    });
+    specs.sort((a, b) => b.radius - a.radius);
 
-        for (let attempt = 0; attempt < maxAttempts; attempt++) {
-            const x = margin + rng.next() * (width - margin * 2);
-            const y = margin + rng.next() * (height - margin * 2);
-            if (!planetsOverlap(x, y, radius, planets, width, height)) {
-                planets.push({ id: `planet-${i}`, x, y, radius, mass });
-                placed = true;
-                break;
-            }
-        }
-
-        if (!placed) {
-            planets.push({
-                id: `planet-${i}`,
-                x: width * (0.2 + i * 0.15),
-                y: height * (0.3 + i * 0.1),
-                radius,
-                mass
-            });
-        }
+    for (const spec of specs) {
+        const position = findNonOverlappingPosition(spec.radius, planets, width, height, rng);
+        if (!position) continue;
+        planets.push({
+            id: `planet-${spec.index}`,
+            x: position.x,
+            y: position.y,
+            radius: spec.radius,
+            mass: spec.mass
+        });
     }
 
     return planets;

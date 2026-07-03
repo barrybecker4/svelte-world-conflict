@@ -26,6 +26,27 @@ describe('generatePlanets', () => {
         }
     });
 
+    it('never overlaps even on small worlds with max planets', () => {
+        const minGap =
+            SPACE_WAR_CONSTANTS.PLANET_MIN_SEPARATION - SPACE_WAR_CONSTANTS.PLANET_RADIUS * 2;
+
+        for (let seed = 0; seed < 500; seed++) {
+            const rng = new RandomNumberGenerator(`overlap-${seed}`);
+            const width = 1000;
+            const height = 700;
+            const planets = generatePlanets(10, width, height, rng);
+
+            for (let i = 0; i < planets.length; i++) {
+                for (let j = i + 1; j < planets.length; j++) {
+                    const a = planets[i]!;
+                    const b = planets[j]!;
+                    const { dist } = wrappedDelta(a.x, a.y, b.x, b.y, width, height);
+                    expect(dist).toBeGreaterThanOrEqual(a.radius + b.radius + minGap);
+                }
+            }
+        }
+    });
+
     it('keeps planets separated by surface gap', () => {
         const rng = new RandomNumberGenerator('planet-gap-test');
         const width = 6000;
