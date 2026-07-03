@@ -314,7 +314,9 @@
                         {/key}
 
                         {#if g.boggle.grid.length > 0}
-                            <BoggleBoard grid={g.boggle.grid} />
+                            <div class="board-slot">
+                                <BoggleBoard grid={g.boggle.grid} />
+                            </div>
                         {/if}
 
                         {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0}
@@ -414,7 +416,7 @@
     }
 
     .game-interface {
-        width: 100vw;
+        width: 100%;
         height: 100dvh;
         overflow: hidden;
         background: #09090b;
@@ -428,18 +430,43 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding: clamp(0.5rem, 2vw, 1rem);
+        padding:
+            max(3.25rem, calc(0.5rem + env(safe-area-inset-top, 0px)))
+            max(0.5rem, env(safe-area-inset-right, 0px))
+            max(0.5rem, env(safe-area-inset-bottom, 0px))
+            max(0.5rem, env(safe-area-inset-left, 0px));
         box-sizing: border-box;
     }
 
     .play-content {
         width: 100%;
         max-width: min(100%, 40rem);
+        flex: 1;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 0.75rem;
+        gap: clamp(0.35rem, 1.5vh, 0.75rem);
         font-size: 1.0625rem;
+        container-type: size;
+        --board-chrome: 10.5rem;
+        --board-max: min(
+            100%,
+            calc(100cqw),
+            calc(100cqh - var(--board-chrome)),
+            calc(100dvh - var(--board-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
+        );
+    }
+
+    .board-slot {
+        flex: 1 1 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        container-type: size;
+        --board-max: min(100cqw, 100cqh);
     }
 
     .slots {
@@ -464,11 +491,19 @@
 
     .timer {
         text-align: center;
-        font-size: 2rem;
+        font-size: clamp(1.35rem, 4.5vw, 2rem);
         font-weight: 700;
         font-variant-numeric: tabular-nums;
         color: var(--game-accent-primary, #34d399);
         margin: 0;
+        flex-shrink: 0;
+    }
+
+    @media (max-height: 32rem) {
+        .play-content {
+            --board-chrome: 8rem;
+            gap: 0.35rem;
+        }
     }
 
     .error-panel {
