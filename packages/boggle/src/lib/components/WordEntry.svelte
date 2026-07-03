@@ -55,12 +55,16 @@
     .word-entry {
         display: flex;
         gap: 0.5rem;
-        margin-top: 1rem;
+        margin-top: 0.5rem;
+        width: 100%;
+        min-width: 0;
+        flex-shrink: 0;
     }
 
     .word-entry input {
         flex: 1;
-        min-height: 3rem;
+        min-width: 0;
+        min-height: 2.75rem;
         padding: 0.5rem 0.75rem;
         border-radius: 0.5rem;
         border: 1px solid #3f3f46;
