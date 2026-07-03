@@ -434,6 +434,7 @@
         height: 100%;
         overflow-x: hidden;
         overflow-y: auto;
+        scrollbar-gutter: stable;
         position: relative;
         display: flex;
         flex-direction: column;
@@ -474,6 +475,12 @@
         flex-shrink: 0;
     }
 
+    .play-panel :global([data-testid='boggle-board']) {
+        flex-shrink: 0;
+        align-self: center;
+    }
+
+    .play-panel :global(.word-panel),
     .play-panel :global(.word-entry),
     .play-panel :global(.word-list),
     .play-panel :global(.error) {
@@ -518,7 +525,7 @@
 
         .play-panel {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(17rem, 26rem);
+            grid-template-columns: auto minmax(0, 1fr);
             gap: clamp(1.5rem, 3vw, 3rem);
             align-items: start;
             max-width: 80rem;
@@ -528,6 +535,13 @@
         .play-panel :global([data-testid='boggle-board']) {
             justify-self: center;
             margin-inline: 0;
+        }
+
+        .play-panel :global(.word-panel),
+        .play-panel :global(.word-entry),
+        .play-panel :global(.word-list),
+        .play-panel :global(.error) {
+            min-width: 0;
         }
 
         .play-panel :global(.word-list) {
