@@ -29,7 +29,7 @@
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
     import { resolveBoardSize } from '$lib/game/constants';
-    import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
+    import { secsUntilPhaseEnd } from '$lib/game/timer';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
     import {
@@ -283,12 +283,13 @@
     {@const g = game}
     {@const isGameOver = uiPhase === 'completed' || bogglePhase === 'RESULTS'}
     <div class="game-interface" data-testid="game-interface">
-        <CollapsibleSidePanel bind:open={sidePanelOpen}>
+        <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="boggle-game-main">
             {#snippet panel()}
                 <GameInfoPanel
                     game={g}
                     players={g.players}
                     {mySlotIndex}
+                    {tick}
                     isConnected={wsConnected}
                     {isGameOver}
                     onShowInstructions={() => {
@@ -305,27 +306,21 @@
             {#snippet main()}
                 <div class="play-area">
                     <div class="play-content">
-                        {#key tick}
-                            {#if bogglePhase === 'PLAYING'}
-                                <p class="timer" data-testid="game-timer">
-                                    {formatTimer(secsUntilPhaseEnd(g.boggle.phaseEndsAt))}
-                                </p>
-                            {/if}
-                        {/key}
+                        {#if g.boggle.grid.length > 0 || (bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0)}
+                            <div class="play-panel">
+                                {#if g.boggle.grid.length > 0}
+                                    <BoggleBoard grid={g.boggle.grid} />
+                                {/if}
 
-                        {#if g.boggle.grid.length > 0}
-                            <div class="board-slot">
-                                <BoggleBoard grid={g.boggle.grid} />
+                                {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0}
+                                    <WordEntry
+                                        words={myWords}
+                                        disabled={!canEnterWords}
+                                        lastError={wordError}
+                                        onsubmit={handleAddWord}
+                                    />
+                                {/if}
                             </div>
-                        {/if}
-
-                        {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0}
-                            <WordEntry
-                                words={myWords}
-                                disabled={!canEnterWords}
-                                lastError={wordError}
-                                onsubmit={handleAddWord}
-                            />
                         {/if}
 
                         {#if isGameOver}
@@ -417,21 +412,34 @@
 
     .game-interface {
         width: 100%;
+        max-width: 100%;
         height: 100dvh;
         overflow: hidden;
         background: #09090b;
     }
 
+    .game-interface :global(.collapsible-root),
+    .game-interface :global(.collapsible-layout),
+    .game-interface :global(.boggle-game-main) {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
+    }
+
     .play-area {
         flex: 1;
+        width: 100%;
+        max-width: 100%;
         height: 100%;
+        overflow-x: hidden;
         overflow-y: auto;
         position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
         padding:
-            max(3.25rem, calc(0.5rem + env(safe-area-inset-top, 0px)))
+            max(3rem, calc(0.5rem + env(safe-area-inset-top, 0px)))
             max(0.5rem, env(safe-area-inset-right, 0px))
             max(0.5rem, env(safe-area-inset-bottom, 0px))
             max(0.5rem, env(safe-area-inset-left, 0px));
@@ -440,33 +448,99 @@
 
     .play-content {
         width: 100%;
-        max-width: min(100%, 40rem);
-        flex: 1;
-        min-height: 0;
+        max-width: min(100%, 28rem);
+        flex: 0 1 auto;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: clamp(0.35rem, 1.5vh, 0.75rem);
         font-size: 1.0625rem;
-        container-type: size;
-        --board-chrome: 10.5rem;
+        box-sizing: border-box;
+        --board-chrome: 10rem;
         --board-max: min(
             100%,
-            calc(100cqw),
-            calc(100cqh - var(--board-chrome)),
-            calc(100dvh - var(--board-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
+            calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
+            calc(100svh - var(--board-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
         );
     }
 
-    .board-slot {
-        flex: 1 1 0;
-        min-height: 0;
+    .play-panel {
         width: 100%;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        container-type: size;
-        --board-max: min(100cqw, 100cqh);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+        flex-shrink: 0;
+    }
+
+    .play-panel :global(.word-entry),
+    .play-panel :global(.word-list),
+    .play-panel :global(.error) {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    @media (min-width: 1025px) {
+        .play-area {
+            align-items: stretch;
+            padding: 1rem 1.5rem 1.5rem;
+        }
+
+        .play-content {
+            max-width: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            align-items: center;
+            align-self: stretch;
+            gap: 1rem;
+            --board-chrome: 6rem;
+            --board-max: min(72vh, 44rem, 100%);
+        }
+
+        .play-panel {
+            width: 100%;
+            max-width: min(44rem, 100%);
+            margin-inline: auto;
+        }
+
+        .play-panel :global([data-testid='boggle-board']) {
+            margin-inline: auto;
+        }
+    }
+
+    /* Wide + short windows only: board beside word entry */
+    @media (min-width: 1025px) and (min-aspect-ratio: 2/1) {
+        .play-content {
+            align-items: stretch;
+            --board-max: min(72vh, 100%, 44rem);
+        }
+
+        .play-panel {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(17rem, 26rem);
+            gap: clamp(1.5rem, 3vw, 3rem);
+            align-items: start;
+            max-width: 80rem;
+            flex: 1;
+        }
+
+        .play-panel :global([data-testid='boggle-board']) {
+            justify-self: center;
+            margin-inline: 0;
+        }
+
+        .play-panel :global(.word-list) {
+            max-height: calc(100vh - 14rem);
+            overflow-y: auto;
+        }
+    }
+
+    @media (max-height: 32rem) {
+        .play-content {
+            --board-chrome: 8rem;
+            gap: 0.35rem;
+        }
     }
 
     .slots {
@@ -487,23 +561,6 @@
         justify-content: center;
         margin-top: auto;
         padding-top: 1rem;
-    }
-
-    .timer {
-        text-align: center;
-        font-size: clamp(1.35rem, 4.5vw, 2rem);
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-        color: var(--game-accent-primary, #34d399);
-        margin: 0;
-        flex-shrink: 0;
-    }
-
-    @media (max-height: 32rem) {
-        .play-content {
-            --board-chrome: 8rem;
-            gap: 0.35rem;
-        }
     }
 
     .error-panel {

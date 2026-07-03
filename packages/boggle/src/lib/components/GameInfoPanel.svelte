@@ -3,6 +3,7 @@
     import { isWordsWire } from '$lib/game/redact';
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { VERSION } from '$lib/version';
+    import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
     import {
         AudioButton,
         Button,
@@ -19,6 +20,8 @@
         mySlotIndex: number | null;
         isConnected?: boolean;
         isGameOver?: boolean;
+        /** Bumped each second so the nav timer stays live. */
+        tick?: number;
         onShowInstructions?: () => void;
         onResign?: () => void;
         onLeave?: () => void;
@@ -30,6 +33,7 @@
         mySlotIndex,
         isConnected = false,
         isGameOver = false,
+        tick = 0,
         onShowInstructions = undefined,
         onResign = undefined,
         onLeave = undefined
@@ -43,6 +47,12 @@
 
     const activePlayers = $derived(players.filter(p => p.name));
 
+    const timerText = $derived.by(() => {
+        tick;
+        if (game.boggle.phase !== 'PLAYING') return null;
+        return formatTimer(secsUntilPhaseEnd(game.boggle.phaseEndsAt));
+    });
+
     function wordCountLabel(slot: number): string {
         const entry: unknown = game.boggle.wordsBySlot[String(slot)];
         if (Array.isArray(entry)) return String(entry.length);
@@ -53,6 +63,13 @@
 
 <div class="panel">
     <h1 class="game-title">{isGameOver ? 'Game over' : GAME_TITLE}</h1>
+
+    {#if timerText}
+        <div class="timer-section">
+            <span class="timer-label">Time remaining</span>
+            <span class="timer" data-testid="game-timer">{timerText}</span>
+        </div>
+    {/if}
 
     <div class="word-counts">
         {#each activePlayers as player (player.slotIndex)}
@@ -111,6 +128,28 @@
         background-clip: text;
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
+    }
+
+    .timer-section {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .timer-label {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .timer {
+        font-size: 1rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--game-accent-primary, #34d399);
+        font-family: ui-monospace, monospace;
     }
 
     .word-counts {

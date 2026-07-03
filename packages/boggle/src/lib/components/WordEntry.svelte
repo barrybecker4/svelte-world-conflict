@@ -28,12 +28,12 @@
         autocomplete="off"
         autocapitalize="characters"
         spellcheck="false"
-        placeholder="Type a word and press Enter"
+        placeholder="Type a word…"
         bind:value={draft}
         {disabled}
         data-testid="word-input"
     />
-    <Button variant="primary" type="submit" {disabled} data-testid="word-submit">Add</Button>
+    <Button variant="primary" type="submit" size="sm" {disabled} data-testid="word-submit">Add</Button>
 </form>
 
 {#if lastError}
@@ -55,7 +55,7 @@
     .word-entry {
         display: flex;
         gap: 0.5rem;
-        margin-top: 0.5rem;
+        margin-top: 0;
         width: 100%;
         min-width: 0;
         flex-shrink: 0;
@@ -70,7 +70,11 @@
         border: 1px solid #3f3f46;
         background: #18181b;
         color: #fafafa;
-        font-size: 1.125rem;
+        font-size: 1rem;
+    }
+
+    .word-entry :global(.btn-base) {
+        flex-shrink: 0;
     }
 
     .word-entry input:focus-visible {
@@ -86,6 +90,20 @@
 
     .word-list {
         margin-top: 1rem;
+    }
+
+    @media (min-width: 1025px) {
+        .word-list {
+            margin-top: 1.25rem;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #3f3f46;
+            background: rgba(24, 24, 27, 0.6);
+        }
+
+        .word-list h3 {
+            margin-bottom: 0.75rem;
+        }
     }
 
     .word-list h3 {
