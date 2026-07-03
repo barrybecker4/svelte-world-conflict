@@ -10,10 +10,15 @@
 
 :global(html) {
     height: 100%;
+    overflow-x: hidden;
 }
 
 :global(body) {
     min-height: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
     background: #09090b;
     color: #e4e4e7;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
