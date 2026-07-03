@@ -23,7 +23,7 @@
                             <span class="ai-difficulty">({player.difficulty})</span>
                         {/if}
                     </span>
-                    <span class="score">{player.kills}K / {player.deaths}D</span>
+                    <span class="score" data-testid="player-kd">{player.kills}K / {player.deaths}D</span>
                 </div>
             </div>
         {/each}
@@ -55,8 +55,25 @@
     }
     .rank { color: #9ca3af; width: 24px; }
     .player-color { width: 12px; height: 12px; border-radius: 50%; }
-    .player-info { flex: 1; min-width: 0; }
-    .player-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .player-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+    }
+    .player-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+    }
     .ai-difficulty { color: #9ca3af; font-size: 0.8rem; }
-    .score { color: #9ca3af; font-size: 0.75rem; font-family: monospace; }
+    .score {
+        color: #9ca3af;
+        font-size: 0.75rem;
+        font-family: monospace;
+        flex-shrink: 0;
+    }
 </style>

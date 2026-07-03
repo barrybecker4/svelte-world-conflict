@@ -16,9 +16,6 @@
     let { gameState, localSlotIndex, countdownText = '' }: Props = $props();
 
     const myShip = $derived(localSlotIndex !== null ? gameState.ships[localSlotIndex] : null);
-    const myPlayer = $derived(
-        localSlotIndex !== null ? gameState.players.find(p => p.slotIndex === localSlotIndex) : null
-    );
 
     const matchTime = $derived(formatMatchTimeRemaining(gameState.matchTicksRemaining));
     const countdown = $derived(countdownText || formatCountdownText(gameState.phase, gameState.countdownTicksRemaining));
@@ -46,13 +43,6 @@
         <span class="label">Time</span>
         <span class="value" data-testid="match-time">{matchTime}</span>
     </div>
-
-    {#if myPlayer}
-        <div class="hud-row">
-            <span class="label">Kills / Deaths</span>
-            <span class="value" data-testid="kills-deaths">{myPlayer.kills} / {myPlayer.deaths}</span>
-        </div>
-    {/if}
 
     {#if respawnText}
         <div class="respawn" data-testid="respawn-countdown">Respawn in {respawnText}</div>
