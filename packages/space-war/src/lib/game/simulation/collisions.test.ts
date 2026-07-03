@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
 import type { PlanetState, Player, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { resolveShipPlanetContact } from '$lib/game/simulation/collisions';
+import { collectDamagingPlanetContacts, resolveShipPlanetContact } from '$lib/game/simulation/collisions';
 import { wrappedDelta } from '$lib/game/simulation/toroidal';
 
 const PLANET: PlanetState = {
@@ -142,6 +142,35 @@ describe('resolveShipPlanetContact', () => {
         resolveShipPlanetContact(state, ship);
 
         expect(ship.alive).toBe(true);
+    });
+
+    it('collectDamagingPlanetContacts reports surface contact while shields drain', () => {
+        const ship = makeShip({
+            x: PLANET.x - 10,
+            y: PLANET.y,
+            vx: 1,
+            vy: 0,
+            shieldEnergy: 50
+        });
+        const state = makeState(ship);
+
+        const contacts = collectDamagingPlanetContacts(state);
+
+        expect(contacts).toHaveLength(1);
+        expect(contacts[0]!.shipSlotIndex).toBe(0);
+        expect(contacts[0]!.contactX).toBeCloseTo(PLANET.x - PLANET.radius, 1);
+        expect(contacts[0]!.contactY).toBeCloseTo(PLANET.y, 1);
+    });
+
+    it('collectDamagingPlanetContacts skips invulnerable ships', () => {
+        const ship = makeShip({
+            x: PLANET.x,
+            y: PLANET.y,
+            invulnerableTicks: 30
+        });
+        const state = makeState(ship);
+
+        expect(collectDamagingPlanetContacts(state)).toHaveLength(0);
     });
 
     it('ejects invulnerable ships without draining shields', () => {
