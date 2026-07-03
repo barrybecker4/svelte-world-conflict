@@ -19,6 +19,8 @@ import {
     getHyperspaceShipAlpha
 } from '$lib/game/rendering/drawHyperspace';
 import { hyperspacePhaseProgress } from '$lib/game/simulation/hyperspace';
+import { collectDamagingPlanetContacts } from '$lib/game/simulation/collisions';
+import { drawPlanetContactSparks } from '$lib/game/rendering/drawPlanetContactSparks';
 
 export interface RenderArenaOptions {
     cameraX: number;
@@ -149,6 +151,25 @@ export function renderArenaFrame(
             ghosted: ship.isCloaked && isLocal,
             localPlayer: isLocal
         });
+    }
+
+    const planetContacts = collectDamagingPlanetContacts(state)
+        .map(contact => {
+            const { x, y } = unwrapNearReference(
+                contact.contactX,
+                contact.contactY,
+                refX,
+                refY,
+                worldWidth,
+                worldHeight
+            );
+            return { ...contact, contactX: x, contactY: y };
+        })
+        .filter(contact =>
+            isVisible(contact.contactX, contact.contactY, cameraX, cameraY, viewportWidth, viewportHeight, 30)
+        );
+    if (planetContacts.length > 0) {
+        drawPlanetContactSparks(ctx, planetContacts, now);
     }
 
     for (const effect of activeImpacts) {

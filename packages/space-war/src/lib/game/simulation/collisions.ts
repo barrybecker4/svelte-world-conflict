@@ -62,6 +62,61 @@ export function checkPhotonCollisions(state: SpaceWarState): void {
     state.photons = remaining;
 }
 
+export interface ShipPlanetContact {
+    contactX: number;
+    contactY: number;
+    normalX: number;
+    normalY: number;
+    shipSlotIndex: number;
+}
+
+export function collectDamagingPlanetContacts(state: SpaceWarState): ShipPlanetContact[] {
+    const contacts: ShipPlanetContact[] = [];
+    const minDist = (planetRadius: number) => planetRadius + SPACE_WAR_CONSTANTS.SHIP_RADIUS;
+
+    for (const ship of Object.values(state.ships)) {
+        if (!ship.alive || ship.respawnTicksRemaining > 0) continue;
+        if (ship.hyperspacePhase !== null) continue;
+        if (ship.invulnerableTicks > 0) continue;
+
+        for (const planet of state.planets) {
+            const { dx, dy, dist } = wrappedDelta(
+                planet.x,
+                planet.y,
+                ship.x,
+                ship.y,
+                state.worldWidth,
+                state.worldHeight
+            );
+            const surfaceDist = minDist(planet.radius);
+            if (dist >= surfaceDist) continue;
+
+            if (dist > 0) {
+                const towardX = dx / dist;
+                const towardY = dy / dist;
+                contacts.push({
+                    contactX: planet.x + towardX * planet.radius,
+                    contactY: planet.y + towardY * planet.radius,
+                    normalX: towardX,
+                    normalY: towardY,
+                    shipSlotIndex: ship.slotIndex
+                });
+            } else {
+                contacts.push({
+                    contactX: planet.x + planet.radius,
+                    contactY: planet.y,
+                    normalX: 1,
+                    normalY: 0,
+                    shipSlotIndex: ship.slotIndex
+                });
+            }
+            break;
+        }
+    }
+
+    return contacts;
+}
+
 export function resolveShipPlanetContact(state: SpaceWarState, ship: ShipState): void {
     if (!ship.alive || ship.respawnTicksRemaining > 0) return;
 
