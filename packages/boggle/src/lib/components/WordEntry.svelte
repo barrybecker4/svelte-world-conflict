@@ -20,38 +20,46 @@
     }
 </script>
 
-<form class="word-entry" onsubmit={handleSubmit}>
-    <label class="sr-only" for="word-input">Enter a word</label>
-    <input
-        id="word-input"
-        type="text"
-        autocomplete="off"
-        autocapitalize="characters"
-        spellcheck="false"
-        placeholder="Type a word…"
-        bind:value={draft}
-        {disabled}
-        data-testid="word-input"
-    />
-    <Button variant="primary" type="submit" size="sm" {disabled} data-testid="word-submit">Add</Button>
-</form>
+<div class="word-panel">
+    <form class="word-entry" onsubmit={handleSubmit}>
+        <label class="sr-only" for="word-input">Enter a word</label>
+        <input
+            id="word-input"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="Type a word…"
+            bind:value={draft}
+            {disabled}
+            data-testid="word-input"
+        />
+        <Button variant="primary" type="submit" size="sm" {disabled} data-testid="word-submit">Add</Button>
+    </form>
 
-{#if lastError}
-    <p class="error" data-testid="word-error">{lastError}</p>
-{/if}
+    {#if lastError}
+        <p class="error" data-testid="word-error">{lastError}</p>
+    {/if}
 
-{#if words.length > 0}
-    <div class="word-list" data-testid="my-words">
-        <h3>My words ({words.length})</h3>
-        <ul>
-            {#each words as word}
-                <li>{word}</li>
-            {/each}
-        </ul>
-    </div>
-{/if}
+    {#if words.length > 0}
+        <div class="word-list" data-testid="my-words">
+            <h3>My words ({words.length})</h3>
+            <ul>
+                {#each words as word}
+                    <li>{word}</li>
+                {/each}
+            </ul>
+        </div>
+    {/if}
+</div>
 
 <style>
+    .word-panel {
+        width: 100%;
+        min-width: 0;
+        flex-shrink: 0;
+    }
+
     .word-entry {
         display: flex;
         gap: 0.5rem;
@@ -90,6 +98,8 @@
 
     .word-list {
         margin-top: 1rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 
     @media (min-width: 1025px) {

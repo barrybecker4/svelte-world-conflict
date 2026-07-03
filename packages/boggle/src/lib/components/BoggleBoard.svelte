@@ -24,9 +24,9 @@
         display: grid;
         grid-template-columns: repeat(var(--board-size, 4), minmax(0, 1fr));
         gap: var(--board-gap);
-        width: 100%;
+        flex-shrink: 0;
+        width: var(--board-max, 100%);
         max-width: min(
-            100%,
             var(--board-max, 100%),
             calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
         );
