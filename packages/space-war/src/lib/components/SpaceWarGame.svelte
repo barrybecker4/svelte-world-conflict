@@ -31,7 +31,6 @@
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
-    import ViewportZoomControls from '$lib/components/arena/ViewportZoomControls.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import MobileShipControls from '$lib/components/MobileShipControls.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
@@ -327,18 +326,15 @@
                         {impactSpawns}
                         zoom={viewportZoom}
                     />
-                    <div class="zoom-overlay">
-                        <ViewportZoomControls
-                            zoom={viewportZoom}
-                            onZoomIn={() => stepViewportZoom('in')}
-                            onZoomOut={() => stepViewportZoom('out')}
-                        />
-                    </div>
                     <div class="hud-overlay">
                         <GameHUD gameState={latestState} {localSlotIndex} {countdownText} />
                     </div>
                     <MobileShipControls
                         disabled={!canControl}
+                        cloakActive={localControl.cloak}
+                        zoom={viewportZoom}
+                        onZoomIn={() => stepViewportZoom('in')}
+                        onZoomOut={() => stepViewportZoom('out')}
                         onControl={submitControl}
                         onFirePhaser={firePhaserWithVisual}
                         onFirePhoton={() => localSlotIndex !== null && roomClient.submitAction({ type: 'firePhoton', slotIndex: localSlotIndex })}
@@ -391,12 +387,6 @@
         right: 0.75rem;
         z-index: 2;
         pointer-events: none;
-    }
-    .zoom-overlay {
-        position: absolute;
-        top: 0.75rem;
-        left: 0.75rem;
-        z-index: 2;
     }
     .room-error-container {
         padding: 2rem;

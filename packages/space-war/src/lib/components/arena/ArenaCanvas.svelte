@@ -180,8 +180,8 @@
 <style>
     .arena-wrapper {
         width: 100%;
-        height: 100%;
-        min-height: 400px;
+        flex: 1;
+        min-height: 0;
         display: flex;
         overflow: hidden;
         border: 2px solid rgba(34, 211, 238, 0.3);

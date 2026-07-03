@@ -18,6 +18,7 @@
         type="button"
         class="zoom-btn"
         title="Zoom in"
+        aria-label="Zoom in"
         disabled={atMax}
         onclick={onZoomIn}
         data-testid="zoom-in"
@@ -26,6 +27,7 @@
         type="button"
         class="zoom-btn"
         title="Zoom out"
+        aria-label="Zoom out"
         disabled={atMin}
         onclick={onZoomOut}
         data-testid="zoom-out"
@@ -34,14 +36,9 @@
 
 <style>
     .zoom-controls {
-        display: none;
-        flex-direction: column;
+        display: flex;
+        flex-direction: row;
         gap: 0.35rem;
-    }
-    @media (pointer: coarse) {
-        .zoom-controls {
-            display: flex;
-        }
     }
     .zoom-btn {
         min-width: 2.75rem;
