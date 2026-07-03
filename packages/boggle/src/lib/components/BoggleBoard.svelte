@@ -1,19 +1,53 @@
 <script lang="ts">
+    import { applyCellTap, pathIndex, type BoardCell } from '$lib/game/boardPath';
+
     interface Props {
         grid: string[][];
+        interactive?: boolean;
+        disabled?: boolean;
+        selectedPath?: BoardCell[];
+        onpathchange?: (path: BoardCell[]) => void;
     }
 
-    let { grid }: Props = $props();
+    let {
+        grid,
+        interactive = false,
+        disabled = false,
+        selectedPath = [],
+        onpathchange
+    }: Props = $props();
 
     const size = $derived(grid.length);
+
+    function handleCellClick(r: number, c: number) {
+        if (!interactive || disabled || !onpathchange) return;
+        onpathchange(applyCellTap(selectedPath, r, c, size));
+    }
 </script>
 
 <div class="board" data-testid="boggle-board" style:--board-size={size}>
     {#each grid as row, r}
         {#each row as cell, c}
-            <div class="cell" data-testid="boggle-cell-{r}-{c}">
-                <span class="letter">{cell}</span>
-            </div>
+            {@const pathIdx = pathIndex(selectedPath, r, c)}
+            {@const isSelected = pathIdx >= 0}
+            {#if interactive}
+                <button
+                    type="button"
+                    class="cell interactive"
+                    class:selected={isSelected}
+                    class:last-selected={isSelected && pathIdx === selectedPath.length - 1}
+                    disabled={disabled}
+                    aria-label="{cell}{isSelected ? `, letter ${pathIdx + 1} in word` : ''}"
+                    data-testid="boggle-cell-{r}-{c}"
+                    onclick={() => handleCellClick(r, c)}
+                >
+                    <span class="letter">{cell}</span>
+                </button>
+            {:else}
+                <div class="cell" data-testid="boggle-cell-{r}-{c}">
+                    <span class="letter">{cell}</span>
+                </div>
+            {/if}
         {/each}
     {/each}
 </div>
@@ -50,6 +84,50 @@
         box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
+    .cell.interactive {
+        padding: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+            background 0.12s ease,
+            border-color 0.12s ease,
+            box-shadow 0.12s ease;
+    }
+
+    .cell.interactive:not(:disabled):hover {
+        border-color: #71717a;
+    }
+
+    .cell.interactive:not(:disabled):active {
+        transform: scale(0.97);
+    }
+
+    .cell.interactive:focus-visible {
+        outline: 2px solid var(--game-accent-primary, #a78bfa);
+        outline-offset: 2px;
+    }
+
+    .cell.interactive:disabled {
+        cursor: not-allowed;
+        opacity: 0.65;
+    }
+
+    .cell.selected {
+        background: linear-gradient(145deg, #3f3f46, #27272a);
+        border-color: var(--game-accent-primary, #a78bfa);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.12),
+            0 0 0 1px color-mix(in srgb, var(--game-accent-primary, #a78bfa) 35%, transparent);
+    }
+
+    .cell.last-selected {
+        background: linear-gradient(145deg, #52525b, #3f3f46);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.16),
+            0 0 0 2px var(--game-accent-primary, #a78bfa);
+    }
+
     .letter {
         font-size: clamp(0.7rem, 48cqi, 3.5rem);
         font-weight: 800;
@@ -60,6 +138,7 @@
         max-width: 100%;
         text-align: center;
         overflow: hidden;
+        pointer-events: none;
     }
 
     @media (min-width: 1025px) {

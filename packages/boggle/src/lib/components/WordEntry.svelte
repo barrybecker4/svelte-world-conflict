@@ -3,13 +3,21 @@
 
     interface Props {
         words: string[];
+        draft?: string;
         disabled?: boolean;
         onsubmit: (word: string) => void | Promise<void>;
+        ondraftinput?: () => void;
         lastError?: string | null;
     }
 
-    let { words, disabled = false, onsubmit, lastError = null }: Props = $props();
-    let draft = $state('');
+    let {
+        words,
+        draft = $bindable(''),
+        disabled = false,
+        onsubmit,
+        ondraftinput,
+        lastError = null
+    }: Props = $props();
 
     async function handleSubmit(e: Event) {
         e.preventDefault();
@@ -29,8 +37,9 @@
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
-            placeholder="Type a word…"
+            placeholder="Tap letters or type…"
             bind:value={draft}
+            oninput={() => ondraftinput?.()}
             {disabled}
             data-testid="word-input"
         />

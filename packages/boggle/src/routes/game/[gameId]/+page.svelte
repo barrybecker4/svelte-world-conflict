@@ -27,6 +27,7 @@
     import WordEntry from '$lib/components/WordEntry.svelte';
     import BoggleResults from '$lib/components/BoggleResults.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    import { type BoardCell, wordFromPath } from '$lib/game/boardPath';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
     import { resolveBoardSize } from '$lib/game/constants';
     import { secsUntilPhaseEnd } from '$lib/game/timer';
@@ -58,6 +59,8 @@
     let wsConnected = $state(false);
     let tick = $state(0);
     let wordError = $state<string | null>(null);
+    let wordDraft = $state('');
+    let boardPath = $state<BoardCell[]>([]);
     let starting = $state(false);
 
     let wsClient: WebSocketClient<GameRecord> | null = null;
@@ -195,6 +198,7 @@
     async function handleAddWord(word: string) {
         if (mySlotIndex === null || !game) return;
         wordError = null;
+        boardPath = [];
         try {
             const api = new GameApiClient(gameId);
             const result = await api.addWord({
@@ -211,6 +215,16 @@
             wordError = isWordEntryClosedError(msg) ? null : msg;
             await loadGame({ silent: true });
         }
+    }
+
+    function handleBoardPathChange(path: BoardCell[]) {
+        if (!game) return;
+        boardPath = path;
+        wordDraft = wordFromPath(game.boggle.grid, path);
+    }
+
+    function handleWordDraftInput() {
+        boardPath = [];
     }
 
     $effect(() => {
@@ -309,15 +323,23 @@
                         {#if g.boggle.grid.length > 0 || (bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0)}
                             <div class="play-panel">
                                 {#if g.boggle.grid.length > 0}
-                                    <BoggleBoard grid={g.boggle.grid} />
+                                    <BoggleBoard
+                                        grid={g.boggle.grid}
+                                        interactive={bogglePhase === 'PLAYING' && mySlotIndex !== null}
+                                        disabled={!canEnterWords}
+                                        selectedPath={boardPath}
+                                        onpathchange={handleBoardPathChange}
+                                    />
                                 {/if}
 
                                 {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0}
                                     <WordEntry
                                         words={myWords}
+                                        bind:draft={wordDraft}
                                         disabled={!canEnterWords}
                                         lastError={wordError}
                                         onsubmit={handleAddWord}
+                                        ondraftinput={handleWordDraftInput}
                                     />
                                 {/if}
                             </div>
