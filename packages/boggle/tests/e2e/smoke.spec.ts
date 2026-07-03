@@ -61,6 +61,31 @@ test.describe('Smoke @smoke', () => {
         }
     });
 
+    test('lobby shows a new game immediately without refresh', async ({ browser }) => {
+        const context1 = await browser.newContext();
+        const context2 = await browser.newContext();
+        const page1 = await context1.newPage();
+        const page2 = await context2.newPage();
+
+        try {
+            await page2.goto('/');
+            await skipInstructions(page2);
+            await page2.getByRole('button', { name: 'Browse open games' }).click();
+            await expect(page2.getByText('No games available')).toBeVisible();
+
+            const { gameId } = await createBoggleGame(page1, TEST_PLAYERS.PLAYER1, GAME_SETTINGS.DUO);
+            await navigateToGame(page1, gameId);
+
+            await expect(page2.getByRole('button', { name: TEST_PLAYERS.PLAYER1, disabled: true })).toBeVisible({
+                timeout: 30000
+            });
+            await expect(page2.getByRole('button', { name: 'Join' }).first()).toBeVisible();
+        } finally {
+            await context1.close();
+            await context2.close();
+        }
+    });
+
     test('two players auto-start when lobby fills, both leave waiting room', async ({ browser }) => {
         const context1 = await browser.newContext();
         const context2 = await browser.newContext();
