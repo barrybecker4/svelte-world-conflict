@@ -7,10 +7,7 @@ import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
 
 export interface PhaserFlashSpawn {
     slotIndex: number;
-    x: number;
-    y: number;
-    endX: number;
-    endY: number;
+    beamLength: number;
 }
 
 export interface PhaserVisualSpawn {
@@ -32,10 +29,7 @@ export function buildPhaserVisual(
         slotIndex,
         flash: {
             slotIndex,
-            x: beam.originX,
-            y: beam.originY,
-            endX: beam.endX,
-            endY: beam.endY
+            beamLength: beam.beamLength
         },
         impact:
             beam.hitX !== null && beam.hitY !== null

@@ -26,6 +26,7 @@
         buildPhaserVisual
     } from '$lib/game/rendering/effectSpawns';
     import { predictedShipAngleAfterRotation } from '$lib/game/simulation/shipPhysics';
+    import type { PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
@@ -52,11 +53,12 @@
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
-    let phaserFlashes = $state<{ x: number; y: number; endX: number; endY: number; alpha: number }[]>([]);
+    let phaserFlashes = $state<PhaserFlashDisplay[]>([]);
     let explosionSpawns = $state<ExplosionSpawn[]>([]);
     let impactSpawns = $state<ImpactSpawn[]>([]);
     const seenExplosionIds = new Set<string>();
     let lastSentControl: ShipControl = { ...NEUTRAL_SHIP_CONTROL };
+    let localControl = $state<ShipControl>({ ...NEUTRAL_SHIP_CONTROL });
     let warningInterval: ReturnType<typeof setInterval> | null = null;
 
     const roomClient = new SpaceWarRoomWebSocketClient();
@@ -80,7 +82,15 @@
             : undefined
     );
 
+    const localPredictedAngle = $derived.by(() => {
+        if (localSlotIndex === null) return null;
+        const ship = latestState.ships[localSlotIndex];
+        if (!ship) return null;
+        return predictedShipAngleAfterRotation(ship, localControl.rotate);
+    });
+
     function submitControl(control: ShipControl) {
+        localControl = control;
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
         if (control.rotate !== lastSentControl.rotate) {
             roomClient.submitAction({ type: 'rotate', slotIndex: localSlotIndex, direction: control.rotate });
@@ -102,7 +112,7 @@
     }
 
     function showPhaserFlashes(
-        flashes: { x: number; y: number; endX: number; endY: number }[],
+        flashes: Omit<PhaserFlashDisplay, 'alpha'>[],
         impacts: ImpactSpawn[]
     ) {
         if (flashes.length === 0) return;
@@ -113,6 +123,18 @@
         setTimeout(() => (phaserFlashes = []), 100);
     }
 
+    function firePhaserWithVisual() {
+        if (localSlotIndex === null || latestState.phase !== 'playing') return;
+        roomClient.submitAction({ type: 'firePhaser', slotIndex: localSlotIndex });
+        const ship = latestState.ships[localSlotIndex];
+        if (!ship) return;
+        const angle = predictedShipAngleAfterRotation(ship, localControl.rotate);
+        const visual = buildPhaserVisual(latestState, localSlotIndex, angle);
+        if (visual) {
+            showPhaserFlashes([visual.flash], visual.impact ? [visual.impact] : []);
+        }
+    }
+
     function handleInputChange(change: {
         control: ShipControl;
         firePhaser: boolean;
@@ -121,20 +143,10 @@
     }) {
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
         if (!canControl) return;
+        localControl = change.control;
         submitControl(change.control);
         if (change.firePhaser) {
-            roomClient.submitAction({ type: 'firePhaser', slotIndex: localSlotIndex });
-            const ship = latestState.ships[localSlotIndex];
-            if (ship) {
-                const angle = predictedShipAngleAfterRotation(ship, change.control.rotate);
-                const visual = buildPhaserVisual(latestState, localSlotIndex, angle);
-                if (visual) {
-                    showPhaserFlashes(
-                        [visual.flash],
-                        visual.impact ? [visual.impact] : []
-                    );
-                }
-            }
+            firePhaserWithVisual();
         }
         if (change.firePhoton) {
             roomClient.submitAction({ type: 'firePhoton', slotIndex: localSlotIndex });
@@ -289,6 +301,7 @@
                     <ArenaCanvas
                         gameState={latestState}
                         {localSlotIndex}
+                        localPredictedAngle={localPredictedAngle}
                         {phaserFlashes}
                         {explosionSpawns}
                         {impactSpawns}
@@ -299,7 +312,7 @@
                     <MobileShipControls
                         disabled={!canControl}
                         onControl={submitControl}
-                        onFirePhaser={() => localSlotIndex !== null && roomClient.submitAction({ type: 'firePhaser', slotIndex: localSlotIndex })}
+                        onFirePhaser={firePhaserWithVisual}
                         onFirePhoton={() => localSlotIndex !== null && roomClient.submitAction({ type: 'firePhoton', slotIndex: localSlotIndex })}
                         onHyperspace={() => localSlotIndex !== null && roomClient.submitAction({ type: 'hyperspace', slotIndex: localSlotIndex })}
                     />

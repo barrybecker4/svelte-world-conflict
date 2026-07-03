@@ -3,6 +3,7 @@ import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
 import type { Player, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
 import {
+    applyShipThrust,
     clampShipSpeed,
     migrateSpaceWarState,
     resolveShipMaxSpeed
@@ -157,6 +158,28 @@ describe('ship max speed cap', () => {
         state.planets = [{ id: 'p0', x: 2000, y: 1500, radius: 80, mass: 2 }];
         const maxObserved = maxSpeedAfterTicks(state, 90);
         expect(maxObserved).toBeGreaterThan(state.gameplaySettings.shipMaxSpeed);
+    });
+});
+
+describe('thrust energy', () => {
+    it('drains energy while thrusting at THRUST_ENERGY_PER_SEC', () => {
+        const state = makeState(makeShip({ weaponEnergy: 10, lastImpulseEnergyTick: -1000 }));
+        const ship = state.ships[0]!;
+        const ticksPerCost = Math.round(
+            SPACE_WAR_CONSTANTS.TICK_RATE_HZ / SPACE_WAR_CONSTANTS.THRUST_ENERGY_PER_SEC
+        );
+        for (let i = 0; i < ticksPerCost; i++) {
+            state.tick = i;
+            applyShipThrust(ship, state);
+        }
+        expect(ship.weaponEnergy).toBe(9);
+    });
+
+    it('stops thrusting when energy is depleted', () => {
+        const state = makeState(makeShip({ weaponEnergy: 0, lastImpulseEnergyTick: -100 }));
+        applyShipThrust(state.ships[0]!, state);
+        expect(state.ships[0]!.vx).toBe(0);
+        expect(state.ships[0]!.vy).toBe(0);
     });
 });
 

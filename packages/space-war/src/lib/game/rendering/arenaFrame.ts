@@ -1,6 +1,7 @@
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerGlow } from '$lib/game/constants/playerConfigs';
-import { unwrapBeamEndpoint, unwrapNearReference, toroidalCopiesInView } from '$lib/game/simulation/toroidal';
+import { unwrapNearReference, toroidalCopiesInView } from '$lib/game/simulation/toroidal';
+import { phaserBeamDisplayEndpoints, type PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
 import { drawShip, drawPlanet, drawPhoton, drawPhaserBeam } from '$lib/game/rendering/drawShip';
 import { drawStarField, getStarField } from '$lib/game/rendering/starField';
 import {
@@ -28,7 +29,8 @@ export interface RenderArenaOptions {
     viewportWidth: number;
     viewportHeight: number;
     localSlotIndex: number | null;
-    phaserFlashes?: { x: number; y: number; endX: number; endY: number; alpha: number }[];
+    phaserFlashes?: PhaserFlashDisplay[];
+    localPredictedAngle?: number | null;
     now?: number;
 }
 
@@ -90,6 +92,8 @@ export function renderArenaFrame(
         if (ship.respawnTicksRemaining > 0) continue;
 
         const isLocal = ship.slotIndex === localSlotIndex;
+        const displayAngle =
+            isLocal && options.localPredictedAngle != null ? options.localPredictedAngle : ship.angle;
         if (ship.isCloaked && !isLocal && ship.hyperspacePhase === null) continue;
 
         if (ship.hyperspacePhase === 'out') {
@@ -128,7 +132,7 @@ export function renderArenaFrame(
                 ctx,
                 x,
                 y,
-                ship.angle,
+                displayAngle,
                 color,
                 glow,
                 'in',
@@ -138,7 +142,7 @@ export function renderArenaFrame(
             );
             const shipAlpha = getHyperspaceShipAlpha('in', progress);
             if (shipAlpha > 0.02) {
-                drawShip(ctx, { ...ship, x, y }, color, glow, {
+                drawShip(ctx, { ...ship, x, y, angle: displayAngle }, color, glow, {
                     ghosted: ship.isCloaked && isLocal,
                     localPlayer: isLocal,
                     alpha: shipAlpha
@@ -147,7 +151,7 @@ export function renderArenaFrame(
             continue;
         }
 
-        drawShip(ctx, { ...ship, x, y }, color, glow, {
+        drawShip(ctx, { ...ship, x, y, angle: displayAngle }, color, glow, {
             ghosted: ship.isCloaked && isLocal,
             localPlayer: isLocal
         });
@@ -186,9 +190,23 @@ export function renderArenaFrame(
 
     if (options.phaserFlashes) {
         for (const f of options.phaserFlashes) {
-            const start = unwrapNearReference(f.x, f.y, refX, refY, worldWidth, worldHeight);
-            const end = unwrapBeamEndpoint(start.x, start.y, f.endX, f.endY, worldWidth, worldHeight);
-            drawPhaserBeam(ctx, start.x, start.y, end.endX, end.endY, f.alpha);
+            const ship = state.ships[f.slotIndex];
+            if (!ship || !ship.alive || ship.respawnTicksRemaining > 0) continue;
+
+            const isLocal = f.slotIndex === localSlotIndex;
+            const angle =
+                isLocal && options.localPredictedAngle != null
+                    ? options.localPredictedAngle
+                    : ship.angle;
+
+            const { originX, originY, endX, endY } = phaserBeamDisplayEndpoints(
+                { shipX: ship.x, shipY: ship.y, angle, beamLength: f.beamLength },
+                refX,
+                refY,
+                worldWidth,
+                worldHeight
+            );
+            drawPhaserBeam(ctx, originX, originY, endX, endY, f.alpha);
         }
     }
 

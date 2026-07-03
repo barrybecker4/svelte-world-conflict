@@ -1,6 +1,12 @@
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { PhotonState, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { wrappedDelta } from '$lib/game/simulation/toroidal';
+import { unwrapNearReference, wrappedDelta } from '$lib/game/simulation/toroidal';
+
+export interface PhaserFlashDisplay {
+    slotIndex: number;
+    beamLength: number;
+    alpha: number;
+}
 
 export interface PhaserBeamResult {
     beamLength: number;
@@ -152,6 +158,28 @@ export function rayCircleIntersect(
     const entryDist = t - Math.sqrt(radius * radius - perpDist * perpDist);
     if (entryDist < 0 || entryDist > rayLen) return null;
     return entryDist;
+}
+
+/** Beam endpoints in viewport space, aligned with the unwrapped ship hull. */
+export function phaserBeamDisplayEndpoints(
+    flash: Pick<PhaserFlashDisplay, 'shipX' | 'shipY' | 'angle' | 'beamLength'>,
+    refX: number,
+    refY: number,
+    worldWidth: number,
+    worldHeight: number
+): { originX: number; originY: number; endX: number; endY: number } {
+    const { x, y } = unwrapNearReference(flash.shipX, flash.shipY, refX, refY, worldWidth, worldHeight);
+    const cos = Math.cos(flash.angle);
+    const sin = Math.sin(flash.angle);
+    const offset = SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET;
+    const originX = x + cos * offset;
+    const originY = y + sin * offset;
+    return {
+        originX,
+        originY,
+        endX: originX + cos * flash.beamLength,
+        endY: originY + sin * flash.beamLength
+    };
 }
 
 export function findShipsThatFiredPhaser(prev: SpaceWarState, next: SpaceWarState): ShipState[] {

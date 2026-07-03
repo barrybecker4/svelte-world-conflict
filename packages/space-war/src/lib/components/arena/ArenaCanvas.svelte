@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { SpaceWarState } from '$lib/game/entities/gameTypes';
     import { renderArenaFrame } from '$lib/game/rendering/arenaFrame';
+    import type { PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
     import { updateCamera, type CameraState } from '$lib/client/camera/viewport';
     import {
         createShipExplosion,
@@ -17,7 +18,8 @@
     interface Props {
         gameState: SpaceWarState;
         localSlotIndex: number | null;
-        phaserFlashes?: { x: number; y: number; endX: number; endY: number; alpha: number }[];
+        localPredictedAngle?: number | null;
+        phaserFlashes?: PhaserFlashDisplay[];
         explosionSpawns?: ExplosionSpawn[];
         impactSpawns?: ImpactSpawn[];
     }
@@ -25,6 +27,7 @@
     let {
         gameState,
         localSlotIndex,
+        localPredictedAngle = null,
         phaserFlashes = [],
         explosionSpawns = [],
         impactSpawns = []
@@ -40,12 +43,14 @@
     const live = {
         gameState,
         localSlotIndex,
+        localPredictedAngle,
         phaserFlashes: phaserFlashes as Props['phaserFlashes']
     };
 
     $effect(() => {
         live.gameState = gameState;
         live.localSlotIndex = localSlotIndex;
+        live.localPredictedAngle = localPredictedAngle;
         live.phaserFlashes = phaserFlashes;
     });
 
@@ -127,6 +132,7 @@
                     viewportWidth,
                     viewportHeight,
                     localSlotIndex: slot,
+                    localPredictedAngle: live.localPredictedAngle,
                     phaserFlashes: live.phaserFlashes ?? [],
                     now
                 },

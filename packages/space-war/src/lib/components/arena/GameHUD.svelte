@@ -26,7 +26,7 @@
             : null
     );
 
-    const lowWeapon = $derived(
+    const lowEnergy = $derived(
         myShip && myShip.weaponEnergy < SPACE_WAR_CONSTANTS.LOW_ENERGY_WARNING_THRESHOLD
     );
     const lowShield = $derived(
@@ -50,9 +50,9 @@
 
     {#if myShip && myShip.alive && myShip.respawnTicksRemaining <= 0}
         <div class="bars">
-            <div class="bar-row" class:warning={lowWeapon}>
-                <span>Weapon</span>
-                <div class="bar"><div class="fill weapon" style="width: {(myShip.weaponEnergy / myShip.weaponCapacity) * 100}%"></div></div>
+            <div class="bar-row" class:warning={lowEnergy}>
+                <span>Energy</span>
+                <div class="bar"><div class="fill energy" style="width: {(myShip.weaponEnergy / myShip.weaponCapacity) * 100}%"></div></div>
                 <span>{Math.round(myShip.weaponEnergy)}/{Math.round(myShip.weaponCapacity)}</span>
             </div>
             <div class="bar-row" class:warning={lowShield}>
@@ -116,7 +116,7 @@
         overflow: hidden;
     }
     .fill { height: 100%; transition: width 0.1s; }
-    .fill.weapon { background: #60a5fa; }
+    .fill.energy { background: #60a5fa; }
     .fill.shield { background: #34d399; }
     .winner {
         text-align: center;

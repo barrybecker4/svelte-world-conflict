@@ -53,6 +53,16 @@ export function predictedShipAngleAfterRotation(
 export function applyShipThrust(ship: ShipState, state: SpaceWarState): void {
     if (!ship.control.thrust) return;
 
+    const ticksPerCost = Math.round(
+        SPACE_WAR_CONSTANTS.TICK_RATE_HZ / SPACE_WAR_CONSTANTS.THRUST_ENERGY_PER_SEC
+    );
+    const ticksSince = state.tick - ship.lastImpulseEnergyTick;
+    if (ticksSince >= ticksPerCost) {
+        if (ship.weaponEnergy < 1) return;
+        ship.weaponEnergy -= 1;
+        ship.lastImpulseEnergyTick = state.tick;
+    }
+
     const thrustAccel = resolveShipThrustAccel(state.gameplaySettings);
     ship.vx += Math.cos(ship.angle) * thrustAccel;
     ship.vy += Math.sin(ship.angle) * thrustAccel;

@@ -19,7 +19,7 @@ export const SPACE_WAR_CONSTANTS = {
     TOTAL_ENERGY_CAPACITY: 100,
     POOL_CAPACITY_FLOOR_RATIO: 0.2,
     ENERGY_RECHARGE_PER_SEC: 1,
-    IMPULSE_ENERGY_PER_SEC: 2,
+    THRUST_ENERGY_PER_SEC: 2,
     CLOAK_ENERGY_PER_SEC: 2,
     PHASER_ENERGY_COST: 1,
     PHOTON_ENERGY_COST: 1,
@@ -50,7 +50,7 @@ export const SPACE_WAR_CONSTANTS = {
     DEFAULT_MATCH_MINUTES: 5,
 
     CONFIG: {
-        PLANET_COUNT: { min: 1, max: 10, step: 1, default: 2 },
+        PLANET_COUNT: { min: 0, max: 10, step: 1, default: 2 },
         WORLD_WIDTH: { min: 1000, max: 7000, step: 100, default: 2000 },
         WORLD_HEIGHT: { min: 700, max: 8500, step: 100, default: 1500 },
         GRAVITY_MULTIPLIER: { min: 0.2, max: 3, step: 0.1, default: 1 },

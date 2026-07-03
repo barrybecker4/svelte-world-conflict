@@ -7,7 +7,7 @@ export const TUTORIAL_CARDS = [
         ],
         image: '/tutorial/keyboard-controls.svg',
         imageAlt:
-            'QWE ASD ZXC keyboard: Q fire phasers, W cloak, E fire photons; A rotate CCW, S impulse engines, D rotate CW; Z weapon energy, X hyper space, C shield energy.'
+            'QWE ASD ZXC keyboard: Q fire phasers, W cloak, E fire photons; A rotate CCW, S thrust, D rotate CW; Z energy, X hyper space, C shield energy.'
     },
     {
         title: 'Weapons',
@@ -19,8 +19,8 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Energy',
         content: [
-            'Weapon and shield pools recharge over time.',
-            'Z/C shift max capacity between pools. W cloaks. X hyperspace jumps.'
+            'Energy and shield pools recharge over time.',
+            'Thrust, phasers, photons, and hyperspace consume energy. Z/C shift max capacity between pools. W cloaks. X hyperspace jumps.'
         ]
     },
     {

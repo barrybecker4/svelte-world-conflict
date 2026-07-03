@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
 import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { computePhaserBeam } from '$lib/game/simulation/phaserBeam';
+import { computePhaserBeam, phaserBeamDisplayEndpoints } from '$lib/game/simulation/phaserBeam';
+import { unwrapNearReference } from '$lib/game/simulation/toroidal';
 
 function makeShip(overrides: Partial<ShipState> = {}): ShipState {
     const halfCapacity = SPACE_WAR_CONSTANTS.TOTAL_ENERGY_CAPACITY / 2;
@@ -116,5 +117,41 @@ describe('computePhaserBeam', () => {
         expect(beam.beamLength).toBeCloseTo(150 - SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET - 80, 5);
         expect(beam.hitShip).toBeNull();
         expect(beam.hitX).not.toBeNull();
+    });
+});
+
+describe('phaserBeamDisplayEndpoints', () => {
+    it('aligns beam with unwrapped ship hull near a toroidal seam', () => {
+        const shipX = 5990;
+        const shipY = 100;
+        const angle = 0;
+        const beamLength = 200;
+        const worldWidth = 6000;
+        const worldHeight = 5000;
+        const refX = 3000;
+        const refY = 2500;
+
+        const endpoints = phaserBeamDisplayEndpoints(
+            { shipX, shipY, angle, beamLength },
+            refX,
+            refY,
+            worldWidth,
+            worldHeight
+        );
+
+        const { x: unwrappedShipX } = unwrapNearReference(
+            shipX,
+            shipY,
+            refX,
+            refY,
+            worldWidth,
+            worldHeight
+        );
+        const noseX = unwrappedShipX + SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET;
+
+        expect(endpoints.originX).toBeCloseTo(noseX);
+        expect(endpoints.originY).toBeCloseTo(shipY);
+        expect(endpoints.endX - endpoints.originX).toBeCloseTo(beamLength);
+        expect(endpoints.endY).toBeCloseTo(endpoints.originY);
     });
 });

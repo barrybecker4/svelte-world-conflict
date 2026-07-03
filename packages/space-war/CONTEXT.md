@@ -2,7 +2,7 @@
 
 ## Player-facing terms
 
-- **Ship**: a player's spacecraft with weapon energy, shield energy, momentum, and rotation.
+- **Ship**: a player's spacecraft with energy, shield energy, momentum, and rotation.
 - **Phaser**: short-range instant beam along ship facing; destroys photons in path.
 - **Photon torpedo**: slow projectile affected by planet gravity; double phaser damage.
 - **Cloak**: ship invisible to opponents; ghosted to the cloaking player; cannot fire while cloaked.
