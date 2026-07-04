@@ -16,20 +16,20 @@
         gameId: string | undefined;
         playerId: string | null;
         formatCurrency: (amount: number | null | undefined) => string;
+        embedded?: boolean;
     }
 
     const TOOLTIP_DIVIDEND = `Dividend rate: percentage of weekly net income paid out each week to shareholders (you + anyone holding stake in your company from a stake purchase). Returns capital to shareholders without diluting equity, but reduces cash runway for R&D and other investments. Range 0–${MAX_DIVIDEND_RATE_PERCENT}%, default 0. Forced to 0 while the company is in liquidity distress (negative liquid treasury).`;
 
     const SAVE_DEBOUNCE_MS = 500;
 
-    let { company, macro, gameId, playerId, formatCurrency }: Props = $props();
+    let { company, macro, gameId, playerId, formatCurrency, embedded = false }: Props = $props();
 
     let rate = $state(0);
     let isSaving = $state(false);
     let lastError = $state<string | null>(null);
     let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-    /** Last `company.dividendRate` seen from server state; only sync local `rate` when this changes (not when the user moves the slider). */
     let lastServerDividendRate = $state(0);
     let lastCompanyId: string | null = null;
 
@@ -73,6 +73,16 @@
             '',
             'To enable dividends again, bring liquid treasury to zero or above: increase cash (revenue, financing), add to BTC treasury, pay down drawn credit, expand the credit line, or a mix of these.'
         ].join('\n');
+    });
+
+    const helperText = $derived.by(() => {
+        if (inDistress) {
+            return 'Slider disabled: liquid treasury is negative. Hover over the slider for details.';
+        }
+        if (weeklyNetIncome <= 0) {
+            return 'No payout this week — net income is non-positive. Paid proportionally to shareholders; the founder share stays with the company.';
+        }
+        return 'Paid proportionally to shareholders; the founder share stays with the company.';
     });
 
     function clearTimer() {
@@ -130,18 +140,23 @@
 </script>
 
 {#if company?.status === 'active'}
-    <div class="game-panel p-4">
-        <h3 class="text-lg font-semibold mb-2 flex items-center gap-1">
-            Dividend Rate
-            <MetricTooltip text={TOOLTIP_DIVIDEND} />
-        </h3>
+    <div class="{embedded ? 'border-t border-gray-700/60 py-4' : 'game-panel p-4'}">
+        {#if embedded}
+            <MetricTooltip text={TOOLTIP_DIVIDEND}>
+                {#snippet children()}
+                    <h3 class="text-sm font-semibold mb-3 cursor-help">Dividend rate</h3>
+                {/snippet}
+            </MetricTooltip>
+        {:else}
+            <h3 class="text-lg font-semibold mb-2">Dividend rate</h3>
+        {/if}
 
         <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
             <label for="dividend-rate" class="text-xs font-medium">
                 Weekly payout rate: {rate.toFixed(1)}%
             </label>
             <span class="text-xs text-gray-400 shrink-0">
-                Last week's net income would have paid:
+                Last week would've paid
                 <CurrencyAmount
                     value={formatCurrency(projectedPayout)}
                     scaleAmount={projectedPayout}
@@ -184,26 +199,17 @@
         </div>
 
         <div class="text-xs text-gray-500 mt-1 space-y-0.5">
-            {#if inDistress}
-                <p id="dividend-rate-distress-desc" class="text-amber-400">
-                    Slider disabled: liquid treasury is negative. Hover over the slider for what that means and how to unlock it.
-                </p>
-            {:else if weeklyNetIncome <= 0}
-                <p>No payout this week (weekly net income is non-positive).</p>
-            {/if}
+            <p class={inDistress ? 'text-amber-400' : ''} id={inDistress ? 'dividend-rate-distress-desc' : undefined}>
+                {helperText}
+            </p>
             {#if lastError}
                 <p class="text-red-400">{lastError}</p>
             {/if}
-            <p>
-                Distributed proportionally to current shareholders (you + anyone holding stake from a stake purchase).
-                Founder share stays with the company; external holders receive their portion as cash.
-            </p>
         </div>
     </div>
 {/if}
 
 <style>
-    /* Let the hover target span the full slider width (MetricTooltip root is inline-block by default). */
     .dividend-rate-slider-wrap :global(.metric-tooltip-container-inline) {
         display: block;
         width: 100%;

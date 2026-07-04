@@ -6,6 +6,10 @@
     import { formatEmployeeCount } from '$lib/game/utils/companyUtils';
     import type { ProjectedWorkforce } from '$lib/game/company/budget/workforceAllocationProjection';
 
+    const TOOLTIP_AI_PAYROLL = `Share of payroll spent on AI vs. human employees, applied across all budget categories (Engineering, Manufacturing, etc.).
+
+At 0%, all employees are human. At 100%, all employees are AI. The system automatically adjusts your workforce based on this allocation.`;
+
     interface Props {
         budget: WeeklyBudget;
         projectedWorkforce: ProjectedWorkforce;
@@ -27,64 +31,63 @@
 </script>
 
 <div class="game-panel p-4">
-    <h3 class="text-lg font-semibold mb-2">AI to Human Workforce Allocation</h3>
-    <div class="mb-2">
-        <div class="text-xs text-gray-400 mb-1">
-            This setting determines what percentage of payroll goes to AI vs human employees across all budget categories (Engineering, Manufacturing, etc.).
-        </div>
-        <div class="text-xs text-gray-500 mb-2">
-            At 0%, all employees are human. At 100%, all employees are AI. The system will automatically adjust your workforce based on this allocation.
-        </div>
-    </div>
+    <h3 class="text-lg font-semibold mb-2">AI to human workforce allocation</h3>
+    <p class="text-xs text-gray-400 mb-3">
+        Share of payroll spent on AI vs. human employees, applied across all budget categories.
+    </p>
 
     <BudgetSlider
         id="ai-payroll-percent"
-        label="AI Payroll Percentage"
+        label="AI payroll"
         value={budget.aiPayrollPercent}
         amount={formatCurrency(projectedWorkforce.aiPayroll)}
         scaleAmount={projectedWorkforce.aiPayroll}
         scaleTooltipMode={currencyScaleMode}
+        tooltip={TOOLTIP_AI_PAYROLL}
         onChange={(newValue) => {
             budget.aiPayrollPercent = newValue;
             onBudgetChange();
         }}
     />
 
-    <div class="mt-3 pt-3 border-t border-gray-700">
-        <h4 class="text-xs font-medium mb-1">Projected Workforce</h4>
-        <div class="grid grid-cols-2 gap-3 text-xs">
-            <div>
-                <div class="text-gray-400">Human Employees</div>
-                <div class="text-base font-semibold">{formatEmployeeCount(projectedWorkforce.cappedHumanCount)}</div>
-                {#if projectedWorkforce.humanCount > projectedWorkforce.cappedHumanCount}
-                    <div class="text-xs text-amber-400">Requested: {formatEmployeeCount(projectedWorkforce.humanCount)} (max 1% of population)</div>
-                {/if}
-                <div class="text-xs text-gray-500">Current: {formatEmployeeCount(company.humanEmployees)}</div>
-                <div class="text-xs text-gray-500">
-                    Payroll: <CurrencyAmount
-                        value={formatCurrency(projectedWorkforce.humanPayroll)}
-                        scaleAmount={projectedWorkforce.humanPayroll}
-                        scaleTooltipMode={currencyScaleMode}
-                    />/week
-                </div>
+    <div class="mt-4 grid grid-cols-2 gap-4">
+        <div>
+            <div class="text-xs text-gray-400 mb-1">Human Employees</div>
+            <div class="text-2xl font-semibold tabular-nums">
+                {formatEmployeeCount(projectedWorkforce.cappedHumanCount)}
             </div>
-            <div>
-                <div class="text-gray-400">AI Employees (human-equivalent)</div>
-                <div class="text-base font-semibold">{formatEmployeeCount(projectedWorkforce.aiCount)}</div>
-                <div class="text-xs text-gray-500">Current: {formatEmployeeCount(Math.floor(aiEquivalent))}</div>
-                <div class="text-xs text-gray-500">
-                    Payroll: <CurrencyAmount
-                        value={formatCurrency(projectedWorkforce.aiPayroll)}
-                        scaleAmount={projectedWorkforce.aiPayroll}
-                        scaleTooltipMode={currencyScaleMode}
-                    />/week
+            <div class="text-xs text-gray-500 mt-1">
+                was {formatEmployeeCount(company.humanEmployees)} ·
+                <CurrencyAmount
+                    value={formatCurrency(projectedWorkforce.humanPayroll)}
+                    scaleAmount={projectedWorkforce.humanPayroll}
+                    scaleTooltipMode={currencyScaleMode}
+                />/wk payroll
+            </div>
+            {#if projectedWorkforce.humanCount > projectedWorkforce.cappedHumanCount}
+                <div class="text-xs text-amber-400 mt-1">
+                    Requested {formatEmployeeCount(projectedWorkforce.humanCount)} (max 1% of population)
                 </div>
+            {/if}
+            {#if showEarlyGameWarning}
+                <span class="inline-block mt-2 rounded bg-yellow-900/30 px-2 py-0.5 text-xs text-yellow-400">
+                    {gameYear}: AI productivity x{multiplier.toFixed(2)}
+                </span>
+            {/if}
+        </div>
+        <div>
+            <div class="text-xs text-gray-400 mb-1">AI Employees</div>
+            <div class="text-2xl font-semibold tabular-nums">
+                {formatEmployeeCount(projectedWorkforce.aiCount)}
+            </div>
+            <div class="text-xs text-gray-500 mt-1">
+                was {formatEmployeeCount(Math.floor(aiEquivalent))} ·
+                <CurrencyAmount
+                    value={formatCurrency(projectedWorkforce.aiPayroll)}
+                    scaleAmount={projectedWorkforce.aiPayroll}
+                    scaleTooltipMode={currencyScaleMode}
+                />/wk payroll
             </div>
         </div>
-        {#if showEarlyGameWarning}
-            <div class="mt-3 text-xs text-yellow-400 bg-yellow-900/20 p-2 rounded">
-                Early Game: AI is less effective in {gameYear}. Productivity multiplier: {multiplier.toFixed(2)}x
-            </div>
-        {/if}
     </div>
 </div>

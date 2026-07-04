@@ -79,19 +79,20 @@
 
 <div class="game-card">
     <div class="game-header">
-        <div class="game-title">
-            <code class="game-id-chip">{game.gameId}</code>
-            <CopyToClipboardButton
-                size="sm"
-                variant="default"
-                aria-label="Copy invite link"
-                title="Copy invite link"
-                copiedTitle="Copied!"
-                text={buildGameInviteUrl(game.gameId)}
-            />
-        </div>
-        <div class="game-meta">
-            <div class="game-details">
+        <div class="header-primary">
+            <span class="game-title">
+                <code class="game-id-chip">{game.gameId}</code>
+                <CopyToClipboardButton
+                    size="sm"
+                    variant="default"
+                    aria-label="Copy invite link"
+                    title="Copy invite link"
+                    copiedTitle="Copied!"
+                    text={buildGameInviteUrl(game.gameId)}
+                />
+            </span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span class="game-details">
                 <span class="player-count">
                     {game.playerCount}/{game.maxPlayers} players
                 </span>
@@ -99,37 +100,32 @@
                 <span class="game-age">
                     {formatTimeAgo(game.createdAt)}
                 </span>
-            </div>
+            </span>
             {#if openSlotCount > 0}
                 <span class="open-badge">{openSlotCount} open</span>
             {/if}
         </div>
+        {#if joinMode === 'single' && openSlotCount > 0}
+            <Button
+                variant="primary"
+                size="sm"
+                data-testid="lobby-join-button"
+                onclick={handleJoinClick}
+                customClass="join-button header-join-button"
+            >
+                Join
+            </Button>
+        {/if}
     </div>
 
     {#if joinMode === 'single'}
-        <div class="player-roster" style="--slot-count: {rosterSize}">
+        <div class="player-roster compact-roster" style="--slot-count: {rosterSize}">
             {#each visibleSlots as { slotIndex, slotInfo }}
-                <div class="roster-slot">
-                    <div class="slot-label">{slotLabel(slotIndex)}</div>
-                    <span class="roster-name {getSlotDisplayVariant(slotInfo)}">
-                        {getSlotLabel(slotInfo)}
-                    </span>
-                </div>
+                <span class="roster-name {getSlotDisplayVariant(slotInfo)}">
+                    {getSlotLabel(slotInfo)}
+                </span>
             {/each}
         </div>
-        {#if openSlotCount > 0}
-            <div class="join-action">
-                <Button
-                    variant="primary"
-                    size="sm"
-                    data-testid="lobby-join-button"
-                    onclick={handleJoinClick}
-                    customClass="join-button"
-                >
-                    Join
-                </Button>
-            </div>
-        {/if}
     {:else}
         <div class="player-slots" style="--slot-count: {rosterSize}">
             {#each visibleSlots as { slotIndex, slotInfo }}
@@ -155,7 +151,7 @@
         background: var(--bg-panel-light, rgba(30, 41, 59, 0.8));
         border: 1px solid var(--border-light, #475569);
         border-radius: var(--radius-lg, 8px);
-        padding: 1rem;
+        padding: 0.625rem 0.75rem;
         margin-bottom: 0.75rem;
         transition: all 0.2s;
     }
@@ -167,45 +163,59 @@
 
     .game-header {
         display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        margin-bottom: 0.75rem;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-bottom: 0.5rem;
         gap: 0.5rem;
+    }
+
+    .header-primary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem 0.5rem;
+        flex: 1 1 12rem;
+        min-width: 0;
+    }
+
+    .meta-sep {
+        color: var(--border-light, #475569);
+        user-select: none;
+        line-height: 1;
     }
 
     .game-title {
-        font-size: 1.1rem;
-        font-weight: 600;
-        color: var(--text-primary, #f8fafc);
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.35rem;
+        min-width: 0;
     }
 
     .game-id-chip {
-        font-size: 0.825rem;
+        font-size: 0.75rem;
         font-weight: 600;
         color: var(--text-primary);
         background: rgba(96, 165, 250, 0.1);
         border: 1px solid rgba(96, 165, 250, 0.2);
-        padding: 0.2rem 0.5rem;
+        padding: 0.15rem 0.45rem;
         border-radius: 4px;
-    }
-
-    .game-meta {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        flex-shrink: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 14rem;
     }
 
     .game-details {
-        font-size: 0.9rem;
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.4rem;
+        font-size: 0.8rem;
         color: var(--text-tertiary, #94a3b8);
+        white-space: nowrap;
     }
 
     .separator {
-        margin: 0 0.5rem;
         opacity: 0.5;
     }
 
@@ -217,17 +227,37 @@
         padding: 0.1rem 0.45rem;
         font-size: 0.68rem;
         font-weight: 700;
+        white-space: nowrap;
     }
 
-    .player-slots,
+    :global(.header-join-button) {
+        flex-shrink: 0;
+        margin-left: auto;
+        min-width: 4.5rem !important;
+    }
+
+    .player-slots {
+        display: grid;
+        grid-template-columns: repeat(var(--slot-count, 4), 1fr);
+        gap: 0.4rem;
+    }
+
     .player-roster {
         display: grid;
         grid-template-columns: repeat(var(--slot-count, 4), 1fr);
         gap: 0.4rem;
     }
 
-    .player-slot,
-    .roster-slot {
+    .player-roster.compact-roster {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid rgba(71, 85, 105, 0.55);
+    }
+
+    .player-slot {
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -241,14 +271,18 @@
     }
 
     .roster-name {
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         font-weight: 600;
-        padding: 0.35rem 0.5rem;
-        border-radius: 6px;
-        min-width: 80px;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        min-width: 0;
         text-align: center;
         border: 1px solid var(--border-light, #475569);
         color: var(--text-primary, #f8fafc);
+    }
+
+    .compact-roster .roster-name {
+        min-width: auto;
     }
 
     .roster-name.creator {
@@ -268,12 +302,6 @@
     .roster-name.ai {
         opacity: 0.6;
         font-style: italic;
-    }
-
-    .join-action {
-        margin-top: 0.75rem;
-        display: flex;
-        justify-content: center;
     }
 
     :global(.join-button) {
@@ -309,13 +337,20 @@
 
     @media (max-width: 640px) {
         .player-slots,
-        .player-roster {
+        .player-roster:not(.compact-roster) {
             grid-template-columns: repeat(2, 1fr);
         }
 
         .game-header {
-            flex-direction: column;
             align-items: flex-start;
+        }
+
+        .meta-sep {
+            display: none;
+        }
+
+        .game-id-chip {
+            max-width: 10rem;
         }
 
         :global(.slot-button) {

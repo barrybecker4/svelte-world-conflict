@@ -36,27 +36,20 @@
 
     const effectiveRange = $derived(recommendedRange);
     const displayAmount = $derived(amount);
-    
-    // Local state for the slider input - initialize with prop value
-    // Don't capture `propValue` at initialization time (Svelte 5 runes warning).
-    // We sync the initial value in the $effect below.
+
     let sliderValue = $state(0);
     let isInitialized = $state(false);
-    
-    // Sync with prop value when it changes externally (e.g., normalization)
-    // Only sync if the change is significant to avoid interfering with user input
+
     $effect(() => {
         const currentValue = propValue;
         if (!isInitialized) {
-            // First initialization
             sliderValue = currentValue;
             isInitialized = true;
         } else if (Math.abs(sliderValue - currentValue) > 0.01) {
-            // Prop changed externally (e.g., normalization), sync it
             sliderValue = currentValue;
         }
     });
-    
+
     function handleInput(e: Event) {
         const target = e.target as HTMLInputElement;
         const newValue = parseFloat(target.value);
@@ -66,20 +59,35 @@
     }
 </script>
 
+{#snippet sliderLabel()}
+    {#if tooltip}
+        <MetricTooltip text={tooltip}>
+            {#snippet children()}
+                <span id="{id}-label" class="text-xs font-medium cursor-help">
+                    {label}: {sliderValue.toFixed(1)}%
+                </span>
+            {/snippet}
+        </MetricTooltip>
+    {:else}
+        <label for={id} class="text-xs font-medium">{label}: {sliderValue.toFixed(1)}%</label>
+    {/if}
+{/snippet}
+
+{#snippet recommendedRangeLabel()}
+    {#if effectiveRange}
+        {@const [rangeMin, rangeMax] = effectiveRange}
+        <span class="text-xs text-gray-500 whitespace-nowrap">
+            Recommended {rangeMin}-{rangeMax}%
+        </span>
+    {/if}
+{/snippet}
+
 <div>
     {#if inlineSlider}
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="flex items-baseline gap-2 flex-wrap min-w-0 shrink-0">
-                <label for={id} class="text-xs font-medium">{label}: {sliderValue.toFixed(1)}%</label>
-                {#if tooltip}
-                    <MetricTooltip text={tooltip} />
-                {/if}
-                {#if effectiveRange}
-                    {@const [rangeMin, rangeMax] = effectiveRange}
-                    <span class="text-xs text-gray-500 whitespace-nowrap">
-                        Recommended for your industry: {rangeMin}-{rangeMax}%
-                    </span>
-                {/if}
+                {@render sliderLabel()}
+                {@render recommendedRangeLabel()}
             </span>
             <div class="flex-1 min-w-[10rem] basis-[12rem] grow">
                 <input
@@ -91,6 +99,7 @@
                     value={sliderValue}
                     oninput={handleInput}
                     class="w-full"
+                    aria-labelledby={tooltip ? `${id}-label` : undefined}
                 />
                 {#if effectiveRange}
                     {@const [rangeMin, rangeMax] = effectiveRange}
@@ -125,16 +134,8 @@
                 />
             </span>
             <span class="flex items-baseline gap-2 flex-wrap order-1 min-w-0">
-                <label for={id} class="text-xs font-medium">{label}: {sliderValue.toFixed(1)}%</label>
-                {#if tooltip}
-                    <MetricTooltip text={tooltip} />
-                {/if}
-                {#if effectiveRange}
-                    {@const [rangeMin, rangeMax] = effectiveRange}
-                    <span class="text-xs text-gray-500 whitespace-nowrap">
-                        Recommended for your industry: {rangeMin}-{rangeMax}%
-                    </span>
-                {/if}
+                {@render sliderLabel()}
+                {@render recommendedRangeLabel()}
             </span>
         </div>
         <input
@@ -146,6 +147,7 @@
             value={sliderValue}
             oninput={handleInput}
             class="w-full"
+            aria-labelledby={tooltip ? `${id}-label` : undefined}
         />
         {#if effectiveRange}
             {@const [rangeMin, rangeMax] = effectiveRange}

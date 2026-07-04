@@ -1,7 +1,5 @@
 <script lang="ts">
     import {
-        ALLOCATION_IMPACT_METRICS,
-        CUMULATIVE_MARGINAL_SLIDERS,
         IMPACT_DISPLAY_NEGLIGIBLE_MAGNITUDE01,
         type AllocationImpactMetricId,
         type ImpactArrow
@@ -13,6 +11,17 @@
     }
 
     let { impacts }: Props = $props();
+
+    const TOOLTIP_MARGINAL_IMPACT = `Combined marginal impact from small increases on each discretionary slider. Gray dot when the effect is negligible. Green arrows: net helpful; red arrows: net tradeoff. Safety and AI risk blend strain signals with marginals when R&D is funded.`;
+
+    const DISPLAY_METRIC_IDS: AllocationImpactMetricId[] = [
+        'qualityNet',
+        'brandNet',
+        'engineeringEfficiency',
+        'manufacturingEfficiency',
+        'safetyScoreDelta',
+        'incidentSeverity'
+    ];
 
     const shortLabels: Record<AllocationImpactMetricId, string> = {
         qualityNet: 'Quality',
@@ -30,7 +39,6 @@
         return a.direction === 'flat' || a.magnitude01 < IMPACT_DISPLAY_NEGLIGIBLE_MAGNITUDE01;
     }
 
-    /** Eight visible weight/size steps for the arrow glyph (band 0 = neutral dot). */
     function magnitudeBand(a: ImpactArrow): 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
         if (isNegligible(a)) return 0;
         const t = a.magnitude01;
@@ -74,15 +82,13 @@
         class="mt-3 pt-3 border-t border-gray-700/60"
         aria-label="Combined marginal weekly effects from slightly increasing each discretionary slider"
     >
-        <p class="text-[0.65rem] text-gray-500 mb-2">
-            Combined marginal impact (↑ / ↓) from small increases on {CUMULATIVE_MARGINAL_SLIDERS.length} controls.
-            Gray dot when the combined marginal effect rounds to no visible strength (neutrality).
-            Safety / AI risk blend a smooth strain signal with those marginals when R&D is funded (no sudden flip
-            at a single safety-share percentage).
-        </p>
+        <div class="flex items-center gap-1 mb-2">
+            <span class="text-[0.65rem] font-semibold tracking-wide text-gray-500 uppercase">Marginal impact</span>
+            <MetricTooltip text={TOOLTIP_MARGINAL_IMPACT} />
+        </div>
         <div class="flex flex-wrap gap-x-3 gap-y-2 leading-tight" role="group">
-            {#each ALLOCATION_IMPACT_METRICS as m (m.id)}
-                {@const a = impacts[m.id]}
+            {#each DISPLAY_METRIC_IDS as metricId (metricId)}
+                {@const a = impacts[metricId]}
                 {@const negligible = isNegligible(a)}
                 {@const band = magnitudeBand(a)}
                 {@const arrowColor = negligible
@@ -101,15 +107,12 @@
                 <span
                     class="inline-flex items-center gap-1 rounded-md px-1.5 py-1 bg-gray-800/60 text-[0.65rem] font-medium text-gray-400"
                 >
-                    <span class="shrink-0">{shortLabels[m.id]}</span>
+                    <span class="shrink-0">{shortLabels[metricId]}</span>
                     <span
                         class="inline-flex min-w-[0.55em] items-center justify-center tabular-nums {arrowColor} {arrowCls} transition-transform duration-150"
                         style="transform: scale({arrowScale(a)}); transform-origin: center center;"
                         aria-hidden="true"
                     >{arrow}</span>
-                    <MetricTooltip
-                        text={`${m.label}. ${m.lowerIsBetter ? 'Lower values are better for this metric.' : 'Higher values are better for this metric.'} ${negligible ? 'Neutral dot: combined marginal effect is negligible.' : 'Arrow size uses eight steps plus scale for stronger signals.'} Green: net helpful; red: net tradeoff.`}
-                    />
                 </span>
             {/each}
         </div>

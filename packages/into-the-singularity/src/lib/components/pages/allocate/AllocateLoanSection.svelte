@@ -13,9 +13,10 @@
         company: Company;
         macro: MacroState | null;
         formatCurrency: (amount: number | null | undefined) => string;
+        embedded?: boolean;
     }
 
-    let { gameId, playerId, company, macro, formatCurrency }: Props = $props();
+    let { gameId, playerId, company, macro, formatCurrency, embedded = false }: Props = $props();
 
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
     const formatAmount = $derived((amount: number | null | undefined) =>
@@ -121,9 +122,9 @@
     }
 </script>
 
-<div class="game-panel p-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h3 class="text-lg font-semibold">Loans</h3>
+<div class="{embedded ? 'py-4' : 'game-panel p-4'}">
+    <div class="flex flex-wrap items-center justify-between gap-2 {embedded ? 'mb-2' : 'mb-3'}">
+        <h3 class="{embedded ? 'text-sm font-semibold' : 'text-lg font-semibold'}">Loans</h3>
         <button
             type="button"
             class="rounded-md bg-violet-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-600 disabled:opacity-40"
@@ -138,14 +139,14 @@
         <p class="text-sm text-red-400 mb-2" role="alert">{actionError}</p>
     {/if}
 
-    <div class="text-xs text-gray-500 mb-3">
+    <div class="text-xs text-gray-500 {embedded ? 'mb-2' : 'mb-3'}">
         Available credit:
         <CurrencyAmount
             value={formatAmount(availableCredit)}
             scaleAmount={availableCredit}
             scaleTooltipMode={currencyScaleMode}
         />
-        · Payments are deducted automatically each week from cash flow (smoothed daily).
+        · payments deducted automatically from weekly cash flow.
     </div>
 
     {#if activeLoans.length === 0}

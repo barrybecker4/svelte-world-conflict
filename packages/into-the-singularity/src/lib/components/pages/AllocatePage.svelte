@@ -6,13 +6,12 @@
     import { page } from '$app/stores';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { logger } from 'multiplayer-framework/shared';
-    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
+    import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
     import { INDUSTRY_BUDGET_PREFERENCES, getEngMfgOutlierBelow, getMarketingOutlierBelow, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
+    import { CurrencyAmount } from 'shared-ui';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import AllocateWorkforceSection from './allocate/AllocateWorkforceSection.svelte';
-    import AllocateLoanSection from './allocate/AllocateLoanSection.svelte';
-    import AllocateBuybackSection from './allocate/AllocateBuybackSection.svelte';
-    import AllocateDividendSection from './allocate/AllocateDividendSection.svelte';
+    import AllocateAdvancedSection from './allocate/AllocateAdvancedSection.svelte';
     import {
         ZERO_PROJECTED_WORKFORCE,
         computeProjectedWorkforce,
@@ -116,7 +115,6 @@
 
     // Reactive currency formatter - updates when mode changes
     let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
-    let formatSharePrice = $derived((amount: number | null | undefined) => formatSharePriceUtil(amount, macro, mode));
 
     let buybackAmount = $state<number>(0);
     let buybackError = $state<string | null>(null);
@@ -218,18 +216,35 @@
         <div class="space-y-4 pb-8">
             <!-- pt-0 on scroll column for allocate: opaque sticky + ::before bleed cover scrolled lines (e.g. Allocated %) -->
             <div
-                class="sticky top-0 z-30 relative flex flex-wrap items-center justify-between gap-2 border-b border-gray-700/60 bg-gray-900 py-3 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.35)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gray-900"
+                class="sticky top-0 z-30 relative border-b border-gray-700/60 bg-gray-900 py-3 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.35)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gray-900"
             >
-                <h2 class="text-xl font-bold">Weekly Budget Allocation</h2>
-                <span class="text-sm text-gray-400 min-h-[1.25rem]" aria-live="polite">
-                    {#if company.status === 'active'}
-                        {#if isSaving}
-                            Saving…
-                        {:else if showSaved}
-                            <span class="text-green-400">Saved</span>
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <h2 class="text-xl font-bold">Weekly Budget Allocation</h2>
+                        <p class="text-xs text-gray-400 mt-1">
+                            Available discretionary budget:
+                            <CurrencyAmount
+                                value={formatCurrency(displayDiscretionaryBudget)}
+                                scaleAmount={displayDiscretionaryBudget}
+                                scaleTooltipMode={macro.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
+                            />
+                            <span class="{allocatedPercent > 100 ? 'text-red-400' : ''}">
+                                · Allocated {allocatedPercent.toFixed(1)}%
+                                {allocatedPercent > 100 ? '(exceeds 100%)' : ''}
+                                · Reserve {reservePercent.toFixed(1)}%
+                            </span>
+                        </p>
+                    </div>
+                    <span class="text-sm text-gray-400 min-h-[1.25rem] shrink-0" aria-live="polite">
+                        {#if company.status === 'active'}
+                            {#if isSaving}
+                                Saving…
+                            {:else if showSaved}
+                                <span class="text-green-400">Saved</span>
+                            {/if}
                         {/if}
-                    {/if}
-                </span>
+                    </span>
+                </div>
             </div>
 
             {#if company.status !== 'active'}
@@ -252,8 +267,6 @@
             <DiscretionarySpendingSection
             {budget}
             discretionaryBudget={displayDiscretionaryBudget}
-            allocatedPercent={allocatedPercent}
-            reservePercent={reservePercent}
             {formatCurrency}
             {normalizePercentages}
             industry={company.industry}
@@ -271,17 +284,11 @@
             {formatCurrency}
             onBudgetChange={() => onBudgetChange()}
         />
-        <AllocateLoanSection
+        <AllocateAdvancedSection
             {gameId}
             {playerId}
             {company}
             {macro}
-            {formatCurrency}
-        />
-        <AllocateBuybackSection
-            {company}
-            {macro}
-            {formatSharePrice}
             {formatCurrency}
             {buybackAmount}
             onBuybackAmountChange={(v) => (buybackAmount = v)}
@@ -290,13 +297,6 @@
             buybackError={buybackError}
             isBuybackSubmitting={isBuybackSubmitting}
             onExecuteBuyback={executeBuyback}
-        />
-        <AllocateDividendSection
-            {company}
-            {macro}
-            {gameId}
-            {playerId}
-            {formatCurrency}
         />
         </div>
     </div>

@@ -36,8 +36,6 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     interface Props {
         budget: WeeklyBudget;
         discretionaryBudget: number;
-        allocatedPercent: number;
-        reservePercent: number;
         formatCurrency: (amount: number | null | undefined) => string;
         normalizePercentages: () => void;
         onBudgetChange?: () => void;
@@ -50,8 +48,6 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     let {
         budget,
         discretionaryBudget,
-        allocatedPercent,
-        reservePercent,
         formatCurrency,
         normalizePercentages,
         onBudgetChange,
@@ -80,11 +76,20 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     const marketingAmount = $derived(discretionaryBudget * (budget.marketingPercent / 100));
     const engineeringAmount = $derived(discretionaryBudget * (budget.engineeringPercent / 100));
     const manufacturingAmount = $derived(discretionaryBudget * (budget.manufacturingPercent / 100));
+    const reservePercent = $derived(
+        Math.max(
+            0,
+            100 -
+                (budget.rdPercent +
+                    budget.marketingPercent +
+                    budget.engineeringPercent +
+                    budget.manufacturingPercent)
+        )
+    );
     const reserveAmount = $derived(discretionaryBudget * (reservePercent / 100));
 
     const rdSafetyShare = $derived(budget.rdSafetyShare ?? 0);
     const rdSafetyAmount = $derived(rdAmount * (rdSafetyShare / 100));
-    const rdCapabilityAmount = $derived(rdAmount - rdSafetyAmount);
 
     function handleSafetyShareChange(newValue: number) {
         budget.rdSafetyShare = Math.max(0, Math.min(100, newValue));
@@ -130,19 +135,7 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
 </script>
 
 <div class="game-panel p-4">
-    <h3 class="text-lg font-semibold mb-2">Discretionary Spending</h3>
-    <div class="mb-2">
-        <div class="text-xs text-gray-400 mb-1">
-            Available Discretionary Budget: <CurrencyAmount
-                value={formatCurrency(discretionaryBudget)}
-                scaleAmount={discretionaryBudget}
-                scaleTooltipMode={currencyScaleTooltipMode}
-            />
-        </div>
-        <div class="text-xs {allocatedPercent > 100 ? 'text-red-400' : 'text-gray-400'}">
-            Allocated: {allocatedPercent.toFixed(1)}% {allocatedPercent > 100 ? '(exceeds 100%)' : ''} · Reserve: {reservePercent.toFixed(1)}%
-        </div>
-    </div>
+    <h3 class="text-lg font-semibold mb-3">Discretionary spending</h3>
 
     <div class="space-y-3">
         <BudgetSlider
@@ -168,9 +161,6 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
                 tooltip={TOOLTIP_SAFETY_SHARE}
                 inlineSlider
             />
-            <p class="text-xs text-gray-500 mt-1">
-                Capability: {formatCurrency(rdCapabilityAmount)} · Safety: {formatCurrency(rdSafetyAmount)}
-            </p>
         </div>
         <BudgetSlider
             id="marketing-percent"
@@ -206,10 +196,13 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             tooltip={TOOLTIP_MANUFACTURING}
         />
         <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
-            <span class="flex items-baseline gap-2">
-                <span class="text-xs font-medium text-gray-400">Reserve (leftover): {reservePercent.toFixed(1)}%</span>
-                <MetricTooltip text={TOOLTIP_RESERVE} />
-            </span>
+            <MetricTooltip text={TOOLTIP_RESERVE}>
+                {#snippet children()}
+                    <span class="text-xs font-medium text-gray-400 cursor-help">
+                        Reserve (unallocated): {reservePercent.toFixed(1)}%
+                    </span>
+                {/snippet}
+            </MetricTooltip>
             <span class="text-xs text-gray-400 shrink-0">
                 <CurrencyAmount
                     value={formatCurrency(reserveAmount)}
