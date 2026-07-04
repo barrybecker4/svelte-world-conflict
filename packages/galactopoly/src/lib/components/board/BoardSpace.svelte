@@ -10,6 +10,7 @@
     import { isPropertyInCompletedSet } from '$lib/game/mechanics/propertyUtils';
     import { getLotteryLandingPayout } from '$lib/game/utils/landingProcessing';
     import { formatCredits } from '$lib/utils/formatUtils';
+    import { getPropertyHoverTransformOrigin } from '$lib/utils/boardLayoutUtils';
 
     interface Props {
         space: BoardSpace;
@@ -190,7 +191,8 @@
     class:owned={!!ownerPlayer && isPurchasable}
     class:mortgaged-owned={!!ownerPlayer && isPurchasable && isMortgaged}
     class:utility-space={space.type === 'utility'}
-    style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) || 'transparent'}"
+    class:property-space={isPurchasable}
+    style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) || 'transparent'}; --property-hover-origin: {getPropertyHoverTransformOrigin(space.position)}"
     onclick={() => {
         if (space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') && onPropertyClick) {
             onPropertyClick(space.id);
@@ -402,6 +404,31 @@
 
     .board-space.clickable:active {
         transform: translateY(0);
+    }
+
+    /* Enlarge purchasable tiles (properties, spaceports, utilities) on hover/focus */
+    .board-space.property-space.clickable:hover,
+    .board-space.property-space.clickable:focus-visible {
+        transform: scale(2);
+        transform-origin: var(--property-hover-origin, center);
+        z-index: 100;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .board-space.property-space.clickable.current-player-landed:hover,
+    .board-space.property-space.clickable.current-player-landed:focus-visible {
+        transform: scale(2);
+        transform-origin: var(--property-hover-origin, center);
+    }
+
+    .board-space.property-space.clickable:focus-visible {
+        outline: 2px solid var(--game-accent-soft, #60a5fa);
+        outline-offset: 2px;
+    }
+
+    .board-space.property-space.clickable:active {
+        transform: scale(2);
+        transform-origin: var(--property-hover-origin, center);
     }
 
     .property-owner-icon {

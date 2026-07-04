@@ -95,6 +95,30 @@ export function getPropertyColor(space: BoardSpace): string | null {
 }
 
 /**
+ * Transform origin for property hover zoom so tiles expand inward from the board edge.
+ * Board layout: bottom 0–10, right 11–19, top 20–30, left 31–39.
+ */
+export function getPropertyHoverTransformOrigin(position: number): string {
+    switch (position) {
+        case 0:
+            return 'bottom left';
+        case 10:
+            return 'bottom right';
+        case 20:
+            return 'top right';
+        case 30:
+            return 'top left';
+    }
+
+    if (position >= 21 && position <= 29) return 'top center';
+    if (position >= 1 && position <= 9) return 'bottom center';
+    if (position >= 31 && position <= 39) return 'center left';
+    if (position >= 11 && position <= 19) return 'center right';
+
+    return 'center';
+}
+
+/**
  * Get property price
  */
 export function getPropertyPrice(space: BoardSpace): number | null {

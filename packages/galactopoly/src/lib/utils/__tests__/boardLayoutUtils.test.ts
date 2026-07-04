@@ -3,7 +3,8 @@ import {
     mixBoardColor,
     getUnownedBannerColor,
     getOwnedBannerColor,
-    getSpaceTypeColor
+    getSpaceTypeColor,
+    getPropertyHoverTransformOrigin
 } from '../boardLayoutUtils';
 
 describe('boardLayoutUtils color helpers', () => {
@@ -27,5 +28,14 @@ describe('boardLayoutUtils color helpers', () => {
         expect(getSpaceTypeColor('utility')).toContain('color-mix');
         expect(getSpaceTypeColor('spaceport')).toBe('#f1f5f9');
         expect(getSpaceTypeColor('property')).toBe('#60a5fa');
+    });
+
+    it('getPropertyHoverTransformOrigin anchors zoom inward from board edges', () => {
+        expect(getPropertyHoverTransformOrigin(25)).toBe('top center');
+        expect(getPropertyHoverTransformOrigin(5)).toBe('bottom center');
+        expect(getPropertyHoverTransformOrigin(35)).toBe('center left');
+        expect(getPropertyHoverTransformOrigin(15)).toBe('center right');
+        expect(getPropertyHoverTransformOrigin(30)).toBe('top left');
+        expect(getPropertyHoverTransformOrigin(10)).toBe('bottom right');
     });
 });
