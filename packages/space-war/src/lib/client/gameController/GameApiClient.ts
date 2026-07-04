@@ -20,11 +20,11 @@ export class GameApiClient {
         return this.makeApiRequest(`/api/game/${gameId}`, undefined, 'Failed to get game');
     }
 
-    static async joinGame(gameId: string, playerName: string, slotIndex: number): Promise<unknown> {
+    static async joinGame(gameId: string, playerName: string): Promise<unknown> {
         return this.makeApiRequest(`/api/game/${gameId}/join`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName, slotIndex })
+            body: JSON.stringify({ playerName })
         }, 'Failed to join game');
     }
 

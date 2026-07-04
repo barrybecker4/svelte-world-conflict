@@ -3,7 +3,7 @@
     import { CopyToClipboardButton, buildGameInviteUrl } from 'shared-ui';
     import { formatTimeAgo } from 'shared-ui';
 
-    const dispatch = createEventDispatcher();
+    const dispatch = createEventDispatcher<{ join: { gameId: string } }>();
 
     export let game: any;
 
@@ -11,14 +11,21 @@
     $: neutralPlanets = game.settings?.neutralPlanetCount ?? 8;
     $: totalPlanets = playerCount + neutralPlanets;
     $: openSlots = game.playerSlots?.filter((s: any) => {
-        // Only show slots that are marked as Open AND not already taken by a player
         if (s.type !== 'Open') return false;
         return !game.players?.some((p: any) => p.slotIndex === s.slotIndex);
     }) || [];
     $: timeAgo = game.createdAt ? formatTimeAgo(game.createdAt) : '';
 
-    function handleJoinSlot(slotIndex: number) {
-        dispatch('join', { gameId: game.gameId, slotIndex });
+    function handleJoin() {
+        dispatch('join', { gameId: game.gameId });
+    }
+
+    function rosterLabel(slot: { slotIndex: number; type: string; name?: string }): string {
+        const player = game.players?.find((p: any) => p.slotIndex === slot.slotIndex);
+        if (player?.name) return player.name;
+        if (slot.type === 'AI') return 'Computer';
+        if (slot.type === 'Open') return 'Empty';
+        return slot.name || `Player ${slot.slotIndex + 1}`;
     }
 </script>
 
@@ -46,16 +53,27 @@
             <span>🕐 {timeAgo}</span>
         {/if}
     </div>
-    <div class="slots">
-        {#each openSlots as slot}
+    {#if game.playerSlots?.length}
+        <div class="roster">
+            {#each game.playerSlots as slot}
+                <span class="roster-slot {slot.type === 'Open' && !game.players?.some((p: any) => p.slotIndex === slot.slotIndex) ? 'empty' : 'filled'}">
+                    {rosterLabel(slot)}
+                </span>
+            {/each}
+        </div>
+    {/if}
+    {#if openSlots.length > 0}
+        <div class="join-action">
             <button
-                class="slot-btn"
-                on:click={() => handleJoinSlot(slot.slotIndex)}
+                type="button"
+                class="join-btn"
+                data-testid="lobby-join-button"
+                on:click={handleJoin}
             >
-                Join Slot {slot.slotIndex + 1}
+                Join
             </button>
-        {/each}
-    </div>
+        </div>
+    {/if}
 </div>
 
 <style>
@@ -89,27 +107,49 @@
         font-size: 0.85rem;
         color: #9ca3af;
         margin-bottom: 0.75rem;
-    }
-
-    .slots {
-        display: flex;
-        gap: 0.5rem;
         flex-wrap: wrap;
     }
 
-    .slot-btn {
-        padding: 0.5rem 1rem;
+    .roster {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.75rem;
+    }
+
+    .roster-slot {
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.35rem 0.6rem;
+        border-radius: 6px;
+        border: 1px solid #374151;
+        color: #e5e7eb;
+    }
+
+    .roster-slot.empty {
+        color: #9ca3af;
+        font-style: italic;
+        font-weight: 500;
+    }
+
+    .join-action {
+        display: flex;
+        justify-content: center;
+    }
+
+    .join-btn {
+        padding: 0.5rem 1.25rem;
         background: linear-gradient(135deg, #10b981, #059669);
         border: 2px solid #047857;
         border-radius: 4px;
         color: white;
         cursor: pointer;
-        font-size: 0.85rem;
+        font-size: 0.9rem;
         font-weight: 600;
         transition: all 0.2s ease;
     }
 
-    .slot-btn:hover {
+    .join-btn:hover {
         background: linear-gradient(135deg, #059669, #047857);
         box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
         transform: translateY(-1px);

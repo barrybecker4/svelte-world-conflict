@@ -272,6 +272,8 @@
             {error}
             {wsConnected}
             gamesManager={gamesManager ?? undefined}
+            joinMode="single"
+            joinPrompt="join an open game"
             onNameSubmit={handleNameSubmit}
             onNameChange={handleNameChange}
             onRetry={() => gamesManager?.loadOpenGames()}

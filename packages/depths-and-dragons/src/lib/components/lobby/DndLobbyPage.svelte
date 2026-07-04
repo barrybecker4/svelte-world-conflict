@@ -59,6 +59,8 @@
         onbackHome={onBackHome}
         onhowToPlay={onHowToPlay}
         slotLabel={() => 'Adventurer'}
+        joinMode="single"
+        joinPrompt="join an open game"
         useGameCard={true}
         gameCardSlot={gameCard}
     />
@@ -74,7 +76,7 @@
             <p class="difficulty-line">{difficultyLabel(g.difficulty)}</p>
         {/if}
         {#if gamesManager}
-            <OpenGameRow game={g} {gamesManager} maxPlayers={6} slotLabel={() => 'Adventurer'} />
+            <OpenGameRow game={g} {gamesManager} maxPlayers={6} slotLabel={() => 'Adventurer'} joinMode="single" />
         {/if}
     </div>
 {/snippet}

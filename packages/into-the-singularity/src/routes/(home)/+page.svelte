@@ -122,6 +122,7 @@
             {loading}
             {error}
             useGameCard={true}
+            joinPrompt="join an open game"
             onNameSubmit={lobby.handleNameSubmit}
             onNameChange={lobby.handleNameChange}
             onJoinGame={lobby.handleJoinGame}
@@ -132,7 +133,7 @@
             {#snippet gameCardSlot(game)}
                 <GameCard
                     {game}
-                    onjoin={(e) => lobby.handleJoinGame(e.gameId, e.slotIndex)}
+                    onjoin={(e) => lobby.handleJoinGame(e.gameId)}
                 />
             {/snippet}
         </Lobby>

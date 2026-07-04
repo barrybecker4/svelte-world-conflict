@@ -4,12 +4,20 @@ import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
 import { validatePlayerSetup } from '$lib/server/players/validatePlayerSetup';
 import { applyJoinGameRequest, validateJoinGameRequest } from '$lib/server/players/joinGameRequest';
+import { joinPendingGameWithRetry } from 'multiplayer-framework/shared';
 import type { PlayerSetup } from '@dnd/game-core/types';
 
 export type JoinGameBody = {
     playerSetup?: PlayerSetup;
     slotIndex?: number;
     claimId?: string;
+};
+
+type JoinResult = {
+    slot: number;
+    claimId: string;
+    started: boolean;
+    game: Awaited<ReturnType<GameStorage['getGame']>>;
 };
 
 export async function handleJoinGame(
@@ -23,26 +31,58 @@ export async function handleJoinGame(
     }
 
     const storage = GameStorage.create(platform);
-    const game = await storage.getGame(gameId);
-    if (!game) return json({ error: 'Game not found' }, { status: 404 });
 
-    const validated = validateJoinGameRequest(game, {
-        playerSetup: setupValidation.setup,
-        slotIndex: body.slotIndex,
-        claimId: body.claimId
+    const joinOutcome = await joinPendingGameWithRetry<JoinResult>({
+        gameId,
+        attempt: async () => {
+            const game = await storage.getGame(gameId);
+            if (!game) {
+                return { outcome: 'fail', error: 'Game not found', statusCode: 404 };
+            }
+
+            const validated = validateJoinGameRequest(game, {
+                playerSetup: setupValidation.setup!,
+                slotIndex: body.slotIndex,
+                claimId: body.claimId
+            });
+            if (!validated.ok) {
+                if (validated.error.includes('taken') || validated.error.includes('full')) {
+                    return { outcome: 'retry', reason: 'slot_taken' };
+                }
+                return { outcome: 'fail', error: validated.error, statusCode: validated.status };
+            }
+
+            const { started, slot, claimId } = applyJoinGameRequest(
+                game,
+                validated.slot,
+                validated.claimId,
+                validated.playerSetup
+            );
+            await GameStatsService.create(platform).recordLobbyUpdate(game);
+            await storage.saveGame(game);
+
+            const verified = await storage.getGame(gameId);
+            const characterName = validated.playerSetup.characterName;
+            const joined = verified?.players[slot]?.name === characterName;
+            if (!verified || !joined) {
+                return { outcome: 'retry', reason: 'stale_read' };
+            }
+
+            return {
+                outcome: 'success',
+                result: { slot, claimId, started, game: verified }
+            };
+        }
     });
-    if (!validated.ok) {
-        return json({ error: validated.error }, { status: validated.status });
+
+    if (!joinOutcome.ok) {
+        return json({ error: joinOutcome.error }, { status: joinOutcome.statusCode });
     }
 
-    const { started, slot, claimId } = applyJoinGameRequest(
-        game,
-        validated.slot,
-        validated.claimId,
-        validated.playerSetup
-    );
-    await GameStatsService.create(platform).recordLobbyUpdate(game);
-    await storage.saveGame(game);
+    const { slot, claimId, started, game } = joinOutcome.result;
+    if (!game) {
+        return json({ error: 'Game not found' }, { status: 404 });
+    }
 
     const notifyEnv = wsNotifyEnv(platform);
     if (started) {

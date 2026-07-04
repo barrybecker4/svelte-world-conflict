@@ -18,7 +18,7 @@ export function mergeOptimisticGame(games: LobbyGame[], optimisticGame: LobbyGam
     return [optimisticGame, ...games];
 }
 
-export function parseJoinResponse(data: unknown, slotIndex: number): JoinGameResult {
+export function parseJoinResponse(data: unknown, slotIndex?: number): JoinGameResult {
     if (!isRecord(data)) throw new Error('Invalid join response');
     let playerId: string;
     if (typeof data.playerId === 'string') {
@@ -28,7 +28,8 @@ export function parseJoinResponse(data: unknown, slotIndex: number): JoinGameRes
     } else {
         playerId = '';
     }
-    const playerSlotIndex = typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : slotIndex;
+    const playerSlotIndex =
+        typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : (slotIndex ?? 0);
     return { playerId, playerSlotIndex };
 }
 

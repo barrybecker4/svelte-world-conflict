@@ -25,7 +25,10 @@ export interface LobbyGamesManagerLike {
     error: { subscribe: (callback: (value: string | null) => void) => () => void };
     wsConnected?: { subscribe: (callback: (value: boolean) => void) => () => void };
     getSlotInfo: (game: LobbyGameRow, slotIndex: number) => BaseSlotInfo;
-    joinGameInSlot: (gameId: string, slotIndex: number) => void | Promise<void>;
+    /** Per-slot join for games where slot order matters. */
+    joinGameInSlot?: (gameId: string, slotIndex: number) => void | Promise<void>;
+    /** Single-button join for order-independent games. */
+    joinGame?: (gameId: string) => void | Promise<void>;
     loadOpenGames?: () => void | Promise<unknown>;
     destroy?: () => void;
 }

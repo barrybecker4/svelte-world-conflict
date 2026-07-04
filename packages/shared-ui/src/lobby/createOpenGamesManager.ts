@@ -17,10 +17,15 @@ export interface OpenGamesManagerDeps<TDisplay extends OpenGameDisplayRow, TFetc
     mergeOptions: LobbyMergeOptions<TDisplay>;
     /** Per-game slot rendering (open/creator/taken/ai/etc). */
     getSlotInfo(game: LobbyGameRow, slotIndex: number): BaseSlotInfo & { canJoin: boolean };
-    /** Per-game join behavior (API call + local storage + navigation). */
-    joinGameInSlot(
+    /** Per-slot join for games where slot order matters. */
+    joinGameInSlot?(
         gameId: string,
         slotIndex: number,
+        ctx: { setError: (message: string | null) => void }
+    ): void | Promise<void>;
+    /** Single-button join for order-independent games. */
+    joinGame?(
+        gameId: string,
         ctx: { setError: (message: string | null) => void }
     ): void | Promise<void>;
 }
@@ -77,7 +82,19 @@ export class OpenGamesManager<TDisplay extends OpenGameDisplayRow, TFetched = TD
     }
 
     async joinGameInSlot(gameId: string, slotIndex: number): Promise<void> {
+        if (!this.deps.joinGameInSlot) {
+            throw new Error('joinGameInSlot is not configured for this lobby');
+        }
         await this.deps.joinGameInSlot(gameId, slotIndex, {
+            setError: (message) => this.error.set(message)
+        });
+    }
+
+    async joinGame(gameId: string): Promise<void> {
+        if (!this.deps.joinGame) {
+            throw new Error('joinGame is not configured for this lobby');
+        }
+        await this.deps.joinGame(gameId, {
             setError: (message) => this.error.set(message)
         });
     }

@@ -47,7 +47,6 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
         onConfigurationClose
     } = options;
     let pendingJoinGameId = $state<string | null>(null);
-    let pendingJoinSlotIndex = $state<number | null>(null);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -95,25 +94,21 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
     function clearPendingJoin() {
         setShowJoinDialog(false);
         pendingJoinGameId = null;
-        pendingJoinSlotIndex = null;
     }
 
-    function handleJoinGame(gameId: string, slotIndex: number) {
+    function handleJoinGame(gameId: string) {
         pendingJoinGameId = gameId;
-        pendingJoinSlotIndex = slotIndex;
         setShowJoinDialog(true);
     }
 
     async function handleJoinDialogSubmit(playerSetup: PlayerSetup) {
-        if (!pendingJoinGameId || pendingJoinSlotIndex === null) return;
+        if (!pendingJoinGameId) return;
         const gameId = pendingJoinGameId;
-        const slotIndex = pendingJoinSlotIndex;
         setShowJoinDialog(false);
-        const result = await submitJoinGame(gameId, slotIndex, getPlayerName(), playerSetup);
+        const result = await submitJoinGame(gameId, getPlayerName(), playerSetup);
         if (result.error) {
             setError(result.error);
             pendingJoinGameId = null;
-            pendingJoinSlotIndex = null;
         }
     }
 
@@ -134,11 +129,10 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
     }
 
     function handleGameJoin(
-        event: { gameId: string; slotIndex: number } | CustomEvent<{ gameId: string; slotIndex: number }>
+        event: { gameId: string } | CustomEvent<{ gameId: string }>
     ) {
         const gameId = 'detail' in event ? event.detail.gameId : event.gameId;
-        const slotIndex = 'detail' in event ? event.detail.slotIndex : event.slotIndex;
-        handleJoinGame(gameId, slotIndex);
+        handleJoinGame(gameId);
     }
 
     function openHowToPlay() {

@@ -184,6 +184,8 @@
                 {error}
                 {wsConnected}
                 gamesManager={gamesManager}
+                joinMode="single"
+                joinPrompt="join an open game"
                 onNameSubmit={handleNameSubmit}
                 onNameChange={name => {
                     playerName = name;

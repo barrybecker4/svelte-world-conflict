@@ -108,7 +108,7 @@
                 return;
             }
 
-            const result = await GameApiClient.joinGame(gameId, name, openSlot.slotIndex);
+            const result = await GameApiClient.joinGame(gameId, name);
             if (!result.success || !result.player) {
                 joinError = result.error || 'Failed to join game';
                 return;

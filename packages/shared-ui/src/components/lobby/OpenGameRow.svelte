@@ -14,7 +14,8 @@
 
     interface OpenGamesManager {
         getSlotInfo(game: OpenGame, slotIndex: number): BaseSlotInfo;
-        joinGameInSlot(gameId: string, slotIndex: number): void;
+        joinGameInSlot?(gameId: string, slotIndex: number): void;
+        joinGame?(gameId: string): void;
     }
 
     interface Props {
@@ -24,13 +25,16 @@
         maxPlayers?: number;
         /** Override the per-slot header label. Defaults to "Player {slotIndex + 1}". */
         slotLabel?: (slotIndex: number) => string;
+        /** 'single' shows one Join button; 'slots' shows per-slot join buttons. */
+        joinMode?: 'single' | 'slots';
     }
 
     let {
         game,
         gamesManager,
         maxPlayers = 4,
-        slotLabel = (i: number) => `Player ${i + 1}`
+        slotLabel = (i: number) => `Player ${i + 1}`,
+        joinMode = 'slots'
     }: Props = $props();
 
     let rosterSize = $derived(
@@ -51,13 +55,25 @@
 
     function handleSlotClick(slotIndex: number, slotInfo: BaseSlotInfo) {
         if (slotInfo.canJoin) {
-            gamesManager.joinGameInSlot(game.gameId, slotIndex);
+            gamesManager.joinGameInSlot?.(game.gameId, slotIndex);
+        }
+    }
+
+    function handleJoinClick() {
+        if (openSlotCount > 0) {
+            gamesManager.joinGame?.(game.gameId);
         }
     }
 
     function getSlotLabel(slotInfo: BaseSlotInfo): string {
         if (slotInfo.type === 'ai') return 'Computer';
+        if (slotInfo.type === 'open') return 'Empty';
         return slotInfo.name;
+    }
+
+    function getSlotDisplayVariant(slotInfo: BaseSlotInfo): string {
+        if (slotInfo.type === 'open') return 'empty';
+        return slotInfo.type;
     }
 </script>
 
@@ -90,22 +106,48 @@
         </div>
     </div>
 
-    <div class="player-slots" style="--slot-count: {rosterSize}">
-        {#each visibleSlots as { slotIndex, slotInfo }}
-            <div class="player-slot">
-                <div class="slot-label">{slotLabel(slotIndex)}</div>
+    {#if joinMode === 'single'}
+        <div class="player-roster" style="--slot-count: {rosterSize}">
+            {#each visibleSlots as { slotIndex, slotInfo }}
+                <div class="roster-slot">
+                    <div class="slot-label">{slotLabel(slotIndex)}</div>
+                    <span class="roster-name {getSlotDisplayVariant(slotInfo)}">
+                        {getSlotLabel(slotInfo)}
+                    </span>
+                </div>
+            {/each}
+        </div>
+        {#if openSlotCount > 0}
+            <div class="join-action">
                 <Button
-                    variant={getSlotButtonVariant(slotInfo) as 'primary' | 'secondary' | 'danger' | 'success' | 'ghost'}
+                    variant="primary"
                     size="sm"
-                    disabled={!slotInfo.canJoin}
-                    onclick={() => handleSlotClick(slotIndex, slotInfo)}
-                    customClass="slot-button {slotInfo.type}"
+                    data-testid="lobby-join-button"
+                    onclick={handleJoinClick}
+                    customClass="join-button"
                 >
-                    {getSlotLabel(slotInfo)}
+                    Join
                 </Button>
             </div>
-        {/each}
-    </div>
+        {/if}
+    {:else}
+        <div class="player-slots" style="--slot-count: {rosterSize}">
+            {#each visibleSlots as { slotIndex, slotInfo }}
+                <div class="player-slot">
+                    <div class="slot-label">{slotLabel(slotIndex)}</div>
+                    <Button
+                        variant={getSlotButtonVariant(slotInfo) as 'primary' | 'secondary' | 'danger' | 'success' | 'ghost'}
+                        size="sm"
+                        disabled={!slotInfo.canJoin}
+                        onclick={() => handleSlotClick(slotIndex, slotInfo)}
+                        customClass="slot-button {slotInfo.type}"
+                    >
+                        {slotInfo.type === 'open' ? 'Join' : getSlotLabel(slotInfo)}
+                    </Button>
+                </div>
+            {/each}
+        </div>
+    {/if}
 </div>
 
 <style>
@@ -177,13 +219,15 @@
         font-weight: 700;
     }
 
-    .player-slots {
+    .player-slots,
+    .player-roster {
         display: grid;
         grid-template-columns: repeat(var(--slot-count, 4), 1fr);
         gap: 0.4rem;
     }
 
-    .player-slot {
+    .player-slot,
+    .roster-slot {
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -194,6 +238,46 @@
         font-size: 0.75rem;
         color: var(--text-tertiary, #94a3b8);
         font-weight: 500;
+    }
+
+    .roster-name {
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.35rem 0.5rem;
+        border-radius: 6px;
+        min-width: 80px;
+        text-align: center;
+        border: 1px solid var(--border-light, #475569);
+        color: var(--text-primary, #f8fafc);
+    }
+
+    .roster-name.creator {
+        background: linear-gradient(135deg, var(--game-accent), var(--game-accent-strong));
+    }
+
+    .roster-name.taken {
+        opacity: 0.85;
+    }
+
+    .roster-name.empty {
+        color: var(--text-tertiary, #94a3b8);
+        font-style: italic;
+        font-weight: 500;
+    }
+
+    .roster-name.ai {
+        opacity: 0.6;
+        font-style: italic;
+    }
+
+    .join-action {
+        margin-top: 0.75rem;
+        display: flex;
+        justify-content: center;
+    }
+
+    :global(.join-button) {
+        min-width: 120px;
     }
 
     :global(.slot-button) {
@@ -224,7 +308,8 @@
     }
 
     @media (max-width: 640px) {
-        .player-slots {
+        .player-slots,
+        .player-roster {
             grid-template-columns: repeat(2, 1fr);
         }
 

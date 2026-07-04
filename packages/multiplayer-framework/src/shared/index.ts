@@ -11,6 +11,7 @@ export * from './audio';
 export * from './validation';
 export * from './notifications';
 export * from './lobbyState';
+export * from './lobbyJoin';
 export * from './lobbyNotifier';
 export * from './gameNotifier';
 export * from './sync';

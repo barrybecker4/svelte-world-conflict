@@ -94,9 +94,9 @@
     }
   }
 
-  async function handleJoinGame(gameId: string, slotIndex: number) {
+  async function handleJoinGame(gameId: string) {
     try {
-      const result = await GameApiClient.joinGame(gameId, playerName, slotIndex);
+      const result = await GameApiClient.joinGame(gameId, playerName);
       if (result.success && result.player) {
         saveGameCreator(gameId, {
           playerId: result.player.slotIndex.toString(),
@@ -124,8 +124,8 @@
     savePlayerName(name);
   }
 
-  async function handleGameJoin(event: CustomEvent<{ gameId: string; slotIndex: number }>) {
-    await handleJoinGame(event.detail.gameId, event.detail.slotIndex);
+  async function handleGameJoin(event: CustomEvent<{ gameId: string }>) {
+    await handleJoinGame(event.detail.gameId);
   }
 
   function handleInstructionsComplete() {
@@ -195,6 +195,7 @@
         {loading}
         {error}
         useGameCard={true}
+        joinPrompt="join an open game"
         onNameSubmit={handleNameSubmit}
         onNameChange={handleNameChange}
         onJoinGame={handleJoinGame}

@@ -29,7 +29,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Open
             mergeFetchedWithExisting: mergeFetchedOpenGamesWithExisting,
             mergeOptions: createFermiLobbyMergeOptions(),
             getSlotInfo: (game, slotIndex) => simpleHostSlotInfo(game, slotIndex, game.maxPlayers),
-            async joinGameInSlot(gameId, _slotIndex, { setError }) {
+            async joinGame(gameId, { setError }) {
                 const playerName = storage.loadPlayerName()?.trim();
                 if (!playerName) {
                     setError('Enter your name first');

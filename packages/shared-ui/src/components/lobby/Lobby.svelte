@@ -26,6 +26,10 @@
         onhowToPlay?: () => void;
         /** Override the per-slot header label inside each game row. Defaults to "Player {slotIndex + 1}". */
         slotLabel?: (slotIndex: number) => string;
+        /** 'single' for one Join button per game; 'slots' for per-slot buttons. */
+        joinMode?: 'single' | 'slots';
+        /** Subtitle suffix after the player name. */
+        joinPrompt?: string;
     }
 
     let {
@@ -46,7 +50,9 @@
         gameCardSlot,
         onbackHome,
         onhowToPlay,
-        slotLabel
+        slotLabel,
+        joinMode = 'slots',
+        joinPrompt = 'select a game to join'
     }: Props = $props();
 
     function handleBackHome() {
@@ -74,7 +80,7 @@
                     <EditablePlayerName
                         {playerName}
                         onNameChange={onNameChange}
-                    />, select a game to join
+                    />, {joinPrompt}
                 </p>
             </header>
 
@@ -102,6 +108,7 @@
                                     gamesManager={gamesManager}
                                     {maxPlayers}
                                     {slotLabel}
+                                    {joinMode}
                                 />
                             {/each}
                         {:else}

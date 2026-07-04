@@ -31,8 +31,8 @@ export class OpenGamesManager {
     error = writable<string | null>(null);
     wsConnected = writable(false);
 
-    /** When set, slot join opens character setup instead of joining immediately */
-    onJoinRequested?: (gameId: string, slotIndex: number) => void;
+    /** When set, join opens character setup instead of joining immediately */
+    onJoinRequested?: (gameId: string) => void;
 
     private destroyed = false;
 
@@ -67,15 +67,15 @@ export class OpenGamesManager {
         });
     }
 
-    joinGameInSlot(gameId: string, slotIndex: number): void {
+    joinGame(gameId: string): void {
         if (this.onJoinRequested) {
-            this.onJoinRequested(gameId, slotIndex);
+            this.onJoinRequested(gameId);
             return;
         }
-        void this.completeJoin(gameId, slotIndex, null);
+        void this.completeJoin(gameId, null);
     }
 
-    async completeJoin(gameId: string, slotIndex: number, playerSetup: PlayerSetup | null): Promise<void> {
+    async completeJoin(gameId: string, playerSetup: PlayerSetup | null): Promise<void> {
         const validationError = validateJoinInputs(playerSetup);
         if (validationError) {
             this.error.set(validationError);
@@ -84,7 +84,7 @@ export class OpenGamesManager {
         this.error.set(null);
         try {
             const claimId = crypto.randomUUID();
-            const result = await GameApiClient.joinGame(gameId, playerSetup!, slotIndex, claimId);
+            const result = await GameApiClient.joinGame(gameId, playerSetup!, undefined, claimId);
             await persistSlotClaimAndNavigate(gameId, result, playerSetup!);
         } catch (e) {
             this.error.set(getClientErrorMessage(e, 'Failed to join'));

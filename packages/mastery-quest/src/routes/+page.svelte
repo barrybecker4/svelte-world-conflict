@@ -51,10 +51,14 @@
         const name = playerName.trim() || 'Student';
         try {
             const claimId = crypto.randomUUID();
+            const payload: Record<string, unknown> = { playerName: name, claimId };
+            if (slotIndex !== undefined) {
+                payload.slotIndex = slotIndex;
+            }
             const res = await fetch(`/api/game/${gameId}/join`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ playerName: name, slotIndex, claimId })
+                body: JSON.stringify(payload)
             });
             const result = (await res.json()) as { playerSlotIndex?: number; claimId?: string; error?: string };
             if (!res.ok || result.playerSlotIndex == null) {
@@ -75,6 +79,13 @@
         const id = quickJoinId.trim();
         if (!id) return;
         await joinGame(id);
+    }
+
+    function hasOpenStudentSlot(game: (typeof openGames)[number]): boolean {
+        return game.players.some((player) => {
+            if ((game.playerRoles[String(player.slotIndex)] ?? 'student') !== 'student') return false;
+            return !(game.claimedSlots ?? []).includes(String(player.slotIndex));
+        });
     }
 
     const isSignedIn = $derived(!!data.user?.emailVerifiedAt);
@@ -147,22 +158,26 @@
                                     · {game.mq.subSkills.length} sub-skills
                                 </span>
                             </div>
-                            <div class="game-slots">
+                            <div class="game-roster">
                                 {#each game.players as player}
                                     {#if (game.playerRoles[String(player.slotIndex)] ?? 'student') === 'student'}
                                         {@const claimed = (game.claimedSlots ?? []).includes(String(player.slotIndex))}
-                                        {#if claimed}
-                                            <span class="slot taken" title={player.name}>{player.name.slice(0, 8) || `Slot ${player.slotIndex + 1}`}</span>
-                                        {:else}
-                                            <button
-                                                class="slot open"
-                                                onclick={() => joinGame(game.gameId, player.slotIndex)}
-                                                data-testid="join-slot-btn"
-                                            >Join</button>
-                                        {/if}
+                                        <span class="slot {claimed ? 'taken' : 'empty'}" title={player.name}>
+                                            {claimed ? (player.name.slice(0, 12) || `Student ${player.slotIndex + 1}`) : 'Empty'}
+                                        </span>
                                     {/if}
                                 {/each}
                             </div>
+                            {#if hasOpenStudentSlot(game)}
+                                <button
+                                    type="button"
+                                    class="join-btn"
+                                    data-testid="lobby-join-button"
+                                    onclick={() => joinGame(game.gameId)}
+                                >
+                                    Join
+                                </button>
+                            {/if}
                         </li>
                     {/each}
                 </ul>
@@ -205,30 +220,40 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 0.75rem;
         background: oklch(0.15 0.01 240);
         border: 1px solid oklch(0.25 0.02 240);
         border-radius: 0.5rem;
         padding: 0.75rem 1rem;
+        flex-wrap: wrap;
     }
     .game-info { display: flex; flex-direction: column; gap: 0.125rem; }
     .game-topic { font-size: 0.95rem; font-weight: 600; color: oklch(0.88 0.02 240); }
     .game-meta { font-size: 0.75rem; color: oklch(0.55 0.02 240); }
-    .game-slots { display: flex; gap: 0.375rem; flex-wrap: wrap; }
+    .game-roster { display: flex; gap: 0.375rem; flex-wrap: wrap; }
     .slot {
         padding: 0.25rem 0.5rem;
         border-radius: 0.25rem;
         font-size: 0.75rem;
-        border: none;
-        cursor: default;
+        border: 1px solid oklch(0.25 0.02 240);
     }
-    .slot.taken { background: oklch(0.22 0.02 240); color: oklch(0.55 0.02 240); }
-    .slot.open {
+    .slot.taken { background: oklch(0.22 0.02 240); color: oklch(0.75 0.02 240); }
+    .slot.empty {
+        background: transparent;
+        color: oklch(0.5 0.02 240);
+        font-style: italic;
+    }
+    .join-btn {
+        padding: 0.35rem 0.85rem;
+        border-radius: 0.25rem;
+        font-size: 0.8rem;
+        font-weight: 600;
         background: oklch(0.25 0.12 210);
         color: oklch(0.88 0.1 210);
         cursor: pointer;
         border: 1px solid oklch(0.4 0.15 210);
     }
-    .slot.open:hover { background: oklch(0.32 0.15 210); }
+    .join-btn:hover { background: oklch(0.32 0.15 210); }
     .refresh-btn {
         align-self: flex-end;
         font-size: 0.8rem;

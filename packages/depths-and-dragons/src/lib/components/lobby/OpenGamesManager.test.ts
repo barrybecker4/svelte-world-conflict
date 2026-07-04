@@ -58,14 +58,14 @@ describe('OpenGamesManager', () => {
     });
 
     it('requires player name before completeJoin', async () => {
-        await manager.completeJoin('dnd-1', 1, { characterName: 'Hero' } as never);
+        await manager.completeJoin('dnd-1', { characterName: 'Hero' } as never);
         expect(get(manager.error)).toBe('Enter your name first');
         expect(GameApiClient.joinGame).not.toHaveBeenCalled();
     });
 
     it('requires character setup before completeJoin', async () => {
         localStorage.setItem('dnd_player_name', 'Player');
-        await manager.completeJoin('dnd-1', 1, null);
+        await manager.completeJoin('dnd-1', null);
         expect(get(manager.error)).toBe('Character setup is required');
         expect(GameApiClient.joinGame).not.toHaveBeenCalled();
     });

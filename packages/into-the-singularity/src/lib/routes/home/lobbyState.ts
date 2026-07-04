@@ -88,12 +88,12 @@ async function saveCreatorAndGoto(gameId: string, creatorInfo: CreatorInfo, path
 
 export async function submitJoinGame(
     gameId: string,
-    slotIndex: number,
     playerName: string,
-    playerSetup: PlayerSetup
+    playerSetup: PlayerSetup,
+    slotIndex?: number
 ): Promise<{ error: string | null }> {
     try {
-        const result = await joinGame(gameId, slotIndex, playerName, playerSetup);
+        const result = await joinGame(gameId, playerName, playerSetup, slotIndex);
         const displayName = playerName || 'Player';
         const creatorInfo = buildCreatorInfo(result.playerId, result.playerSlotIndex, displayName, false);
         await saveCreatorAndGoto(gameId, creatorInfo, `/game/${gameId}`);

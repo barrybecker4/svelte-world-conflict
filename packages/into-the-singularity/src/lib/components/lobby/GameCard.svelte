@@ -4,27 +4,35 @@
 
     interface Props {
         game: any;
-        onjoin?: (event: { gameId: string; slotIndex: number }) => void;
+        onjoin?: (event: { gameId: string }) => void;
     }
 
     let { game, onjoin }: Props = $props();
 
     const playerCount = $derived(game.players?.length || 0);
     const maxPlayers = $derived(game.maxPlayers || game.pendingConfiguration?.playerSlots?.length || 0);
-    const openSlots = $derived(
-        (game.pendingConfiguration?.playerSlots ?? []).filter((s: any) => {
+    const playerSlots = $derived(game.pendingConfiguration?.playerSlots ?? []);
+    const openSlotCount = $derived(
+        playerSlots.filter((s: any) => {
             if (s.type !== 'Open') return false;
-            const filled = game.players?.some((p: any) => p.slotIndex === s.slotIndex);
-            return !filled;
-        })
+            return !game.players?.some((p: any) => p.slotIndex === s.slotIndex);
+        }).length
     );
 
-    function handleJoinSlot(slotIndex: number) {
+    function handleJoin() {
         if (!onjoin) {
             logger.error('[GameCard] onjoin callback is not defined');
             return;
         }
-        onjoin({ gameId: game.gameId, slotIndex });
+        onjoin({ gameId: game.gameId });
+    }
+
+    function rosterLabel(slot: { slotIndex: number; type: string; name?: string }): string {
+        const player = game.players?.find((p: any) => p.slotIndex === slot.slotIndex);
+        if (player?.name) return player.name;
+        if (slot.type === 'AI') return 'Computer';
+        if (slot.type === 'Open') return 'Empty';
+        return slot.name || `Player ${slot.slotIndex + 1}`;
     }
 </script>
 
@@ -47,21 +55,27 @@
             showCopiedText={true}
         />
     </div>
-    <div class="slots">
-        {#if openSlots.length > 0}
-            {#each openSlots as slot}
-                <button
-                    type="button"
-                    class="slot-btn"
-                    onclick={() => handleJoinSlot(slot.slotIndex)}
-                >
-                    Join Slot {slot.slotIndex + 1}
-                </button>
+    {#if playerSlots.length > 0}
+        <div class="roster">
+            {#each playerSlots as slot}
+                <span class="roster-slot">
+                    {rosterLabel(slot)}
+                </span>
             {/each}
-        {:else}
-            <span class="no-slots">No open slots</span>
-        {/if}
-    </div>
+        </div>
+    {/if}
+    {#if openSlotCount > 0}
+        <div class="join-action">
+            <button
+                type="button"
+                class="join-btn"
+                data-testid="lobby-join-button"
+                onclick={handleJoin}
+            >
+                Join
+            </button>
+        </div>
+    {/if}
 </div>
 
 <style>
@@ -104,14 +118,29 @@
         margin-bottom: 0.75rem;
     }
 
-    .slots {
+    .roster {
         display: flex;
         gap: 0.5rem;
         flex-wrap: wrap;
+        margin-bottom: 0.75rem;
     }
 
-    .slot-btn {
-        padding: 0.5rem 1rem;
+    .roster-slot {
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.35rem 0.6rem;
+        border-radius: 6px;
+        border: 1px solid #374151;
+        color: #e5e7eb;
+    }
+
+    .join-action {
+        display: flex;
+        justify-content: center;
+    }
+
+    .join-btn {
+        padding: 0.5rem 1.25rem;
         background: linear-gradient(135deg, #7c3aed, #a855f7);
         border: none;
         border-radius: 4px;
@@ -122,13 +151,8 @@
         transition: all 0.2s;
     }
 
-    .slot-btn:hover {
+    .join-btn:hover {
         background: linear-gradient(135deg, #6d28d9, #9333ea);
         transform: translateY(-1px);
-    }
-
-    .no-slots {
-        color: #9ca3af;
-        font-size: 0.85rem;
     }
 </style>

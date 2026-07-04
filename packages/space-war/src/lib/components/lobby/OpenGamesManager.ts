@@ -8,7 +8,6 @@ import {
 } from 'shared-ui';
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
-import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
 import { goto } from '$app/navigation';
 import { logger, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
@@ -98,16 +97,16 @@ export class OpenGamesManager {
         });
     }
 
-    async joinGameInSlot(gameId: string, slotIndex: number) {
+    async joinGame(gameId: string) {
         try {
             let playerName = loadPlayerName();
             if (!playerName) {
-                playerName = getPlayerDefaultName(slotIndex) || getDefaultPlayerName(slotIndex);
+                playerName = getDefaultPlayerName(0);
             }
 
-            logger.debug(`Attempting to join game ${gameId} in slot ${slotIndex} as "${playerName}"`);
+            logger.debug(`Attempting to join game ${gameId} as "${playerName}"`);
 
-            const result = (await GameApiClient.joinGame(gameId, playerName, slotIndex)) as {
+            const result = (await GameApiClient.joinGame(gameId, playerName)) as {
                 success: boolean;
                 player?: { slotIndex: number; name: string };
                 gameStarted?: boolean;

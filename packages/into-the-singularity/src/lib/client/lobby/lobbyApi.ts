@@ -63,16 +63,20 @@ export async function fetchGamesList(optimisticGame?: LobbyGame): Promise<{
  */
 export async function joinGame(
     gameId: string,
-    slotIndex: number,
     playerName: string,
-    playerSetup: PlayerSetup
+    playerSetup: PlayerSetup,
+    slotIndex?: number
 ): Promise<JoinGameResult> {
     const displayName = playerName || 'Player';
     const url = `/api/game/${gameId}/join`;
+    const body: Record<string, unknown> = { playerName: displayName, playerSetup };
+    if (slotIndex !== undefined) {
+        body.slotIndex = slotIndex;
+    }
     const options = {
         method: 'POST' as const,
         headers: { 'Content-Type': 'application/json' as const },
-        body: JSON.stringify({ playerName: displayName, playerSetup, slotIndex })
+        body: JSON.stringify(body)
     };
     const response = await fetch(url, options);
     const data = await readResponseJsonLoose(response);

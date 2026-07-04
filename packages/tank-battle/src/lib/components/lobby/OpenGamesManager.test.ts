@@ -47,7 +47,7 @@ describe('OpenGamesManager', () => {
         vi.mocked(GameApiClient.joinGame).mockRejectedValue(new Error('Join failed'));
 
         const manager = new OpenGamesManager();
-        await manager.joinGameInSlot('game-1', 1);
+        await manager.joinGame('game-1');
 
         expect(get(manager.error)).toBe('Join failed');
 

@@ -69,9 +69,9 @@
     function initGamesManager() {
         if (gamesManager) return;
         gamesManager = new OpenGamesManager();
-        gamesManager.onJoinRequested = (gameId, slotIndex) => {
+        gamesManager.onJoinRequested = (gameId) => {
             pendingJoinGameId = gameId;
-            pendingJoinSlotIndex = slotIndex;
+            pendingJoinSlotIndex = null;
             showJoinDialog = true;
         };
         unsub = [
@@ -143,9 +143,9 @@
     }
 
     async function handleJoinDialogSubmit(playerSetup: PlayerSetup) {
-        if (!pendingJoinGameId || pendingJoinSlotIndex === null) return;
+        if (!pendingJoinGameId) return;
         const gameId = pendingJoinGameId;
-        const slotIndex = pendingJoinSlotIndex;
+        const slotIndex = pendingJoinSlotIndex ?? undefined;
         clearPendingJoin();
         error = null;
         if (!playerName.trim()) {
