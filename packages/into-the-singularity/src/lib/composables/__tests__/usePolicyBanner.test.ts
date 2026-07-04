@@ -92,6 +92,38 @@ describe('usePolicyBanner helpers', () => {
         expect(getHasPolicyVotePending(macro as unknown as MacroState)).toBe(true);
     });
 
+    it('does not keep policy banner pending when server policyPauseForHumanVotes is false', () => {
+        const pq = {
+            resolved: false,
+            question: { id: 'wealth_taxes' },
+            votes: new Map([
+                ['player-1', { vote: 'yes' as const, lobbyDollars: 0 }],
+                ['player-2', { vote: 'no' as const, lobbyDollars: 0 }]
+            ]),
+            voteDeadlineAt: 99_000
+        };
+        const macro = {
+            pendingPolicyQuestions: [pq],
+            policyDecisions: new Map(),
+            policyPauseForHumanVotes: false
+        };
+        const gameState = {
+            macro,
+            companies: new Map([
+                ['c1', { founderId: 'player-1', status: 'active' as const }],
+                ['c2', { founderId: 'player-2', status: 'active' as const }]
+            ])
+        } as unknown as GameState;
+
+        expect(
+            hasPendingPolicyAwaitingActiveHumanVote(
+                macro as unknown as MacroState,
+                gameState,
+                new Set(['player-1', 'player-2'])
+            )
+        ).toBe(false);
+    });
+
     it('ignores pending rows that already have a policy decision recorded', () => {
         const stale = {
             resolved: false,

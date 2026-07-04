@@ -35,7 +35,10 @@ function pendingQuestion(id: string): PendingPolicyQuestion {
 describe('buildPolicySyncPresentation', () => {
     it('returns empty when no policy activity', () => {
         const state = minimalGameState();
-        expect(buildPolicySyncPresentation(state, [humanPlayer], false)).toEqual({});
+        expect(buildPolicySyncPresentation(state, [humanPlayer], false)).toEqual({
+            policyPauseForHumanVotes: false,
+            pendingPolicyQuestions: []
+        });
     });
 
     it('includes pending rows and pause flag when humans must vote', () => {
@@ -55,6 +58,18 @@ describe('buildPolicySyncPresentation', () => {
         state.macro = minimalMacro({ pendingPolicyQuestions: [] });
 
         const slice = buildPolicySyncPresentation(state, [humanPlayer], true);
+        expect(slice.pendingPolicyQuestions).toEqual([]);
+    });
+
+    it('clears stale pending on clients when server has no unresolved rows', () => {
+        const state = minimalGameState();
+        state.macro = minimalMacro({
+            pendingPolicyQuestions: [],
+            policyDecisions: new Map([['wealth_taxes', { questionId: 'wealth_taxes', outcome: 'no' }]])
+        });
+
+        const slice = buildPolicySyncPresentation(state, [humanPlayer], false);
+        expect(slice.policyPauseForHumanVotes).toBe(false);
         expect(slice.pendingPolicyQuestions).toEqual([]);
     });
 });

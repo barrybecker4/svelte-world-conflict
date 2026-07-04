@@ -138,12 +138,20 @@ export function mergePendingPolicyVotesFromCurrent(
         const cq = current.macro.pendingPolicyQuestions?.find(p => p.question.id === iq.question.id);
         if (!cq) continue;
         const mine = getPlayerVote(cq, effectivePlayerId);
-        if (!mine) continue;
-        if (getPlayerVote(iq, effectivePlayerId)) continue;
-        const map = ensureVotesMap(iq);
-        map.set(effectivePlayerId, mine);
-        if (gameId) {
-            clearLocalPolicyVoteAck(gameId, effectivePlayerId, iq.question.id);
+        if (mine && !getPlayerVote(iq, effectivePlayerId)) {
+            const map = ensureVotesMap(iq);
+            map.set(effectivePlayerId, mine);
+            if (gameId) {
+                clearLocalPolicyVoteAck(gameId, effectivePlayerId, iq.question.id);
+            }
+        }
+        // Ticks can omit co-player votes; preserve any votes from the current store the snapshot lacks.
+        const incomingMap = ensureVotesMap(iq);
+        const currentMap = ensureVotesMap(cq);
+        for (const [pid, vote] of currentMap) {
+            if (!incomingMap.has(pid)) {
+                incomingMap.set(pid, vote);
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 import { executeAction } from '$lib/server/routes/actionHandlers';
 import { buildActionPayload, parseActionType } from '$lib/server/routes/actionRouteHelpers';
 import { getHumanPlayerIds, serializeGameStateForResponse } from '$lib/server/api-utils';
+import { buildPolicySyncPresentationAfterVote } from '$lib/game/state/policySyncPresentation';
 import type { GameStorage } from '$lib/server/storage/GameStorage';
 import type { ActionType, ExecuteActionResult } from '$lib/server/routes/actionHandlers';
 import type { SingularityWireAction } from '$lib/game/actions/types';
@@ -64,8 +65,19 @@ async function persistPlayerAction(
         playerId: body.playerId,
         data: body.data
     } as SingularityWireAction;
+    const policyPresentation =
+        actionType === 'policy_vote'
+            ? buildPolicySyncPresentationAfterVote(loop.state, loop.gameRecord.players)
+            : undefined;
+    const presentation =
+        policyPresentation || exec.assetTrade
+            ? {
+                  ...(policyPresentation ?? {}),
+                  ...(exec.assetTrade ? { assetTradeResult: exec.assetTrade } : {})
+              }
+            : undefined;
     const reduceResult: ReduceSingularityResult = {
-        presentation: exec.assetTrade ? { assetTradeResult: exec.assetTrade } : undefined,
+        presentation,
         extra: exec.assetTrade ? { assetTrade: exec.assetTrade } : {}
     };
     await persistMutationWithAction(loop, gameStorage, workerUrl, wireAction, reduceResult);

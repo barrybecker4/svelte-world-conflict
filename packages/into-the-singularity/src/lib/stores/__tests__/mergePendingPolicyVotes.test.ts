@@ -160,4 +160,16 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
         expect(q.votes instanceof Map ? q.votes.get('p1') : null).toEqual({ vote: 'yes', lobbyDollars: 0 });
         clearLocalPolicyVoteAck('g1', 'p1', 'q1');
     });
+
+    it('copies co-player votes from current when incoming snapshot omits them', () => {
+        const p1 = { vote: 'yes' as const, lobbyDollars: 0 };
+        const p2 = { vote: 'no' as const, lobbyDollars: 0 };
+        const current = minimalState([makePQ('q1', new Map([['p1', p1], ['p2', p2]]))]);
+        const incoming = minimalState([makePQ('q1', new Map([['p1', p1]]))]);
+
+        mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
+
+        const q = incoming.macro.pendingPolicyQuestions[0];
+        expect(q.votes instanceof Map ? q.votes.get('p2') : null).toEqual(p2);
+    });
 });

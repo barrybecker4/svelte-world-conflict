@@ -75,6 +75,11 @@ export function hasPendingPolicyAwaitingActiveHumanVote(
     gameState: GameState | null,
     humanPlayerIds: Set<string>
 ): boolean {
+    // Authoritative server flag from serializeGameState / tick presentation; stale pending rows
+    // must not keep the banner up after everyone has voted.
+    if (macro?.policyPauseForHumanVotes === false) {
+        return false;
+    }
     if (!humanPlayerIds.size || !gameState) {
         return getHasPolicyVotePending(macro);
     }

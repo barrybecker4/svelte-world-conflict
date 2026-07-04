@@ -378,6 +378,46 @@ describe('executeAction', () => {
         expect(game.gameState!.macro.policyDecisions.has('policy-1')).toBe(true);
     });
 
+    it('policy_vote resolves after both humans vote in a two-player game', () => {
+        const game = gameWithPlayer(playerId);
+        const player2Id = 'player-2';
+        const company2 = {
+            ...getFirstCompany(game),
+            id: 'company-2',
+            founderId: player2Id,
+            name: 'Co 2'
+        };
+        game.gameState!.companies.set('company-2', company2);
+        game.players.push({
+            playerId: player2Id,
+            name: 'P2',
+            isAI: false,
+            joinedAt: 0,
+            slotIndex: 1
+        });
+        game.gameState!.macro.pendingPolicyQuestions = [makePendingPolicyQuestion('wealth_taxes')];
+
+        const first = executeAction({
+            game,
+            playerId,
+            action: 'policy_vote',
+            data: { questionId: 'wealth_taxes', vote: 'yes', lobbyDollars: 0 }
+        });
+        expect(first).toEqual({ ok: true });
+        expect(game.gameState!.macro.pendingPolicyQuestions).toHaveLength(1);
+        expect(game.gameState!.macro.pendingPolicyQuestions[0].votes.has(playerId)).toBe(true);
+
+        const second = executeAction({
+            game,
+            playerId: player2Id,
+            action: 'policy_vote',
+            data: { questionId: 'wealth_taxes', vote: 'no', lobbyDollars: 0 }
+        });
+        expect(second).toEqual({ ok: true });
+        expect(game.gameState!.macro.pendingPolicyQuestions).toHaveLength(0);
+        expect(game.gameState!.macro.policyDecisions.has('wealth_taxes')).toBe(true);
+    });
+
     it('returns error for policy_vote when lobbyDollars is NaN and does not change cash', () => {
         const game = gameWithPlayer(playerId);
         const company = getFirstCompany(game);

@@ -42,8 +42,13 @@ export function buildPolicySyncPresentation(
         return true;
     });
 
+    // Explicitly clear stale pending rows on clients when the server has none left; omitting policy
+    // fields on ticks left the cyan banner up after all humans voted (2-player wealth_taxes stall).
     if (!policyResolved && !pauseForVotes && !hasUnresolvedRows) {
-        return {};
+        return {
+            policyPauseForHumanVotes: false,
+            pendingPolicyQuestions: []
+        };
     }
 
     return {
@@ -53,6 +58,25 @@ export function buildPolicySyncPresentation(
             ? mapToObject(macro.policyDecisions)
             : {}) as unknown as PolicySyncPresentation['policyDecisions']
     };
+}
+
+/** Policy slice for immediate WS sync after `policy_vote` (other clients do not get HTTP body). */
+export function buildPolicySyncPresentationAfterVote(
+    state: GameState,
+    players: PlayerRecord[]
+): PolicySyncPresentation {
+    const humanIds = new Set(players.filter(p => !p.isAI).map(p => p.playerId));
+    const activeHumanIds = getActiveHumanPlayerIds(state, humanIds);
+    const macro = state.macro;
+    const pauseForVotes = hasUnvotedPendingPolicy(macro, activeHumanIds);
+    const hasUnresolvedRows = (macro.pendingPolicyQuestions ?? []).some(pq => {
+        if (pq.resolved) return false;
+        const qid = pq.question?.id;
+        if (qid != null && macro.policyDecisions?.has(qid)) return false;
+        return true;
+    });
+    const policyResolved = !pauseForVotes && !hasUnresolvedRows;
+    return buildPolicySyncPresentation(state, players, policyResolved);
 }
 
 /** Apply policy presentation deltas onto wire-format game state (SingularitySyncClient). */
