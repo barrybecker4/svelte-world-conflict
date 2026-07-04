@@ -18,7 +18,7 @@
     const wasteDisposalContent = $derived(extractSvgContent(WasteDisposalIcon));
 </script>
 
-<div class="utility-icon">
+<div class="utility-icon" class:waste-disposal={isWasteDisposal}>
     {#if isFusionPower}
         <svg viewBox="0 0 100 100" class="utility-icon-svg" xmlns="http://www.w3.org/2000/svg">
             {@html fusionPowerContent}
@@ -47,6 +47,10 @@
         width: 100%;
         height: 100%;
         filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+    }
+
+    .utility-icon.waste-disposal {
+        top: 45%;
     }
 </style>
 

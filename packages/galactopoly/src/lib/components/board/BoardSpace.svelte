@@ -222,10 +222,7 @@
     <SpaceIcons {space} {isPrisonSpace} />
     <div class="space-content">
         <div class="space-name">{space.name}</div>
-        {#if space.type === 'property' && getPropertyPrice(space)}
-            <div class="space-price">${getPropertyPrice(space)}</div>
-        {/if}
-        {#if space.type === 'spaceport' && getPropertyPrice(space)}
+        {#if isPurchasable && getPropertyPrice(space)}
             <div class="space-price">${getPropertyPrice(space)}</div>
         {/if}
         {#if lotteryPayout !== null}
