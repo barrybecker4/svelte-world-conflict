@@ -83,6 +83,7 @@ kv_namespaces = [
     { binding = "QUANTUM_TTT_KV", id = "49df8e734ddd4899aad96d899c83c79a" },
     { binding = "DND_KV", id = "26ec4a8d11ae4a82a16cacc54f1240ea" },
     { binding = "TANK_BATTLE_KV", id = "ede927ec9824480a826da32f105f4715" },
+    { binding = "SPACE_WAR_KV", id = "fb7baf0757b144598f0bc3306201987c" },
     { binding = "BOGGLE_KV", id = "5cd4c61058c041a58101d894157a652b" },
     { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" }
 ]

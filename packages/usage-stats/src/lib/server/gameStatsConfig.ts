@@ -90,7 +90,7 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         label: 'Space War',
         kvBinding: 'SPACE_WAR_KV',
         statsPrefix: 'sw_stats:',
-        color: '#f97316',
+        color: '#6366f1',
         mergeStartedNames: false
     },
     {
