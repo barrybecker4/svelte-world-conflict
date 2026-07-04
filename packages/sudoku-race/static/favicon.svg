@@ -1,4 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-    <rect width="32" height="32" rx="6" fill="#059669" />
-    <text x="16" y="22" text-anchor="middle" font-size="14" fill="white" font-family="system-ui,sans-serif">W</text>
+    <rect width="32" height="32" rx="6" fill="#18181b" />
+    <rect x="5" y="5" width="22" height="22" rx="1.5" stroke="#38bdf8" stroke-width="1.5" fill="none" />
+    <line x1="12.33" y1="5" x2="12.33" y2="27" stroke="#52525b" stroke-width="0.75" />
+    <line x1="19.67" y1="5" x2="19.67" y2="27" stroke="#52525b" stroke-width="0.75" />
+    <line x1="5" y1="12.33" x2="27" y2="12.33" stroke="#52525b" stroke-width="0.75" />
+    <line x1="5" y1="19.67" x2="27" y2="19.67" stroke="#52525b" stroke-width="0.75" />
+    <text x="8.5" y="11.5" text-anchor="middle" font-size="5.5" fill="#e4e4e7" font-family="system-ui,sans-serif" font-weight="600">5</text>
+    <text x="16" y="11.5" text-anchor="middle" font-size="5.5" fill="#e4e4e7" font-family="system-ui,sans-serif" font-weight="600">3</text>
+    <text x="23.5" y="19.5" text-anchor="middle" font-size="5.5" fill="#34d399" font-family="system-ui,sans-serif" font-weight="600">7</text>
+    <text x="8.5" y="25.5" text-anchor="middle" font-size="5.5" fill="#a78bfa" font-family="system-ui,sans-serif" font-weight="600">9</text>
 </svg>
