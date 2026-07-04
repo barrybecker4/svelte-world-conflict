@@ -46,7 +46,7 @@
         {@const isEliminated = (gameState.eliminatedPlayers || []).includes(player.slotIndex)}
         <div class="player-row" class:current-player={isCurrentPlayer} class:eliminated={isEliminated} data-player-slot={player.slotIndex}>
             <div class="player-row-name">
-                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.7rem, 1.4vw, 2rem)" />
+                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.85rem, 1.7vw, 2.25rem)" />
                 <span>{player.name}</span>
             </div>
             <div
@@ -71,9 +71,9 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 0.1rem 0.4rem;
+        padding: 0.2rem 0.5rem;
         border-radius: 0.375rem;
-        font-size: clamp(0.75rem, 1.3vmin, 1.2rem);
+        font-size: clamp(0.95rem, 1.75vmin, 1.5rem);
         transition: all 0.2s;
         background-color: rgba(30, 41, 59, 0.3);
     }
@@ -99,7 +99,8 @@
 
     .player-row-credits {
         color: #cbd5e1;
-        font-weight: 500;
+        font-weight: 600;
+        font-size: clamp(0.95rem, 1.75vmin, 1.5rem);
     }
 
     .player-row.current-player .player-row-credits {

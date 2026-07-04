@@ -1,0 +1,101 @@
+<script lang="ts">
+    import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+    import { isPropertyMortgaged } from '$lib/game/mechanics/MortgageManager';
+    import { getPropertyName, getPropertyColorHex } from '$lib/game/mechanics/propertyUtils';
+
+    let { gameState, playerSlotIndex }: {
+        gameState: GalactopolyGameStateData;
+        playerSlotIndex: number;
+    } = $props();
+
+    const sortedPropertyIds = $derived(
+        [...(gameState.playerProperties[playerSlotIndex] || [])].sort((a, b) => a - b)
+    );
+</script>
+
+<div class="owned-properties">
+    <h3 class="section-label">Properties ({sortedPropertyIds.length})</h3>
+    {#if sortedPropertyIds.length > 0}
+        <div class="properties-list">
+            {#each sortedPropertyIds as propId (propId)}
+                <div class="property-item">
+                    <span
+                        class="color-swatch"
+                        style="background-color: {getPropertyColorHex(propId)}"
+                        aria-hidden="true"
+                    ></span>
+                    <span class="property-label">
+                        {getPropertyName(propId)}
+                        {#if isPropertyMortgaged(gameState, propId)}
+                            <span class="mortgaged">(Mortgaged)</span>
+                        {/if}
+                    </span>
+                </div>
+            {/each}
+        </div>
+    {:else}
+        <p class="no-properties">No properties owned</p>
+    {/if}
+</div>
+
+<style>
+    .owned-properties {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .section-label {
+        font-size: 0.75rem;
+        color: #9ca3af;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin: 0 0 0.5rem 0;
+        flex-shrink: 0;
+    }
+
+    .properties-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.375rem;
+        overflow-y: auto;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .property-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem;
+        background: rgba(55, 65, 81, 0.5);
+        border-radius: 0.25rem;
+        font-size: 0.875rem;
+    }
+
+    .color-swatch {
+        width: 0.75rem;
+        height: 1rem;
+        border-radius: 2px;
+        flex-shrink: 0;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .property-label {
+        min-width: 0;
+    }
+
+    .mortgaged {
+        color: #9ca3af;
+        font-style: italic;
+    }
+
+    .no-properties {
+        color: #9ca3af;
+        font-style: italic;
+        font-size: 0.875rem;
+        margin: 0;
+    }
+</style>

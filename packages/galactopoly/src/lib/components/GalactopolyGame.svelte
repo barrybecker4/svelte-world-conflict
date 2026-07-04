@@ -22,11 +22,14 @@
     import { useGameDerivedState } from '$lib/composables/useGameDerivedState';
     import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
     import { logger } from 'multiplayer-framework/shared';
-    import { TurnBanner } from 'shared-ui';
+    import { TurnBanner, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import GameBoard from './board/GameBoard.svelte';
+    import GameInfoPanel from './GameInfoPanel.svelte';
     import GameModals from './GameModals.svelte';
     import TokenIcon from './board/TokenIcon.svelte';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { VERSION } from '$lib/version';
     import type { TradeOffer } from '$lib/game/entities/gameTypes';
     import type { GalactopolyWireAction } from '$lib/game/actions/types';
     import { syncTradeModalFromAction, syncTradeModalFromState } from '$lib/client/sync/tradeModalSync';
@@ -79,6 +82,9 @@
 
     // Auction modal state
     let showAuctionModal = $state(false);
+
+    let sidePanelOpen = $state(false);
+    let showInstructionsModal = $state(false);
     
     // Elimination dialog state
     let showEliminationDialog = $state(false);
@@ -517,24 +523,44 @@
     {:else if error}
         <div class="error">Error: {error}</div>
     {:else if gameState}
-        <div class="game-layout">
-            <div class="board-section">
-                <GameBoard
-                    {gameState}
-                    visibleEliminatedPlayers={visibleEliminatedPlayers}
-                    {playerSlotIndex}
-                    onRollDice={gameActions.handleRollDice}
-                    onEndTurn={gameActions.handleEndTurn}
-                    onJailAction={gameActions.handleJailAction}
-                    onBankrupt={gameActions.handleBankrupt}
-                    onTrade={tradeActions.handleTrade}
-                    hasPendingAction={landingActionsState.hasPendingAction}
-                    isProcessingDice={pendingDiceResult !== null}
-                    isProcessingEndTurn={gameActionsState.isProcessingEndTurn}
-                    onPropertyClick={handlePropertyClick}
-                />
-            </div>
-        </div>
+        {@const activeGameState = gameState}
+        <CollapsibleSidePanel
+            bind:open={sidePanelOpen}
+            panelWidth="{GALACTOPOLY_CONSTANTS.SIDE_PANEL_WIDTH}px"
+        >
+            {#snippet panel()}
+                <div class="left-nav">
+                    <GameInfoPanel
+                        gameState={activeGameState}
+                        {playerSlotIndex}
+                        onBankrupt={gameActions.handleBankrupt}
+                        onShowInstructions={() => {
+                            sidePanelOpen = false;
+                            showInstructionsModal = true;
+                        }}
+                        onTrade={tradeActions.handleTrade}
+                        hasPendingAction={landingActionsState.hasPendingAction}
+                        isProcessingDice={pendingDiceResult !== null}
+                    />
+                </div>
+            {/snippet}
+            {#snippet main()}
+                <div class="board-section">
+                    <GameBoard
+                        gameState={activeGameState}
+                        visibleEliminatedPlayers={visibleEliminatedPlayers}
+                        {playerSlotIndex}
+                        onRollDice={gameActions.handleRollDice}
+                        onEndTurn={gameActions.handleEndTurn}
+                        onJailAction={gameActions.handleJailAction}
+                        hasPendingAction={landingActionsState.hasPendingAction}
+                        isProcessingDice={pendingDiceResult !== null}
+                        isProcessingEndTurn={gameActionsState.isProcessingEndTurn}
+                        onPropertyClick={handlePropertyClick}
+                    />
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
     {/if}
 
     <GameModals
@@ -590,28 +616,34 @@
             }
         }}
     />
+
+    {#if showInstructionsModal}
+        <GameInstructionsModal
+            tutorialCards={TUTORIAL_CARDS}
+            gameTitle="Galactopoly™"
+            userName={gameState?.players.find(p => p.slotIndex === playerSlotIndex)?.name ?? ''}
+            version={VERSION}
+            oncomplete={() => { showInstructionsModal = false; }}
+        />
+    {/if}
 </div>
 
 <style>
     .game-container {
+        width: 100%;
         min-height: 100vh;
         min-height: 100dvh;
+        height: 100dvh;
+        overflow: hidden;
         padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
         display: flex;
         flex-direction: column;
-    }
-
-    .game-layout {
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        flex: 1;
-        min-height: 0;
-        margin: 0 auto;
+        box-sizing: border-box;
     }
 
     .board-section {
         width: 100%;
+        height: 100%;
         display: flex;
         justify-content: center;
         align-items: center;

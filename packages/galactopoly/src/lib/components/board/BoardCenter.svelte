@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import GameInfoPanel from './GameInfoPanel.svelte';
+    import BoardCenterPanel from './BoardCenterPanel.svelte';
 
     interface Props {
         gameState: GalactopolyGameStateData | null;
@@ -9,8 +9,6 @@
         onRollDice: (() => void) | null;
         onEndTurn: (() => void) | null;
         onJailAction: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
-        onBankrupt: (() => void) | null;
-        onTrade: (() => void) | null;
         diceValues: number[];
         diceColor: string;
         showDice: boolean;
@@ -19,22 +17,32 @@
         isProcessingEndTurn?: boolean;
     }
 
-    let { gameState, playerSlotIndex, currentTurnSlotIndex, onRollDice, onEndTurn, onJailAction, onBankrupt, onTrade, diceValues, diceColor, showDice, hasPendingAction = false, isProcessingDice = false, isProcessingEndTurn = false }: Props = $props();
+    let {
+        gameState,
+        playerSlotIndex,
+        currentTurnSlotIndex,
+        onRollDice,
+        onEndTurn,
+        onJailAction,
+        diceValues,
+        diceColor,
+        showDice,
+        hasPendingAction = false,
+        isProcessingDice = false,
+        isProcessingEndTurn = false
+    }: Props = $props();
 </script>
 
 <div class="board-center">
     <div class="center-content">
-        <div class="center-title">Galactopoly</div>
         {#if gameState}
-            <GameInfoPanel
+            <BoardCenterPanel
                 {gameState}
                 {playerSlotIndex}
                 currentTurnSlotIndex={currentTurnSlotIndex ?? gameState.currentPlayerSlot}
                 {onRollDice}
                 {onEndTurn}
                 {onJailAction}
-                {onBankrupt}
-                {onTrade}
                 {diceValues}
                 {diceColor}
                 {showDice}
@@ -50,7 +58,7 @@
     .board-center {
         flex: 1;
         display: flex;
-        align-items: flex-start;
+        align-items: stretch;
         justify-content: center;
         align-self: stretch;
         container-type: size;
@@ -63,7 +71,7 @@
         min-height: 0;
         position: relative;
         overflow: hidden;
-        padding: clamp(0rem, 1.1vmin, 2rem) clamp(0rem, 1vmin, 2rem);
+        padding: clamp(0rem, 0.5vmin, 0.5rem);
     }
 
     .board-center::before {
@@ -109,38 +117,15 @@
     }
 
     .center-content {
-        text-align: center;
         color: #cbd5e1;
         position: relative;
         z-index: 1;
         text-shadow: 0 0 20px rgba(139, 92, 246, 0.5), 0 0 40px rgba(59, 130, 246, 0.3);
         display: flex;
         flex-direction: column;
-        align-items: center;
-        gap: 0.0rem;
+        align-items: stretch;
         width: 100%;
-        padding: 0 clamp(0rem, 2vmin, 2rem);
-    }
-
-    .center-title {
-        font-size: clamp(1.2rem, min(4vw, 4vh), 7rem);
-        font-weight: bold;
-        background: linear-gradient(135deg, #a78bfa 0%, #60a5fa 50%, #a78bfa 100%);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        background-size: 200% 200%;
-        animation: gradient-shift 3s ease infinite;
-        padding: clamp(0rem, 3vmin, 1.5rem);
-    }
-
-    @keyframes gradient-shift {
-        0%, 100% {
-            background-position: 0% 50%;
-        }
-        50% {
-            background-position: 100% 50%;
-        }
+        height: 100%;
+        min-height: 0;
     }
 </style>
-

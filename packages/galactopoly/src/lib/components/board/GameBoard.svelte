@@ -16,8 +16,6 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
         onRollDice = null,
         onEndTurn = null,
         onJailAction = null,
-        onBankrupt = null,
-        onTrade = null,
         hasPendingAction = false,
         isProcessingDice = false,
         isProcessingEndTurn = false,
@@ -29,8 +27,6 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
         onRollDice?: (() => void) | null;
         onEndTurn?: (() => void) | null;
         onJailAction?: ((action: 'pay' | 'use-card' | 'roll-doubles') => void) | null;
-        onBankrupt?: (() => void) | null;
-        onTrade?: (() => void) | null;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
         isProcessingEndTurn?: boolean;
@@ -276,8 +272,6 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
                 {onRollDice}
                 {onEndTurn}
                 {onJailAction}
-                {onBankrupt}
-                {onTrade}
                 {diceValues}
                 {diceColor}
                 {showDice}
