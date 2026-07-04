@@ -11,7 +11,8 @@
         getTimeRemaining, 
         updateTimerDisplay, 
         playWarningSound, 
-        handleAuctionExpiration 
+        handleAuctionExpiration,
+        shouldResumeAuctionAfterLocalExpiry
     } from '$lib/composables/useAuctionTimer';
 
     let { 
@@ -212,7 +213,15 @@
 
     // Resume countdown when a new bid extends the auction after a premature local expiry
     $effect(() => {
-        if (!auction?.lastBidTime || !gameState?.activeAuction || !hasCalledEndAuction) {
+        if (
+            !gameState ||
+            !shouldResumeAuctionAfterLocalExpiry(
+                gameState,
+                hasCalledEndAuction,
+                auction?.lastBidTime != null,
+                gameState.activeAuction != null
+            )
+        ) {
             return;
         }
         hasCalledEndAuction = false;

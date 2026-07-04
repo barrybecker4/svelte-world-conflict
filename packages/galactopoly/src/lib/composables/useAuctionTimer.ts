@@ -56,6 +56,22 @@ export async function playWarningSound(
 }
 
 /**
+ * Whether to resume the local countdown after a premature expiry.
+ * True only when the auction is still active on the server (e.g. a bid extended the timer).
+ */
+export function shouldResumeAuctionAfterLocalExpiry(
+    gameState: GalactopolyGameStateData,
+    hasCalledEndAuction: boolean,
+    hasLastBidTime: boolean,
+    hasActiveAuction: boolean
+): boolean {
+    if (!hasCalledEndAuction || !hasLastBidTime || !hasActiveAuction) {
+        return false;
+    }
+    return !checkAuctionExpired(gameState);
+}
+
+/**
  * Handle auction expiration - play sound and end auction
  */
 export async function handleAuctionExpiration(onEndAuction?: () => Promise<void>): Promise<void> {
