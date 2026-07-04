@@ -213,7 +213,7 @@
         grid-template-columns: repeat(var(--note-cols), minmax(0, 1fr));
         width: 100%;
         height: 100%;
-        padding: 6%;
+        padding: 1%;
         box-sizing: border-box;
         pointer-events: none;
     }
@@ -222,14 +222,14 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: clamp(0.35rem, 4.5cqw, 0.6rem);
+        font-size: clamp(0.6rem, 25cqw, 3.9rem);
         color: var(--text-secondary, #a1a1aa);
         font-weight: 500;
         line-height: 1;
     }
 
     .sudoku-cell-notes--compact .sudoku-cell-note {
-        font-size: clamp(0.25rem, 3cqw, 0.45rem);
+        font-size: clamp(0.5rem, 12cqw, 2.0rem);
     }
 
     .sudoku-cell--compact .sudoku-cell-value {
