@@ -62,58 +62,12 @@
         justify-content: center;
         align-self: stretch;
         container-type: size;
-        background:
-            radial-gradient(circle at 20% 30%, rgba(139, 92, 246, 0.3) 0%, transparent 50%),
-            radial-gradient(circle at 80% 70%, rgba(59, 130, 246, 0.3) 0%, transparent 50%),
-            radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.2) 0%, transparent 70%),
-            linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+        background: transparent;
         border-radius: 0.25rem;
         min-height: 0;
         position: relative;
         overflow: hidden;
         padding: clamp(0rem, 0.5vmin, 0.5rem);
-    }
-
-    .board-center::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background-image:
-            radial-gradient(2px 2px at 15% 25%, rgba(255, 255, 255, 0.9), transparent),
-            radial-gradient(1.5px 1.5px at 25% 45%, rgba(255, 255, 255, 0.7), transparent),
-            radial-gradient(2px 2px at 35% 15%, rgba(255, 255, 255, 0.8), transparent),
-            radial-gradient(1px 1px at 45% 60%, rgba(255, 255, 255, 0.6), transparent),
-            radial-gradient(2px 2px at 55% 35%, rgba(255, 255, 255, 0.9), transparent),
-            radial-gradient(1.5px 1.5px at 65% 75%, rgba(255, 255, 255, 0.7), transparent),
-            radial-gradient(2px 2px at 75% 20%, rgba(255, 255, 255, 0.8), transparent),
-            radial-gradient(1px 1px at 85% 55%, rgba(255, 255, 255, 0.6), transparent),
-            radial-gradient(2px 2px at 20% 80%, rgba(255, 255, 255, 0.7), transparent),
-            radial-gradient(1.5px 1.5px at 40% 90%, rgba(255, 255, 255, 0.5), transparent),
-            radial-gradient(2px 2px at 60% 85%, rgba(255, 255, 255, 0.8), transparent),
-            radial-gradient(1px 1px at 80% 70%, rgba(255, 255, 255, 0.6), transparent),
-            radial-gradient(1.5px 1.5px at 10% 50%, rgba(255, 255, 255, 0.5), transparent),
-            radial-gradient(2px 2px at 90% 40%, rgba(255, 255, 255, 0.7), transparent),
-            radial-gradient(1px 1px at 30% 10%, rgba(255, 255, 255, 0.4), transparent),
-            radial-gradient(1.5px 1.5px at 70% 95%, rgba(255, 255, 255, 0.6), transparent),
-            radial-gradient(2px 2px at 50% 5%, rgba(255, 255, 255, 0.8), transparent),
-            radial-gradient(1px 1px at 95% 15%, rgba(255, 255, 255, 0.5), transparent);
-        background-size: 100% 100%;
-        opacity: 0.7;
-        animation: twinkle 8s ease-in-out infinite;
-    }
-
-    @keyframes twinkle {
-        0%, 100% {
-            opacity: 0.6;
-            transform: scale(1);
-        }
-        50% {
-            opacity: 0.8;
-            transform: scale(1.1);
-        }
     }
 
     .center-content {

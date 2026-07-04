@@ -348,6 +348,8 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
 <style>
     .board-container {
         width: 100%;
+        position: relative;
+        z-index: 1;
         /* Use smallest viewport dimension so board fits on iPad/Safari when UI chrome is visible; dvh/svh improve fit on iOS */
         --board-max: min(
             calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),

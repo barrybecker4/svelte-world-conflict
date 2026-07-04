@@ -545,7 +545,7 @@
                 </div>
             {/snippet}
             {#snippet main()}
-                <div class="board-section">
+                <div class="board-section starry-field">
                     <GameBoard
                         gameState={activeGameState}
                         visibleEliminatedPlayers={visibleEliminatedPlayers}
@@ -649,6 +649,7 @@
         align-items: center;
         flex: 1;
         min-height: 0;
+        overflow: hidden;
     }
 
     .loading, .error {

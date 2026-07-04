@@ -2,6 +2,7 @@
 @import '../../shared-ui/src/styles/tokens.css';
 @import '../../shared-ui/src/styles/base.css';
 @import './lib/styles/sidePanel.css';
+@import './lib/styles/starryField.css';
 
 /* Galactopoly game-specific styles. Shared globals live in shared-ui/src/styles. */
 
