@@ -10,6 +10,7 @@
         "./helpers/instructions": "./src/helpers/instructions.ts",
         "./helpers/navigation": "./src/helpers/navigation.ts",
         "./helpers/api": "./src/helpers/api.ts",
+        "./helpers/concurrentJoin": "./src/helpers/concurrentJoin.ts",
         "./config/createPlaywrightConfig": "./src/config/createPlaywrightConfig.ts"
     },
     "scripts": {

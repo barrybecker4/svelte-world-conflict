@@ -16,6 +16,7 @@
         "test": "vitest",
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
+        "test:e2e:concurrent": "playwright test concurrent-lobby-join --workers=1",
         "test:e2e:deep": "playwright test --grep-invert @smoke",
         "test:e2e:headed": "playwright test --headed",
         "test:e2e:debug": "playwright test --debug",

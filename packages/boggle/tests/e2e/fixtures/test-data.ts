@@ -8,5 +8,9 @@ export const GAME_SETTINGS = {
     DUO: {
         maxPlayers: 2,
         roundDurationMinutes: 1
+    },
+    QUINT: {
+        maxPlayers: 5,
+        roundDurationMinutes: 1
     }
 };

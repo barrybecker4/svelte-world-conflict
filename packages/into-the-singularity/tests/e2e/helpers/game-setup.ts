@@ -6,22 +6,28 @@ import { MINIMAL_GAME_CONFIG, MINIMAL_PLAYER_SETUP, TIMEOUTS } from '../fixtures
 export async function createSingularityGame(
     page: Page,
     playerName: string,
-    options?: { withOpenSlot?: boolean }
+    options?: { withOpenSlot?: boolean; openSlotCount?: number }
 ): Promise<{ gameId: string; playerId: string; playerSlotIndex: number }> {
-    const withOpenSlot = options?.withOpenSlot ?? false;
-    const playerSlots = withOpenSlot
-        ? [
-              { slotIndex: 0, type: 'Set' as const, name: playerName },
-              { slotIndex: 1, type: 'Open' as const },
-              { slotIndex: 2, type: 'Off' as const },
-              { slotIndex: 3, type: 'Off' as const }
-          ]
-        : [
-              { slotIndex: 0, type: 'Set' as const, name: playerName },
-              { slotIndex: 1, type: 'AI' as const, name: 'AI Rival', difficulty: 'easy' as const },
-              { slotIndex: 2, type: 'Off' as const },
-              { slotIndex: 3, type: 'Off' as const }
-          ];
+    const openSlotCount = options?.openSlotCount ?? (options?.withOpenSlot ? 1 : 0);
+    const playerSlots =
+        openSlotCount > 0
+            ? [
+                  { slotIndex: 0, type: 'Set' as const, name: playerName },
+                  ...Array.from({ length: openSlotCount }, (_, index) => ({
+                      slotIndex: index + 1,
+                      type: 'Open' as const
+                  })),
+                  ...Array.from({ length: Math.max(0, 3 - openSlotCount) }, (_, index) => ({
+                      slotIndex: openSlotCount + 1 + index,
+                      type: 'Off' as const
+                  }))
+              ]
+            : [
+                  { slotIndex: 0, type: 'Set' as const, name: playerName },
+                  { slotIndex: 1, type: 'AI' as const, name: 'AI Rival', difficulty: 'easy' as const },
+                  { slotIndex: 2, type: 'Off' as const },
+                  { slotIndex: 3, type: 'Off' as const }
+              ];
 
     const response = await page.request.post('/api/game/new', {
         data: {
@@ -77,26 +83,10 @@ export async function createSingularityGame(
 export async function joinSingularityGame(page: Page, gameId: string, playerName: string): Promise<void> {
     await page.goto('/');
 
-    const gameData = (await page.request.get(`/api/game/${gameId}`, { timeout: 10000 }).then((r) => r.json())) as {
-        status: string;
-        pendingConfiguration?: { playerSlots: Array<{ type: string; slotIndex: number }> };
-        players?: Array<{ slotIndex: number }>;
-    };
-
-    const joined = new Set((gameData.players ?? []).map((p) => p.slotIndex));
-    const openSlot = gameData.pendingConfiguration?.playerSlots.find(
-        (s) => s.type === 'Open' && !joined.has(s.slotIndex)
-    );
-
-    if (!openSlot) {
-        throw new Error('No open slot for singularity join');
-    }
-
     const joinRes = await page.request.post(`/api/game/${gameId}/join`, {
         data: {
             playerName,
-            playerSetup: MINIMAL_PLAYER_SETUP,
-            slotIndex: openSlot.slotIndex
+            playerSetup: MINIMAL_PLAYER_SETUP
         },
         timeout: 30000
     });

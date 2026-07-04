@@ -10,5 +10,10 @@ export const GAME_SETTINGS = {
         maxPlayers: 2,
         difficulty: 'easy' as const,
         totalRounds: 1
+    },
+    QUINT: {
+        maxPlayers: 5,
+        difficulty: 'easy' as const,
+        totalRounds: 1
     }
 };

@@ -18,6 +18,8 @@ Smoke E2E tests guard shared multiplayer code and per-game lobby → play flows 
 
 Excluded from smoke coverage: **tic-tac-toe**.
 
+Games with **concurrent lobby join** E2E (`test:e2e:concurrent`): boggle, fermi-showdown, tank-battle, space-war, galactic-conflict, into-the-singularity, depths-and-dragons. These use server-side auto-assign + retry when several players join at once. Mastery Quest uses the same join model but has no Playwright suite yet.
+
 ## Shared infrastructure
 
 - [`packages/e2e-shared`](packages/e2e-shared) — Playwright config factory, fixtures, navigation/API helpers
@@ -38,6 +40,16 @@ npm run test:e2e:smoke
 
 # Single game
 npm run test:e2e:smoke -w fermi-showdown
+
+# Concurrent lobby join (single-join / auto-assign games)
+npm run test:e2e:concurrent
+npm run test:e2e:concurrent -w boggle
+npm run test:e2e:concurrent -w fermi-showdown
+npm run test:e2e:concurrent -w tank-battle
+npm run test:e2e:concurrent -w space-war
+npm run test:e2e:concurrent -w galactic-conflict
+npm run test:e2e:concurrent -w into-the-singularity
+npm run test:e2e:concurrent -w depths-and-dragons
 
 # Full E2E suite for a game (smoke + deep tests)
 npm run test:e2e -w world-conflict

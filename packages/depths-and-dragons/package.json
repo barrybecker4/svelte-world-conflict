@@ -17,6 +17,7 @@
         "test": "npm run validate:scenarios && npm run validate:maps && vitest run",
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
+        "test:e2e:concurrent": "playwright test concurrent-lobby-join --workers=1",
         "test:e2e:headed": "playwright test --headed",
         "deploy": "npm run build && wrangler pages deploy dist",
         "deploy:pages": "wrangler pages deploy dist",

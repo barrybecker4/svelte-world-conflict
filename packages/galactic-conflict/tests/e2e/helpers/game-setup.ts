@@ -115,80 +115,24 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
     // Navigate to home page first to establish context
     await page.goto('/');
 
-    // First, fetch the game to find an open slot
-    const gameData = (await page.request
-        .get(`/api/game/${gameId}`, {
-            timeout: 10000
-        })
-        .then(r => r.json())) as any;
+    // Auto-assign join (no slotIndex)
+    const joinRes = await page.request.post(`/api/game/${gameId}/join`, {
+        data: { playerName },
+        timeout: 10000
+    });
 
-    // For PENDING games, check pendingConfiguration.playerSlots for open slots
-    // For ACTIVE games, we can't join, so this shouldn't happen
-    if (gameData.status !== 'PENDING') {
-        throw new Error(`Cannot join game: status is ${gameData.status}`);
+    if (!joinRes.ok()) {
+        const err = (await joinRes.json().catch(() => ({}))) as { error?: string };
+        throw new Error(err.error || `Join failed: ${joinRes.status()}`);
     }
 
-    if (!gameData.pendingConfiguration || !gameData.pendingConfiguration.playerSlots) {
-        console.error('Game data:', JSON.stringify(gameData, null, 2));
-        throw new Error('Game configuration not available');
-    }
+    const joinResponse = (await joinRes.json()) as {
+        player?: { slotIndex: number; name: string };
+        gameStarted?: boolean;
+    };
 
-    // Find available open slots by checking which slots are:
-    // 1. Configured as 'Open' type
-    // 2. Not already taken by a player
-    const joinedSlotIndices = new Set((gameData.players || []).map((p: any) => p.slotIndex));
-    const availableSlots = gameData.pendingConfiguration.playerSlots.filter(
-        (slot: any) => slot.type === 'Open' && !joinedSlotIndices.has(slot.slotIndex)
-    );
-
-    if (availableSlots.length === 0) {
-        console.error('Available slots:', JSON.stringify(gameData.pendingConfiguration.playerSlots, null, 2));
-        console.error('Already joined players:', JSON.stringify(gameData.players, null, 2));
-        throw new Error('No open slots available');
-    }
-
-    // Try to join the first available slot
-    // If it fails (race condition), we'll retry with the next slot
-    let joinResponse: any;
-    let lastError: Error | null = null;
-
-    for (const slot of availableSlots) {
-        const slotIndex = slot.slotIndex;
-        console.log(`${playerName} attempting to join at slot ${slotIndex}...`);
-
-        try {
-            const joinRes = await page.request.post(`/api/game/${gameId}/join`, {
-                data: { playerName, slotIndex },
-                timeout: 10000
-            });
-
-            if (!joinRes.ok()) {
-                const err = await joinRes.json().catch(() => ({}));
-                throw new Error(err.error || `Join failed: ${joinRes.status()}`);
-            }
-
-            joinResponse = await joinRes.json();
-
-            // Success!
-            break;
-        } catch (error) {
-            lastError = error instanceof Error ? error : new Error(String(error));
-            // If error indicates slot is taken, try next slot
-            if (
-                lastError.message.includes('slot') ||
-                lastError.message.includes('taken') ||
-                lastError.message.includes('failed')
-            ) {
-                console.log(`Slot ${slotIndex} failed, trying next available slot...`);
-                continue;
-            }
-            // Otherwise, rethrow the error
-            throw lastError;
-        }
-    }
-
-    if (!joinResponse) {
-        throw lastError || new Error('Failed to join any available slot');
+    if (!joinResponse.player) {
+        throw new Error('Join response missing player');
     }
 
     console.log(`${playerName} joined, slot: ${joinResponse.player.slotIndex}`);

@@ -2,7 +2,8 @@ export const TEST_PLAYERS = {
     PLAYER1: 'TestPlayer1',
     PLAYER2: 'TestPlayer2',
     PLAYER3: 'TestPlayer3',
-    PLAYER4: 'TestPlayer4'
+    PLAYER4: 'TestPlayer4',
+    PLAYER5: 'TestPlayer5'
 };
 
 export const TIMEOUTS = {
