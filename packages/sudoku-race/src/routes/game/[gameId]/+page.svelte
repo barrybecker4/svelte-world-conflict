@@ -35,6 +35,7 @@
     } from '$lib/client/playerSession';
     import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
     import { getCandidatesByCell } from '$lib/game/candidates';
+    import type { GridSize } from '$lib/game/constants';
     import { getErrorMessage } from '$lib/errorMessage';
 
     const storage = createClientStorage({ prefix: 'sudoku_race_' });
@@ -82,7 +83,7 @@
     );
     const cellCandidates = $derived(
         showCandidates && allowPencilMarks && myBoard
-            ? getCandidatesByCell(myBoard, gridSize as 9 | 16)
+            ? getCandidatesByCell(myBoard, gridSize as GridSize)
             : {}
     );
     const completedBoard = $derived(

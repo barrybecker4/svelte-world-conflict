@@ -1,13 +1,13 @@
 export type PlayMode = 'competitive' | 'collaborative';
 export type Difficulty = 'easy' | 'medium' | 'hard';
-export type GridSize = 9 | 16;
+export type GridSize = 4 | 9 | 16;
 export type SudokuPhase = 'PLAYING' | 'RESULTS';
 
 export const MIN_PLAYERS = 1;
 export const MAX_PLAYERS = 6;
 export const DEFAULT_MAX_PLAYERS = 2;
 
-export const GRID_SIZES: GridSize[] = [9, 16];
+export const GRID_SIZES: GridSize[] = [4, 9, 16];
 export const DEFAULT_GRID_SIZE: GridSize = 9;
 
 export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
@@ -34,6 +34,11 @@ export interface ClueCountRange {
 }
 
 export const CLUE_COUNT_RANGES: Record<GridSize, Record<Difficulty, ClueCountRange>> = {
+    4: {
+        easy: { min: 12, max: 14 },
+        medium: { min: 8, max: 11 },
+        hard: { min: 4, max: 7 }
+    },
     9: {
         easy: { min: 40, max: 45 },
         medium: { min: 32, max: 39 },
@@ -47,8 +52,10 @@ export const CLUE_COUNT_RANGES: Record<GridSize, Record<Difficulty, ClueCountRan
 };
 
 export function resolveGridSize(n: unknown): GridSize {
-    if (n === 16) return 16;
-    return 9;
+    if (typeof n === 'number' && (GRID_SIZES as readonly number[]).includes(n)) {
+        return n as GridSize;
+    }
+    return DEFAULT_GRID_SIZE;
 }
 
 export function resolveDifficulty(n: unknown): Difficulty {

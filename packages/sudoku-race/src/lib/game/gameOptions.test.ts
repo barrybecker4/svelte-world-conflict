@@ -27,6 +27,11 @@ describe('gameOptions', () => {
         expect(opts.allowPencilMarks).toBe(false);
     });
 
+    it('resolves grid size 4', () => {
+        const opts = resolveCreateGameOptions({ gridSize: 4 });
+        expect(opts.gridSize).toBe(4);
+    });
+
     it('uses defaults for missing body fields', () => {
         const opts = resolveCreateGameOptions({});
         expect(opts.maxPlayers).toBe(2);

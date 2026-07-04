@@ -1,4 +1,5 @@
 import {
+    type BaseSize,
     type GridComponents,
     type ValuesMap,
     assign,
@@ -37,7 +38,7 @@ export function search(comps: GridComponents, values: ValuesMap): ValuesMap | nu
 
 export function solveGrid(grid: number[][]): number[][] | null {
     const len = grid.length;
-    const baseSize = len === 9 ? 3 : 4;
+    const baseSize = Math.sqrt(len) as BaseSize;
     const comps = getComponents(baseSize);
     const values = valuesMapFromGrid(grid, comps);
     if (!values) return null;
@@ -48,7 +49,7 @@ export function solveGrid(grid: number[][]): number[][] | null {
 
 export function countSolutions(grid: number[][], limit = 2): number {
     const len = grid.length;
-    const baseSize = len === 9 ? 3 : 4;
+    const baseSize = Math.sqrt(len) as BaseSize;
     const comps = getComponents(baseSize);
     const values = valuesMapFromGrid(grid, comps);
     if (!values) return 0;

@@ -25,8 +25,9 @@
         onSelect
     }: Props = $props();
 
-    const boxSize = $derived(gridSize === 9 ? 3 : 4);
+    const boxSize = $derived(Math.sqrt(gridSize));
     const isCompact = $derived(gridSize === 16);
+    const isSmall = $derived(gridSize === 4);
     const noteDigits = $derived(Array.from({ length: gridSize }, (_, i) => i + 1));
     const boxDividerCount = $derived(gridSize / boxSize - 1);
     const boxDividers = $derived(Array.from({ length: boxDividerCount }, (_, i) => i + 1));
@@ -75,6 +76,7 @@
     <div
         class="sudoku-grid"
         class:sudoku-grid--compact={isCompact}
+        class:sudoku-grid--small={isSmall}
         style="--grid-size: {gridSize}; --box-size: {boxSize}"
     >
         {#each board as row, r}
@@ -208,6 +210,10 @@
         line-height: 1;
     }
 
+    .sudoku-grid--small .sudoku-cell-value {
+        font-size: clamp(2rem, 75cqw, 9rem);
+    }
+
     .sudoku-cell-notes {
         display: grid;
         grid-template-columns: repeat(var(--note-cols), minmax(0, 1fr));
@@ -226,6 +232,10 @@
         color: var(--text-secondary, #a1a1aa);
         font-weight: 500;
         line-height: 1;
+    }
+
+    .sudoku-grid--small .sudoku-cell-note {
+        font-size: clamp(0.875rem, 34cqw, 4.5rem);
     }
 
     .sudoku-cell-notes--compact .sudoku-cell-note {

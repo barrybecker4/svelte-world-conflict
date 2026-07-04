@@ -11,7 +11,7 @@ export type CandidatesByCell = Record<string, number[]>;
 function naiveCandidatesForCell(board: number[][], gridSize: GridSize, row: number, col: number): number[] {
     if (board[row]?.[col]) return [];
 
-    const boxSize = gridSize === 9 ? 3 : 4;
+    const boxSize = Math.sqrt(gridSize);
     const used = new Set<number>();
 
     for (let c = 0; c < gridSize; c++) {

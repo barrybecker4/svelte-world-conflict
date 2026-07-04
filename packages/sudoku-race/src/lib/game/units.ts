@@ -1,5 +1,5 @@
-export type BaseSize = 3 | 4;
-export type GridSize = 9 | 16;
+export type BaseSize = 2 | 3 | 4;
+export type GridSize = 4 | 9 | 16;
 
 export type CellKey = string;
 export type ValuesMap = Record<CellKey, Set<number>>;
@@ -14,11 +14,11 @@ export interface GridComponents {
 }
 
 export function gridSizeToBaseSize(gridSize: GridSize): BaseSize {
-    return gridSize === 9 ? 3 : 4;
+    return Math.sqrt(gridSize) as BaseSize;
 }
 
 export function baseSizeToGridSize(baseSize: BaseSize): GridSize {
-    return baseSize === 3 ? 9 : 16;
+    return (baseSize * baseSize) as GridSize;
 }
 
 export function edgeLength(baseSize: BaseSize): number {
@@ -110,6 +110,7 @@ export function createComponents(baseSize: BaseSize): GridComponents {
 }
 
 const COMPONENTS_CACHE: Record<BaseSize, GridComponents> = {
+    2: createComponents(2),
     3: createComponents(3),
     4: createComponents(4)
 };
