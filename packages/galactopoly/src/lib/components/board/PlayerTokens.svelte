@@ -25,7 +25,7 @@
                 style={isCurrentPlayer(player.slotIndex) ? `--player-color: ${getPlayerColorBySlot(player.slotIndex)}` : ''}
                 title={player.name}
             >
-                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.4em, min(2.5vw, 2.5vh), 5em)" />
+                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.4em, min(2.5vw, 2.5vh), 5em)" emphasis="board" />
             </div>
         {/each}
     </div>

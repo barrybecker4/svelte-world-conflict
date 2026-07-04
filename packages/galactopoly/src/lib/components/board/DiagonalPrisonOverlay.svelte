@@ -72,6 +72,7 @@
                 token={player.token}
                 slotIndex={player.slotIndex}
                 size="clamp(0.4em, min(2.5vw, 2.5vh), 5em)"
+                emphasis="board"
             />
         </div>
     {/if}

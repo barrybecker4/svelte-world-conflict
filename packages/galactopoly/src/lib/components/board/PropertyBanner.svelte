@@ -4,32 +4,44 @@
 
     interface Props {
         spaceType: string;
-        propertyColor: string | null;
-        spaceportBannerColor: string;
+        bannerBaseColor: string | null;
         buildingCount: { colonies: number; cities: number };
+        isOwned?: boolean;
+        isMortgaged?: boolean;
     }
 
-    let { spaceType, propertyColor, spaceportBannerColor, buildingCount }: Props = $props();
+    let {
+        spaceType,
+        bannerBaseColor,
+        buildingCount,
+        isOwned = false,
+        isMortgaged = false
+    }: Props = $props();
 </script>
 
-{#if spaceType === 'property' && propertyColor}
-    <div class="property-banner" style="background-color: {propertyColor}">
-        {#if buildingCount.cities > 0}
-            <div class="building-icon">
-                <CityIcon size="3em" />
-            </div>
-        {:else if buildingCount.colonies > 0}
-            <div class="colonies-container" style="--colony-count: {buildingCount.colonies}">
-                {#each Array(buildingCount.colonies) as _, i}
-                    <div class="colony-icon">
-                        <ColonyIcon size="var(--colony-size)" />
-                    </div>
-                {/each}
-            </div>
+{#if (spaceType === 'property' || spaceType === 'spaceport') && bannerBaseColor}
+    <div
+        class="property-banner"
+        class:owned={isOwned}
+        class:mortgaged={isMortgaged}
+        style="--banner-base: {bannerBaseColor}"
+    >
+        {#if spaceType === 'property'}
+            {#if buildingCount.cities > 0}
+                <div class="building-icon">
+                    <CityIcon size="3em" />
+                </div>
+            {:else if buildingCount.colonies > 0}
+                <div class="colonies-container" style="--colony-count: {buildingCount.colonies}">
+                    {#each Array(buildingCount.colonies) as _, i}
+                        <div class="colony-icon">
+                            <ColonyIcon size="var(--colony-size)" />
+                        </div>
+                    {/each}
+                </div>
+            {/if}
         {/if}
     </div>
-{:else if spaceType === 'spaceport'}
-    <div class="property-banner" style="background-color: {spaceportBannerColor}"></div>
 {/if}
 
 <style>
@@ -49,6 +61,17 @@
         justify-content: flex-start;
         padding-left: clamp(0.9em, min(1.5vw, 1.5vh), 2.1em);
         padding-right: 0.15em;
+        background-color: color-mix(in srgb, var(--banner-base) 88%, black 12%);
+        transition: background-color 0.2s ease, filter 0.2s ease;
+    }
+
+    .property-banner.owned {
+        background-color: color-mix(in srgb, var(--banner-base) 78%, white 22%);
+    }
+
+    .property-banner.mortgaged {
+        background-color: color-mix(in srgb, var(--banner-base) 88%, black 12%);
+        filter: grayscale(0.35) brightness(0.88);
     }
 
     .building-icon {
@@ -94,7 +117,6 @@
         bottom: 0;
         border-radius: 0.5rem 0.5rem 0 0;
         background:
-            /* Starfield pattern - multiple stars */
             radial-gradient(circle at 15% 25%, rgba(255, 255, 255, 0.8) 1px, transparent 1px),
             radial-gradient(circle at 35% 15%, rgba(255, 255, 255, 0.7) 0.8px, transparent 0.8px),
             radial-gradient(circle at 55% 35%, rgba(255, 255, 255, 0.9) 1.2px, transparent 1.2px),
@@ -106,7 +128,6 @@
             radial-gradient(circle at 20% 75%, rgba(255, 255, 255, 0.6) 0.8px, transparent 0.8px),
             radial-gradient(circle at 50% 80%, rgba(255, 255, 255, 0.75) 1px, transparent 1px),
             radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.65) 0.9px, transparent 0.9px),
-            /* Nebula glow effect */
             radial-gradient(ellipse 80% 60% at 30% 40%, rgba(255, 255, 255, 0.15) 0%, transparent 60%),
             radial-gradient(ellipse 70% 50% at 70% 60%, rgba(255, 255, 255, 0.12) 0%, transparent 55%);
         background-size:

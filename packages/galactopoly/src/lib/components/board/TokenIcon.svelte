@@ -12,9 +12,10 @@
         token: TokenType;
         slotIndex: number;
         size?: string | number;
+        emphasis?: 'board' | 'default';
     }
 
-    let { token, slotIndex, size = 'clamp(0.75rem, 1vw, 1rem)' }: Props = $props();
+    let { token, slotIndex, size = 'clamp(0.75rem, 1vw, 1rem)', emphasis = 'default' }: Props = $props();
 
     // All tokens are gold
     const isGold = $derived(true);
@@ -40,7 +41,7 @@
     const alienContent = $derived(replaceSvgColors(extractSvgContent(AlienIcon), fillColor, strokeColor));
 </script>
 
-<div class="token-icon" style="width: {sizeValue}; height: {sizeValue};">
+<div class="token-icon" class:board-emphasis={emphasis === 'board'} style="width: {sizeValue}; height: {sizeValue};">
     {#if token === 'crescent-moon'}
         <svg class="token-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             {@html crescentMoonContent}
@@ -85,6 +86,10 @@
         /* Ensure SVG scales properly with container */
         max-width: 100%;
         max-height: 100%;
+    }
+
+    .token-icon.board-emphasis .token-svg {
+        filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
     }
 </style>
 

@@ -8,6 +8,45 @@ import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/bo
 // Corner positions (square spaces)
 export const CORNER_POSITIONS = [0, 10, 20, 30];
 
+export const BOARD_COLOR_MIX = {
+    unownedBanner: { base: 0.88, black: 0.12 },
+    ownedBanner: { base: 0.78, white: 0.22 },
+    spaceTypeMute: { base: 0.70, mute: 0.30 }
+} as const;
+
+export const BOARD_SPACE_MUTE = '#64748b';
+
+const SPACE_TYPE_COLORS: Record<string, string> = {
+    hyperwarp: '#4ade80',
+    property: '#60a5fa',
+    spaceport: '#f1f5f9',
+    utility: '#b7abfa',
+    'random-events': '#e88171',
+    'social-admin': '#d4a574',
+    'interstellar-prison': '#f472b6',
+    lottery: '#fb923c',
+    'go-to-prison': '#ef4444',
+    'wealth-tax': '#cc3656',
+    'luxury-tax': '#cc3646'
+};
+
+/**
+ * Returns a CSS color-mix() expression for board tile styling.
+ */
+export function mixBoardColor(base: string, mixTarget: string, basePercent: number): string {
+    const basePct = Math.round(basePercent * 100);
+    const mixPct = 100 - basePct;
+    return `color-mix(in srgb, ${base} ${basePct}%, ${mixTarget} ${mixPct}%)`;
+}
+
+export function getUnownedBannerColor(base: string): string {
+    return mixBoardColor(base, '#000000', BOARD_COLOR_MIX.unownedBanner.base);
+}
+
+export function getOwnedBannerColor(base: string): string {
+    return mixBoardColor(base, '#ffffff', BOARD_COLOR_MIX.ownedBanner.base);
+}
+
 /**
  * Check if a space is a corner
  */
@@ -16,35 +55,14 @@ export function isCorner(position: number): boolean {
 }
 
 /**
- * Get space type color
+ * Get muted space type color for board backgrounds (improves token contrast)
  */
 export function getSpaceTypeColor(type: string): string {
-    switch (type) {
-        case 'hyperwarp':
-            return '#4ade80';
-        case 'property':
-            return '#60a5fa';
-        case 'spaceport':
-            return '#f1f5f9'; // Use default background, we'll use a banner instead
-        case 'utility':
-            return '#b7abfa';
-        case 'random-events':
-            return '#e88171';
-        case 'social-admin':
-            return '#d4a574'; // Beige color
-        case 'interstellar-prison':
-            return '#f472b6';
-        case 'lottery':
-            return '#fb923c';
-        case 'go-to-prison':
-            return '#ef4444';
-        case 'wealth-tax':
-            return '#cc3656';
-        case 'luxury-tax':
-            return '#cc3646';
-        default:
-            return '#94a3b8';
+    const raw = SPACE_TYPE_COLORS[type] ?? '#94a3b8';
+    if (type === 'spaceport' || type === 'property') {
+        return raw;
     }
+    return mixBoardColor(raw, BOARD_SPACE_MUTE, BOARD_COLOR_MIX.spaceTypeMute.base);
 }
 
 /**

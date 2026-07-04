@@ -163,6 +163,16 @@
         if (space.type !== 'lottery' || !gameState) return null;
         return getLotteryLandingPayout(gameState.settings, gameState.lotteryPool ?? 0);
     });
+
+    const isPurchasable = $derived(
+        space.type === 'property' || space.type === 'spaceport' || space.type === 'utility'
+    );
+
+    const bannerBaseColor = $derived.by(() => {
+        if (space.type === 'property') return getPropertyColor(space);
+        if (space.type === 'spaceport') return getSpaceportBannerColor();
+        return null;
+    });
 </script>
 
 <div
@@ -177,6 +187,9 @@
     class:clickable={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility')}
     class:completed-set={isInCompletedSet}
     class:diagonal-animation-source={hasDiagonalAnimation}
+    class:owned={!!ownerPlayer && isPurchasable}
+    class:mortgaged-owned={!!ownerPlayer && isPurchasable && isMortgaged}
+    class:utility-space={space.type === 'utility'}
     style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) || 'transparent'}"
     onclick={() => {
         if (space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') && onPropertyClick) {
@@ -199,9 +212,10 @@
     {/if}
     <PropertyBanner
         spaceType={space.type}
-        propertyColor={getPropertyColor(space)}
-        spaceportBannerColor={getSpaceportBannerColor()}
+        bannerBaseColor={bannerBaseColor}
         buildingCount={buildingCount}
+        isOwned={!!ownerPlayer}
+        isMortgaged={isMortgaged}
     />
     <SpaceIcons {space} {isPrisonSpace} />
     <div class="space-content">
@@ -316,6 +330,25 @@
         color: #1e293b !important;
     }
 
+    /* Owned purchasable spaces: slight neutral brighten only (no hue shift) */
+    .board-space.owned:not(.special):not(.spaceport) {
+        background-color: #f8fafc;
+    }
+
+    .board-space.owned.utility-space {
+        background-color: color-mix(in srgb, var(--space-color) 90%, white 10%);
+    }
+
+    .board-space.mortgaged-owned:not(.special):not(.spaceport) {
+        background-color: #f1f5f9;
+        filter: grayscale(0.2) brightness(0.96);
+    }
+
+    .board-space.mortgaged-owned.utility-space {
+        background-color: var(--space-color);
+        filter: grayscale(0.35) brightness(0.88);
+    }
+
 
     .space-content {
         flex: 1;
@@ -373,8 +406,8 @@
 
     .property-owner-icon {
         position: absolute;
-        top: 1;
-        left: 1;
+        top: 1px;
+        left: 1px;
         z-index: 20;
         pointer-events: none;
         user-select: none;
