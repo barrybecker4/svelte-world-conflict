@@ -272,6 +272,92 @@
         return String(d);
     }
 
+    function digitFromKey(key: string): number | null {
+        if (key >= '1' && key <= '9') {
+            const d = Number(key);
+            return d <= gridSize ? d : null;
+        }
+        if (gridSize === 16 && /^[a-g]$/i.test(key)) {
+            return key.toUpperCase().charCodeAt(0) - 55;
+        }
+        return null;
+    }
+
+    function isGivenAt(row: number, col: number): boolean {
+        return !!givens[row]?.[col];
+    }
+
+    function moveSelection(dr: number, dc: number) {
+        if (selectedRow === null || selectedCol === null) {
+            for (let r = 0; r < gridSize; r++) {
+                for (let c = 0; c < gridSize; c++) {
+                    if (!isGivenAt(r, c)) {
+                        handleSelect(r, c);
+                        return;
+                    }
+                }
+            }
+            return;
+        }
+
+        let r = selectedRow;
+        let c = selectedCol;
+        const startR = r;
+        const startC = c;
+        do {
+            r = (r + dr + gridSize) % gridSize;
+            c = (c + dc + gridSize) % gridSize;
+            if (!isGivenAt(r, c)) {
+                handleSelect(r, c);
+                return;
+            }
+        } while (r !== startR || c !== startC);
+    }
+
+    function handleWindowKeydown(e: KeyboardEvent) {
+        if (uiPhase !== 'playing' || showQuitConfirm || showInstructionsModal) return;
+        if (!canEdit) return;
+
+        const target = e.target;
+        if (
+            target instanceof HTMLInputElement ||
+            target instanceof HTMLTextAreaElement ||
+            target instanceof HTMLSelectElement ||
+            (target instanceof HTMLElement && target.isContentEditable)
+        ) {
+            return;
+        }
+
+        const digit = digitFromKey(e.key);
+        if (digit !== null) {
+            if (selectedRow !== null && selectedCol !== null && !isGivenAt(selectedRow, selectedCol)) {
+                e.preventDefault();
+                void setCellValue(digit);
+            }
+            return;
+        }
+
+        if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+            if (selectedRow !== null && selectedCol !== null && !isGivenAt(selectedRow, selectedCol)) {
+                e.preventDefault();
+                void setCellValue(0);
+            }
+            return;
+        }
+
+        const moves: Record<string, [number, number]> = {
+            ArrowUp: [-1, 0],
+            ArrowDown: [1, 0],
+            ArrowLeft: [0, -1],
+            ArrowRight: [0, 1]
+        };
+        const move = moves[e.key];
+        if (move) {
+            e.preventDefault();
+            moveSelection(move[0], move[1]);
+        }
+    }
+
     onMount(() => {
         void loadGame();
     });
@@ -282,6 +368,8 @@
         wsClient?.disconnect();
     });
 </script>
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 {#if showInstructionsModal}
     <GameInstructionsModal
