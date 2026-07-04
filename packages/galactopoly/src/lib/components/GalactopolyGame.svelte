@@ -22,10 +22,11 @@
     import { useGameDerivedState } from '$lib/composables/useGameDerivedState';
     import { waitForPlayerAnimations } from '$lib/client/utils/gameStateUtils';
     import { logger } from 'multiplayer-framework/shared';
-    import { TurnBanner, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import { TurnBanner, CollapsibleSidePanel, FeedbackDialog, GameInstructionsModal } from 'shared-ui';
     import GameBoard from './board/GameBoard.svelte';
     import GameInfoPanel from './GameInfoPanel.svelte';
     import GameModals from './GameModals.svelte';
+    import BankruptcyConfirmModal from './modals/BankruptcyConfirmModal.svelte';
     import TokenIcon from './board/TokenIcon.svelte';
     import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
@@ -85,6 +86,8 @@
 
     let sidePanelOpen = $state(false);
     let showInstructionsModal = $state(false);
+    let showBankruptcyModal = $state(false);
+    let showFeedbackDialog = $state(false);
     
     // Elimination dialog state
     let showEliminationDialog = $state(false);
@@ -538,6 +541,14 @@
                             sidePanelOpen = false;
                             showInstructionsModal = true;
                         }}
+                        onOpenBankruptcyConfirm={() => {
+                            sidePanelOpen = false;
+                            showBankruptcyModal = true;
+                        }}
+                        onOpenFeedback={() => {
+                            sidePanelOpen = false;
+                            showFeedbackDialog = true;
+                        }}
                         onTrade={tradeActions.handleTrade}
                         hasPendingAction={landingActionsState.hasPendingAction}
                         isProcessingDice={pendingDiceResult !== null}
@@ -626,6 +637,23 @@
             oncomplete={() => { showInstructionsModal = false; }}
         />
     {/if}
+
+    <BankruptcyConfirmModal
+        isOpen={showBankruptcyModal}
+        onConfirm={() => {
+            showBankruptcyModal = false;
+            gameActions.handleBankrupt();
+        }}
+        onCancel={() => { showBankruptcyModal = false; }}
+    />
+
+    <FeedbackDialog
+        isOpen={showFeedbackDialog}
+        gameName="Galactopoly™"
+        gameVersion={VERSION}
+        playerName={gameState?.players.find(p => p.slotIndex === playerSlotIndex)?.name}
+        onclose={() => { showFeedbackDialog = false; }}
+    />
 </div>
 
 <style>

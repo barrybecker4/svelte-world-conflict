@@ -1,19 +1,19 @@
 <script lang="ts">
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-    import { AudioButton, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
+    import { AudioButton, FeedbackButton, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import OwnedPropertiesList from './info-panel/OwnedPropertiesList.svelte';
     import BankruptcyIcon from './board/icons/BankruptcyIcon.svg?raw';
-    import BankruptcyConfirmModal from './modals/BankruptcyConfirmModal.svelte';
     import { extractSvgContent } from '$lib/utils/svgUtils';
     import { useNegativeCreditsTimer } from '$lib/composables/useNegativeCreditsTimer';
-    import { VERSION } from '$lib/version';
 
     interface Props {
         gameState: GalactopolyGameStateData;
         playerSlotIndex: number;
         onBankrupt?: (() => void) | null;
         onShowInstructions?: (() => void) | null;
+        onOpenBankruptcyConfirm?: (() => void) | null;
+        onOpenFeedback?: (() => void) | null;
         onTrade?: (() => void) | null;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
@@ -24,6 +24,8 @@
         playerSlotIndex,
         onBankrupt = null,
         onShowInstructions = null,
+        onOpenBankruptcyConfirm = null,
+        onOpenFeedback = null,
         onTrade = null,
         hasPendingAction = false,
         isProcessingDice = false
@@ -37,12 +39,7 @@
 
     const isGameCompleted = $derived(gameState.status === 'COMPLETED');
 
-    const myPlayerName = $derived(gameState.players.find(p => p.slotIndex === playerSlotIndex)?.name);
-
     const bankruptcyIconContent = $derived(extractSvgContent(BankruptcyIcon));
-
-    let showBankruptcyModal = $state(false);
-    let showFeedbackDialog = $state(false);
 
     const timerInfo = $derived.by(() => useNegativeCreditsTimer(
         gameState,
@@ -113,18 +110,7 @@
         !isGameCompleted
     );
 
-    function handleBankruptcyClick() {
-        showBankruptcyModal = true;
-    }
 
-    function handleBankruptcyConfirm() {
-        showBankruptcyModal = false;
-        onBankrupt?.();
-    }
-
-    function handleBankruptcyCancel() {
-        showBankruptcyModal = false;
-    }
 </script>
 
 <div class="side-nav-panel">
@@ -155,7 +141,7 @@
                 <IconButton
                     title="Declare bankruptcy"
                     variant="danger"
-                    onclick={handleBankruptcyClick}
+                    onclick={() => onOpenBankruptcyConfirm?.()}
                     disabled={hasPendingAction || isProcessingDice}
                     data-testid="resign-btn"
                 >
@@ -165,25 +151,9 @@
                 </IconButton>
             </span>
         {/if}
-        <FeedbackButton onclick={() => showFeedbackDialog = true} />
+        <FeedbackButton onclick={() => onOpenFeedback?.()} />
     </div>
 </div>
-
-{#if onBankrupt}
-    <BankruptcyConfirmModal
-        isOpen={showBankruptcyModal}
-        onConfirm={handleBankruptcyConfirm}
-        onCancel={handleBankruptcyCancel}
-    />
-{/if}
-
-<FeedbackDialog
-    isOpen={showFeedbackDialog}
-    gameName="Galactopoly™"
-    gameVersion={VERSION}
-    playerName={myPlayerName}
-    onclose={() => showFeedbackDialog = false}
-/>
 
 <style>
     .trade-button {
