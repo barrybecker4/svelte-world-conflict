@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Modal, Button } from 'shared-ui';
+    import { Button } from 'shared-ui';
+    import GameModal from './GameModal.svelte';
     import type { Player } from '$lib/game/entities/gameTypes';
     import { useAudio, SOUNDS } from '$lib/client/audio';
 
@@ -38,7 +39,7 @@
     }
 </script>
 
-<Modal {isOpen} title="" onclose={handleClose} showCloseButton={false} width="600px">
+<GameModal {isOpen} title="" onclose={handleClose} showCloseButton={false} width="600px">
     {#snippet children()}
         <div class="victory-content">
             {#if showConfetti}
@@ -86,7 +87,7 @@
             {isCurrentPlayer ? 'Celebrate Victory!' : 'Close'}
         </Button>
     {/snippet}
-</Modal>
+</GameModal>
 
 <style>
     .victory-content {

@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Button, Modal } from 'shared-ui';
+    import { Button } from 'shared-ui';
+    import GameModal from './GameModal.svelte';
 
     interface Props {
         isOpen: boolean;
@@ -22,7 +23,7 @@
     }
 </script>
 
-<Modal {isOpen} title="Declare Bankruptcy?" onclose={handleClose} width="400px">
+<GameModal {isOpen} title="Declare Bankruptcy?" onclose={handleClose} width="400px">
     <div class="bankruptcy-content">
         <p>Are you sure you want to declare bankruptcy?</p>
         <p class="warning-text">This action cannot be undone. You will be eliminated from the game.</p>
@@ -32,7 +33,7 @@
         <Button variant="secondary" onclick={handleCancel}>Cancel</Button>
         <Button variant="danger" onclick={handleConfirm}>Declare Bankruptcy</Button>
     {/snippet}
-</Modal>
+</GameModal>
 
 <style>
     .bankruptcy-content {

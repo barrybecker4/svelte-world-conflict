@@ -63,7 +63,15 @@
     background-color: #ec4899;
 }
 
-/* Reduce modal backdrop blur so the board remains readable behind dialogs */
+/* Keep the board visible behind dialogs */
 .modal-backdrop {
     backdrop-filter: none !important;
+    background: rgba(0, 0, 0, 0.12) !important;
+}
+
+/* Draggable game modals — drag via header */
+:global(.game-modal .modal-header-section) {
+    cursor: move !important;
+    user-select: none !important;
+    min-height: 2rem;
 }

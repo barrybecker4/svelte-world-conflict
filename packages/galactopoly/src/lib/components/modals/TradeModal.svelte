@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Modal, Button } from 'shared-ui';
+    import { Button } from 'shared-ui';
+    import GameModal from './GameModal.svelte';
     import type { GalactopolyGameStateData, TradeOffer, Player } from '$lib/game/entities/gameTypes';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import { getPropertyById } from '$lib/game/constants/properties';
@@ -338,7 +339,7 @@
     });
 </script>
 
-<Modal {isOpen} {title} onclose={handleClose} width="800px" customClass="trade-modal">
+<GameModal {isOpen} {title} onclose={handleClose} width="800px" customClass="trade-modal">
     <div class="trade-content">
         {#if mode === 'create' && selectedRecipient === null}
             <TradePlayerSelection
@@ -424,7 +425,7 @@
             </Button>
         {/if}
     {/snippet}
-</Modal>
+</GameModal>
 
 <style>
     .trade-content {

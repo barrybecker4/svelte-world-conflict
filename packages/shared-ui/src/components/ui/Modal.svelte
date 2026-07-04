@@ -12,6 +12,7 @@
     width?: string;
     height?: string;
     customClass?: string;
+    wrapper?: HTMLDivElement | undefined;
     onclose?: () => void;
     children?: Snippet;
     footer?: Snippet;
@@ -25,18 +26,17 @@
     width = '500px',
     height = '90vh',
     customClass = '',
+    wrapper = $bindable(undefined),
     onclose,
     children,
     footer
   }: Props = $props();
-
-  let dialogElement = $state<HTMLDivElement | undefined>(undefined);
   let previouslyFocused: HTMLElement | null = null;
 
   $effect(() => {
     if (isOpen) {
       previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      queueMicrotask(() => dialogElement?.focus());
+      queueMicrotask(() => wrapper?.focus());
     } else if (previouslyFocused) {
       previouslyFocused.focus();
       previouslyFocused = null;
@@ -69,7 +69,7 @@
 {#if isOpen}
   <div class="modal-backdrop" onclick={handleBackdropClick} role="presentation">
     <div
-      bind:this={dialogElement}
+      bind:this={wrapper}
       class="modal-wrapper"
       style="width: {width}; max-height: {height}"
       onclick={stopPropagation}

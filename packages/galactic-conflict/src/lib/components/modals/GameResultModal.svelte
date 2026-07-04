@@ -12,7 +12,18 @@
 
     let { isOpen, gameState, currentPlayerId, onclose }: Props = $props();
 
-    const { handleMouseMove, handleMouseUp } = useDraggableModal(() => isOpen, '.game-result-modal');
+    let modalWrapper = $state<HTMLDivElement | undefined>(undefined);
+
+    useDraggableModal(
+        () => isOpen,
+        () =>
+            modalWrapper
+                ? {
+                      wrapper: modalWrapper,
+                      header: modalWrapper.querySelector('.modal-header-section')
+                  }
+                : null
+    );
 
     const isWinner = $derived(
         gameState.endResult !== 'DRAWN_GAME' &&
@@ -27,14 +38,13 @@
     );
 </script>
 
-<svelte:window onmousemove={handleMouseMove} onmouseup={handleMouseUp} />
-
 <Modal
     {isOpen}
     {title}
     onclose={onclose}
     width="380px"
     customClass="game-result-modal"
+    bind:wrapper={modalWrapper}
 >
     <div
         class="game-result-content"
@@ -72,10 +82,6 @@
 </Modal>
 
 <style>
-    :global(.modal-backdrop:has(.game-result-modal) .modal-wrapper) {
-        transform: translate(var(--drag-x, 0px), var(--drag-y, 0px)) !important;
-    }
-
     /* Header: title and close button on one line, vertically aligned */
     :global(.game-result-modal .modal-header-section) {
         padding: 8px 16px !important;

@@ -1,108 +1,111 @@
+export interface DraggableModalElements {
+    wrapper: HTMLElement;
+    header?: HTMLElement | null;
+}
+
 /**
- * Composable for making a modal draggable
- * Works with the Modal component from shared-ui
- * @param isOpen - Function that returns whether the modal is open
- * @param modalClass - CSS class selector for the modal (e.g., '.property-dialog-modal')
- * @returns Object with drag position and handlers for window events
+ * Makes a modal draggable by its header (or entire wrapper as fallback).
+ * Attach window move/up listeners on mousedown so dragging works reliably
+ * even when many modal instances are mounted.
  */
-export function useDraggableModal(isOpen: () => boolean, modalClass: string) {
-    // Drag state
-    let dragPosition = $state({ x: 0, y: 0 });
-    let isDragging = $state(false);
-    let dragStart = $state({ x: 0, y: 0 });
+export function useDraggableModal(
+    isActive: () => boolean,
+    getElements: () => DraggableModalElements | null
+) {
+    let offset = $state({ x: 0, y: 0 });
+    let dragging = false;
+    let dragStart = { x: 0, y: 0 };
 
-    function handleMouseMove(event: MouseEvent) {
-        if (!isDragging) return;
-        dragPosition.x = event.clientX - dragStart.x;
-        dragPosition.y = event.clientY - dragStart.y;
+    function applyTransform(el: HTMLElement, x: number, y: number) {
+        el.style.setProperty('transform', `translate(${x}px, ${y}px)`, 'important');
     }
 
-    function handleMouseUp() {
-        isDragging = false;
+    function clearTransform(el: HTMLElement) {
+        el.style.removeProperty('transform');
     }
 
-    // Reset position when modal closes
-    $effect(() => {
-        if (!isOpen()) {
-            dragPosition.x = 0;
-            dragPosition.y = 0;
-        }
-    });
+    function stopDragging() {
+        if (!dragging) return;
+        dragging = false;
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+    }
 
-    // Attach drag handlers when modal opens (with delay to ensure DOM is ready)
-    let headerCleanup: (() => void) | null = null;
+    function onMouseMove(event: MouseEvent) {
+        if (!dragging) return;
+        const elements = getElements();
+        if (!elements?.wrapper) return;
+
+        const x = event.clientX - dragStart.x;
+        const y = event.clientY - dragStart.y;
+        offset.x = x;
+        offset.y = y;
+        applyTransform(elements.wrapper, x, y);
+    }
+
+    function onMouseUp() {
+        stopDragging();
+    }
+
+    function onMouseDown(event: MouseEvent) {
+        if (!isActive()) return;
+
+        const target = event.target as HTMLElement;
+        if (target.closest('button')) return;
+
+        const elements = getElements();
+        if (!elements?.wrapper) return;
+
+        dragging = true;
+        dragStart.x = event.clientX - offset.x;
+        dragStart.y = event.clientY - offset.y;
+        event.preventDefault();
+
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+    }
 
     $effect(() => {
-        if (!isOpen()) {
-            if (headerCleanup) {
-                headerCleanup();
-                headerCleanup = null;
-            }
+        const active = isActive();
+        const elements = getElements();
+
+        if (!active) {
+            offset.x = 0;
+            offset.y = 0;
+            stopDragging();
             return;
         }
 
-        // Use a small delay to ensure the modal is in the DOM
-        const timeoutId = setTimeout(() => {
-            const header = document.querySelector(`${modalClass} .modal-header-section`) as HTMLElement;
+        if (!elements?.wrapper) return;
 
-            if (header) {
-                const onMouseDown = (event: MouseEvent) => {
-                    // Don't drag if clicking the close button
-                    const target = event.target as HTMLElement;
-                    if (target.closest('button')) {
-                        return;
-                    }
-                    isDragging = true;
-                    dragStart.x = event.clientX - dragPosition.x;
-                    dragStart.y = event.clientY - dragPosition.y;
-                    event.preventDefault();
-                    event.stopPropagation();
-                };
-                header.addEventListener('mousedown', onMouseDown, true);
-                header.style.cursor = 'move';
-                header.style.pointerEvents = 'auto';
+        let headerEl: HTMLElement | null = null;
+        const attachedWrapper = elements.wrapper;
 
-                headerCleanup = () => {
-                    header.removeEventListener('mousedown', onMouseDown, true);
-                };
+        const attach = () => {
+            headerEl =
+                elements.header ??
+                (attachedWrapper.querySelector('.modal-header-section') as HTMLElement | null);
+
+            if (headerEl) {
+                headerEl.addEventListener('mousedown', onMouseDown);
             }
-        }, 10);
+
+            applyTransform(attachedWrapper, offset.x, offset.y);
+        };
+
+        const timeoutId = setTimeout(attach, 0);
 
         return () => {
             clearTimeout(timeoutId);
-            if (headerCleanup) {
-                headerCleanup();
-                headerCleanup = null;
+            if (headerEl) {
+                headerEl.removeEventListener('mousedown', onMouseDown);
             }
+            clearTransform(attachedWrapper);
+            stopDragging();
         };
     });
 
-    // Update transform when drag position changes
-    $effect(() => {
-        if (!isOpen()) return;
-
-        // Access dragPosition and isDragging to make this reactive
-        const x = dragPosition.x;
-        const y = dragPosition.y;
-        const dragging = isDragging;
-
-        // Find the modal wrapper via the dialog's panel element (more robust than :has() selectors in JS)
-        const panel = document.querySelector(modalClass) as HTMLElement | null;
-        const wrapper = panel?.closest('.modal-wrapper') as HTMLElement | null;
-
-        if (wrapper) {
-            // Use CSS custom properties since CSS has !important on transform
-            wrapper.style.setProperty('--drag-x', `${x}px`);
-            wrapper.style.setProperty('--drag-y', `${y}px`);
-
-            // Avoid "laggy" feel while dragging
-            wrapper.style.transition = dragging ? 'none' : '';
-        }
-    });
-
     return {
-        dragPosition: () => dragPosition,
-        handleMouseMove,
-        handleMouseUp
+        offset: () => offset
     };
 }

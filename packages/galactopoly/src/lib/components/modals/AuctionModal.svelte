@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import { Modal } from 'shared-ui';
+    import GameModal from './GameModal.svelte';
     import { Button } from 'shared-ui';
     import { formatCredits } from '$lib/utils/formatUtils';
     import type { GalactopolyGameStateData, AuctionState } from '$lib/game/entities/gameTypes';
@@ -299,7 +299,7 @@
     }
 </script>
 
-<Modal {isOpen} title="Auction" showCloseButton={false} onclose={() => {}} width="500px">
+<GameModal {isOpen} title="Auction" showCloseButton={false} onclose={() => {}} width="500px">
     <div class="auction-content">
         {#if auction && gameState}
             <AuctionInfoDisplay
@@ -349,7 +349,7 @@
             {/if}
         {/if}
     {/snippet}
-</Modal>
+</GameModal>
 
 <style>
     .auction-content {

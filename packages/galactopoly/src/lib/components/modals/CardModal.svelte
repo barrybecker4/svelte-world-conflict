@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Modal } from 'shared-ui';
+    import GameModal from './GameModal.svelte';
     import { Button } from 'shared-ui';
     import type { Card } from '$lib/game/entities/gameTypes';
     import { getBoardSpaceAtPosition } from '$lib/game/constants/boardLayout';
@@ -54,7 +54,7 @@
     });
 </script>
 
-<Modal {isOpen} title={cardTypeLabel} onclose={() => {}} showCloseButton={false}>
+<GameModal {isOpen} title={cardTypeLabel} onclose={() => {}} showCloseButton={false}>
     {#snippet children()}
         <div class="card-content">
             {#if card}
@@ -106,7 +106,7 @@
             {buttonText}
         </Button>
     {/snippet}
-</Modal>
+</GameModal>
 
 <style>
     :global(.modal-header-section) {

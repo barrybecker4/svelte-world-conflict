@@ -1,10 +1,9 @@
 <script lang="ts">
-    import { Modal } from 'shared-ui';
+    import GameModal from './GameModal.svelte';
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
     import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-    import { useDraggableModal } from 'shared-ui';
     import { createPropertyHandler } from '$lib/utils/propertyHandlerUtils';
     import { usePropertyTaxInfo } from '$lib/composables/usePropertyTaxInfo';
     import { usePropertyPermissions } from '$lib/composables/usePropertyPermissions';
@@ -42,9 +41,7 @@
         onSellProperty
     }: Props = $props();
 
-    // Drag functionality
-    const { handleMouseMove, handleMouseUp } = useDraggableModal(() => isOpen, '.property-dialog-modal');
-
+    // Drag functionality handled by GameModal
 
     // Property type information
     const property = $derived(propertyId ? getPropertyByAnyType(propertyId) : null);
@@ -162,9 +159,7 @@
     const handleSellProperty = $derived.by(() => createPropertyHandler(propertyId, onSellProperty));
 </script>
 
-<svelte:window onmousemove={handleMouseMove} onmouseup={handleMouseUp} />
-
-<Modal
+<GameModal
     {isOpen}
     title={property?.name || 'Property Details'}
     onclose={onclose}
@@ -221,7 +216,7 @@
         </div>
     </div>
 
-</Modal>
+</GameModal>
 
 <style>
     /* Position modal at bottom right of screen to avoid covering player credits */
@@ -241,9 +236,6 @@
         margin-right: 0 !important;
         overflow: visible !important;
         box-sizing: border-box !important;
-        position: relative !important;
-        pointer-events: auto !important;
-        transform: translate(var(--drag-x, 0px), var(--drag-y, 0px)) !important;
     }
 
     /* Compact modal header - title and close button on same line, X on right */

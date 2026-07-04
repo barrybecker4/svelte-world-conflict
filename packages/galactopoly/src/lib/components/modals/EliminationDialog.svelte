@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Modal, Button } from 'shared-ui';
+    import { Button } from 'shared-ui';
+    import GameModal from './GameModal.svelte';
     import type { Player } from '$lib/game/entities/gameTypes';
     import { useAudio, SOUNDS } from '$lib/client/audio';
     import TokenIcon from '../board/TokenIcon.svelte';
@@ -27,7 +28,7 @@
     }
 </script>
 
-<Modal {isOpen} title="" onclose={handleClose} showCloseButton={false} width="500px">
+<GameModal {isOpen} title="" onclose={handleClose} showCloseButton={false} width="500px">
     {#snippet children()}
         <div class="elimination-content">
             <div class="elimination-header">
@@ -77,7 +78,7 @@
             Close
         </Button>
     {/snippet}
-</Modal>
+</GameModal>
 
 <style>
     .elimination-content {

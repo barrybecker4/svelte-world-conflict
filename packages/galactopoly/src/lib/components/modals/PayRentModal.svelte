@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Modal } from 'shared-ui';
+    import GameModal from './GameModal.svelte';
     import { Button } from 'shared-ui';
     import { formatCredits } from '$lib/utils/formatUtils';
     import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
@@ -39,7 +39,7 @@
     const showMortgagedMessage = $derived(rent === 0 && isMortgaged);
 </script>
 
-<Modal {isOpen} title="Pay Rent" showCloseButton={false} customClass="pay-tax-modal" onclose={() => {}}>
+<GameModal {isOpen} title="Pay Rent" showCloseButton={false} customClass="pay-tax-modal" onclose={() => {}}>
     <div class="pay-rent-content">
         <p>
             You landed on <strong>{propertyName}</strong>
@@ -63,7 +63,7 @@
             {showMortgagedMessage ? 'OK' : 'Pay'}
         </Button>
     {/snippet}
-</Modal>
+</GameModal>
 
 <style>
     .pay-rent-content {

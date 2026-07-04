@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Modal } from 'shared-ui';
+    import GameModal from './GameModal.svelte';
     import { Button } from 'shared-ui';
     import { getPropertyById } from '$lib/game/constants/properties';
     import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '$lib/game/constants/boardLayout';
@@ -41,7 +41,7 @@
     const propertyColor = $derived(property?.color || 'light-blue');
 </script>
 
-<Modal {isOpen} title="Buy Property" showCloseButton={false} onclose={handleDecline} width="500px">
+<GameModal {isOpen} title="Buy Property" showCloseButton={false} onclose={handleDecline} width="500px">
     <div class="buy-property-content">
         {#if propertyId}
             <div 
@@ -78,7 +78,7 @@
             Decline
         </Button>
     {/snippet}
-</Modal>
+</GameModal>
 
 <style>
     .buy-property-content {
