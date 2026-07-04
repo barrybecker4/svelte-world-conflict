@@ -28,9 +28,9 @@ Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + g
 
 When `allowValidation` is on, a player may click **Validate** to highlight correct (green) and wrong (red) non-given cells. Results are private in competitive mode and shared in collaborative mode.
 
-## Pencil marks
+## Candidates
 
-When `allowPencilMarks` is on, the UI exposes client-only candidate notes (not synced to server or other players).
+When `allowPencilMarks` is on, the UI exposes a **Candidates** toggle that shows computed possible digits for each empty cell (client-only; not synced to server or other players).
 
 ## Lifecycle
 

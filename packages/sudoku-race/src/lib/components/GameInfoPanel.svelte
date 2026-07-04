@@ -17,11 +17,11 @@
         mySlotIndex: number | null;
         isConnected?: boolean;
         isGameOver?: boolean;
-        noteMode?: boolean;
+        showCandidates?: boolean;
         allowPencilMarks?: boolean;
         allowValidation?: boolean;
         validating?: boolean;
-        onToggleNoteMode?: () => void;
+        onToggleShowCandidates?: () => void;
         onValidate?: () => void;
         onShowInstructions?: () => void;
         onResign?: () => void;
@@ -33,11 +33,11 @@
         mySlotIndex,
         isConnected = false,
         isGameOver = false,
-        noteMode = false,
+        showCandidates = false,
         allowPencilMarks = false,
         allowValidation = false,
         validating = false,
-        onToggleNoteMode = undefined,
+        onToggleShowCandidates = undefined,
         onValidate = undefined,
         onShowInstructions = undefined,
         onResign = undefined,
@@ -96,14 +96,18 @@
 
     {#if !isGameOver && (allowPencilMarks || allowValidation)}
         <div class="controls">
-            {#if allowPencilMarks && onToggleNoteMode}
+            {#if allowPencilMarks && onToggleShowCandidates}
                 <Button
-                    variant={noteMode ? 'primary' : 'ghost'}
+                    variant={showCandidates ? 'primary' : 'ghost'}
                     size="sm"
-                    onclick={onToggleNoteMode}
-                    data-testid="note-mode-toggle"
+                    onclick={onToggleShowCandidates}
+                    aria-pressed={showCandidates}
+                    title={showCandidates
+                        ? 'Hide possible values for empty cells'
+                        : 'Show possible values for empty cells'}
+                    data-testid="show-candidates-toggle"
                 >
-                    {noteMode ? 'Notes on' : 'Notes off'}
+                    Candidates
                 </Button>
             {/if}
             {#if allowValidation && onValidate}

@@ -8,6 +8,7 @@
         validation?: CellValidationState[][] | null;
         selectedRow?: number | null;
         selectedCol?: number | null;
+        cellCandidates?: Record<string, number[]>;
         editable?: boolean;
         onSelect?: (row: number, col: number) => void;
     }
@@ -19,12 +20,14 @@
         validation = null,
         selectedRow = null,
         selectedCol = null,
+        cellCandidates = {},
         editable = true,
         onSelect
     }: Props = $props();
 
     const boxSize = $derived(gridSize === 9 ? 3 : 4);
     const isCompact = $derived(gridSize === 16);
+    const noteDigits = $derived(Array.from({ length: gridSize }, (_, i) => i + 1));
 
     function cellClass(row: number, col: number): string {
         const classes = ['sudoku-cell'];
@@ -45,6 +48,14 @@
         if (value === 0) return '';
         if (gridSize === 16 && value > 9) return String.fromCharCode(55 + value);
         return String(value);
+    }
+
+    function cellKey(row: number, col: number): string {
+        return `${row},${col}`;
+    }
+
+    function candidatesForCell(row: number, col: number): number[] {
+        return cellCandidates[cellKey(row, col)] ?? [];
     }
 
     function handleClick(row: number, col: number) {
@@ -69,7 +80,22 @@
                     data-testid="sudoku-cell-{r}-{c}"
                     aria-label="Row {r + 1} column {c + 1}"
                 >
-                    <span class="sudoku-cell-value">{formatValue(value)}</span>
+                    {#if value !== 0}
+                        <span class="sudoku-cell-value">{formatValue(value)}</span>
+                    {:else if candidatesForCell(r, c).length > 0}
+                        <span
+                            class="sudoku-cell-notes"
+                            class:sudoku-cell-notes--compact={isCompact}
+                            style="--note-cols: {boxSize}"
+                            aria-hidden="true"
+                        >
+                            {#each noteDigits as digit}
+                                <span class="sudoku-cell-note">
+                                    {candidatesForCell(r, c).includes(digit) ? formatValue(digit) : ''}
+                                </span>
+                            {/each}
+                        </span>
+                    {/if}
                 </button>
             {/each}
         {/each}
@@ -137,6 +163,30 @@
         font-weight: 600;
         font-size: clamp(0.875rem, 12cqw, 1.75rem);
         line-height: 1;
+    }
+
+    .sudoku-cell-notes {
+        display: grid;
+        grid-template-columns: repeat(var(--note-cols), minmax(0, 1fr));
+        width: 100%;
+        height: 100%;
+        padding: 6%;
+        box-sizing: border-box;
+        pointer-events: none;
+    }
+
+    .sudoku-cell-note {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(0.35rem, 4.5cqw, 0.6rem);
+        color: var(--text-secondary, #a1a1aa);
+        font-weight: 500;
+        line-height: 1;
+    }
+
+    .sudoku-cell-notes--compact .sudoku-cell-note {
+        font-size: clamp(0.25rem, 3cqw, 0.45rem);
     }
 
     .sudoku-cell--compact .sudoku-cell-value {

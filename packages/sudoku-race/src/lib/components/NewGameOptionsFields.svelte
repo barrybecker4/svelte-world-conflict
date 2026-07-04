@@ -90,6 +90,6 @@
 
     <label class="flex items-center gap-2">
         <input type="checkbox" bind:checked={allowPencilMarks} data-testid="allow-pencil-marks-checkbox" />
-        <span class="text-sm">Allow pencil marks (client-only notes)</span>
+        <span class="text-sm">Show candidates (possible values in empty cells, client-only)</span>
     </label>
 </div>

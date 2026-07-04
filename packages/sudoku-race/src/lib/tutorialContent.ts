@@ -24,10 +24,10 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         ]
     },
     {
-        title: 'Pencil marks',
+        title: 'Candidates',
         content: [
-            'When enabled, toggle note mode to enter small candidate digits in a cell.',
-            'Notes are stored on your device only — other players cannot see them.'
+            'When enabled, tap Candidates to show small digits in empty cells — each one that could still fit there.',
+            'Candidates update as you fill the board. Only you see them; other players cannot.'
         ]
     }
 ];

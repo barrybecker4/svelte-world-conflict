@@ -34,6 +34,7 @@
         saveSudokuPlayerSession
     } from '$lib/client/playerSession';
     import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
+    import { getCandidatesByCell } from '$lib/game/candidates';
     import { getErrorMessage } from '$lib/errorMessage';
 
     const storage = createClientStorage({ prefix: 'sudoku_race_' });
@@ -53,8 +54,7 @@
     let validating = $state(false);
     let selectedRow = $state<number | null>(null);
     let selectedCol = $state<number | null>(null);
-    let noteMode = $state(false);
-    let pencilMarks = $state<Record<string, number[]>>({});
+    let showCandidates = $state(false);
 
     let wsClient: WebSocketClient<GameRecord> | null = null;
     let waitingPollId: ReturnType<typeof setInterval> | null = null;
@@ -77,6 +77,11 @@
     const allowPencilMarks = $derived(game?.sudoku.settings.allowPencilMarks ?? false);
     const digitOptions = $derived(
         Array.from({ length: gridSize }, (_, i) => i + 1)
+    );
+    const cellCandidates = $derived(
+        showCandidates && allowPencilMarks && myBoard
+            ? getCandidatesByCell(myBoard, gridSize as 9 | 16)
+            : {}
     );
 
     function applyPollMode(mode: 'waiting' | 'playing' | 'none') {
@@ -209,10 +214,6 @@
         }
     }
 
-    function cellKey(row: number, col: number): string {
-        return `${row},${col}`;
-    }
-
     function handleSelect(row: number, col: number) {
         selectedRow = row;
         selectedCol = col;
@@ -221,18 +222,6 @@
     async function setCellValue(value: number) {
         if (!game || mySlotIndex === null || selectedRow === null || selectedCol === null) return;
         if (!canEdit) return;
-
-        if (noteMode && allowPencilMarks && value !== 0) {
-            const key = cellKey(selectedRow, selectedCol);
-            const existing = pencilMarks[key] ?? [];
-            if (existing.includes(value)) {
-                pencilMarks[key] = existing.filter(v => v !== value);
-            } else {
-                pencilMarks[key] = [...existing, value].sort((a, b) => a - b);
-            }
-            pencilMarks = { ...pencilMarks };
-            return;
-        }
 
         actionError = null;
         try {
@@ -244,11 +233,6 @@
                 value
             });
             if (result.game) game = result.game;
-            const key = cellKey(selectedRow, selectedCol);
-            if (value === 0 && pencilMarks[key]) {
-                delete pencilMarks[key];
-                pencilMarks = { ...pencilMarks };
-            }
         } catch (e) {
             actionError = getErrorMessage(e) || 'Failed to update cell';
         }
@@ -411,11 +395,11 @@
                     {mySlotIndex}
                     isConnected={wsConnected}
                     {isGameOver}
-                    {noteMode}
+                    {showCandidates}
                     {allowPencilMarks}
                     {allowValidation}
                     {validating}
-                    onToggleNoteMode={() => (noteMode = !noteMode)}
+                    onToggleShowCandidates={() => (showCandidates = !showCandidates)}
                     onValidate={handleValidate}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
@@ -442,6 +426,7 @@
                                     validation={myValidation}
                                     {selectedRow}
                                     {selectedCol}
+                                    {cellCandidates}
                                     editable={canEdit}
                                     onSelect={handleSelect}
                                 />
