@@ -1,0 +1,67 @@
+export type PlayMode = 'competitive' | 'collaborative';
+export type Difficulty = 'easy' | 'medium' | 'hard';
+export type GridSize = 9 | 16;
+export type SudokuPhase = 'PLAYING' | 'RESULTS';
+
+export const MIN_PLAYERS = 1;
+export const MAX_PLAYERS = 6;
+export const DEFAULT_MAX_PLAYERS = 2;
+
+export const GRID_SIZES: GridSize[] = [9, 16];
+export const DEFAULT_GRID_SIZE: GridSize = 9;
+
+export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];
+export const DEFAULT_DIFFICULTY: Difficulty = 'medium';
+
+export const DEFAULT_PLAY_MODE: PlayMode = 'competitive';
+export const DEFAULT_ALLOW_VALIDATION = true;
+export const DEFAULT_ALLOW_PENCIL_MARKS = true;
+
+export const STALE_GAME_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+
+export const PLAYER_COLORS = [
+    '#ef4444',
+    '#3b82f6',
+    '#22c55e',
+    '#eab308',
+    '#a855f7',
+    '#ec4899'
+];
+
+export interface ClueCountRange {
+    min: number;
+    max: number;
+}
+
+export const CLUE_COUNT_RANGES: Record<GridSize, Record<Difficulty, ClueCountRange>> = {
+    9: {
+        easy: { min: 40, max: 45 },
+        medium: { min: 32, max: 39 },
+        hard: { min: 24, max: 31 }
+    },
+    16: {
+        easy: { min: 130, max: 145 },
+        medium: { min: 110, max: 129 },
+        hard: { min: 90, max: 109 }
+    }
+};
+
+export function resolveGridSize(n: unknown): GridSize {
+    if (n === 16) return 16;
+    return 9;
+}
+
+export function resolveDifficulty(n: unknown): Difficulty {
+    if (n === 'easy' || n === 'hard') return n;
+    return 'medium';
+}
+
+export function resolvePlayMode(n: unknown): PlayMode {
+    if (n === 'collaborative') return 'collaborative';
+    return 'competitive';
+}
+
+export function resolveBoolean(n: unknown, defaultValue: boolean): boolean {
+    if (typeof n === 'boolean') return n;
+    return defaultValue;
+}

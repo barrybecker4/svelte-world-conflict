@@ -1,0 +1,115 @@
+import type { CellValidationState } from './validation';
+import type {
+    Difficulty,
+    GridSize,
+    PlayMode,
+    SudokuPhase
+} from './constants';
+
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI?: boolean;
+}
+
+export interface SlotProgress {
+    filledPercent: number;
+    finished: boolean;
+    finishedAt?: number;
+    rank?: number;
+}
+
+export interface SudokuSettings {
+    playMode: PlayMode;
+    difficulty: Difficulty;
+    gridSize: GridSize;
+    allowValidation: boolean;
+    allowPencilMarks: boolean;
+}
+
+export interface SudokuGameState {
+    settings: SudokuSettings;
+    phase: SudokuPhase;
+    startedAt: number;
+    puzzleSeed: number;
+    givens: number[][];
+    /** Server-only — stripped before API responses. */
+    solution?: number[][];
+    /** Competitive mode: per-player boards. */
+    boardsBySlot?: Record<string, number[][]>;
+    /** Competitive: validation highlights per slot (private). */
+    validationBySlot?: Record<string, CellValidationState[][]>;
+    /** Competitive: progress summary for all slots. */
+    progressBySlot?: Record<string, SlotProgress>;
+    finishedAtBySlot?: Record<string, number>;
+    winnerSlotIndex?: number;
+    /** Collaborative mode: shared board. */
+    sharedBoard?: number[][];
+    sharedValidation?: CellValidationState[][];
+    finishedAt?: number;
+}
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    hostSlotIndex: number;
+    maxPlayers: number;
+    players: Player[];
+    sudoku: SudokuGameState;
+    createdAt: number;
+    lastUpdateAt: number;
+    activity?: { at: number; message: string }[];
+}
+
+export interface OpenGameInfo {
+    gameId: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    playMode?: PlayMode;
+    difficulty?: Difficulty;
+    gridSize?: GridSize;
+    allowValidation?: boolean;
+    allowPencilMarks?: boolean;
+    players?: Player[];
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+}
+
+export type BoardWire = number[][] | null;
+
+export interface ProgressWire {
+    filledPercent: number;
+    finished: boolean;
+    finishedAt?: number;
+    rank?: number;
+}
+
+export interface RedactedSudokuState {
+    settings: SudokuSettings;
+    phase: SudokuPhase;
+    startedAt: number;
+    puzzleSeed: number;
+    givens: number[][];
+    solution?: number[][];
+    boardsBySlot?: Record<string, BoardWire>;
+    validationBySlot?: Record<string, CellValidationState[][] | null>;
+    progressBySlot?: Record<string, ProgressWire>;
+    finishedAtBySlot?: Record<string, number>;
+    winnerSlotIndex?: number;
+    sharedBoard?: number[][];
+    sharedValidation?: CellValidationState[][] | null;
+    finishedAt?: number;
+    myBoard?: number[][];
+    myValidation?: CellValidationState[][] | null;
+}
+
+export interface RedactedGameRecord extends Omit<GameRecord, 'sudoku'> {
+    sudoku: RedactedSudokuState;
+}

@@ -13,6 +13,7 @@ Smoke E2E tests guard shared multiplayer code and per-game lobby → play flows 
 | fermi-showdown | 5173 | |
 | quantum-tic-tac-toe | 5175 | |
 | boggle | 5181 | |
+| sudoku-race | 5183 | |
 | depths-and-dragons | 5177 | Requires session worker + auth; see package README |
 | tank-battle | 5178 | |
 

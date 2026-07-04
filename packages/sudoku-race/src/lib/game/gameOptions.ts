@@ -1,0 +1,55 @@
+import {
+    DEFAULT_ALLOW_PENCIL_MARKS,
+    DEFAULT_ALLOW_VALIDATION,
+    DEFAULT_DIFFICULTY,
+    DEFAULT_GRID_SIZE,
+    DEFAULT_MAX_PLAYERS,
+    DEFAULT_PLAY_MODE,
+    MAX_PLAYERS,
+    MIN_PLAYERS,
+    PLAYER_COLORS,
+    resolveBoolean,
+    resolveDifficulty,
+    resolveGridSize,
+    resolvePlayMode,
+    type Difficulty,
+    type GridSize,
+    type PlayMode
+} from './constants';
+
+export function clampInt(n: number, lo: number, hi: number): number {
+    return Math.min(hi, Math.max(lo, Math.trunc(n)));
+}
+
+export function clampMaxPlayers(n: number): number {
+    return clampInt(n, MIN_PLAYERS, Math.min(MAX_PLAYERS, PLAYER_COLORS.length));
+}
+
+export interface ResolvedCreateGameOptions {
+    maxPlayers: number;
+    playMode: PlayMode;
+    difficulty: Difficulty;
+    gridSize: GridSize;
+    allowValidation: boolean;
+    allowPencilMarks: boolean;
+}
+
+export function resolveCreateGameOptions(body: {
+    maxPlayers?: number;
+    playMode?: string;
+    difficulty?: string;
+    gridSize?: number;
+    allowValidation?: boolean;
+    allowPencilMarks?: boolean;
+}): ResolvedCreateGameOptions {
+    return {
+        maxPlayers: clampMaxPlayers(
+            typeof body.maxPlayers === 'number' ? body.maxPlayers : DEFAULT_MAX_PLAYERS
+        ),
+        playMode: resolvePlayMode(body.playMode ?? DEFAULT_PLAY_MODE),
+        difficulty: resolveDifficulty(body.difficulty ?? DEFAULT_DIFFICULTY),
+        gridSize: resolveGridSize(body.gridSize ?? DEFAULT_GRID_SIZE),
+        allowValidation: resolveBoolean(body.allowValidation, DEFAULT_ALLOW_VALIDATION),
+        allowPencilMarks: resolveBoolean(body.allowPencilMarks, DEFAULT_ALLOW_PENCIL_MARKS)
+    };
+}

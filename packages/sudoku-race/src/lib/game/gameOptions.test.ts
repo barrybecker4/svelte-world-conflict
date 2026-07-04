@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import {
+    clampMaxPlayers,
+    resolveCreateGameOptions
+} from './gameOptions';
+
+describe('gameOptions', () => {
+    it('clamps max players', () => {
+        expect(clampMaxPlayers(0)).toBe(1);
+        expect(clampMaxPlayers(99)).toBe(6);
+    });
+
+    it('resolves create-game options from partial body', () => {
+        const opts = resolveCreateGameOptions({
+            maxPlayers: 3,
+            playMode: 'collaborative',
+            difficulty: 'hard',
+            gridSize: 16,
+            allowValidation: false,
+            allowPencilMarks: false
+        });
+        expect(opts.maxPlayers).toBe(3);
+        expect(opts.playMode).toBe('collaborative');
+        expect(opts.difficulty).toBe('hard');
+        expect(opts.gridSize).toBe(16);
+        expect(opts.allowValidation).toBe(false);
+        expect(opts.allowPencilMarks).toBe(false);
+    });
+
+    it('uses defaults for missing body fields', () => {
+        const opts = resolveCreateGameOptions({});
+        expect(opts.maxPlayers).toBe(2);
+        expect(opts.playMode).toBe('competitive');
+        expect(opts.gridSize).toBe(9);
+    });
+});

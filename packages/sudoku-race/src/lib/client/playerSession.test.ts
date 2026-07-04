@@ -1,0 +1,24 @@
+import { describe, it, expect } from 'vitest';
+import { createNewGameRecord } from '$lib/game/initialState';
+import { activateGameFromLobby } from '$lib/game/startFromLobby';
+import { PLAYER_COLORS } from '$lib/game/constants';
+import { canEditBoard } from './playerSession';
+
+describe('playerSession helpers', () => {
+    const settings = {
+        playMode: 'competitive' as const,
+        difficulty: 'easy' as const,
+        gridSize: 9 as const,
+        allowValidation: true,
+        allowPencilMarks: true
+    };
+    const game = createNewGameRecord('sudoku-session', 'Host', 2, PLAYER_COLORS, settings);
+    activateGameFromLobby(game, 1_000_000);
+
+    it('allows edits during active playing phase', () => {
+        expect(canEditBoard(game, 0)).toBe(true);
+        expect(canEditBoard(game, null)).toBe(false);
+        game.sudoku.phase = 'RESULTS';
+        expect(canEditBoard(game, 0)).toBe(false);
+    });
+});

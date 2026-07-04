@@ -1,0 +1,553 @@
+<script lang="ts">
+    import { onMount, onDestroy } from 'svelte';
+    import { page } from '$app/stores';
+    import { goto } from '$app/navigation';
+    import {
+        LoadingState,
+        Button,
+        GameInfoHeader,
+        NameInput,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage,
+        ConfirmationModal,
+        GameInstructionsModal
+    } from 'shared-ui';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
+    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    import { WebSocketClient } from 'multiplayer-framework/client';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '$lib/GameApiClient';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import type { GameRecord } from '$lib/game/types';
+    import SudokuGrid from '$lib/components/SudokuGrid.svelte';
+    import PlayerProgressSidebar from '$lib/components/PlayerProgressSidebar.svelte';
+    import ResultsView from '$lib/components/ResultsView.svelte';
+    import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
+    import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
+    import { findPlayerSlotByName } from 'multiplayer-framework/shared';
+    import {
+        canEditBoard,
+        joinSudokuGame,
+        saveSudokuPlayerSession
+    } from '$lib/client/playerSession';
+    import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
+    import { getErrorMessage } from '$lib/errorMessage';
+
+    const storage = createClientStorage({ prefix: 'sudoku_race_' });
+    const WAITING_POLL_MS = 2000;
+    const PLAY_POLL_MS = 2500;
+
+    type Phase = GameUiPhase;
+
+    let uiPhase = $state<Phase>('loading');
+    let game = $state<GameRecord | null>(null);
+    let mySlotIndex = $state<number | null>(null);
+    let myPlayerName = $state<string | null>(null);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+    let actionError = $state<string | null>(null);
+    let starting = $state(false);
+    let validating = $state(false);
+    let selectedRow = $state<number | null>(null);
+    let selectedCol = $state<number | null>(null);
+    let noteMode = $state(false);
+    let pencilMarks = $state<Record<string, number[]>>({});
+
+    let wsClient: WebSocketClient<GameRecord> | null = null;
+    let waitingPollId: ReturnType<typeof setInterval> | null = null;
+    let playingPollId: ReturnType<typeof setInterval> | null = null;
+    let showQuitConfirm = $state(false);
+    let showInstructionsModal = $state(false);
+    let joining = $state(false);
+    let joinError = $state<string | null>(null);
+
+    const gameId = $derived($page.params.gameId as string);
+    const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
+    const joinedCount = $derived(game?.players.filter(p => p.name).length ?? 0);
+    const canEdit = $derived(game && mySlotIndex !== null ? canEditBoard(game, mySlotIndex) : false);
+    const myBoard = $derived(game ? getBoardForClient(game, mySlotIndex) : null);
+    const myValidation = $derived(game ? getValidationForClient(game, mySlotIndex) : null);
+    const gridSize = $derived(game?.sudoku.settings.gridSize ?? 9);
+    const givens = $derived(game?.sudoku.givens ?? []);
+    const allowValidation = $derived(game?.sudoku.settings.allowValidation ?? false);
+    const allowPencilMarks = $derived(game?.sudoku.settings.allowPencilMarks ?? false);
+    const digitOptions = $derived(
+        Array.from({ length: gridSize }, (_, i) => i + 1)
+    );
+
+    function applyPollMode(mode: 'waiting' | 'playing' | 'none') {
+        if (mode === 'waiting') {
+            startWaitingPoll();
+            return;
+        }
+        stopWaitingPoll();
+        if (mode === 'playing') {
+            startPlayingPoll();
+            return;
+        }
+        stopPlayingPoll();
+    }
+
+    async function handleJoinFromDeepLink(name: string) {
+        storage.savePlayerName(name);
+        joining = true;
+        joinError = null;
+        try {
+            const result = await joinSudokuGame(storage, gameId, name.trim());
+            mySlotIndex = result.player.slotIndex;
+            myPlayerName = result.player.name;
+            await loadGame({ silent: true });
+        } catch (e) {
+            joinError = getErrorMessage(e) || 'Failed to join';
+        } finally {
+            joining = false;
+        }
+    }
+
+    async function loadGame(opts?: { silent?: boolean }) {
+        const silent = opts?.silent === true;
+        if (!silent) {
+            uiPhase = 'loading';
+            error = null;
+        }
+        try {
+            const creator = storage.loadGameCreator(gameId);
+            const playerName = creator?.playerName ?? storage.loadPlayerName();
+            myPlayerName = playerName;
+            let slot = creator?.playerSlotIndex ?? null;
+            const api = new GameApiClient(gameId);
+            const data = await api.getGameState(slot ?? 0);
+            const resolved = resolveGameLoad({
+                data,
+                slotIndex: slot,
+                currentUiPhase: uiPhase,
+                silent
+            });
+
+            if (resolved.kind === 'skip') return;
+            if (resolved.kind === 'error') {
+                error = resolved.message;
+                uiPhase = 'error';
+                return;
+            }
+
+            if (resolved.game.status === 'PENDING' && playerName) {
+                const slotByName = findPlayerSlotByName(resolved.game.players, playerName);
+                if (slotByName !== null) {
+                    slot = slotByName;
+                    if (creator?.playerSlotIndex !== slotByName) {
+                        saveSudokuPlayerSession(storage, gameId, {
+                            slotIndex: slotByName,
+                            name: playerName
+                        });
+                    }
+                }
+            }
+
+            game = resolved.game;
+            mySlotIndex = slot;
+            uiPhase = resolved.uiPhase;
+            connectWebSocket();
+            applyPollMode(resolved.pollMode);
+        } catch (e) {
+            if (!silent) {
+                error = getErrorMessage(e) || 'Failed to load game';
+                uiPhase = 'error';
+            }
+        }
+    }
+
+    function connectWebSocket() {
+        if (typeof window === 'undefined' || wsClient) return;
+        wsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG);
+        wsClient.onConnectionChange(c => (wsConnected = c));
+        wsClient.onGameUpdate(() => {
+            loadGame({ silent: true }).catch(() => {});
+        });
+        wsClient.onGameStarted(() => {
+            loadGame({ silent: true }).catch(() => {});
+        });
+        wsClient.connect(gameId);
+    }
+
+    function startWaitingPoll() {
+        stopWaitingPoll();
+        waitingPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), WAITING_POLL_MS);
+    }
+
+    function stopWaitingPoll() {
+        if (waitingPollId) clearInterval(waitingPollId);
+        waitingPollId = null;
+    }
+
+    function startPlayingPoll() {
+        stopPlayingPoll();
+        playingPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), PLAY_POLL_MS);
+    }
+
+    function stopPlayingPoll() {
+        if (playingPollId) clearInterval(playingPollId);
+        playingPollId = null;
+    }
+
+    async function handleStart() {
+        if (!game || mySlotIndex === null || starting) return;
+        starting = true;
+        actionError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            await api.start(mySlotIndex);
+            await loadGame({ silent: true });
+        } catch (e) {
+            actionError = getErrorMessage(e) || 'Failed to start';
+        } finally {
+            starting = false;
+        }
+    }
+
+    function cellKey(row: number, col: number): string {
+        return `${row},${col}`;
+    }
+
+    function handleSelect(row: number, col: number) {
+        selectedRow = row;
+        selectedCol = col;
+    }
+
+    async function setCellValue(value: number) {
+        if (!game || mySlotIndex === null || selectedRow === null || selectedCol === null) return;
+        if (!canEdit) return;
+
+        if (noteMode && allowPencilMarks && value !== 0) {
+            const key = cellKey(selectedRow, selectedCol);
+            const existing = pencilMarks[key] ?? [];
+            if (existing.includes(value)) {
+                pencilMarks[key] = existing.filter(v => v !== value);
+            } else {
+                pencilMarks[key] = [...existing, value].sort((a, b) => a - b);
+            }
+            pencilMarks = { ...pencilMarks };
+            return;
+        }
+
+        actionError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.setCell({
+                playerSlotIndex: mySlotIndex,
+                row: selectedRow,
+                col: selectedCol,
+                value
+            });
+            if (result.game) game = result.game;
+            const key = cellKey(selectedRow, selectedCol);
+            if (value === 0 && pencilMarks[key]) {
+                delete pencilMarks[key];
+                pencilMarks = { ...pencilMarks };
+            }
+        } catch (e) {
+            actionError = getErrorMessage(e) || 'Failed to update cell';
+        }
+    }
+
+    async function handleValidate() {
+        if (!game || mySlotIndex === null || validating || !allowValidation) return;
+        validating = true;
+        actionError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.validate(mySlotIndex);
+            if (result.game) game = result.game;
+        } catch (e) {
+            actionError = getErrorMessage(e) || 'Validation failed';
+        } finally {
+            validating = false;
+        }
+    }
+
+    function formatDigit(d: number): string {
+        if (gridSize === 16 && d > 9) return String.fromCharCode(55 + d);
+        return String(d);
+    }
+
+    onMount(() => {
+        void loadGame();
+    });
+
+    onDestroy(() => {
+        stopWaitingPoll();
+        stopPlayingPoll();
+        wsClient?.disconnect();
+    });
+</script>
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle={GAME_TITLE}
+        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
+        userName={myPlayerName ?? undefined}
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    >
+        {#snippet legalFooter()}
+            <LegalFooter />
+        {/snippet}
+    </GameInstructionsModal>
+{/if}
+
+{#if showQuitConfirm}
+    <ConfirmationModal
+        isOpen={showQuitConfirm}
+        title="Leave game?"
+        message="Return to the home screen?"
+        confirmText="Leave"
+        onconfirm={() => goto('/')}
+        oncancel={() => (showQuitConfirm = false)}
+    />
+{/if}
+
+<div class="game-page">
+    {#if uiPhase === 'loading'}
+        <LoadingState loading={true} loadingText="Loading game..." />
+    {:else if uiPhase === 'error'}
+        <div class="error-panel">
+            <p>{error}</p>
+            <Button variant="primary" onclick={() => goto('/')}>Home</Button>
+        </div>
+    {:else if uiPhase === 'waiting' && game}
+        <div data-testid="waiting-room" class="waiting-room">
+            <GameInfoHeader
+                gameId={game.gameId}
+                playerCount={joinedCount}
+                maxPlayers={game.maxPlayers}
+                isConnected={wsConnected}
+            />
+            <WaitingRoomStatusMessage
+                openSlotsCount={game.maxPlayers - joinedCount}
+                gameId={game.gameId}
+                waitingText="The host can start early, or the game auto-starts when every seat is filled."
+            />
+            {#if mySlotIndex === null && joinedCount < game.maxPlayers}
+                <NameInput
+                    title="Join this game"
+                    buttonText="Join game"
+                    initialName={storage.loadPlayerName() ?? ''}
+                    loading={joining}
+                    error={joinError}
+                    onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+                />
+            {/if}
+            <div class="slot-grid">
+                {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                    <PlayerSlotCard
+                        {slotIndex}
+                        slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
+                    />
+                {/each}
+            </div>
+            {#if isHost}
+                <Button variant="primary" disabled={starting} onclick={handleStart} data-testid="start-game-button">
+                    {starting ? 'Starting…' : 'Start game'}
+                </Button>
+            {/if}
+            {#if actionError}
+                <p class="action-err">{actionError}</p>
+            {/if}
+        </div>
+    {:else if (uiPhase === 'playing' || uiPhase === 'completed') && game && myBoard}
+        <div data-testid="game-interface" class="game-interface">
+            <div class="play-header">
+                <code>{game.gameId}</code>
+                <Button variant="ghost" size="sm" onclick={() => (showInstructionsModal = true)}>Help</Button>
+                <Button variant="ghost" size="sm" onclick={() => (showQuitConfirm = true)}>Quit</Button>
+            </div>
+
+            {#if uiPhase === 'completed'}
+                <ResultsView {game} />
+                <Button variant="primary" onclick={() => goto('/')}>Back to home</Button>
+            {:else}
+                <div class="play-layout">
+                    <div class="board-section">
+                        <SudokuGrid
+                            board={myBoard}
+                            {givens}
+                            {gridSize}
+                            validation={myValidation}
+                            {selectedRow}
+                            {selectedCol}
+                            editable={canEdit}
+                            onSelect={handleSelect}
+                        />
+                    </div>
+                    <div class="side-section">
+                        <PlayerProgressSidebar {game} {mySlotIndex} />
+                        <div class="controls">
+                            {#if allowPencilMarks}
+                                <Button
+                                    variant={noteMode ? 'primary' : 'ghost'}
+                                    size="sm"
+                                    onclick={() => (noteMode = !noteMode)}
+                                    data-testid="note-mode-toggle"
+                                >
+                                    {noteMode ? 'Notes on' : 'Notes off'}
+                                </Button>
+                            {/if}
+                            {#if allowValidation}
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    disabled={validating}
+                                    onclick={handleValidate}
+                                    data-testid="validate-button"
+                                >
+                                    {validating ? 'Validating…' : 'Validate'}
+                                </Button>
+                            {/if}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="numpad" data-testid="sudoku-numpad">
+                    {#each digitOptions as d}
+                        <Button variant="ghost" size="sm" onclick={() => setCellValue(d)}>{formatDigit(d)}</Button>
+                    {/each}
+                    <Button variant="ghost" size="sm" onclick={() => setCellValue(0)}>Clear</Button>
+                </div>
+
+                {#if actionError}
+                    <p class="action-err">{actionError}</p>
+                {/if}
+            {/if}
+        </div>
+    {:else if game && !myBoard}
+        <div class="error-panel">
+            <p>Board not available. Try refreshing.</p>
+            <Button variant="primary" onclick={() => loadGame()}>Reload</Button>
+        </div>
+    {/if}
+</div>
+
+<style>
+    .game-page {
+        min-height: 100dvh;
+        padding: 1rem;
+        max-width: 56rem;
+        margin: 0 auto;
+        box-sizing: border-box;
+    }
+
+    .game-interface {
+        --board-chrome: 10rem;
+        --board-max: min(
+            100%,
+            calc(100svw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
+            calc(100svh - var(--board-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+            44rem
+        );
+    }
+
+    .play-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.5rem;
+    }
+
+    .play-header code {
+        font-size: 0.75rem;
+        color: var(--color-text-muted);
+    }
+
+    .waiting-room,
+    .game-interface {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .slot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+        gap: 0.75rem;
+    }
+
+    .play-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        width: 100%;
+        align-items: stretch;
+    }
+
+    .board-section {
+        width: 100%;
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .board-section :global([data-testid='sudoku-grid']) {
+        width: 100%;
+        max-width: var(--board-max, 100%);
+    }
+
+    .side-section {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        width: 100%;
+    }
+
+    .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .numpad {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(2.5rem, 1fr));
+        gap: 0.35rem;
+        margin-top: 0.5rem;
+        width: 100%;
+        max-width: var(--board-max, 100%);
+        margin-inline: auto;
+    }
+
+    @media (min-width: 640px) {
+        .play-layout {
+            flex-direction: row;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        .board-section {
+            flex: 1 1 min(100%, 28rem);
+        }
+
+        .side-section {
+            flex: 0 1 12rem;
+            min-width: 10rem;
+        }
+    }
+
+    .action-err,
+    .error-panel p {
+        color: #f87171;
+        font-size: 0.875rem;
+    }
+
+    .error-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        align-items: flex-start;
+        padding: 2rem 0;
+    }
+</style>

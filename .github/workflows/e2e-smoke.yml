@@ -13,6 +13,7 @@ on:
             - 'packages/fermi-showdown/**'
             - 'packages/quantum-tic-tac-toe/**'
             - 'packages/boggle/**'
+            - 'packages/sudoku-race/**'
             - 'packages/depths-and-dragons/**'
             - 'packages/tank-battle/**'
             - '.github/workflows/e2e-smoke.yml'
@@ -38,6 +39,7 @@ jobs:
                     - fermi-showdown
                     - quantum-tic-tac-toe
                     - boggle
+                    - sudoku-race
                     - depths-and-dragons
                     - tank-battle
         steps:

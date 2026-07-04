@@ -1,0 +1,33 @@
+import type { TutorialCard } from 'shared-ui';
+
+export const TUTORIAL_CARDS: TutorialCard[] = [
+    {
+        title: 'Fill the grid',
+        content: [
+            'Complete the sudoku grid using digits 1–9 (9×9) or 1–9 and A–G (16×16).',
+            'Each row, column, and box must contain every digit exactly once.',
+            'Given cells cannot be changed.'
+        ]
+    },
+    {
+        title: 'Competitive vs collaborative',
+        content: [
+            'Competitive: each player has a private board — first to finish correctly wins.',
+            'Collaborative: everyone works on one shared board.'
+        ]
+    },
+    {
+        title: 'Validation',
+        content: [
+            'When enabled, click Validate to highlight correct guesses in green and wrong ones in red.',
+            'Validation is optional and does not end the game.'
+        ]
+    },
+    {
+        title: 'Pencil marks',
+        content: [
+            'When enabled, toggle note mode to enter small candidate digits in a cell.',
+            'Notes are stored on your device only — other players cannot see them.'
+        ]
+    }
+];
