@@ -229,8 +229,8 @@
         align-items: center;
         justify-content: center;
         font-size: clamp(0.6rem, 25cqw, 3.9rem);
-        color: var(--text-secondary, #a1a1aa);
-        font-weight: 500;
+        color: var(--text-tertiary, #71717b);
+        font-weight: 400;
         line-height: 1;
     }
 
