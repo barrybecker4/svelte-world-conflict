@@ -5,6 +5,7 @@
     import {
         LoadingState,
         Button,
+        CollapsibleSidePanel,
         GameInfoHeader,
         NameInput,
         PlayerSlotCard,
@@ -22,7 +23,7 @@
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import type { GameRecord } from '$lib/game/types';
     import SudokuGrid from '$lib/components/SudokuGrid.svelte';
-    import PlayerProgressSidebar from '$lib/components/PlayerProgressSidebar.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import ResultsView from '$lib/components/ResultsView.svelte';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
@@ -60,6 +61,7 @@
     let playingPollId: ReturnType<typeof setInterval> | null = null;
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
+    let sidePanelOpen = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
 
@@ -398,6 +400,74 @@
     />
 {/if}
 
+{#if (uiPhase === 'playing' || uiPhase === 'completed') && game && myBoard}
+    {@const g = game}
+    {@const isGameOver = uiPhase === 'completed'}
+    <div data-testid="game-interface" class="game-interface">
+        <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="sudoku-game-main">
+            {#snippet panel()}
+                <GameInfoPanel
+                    game={g}
+                    {mySlotIndex}
+                    isConnected={wsConnected}
+                    {isGameOver}
+                    {noteMode}
+                    {allowPencilMarks}
+                    {allowValidation}
+                    {validating}
+                    onToggleNoteMode={() => (noteMode = !noteMode)}
+                    onValidate={handleValidate}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
+                    onResign={() => {
+                        sidePanelOpen = false;
+                        showQuitConfirm = true;
+                    }}
+                    onLeave={() => goto('/')}
+                />
+            {/snippet}
+            {#snippet main()}
+                <div class="play-area">
+                    <div class="play-content">
+                        {#if isGameOver}
+                            <ResultsView game={g} />
+                        {:else}
+                            <div class="play-panel">
+                                <SudokuGrid
+                                    board={myBoard}
+                                    {givens}
+                                    {gridSize}
+                                    validation={myValidation}
+                                    {selectedRow}
+                                    {selectedCol}
+                                    editable={canEdit}
+                                    onSelect={handleSelect}
+                                />
+
+                                <div class="numpad" data-testid="sudoku-numpad">
+                                    {#each digitOptions as d}
+                                        <Button variant="ghost" size="sm" onclick={() => setCellValue(d)}>
+                                            {formatDigit(d)}
+                                        </Button>
+                                    {/each}
+                                    <Button variant="ghost" size="sm" onclick={() => setCellValue(0)}>
+                                        Clear
+                                    </Button>
+                                </div>
+
+                                {#if actionError}
+                                    <p class="action-err">{actionError}</p>
+                                {/if}
+                            </div>
+                        {/if}
+                    </div>
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
+    </div>
+{:else}
 <div class="game-page">
     {#if uiPhase === 'loading'}
         <LoadingState loading={true} loadingText="Loading game..." />
@@ -446,71 +516,6 @@
                 <p class="action-err">{actionError}</p>
             {/if}
         </div>
-    {:else if (uiPhase === 'playing' || uiPhase === 'completed') && game && myBoard}
-        <div data-testid="game-interface" class="game-interface">
-            <div class="play-header">
-                <code>{game.gameId}</code>
-                <Button variant="ghost" size="sm" onclick={() => (showInstructionsModal = true)}>Help</Button>
-                <Button variant="ghost" size="sm" onclick={() => (showQuitConfirm = true)}>Quit</Button>
-            </div>
-
-            {#if uiPhase === 'completed'}
-                <ResultsView {game} />
-                <Button variant="primary" onclick={() => goto('/')}>Back to home</Button>
-            {:else}
-                <div class="play-layout">
-                    <div class="board-section">
-                        <SudokuGrid
-                            board={myBoard}
-                            {givens}
-                            {gridSize}
-                            validation={myValidation}
-                            {selectedRow}
-                            {selectedCol}
-                            editable={canEdit}
-                            onSelect={handleSelect}
-                        />
-                    </div>
-                    <div class="side-section">
-                        <PlayerProgressSidebar {game} {mySlotIndex} />
-                        <div class="controls">
-                            {#if allowPencilMarks}
-                                <Button
-                                    variant={noteMode ? 'primary' : 'ghost'}
-                                    size="sm"
-                                    onclick={() => (noteMode = !noteMode)}
-                                    data-testid="note-mode-toggle"
-                                >
-                                    {noteMode ? 'Notes on' : 'Notes off'}
-                                </Button>
-                            {/if}
-                            {#if allowValidation}
-                                <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    disabled={validating}
-                                    onclick={handleValidate}
-                                    data-testid="validate-button"
-                                >
-                                    {validating ? 'Validating…' : 'Validate'}
-                                </Button>
-                            {/if}
-                        </div>
-                    </div>
-                </div>
-
-                <div class="numpad" data-testid="sudoku-numpad">
-                    {#each digitOptions as d}
-                        <Button variant="ghost" size="sm" onclick={() => setCellValue(d)}>{formatDigit(d)}</Button>
-                    {/each}
-                    <Button variant="ghost" size="sm" onclick={() => setCellValue(0)}>Clear</Button>
-                </div>
-
-                {#if actionError}
-                    <p class="action-err">{actionError}</p>
-                {/if}
-            {/if}
-        </div>
     {:else if game && !myBoard}
         <div class="error-panel">
             <p>Board not available. Try refreshing.</p>
@@ -518,6 +523,7 @@
         </div>
     {/if}
 </div>
+{/if}
 
 <style>
     .game-page {
@@ -528,31 +534,7 @@
         box-sizing: border-box;
     }
 
-    .game-interface {
-        --board-chrome: 10rem;
-        --board-max: min(
-            100%,
-            calc(100svw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
-            calc(100svh - var(--board-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
-            44rem
-        );
-    }
-
-    .play-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        flex-wrap: wrap;
-        margin-bottom: 0.5rem;
-    }
-
-    .play-header code {
-        font-size: 0.75rem;
-        color: var(--color-text-muted);
-    }
-
-    .waiting-room,
-    .game-interface {
+    .waiting-room {
         display: flex;
         flex-direction: column;
         gap: 1rem;
@@ -564,64 +546,114 @@
         gap: 0.75rem;
     }
 
-    .play-layout {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
+    .game-interface {
         width: 100%;
-        align-items: stretch;
+        max-width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: #09090b;
     }
 
-    .board-section {
+    .game-interface :global(.collapsible-root),
+    .game-interface :global(.collapsible-layout),
+    .game-interface :global(.sudoku-game-main) {
         width: 100%;
-        flex: 0 0 auto;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
+    }
+
+    .play-area {
+        flex: 1;
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding:
+            max(3rem, calc(0.5rem + env(safe-area-inset-top, 0px)))
+            max(0.5rem, env(safe-area-inset-right, 0px))
+            max(0.5rem, env(safe-area-inset-bottom, 0px))
+            max(0.5rem, env(safe-area-inset-left, 0px));
+        box-sizing: border-box;
+    }
+
+    .play-content {
+        width: 100%;
+        max-width: min(100%, 28rem);
+        flex: 0 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(0.35rem, 1.5vh, 0.75rem);
+        box-sizing: border-box;
+        --board-chrome: 10rem;
+        --board-max: min(
+            100%,
+            calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
+            calc(100svh - var(--board-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+            44rem
+        );
+    }
+
+    .play-panel {
+        width: 100%;
         display: flex;
         flex-direction: column;
         align-items: stretch;
+        gap: 0.75rem;
+        flex-shrink: 0;
     }
 
-    .board-section :global([data-testid='sudoku-grid']) {
+    .play-panel :global([data-testid='sudoku-grid']) {
         width: 100%;
         max-width: var(--board-max, 100%);
-    }
-
-    .side-section {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        width: 100%;
-    }
-
-    .controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
+        align-self: center;
     }
 
     .numpad {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(2.5rem, 1fr));
         gap: 0.35rem;
-        margin-top: 0.5rem;
         width: 100%;
         max-width: var(--board-max, 100%);
         margin-inline: auto;
     }
 
-    @media (min-width: 640px) {
-        .play-layout {
-            flex-direction: row;
-            flex-wrap: wrap;
-            align-items: flex-start;
+    @media (min-width: 1025px) {
+        .play-area {
+            align-items: stretch;
+            padding: 1rem 1.5rem 1.5rem;
         }
 
-        .board-section {
-            flex: 1 1 min(100%, 28rem);
+        .play-content {
+            max-width: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            align-items: center;
+            align-self: stretch;
+            gap: 1rem;
+            --board-chrome: 6rem;
+            --board-max: min(72vh, 44rem, 100%);
         }
 
-        .side-section {
-            flex: 0 1 12rem;
-            min-width: 10rem;
+        .play-panel {
+            width: 100%;
+            max-width: min(44rem, 100%);
+            margin-inline: auto;
+        }
+    }
+
+    @media (max-height: 32rem) {
+        .play-content {
+            --board-chrome: 8rem;
+            gap: 0.35rem;
         }
     }
 
