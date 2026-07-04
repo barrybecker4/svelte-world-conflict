@@ -28,14 +28,21 @@
     const boxSize = $derived(gridSize === 9 ? 3 : 4);
     const isCompact = $derived(gridSize === 16);
     const noteDigits = $derived(Array.from({ length: gridSize }, (_, i) => i + 1));
+    const boxDividerCount = $derived(gridSize / boxSize - 1);
+    const boxDividers = $derived(Array.from({ length: boxDividerCount }, (_, i) => i + 1));
+
+    function boxDividerOffset(dividerIndex: number): string {
+        const k = dividerIndex;
+        const gapCount = gridSize - 1;
+        const gapBefore = k * boxSize - 1;
+        return `calc(${k * boxSize} * (100% - ${gapCount}px) / ${gridSize} + ${gapBefore}px - 2px)`;
+    }
 
     function cellClass(row: number, col: number): string {
         const classes = ['sudoku-cell'];
         if (isCompact) classes.push('sudoku-cell--compact');
         if (givens[row]?.[col]) classes.push('sudoku-cell--given');
         if (selectedRow === row && selectedCol === col) classes.push('sudoku-cell--selected');
-        if (col % boxSize === boxSize - 1 && col < gridSize - 1) classes.push('sudoku-cell--box-right');
-        if (row % boxSize === boxSize - 1 && row < gridSize - 1) classes.push('sudoku-cell--box-bottom');
 
         const vState = validation?.[row]?.[col];
         if (vState === 'correct') classes.push('sudoku-cell--correct');
@@ -99,6 +106,18 @@
                 </button>
             {/each}
         {/each}
+        <div class="sudoku-box-lines" aria-hidden="true">
+            {#each boxDividers as dividerIndex}
+                <div
+                    class="sudoku-box-line sudoku-box-line--vertical"
+                    style:left={boxDividerOffset(dividerIndex)}
+                ></div>
+                <div
+                    class="sudoku-box-line sudoku-box-line--horizontal"
+                    style:top={boxDividerOffset(dividerIndex)}
+                ></div>
+            {/each}
+        </div>
     </div>
 </div>
 
@@ -125,15 +144,43 @@
         --cell-bg: #27272a;
         --cell-given-bg: #1f1f23;
 
+        --grid-gap: 1px;
+        --line-thick: 2px;
+
+        position: relative;
         display: grid;
         grid-template-columns: repeat(var(--grid-size), minmax(0, 1fr));
-        gap: 1px;
+        gap: var(--grid-gap);
         width: 100%;
         aspect-ratio: 1;
         background: var(--line);
-        border: 2px solid var(--line-strong);
+        border: var(--line-thick) solid var(--line-strong);
         box-sizing: border-box;
         touch-action: manipulation;
+    }
+
+    .sudoku-box-lines {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    .sudoku-box-line {
+        position: absolute;
+        background: var(--line-strong);
+    }
+
+    .sudoku-box-line--vertical {
+        top: 0;
+        bottom: 0;
+        width: var(--line-thick);
+    }
+
+    .sudoku-box-line--horizontal {
+        left: 0;
+        right: 0;
+        height: var(--line-thick);
     }
 
     .sudoku-grid--compact {
@@ -204,33 +251,6 @@
         background: #3f3f46;
         box-shadow: inset 0 0 0 2px var(--game-accent-primary, #34d399);
         z-index: 1;
-    }
-
-    .sudoku-cell--box-right {
-        box-shadow: inset -2px 0 0 0 var(--line-strong);
-    }
-
-    .sudoku-cell--box-bottom {
-        box-shadow: inset 0 -2px 0 0 var(--line-strong);
-    }
-
-    .sudoku-cell--selected.sudoku-cell--box-right {
-        box-shadow:
-            inset 0 0 0 2px var(--game-accent-primary, #34d399),
-            inset -2px 0 0 0 var(--line-strong);
-    }
-
-    .sudoku-cell--selected.sudoku-cell--box-bottom {
-        box-shadow:
-            inset 0 0 0 2px var(--game-accent-primary, #34d399),
-            inset 0 -2px 0 0 var(--line-strong);
-    }
-
-    .sudoku-cell--selected.sudoku-cell--box-right.sudoku-cell--box-bottom {
-        box-shadow:
-            inset 0 0 0 2px var(--game-accent-primary, #34d399),
-            inset -2px 0 0 0 var(--line-strong),
-            inset 0 -2px 0 0 var(--line-strong);
     }
 
     .sudoku-cell--correct {
