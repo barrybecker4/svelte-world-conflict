@@ -39,10 +39,12 @@
         type CountdownSoundState
     } from '$lib/client/countdownSound';
     import { stepPhaseExpiry } from '$lib/client/phaseExpiry';
+    import { findPlayerSlotByName } from 'multiplayer-framework/shared';
     import {
         canSubmitWords,
         isWordEntryClosedError,
-        joinBoggleGame
+        joinBoggleGame,
+        saveBogglePlayerSession
     } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
 
@@ -55,6 +57,7 @@
     let uiPhase = $state<Phase>('loading');
     let game = $state<GameRecord | null>(null);
     let mySlotIndex = $state<number | null>(null);
+    let myPlayerName = $state<string | null>(null);
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let tick = $state(0);
@@ -102,6 +105,7 @@
         try {
             const result = await joinBoggleGame(storage, gameId, name.trim());
             mySlotIndex = result.player.slotIndex;
+            myPlayerName = result.player.name;
             await loadGame({ silent: true });
         } catch (e) {
             joinError = getErrorMessage(e) || 'Failed to join';
@@ -118,7 +122,9 @@
         }
         try {
             const creator = storage.loadGameCreator(gameId);
-            const slot = creator?.playerSlotIndex ?? null;
+            const playerName = creator?.playerName ?? storage.loadPlayerName();
+            myPlayerName = playerName;
+            let slot = creator?.playerSlotIndex ?? null;
             const api = new GameApiClient(gameId);
             const data = await api.getGameState(slot ?? 0);
             const resolved = resolveGameLoad({
@@ -135,8 +141,21 @@
                 return;
             }
 
+            if (resolved.game.status === 'PENDING' && playerName) {
+                const slotByName = findPlayerSlotByName(resolved.game.players, playerName);
+                if (slotByName !== null) {
+                    slot = slotByName;
+                    if (creator?.playerSlotIndex !== slotByName) {
+                        saveBogglePlayerSession(storage, gameId, {
+                            slotIndex: slotByName,
+                            name: playerName
+                        });
+                    }
+                }
+            }
+
             game = resolved.game;
-            mySlotIndex = resolved.slotIndex;
+            mySlotIndex = slot;
             uiPhase = resolved.uiPhase;
             connectWebSocket();
             applyPollMode(resolved.pollMode);
@@ -394,7 +413,7 @@
                 {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
                     <PlayerSlotCard
                         {slotIndex}
-                        slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex)}
+                        slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
                     />
                 {/each}
             </div>

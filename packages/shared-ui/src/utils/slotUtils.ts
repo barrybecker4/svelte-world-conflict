@@ -15,8 +15,22 @@ export interface BaseSlotInfo {
 
 export interface SlotInfoOptions {
     currentPlayerId?: number | null;
+    /** When set, "You" matches this name instead of slot index alone. */
+    currentPlayerName?: string | null;
     getPlayerColor?: (slotIndex: number) => string;
     maxPlayers?: number;
+}
+
+function isCurrentPlayer(
+    slotIndex: number,
+    slotPlayerName: string | undefined,
+    options: SlotInfoOptions
+): boolean {
+    const name = options.currentPlayerName?.trim();
+    if (name && slotPlayerName?.trim()) {
+        return name === slotPlayerName.trim();
+    }
+    return options.currentPlayerId != null && options.currentPlayerId === slotIndex;
 }
 
 /**
@@ -65,7 +79,7 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
                     name: player.name,
                     canJoin: false,
                     color: getPlayerColor?.(slotIndex) || '#94a3b8',
-                    isCurrentPlayer: currentPlayerId === slotIndex
+                    isCurrentPlayer: isCurrentPlayer(slotIndex, player.name, options)
                 };
             }
             return {
@@ -83,7 +97,7 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
                 name: player.name,
                 canJoin: false,
                 color: getPlayerColor?.(slotIndex) || '#94a3b8',
-                isCurrentPlayer: currentPlayerId === slotIndex
+                isCurrentPlayer: isCurrentPlayer(slotIndex, player.name, options)
             };
         }
         if (slotIndex < maxPlayers) {
@@ -111,7 +125,7 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
             name: player.name,
             canJoin: false,
             color: getPlayerColor?.(slotIndex) || '#94a3b8',
-            isCurrentPlayer: currentPlayerId === slotIndex
+            isCurrentPlayer: isCurrentPlayer(slotIndex, player.name, options)
         };
     }
     return {

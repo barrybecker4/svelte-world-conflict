@@ -6,7 +6,10 @@ import type { GameRecord, Player } from '$lib/game/types';
 import {
     findFirstEmptyNamedSeat,
     joinPendingGameWithRetry,
-    validatePlayerNameNotDuplicate
+    validatePlayerNameNotDuplicate,
+    assertPendingVersionUnchanged,
+    bumpPendingLastUpdateAt,
+    isPendingVersionConflict
 } from 'multiplayer-framework/shared';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { handleApiError } from '$lib/server/api-utils';
@@ -34,12 +37,6 @@ function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Play
     }
     return newPlayer;
 }
-
-function playerJoinedAtSlot(game: GameRecord, slotIndex: number, playerName: string): boolean {
-    const player = game.players.find((p) => p.slotIndex === slotIndex);
-    return player?.name === playerName;
-}
-
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
@@ -80,17 +77,27 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     return { outcome: 'retry', reason: 'slot_taken' };
                 }
 
-                const newPlayer = applyJoin(game, playerName, joinSlot);
-                await storage.saveGame(game);
+                const versionAtLoad = game.lastUpdateAt;
+                applyJoin(game, playerName, joinSlot);
 
-                const verified = await storage.getGame(gameId!);
-                if (!verified || !playerJoinedAtSlot(verified, joinSlot, playerName)) {
-                    return { outcome: 'retry', reason: 'stale_read' };
+                try {
+                    bumpPendingLastUpdateAt(game);
+                    await storage.saveGame(game, versionAtLoad);
+                } catch (error) {
+                    if (isPendingVersionConflict(error)) {
+                        return { outcome: 'retry', reason: 'version_conflict' };
+                    }
+                    throw error;
+                }
+
+                const joinedPlayer = game.players.find((p) => p.slotIndex === joinSlot && p.name === playerName);
+                if (!joinedPlayer) {
+                    return { outcome: 'fail', error: 'Join failed', statusCode: 500 };
                 }
 
                 return {
                     outcome: 'success',
-                    result: { newPlayer, updatedGame: verified, joinSlot }
+                    result: { newPlayer: joinedPlayer, updatedGame: game, joinSlot }
                 };
             }
         });

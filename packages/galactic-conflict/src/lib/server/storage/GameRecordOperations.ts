@@ -13,7 +13,7 @@ export async function addPlayerToGame(
     game: GameRecord,
     player: Player,
     slotIndex: number,
-    saveGame: (game: GameRecord) => Promise<void>
+    saveGame: (game: GameRecord, expectedLastUpdateAt: number) => Promise<void>
 ): Promise<boolean> {
     if (game.status !== 'PENDING') {
         logger.warn(`Cannot add player to game ${game.gameId}: game not pending`);
@@ -46,7 +46,8 @@ export async function addPlayerToGame(
     // Add player to players array
     game.players.push(player);
 
-    await saveGame(game);
+    const versionAtLoad = game.lastUpdateAt;
+    await saveGame(game, versionAtLoad);
     logger.debug(`Added player ${player.name} to game ${game.gameId} at slot ${slotIndex}`);
 
     return true;

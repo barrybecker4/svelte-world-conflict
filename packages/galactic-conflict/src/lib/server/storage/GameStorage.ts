@@ -6,7 +6,7 @@ import type { Player } from '$lib/game/entities/gameTypes';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './GameStatsService';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, assertPendingVersionUnchanged, bumpPendingLastUpdateAt } from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
 import {
     getOpenGamesCache,
@@ -77,6 +77,10 @@ export class GameStorage {
 
         // PENDING games: write to KV only
         if (game.status === 'PENDING') {
+            if (expectedLastUpdateAt !== undefined) {
+                assertPendingVersionUnchanged(expectedLastUpdateAt, existingGame);
+            }
+            bumpPendingLastUpdateAt(game);
             await this.storage.put(key, game);
             // Delegate cache updates and status change handling
             await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
@@ -472,6 +476,14 @@ export class GameStorage {
         }
     }
 
+    async addPlayerToGameFromRecord(
+        game: GameRecord,
+        player: Player,
+        slotIndex: number
+    ): Promise<boolean> {
+        return await addPlayerToGameOp(game, player, slotIndex, (g, expected) => this.saveGame(g, expected));
+    }
+
     /**
      * Add a player to a pending game
      */
@@ -483,7 +495,7 @@ export class GameStorage {
             return false;
         }
 
-        return await addPlayerToGameOp(game, player, slotIndex, g => this.saveGame(g));
+        return await this.addPlayerToGameFromRecord(game, player, slotIndex);
     }
 
     /**

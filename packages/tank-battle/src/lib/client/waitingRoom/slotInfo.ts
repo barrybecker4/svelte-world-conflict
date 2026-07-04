@@ -7,6 +7,7 @@ export interface WaitingRoomSlotInfo extends BaseSlotInfo {
 
 export interface WaitingRoomSlotInfoOptions {
     currentPlayerId: number | null;
+    currentPlayerName?: string | null;
     getPlayerColor: (slotIndex: number) => string;
     maxPlayers: number;
 }
@@ -18,6 +19,7 @@ export function buildWaitingRoomSlotInfo(
 ): WaitingRoomSlotInfo {
     const slotInfo = getSlotInfoFromGame(game, slotIndex, {
         currentPlayerId: options.currentPlayerId,
+        currentPlayerName: options.currentPlayerName,
         getPlayerColor: options.getPlayerColor,
         maxPlayers: options.maxPlayers
     });

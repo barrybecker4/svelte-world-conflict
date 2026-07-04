@@ -1,4 +1,4 @@
-import { logger } from 'multiplayer-framework/shared';
+import { logger, assertPendingVersionUnchanged } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo } from '$lib/game/types';
@@ -115,6 +115,10 @@ export class GameStorage {
         game.lastUpdateAt = Date.now();
 
         if (game.status === 'PENDING') {
+            if (expectedLastUpdateAt !== undefined) {
+                assertPendingVersionUnchanged(expectedLastUpdateAt, existing);
+            }
+            game.lastUpdateAt = Date.now();
             await this.kv.put(key, game);
             return;
         }

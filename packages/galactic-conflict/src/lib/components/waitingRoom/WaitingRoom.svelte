@@ -273,6 +273,7 @@
             <PlayerSlotsList
                 {playerSlots}
                 {currentPlayerId}
+                currentPlayerName={playerName}
                 {filledSlots}
             />
 

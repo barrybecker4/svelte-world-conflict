@@ -13,7 +13,7 @@
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
-    import { loadGameCreator, clearGameCreator } from '$lib/client/stores/clientStorage';
+    import { loadGameCreator, clearGameCreator, loadPlayerName } from '$lib/client/stores/clientStorage';
     import { buildWaitingRoomSlotInfo } from '$lib/client/waitingRoom/slotInfo';
     import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
@@ -31,6 +31,7 @@
     let loading = $state(true);
     let isConnected = $state(false);
     let currentPlayerId = $state<number | null>(null);
+    let currentPlayerName = $state<string | null>(null);
     let isCreator = $state(false);
     let starting = $state(false);
     let loadError = $state<string | null>(null);
@@ -65,6 +66,7 @@
     function slotInfoFor(slotIndex: number) {
         return buildWaitingRoomSlotInfo(game, slotIndex, {
             currentPlayerId,
+            currentPlayerName,
             getPlayerColor,
             maxPlayers: SPACE_WAR_CONSTANTS.MAX_PLAYERS
         });
@@ -76,6 +78,7 @@
         }
 
         const creatorInfo = loadGameCreator(gameId);
+        currentPlayerName = creatorInfo?.playerName ?? loadPlayerName();
         if (creatorInfo) {
             currentPlayerId = creatorInfo.playerSlotIndex;
             isCreator = creatorInfo.isCreator;

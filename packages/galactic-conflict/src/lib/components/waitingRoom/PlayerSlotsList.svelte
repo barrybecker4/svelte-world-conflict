@@ -2,8 +2,11 @@
     import type { PlayerSlot } from '$lib/game/entities/gameTypes';
     import PlayerSlotComponent from '../common/PlayerSlot.svelte';
 
+    import { isCurrentPlayerForSlot } from 'multiplayer-framework/shared';
+
     export let playerSlots: PlayerSlot[];
     export let currentPlayerId: number | null;
+    export let currentPlayerName: string | null = null;
     export let filledSlots: number;
 </script>
 
@@ -13,7 +16,12 @@
         {#each playerSlots as slot}
             <PlayerSlotComponent
                 {slot}
-                isCurrent={slot.slotIndex === currentPlayerId}
+                isCurrent={isCurrentPlayerForSlot({
+                    slotIndex: slot.slotIndex,
+                    slotPlayerName: slot.name,
+                    currentPlayerName,
+                    currentPlayerId
+                })}
                 showRemoveButton={false}
             />
         {/each}

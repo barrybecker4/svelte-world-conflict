@@ -7,7 +7,8 @@ import {
     findFirstOpenConfiguredSlot,
     joinPendingGameWithRetry,
     logger,
-    validatePlayerNameNotDuplicate
+    validatePlayerNameNotDuplicate,
+    isPendingVersionConflict
 } from 'multiplayer-framework/shared';
 import type { Player } from '$lib/game/entities/gameTypes';
 
@@ -69,21 +70,30 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 }
 
                 const player = createPlayer(playerName, slotIndex, false);
-                const joinResult = await gameStorage.addPlayerToGame(gameId!, player, slotIndex);
+                let joinResult: Awaited<ReturnType<typeof gameStorage.addPlayerToGameFromRecord>>;
+                try {
+                    joinResult = await gameStorage.addPlayerToGameFromRecord(gameRecord, player, slotIndex);
+                } catch (error) {
+                    if (isPendingVersionConflict(error)) {
+                        return { outcome: 'retry', reason: 'version_conflict' };
+                    }
+                    throw error;
+                }
                 if (!joinResult.ok) {
-                    if (joinResult.error.toLowerCase().includes('taken') || joinResult.error.toLowerCase().includes('open')) {
+                    if (
+                        joinResult.error.toLowerCase().includes('taken') ||
+                        joinResult.error.toLowerCase().includes('open')
+                    ) {
                         return { outcome: 'retry', reason: 'slot_taken' };
                     }
                     return { outcome: 'fail', error: joinResult.error, statusCode: 400 };
                 }
 
-                const verified = await gameStorage.loadGame(gameId!);
-                if (!verified?.players.some((p) => p.slotIndex === slotIndex && p.name === playerName)) {
-                    return { outcome: 'retry', reason: 'stale_read' };
-                }
+                const savedPlayer =
+                    gameRecord.players.find((p) => p.slotIndex === slotIndex && p.name === playerName) ?? player;
 
                 const canStart = await gameStorage.canGameStart(gameId!);
-                await WebSocketNotifications.playerJoined(gameId!, player);
+                await WebSocketNotifications.playerJoined(gameId!, savedPlayer);
 
                 if (canStart) {
                     const startResult = await startGame(gameId!, gameStorage);
@@ -91,7 +101,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                         return {
                             outcome: 'success',
                             result: {
-                                player,
+                                player: savedPlayer,
                                 gameStarted: true,
                                 gameState: startResult.gameState,
                                 canStart: true
@@ -112,7 +122,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 return {
                     outcome: 'success',
                     result: {
-                        player,
+                        player: savedPlayer,
                         gameStarted: false,
                         canStart
                     }

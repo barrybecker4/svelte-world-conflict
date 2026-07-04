@@ -1,4 +1,5 @@
 import type { GameRecord } from '$lib/game/types';
+import { isCurrentPlayerForSlot } from 'multiplayer-framework/shared';
 
 export type WaitingRoomSlotInfo =
     | { type: 'disabled'; name: string; canJoin: false; color: string }
@@ -13,7 +14,8 @@ export type WaitingRoomSlotInfo =
 export function getWaitingRoomSlotInfo(
     game: GameRecord | null,
     slotIndex: number,
-    mySlotIndex: number | null
+    mySlotIndex: number | null,
+    myPlayerName?: string | null
 ): WaitingRoomSlotInfo {
     if (!game) {
         return { type: 'disabled', name: '', canJoin: false, color: '#6b7280' };
@@ -33,6 +35,11 @@ export function getWaitingRoomSlotInfo(
         name: player.name,
         canJoin: false,
         color: player.color,
-        isCurrentPlayer: mySlotIndex === slotIndex
+        isCurrentPlayer: isCurrentPlayerForSlot({
+            slotIndex,
+            slotPlayerName: player.name,
+            currentPlayerName: myPlayerName,
+            currentPlayerId: mySlotIndex
+        })
     };
 }

@@ -5,7 +5,7 @@
 import type { Player } from '$lib/game/entities/gameTypes';
 import { KVStorage } from './KVStorage';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { logger } from 'multiplayer-framework/shared';
+import { logger, assertPendingVersionUnchanged, bumpPendingLastUpdateAt } from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
 import {
     getOpenGamesCache,
@@ -62,6 +62,10 @@ export class GameStorage {
         // PENDING games: write to KV only (skip DO /state probe)
         if (game.status === 'PENDING') {
             const existingGame = await this.loadGameFromKVOnly(game.gameId);
+            if (expectedLastUpdateAt !== undefined) {
+                assertPendingVersionUnchanged(expectedLastUpdateAt, existingGame);
+            }
+            bumpPendingLastUpdateAt(game);
             await this.storage.put(key, game);
             await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
             return;
@@ -514,6 +518,14 @@ export class GameStorage {
         }
     }
 
+    async addPlayerToGameFromRecord(
+        game: GameRecord,
+        player: Player,
+        slotIndex: number
+    ): Promise<AddPlayerResult> {
+        return await addPlayerToGameOp(game, player, slotIndex, (g, expected) => this.saveGame(g, expected));
+    }
+
     /**
      * Add a player to a pending game
      */
@@ -525,7 +537,7 @@ export class GameStorage {
             return { ok: false, error: 'Game not found' };
         }
 
-        return await addPlayerToGameOp(game, player, slotIndex, g => this.saveGame(g));
+        return await this.addPlayerToGameFromRecord(game, player, slotIndex);
     }
 
     /**

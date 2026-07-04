@@ -3,7 +3,10 @@ import {
     findFirstEmptyNamedSeat,
     findFirstOpenConfiguredSlot,
     findFirstUnclaimedStudentSlot,
-    joinPendingGameWithRetry
+    joinPendingGameWithRetry,
+    assertPendingVersionUnchanged,
+    isCurrentPlayerForSlot,
+    PendingVersionConflictError
 } from './lobbyJoin';
 import { logger } from './logger';
 
@@ -72,6 +75,37 @@ describe('findFirstUnclaimedStudentSlot', () => {
                 slotClaims: { '0': 'claim-0' }
             })
         ).toBe(1);
+    });
+});
+
+describe('isCurrentPlayerForSlot', () => {
+    it('matches by player name when slot index differs', () => {
+        expect(
+            isCurrentPlayerForSlot({
+                slotIndex: 1,
+                slotPlayerName: 'Alice',
+                currentPlayerName: 'Alice',
+                currentPlayerId: 2
+            })
+        ).toBe(true);
+    });
+
+    it('falls back to slot index when names are missing', () => {
+        expect(
+            isCurrentPlayerForSlot({
+                slotIndex: 1,
+                slotPlayerName: 'Bob',
+                currentPlayerId: 1
+            })
+        ).toBe(true);
+    });
+});
+
+describe('assertPendingVersionUnchanged', () => {
+    it('throws when lastUpdateAt changed', () => {
+        expect(() => assertPendingVersionUnchanged(100, { lastUpdateAt: 200 })).toThrow(
+            PendingVersionConflictError
+        );
     });
 });
 

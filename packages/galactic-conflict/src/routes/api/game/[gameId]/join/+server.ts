@@ -11,7 +11,8 @@ import {
     findFirstOpenConfiguredSlot,
     joinPendingGameWithRetry,
     logger,
-    validatePlayerNameNotDuplicate
+    validatePlayerNameNotDuplicate,
+    isPendingVersionConflict
 } from 'multiplayer-framework/shared';
 import type { Player } from '$lib/game/entities/gameTypes';
 
@@ -70,18 +71,24 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 }
 
                 const player = createPlayer(playerName, slotIndex, false);
-                const success = await gameStorage.addPlayerToGame(gameId!, player, slotIndex);
+                let success: boolean;
+                try {
+                    success = await gameStorage.addPlayerToGameFromRecord(gameRecord, player, slotIndex);
+                } catch (error) {
+                    if (isPendingVersionConflict(error)) {
+                        return { outcome: 'retry', reason: 'version_conflict' };
+                    }
+                    throw error;
+                }
                 if (!success) {
                     return { outcome: 'retry', reason: 'slot_taken' };
                 }
 
-                const verified = await gameStorage.loadGame(gameId!);
-                if (!verified?.players.some((p) => p.slotIndex === slotIndex && p.name === playerName)) {
-                    return { outcome: 'retry', reason: 'stale_read' };
-                }
+                const savedPlayer =
+                    gameRecord.players.find((p) => p.slotIndex === slotIndex && p.name === playerName) ?? player;
 
                 const canStart = await gameStorage.canGameStart(gameId!);
-                await WebSocketNotifications.playerJoined(gameId!, player);
+                await WebSocketNotifications.playerJoined(gameId!, savedPlayer);
 
                 if (canStart) {
                     logger.info(`All slots filled - auto-starting game ${gameId}`);
@@ -90,7 +97,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                         return {
                             outcome: 'success',
                             result: {
-                                player,
+                                player: savedPlayer,
                                 gameStarted: true,
                                 gameState: startResult.gameState,
                                 canStart: true
@@ -111,7 +118,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 return {
                     outcome: 'success',
                     result: {
-                        player,
+                        player: savedPlayer,
                         gameStarted: false,
                         canStart
                     }
