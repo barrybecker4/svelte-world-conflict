@@ -3,13 +3,17 @@ import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
     COUNTDOWN_TICK: 'countdown-tick',
-    TIME_UP: 'time-up'
+    TIME_UP: 'time-up',
+    PUZZLE_COMPLETE: 'puzzle-complete',
+    GAME_WON: 'game-won',
+    GAME_LOST: 'game-lost'
 } as const;
 
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
 
 const TICK_VOLUME = 0.08;
 const BUZZER_VOLUME = VOLUME_LEVELS.EFFECT * 1.4;
+const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
 
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.COUNTDOWN_TICK]: {
@@ -28,5 +32,43 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: BUZZER_VOLUME,
         length: 0.5
+    },
+    [SOUNDS.PUZZLE_COMPLETE]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 523, d: 5 },
+            { t: 0.12, p: 659, d: 5 },
+            { t: 0.24, p: 784, d: 5 },
+            { t: 0.4, p: 523, d: 26 },
+            { t: 0.44, p: 659, d: 26 },
+            { t: 0.48, p: 784, d: 26 }
+        ],
+        volume: VICTORY_VOLUME * 0.65,
+        length: 1.2
+    },
+    [SOUNDS.GAME_WON]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 392, d: 5 },
+            { t: 0.11, p: 523, d: 5 },
+            { t: 0.22, p: 659, d: 5 },
+            { t: 0.33, p: 784, d: 5 },
+            { t: 0.5, p: 523, d: 26 },
+            { t: 0.54, p: 659, d: 26 },
+            { t: 0.58, p: 784, d: 26 },
+            { t: 0.62, p: 1047, d: 26 }
+        ],
+        volume: VICTORY_VOLUME * 0.6,
+        length: 2.0
+    },
+    [SOUNDS.GAME_LOST]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 392, d: 3 },
+            { t: 0.2, p: 311, d: 2 },
+            { t: 0.4, p: 262, d: 1 }
+        ],
+        volume: VICTORY_VOLUME * 0.55,
+        length: 0.6
     }
 };

@@ -123,12 +123,8 @@
 
 <style>
     .sudoku-grid-wrap {
-        width: 100%;
-        max-width: min(
-            100%,
-            calc(100svw - 2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
-            44rem
-        );
+        width: min(100%, var(--sudoku-board-max, 36rem));
+        max-width: min(100%, var(--sudoku-board-max, 36rem));
         margin-inline: auto;
         box-sizing: border-box;
     }

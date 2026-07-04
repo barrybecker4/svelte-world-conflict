@@ -24,7 +24,7 @@
     import type { GameRecord } from '$lib/game/types';
     import SudokuGrid from '$lib/components/SudokuGrid.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import ResultsView from '$lib/components/ResultsView.svelte';
+    import GameCompleteModal from '$lib/components/GameCompleteModal.svelte';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
     import { findPlayerSlotByName } from 'multiplayer-framework/shared';
@@ -64,6 +64,8 @@
     let sidePanelOpen = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
+    let showCompleteModal = $state(true);
+    let wasCompleted = $state(false);
 
     const gameId = $derived($page.params.gameId as string);
     const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
@@ -83,6 +85,23 @@
             ? getCandidatesByCell(myBoard, gridSize as 9 | 16)
             : {}
     );
+    const completedBoard = $derived(
+        game?.sudoku.solution ??
+            (game?.sudoku.settings.playMode === 'collaborative'
+                ? game.sudoku.sharedBoard
+                : myBoard)
+    );
+
+    $effect(() => {
+        if (uiPhase === 'completed') {
+            if (!wasCompleted) {
+                showCompleteModal = true;
+                wasCompleted = true;
+            }
+        } else {
+            wasCompleted = false;
+        }
+    });
 
     function applyPollMode(mode: 'waiting' | 'playing' | 'none') {
         if (mode === 'waiting') {
@@ -416,7 +435,24 @@
                 <div class="play-area">
                     <div class="play-content">
                         {#if isGameOver}
-                            <ResultsView game={g} />
+                            <div class="complete-area" data-testid="results-view">
+                                {#if completedBoard}
+                                    <div class="complete-background" aria-hidden="true">
+                                        <SudokuGrid
+                                            board={completedBoard}
+                                            {givens}
+                                            {gridSize}
+                                            editable={false}
+                                        />
+                                    </div>
+                                {/if}
+                                <GameCompleteModal
+                                    isOpen={showCompleteModal}
+                                    game={g}
+                                    {mySlotIndex}
+                                    onClose={() => (showCompleteModal = false)}
+                                />
+                            </div>
                         {:else}
                             <div class="play-panel">
                                 <SudokuGrid
@@ -570,25 +606,24 @@
 
     .play-content {
         width: 100%;
-        max-width: min(100%, 28rem);
-        flex: 0 1 auto;
+        max-width: 100%;
+        flex: 1 1 auto;
         min-width: 0;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: clamp(0.35rem, 1.5vh, 0.75rem);
         box-sizing: border-box;
-        --board-chrome: 10rem;
-        --board-max: min(
+        --board-chrome: 9.5rem;
+        --sudoku-board-max: min(
             100%,
-            calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
-            calc(100svh - var(--board-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
-            44rem
+            calc(100dvh - var(--board-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
         );
     }
 
     .play-panel {
-        width: 100%;
+        width: min(100%, var(--sudoku-board-max));
         display: flex;
         flex-direction: column;
         align-items: stretch;
@@ -598,8 +633,29 @@
 
     .play-panel :global([data-testid='sudoku-grid']) {
         width: 100%;
-        max-width: var(--board-max, 100%);
+        max-width: 100%;
         align-self: center;
+    }
+
+    .complete-area {
+        position: relative;
+        width: min(100%, var(--sudoku-board-max));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex-shrink: 0;
+    }
+
+    .complete-background {
+        width: 100%;
+        opacity: 0.35;
+        filter: saturate(0.85);
+        pointer-events: none;
+    }
+
+    .complete-background :global([data-testid='sudoku-grid']) {
+        width: 100%;
+        max-width: 100%;
     }
 
     .numpad {
@@ -607,7 +663,7 @@
         grid-template-columns: repeat(auto-fit, minmax(2.5rem, 1fr));
         gap: 0.35rem;
         width: 100%;
-        max-width: var(--board-max, 100%);
+        max-width: 100%;
         margin-inline: auto;
     }
 
@@ -618,19 +674,13 @@
         }
 
         .play-content {
-            max-width: none;
-            flex: 1 1 auto;
-            min-height: 0;
-            align-items: center;
             align-self: stretch;
+            justify-content: center;
             gap: 1rem;
-            --board-chrome: 6rem;
-            --board-max: min(72vh, 44rem, 100%);
+            --board-chrome: 5.5rem;
         }
 
         .play-panel {
-            width: 100%;
-            max-width: min(44rem, 100%);
             margin-inline: auto;
         }
     }
