@@ -208,7 +208,7 @@
 
     .sudoku-cell-value {
         font-weight: 600;
-        font-size: clamp(0.875rem, 12cqw, 1.75rem);
+        font-size: clamp(1.125rem, 58cqw, 2.5rem);
         line-height: 1;
     }
 
@@ -237,7 +237,7 @@
     }
 
     .sudoku-cell--compact .sudoku-cell-value {
-        font-size: clamp(0.5rem, 8cqw, 0.85rem);
+        font-size: clamp(0.75rem, 50cqw, 1.25rem);
     }
 
     .sudoku-cell--given {
