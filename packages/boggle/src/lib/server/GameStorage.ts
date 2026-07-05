@@ -1,7 +1,7 @@
 import { logger, assertPendingVersionUnchanged } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
-import type { GameRecord, OpenGameInfo } from '$lib/game/types';
+import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { resolveBoardSize, STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isBoggleGameRecord } from '$lib/game/guards';
 import { advanceBogglePhases } from '$lib/game/phases';
@@ -9,6 +9,7 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 
 const GAME_PREFIX = 'boggle_game:';
+const OPEN_GAMES_KEY = 'boggle_open_games';
 
 export class VersionConflictError extends Error {
     readonly gameId: string;
@@ -120,6 +121,7 @@ export class GameStorage {
             }
             game.lastUpdateAt = Date.now();
             await this.kv.put(key, game);
+            await this.syncOpenGamesList(game);
             return;
         }
 
@@ -131,6 +133,7 @@ export class GameStorage {
             } catch (error) {
                 logger.warn(`[GameStorage] DO delete failed for completed ${game.gameId}:`, error);
             }
+            await this.syncOpenGamesList(game);
             return;
         }
 
@@ -151,30 +154,26 @@ export class GameStorage {
         }
         // Mirror ACTIVE games to KV so getGame can fall back when the DO is slow or unreachable.
         await this.kv.put(key, game);
+        await this.syncOpenGamesList(game);
     }
 
     async getOpenGames(): Promise<OpenGameInfo[]> {
+        const list = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
+        if (!list) return [];
+
         const now = Date.now();
         const staleThreshold = now - STALE_GAME_TIMEOUT_MS;
-        const result = await this.kv.list(GAME_PREFIX);
         const open: OpenGameInfo[] = [];
         const toPrune: string[] = [];
 
-        for (const key of result.keys) {
-            const gameId = key.name.startsWith(GAME_PREFIX)
-                ? key.name.slice(GAME_PREFIX.length)
-                : key.name;
-            const game = await this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
-            if (!game || !isBoggleGameRecord(game)) continue;
-            if (game.status !== 'PENDING') continue;
-            if (!this.hasOpenLobbySlots(game)) continue;
-
+        for (const game of list.games) {
             if (game.createdAt < staleThreshold) {
-                toPrune.push(gameId);
+                toPrune.push(game.gameId);
                 continue;
             }
-
-            open.push(this.toOpenGameInfo(game));
+            if (game.status !== 'PENDING') continue;
+            if (game.playerCount >= game.maxPlayers) continue;
+            open.push(game);
         }
 
         for (const gameId of toPrune) {
@@ -182,6 +181,40 @@ export class GameStorage {
         }
 
         return open.sort((a, b) => b.createdAt - a.createdAt);
+    }
+
+    private async syncOpenGamesList(game: GameRecord): Promise<void> {
+        if (game.status === 'PENDING' && this.hasOpenLobbySlots(game)) {
+            await this.addToOpenGamesList(game);
+        } else {
+            await this.removeFromOpenGamesList(game.gameId);
+        }
+    }
+
+    private async addToOpenGamesList(game: GameRecord): Promise<void> {
+        if (game.status !== 'PENDING' || !this.hasOpenLobbySlots(game)) return;
+
+        const current = (await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY)) || {
+            games: [],
+            lastUpdated: Date.now()
+        };
+        const info = this.toOpenGameInfo(game);
+        const idx = current.games.findIndex(g => g.gameId === game.gameId);
+        if (idx >= 0) {
+            current.games[idx] = info;
+        } else {
+            current.games.push(info);
+        }
+        current.lastUpdated = Date.now();
+        await this.kv.put(OPEN_GAMES_KEY, current);
+    }
+
+    private async removeFromOpenGamesList(gameId: string): Promise<void> {
+        const current = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
+        if (!current) return;
+        current.games = current.games.filter(g => g.gameId !== gameId);
+        current.lastUpdated = Date.now();
+        await this.kv.put(OPEN_GAMES_KEY, current);
     }
 
     private hasOpenLobbySlots(game: GameRecord): boolean {
@@ -202,6 +235,7 @@ export class GameStorage {
     }
 
     private async pruneStaleGame(gameId: string): Promise<void> {
+        await this.removeFromOpenGamesList(gameId);
         await this.kv.delete(`${GAME_PREFIX}${gameId}`);
         try {
             await this.remote.deleteGame(gameId);

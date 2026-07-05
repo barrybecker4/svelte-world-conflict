@@ -3,12 +3,29 @@ import { GameStorage } from './GameStorage';
 import { createNewGameRecord } from '$lib/game/initialState';
 import { activateGameFromLobby } from '$lib/game/startFromLobby';
 import { PLAYER_COLORS } from '$lib/game/constants';
-import type { GameRecord } from '$lib/game/types';
+import type { GameRecord, OpenGamesList } from '$lib/game/types';
 
 const GAME_PREFIX = 'boggle_game:';
+const OPEN_GAMES_KEY = 'boggle_open_games';
 
 function pendingGame(id: string, host: string, maxPlayers = 3): GameRecord {
     return createNewGameRecord(id, host, maxPlayers, PLAYER_COLORS, 180_000);
+}
+
+function openGamesList(...games: GameRecord[]): OpenGamesList {
+    return {
+        games: games.map(game => ({
+            gameId: game.gameId,
+            status: game.status,
+            createdAt: game.createdAt,
+            playerCount: game.players.filter(p => p.name).length,
+            maxPlayers: game.maxPlayers,
+            roundDurationMinutes: 3,
+            boardSize: 4,
+            players: game.players
+        })),
+        lastUpdated: Date.now()
+    };
 }
 
 describe('GameStorage.getOpenGames', () => {
@@ -16,25 +33,20 @@ describe('GameStorage.getOpenGames', () => {
         vi.restoreAllMocks();
     });
 
-    it('lists PENDING games with open seats from individual game records', async () => {
+    it('lists PENDING games with open seats from the open-games cache', async () => {
         const gameA = pendingGame('boggle-aaa', 'Alice');
         const gameB = pendingGame('boggle-bbb', 'Bob');
         const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
         const kv = (
             storage as unknown as {
                 kv: {
-                    list: (prefix?: string) => Promise<{ keys: Array<{ name: string }> }>;
                     get: <T>(key: string) => Promise<T | null>;
                 };
             }
         ).kv;
 
-        vi.spyOn(kv, 'list').mockResolvedValue({
-            keys: [{ name: `${GAME_PREFIX}boggle-aaa` }, { name: `${GAME_PREFIX}boggle-bbb` }]
-        });
         vi.spyOn(kv, 'get').mockImplementation(async (key: string) => {
-            if (key === `${GAME_PREFIX}boggle-aaa`) return gameA;
-            if (key === `${GAME_PREFIX}boggle-bbb`) return gameB;
+            if (key === OPEN_GAMES_KEY) return openGamesList(gameA, gameB);
             return null;
         });
 
@@ -50,16 +62,17 @@ describe('GameStorage.getOpenGames', () => {
         const kv = (
             storage as unknown as {
                 kv: {
-                    list: (prefix?: string) => Promise<{ keys: Array<{ name: string }> }>;
                     get: <T>(key: string) => Promise<T | null>;
                 };
             }
         ).kv;
 
-        vi.spyOn(kv, 'list').mockResolvedValue({
-            keys: [{ name: `${GAME_PREFIX}boggle-active` }]
+        vi.spyOn(kv, 'get').mockImplementation(async (key: string) => {
+            if (key === OPEN_GAMES_KEY) {
+                return openGamesList(active);
+            }
+            return null;
         });
-        vi.spyOn(kv, 'get').mockResolvedValue(active);
 
         const open = await storage.getOpenGames();
         expect(open).toEqual([]);
@@ -72,18 +85,80 @@ describe('GameStorage.getOpenGames', () => {
         const kv = (
             storage as unknown as {
                 kv: {
-                    list: (prefix?: string) => Promise<{ keys: Array<{ name: string }> }>;
                     get: <T>(key: string) => Promise<T | null>;
                 };
             }
         ).kv;
 
-        vi.spyOn(kv, 'list').mockResolvedValue({
-            keys: [{ name: `${GAME_PREFIX}boggle-full` }]
+        vi.spyOn(kv, 'get').mockImplementation(async (key: string) => {
+            if (key === OPEN_GAMES_KEY) return openGamesList(full);
+            return null;
         });
-        vi.spyOn(kv, 'get').mockResolvedValue(full);
 
         const open = await storage.getOpenGames();
         expect(open).toEqual([]);
+    });
+});
+
+describe('GameStorage.saveGame open-games cache', () => {
+    beforeEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it('adds a new PENDING game to the open-games cache on save', async () => {
+        const game = pendingGame('boggle-new', 'Alice');
+        const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
+        const kv = (
+            storage as unknown as {
+                kv: {
+                    get: <T>(key: string) => Promise<T | null>;
+                    put: (key: string, value: unknown) => Promise<void>;
+                };
+            }
+        ).kv;
+
+        const cacheWrites: OpenGamesList[] = [];
+        vi.spyOn(kv, 'get').mockImplementation(async (key: string) => {
+            if (key === `${GAME_PREFIX}boggle-new`) return null;
+            if (key === OPEN_GAMES_KEY) return { games: [], lastUpdated: 0 };
+            return null;
+        });
+        vi.spyOn(kv, 'put').mockImplementation(async (key: string, value: unknown) => {
+            if (key === OPEN_GAMES_KEY) cacheWrites.push(value as OpenGamesList);
+        });
+
+        await storage.saveGame(game);
+
+        expect(cacheWrites).toHaveLength(1);
+        expect(cacheWrites[0]?.games.map(g => g.gameId)).toEqual(['boggle-new']);
+    });
+
+    it('removes a game from the open-games cache when it becomes ACTIVE', async () => {
+        const game = pendingGame('boggle-start', 'Host');
+        activateGameFromLobby(game, Date.now());
+        const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
+        const kv = (
+            storage as unknown as {
+                kv: {
+                    get: <T>(key: string) => Promise<T | null>;
+                    put: (key: string, value: unknown) => Promise<void>;
+                };
+                remote: { saveGame: (...args: unknown[]) => Promise<void> };
+            }
+        ).kv;
+
+        vi.spyOn(kv, 'get').mockImplementation(async (key: string) => {
+            if (key === OPEN_GAMES_KEY) return openGamesList(pendingGame('boggle-start', 'Host'));
+            return null;
+        });
+        const cacheWrites: OpenGamesList[] = [];
+        vi.spyOn(kv, 'put').mockImplementation(async (key: string, value: unknown) => {
+            if (key === OPEN_GAMES_KEY) cacheWrites.push(value as OpenGamesList);
+        });
+        vi.spyOn((storage as unknown as { remote: { saveGame: (...args: unknown[]) => Promise<void> } }).remote, 'saveGame').mockResolvedValue();
+
+        await storage.saveGame(game);
+
+        expect(cacheWrites.some(list => list.games.every(g => g.gameId !== 'boggle-start'))).toBe(true);
     });
 });
