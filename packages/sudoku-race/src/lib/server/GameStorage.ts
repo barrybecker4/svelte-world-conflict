@@ -95,13 +95,31 @@ export class GameStorage {
         return game;
     }
 
-    /** PENDING lobby reads use KV only so joins are not affected by stale DO records. */
+    /**
+     * Lobby join reads prefer KV while PENDING, but still merge DO when it has a newer ACTIVE
+     * record so a successful lobby activation is not hidden behind stale KV (retry loops).
+     */
     async getLobbyGame(gameId: string): Promise<GameRecord | null> {
         const kvGame = await this.getKvGame(gameId);
-        if (kvGame?.status === 'PENDING') {
-            return kvGame;
+        if (kvGame?.status !== 'PENDING') {
+            return this.getGame(gameId);
         }
-        return this.getGame(gameId);
+
+        let remoteGame: GameRecord | null = null;
+        try {
+            const remote = await this.remote.loadGame(gameId);
+            if (remote && isSudokuGameRecord(remote)) {
+                remoteGame = remote;
+            }
+        } catch (error) {
+            logger.warn(`[GameStorage] remote load failed for lobby ${gameId}:`, error);
+        }
+
+        const merged = this.mergeKvAndRemote(kvGame, remoteGame);
+        if (!merged || !isSudokuGameRecord(merged)) {
+            return null;
+        }
+        return merged;
     }
 
     private async syncActivePhases(game: GameRecord): Promise<GameRecord> {
@@ -157,8 +175,18 @@ export class GameStorage {
             return;
         }
 
-        if (existingKv?.status === 'PENDING' && expectedLastUpdateAt !== undefined) {
+        const isLobbyActivation = existingKv?.status === 'PENDING' && game.status === 'ACTIVE';
+
+        if (isLobbyActivation && expectedLastUpdateAt !== undefined) {
             assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
+            try {
+                await this.remote.deleteGame(game.gameId);
+            } catch (error) {
+                logger.warn(
+                    `[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`,
+                    error
+                );
+            }
         }
 
         if (game.status === 'COMPLETED') {
@@ -171,19 +199,22 @@ export class GameStorage {
             return;
         }
 
+        const remoteExpectedVersion = isLobbyActivation ? undefined : expectedLastUpdateAt;
+
         try {
-            await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
+            await this.remote.saveGame(game.gameId, game, remoteExpectedVersion);
         } catch (error) {
             if (error instanceof Error && (error as { name?: string }).name === 'RemoteVersionConflict') {
                 throw new VersionConflictError(
                     game.gameId,
-                    (error as { expectedLastUpdateAt?: number }).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
+                    (error as { expectedLastUpdateAt?: number }).expectedLastUpdateAt ?? remoteExpectedVersion ?? 0,
                     (error as { actualLastUpdateAt?: number }).actualLastUpdateAt ?? existing?.lastUpdateAt ?? 0,
                     'Game was modified by another request. Please retry.'
                 );
             }
             throw error;
         }
+
         await this.kv.put(key, game);
     }
 

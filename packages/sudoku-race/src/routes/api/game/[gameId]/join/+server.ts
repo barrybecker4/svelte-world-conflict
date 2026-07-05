@@ -7,9 +7,9 @@ import {
     findFirstEmptyNamedSeat,
     joinPendingGameWithRetry,
     validatePlayerNameNotDuplicate,
-    assertPendingVersionUnchanged,
     bumpPendingLastUpdateAt,
-    isPendingVersionConflict
+    isPendingVersionConflict,
+    findPlayerSlotByName
 } from 'multiplayer-framework/shared';
 import type { PlayerLike } from 'multiplayer-framework/shared';
 import { handleApiError } from '$lib/server/api-utils';
@@ -57,6 +57,20 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     return { outcome: 'fail', error: 'Game not found', statusCode: 404 };
                 }
                 if (game.status !== 'PENDING') {
+                    if (game.status === 'ACTIVE') {
+                        const existingSlot = findPlayerSlotByName(game.players, playerName);
+                        if (existingSlot !== null) {
+                            const joinedPlayer = game.players.find(
+                                (p) => p.slotIndex === existingSlot && p.name === playerName
+                            );
+                            if (joinedPlayer) {
+                                return {
+                                    outcome: 'success',
+                                    result: { newPlayer: joinedPlayer, updatedGame: game, joinSlot: existingSlot }
+                                };
+                            }
+                        }
+                    }
                     return { outcome: 'fail', error: 'Game has already started or ended', statusCode: 400 };
                 }
 

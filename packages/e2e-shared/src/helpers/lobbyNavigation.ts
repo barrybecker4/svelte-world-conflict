@@ -24,19 +24,64 @@ async function submitPlayerNameIfVisible(page: Page, playerName: string): Promis
     return true;
 }
 
+/** Games like boggle/sudoku/fermi gate home behind a plain name form (no shared test ids). */
+async function submitLegacyNameGateIfVisible(page: Page, playerName: string): Promise<boolean> {
+    const legacyNameInput = page.locator('input[name="name"]');
+    if (!(await legacyNameInput.isVisible({ timeout: 2000 }).catch(() => false))) {
+        return false;
+    }
+    await legacyNameInput.fill(playerName);
+    const continueButton = page.getByRole('button', { name: /continue/i });
+    if (await continueButton.isVisible({ timeout: 1000 }).catch(() => false)) {
+        await continueButton.click();
+    } else {
+        await page.locator('form.name-form button[type="submit"]').first().click();
+    }
+    await waitForClientReady(page);
+    return true;
+}
+
+async function ensureHomeScreen(page: Page, playerName: string): Promise<void> {
+    if (await page.getByTestId('home-screen').isVisible({ timeout: 2000 }).catch(() => false)) {
+        return;
+    }
+
+    await submitPlayerNameIfVisible(page, playerName);
+    if (await page.getByTestId('home-screen').isVisible({ timeout: 2000 }).catch(() => false)) {
+        return;
+    }
+
+    await submitLegacyNameGateIfVisible(page, playerName);
+    await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+}
+
+async function navigateFromLobbyToHome(page: Page): Promise<void> {
+    const leaveButton = page.getByRole('button', { name: /leave/i });
+    if (await leaveButton.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await leaveButton.click();
+        await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+        return;
+    }
+
+    const backButton = page.getByRole('button', { name: /^back$/i });
+    if (await backButton.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await backButton.click();
+        await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+        return;
+    }
+
+    await page.goto('/');
+    await waitForClientReady(page);
+    await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+}
+
 /** Enter the open-games lobby after setting a player name (shared Home + Lobby flow). */
 export async function enterLobbyWithName(page: Page, playerName: string): Promise<void> {
     await page.goto('/');
     await waitForClientReady(page);
     await skipInstructions(page);
+    await ensureHomeScreen(page, playerName);
 
-    // Some games (e.g. space-war) collect the name before home; most collect it in the lobby overlay.
-    if (await submitPlayerNameIfVisible(page, playerName)) {
-        await page.getByTestId('home-screen').waitFor({ state: 'visible', timeout: TIMEOUTS.ELEMENT_LOAD });
-        await waitForClientReady(page);
-    }
-
-    await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
     await page.getByTestId('browse-open-games-btn').click();
 
     await expect(
@@ -65,15 +110,13 @@ export async function waitForLobbySubscriptionReady(page: Page): Promise<void> {
 }
 
 /** Force a fresh open-games fetch when WebSocket push is slow or missed. */
-export async function reloadLobbyOpenGames(page: Page): Promise<void> {
-    const leaveButton = page.getByRole('button', { name: /leave/i });
-    if (!(await leaveButton.isVisible({ timeout: 2000 }).catch(() => false))) {
-        return;
-    }
-    await leaveButton.click();
-    await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+export async function reloadLobbyOpenGames(page: Page, playerName = ''): Promise<void> {
+    await navigateFromLobbyToHome(page);
     await page.getByTestId('browse-open-games-btn').click();
     await expect(page.getByTestId('lobby-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+    if (playerName) {
+        await submitPlayerNameIfVisible(page, playerName);
+    }
     await waitForLobbySubscriptionReady(page);
 }
 

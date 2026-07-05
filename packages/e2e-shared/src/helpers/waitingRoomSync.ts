@@ -246,7 +246,7 @@ export function defineWaitingRoomSyncTests(
                             async () => {
                                 pollAttempts++;
                                 if (pollAttempts > 0 && pollAttempts % 4 === 0) {
-                                    await reloadLobbyOpenGames(observerPage);
+                                    await reloadLobbyOpenGames(observerPage, OBSERVER);
                                     await expect(gameCardLocator(observerPage, gameId)).toBeVisible({
                                         timeout: 10000
                                     });

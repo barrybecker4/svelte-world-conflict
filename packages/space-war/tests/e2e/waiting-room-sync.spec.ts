@@ -13,5 +13,5 @@ defineWaitingRoomSyncTests(
         joinGame: joinSpaceWarGame,
         navigateToGame
     },
-    { hasLobby: true, lobbyInitialOpenJoinButtons: 2 }
+    { hasLobby: true, lobbyInitialOpenJoinButtons: 1 }
 );
