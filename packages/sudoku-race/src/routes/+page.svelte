@@ -2,6 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
     import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, Panel, Button } from 'shared-ui';
+    import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import {
         DEFAULT_ALLOW_PENCIL_MARKS,
         DEFAULT_ALLOW_VALIDATION,
@@ -46,6 +47,7 @@
     let wsConnected = $state(false);
     let showInstructionsModal = $state(false);
     let showNewGameDialog = $state(false);
+    let showStats = $state(false);
 
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
     let playMode = $state<PlayMode>(DEFAULT_PLAY_MODE);
@@ -244,7 +246,15 @@
             }}
             onHowToPlay={() => (showInstructionsModal = true)}
             onJoin={handleJoinByGameId}
-        />
+        >
+            {#snippet statsButton()}
+                <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
+            {/snippet}
+
+            {#snippet statsModal()}
+                <HistoricalStatsModal bind:isOpen={showStats} />
+            {/snippet}
+        </Home>
         <div class="home-legal">
             <LegalFooter compact />
         </div>

@@ -2,6 +2,8 @@ import { KVStorage } from '../KVStorage';
 import type { DailyGameStats, StatsError } from './types';
 import type { GameRecord } from '$lib/game/types';
 import { isSudokuGameRecord } from '$lib/game/guards';
+import type { GridSize, PlayMode } from '$lib/game/constants';
+import { countNamedPlayers } from '$lib/game/startFromLobby';
 import { logger } from 'multiplayer-framework/shared';
 
 const STATS_KEY_PREFIX = 'sudoku_race_stats:';
@@ -17,8 +19,77 @@ function createEmptyStats(date: string): DailyGameStats {
         totalAiPlayers: 0,
         startedPlayerNames: [],
         uniquePlayerNames: [],
+        gamesPlayed4x4: 0,
+        gamesPlayed9x9: 0,
+        gamesPlayed16x16: 0,
+        gamesPlayedCompetitive: 0,
+        gamesPlayedCollaborative: 0,
+        completionTimeMsSum4x4: 0,
+        completionTimeMsSum9x9: 0,
+        completionTimeMsSum16x16: 0,
+        completedGames4x4: 0,
+        completedGames9x9: 0,
+        completedGames16x16: 0,
+        startedPlayerCountSum: 0,
         errors: []
     };
+}
+
+function normalizeDailyGameStats(stats: DailyGameStats): void {
+    if (stats.gamesPlayed4x4 === undefined) stats.gamesPlayed4x4 = 0;
+    if (stats.gamesPlayed9x9 === undefined) stats.gamesPlayed9x9 = 0;
+    if (stats.gamesPlayed16x16 === undefined) stats.gamesPlayed16x16 = 0;
+    if (stats.gamesPlayedCompetitive === undefined) stats.gamesPlayedCompetitive = 0;
+    if (stats.gamesPlayedCollaborative === undefined) stats.gamesPlayedCollaborative = 0;
+    if (stats.completionTimeMsSum4x4 === undefined) stats.completionTimeMsSum4x4 = 0;
+    if (stats.completionTimeMsSum9x9 === undefined) stats.completionTimeMsSum9x9 = 0;
+    if (stats.completionTimeMsSum16x16 === undefined) stats.completionTimeMsSum16x16 = 0;
+    if (stats.completedGames4x4 === undefined) stats.completedGames4x4 = 0;
+    if (stats.completedGames9x9 === undefined) stats.completedGames9x9 = 0;
+    if (stats.completedGames16x16 === undefined) stats.completedGames16x16 = 0;
+    if (stats.startedPlayerCountSum === undefined) stats.startedPlayerCountSum = 0;
+}
+
+function incrementGamesPlayedByGrid(stats: DailyGameStats, gridSize: GridSize): void {
+    if (gridSize === 4) stats.gamesPlayed4x4++;
+    else if (gridSize === 9) stats.gamesPlayed9x9++;
+    else stats.gamesPlayed16x16++;
+}
+
+function incrementGamesPlayedByMode(stats: DailyGameStats, playMode: PlayMode): void {
+    if (playMode === 'competitive') stats.gamesPlayedCompetitive++;
+    else stats.gamesPlayedCollaborative++;
+}
+
+function recordCompletionTimeByGrid(stats: DailyGameStats, gridSize: GridSize, completionTimeMs: number): void {
+    if (gridSize === 4) {
+        stats.completionTimeMsSum4x4 += completionTimeMs;
+        stats.completedGames4x4++;
+    } else if (gridSize === 9) {
+        stats.completionTimeMsSum9x9 += completionTimeMs;
+        stats.completedGames9x9++;
+    } else {
+        stats.completionTimeMsSum16x16 += completionTimeMs;
+        stats.completedGames16x16++;
+    }
+}
+
+export function completionTimeMs(game: GameRecord): number | null {
+    if (!isSudokuGameRecord(game)) return null;
+
+    const s = game.sudoku;
+    if (s.startedAt <= 0) return null;
+
+    if (s.settings.playMode === 'collaborative') {
+        if (!s.finishedAt) return null;
+        return s.finishedAt - s.startedAt;
+    }
+
+    const winnerSlot = s.winnerSlotIndex;
+    if (winnerSlot === undefined) return null;
+    const finishedAt = s.finishedAtBySlot?.[String(winnerSlot)];
+    if (!finishedAt) return null;
+    return finishedAt - s.startedAt;
 }
 
 function getTodayDateKey(): string {
@@ -76,7 +147,10 @@ export class GameStatsService {
     private async getOrCreateStats(date: string): Promise<DailyGameStats> {
         const key = this.getStatsKey(date);
         const existing = await this.kv.get<DailyGameStats>(key);
-        if (existing) return existing;
+        if (existing) {
+            normalizeDailyGameStats(existing);
+            return existing;
+        }
         return createEmptyStats(date);
     }
 
@@ -91,6 +165,12 @@ export class GameStatsService {
             const stats = await this.getOrCreateStats(date);
             stats.completedGames++;
             updatePlayerCounts(stats, game);
+
+            const elapsed = completionTimeMs(game);
+            if (elapsed != null && elapsed >= 0) {
+                recordCompletionTimeByGrid(stats, game.sudoku.settings.gridSize, elapsed);
+            }
+
             await this.saveStats(stats);
         } catch (error) {
             logger.error('Error recording Sudoku Race completed stats:', error);
@@ -104,6 +184,9 @@ export class GameStatsService {
             stats.gamesStarted++;
             if (game && isSudokuGameRecord(game)) {
                 mergePlayerNames(stats, game, 'startedPlayerNames');
+                incrementGamesPlayedByGrid(stats, game.sudoku.settings.gridSize);
+                incrementGamesPlayedByMode(stats, game.sudoku.settings.playMode);
+                stats.startedPlayerCountSum += countNamedPlayers(game);
             }
             await this.saveStats(stats);
         } catch (error) {
@@ -154,7 +237,11 @@ export class GameStatsService {
 
     async getDailyStats(date: string): Promise<DailyGameStats | null> {
         try {
-            return await this.kv.get<DailyGameStats>(this.getStatsKey(date));
+            const stats = await this.kv.get<DailyGameStats>(this.getStatsKey(date));
+            if (stats) {
+                normalizeDailyGameStats(stats);
+            }
+            return stats;
         } catch (error) {
             logger.error(`Error getting daily stats for ${date}:`, error);
             return null;
