@@ -31,7 +31,8 @@ export class GameApiClient {
 
     async getGameState(forSlot: number | null): Promise<GameRecord> {
         const q = forSlot === null ? '' : `?forSlot=${encodeURIComponent(String(forSlot))}`;
-        const res = await fetch(`/api/game/${this.gameId}${q}`);
+        const sep = q ? '&' : '?';
+        const res = await fetch(`/api/game/${this.gameId}${q}${sep}_=${Date.now()}`, { cache: 'no-store' });
         return handleResponse(res, 'load game');
     }
 

@@ -6,6 +6,7 @@ import {
     countOpenJoinButtonsForGame,
     enterLobbyWithName,
     gameCardLocator,
+    joinGameViaLobby,
     reloadLobbyOpenGames,
     waitForGameInLobby,
     waitForLobbySubscriptionReady
@@ -218,6 +219,17 @@ export function defineWaitingRoomSyncTests(
         }
 
         if (hasLobby) {
+            test('host waiting room shows joiner within 2s when joiner uses lobby', async ({ browser }) => {
+                await withTwoContexts(browser, async (hostPage, joinerPage) => {
+                    const { gameId } = await adapter.createPendingMultiplayerGame(hostPage, HOST);
+                    await adapter.navigateToGame(hostPage, gameId);
+                    await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+
+                    await joinGameViaLobby(joinerPage, gameId, JOINER);
+                    await expectHostReflectsJoiner(hostPage, joinerPage, JOINER, wsTimeout);
+                });
+            });
+
             test('lobby reflects joiner within 2s (roster or fewer join buttons)', async ({ browser }) => {
                 await withThreeContexts(browser, async (hostPage, joinerPage, observerPage) => {
                     const { gameId } = await adapter.createPendingMultiplayerGame(hostPage, HOST);
@@ -260,6 +272,14 @@ export function defineWaitingRoomSyncTests(
                                 }
 
                                 const card = gameCardLocator(observerPage, gameId);
+                                const playerCountText = await card
+                                    .locator('.player-count')
+                                    .textContent()
+                                    .catch(() => null);
+                                if (playerCountText && /^2\//.test(playerCountText.trim())) {
+                                    return 'synced';
+                                }
+
                                 if (
                                     await card
                                         .getByText(JOINER, { exact: true })

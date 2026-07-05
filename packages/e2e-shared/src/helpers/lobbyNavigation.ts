@@ -126,6 +126,20 @@ export async function countOpenJoinButtonsForGame(page: Page, gameId: string): P
     return card.getByRole('button', { name: 'Join', exact: true }).count();
 }
 
+/** Join an open game from the lobby UI (Browse open games → Join). */
+export async function joinGameViaLobby(page: Page, gameId: string, playerName: string): Promise<void> {
+    await enterLobbyWithName(page, playerName);
+    await waitForGameInLobby(page, gameId);
+    await waitForLobbySubscriptionReady(page);
+
+    const card = gameCardLocator(page, gameId);
+    await card.getByTestId('lobby-join-button').click();
+
+    await expect(
+        page.getByTestId('waiting-room').or(page.getByTestId('game-interface'))
+    ).toBeVisible({ timeout: 30000 });
+}
+
 export async function expectLobbyRosterIncludes(
     page: Page,
     gameId: string,

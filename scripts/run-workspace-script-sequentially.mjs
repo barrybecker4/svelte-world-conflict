@@ -48,7 +48,7 @@ for (const name of workspaces) {
         execSync(`npm run ${scriptName} -w ${name}`, {
             cwd: rootDir,
             stdio: 'inherit',
-            env: process.env
+            env: { ...process.env, E2E_REUSE_SERVERS: 'false' }
         });
     } catch {
         failures.push(name);

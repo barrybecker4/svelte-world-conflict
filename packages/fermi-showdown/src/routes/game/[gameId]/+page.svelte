@@ -507,9 +507,11 @@
             />
         {/if}
         <div class="slots">
-            {#each Array.from({ length: g.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
-                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
-            {/each}
+            {#key joinedCount}
+                {#each Array.from({ length: g.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                    <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
+                {/each}
+            {/key}
         </div>
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>

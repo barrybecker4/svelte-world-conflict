@@ -40,13 +40,41 @@ export class GameStorage {
         return new GameStorage(platform);
     }
 
+    private gameKey(gameId: string): string {
+        return `${GAME_PREFIX}${gameId}`;
+    }
+
+    private async getKvGame(gameId: string): Promise<GameRecord | null> {
+        const game = await this.kv.get<GameRecord>(this.gameKey(gameId));
+        if (!game || !isBoggleGameRecord(game, gameId)) {
+            return null;
+        }
+        return game;
+    }
+
+    private mergeKvAndRemote(kvGame: GameRecord | null, remoteGame: GameRecord | null): GameRecord | null {
+        if (!kvGame) return remoteGame;
+        if (!remoteGame) return kvGame;
+
+        if (kvGame.status === 'PENDING') {
+            if (remoteGame.status === 'ACTIVE' && remoteGame.lastUpdateAt >= kvGame.lastUpdateAt) {
+                return remoteGame;
+            }
+            return kvGame;
+        }
+
+        return kvGame.lastUpdateAt >= remoteGame.lastUpdateAt ? kvGame : remoteGame;
+    }
+
     private async fetchGame(gameId: string): Promise<GameRecord | null> {
+        const kvGame = await this.getKvGame(gameId);
+        let remoteGame: GameRecord | null = null;
+
         try {
             const remote = await this.remote.loadGame(gameId);
-            if (remote && isBoggleGameRecord(remote)) {
-                return remote;
-            }
-            if (remote) {
+            if (remote && isBoggleGameRecord(remote, gameId)) {
+                remoteGame = remote;
+            } else if (remote) {
                 logger.warn(
                     `[GameStorage] Ignoring non-Boggle remote blob for ${gameId}; falling back to KV if present.`
                 );
@@ -55,13 +83,13 @@ export class GameStorage {
             logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
         }
 
-        return this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
+        return this.mergeKvAndRemote(kvGame, remoteGame);
     }
 
     async getGame(gameId: string): Promise<GameRecord | null> {
         const game = await this.fetchGame(gameId);
         if (!game) return null;
-        if (!isBoggleGameRecord(game)) {
+        if (!isBoggleGameRecord(game, gameId)) {
             logger.warn(`[GameStorage] Ignoring blob for ${gameId}: not a Boggle game.`);
             return null;
         }
@@ -69,6 +97,33 @@ export class GameStorage {
             return this.syncActivePhases(game);
         }
         return game;
+    }
+
+    /**
+     * Lobby join reads prefer KV while PENDING, but still merge DO when it has a newer ACTIVE
+     * record so a successful lobby activation is not hidden behind stale KV (retry loops).
+     */
+    async getLobbyGame(gameId: string): Promise<GameRecord | null> {
+        const kvGame = await this.getKvGame(gameId);
+        if (!kvGame) {
+            return this.getGame(gameId);
+        }
+        if (kvGame.status !== 'PENDING') {
+            return this.getGame(gameId);
+        }
+
+        try {
+            const remote = await this.remote.loadGame(gameId);
+            if (remote && isBoggleGameRecord(remote, gameId) && remote.status === 'ACTIVE') {
+                if (remote.lastUpdateAt >= kvGame.lastUpdateAt) {
+                    return remote;
+                }
+            }
+        } catch (error) {
+            logger.warn(`[GameStorage] remote load failed for lobby ${gameId}:`, error);
+        }
+
+        return kvGame;
     }
 
     private async syncActivePhases(game: GameRecord): Promise<GameRecord> {
@@ -86,19 +141,19 @@ export class GameStorage {
             } catch (e) {
                 if (e instanceof VersionConflictError) {
                     const fresh = await this.fetchGame(gameId);
-                    if (fresh && isBoggleGameRecord(fresh)) {
+                    if (fresh && isBoggleGameRecord(fresh, gameId)) {
                         game = fresh;
                         continue;
                     }
                 }
                 logger.warn(`[GameStorage] auto-save after phase advance failed for ${gameId}:`, e);
                 const fresh = await this.fetchGame(gameId);
-                if (fresh && isBoggleGameRecord(fresh)) return fresh;
+                if (fresh && isBoggleGameRecord(fresh, gameId)) return fresh;
                 return game;
             }
         }
         const fresh = await this.fetchGame(gameId);
-        return fresh && isBoggleGameRecord(fresh) ? fresh : game;
+        return fresh && isBoggleGameRecord(fresh, gameId) ? fresh : game;
     }
 
     private async recordRoundStatsIfNeeded(game: GameRecord, existing: GameRecord | null): Promise<void> {
@@ -111,18 +166,41 @@ export class GameStorage {
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        const key = `${GAME_PREFIX}${game.gameId}`;
+        const key = this.gameKey(game.gameId);
+        const existingKv = await this.getKvGame(game.gameId);
         const existing = await this.fetchGame(game.gameId);
         game.lastUpdateAt = Date.now();
 
         if (game.status === 'PENDING') {
             if (expectedLastUpdateAt !== undefined) {
-                assertPendingVersionUnchanged(expectedLastUpdateAt, existing);
+                assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
+            }
+            try {
+                await this.remote.deleteGame(game.gameId);
+            } catch (error) {
+                logger.warn(
+                    `[GameStorage] Could not clear stale DO record before saving PENDING game ${game.gameId}:`,
+                    error
+                );
             }
             game.lastUpdateAt = Date.now();
             await this.kv.put(key, game);
             await this.syncOpenGamesList(game);
             return;
+        }
+
+        const isLobbyActivation = existingKv?.status === 'PENDING' && game.status === 'ACTIVE';
+
+        if (isLobbyActivation && expectedLastUpdateAt !== undefined) {
+            assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
+            try {
+                await this.remote.deleteGame(game.gameId);
+            } catch (error) {
+                logger.warn(
+                    `[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`,
+                    error
+                );
+            }
         }
 
         if (game.status === 'COMPLETED') {
@@ -139,13 +217,15 @@ export class GameStorage {
 
         await this.recordRoundStatsIfNeeded(game, existing);
 
+        const remoteExpectedVersion = isLobbyActivation ? undefined : expectedLastUpdateAt;
+
         try {
-            await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
+            await this.remote.saveGame(game.gameId, game, remoteExpectedVersion);
         } catch (error) {
             if (error instanceof Error && (error as { name?: string }).name === 'RemoteVersionConflict') {
                 throw new VersionConflictError(
                     game.gameId,
-                    (error as { expectedLastUpdateAt?: number }).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
+                    (error as { expectedLastUpdateAt?: number }).expectedLastUpdateAt ?? remoteExpectedVersion ?? 0,
                     (error as { actualLastUpdateAt?: number }).actualLastUpdateAt ?? existing?.lastUpdateAt ?? 0,
                     'Game was modified by another request. Please retry.'
                 );
@@ -236,7 +316,7 @@ export class GameStorage {
 
     private async pruneStaleGame(gameId: string): Promise<void> {
         await this.removeFromOpenGamesList(gameId);
-        await this.kv.delete(`${GAME_PREFIX}${gameId}`);
+        await this.kv.delete(this.gameKey(gameId));
         try {
             await this.remote.deleteGame(gameId);
         } catch {

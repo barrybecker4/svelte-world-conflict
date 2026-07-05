@@ -40,20 +40,56 @@ export class GameStorage {
         return new GameStorage(platform);
     }
 
+    private gameKey(gameId: string): string {
+        return `${GAME_PREFIX}${gameId}`;
+    }
+
+    private async getKvGame(gameId: string): Promise<GameRecord | null> {
+        const game = await this.kv.get<GameRecord>(this.gameKey(gameId));
+        if (!game || !isFermiGameRecord(game, gameId)) {
+            return null;
+        }
+        return game;
+    }
+
+    private mergeKvAndRemote(kvGame: GameRecord | null, remoteGame: GameRecord | null): GameRecord | null {
+        if (!kvGame) return remoteGame;
+        if (!remoteGame) return kvGame;
+
+        if (kvGame.status === 'PENDING') {
+            if (remoteGame.status === 'ACTIVE' && remoteGame.lastUpdateAt >= kvGame.lastUpdateAt) {
+                return remoteGame;
+            }
+            return kvGame;
+        }
+
+        return kvGame.lastUpdateAt >= remoteGame.lastUpdateAt ? kvGame : remoteGame;
+    }
+
     private async fetchGame(gameId: string): Promise<GameRecord | null> {
+        const kvGame = await this.getKvGame(gameId);
+        let remoteGame: GameRecord | null = null;
+
         try {
             const remote = await this.remote.loadGame(gameId);
-            if (remote) return remote;
+            if (remote && isFermiGameRecord(remote, gameId)) {
+                remoteGame = remote;
+            } else if (remote) {
+                logger.warn(
+                    `[GameStorage] Ignoring non-Fermi remote blob for ${gameId}; falling back to KV if present.`
+                );
+            }
         } catch (error) {
             logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
         }
-        return this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
+
+        return this.mergeKvAndRemote(kvGame, remoteGame);
     }
 
     async getGame(gameId: string): Promise<GameRecord | null> {
         const game = await this.fetchGame(gameId);
         if (!game) return null;
-        if (!isFermiGameRecord(game)) {
+        if (!isFermiGameRecord(game, gameId)) {
             logger.warn(
                 `[GameStorage] Ignoring blob for ${gameId}: not a Fermi game (wrong id or opened this URL on the Fermi app while the id belongs to another game).`
             );
@@ -63,6 +99,29 @@ export class GameStorage {
             return this.syncActivePhases(game);
         }
         return game;
+    }
+
+    async getLobbyGame(gameId: string): Promise<GameRecord | null> {
+        const kvGame = await this.getKvGame(gameId);
+        if (!kvGame) {
+            return this.getGame(gameId);
+        }
+        if (kvGame.status !== 'PENDING') {
+            return this.getGame(gameId);
+        }
+
+        try {
+            const remote = await this.remote.loadGame(gameId);
+            if (remote && isFermiGameRecord(remote, gameId) && remote.status === 'ACTIVE') {
+                if (remote.lastUpdateAt >= kvGame.lastUpdateAt) {
+                    return remote;
+                }
+            }
+        } catch (error) {
+            logger.warn(`[GameStorage] remote load failed for lobby ${gameId}:`, error);
+        }
+
+        return kvGame;
     }
 
     /**
@@ -84,33 +143,56 @@ export class GameStorage {
             } catch (e) {
                 if (e instanceof VersionConflictError) {
                     const fresh = await this.fetchGame(gameId);
-                    if (fresh && isFermiGameRecord(fresh)) {
+                    if (fresh && isFermiGameRecord(fresh, gameId)) {
                         game = fresh;
                         continue;
                     }
                 }
                 logger.warn(`[GameStorage] auto-save after phase advance failed for ${gameId}:`, e);
                 const fresh = await this.fetchGame(gameId);
-                if (fresh && isFermiGameRecord(fresh)) return fresh;
+                if (fresh && isFermiGameRecord(fresh, gameId)) return fresh;
                 return game;
             }
         }
         const fresh = await this.fetchGame(gameId);
-        return fresh && isFermiGameRecord(fresh) ? fresh : game;
+        return fresh && isFermiGameRecord(fresh, gameId) ? fresh : game;
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        const key = `${GAME_PREFIX}${game.gameId}`;
+        const key = this.gameKey(game.gameId);
+        const existingKv = await this.getKvGame(game.gameId);
         const existing = await this.fetchGame(game.gameId);
 
         if (game.status === 'PENDING') {
             if (expectedLastUpdateAt !== undefined) {
-                assertPendingVersionUnchanged(expectedLastUpdateAt, existing);
+                assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
+            }
+            try {
+                await this.remote.deleteGame(game.gameId);
+            } catch (error) {
+                logger.warn(
+                    `[GameStorage] Could not clear stale DO record before saving PENDING game ${game.gameId}:`,
+                    error
+                );
             }
             game.lastUpdateAt = Date.now();
             await this.kv.put(key, game);
             await this.syncOpenGamesList(game);
             return;
+        }
+
+        const isLobbyActivation = existingKv?.status === 'PENDING' && game.status === 'ACTIVE';
+
+        if (isLobbyActivation && expectedLastUpdateAt !== undefined) {
+            assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
+            try {
+                await this.remote.deleteGame(game.gameId);
+            } catch (error) {
+                logger.warn(
+                    `[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`,
+                    error
+                );
+            }
         }
 
         if (game.status === 'COMPLETED') {
@@ -129,13 +211,14 @@ export class GameStorage {
         }
 
         try {
-            await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
+            const remoteExpectedVersion = isLobbyActivation ? undefined : expectedLastUpdateAt;
+            await this.remote.saveGame(game.gameId, game, remoteExpectedVersion);
         } catch (error) {
-            if (error instanceof Error && (error as any).name === 'RemoteVersionConflict') {
+            if (error instanceof Error && (error as { name?: string }).name === 'RemoteVersionConflict') {
                 throw new VersionConflictError(
                     game.gameId,
-                    (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
-                    (error as any).actualLastUpdateAt ?? existing?.lastUpdateAt ?? 0,
+                    (error as { expectedLastUpdateAt?: number }).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
+                    (error as { actualLastUpdateAt?: number }).actualLastUpdateAt ?? existing?.lastUpdateAt ?? 0,
                     'Game was modified by another request. Please retry.'
                 );
             }

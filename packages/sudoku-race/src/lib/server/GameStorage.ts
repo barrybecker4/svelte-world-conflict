@@ -45,7 +45,7 @@ export class GameStorage {
 
     private async getKvGame(gameId: string): Promise<GameRecord | null> {
         const game = await this.kv.get<GameRecord>(this.gameKey(gameId));
-        if (!game || !isSudokuGameRecord(game)) {
+        if (!game || !isSudokuGameRecord(game, gameId)) {
             return null;
         }
         return game;
@@ -55,8 +55,11 @@ export class GameStorage {
         if (!kvGame) return remoteGame;
         if (!remoteGame) return kvGame;
 
-        if (kvGame.status === 'PENDING' && remoteGame.status === 'ACTIVE') {
-            return remoteGame.lastUpdateAt >= kvGame.lastUpdateAt ? remoteGame : kvGame;
+        if (kvGame.status === 'PENDING') {
+            if (remoteGame.status === 'ACTIVE' && remoteGame.lastUpdateAt >= kvGame.lastUpdateAt) {
+                return remoteGame;
+            }
+            return kvGame;
         }
 
         return kvGame.lastUpdateAt >= remoteGame.lastUpdateAt ? kvGame : remoteGame;
@@ -68,7 +71,7 @@ export class GameStorage {
 
         try {
             const remote = await this.remote.loadGame(gameId);
-            if (remote && isSudokuGameRecord(remote)) {
+            if (remote && isSudokuGameRecord(remote, gameId)) {
                 remoteGame = remote;
             } else if (remote) {
                 logger.warn(
@@ -85,7 +88,7 @@ export class GameStorage {
     async getGame(gameId: string): Promise<GameRecord | null> {
         const game = await this.fetchGame(gameId);
         if (!game) return null;
-        if (!isSudokuGameRecord(game)) {
+        if (!isSudokuGameRecord(game, gameId)) {
             logger.warn(`[GameStorage] Ignoring blob for ${gameId}: not a Sudoku Race game.`);
             return null;
         }
@@ -101,25 +104,25 @@ export class GameStorage {
      */
     async getLobbyGame(gameId: string): Promise<GameRecord | null> {
         const kvGame = await this.getKvGame(gameId);
-        if (kvGame?.status !== 'PENDING') {
+        if (!kvGame) {
+            return this.getGame(gameId);
+        }
+        if (kvGame.status !== 'PENDING') {
             return this.getGame(gameId);
         }
 
-        let remoteGame: GameRecord | null = null;
         try {
             const remote = await this.remote.loadGame(gameId);
-            if (remote && isSudokuGameRecord(remote)) {
-                remoteGame = remote;
+            if (remote && isSudokuGameRecord(remote, gameId) && remote.status === 'ACTIVE') {
+                if (remote.lastUpdateAt >= kvGame.lastUpdateAt) {
+                    return remote;
+                }
             }
         } catch (error) {
             logger.warn(`[GameStorage] remote load failed for lobby ${gameId}:`, error);
         }
 
-        const merged = this.mergeKvAndRemote(kvGame, remoteGame);
-        if (!merged || !isSudokuGameRecord(merged)) {
-            return null;
-        }
-        return merged;
+        return kvGame;
     }
 
     private async syncActivePhases(game: GameRecord): Promise<GameRecord> {
@@ -137,19 +140,19 @@ export class GameStorage {
             } catch (e) {
                 if (e instanceof VersionConflictError) {
                     const fresh = await this.fetchGame(gameId);
-                    if (fresh && isSudokuGameRecord(fresh)) {
+                    if (fresh && isSudokuGameRecord(fresh, gameId)) {
                         game = fresh;
                         continue;
                     }
                 }
                 logger.warn(`[GameStorage] auto-save after phase advance failed for ${gameId}:`, e);
                 const fresh = await this.fetchGame(gameId);
-                if (fresh && isSudokuGameRecord(fresh)) return fresh;
+                if (fresh && isSudokuGameRecord(fresh, gameId)) return fresh;
                 return game;
             }
         }
         const fresh = await this.fetchGame(gameId);
-        return fresh && isSudokuGameRecord(fresh) ? fresh : game;
+        return fresh && isSudokuGameRecord(fresh, gameId) ? fresh : game;
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
@@ -230,7 +233,7 @@ export class GameStorage {
                 ? key.name.slice(GAME_PREFIX.length)
                 : key.name;
             const game = await this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
-            if (!game || !isSudokuGameRecord(game)) continue;
+            if (!game || !isSudokuGameRecord(game, game.gameId)) continue;
             if (game.status !== 'PENDING') continue;
             if (!this.hasOpenLobbySlots(game)) continue;
 

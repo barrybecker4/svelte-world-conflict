@@ -52,4 +52,41 @@ describe('GameStorage.fetchGame', () => {
         const game = await storage.getGame(GAME_ID);
         expect(game?.status).toBe('PENDING');
     });
+
+    it('getGame keeps fresher KV PENDING when DO ACTIVE is older', async () => {
+        const now = Date.now();
+        const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
+        const remoteStore = (
+            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
+        ).remote;
+        const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
+
+        vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now - 5000));
+        vi.spyOn(kvStore, 'get').mockResolvedValue(pendingGame(now));
+
+        const game = await storage.getGame(GAME_ID);
+        expect(game?.status).toBe('PENDING');
+        expect(game?.lastUpdateAt).toBe(now);
+    });
+
+    it('getGame prefers KV PENDING roster over stale DO PENDING', async () => {
+        const now = Date.now();
+        const kvPending = pendingGame(now);
+        kvPending.players[1] = { ...kvPending.players[1]!, name: 'Joiner' };
+
+        const doPending = pendingGame(now - 5000);
+
+        const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
+        const remoteStore = (
+            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
+        ).remote;
+        const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
+
+        vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(doPending);
+        vi.spyOn(kvStore, 'get').mockResolvedValue(kvPending);
+
+        const game = await storage.getGame(GAME_ID);
+        expect(game?.status).toBe('PENDING');
+        expect(game?.players.some((p) => p.name === 'Joiner')).toBe(true);
+    });
 });
