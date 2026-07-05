@@ -17,7 +17,7 @@ export const DEFAULT_PLAY_MODE: PlayMode = 'competitive';
 export const DEFAULT_ALLOW_VALIDATION = true;
 export const DEFAULT_ALLOW_PENCIL_MARKS = true;
 
-export const STALE_GAME_TIMEOUT_MS = 24 * 60 * 60 * 1000;
+export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
 export const PLAYER_COLORS = [
     '#ef4444',

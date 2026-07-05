@@ -26,6 +26,7 @@
     let joinLoading = false;
     let joinError: string | null = null;
     let hasStarted = false;
+    let refreshSeq = 0;
 
     function triggerGameStartedOnce() {
         if (hasStarted) return;
@@ -132,42 +133,18 @@
     }
 
     async function refreshGame() {
+        const seq = ++refreshSeq;
         const currentGameId = gameId;
         try {
             const data = await GameApiClient.getGame(currentGameId);
+            if (seq !== refreshSeq) return;
             if (data.status === 'ACTIVE') {
                 triggerGameStartedOnce();
             } else {
-                // Only update if player slots or players actually changed to prevent flickering
-                const currentSlots = game?.pendingConfiguration?.playerSlots || [];
-                const newSlots = data?.pendingConfiguration?.playerSlots || [];
-                const currentPlayers = game?.players || [];
-                const newPlayers = data?.players || [];
-                
-                // Compare by checking if slot types/names changed
-                const slotsChanged = currentSlots.length !== newSlots.length ||
-                    currentSlots.some((slot, i) => {
-                        const newSlot = newSlots[i];
-                        return !newSlot || 
-                            slot.type !== newSlot.type || 
-                            slot.name !== newSlot.name ||
-                            slot.slotIndex !== newSlot.slotIndex;
-                    });
-                
-                // Check if players array changed (player joined or left)
-                // Compare by playerId to handle cases where players leave or join
-                const currentPlayerIds = new Set(currentPlayers.map(p => p.playerId));
-                const newPlayerIds = new Set(newPlayers.map(p => p.playerId));
-                const playersChanged = currentPlayers.length !== newPlayers.length ||
-                    currentPlayerIds.size !== newPlayerIds.size ||
-                    [...currentPlayerIds].some(id => !newPlayerIds.has(id)) ||
-                    [...newPlayerIds].some(id => !currentPlayerIds.has(id));
-                
-                if (game === null || slotsChanged || playersChanged) {
-                    game = data;
-                }
+                game = data;
             }
         } catch (err) {
+            if (seq !== refreshSeq) return;
             logger.warn('Failed to refresh game:', err);
         }
     }

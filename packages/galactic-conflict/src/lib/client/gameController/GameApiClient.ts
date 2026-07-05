@@ -73,7 +73,8 @@ export class GameApiClient {
      * Get game state
      */
     static async getGame(gameId: string): Promise<any> {
-        return this.makeApiRequest(`/api/game/${gameId}`, undefined, 'Failed to get game');
+        const url = `/api/game/${gameId}?_=${Date.now()}`;
+        return this.makeApiRequest(url, { cache: 'no-store' }, 'Failed to get game');
     }
 
     /**

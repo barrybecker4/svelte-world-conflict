@@ -52,6 +52,13 @@ for (const name of workspaces) {
         });
     } catch {
         failures.push(name);
+    } finally {
+        // Release vite/wrangler ports so the next package can bind its dev servers.
+        try {
+            execSync('npm run dev:kill', { cwd: rootDir, stdio: 'ignore' });
+        } catch {
+            /* ignore */
+        }
     }
 }
 

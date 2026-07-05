@@ -46,6 +46,24 @@ async function expectWaitingRoomNotAllReady(page: Page, timeoutMs = 5000): Promi
     await expect(waitingRoom.getByText(ALL_READY_PATTERN)).not.toBeVisible({ timeout: 2000 });
 }
 
+async function waitingRoomShowsPlayer(page: Page, playerName: string): Promise<boolean> {
+    const waitingRoom = page.getByTestId('waiting-room');
+    if (!(await waitingRoom.isVisible().catch(() => false))) {
+        return false;
+    }
+    const nameLocators = [
+        waitingRoom.locator('.player-name').filter({ hasText: playerName }),
+        waitingRoom.locator('.slot-name').filter({ hasText: playerName }),
+        waitingRoom.getByText(playerName, { exact: true })
+    ];
+    for (const locator of nameLocators) {
+        if (await locator.first().isVisible().catch(() => false)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 async function expectHostReflectsJoiner(
     hostPage: Page,
     joinerPage: Page,
@@ -60,15 +78,12 @@ async function expectHostReflectsJoiner(
                 if (await hostPage.getByTestId('game-interface').isVisible().catch(() => false)) {
                     return 'started';
                 }
-                const waitingRoom = hostPage.getByTestId('waiting-room');
-                if (await waitingRoom.isVisible().catch(() => false)) {
-                    if (await waitingRoom.getByText(joinerName, { exact: true }).isVisible().catch(() => false)) {
-                        return 'roster';
-                    }
+                if (await waitingRoomShowsPlayer(hostPage, joinerName)) {
+                    return 'roster';
                 }
                 return 'pending';
             },
-            { timeout: Math.max(wsTimeoutMs, 30000) }
+            { timeout: Math.max(wsTimeoutMs, 30000), intervals: [250, 500, 1000, 2000] }
         )
         .not.toBe('pending');
 }
@@ -85,21 +100,18 @@ async function expectJoinerReflectsHost(
         return;
     }
 
-    await expect
+        await expect
         .poll(
             async () => {
                 if (await joinerPage.getByTestId('game-interface').isVisible().catch(() => false)) {
                     return 'started';
                 }
-                const waitingRoom = joinerPage.getByTestId('waiting-room');
-                if (await waitingRoom.isVisible().catch(() => false)) {
-                    if (await waitingRoom.getByText(hostName, { exact: true }).isVisible().catch(() => false)) {
-                        return 'roster';
-                    }
+                if (await waitingRoomShowsPlayer(joinerPage, hostName)) {
+                    return 'roster';
                 }
                 return 'pending';
             },
-            { timeout: Math.max(wsTimeoutMs, 30000) }
+            { timeout: Math.max(wsTimeoutMs, 30000), intervals: [250, 500, 1000, 2000] }
         )
         .not.toBe('pending');
 }

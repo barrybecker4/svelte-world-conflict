@@ -1,12 +1,14 @@
 import { expect } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { TIMEOUTS } from '../constants/test-players.js';
 import { skipInstructions } from './instructions.js';
 
 export function gameCardLocator(page: Page, gameId: string) {
-    return page.locator('.game-card').filter({
+    const withIdChip = page.locator('.game-card').filter({
         has: page.locator('code.game-id-chip', { hasText: gameId })
     });
+    const withPlainId = page.locator('.game-card').filter({ hasText: gameId });
+    return withIdChip.or(withPlainId);
 }
 
 async function waitForClientReady(page: Page): Promise<void> {
@@ -126,6 +128,19 @@ export async function countOpenJoinButtonsForGame(page: Page, gameId: string): P
     return card.getByRole('button', { name: 'Join', exact: true }).count();
 }
 
+/** Click Join on a lobby game card (single header button or first open slot). */
+export async function clickJoinOnGameCard(card: Locator): Promise<void> {
+    const singleJoin = card.getByTestId('lobby-join-button');
+    if (await singleJoin.isVisible({ timeout: 1000 }).catch(() => false)) {
+        await singleJoin.click();
+        return;
+    }
+
+    const slotJoin = card.getByRole('button', { name: 'Join', exact: true }).first();
+    await expect(slotJoin).toBeVisible({ timeout: 5000 });
+    await slotJoin.click();
+}
+
 /** Join an open game from the lobby UI (Browse open games → Join). */
 export async function joinGameViaLobby(page: Page, gameId: string, playerName: string): Promise<void> {
     await enterLobbyWithName(page, playerName);
@@ -133,7 +148,7 @@ export async function joinGameViaLobby(page: Page, gameId: string, playerName: s
     await waitForLobbySubscriptionReady(page);
 
     const card = gameCardLocator(page, gameId);
-    await card.getByTestId('lobby-join-button').click();
+    await clickJoinOnGameCard(card);
 
     await expect(
         page.getByTestId('waiting-room').or(page.getByTestId('game-interface'))

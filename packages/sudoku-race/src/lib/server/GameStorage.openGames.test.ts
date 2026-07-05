@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GameStorage } from './GameStorage';
 import { createNewGameRecord } from '$lib/game/initialState';
 import { activateGameFromLobby } from '$lib/game/startFromLobby';
-import { PLAYER_COLORS } from '$lib/game/constants';
+import { PLAYER_COLORS, STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import type { GameRecord } from '$lib/game/types';
 
 const GAME_PREFIX = 'sudoku_race_game:';
@@ -49,6 +49,43 @@ describe('GameStorage.getOpenGames', () => {
         const open = await storage.getOpenGames();
         expect(open.map(g => g.gameId).sort()).toEqual(['sudoku-aaa', 'sudoku-bbb']);
         expect(open[0]?.players?.[0]?.name).toBeDefined();
+    });
+
+    it('prunes PENDING games older than STALE_GAME_TIMEOUT_MS from KV', async () => {
+        const fresh = pendingGame('sudoku-fresh', 'Fresh');
+        const stale = pendingGame('sudoku-stale', 'Stale');
+        stale.createdAt = Date.now() - STALE_GAME_TIMEOUT_MS - 1;
+
+        const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
+        const kv = (
+            storage as unknown as {
+                kv: {
+                    list: (prefix?: string) => Promise<{ keys: Array<{ name: string }> }>;
+                    get: <T>(key: string) => Promise<T | null>;
+                    delete: (key: string) => Promise<void>;
+                };
+                remote: { deleteGame: (id: string) => Promise<void> };
+            }
+        ).kv;
+        const remote = (
+            storage as unknown as { remote: { deleteGame: (id: string) => Promise<void> } }
+        ).remote;
+
+        vi.spyOn(kv, 'list').mockResolvedValue({
+            keys: [{ name: `${GAME_PREFIX}sudoku-fresh` }, { name: `${GAME_PREFIX}sudoku-stale` }]
+        });
+        vi.spyOn(kv, 'get').mockImplementation(async (key: string) => {
+            if (key === `${GAME_PREFIX}sudoku-fresh`) return fresh;
+            if (key === `${GAME_PREFIX}sudoku-stale`) return stale;
+            return null;
+        });
+        const deleteSpy = vi.spyOn(kv, 'delete').mockResolvedValue(undefined);
+        vi.spyOn(remote, 'deleteGame').mockResolvedValue(undefined);
+
+        const open = await storage.getOpenGames();
+
+        expect(open.map(g => g.gameId)).toEqual(['sudoku-fresh']);
+        expect(deleteSpy).toHaveBeenCalledWith(`${GAME_PREFIX}sudoku-stale`);
     });
 
     it('excludes ACTIVE games', async () => {

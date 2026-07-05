@@ -133,7 +133,11 @@
         return `${data.fermi.roundIndex}:${data.fermi.currentQuestion.id}`;
     }
 
+    /** Guards against out-of-order poll responses overwriting newer roster state. */
+    let loadSeq = 0;
+
     async function loadGame(opts?: { silent?: boolean }) {
+        const seq = ++loadSeq;
         const silent = opts?.silent === true;
         if (!silent) {
             uiPhase = 'loading';
@@ -144,6 +148,7 @@
             const slot = creator?.playerSlotIndex;
             const api = new GameApiClient(gameId);
             const data = await api.getGameState(slot ?? 0);
+            if (seq !== loadSeq) return;
 
             if (data.status === 'PENDING') {
                 game = data;

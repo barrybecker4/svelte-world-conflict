@@ -1,5 +1,6 @@
 import type { OpenGameDisplay } from '$lib/OpenGamesManager';
 import type { OpenGameInfo } from '$lib/game/types';
+import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import {
     defaultIsPendingLobby,
     defaultPreserveLobbySummaryFields,
@@ -7,6 +8,18 @@ import {
     type LobbyGameSummary,
     type LobbyMergeOptions
 } from 'multiplayer-framework/shared';
+
+function isFreshLobbyGame(game: OpenGameDisplay): boolean {
+    return Date.now() - game.createdAt < STALE_GAME_TIMEOUT_MS;
+}
+
+function shouldKeepLobbyRow(game: OpenGameDisplay): boolean {
+    return game.playerCount < game.maxPlayers && isFreshLobbyGame(game);
+}
+
+function sortFreshLobbyGames(games: OpenGameDisplay[]): OpenGameDisplay[] {
+    return [...games].filter(isFreshLobbyGame).sort((a, b) => b.createdAt - a.createdAt);
+}
 
 export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
     return {
@@ -41,9 +54,9 @@ export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDis
 export function createSudokuLobbyMergeOptions(): LobbyMergeOptions<OpenGameDisplay> {
     return {
         isStillInLobby: defaultIsPendingLobby,
-        sortGames: games => [...games].sort((a, b) => b.createdAt - a.createdAt),
+        sortGames: sortFreshLobbyGames,
         summaryToGame: summaryToOpenGameDisplay,
-        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers,
+        shouldKeepFetchedExtra: shouldKeepLobbyRow,
         preserveOnUpdate: (prev, updated) =>
             defaultPreserveLobbySummaryFields(
                 prev as OpenGameDisplay & LobbyGameSummary,
@@ -57,7 +70,7 @@ export function mergeFetchedOpenGamesWithExisting(
     fetched: OpenGameDisplay[]
 ): OpenGameDisplay[] {
     return mergeFetchedWithExisting(current, fetched, {
-        sortGames: games => [...games].sort((a, b) => b.createdAt - a.createdAt),
-        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers
+        sortGames: sortFreshLobbyGames,
+        shouldKeepFetchedExtra: shouldKeepLobbyRow
     });
 }
