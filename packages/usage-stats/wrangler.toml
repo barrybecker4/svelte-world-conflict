@@ -58,6 +58,11 @@ binding = "CAPABLANCA_SHOGI_KV"
 id = "local-dev-storage-capablanca-shogi"
 preview_id = "local-dev-storage-capablanca-shogi"
 
+[[kv_namespaces]]
+binding = "SUDOKU_RACE_KV"
+id = "local-dev-sudoku-race-kv"
+preview_id = "local-dev-sudoku-race-kv"
+
 [env.preview]
 kv_namespaces = [
     { binding = "WORLD_CONFLICT_KV", id = "a776ced349e4415ab2b2f7c519fb9642" },
@@ -70,7 +75,8 @@ kv_namespaces = [
     { binding = "TANK_BATTLE_KV", id = "ede927ec9824480a826da32f105f4715" },
     { binding = "SPACE_WAR_KV", id = "ede927ec9824480a826da32f105f4715" },
     { binding = "BOGGLE_KV", id = "d07db895fddd48eca11ce2f5ea4be83f" },
-    { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" }
+    { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" },
+    { binding = "SUDOKU_RACE_KV", id = "local-dev-sudoku-race-kv" }
 ]
 
 [env.production]
@@ -85,5 +91,6 @@ kv_namespaces = [
     { binding = "TANK_BATTLE_KV", id = "ede927ec9824480a826da32f105f4715" },
     { binding = "SPACE_WAR_KV", id = "fb7baf0757b144598f0bc3306201987c" },
     { binding = "BOGGLE_KV", id = "5cd4c61058c041a58101d894157a652b" },
-    { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" }
+    { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" },
+    { binding = "SUDOKU_RACE_KV", id = "5e5995a80c4546f5896b880f9dcddfe0" }
 ]

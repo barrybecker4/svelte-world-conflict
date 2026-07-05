@@ -9,7 +9,8 @@ export type GameKvBinding =
     | 'TANK_BATTLE_KV'
     | 'SPACE_WAR_KV'
     | 'BOGGLE_KV'
-    | 'CAPABLANCA_SHOGI_KV';
+    | 'CAPABLANCA_SHOGI_KV'
+    | 'SUDOKU_RACE_KV';
 
 export interface GameStatsConfigEntry {
     id: string;
@@ -108,5 +109,13 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         statsPrefix: 'csc_stats:',
         color: '#a78bfa',
         mergeStartedNames: false
+    },
+    {
+        id: 'sudoku-race',
+        label: 'Sudoku Race',
+        kvBinding: 'SUDOKU_RACE_KV',
+        statsPrefix: 'sudoku_race_stats:',
+        color: '#14b8a6',
+        mergeStartedNames: true
     }
 ];

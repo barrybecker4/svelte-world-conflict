@@ -14,6 +14,7 @@ declare global {
                 SPACE_WAR_KV: import('@cloudflare/workers-types').KVNamespace;
                 BOGGLE_KV: import('@cloudflare/workers-types').KVNamespace;
                 CAPABLANCA_SHOGI_KV: import('@cloudflare/workers-types').KVNamespace;
+                SUDOKU_RACE_KV: import('@cloudflare/workers-types').KVNamespace;
             };
         }
     }
