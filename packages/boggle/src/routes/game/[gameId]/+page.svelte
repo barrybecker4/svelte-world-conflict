@@ -154,9 +154,13 @@
                 }
             }
 
+            const wasWaiting = uiPhase === 'waiting';
             game = resolved.game;
             mySlotIndex = slot;
             uiPhase = resolved.uiPhase;
+            if (wasWaiting && resolved.uiPhase === 'playing') {
+                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+            }
             connectWebSocket();
             applyPollMode(resolved.pollMode);
         } catch (e) {

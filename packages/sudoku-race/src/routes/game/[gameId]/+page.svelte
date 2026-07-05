@@ -37,6 +37,7 @@
     import { getCandidatesByCell } from '$lib/game/candidates';
     import type { GridSize } from '$lib/game/constants';
     import { getErrorMessage } from '$lib/errorMessage';
+    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
     const storage = createClientStorage({ prefix: 'sudoku_race_' });
     const WAITING_POLL_MS = 2000;
@@ -173,9 +174,13 @@
                 }
             }
 
+            const wasWaiting = uiPhase === 'waiting';
             game = resolved.game;
             mySlotIndex = slot;
             uiPhase = resolved.uiPhase;
+            if (wasWaiting && resolved.uiPhase === 'playing') {
+                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+            }
             connectWebSocket();
             applyPollMode(resolved.pollMode);
         } catch (e) {

@@ -2,6 +2,7 @@ import type { SoundConfig } from 'multiplayer-framework/shared';
 import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
+    GAME_STARTED: 'game-started',
     COUNTDOWN_TICK: 'countdown-tick',
     TIME_UP: 'time-up',
     PUZZLE_COMPLETE: 'puzzle-complete',
@@ -12,10 +13,22 @@ export const SOUNDS = {
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
 
 const TICK_VOLUME = 0.08;
+const CHIME_VOLUME = VOLUME_LEVELS.EFFECT * 1.4;
 const BUZZER_VOLUME = VOLUME_LEVELS.EFFECT * 1.4;
 const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
 
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
+    [SOUNDS.GAME_STARTED]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 523, d: 2 },
+            { t: 0.1, p: 659, d: 2 },
+            { t: 0.2, p: 784, d: 2.5 },
+            { t: 0.35, p: 1047, d: 3 }
+        ],
+        volume: CHIME_VOLUME,
+        length: 0.55
+    },
     [SOUNDS.COUNTDOWN_TICK]: {
         type: 'note',
         frequencies: [{ t: 0, p: 440, d: 0.5 }],
