@@ -1,9 +1,8 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
+    import { onMount } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Spinner, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, GameInstructionsModal, ConfirmationModal } from 'shared-ui';
-    import { WebSocketClient } from 'multiplayer-framework/client';
+    import { LoadingState, Spinner, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, GameInstructionsModal, ConfirmationModal, useWaitingRoomSync } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -26,8 +25,6 @@
     import { BOARD_ROWS, BOARD_COLS } from '$lib/game/constants';
 
     const storage = createClientStorage({ prefix: 'csc_' });
-    const WAITING_POLL_MS = 1500;
-    const PLAYING_POLL_MS = 2500;
 
     let phase = $state<'loading' | 'waiting' | 'playing' | 'completed' | 'error'>('loading');
     let game = $state<GameRecord | null>(null);
@@ -68,11 +65,43 @@
     }
     let captureAnim = $state<CaptureAnimState | null>(null);
 
-    let wsClient: WebSocketClient<CSCState & { status?: string }> | null = null;
-    let waitingPollId: ReturnType<typeof setInterval> | null = null;
-    let playingPollId: ReturnType<typeof setInterval> | null = null;
-
     const gameId = $derived($page.params.gameId as string);
+
+    function syncPollMode(): 'waiting' | 'playing' | 'none' {
+        if (phase === 'waiting') return 'waiting';
+        if (phase === 'playing') return 'playing';
+        return 'none';
+    }
+
+    function handleWsGameUpdate(raw: CSCState & { status?: string }) {
+        if (raw && typeof raw === 'object' && 'board' in raw) {
+            const { status: _s, ...gs } = raw as CSCState & { status?: string };
+            const newState = gs as CSCState;
+            if (gameState) {
+                lastMove = diffBoardsForLastMove(gameState.board, newState.board);
+            }
+            gameState = newState;
+            if (phase === 'playing' && newState.phase === 'completed') {
+                phase = 'completed';
+                if (game) game = { ...game, status: 'COMPLETED', gameState: newState };
+                showVictoryOverlay = true;
+                audioSystem.playSound(SOUNDS.VICTORY);
+            }
+        }
+    }
+
+    useWaitingRoomSync<CSCState & { status?: string }>({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
+        enabled: () => phase === 'waiting' || phase === 'playing',
+        pollMode: syncPollMode,
+        fetchState: () => loadGame({ silent: true }),
+        onGameUpdate: handleWsGameUpdate,
+        onConnectionChange: connected => {
+            wsConnected = connected;
+        }
+    });
 
     const slotLabel = (idx: number) => idx === 0 ? 'White' : 'Black';
 
@@ -122,7 +151,6 @@
         if (res.status === 'COMPLETED' && game) {
             game = { ...game, status: 'COMPLETED', gameState: res.gameState };
             phase = 'completed';
-            stopPlayingPoll();
             showVictoryOverlay = true;
             audioSystem.playSound(SOUNDS.VICTORY);
         }
@@ -140,23 +168,16 @@
                 game = data;
                 mySlotIndex = creator?.playerSlotIndex ?? null;
                 phase = 'waiting';
-                connectWebSocket();
-                startWaitingPoll();
                 return;
             }
             if (data.status === 'ACTIVE') {
-                stopWaitingPoll();
                 game = data;
                 gameState = data.gameState;
                 mySlotIndex = creator?.playerSlotIndex ?? null;
                 phase = 'playing';
-                connectWebSocket();
-                startPlayingPoll();
                 return;
             }
             if (data.status === 'COMPLETED') {
-                stopWaitingPoll();
-                stopPlayingPoll();
                 game = data;
                 gameState = data.gameState;
                 mySlotIndex = creator?.playerSlotIndex ?? null;
@@ -167,51 +188,6 @@
         } catch (e) {
             if (!silent) { phase = 'error'; error = e instanceof Error ? e.message : 'Failed to load game'; }
         }
-    }
-
-    function connectWebSocket() {
-        if (typeof window === 'undefined' || wsClient) return;
-        wsClient = new WebSocketClient<CSCState & { status?: string }>(WEBSOCKET_CONFIG);
-        wsClient.onConnectionChange((c) => (wsConnected = c));
-        wsClient.onGameUpdate((raw) => {
-            if (raw && typeof raw === 'object' && 'board' in raw) {
-                const { status: _s, ...gs } = raw as CSCState & { status?: string };
-                const newState = gs as CSCState;
-                if (gameState) {
-                    lastMove = diffBoardsForLastMove(gameState.board, newState.board);
-                }
-                gameState = newState;
-                if (phase === 'playing' && newState.phase === 'completed') {
-                    phase = 'completed';
-                    if (game) game = { ...game, status: 'COMPLETED', gameState: newState };
-                    stopPlayingPoll();
-                    showVictoryOverlay = true;
-                    audioSystem.playSound(SOUNDS.VICTORY);
-                }
-            }
-        });
-        wsClient.onGameStarted(() => loadGame());
-        wsClient.connect(gameId).catch(() => {});
-    }
-
-    function startWaitingPoll() {
-        stopWaitingPoll();
-        if (typeof window === 'undefined') return;
-        waitingPollId = setInterval(() => loadGame({ silent: true }), WAITING_POLL_MS);
-    }
-
-    function stopWaitingPoll() {
-        if (waitingPollId !== null) { clearInterval(waitingPollId); waitingPollId = null; }
-    }
-
-    function startPlayingPoll() {
-        stopPlayingPoll();
-        if (typeof window === 'undefined') return;
-        playingPollId = setInterval(() => loadGame({ silent: true }), PLAYING_POLL_MS);
-    }
-
-    function stopPlayingPoll() {
-        if (playingPollId !== null) { clearInterval(playingPollId); playingPollId = null; }
     }
 
     function triggerCaptureAnimation(
@@ -478,12 +454,6 @@
     onMount(() => {
         loadGame();
         audioSystem.enable();
-    });
-    onDestroy(() => {
-        stopWaitingPoll();
-        stopPlayingPoll();
-        wsClient?.disconnect();
-        wsClient = null;
     });
 
     const isMyTurn = $derived(

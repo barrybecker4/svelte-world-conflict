@@ -42,12 +42,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (allSlotsFilled) {
             finalGame = { ...updatedGame, status: 'ACTIVE' as const };
             await storage.saveGame(finalGame);
-            await WebSocketNotifications.gameStarted(finalGame);
-            await WebSocketNotifications.lobbyGameRemoved(gameId);
         } else {
             await storage.saveGame(updatedGame);
-            await WebSocketNotifications.lobbyGameUpdated(updatedGame);
         }
+
+        await WebSocketNotifications.notifyLobbyRosterChange(finalGame, allSlotsFilled);
 
         return json({ success: true, player: newPlayer, game: finalGame, gameStarted: allSlotsFilled });
     } catch (error) {

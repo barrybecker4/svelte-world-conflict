@@ -109,13 +109,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const { newPlayer, updatedGame, joinSlot } = joinOutcome.result;
         await GameStatsService.create(platform!).recordPlayersSeen(updatedGame);
 
-        if (updatedGame.status === 'ACTIVE') {
-            await WebSocketNotifications.gameStarted(updatedGame);
-            await WebSocketNotifications.gameUpdate(updatedGame);
-            await WebSocketNotifications.lobbyGameRemoved(gameId!);
-        } else {
-            await WebSocketNotifications.lobbyGameUpdated(updatedGame);
-        }
+        await WebSocketNotifications.notifyLobbyRosterChange(
+            updatedGame,
+            updatedGame.status === 'ACTIVE'
+        );
 
         return json({
             success: true,

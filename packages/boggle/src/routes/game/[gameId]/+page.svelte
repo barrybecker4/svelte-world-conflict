@@ -11,13 +11,13 @@
         PlayerSlotCard,
         WaitingRoomStatusMessage,
         ConfirmationModal,
-        GameInstructionsModal
+        GameInstructionsModal,
+        useWaitingRoomSync
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { VERSION } from '$lib/version';
     import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
     import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
-    import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -49,8 +49,6 @@
     import { getErrorMessage } from '$lib/errorMessage';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
-    const WAITING_POLL_MS = 2000;
-    const PLAY_POLL_MS = 2500;
 
     type Phase = GameUiPhase;
 
@@ -66,9 +64,6 @@
     let boardPath = $state<BoardCell[]>([]);
     let starting = $state(false);
 
-    let wsClient: WebSocketClient<GameRecord> | null = null;
-    let waitingPollId: ReturnType<typeof setInterval> | null = null;
-    let playingPollId: ReturnType<typeof setInterval> | null = null;
     let tickId: ReturnType<typeof setInterval> | null = null;
     let countdownSoundState: CountdownSoundState = INITIAL_COUNTDOWN_SOUND_STATE;
     let phaseExpiryFlags = { timerExpiredScheduled: false, resultsExpiredScheduled: false };
@@ -85,18 +80,23 @@
     const myWords = $derived(game && mySlotIndex !== null ? getWordsForSlot(game, mySlotIndex) : []);
     const canEnterWords = $derived(game && mySlotIndex !== null ? canSubmitWords(game, mySlotIndex) : false);
 
-    function applyPollMode(mode: 'waiting' | 'playing' | 'none') {
-        if (mode === 'waiting') {
-            startWaitingPoll();
-            return;
-        }
-        stopWaitingPoll();
-        if (mode === 'playing') {
-            startPlayingPoll();
-            return;
-        }
-        stopPlayingPoll();
+    function syncPollMode(): 'waiting' | 'playing' | 'none' {
+        if (uiPhase === 'waiting') return 'waiting';
+        if (uiPhase === 'playing') return 'playing';
+        return 'none';
     }
+
+    useWaitingRoomSync({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
+        enabled: () => uiPhase === 'waiting' || uiPhase === 'playing',
+        pollMode: syncPollMode,
+        fetchState: () => loadGame({ silent: true }),
+        onConnectionChange: connected => {
+            wsConnected = connected;
+        }
+    });
 
     async function handleJoinFromDeepLink(name: string) {
         storage.savePlayerName(name);
@@ -161,47 +161,12 @@
             if (wasWaiting && resolved.uiPhase === 'playing') {
                 playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
             }
-            connectWebSocket();
-            applyPollMode(resolved.pollMode);
         } catch (e) {
             if (!silent) {
                 error = getErrorMessage(e) || 'Failed to load game';
                 uiPhase = 'error';
             }
         }
-    }
-
-    function connectWebSocket() {
-        if (typeof window === 'undefined' || wsClient) return;
-        wsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG);
-        wsClient.onConnectionChange(c => (wsConnected = c));
-        wsClient.onGameUpdate(() => {
-            loadGame({ silent: true }).catch(() => {});
-        });
-        wsClient.onGameStarted(() => {
-            loadGame({ silent: true }).catch(() => {});
-        });
-        wsClient.connect(gameId);
-    }
-
-    function startWaitingPoll() {
-        stopWaitingPoll();
-        waitingPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), WAITING_POLL_MS);
-    }
-
-    function stopWaitingPoll() {
-        if (waitingPollId) clearInterval(waitingPollId);
-        waitingPollId = null;
-    }
-
-    function startPlayingPoll() {
-        stopPlayingPoll();
-        playingPollId = setInterval(() => loadGame({ silent: true }).catch(() => {}), PLAY_POLL_MS);
-    }
-
-    function stopPlayingPoll() {
-        if (playingPollId) clearInterval(playingPollId);
-        playingPollId = null;
     }
 
     async function handleHostStart() {
@@ -283,10 +248,7 @@
     });
 
     onDestroy(() => {
-        stopWaitingPoll();
-        stopPlayingPoll();
         if (tickId) clearInterval(tickId);
-        wsClient?.disconnect();
     });
 </script>
 

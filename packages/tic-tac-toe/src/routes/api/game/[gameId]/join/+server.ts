@@ -52,18 +52,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             lastMoveAt: Date.now()
         };
 
-        await storage.saveGame(updatedGame);
-
         const allSlotsFilled = updatedGame.players.every(p => p.name);
         let finalGame = updatedGame;
         if (allSlotsFilled) {
             finalGame = { ...updatedGame, status: 'ACTIVE' as const, lastMoveAt: Date.now() };
-            await storage.saveGame(finalGame);
-            await WebSocketNotifications.gameStarted(finalGame);
-            await WebSocketNotifications.lobbyGameRemoved(gameId);
-        } else {
-            await WebSocketNotifications.lobbyGameUpdated(updatedGame);
         }
+        await storage.saveGame(finalGame);
+
+        await WebSocketNotifications.notifyLobbyRosterChange(finalGame, allSlotsFilled);
 
         return json({
             success: true,

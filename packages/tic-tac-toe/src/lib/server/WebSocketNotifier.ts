@@ -3,7 +3,8 @@ import {
     createLobbyNotifier,
     getWorkerHttpUrl,
     getLobbyGameId,
-    isLocalDevelopment
+    isLocalDevelopment,
+    notifyLobbyRosterChange
 } from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -78,5 +79,18 @@ export const WebSocketNotifications = {
 
     lobbyGameRemoved(gameId: string): Promise<void> {
         return lobbyNotifier.lobbyGameRemoved(gameId);
+    },
+
+    notifyLobbyRosterChange(game: GameRecord, started: boolean): Promise<void> {
+        return notifyLobbyRosterChange({
+            gameId: game.gameId,
+            gameState: game,
+            started,
+            gameNotifier: {
+                gameUpdate: () => WebSocketNotifications.gameUpdate(game),
+                gameStarted: () => WebSocketNotifications.gameStarted(game)
+            },
+            lobbyNotifier
+        });
     }
 };

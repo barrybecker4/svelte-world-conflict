@@ -10,11 +10,11 @@
         PlayerSlotCard,
         WaitingRoomStatusMessage,
         ConfirmationModal,
-        GameInstructionsModal
+        GameInstructionsModal,
+        useWaitingRoomSync
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { VERSION } from '$lib/version';
-    import { WebSocketClient } from 'multiplayer-framework/client';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -31,8 +31,6 @@
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
     const storage = createClientStorage({ prefix: 'fermi_' });
-    const WAITING_POLL_MS = 2000;
-    const PLAY_POLL_MS = 2500;
 
     type Phase = 'loading' | 'waiting' | 'playing' | 'completed' | 'error';
 
@@ -48,9 +46,6 @@
     let high = $state(10000);
     let reasoning = $state('');
 
-    let wsClient: WebSocketClient<GameRecord> | null = null;
-    let waitingPollId: ReturnType<typeof setInterval> | null = null;
-    let playingPollId: ReturnType<typeof setInterval> | null = null;
     let tickId: ReturnType<typeof setInterval> | null = null;
     let countdownSoundSessionKey = '';
     let countdownSoundLastTick = -1;
@@ -66,6 +61,24 @@
 
     const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
     const joinedCount = $derived(game?.players.filter((p) => p.name).length ?? 0);
+
+    function syncPollMode(): 'waiting' | 'playing' | 'none' {
+        if (uiPhase === 'waiting') return 'waiting';
+        if (uiPhase === 'playing') return 'playing';
+        return 'none';
+    }
+
+    useWaitingRoomSync({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
+        enabled: () => uiPhase === 'waiting' || uiPhase === 'playing',
+        pollMode: syncPollMode,
+        fetchState: () => loadGame({ silent: true }),
+        onConnectionChange: connected => {
+            wsConnected = connected;
+        }
+    });
 
     type FermiWinnerRow = { name: string; color: string; slotIndex: number; score: number };
 
@@ -137,17 +150,12 @@
                 mySlotIndex = slot ?? null;
                 lastAnsweringDraftKey = null;
                 uiPhase = 'waiting';
-                connectWebSocket();
-                startWaitingPoll();
                 return;
             }
             if (data.status === 'ACTIVE') {
-                stopWaitingPoll();
                 game = data;
                 mySlotIndex = slot ?? null;
                 uiPhase = 'playing';
-                connectWebSocket();
-                startPlayingPoll();
                 const draftKey = answeringDraftKey(data);
                 if (data.fermi.phase === 'ANSWERING' && data.fermi.currentQuestion) {
                     const mine = data.fermi.submissions[String(slot ?? -1)];
@@ -168,8 +176,6 @@
                 return;
             }
             if (data.status === 'COMPLETED') {
-                stopWaitingPoll();
-                stopPlayingPoll();
                 game = data;
                 mySlotIndex = slot ?? null;
                 lastAnsweringDraftKey = null;
@@ -185,45 +191,6 @@
                 error = e instanceof Error ? e.message : 'Failed to load game';
                 uiPhase = 'error';
             }
-        }
-    }
-
-    function connectWebSocket() {
-        if (typeof window === 'undefined' || wsClient) return;
-        wsClient = new WebSocketClient<GameRecord>(WEBSOCKET_CONFIG);
-        wsClient.onConnectionChange((c) => (wsConnected = c));
-        wsClient.onGameUpdate(() => {
-            loadGame({ silent: true }).catch(() => {});
-        });
-        wsClient.onGameStarted(() => {
-            loadGame({ silent: true }).catch(() => {});
-        });
-        wsClient.connect(gameId).catch(() => {});
-    }
-
-    function startWaitingPoll() {
-        stopWaitingPoll();
-        if (typeof window === 'undefined') return;
-        waitingPollId = setInterval(() => loadGame({ silent: true }), WAITING_POLL_MS);
-    }
-
-    function stopWaitingPoll() {
-        if (waitingPollId !== null) {
-            clearInterval(waitingPollId);
-            waitingPollId = null;
-        }
-    }
-
-    function startPlayingPoll() {
-        stopPlayingPoll();
-        if (typeof window === 'undefined') return;
-        playingPollId = setInterval(() => loadGame({ silent: true }), PLAY_POLL_MS);
-    }
-
-    function stopPlayingPoll() {
-        if (playingPollId !== null) {
-            clearInterval(playingPollId);
-            playingPollId = null;
         }
     }
 
@@ -369,10 +336,6 @@
 
     function leaveToHome() {
         showQuitConfirm = false;
-        stopWaitingPoll();
-        stopPlayingPoll();
-        wsClient?.disconnect();
-        wsClient = null;
         goto('/');
     }
 
@@ -494,11 +457,7 @@
     });
 
     onDestroy(() => {
-        stopWaitingPoll();
-        stopPlayingPoll();
         if (tickId) clearInterval(tickId);
-        wsClient?.disconnect();
-        wsClient = null;
     });
 </script>
 

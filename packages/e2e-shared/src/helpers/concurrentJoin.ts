@@ -73,6 +73,17 @@ export async function expectWaitingRoomOrGameInterface(page: Page, timeoutMs = 3
     await expect(waitingRoom.or(gameInterface)).toBeVisible({ timeout: timeoutMs });
 }
 
+/** Assert a player name appears in the in-game waiting room UI (not just API state). */
+export async function expectWaitingRoomPlayerVisible(
+    page: Page,
+    playerName: string,
+    timeoutMs = 2000
+): Promise<void> {
+    const waitingRoom = page.getByTestId('waiting-room');
+    await expect(waitingRoom).toBeVisible({ timeout: timeoutMs });
+    await expect(waitingRoom.getByText(playerName, { exact: true })).toBeVisible({ timeout: timeoutMs });
+}
+
 export function namesFromPlayersField(game: Record<string, unknown>): string[] {
     const players = game.players;
     if (!Array.isArray(players)) return [];

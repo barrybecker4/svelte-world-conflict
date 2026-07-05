@@ -60,8 +60,11 @@ _Avoid_: polling-only lobby, bare `gameUpdated` without summary for slot UI
 
 **Lobby lifecycle (server)**:
 - Create while accepting players → `lobbyGameCreated(summary)`
-- Join or leave while still in lobby → `lobbyGameUpdated(summary)`
-- Start, auto-start, or game leaves lobby → `lobbyGameRemoved(gameId)`
+- Join or leave while still in lobby → `lobbyGameUpdated(summary)` **and** `gameUpdate` to `{gameId}` (see ADR 0011)
+- Start, auto-start, or game leaves lobby → `lobbyGameRemoved(gameId)` **and** `gameStarted` + `gameUpdate` to `{gameId}`
+
+**Waiting room notify**:
+On roster changes while `PENDING`, always push to both the in-game channel (`gameId`) and the lobby channel. Use `notifyLobbyRosterChange()` in `shared/lobbyRosterNotify.ts`. ADR: [0011-waiting-room-notify-contract](../../docs/adr/0011-waiting-room-notify-contract.md).
 
 **Action**:
 A typed, deterministic command (e.g. `tickFrame`, `attack_region`) that the authoritative server validates and applies via a game-specific reducer; broadcast to clients as `gameAction` with monotonic **seq** so clients replay the same transitions without full state diffs.

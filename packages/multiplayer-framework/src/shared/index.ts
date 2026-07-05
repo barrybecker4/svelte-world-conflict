@@ -13,6 +13,8 @@ export * from './notifications';
 export * from './lobbyState';
 export * from './lobbyJoin';
 export * from './lobbyNotifier';
+export * from './lobbyRosterNotify';
+export * from './pendingPlayerDisconnect';
 export * from './gameNotifier';
 export * from './sync';
 export * from './formatTimeAgo';

@@ -1,9 +1,8 @@
 <script lang="ts">
-    import { onMount, onDestroy, tick } from 'svelte';
+    import { onMount, tick } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
-    import { WebSocketClient } from 'multiplayer-framework/client';
+    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, useWaitingRoomSync } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -13,8 +12,6 @@
     import { chooseAiMove } from '$lib/game/ai';
 
     const storage = createClientStorage({ prefix: 'qttt_' });
-    const WAITING_POLL_INTERVAL_MS = 1500;
-    const PLAYING_POLL_INTERVAL_MS = 2500;
 
     let phase = $state<'loading' | 'waiting' | 'playing' | 'completed' | 'error'>('loading');
     let game = $state<GameRecord | null>(null);
@@ -23,14 +20,52 @@
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
 
-    let wsClient: WebSocketClient<QuantumTTTState & { status?: string }> | null = null;
-    let waitingPollId: ReturnType<typeof setInterval> | null = null;
-    let playingPollId: ReturnType<typeof setInterval> | null = null;
     let aiBusy = $state(false);
     let aiVeryHardThinking = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
     const gameId = $derived($page.params.gameId as string);
+
+    function syncPollMode(): 'waiting' | 'playing' | 'none' {
+        if (phase === 'waiting') return 'waiting';
+        if (phase === 'playing') return 'playing';
+        return 'none';
+    }
+
+    function handleWsGameUpdate(raw: QuantumTTTState & { status?: string }) {
+        if (raw && typeof raw === 'object' && 'cells' in raw) {
+            const { status: _wsStatus, ...qs } = raw as QuantumTTTState & { status?: string };
+            const newState = qs as QuantumTTTState;
+            quantumState = newState;
+            if (
+                phase === 'playing' &&
+                newState.winner !== null &&
+                mySlotIndex !== null &&
+                typeof window !== 'undefined'
+            ) {
+                phase = 'completed';
+                if (game) game = { ...game, status: 'COMPLETED', quantumState: newState };
+                if (newState.winner !== 'draw') {
+                    const sound =
+                        mySlotIndex === newState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
+                    audioSystem.playSound(sound).catch(() => {});
+                }
+            }
+        }
+    }
+
+    useWaitingRoomSync<QuantumTTTState & { status?: string }>({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
+        enabled: () => phase === 'waiting' || phase === 'playing',
+        pollMode: syncPollMode,
+        fetchState: () => loadGame({ silent: true }),
+        onGameUpdate: handleWsGameUpdate,
+        onConnectionChange: connected => {
+            wsConnected = connected;
+        }
+    });
 
     const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'X' : 'O');
 
@@ -78,7 +113,6 @@
         if (res.status !== 'COMPLETED' || !game) return;
         game = { ...game, status: 'COMPLETED', quantumState: res.gameState };
         phase = 'completed';
-        stopPlayingPoll();
         if (
             res.gameState.winner !== null &&
             res.gameState.winner !== 'draw' &&
@@ -106,23 +140,16 @@
                 game = data;
                 mySlotIndex = creator?.playerSlotIndex ?? null;
                 phase = 'waiting';
-                connectWebSocket();
-                startWaitingPoll();
                 return;
             }
             if (data.status === 'ACTIVE') {
-                stopWaitingPoll();
                 game = data;
                 quantumState = data.quantumState;
                 mySlotIndex = creator?.playerSlotIndex ?? null;
                 phase = 'playing';
-                connectWebSocket();
-                startPlayingPoll();
                 return;
             }
             if (data.status === 'COMPLETED') {
-                stopWaitingPoll();
-                stopPlayingPoll();
                 game = data;
                 quantumState = data.quantumState;
                 mySlotIndex = creator?.playerSlotIndex ?? null;
@@ -130,76 +157,14 @@
                 return;
             }
             if (!silent) {
-                stopWaitingPoll();
-                stopPlayingPoll();
                 error = `Unexpected status: ${data.status}`;
                 phase = 'error';
             }
         } catch (e) {
             if (!silent) {
-                stopWaitingPoll();
-                stopPlayingPoll();
                 error = e instanceof Error ? e.message : 'Failed to load game';
                 phase = 'error';
             }
-        }
-    }
-
-    function connectWebSocket() {
-        if (typeof window === 'undefined' || wsClient) return;
-        wsClient = new WebSocketClient<QuantumTTTState & { status?: string }>(WEBSOCKET_CONFIG);
-        wsClient.onConnectionChange((connected) => (wsConnected = connected));
-        wsClient.onGameUpdate((raw) => {
-            if (raw && typeof raw === 'object' && 'cells' in raw) {
-                const { status: _wsStatus, ...qs } = raw as QuantumTTTState & { status?: string };
-                const newState = qs as QuantumTTTState;
-                quantumState = newState;
-                if (
-                    phase === 'playing' &&
-                    newState.winner !== null &&
-                    mySlotIndex !== null &&
-                    typeof window !== 'undefined'
-                ) {
-                    phase = 'completed';
-                    if (game) game = { ...game, status: 'COMPLETED', quantumState: newState };
-                    stopPlayingPoll();
-                    if (newState.winner !== 'draw') {
-                        const sound =
-                            mySlotIndex === newState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
-                        audioSystem.playSound(sound).catch(() => {});
-                    }
-                }
-            }
-        });
-        wsClient.onGameStarted(() => {
-            loadGame();
-        });
-        wsClient.connect(gameId).catch(() => {});
-    }
-
-    function startWaitingPoll() {
-        stopWaitingPoll();
-        if (typeof window === 'undefined') return;
-        waitingPollId = setInterval(() => loadGame({ silent: true }), WAITING_POLL_INTERVAL_MS);
-    }
-
-    function stopWaitingPoll() {
-        if (waitingPollId !== null) {
-            clearInterval(waitingPollId);
-            waitingPollId = null;
-        }
-    }
-
-    function startPlayingPoll() {
-        stopPlayingPoll();
-        if (typeof window === 'undefined') return;
-        playingPollId = setInterval(() => loadGame({ silent: true }), PLAYING_POLL_INTERVAL_MS);
-    }
-
-    function stopPlayingPoll() {
-        if (playingPollId !== null) {
-            clearInterval(playingPollId);
-            playingPollId = null;
         }
     }
 
@@ -315,13 +280,6 @@
 
     onMount(() => {
         loadGame();
-    });
-
-    onDestroy(() => {
-        stopWaitingPoll();
-        stopPlayingPoll();
-        wsClient?.disconnect();
-        wsClient = null;
     });
 </script>
 
