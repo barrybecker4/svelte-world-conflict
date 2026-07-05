@@ -80,6 +80,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
         }
 
         await broadcastGameSnapshot(gameId, game.gameState!);
+        await WebSocketNotifications.gameStarted(gameId, game.gameState!);
         await WebSocketNotifications.lobbyGameRemoved(gameId);
 
         return json({

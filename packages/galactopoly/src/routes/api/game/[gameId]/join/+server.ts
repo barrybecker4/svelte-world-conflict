@@ -118,6 +118,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (shouldStart) {
             logger.info('All open slots filled - auto-starting game');
             await broadcastGameSnapshot(gameId, game.gameState!);
+            await WebSocketNotifications.gameStarted(gameId, game.gameState!);
             await WebSocketNotifications.lobbyGameRemoved(gameId);
         } else {
             await WebSocketNotifications.lobbyGameUpdated(game);

@@ -12,9 +12,7 @@
 
     let { gameId, initialGame = null }: { gameId: string; initialGame?: PendingGameData | null } = $props();
 
-    // Pass a stable reactive reference object to composables
-    const gameRef = $state<{ value: PendingGameData | null }>({ value: null });
-
+    let game = $state<PendingGameData | null>(initialGame);
     let currentPlayerId = $state<number | null>(null);
     let playerName = $state('');
     let joinLoading = $state(false);
@@ -36,18 +34,11 @@
                 triggerGameStartedOnce();
                 return;
             }
-            gameRef.value = currentGame;
+            game = currentGame;
         } catch (error) {
             logger.warn('[WaitingRoom] Error refreshing game state:', error);
         }
     }
-
-    $effect(() => {
-        // Only sync the initial snapshot into local state when `initialGame` changes.
-        // Do NOT also read `gameRef.value` in this effect, otherwise it will re-run on every game update
-        // (e.g. polling/WebSocket) and overwrite the latest state with the stale snapshot.
-        gameRef.value = initialGame;
-    });
 
     onMount(async () => {
         const currentGameId = gameId;
@@ -61,14 +52,11 @@
             playerName = storedName;
         }
 
-        // Load initial game state
         try {
             const apiClient = new GameApiClient(currentGameId);
             const currentGame = await apiClient.getGameState();
-            gameRef.value = currentGame;
+            game = currentGame;
 
-            // If we navigated here via Quick Join (no stored slot), claim an open slot.
-            // Wait for game to load first so we can check for open slots
             if (currentPlayerId === null && playerName && currentGame) {
                 await attemptJoin(playerName);
             }
@@ -77,29 +65,12 @@
         }
     });
 
-    // Use slot info composable - access gameId reactively inside derived
-    let slotInfo = $state<ReturnType<typeof useSlotInfo> | null>(null);
-    $effect(() => {
-        slotInfo = useSlotInfo(gameId, gameRef);
-    });
-    
-    const allSlots = $derived(slotInfo?.getAllSlots() ?? []);
-    const seatedPlayerCount = $derived(slotInfo?.countSeatedPlayers() ?? 0);
-    const isCreator = $derived(slotInfo?.checkIfCreator() ?? false);
+    const allSlots = $derived.by(() => useSlotInfo(gameId, { value: game }).getAllSlots());
+    const seatedPlayerCount = $derived.by(() => useSlotInfo(gameId, { value: game }).countSeatedPlayers());
+    const isCreator = $derived.by(() => useSlotInfo(gameId, { value: game }).checkIfCreator());
     const canStartGame = $derived(seatedPlayerCount >= 2);
-    const openSlotsCount = $derived(slotInfo?.countOpenSlots() ?? 0);
-
-    // Direct check for open slots as fallback
-    const hasOpenSlots = $derived(
-        // First check allSlots
-        allSlots.some(s => s.type === 'open') ||
-        // Fallback: directly check pendingConfiguration
-        (gameRef.value?.pendingConfiguration?.playerSlots?.some((slot: any, index: number) => {
-            if (slot.type !== 'Open') return false;
-            // Check if this open slot is still available (not taken by a player)
-            return !gameRef.value?.players?.some((p: any) => p.slotIndex === index);
-        }) ?? false)
-    );
+    const openSlotsCount = $derived.by(() => useSlotInfo(gameId, { value: game }).countOpenSlots());
+    const hasOpenSlots = $derived(openSlotsCount > 0);
 
     useWaitingRoomSync({
         gameId: () => gameId,
@@ -120,16 +91,24 @@
         joinLoading = true;
 
         try {
-            const slots = gameRef.value?.pendingConfiguration?.playerSlots ?? [];
-            const openSlot = slots.find((s: any) => s.type === 'Open');
+            const slots = game?.pendingConfiguration?.playerSlots ?? [];
+            const openSlotEntry = slots
+                .map((slot: { type?: string; slotIndex?: number }, index: number) => ({
+                    slot,
+                    slotIndex: slot.slotIndex ?? index
+                }))
+                .find(({ slot, slotIndex }) => {
+                    if (slot.type !== 'Open') return false;
+                    return !game?.players?.some((p: { slotIndex?: number }) => p.slotIndex === slotIndex);
+                });
 
-            if (!openSlot) {
+            if (!openSlotEntry) {
                 joinError = 'This game has no open slots.';
                 return;
             }
 
             const apiClient = new GameApiClient(gameId);
-            const result = await apiClient.joinGame(name, openSlot.slotIndex);
+            const result = await apiClient.joinGame(name, openSlotEntry.slotIndex);
             if (!result.player) {
                 joinError = 'Failed to join game';
                 return;
@@ -142,13 +121,11 @@
                 playerName: result.player.name
             });
 
-            // Refresh game state - if game auto-started, WebSocket will notify us
             const currentGame = await apiClient.getGameState();
-            gameRef.value = currentGame;
+            game = currentGame;
 
-            // Check if game started (status changed to ACTIVE)
             if (currentGame && currentGame.status === 'ACTIVE') {
-                dispatch('gameStarted', { gameId });
+                triggerGameStartedOnce();
                 return;
             }
         } catch (err) {
@@ -171,17 +148,13 @@
         try {
             const apiClient = new GameApiClient(gameId);
             await apiClient.startGame();
-            // The game will start and we'll receive a WebSocket notification or polling will detect it
-            // The dispatch will happen automatically when game status changes
         } catch (error) {
             logger.error('[WaitingRoom] Error starting game:', error);
-            // Could show an error message to the user here
         }
     }
 
     async function handleLeaveGame() {
         if (currentPlayerId === null) {
-            // Not actually in the game, just navigate away
             dispatch('gameLeft');
             return;
         }
@@ -194,7 +167,6 @@
             dispatch('gameLeft');
         } catch (err) {
             logger.error('Failed to leave game:', err);
-            // Still navigate away even if API call fails
             dispatch('gameLeft');
         }
     }
@@ -225,7 +197,7 @@
             </div>
         {/if}
 
-        {#if gameRef.value}
+        {#if game}
             <div class="players-section">
                 <h2>Players</h2>
                 <div class="player-list">

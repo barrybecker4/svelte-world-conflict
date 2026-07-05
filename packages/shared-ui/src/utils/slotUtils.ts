@@ -40,9 +40,9 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
     const { currentPlayerId, getPlayerColor, maxPlayers = 4 } = options;
 
     if (game?.pendingConfiguration?.playerSlots) {
-        const slot = game.pendingConfiguration.playerSlots.find(
-            (s: { slotIndex?: number }) => s?.slotIndex === slotIndex
-        );
+        const slots = game.pendingConfiguration.playerSlots;
+        const slot =
+            slots.find((s: { slotIndex?: number }) => s?.slotIndex === slotIndex) ?? slots[slotIndex];
 
         if (!slot || slot.type === 'Off' || slot.type === 'Disabled') {
             return {
@@ -177,10 +177,13 @@ export function getDefaultPlayerName(slotIndex: number): string {
 export function countOpenSlots(game: any): number {
     if (!game?.pendingConfiguration?.playerSlots) return 0;
 
-    return game.pendingConfiguration.playerSlots.filter((slot: { type?: string; slotIndex?: number } | null) => {
-        if (!slot || slot.type !== 'Open') return false;
-        return !game.players?.some((p: { slotIndex?: number }) => p.slotIndex === slot.slotIndex);
-    }).length;
+    return game.pendingConfiguration.playerSlots.filter(
+        (slot: { type?: string; slotIndex?: number } | null, index: number) => {
+            if (!slot || slot.type !== 'Open') return false;
+            const resolvedIndex = slot.slotIndex ?? index;
+            return !game.players?.some((p: { slotIndex?: number }) => p.slotIndex === resolvedIndex);
+        }
+    ).length;
 }
 
 /**

@@ -138,9 +138,14 @@ export function useWaitingRoomSync<TGameState = unknown>(
             wsClient.onGameUpdate(data => {
                 if (onGameUpdate) {
                     void Promise.resolve(onGameUpdate(data as TGameState)).catch(() => {});
-                    return;
                 }
-                refreshState();
+                // ADR 0011: always silent-refetch while waiting, even when onGameUpdate handles
+                // incremental playing updates (e.g. board deltas without roster fields).
+                if (pollMode() === 'waiting') {
+                    refreshState();
+                } else if (!onGameUpdate) {
+                    refreshState();
+                }
             });
             wsClient.onGameStarted(() => {
                 onGameStarted?.();

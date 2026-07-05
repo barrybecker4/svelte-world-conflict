@@ -98,6 +98,9 @@
         pollMode: syncPollMode,
         fetchState: () => loadGame({ silent: true }),
         onGameUpdate: handleWsGameUpdate,
+        onGameStarted: () => {
+            void loadGame({ silent: true });
+        },
         onConnectionChange: connected => {
             wsConnected = connected;
         }

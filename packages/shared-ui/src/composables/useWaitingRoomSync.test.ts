@@ -57,4 +57,47 @@ describe('useWaitingRoomSync', () => {
         expect(mockOnPlayerJoined).toHaveBeenCalled();
         expect(mockOn).toHaveBeenCalledWith('playerLeft', expect.any(Function));
     });
+
+    it('refetches on gameUpdate while waiting even when onGameUpdate is provided', async () => {
+        const fetchState = vi.fn();
+        const onGameUpdate = vi.fn();
+        useWaitingRoomSync({
+            gameId: () => 'game-1',
+            wsConfig: { workerUrl: 'https://worker.example' } as never,
+            enabled: () => true,
+            pollMode: () => 'waiting',
+            fetchState,
+            onGameUpdate
+        });
+
+        await Promise.resolve();
+
+        const gameUpdateHandler = mockOnGameUpdate.mock.calls[0][0] as (data: unknown) => void;
+        gameUpdateHandler({ status: 'PENDING' });
+
+        expect(onGameUpdate).toHaveBeenCalledWith({ status: 'PENDING' });
+        expect(fetchState).toHaveBeenCalled();
+    });
+
+    it('does not refetch on gameUpdate while playing when onGameUpdate is provided', async () => {
+        const fetchState = vi.fn();
+        const onGameUpdate = vi.fn();
+        useWaitingRoomSync({
+            gameId: () => 'game-1',
+            wsConfig: { workerUrl: 'https://worker.example' } as never,
+            enabled: () => true,
+            pollMode: () => 'playing',
+            fetchState,
+            onGameUpdate
+        });
+
+        await Promise.resolve();
+
+        const gameUpdateHandler = mockOnGameUpdate.mock.calls[0][0] as (data: unknown) => void;
+        fetchState.mockClear();
+        gameUpdateHandler({ board: [] });
+
+        expect(onGameUpdate).toHaveBeenCalledWith({ board: [] });
+        expect(fetchState).not.toHaveBeenCalled();
+    });
 });
