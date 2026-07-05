@@ -45,7 +45,23 @@ describe('GameStorage.fetchGame', () => {
         expect(game?.lastUpdateAt).toBe(now);
     });
 
-    it('prefers KV PENDING over stale DO ACTIVE when KV is newer', async () => {
+    it('prefers DO ACTIVE over KV ACTIVE with a newer stale timestamp', async () => {
+        const now = Date.now();
+        const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
+        const remoteStore = (
+            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
+        ).remote;
+        const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
+
+        vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now));
+        vi.spyOn(kvStore, 'get').mockResolvedValue(activeGame(now + 5000));
+
+        const game = await storage.getGame(GAME_ID);
+        expect(game?.status).toBe('ACTIVE');
+        expect(game?.lastUpdateAt).toBe(now);
+    });
+
+    it('getLobbyGame keeps KV PENDING when DO ACTIVE is older', async () => {
         const now = Date.now();
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
         const remoteStore = (
@@ -57,22 +73,6 @@ describe('GameStorage.fetchGame', () => {
         vi.spyOn(kvStore, 'get').mockResolvedValue(pendingGame(now));
 
         const game = await storage.getLobbyGame(GAME_ID);
-        expect(game?.status).toBe('PENDING');
-        expect(game?.lastUpdateAt).toBe(now);
-    });
-
-    it('getGame keeps fresher KV PENDING when DO ACTIVE is older', async () => {
-        const now = Date.now();
-        const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
-        const remoteStore = (
-            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
-        ).remote;
-        const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
-
-        vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now - 5000));
-        vi.spyOn(kvStore, 'get').mockResolvedValue(pendingGame(now));
-
-        const game = await storage.getGame(GAME_ID);
         expect(game?.status).toBe('PENDING');
         expect(game?.lastUpdateAt).toBe(now);
     });
@@ -91,5 +91,32 @@ describe('GameStorage.fetchGame', () => {
 
         const game = await storage.getGame(GAME_ID);
         expect(game?.status).toBe('PENDING');
+    });
+});
+
+describe('GameStorage.saveGame ACTIVE version', () => {
+    it('uses DO meta for expectedLastUpdateAt on ACTIVE saves', async () => {
+        const now = Date.now();
+        const active = activeGame(now);
+        const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
+        const { kv, remote } = storage as unknown as {
+            kv: { get: <T>(key: string) => Promise<T | null>; put: (key: string, value: unknown) => Promise<void> };
+            remote: {
+                loadGameMeta: (id: string) => Promise<number | null>;
+                saveGame: (id: string, game: GameRecord, expected?: number) => Promise<GameRecord>;
+            };
+        };
+
+        vi.spyOn(kv, 'get').mockResolvedValue(active);
+        vi.spyOn(remote, 'loadGameMeta').mockResolvedValue(now + 10);
+        const saveSpy = vi.spyOn(remote, 'saveGame').mockImplementation(async (_id, game) => {
+            game.lastUpdateAt = now + 11;
+            return game;
+        });
+        vi.spyOn(kv, 'put').mockResolvedValue(undefined);
+
+        await storage.saveGame(active);
+
+        expect(saveSpy).toHaveBeenCalledWith(GAME_ID, active, now + 10);
     });
 });

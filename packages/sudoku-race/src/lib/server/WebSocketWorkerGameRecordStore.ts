@@ -10,9 +10,45 @@ export class WebSocketWorkerGameRecordStore {
         return getWorkerHttpUrl(WEBSOCKET_CONFIG, isLocal);
     }
 
-    async loadGame(gameId: string): Promise<GameRecord | null> {
+    private stateUrl(gameId: string, meta = false): string {
         const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;
+        const metaQuery = meta ? '&meta=1' : '';
+        return `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}${metaQuery}`;
+    }
+
+    async loadGameMeta(gameId: string): Promise<number | null> {
+        const url = this.stateUrl(gameId, true);
+
+        try {
+            const res = await fetch(url, {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' },
+                signal: AbortSignal.timeout(this.timeoutMs)
+            });
+
+            if (res.status === 404) return null;
+            if (!res.ok) {
+                const text = await res.text();
+                logger.warn(`[WebSocketWorkerGameRecordStore] loadGameMeta failed (${res.status}): ${text}`);
+                return null;
+            }
+
+            const data = (await res.json()) as { lastUpdateAt?: number };
+            return typeof data.lastUpdateAt === 'number' ? data.lastUpdateAt : null;
+        } catch (error) {
+            if (error instanceof Error && error.name === 'AbortError') {
+                logger.warn(
+                    `[WebSocketWorkerGameRecordStore] loadGameMeta timeout for game ${gameId} (worker may be down)`
+                );
+            } else {
+                logger.warn(`[WebSocketWorkerGameRecordStore] loadGameMeta fetch failed for game ${gameId}:`, error);
+            }
+            return null;
+        }
+    }
+
+    async loadGame(gameId: string): Promise<GameRecord | null> {
+        const url = this.stateUrl(gameId);
 
         try {
             const res = await fetch(url, {
@@ -43,8 +79,7 @@ export class WebSocketWorkerGameRecordStore {
     }
 
     async saveGame(gameId: string, gameRecord: GameRecord, expectedLastUpdateAt?: number): Promise<GameRecord> {
-        const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;
+        const url = this.stateUrl(gameId);
 
         let res: Response;
         try {
@@ -95,8 +130,7 @@ export class WebSocketWorkerGameRecordStore {
     }
 
     async deleteGame(gameId: string): Promise<void> {
-        const baseUrl = this.getWorkerBaseUrl();
-        const url = `${baseUrl}/state?gameId=${encodeURIComponent(gameId)}`;
+        const url = this.stateUrl(gameId);
 
         const res = await fetch(url, {
             method: 'DELETE',

@@ -52,20 +52,6 @@ export class GameStorage {
         return game;
     }
 
-    private mergeKvAndRemote(kvGame: GameRecord | null, remoteGame: GameRecord | null): GameRecord | null {
-        if (!kvGame) return remoteGame;
-        if (!remoteGame) return kvGame;
-
-        if (kvGame.status === 'PENDING') {
-            if (remoteGame.status === 'ACTIVE' && remoteGame.lastUpdateAt >= kvGame.lastUpdateAt) {
-                return remoteGame;
-            }
-            return kvGame;
-        }
-
-        return kvGame.lastUpdateAt >= remoteGame.lastUpdateAt ? kvGame : remoteGame;
-    }
-
     private async fetchGame(gameId: string): Promise<GameRecord | null> {
         const kvGame = await this.getKvGame(gameId);
         let remoteGame: GameRecord | null = null;
@@ -83,7 +69,18 @@ export class GameStorage {
             logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
         }
 
-        return this.mergeKvAndRemote(kvGame, remoteGame);
+        if (remoteGame?.status === 'ACTIVE' || remoteGame?.status === 'COMPLETED') {
+            return remoteGame;
+        }
+
+        if (kvGame?.status === 'PENDING') {
+            if (remoteGame?.status === 'ACTIVE' && remoteGame.lastUpdateAt >= kvGame.lastUpdateAt) {
+                return remoteGame;
+            }
+            return kvGame;
+        }
+
+        return remoteGame ?? kvGame;
     }
 
     async getGame(gameId: string): Promise<GameRecord | null> {
@@ -169,7 +166,6 @@ export class GameStorage {
         const key = this.gameKey(game.gameId);
         const existingKv = await this.getKvGame(game.gameId);
         const existing = await this.fetchGame(game.gameId);
-        game.lastUpdateAt = Date.now();
 
         if (game.status === 'PENDING') {
             if (expectedLastUpdateAt !== undefined) {
@@ -217,7 +213,13 @@ export class GameStorage {
 
         await this.recordRoundStatsIfNeeded(game, existing);
 
-        const remoteExpectedVersion = isLobbyActivation ? undefined : expectedLastUpdateAt;
+        let remoteExpectedVersion = isLobbyActivation ? undefined : expectedLastUpdateAt;
+        if (game.status === 'ACTIVE' && !isLobbyActivation) {
+            const metaVersion = await this.remote.loadGameMeta(game.gameId);
+            if (metaVersion !== null) {
+                remoteExpectedVersion = metaVersion;
+            }
+        }
 
         try {
             await this.remote.saveGame(game.gameId, game, remoteExpectedVersion);
@@ -232,7 +234,6 @@ export class GameStorage {
             }
             throw error;
         }
-        // Mirror ACTIVE games to KV so getGame can fall back when the DO is slow or unreachable.
         await this.kv.put(key, game);
         await this.syncOpenGamesList(game);
     }

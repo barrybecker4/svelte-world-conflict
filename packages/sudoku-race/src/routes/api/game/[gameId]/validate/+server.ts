@@ -11,7 +11,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const { gameId } = params;
         const body = (await request.json()) as {
             playerSlotIndex?: number;
-            lastUpdateAt?: number;
         };
 
         const slot = body.playerSlotIndex;
@@ -40,7 +39,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         try {
-            await storage.saveGame(game, body.lastUpdateAt ?? game.lastUpdateAt);
+            await storage.saveGame(game);
         } catch (e) {
             if (e instanceof VersionConflictError) {
                 return json({ error: 'Version conflict — please retry' }, { status: 409 });

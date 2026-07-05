@@ -3,14 +3,14 @@ import { createNewGameRecord } from '$lib/game/initialState';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { POST } from './+server';
 
-const mockGetGame = vi.fn();
+const mockGetLobbyGame = vi.fn();
 const mockSaveGame = vi.fn();
 const mockRecordPlayersSeen = vi.fn();
 
 vi.mock('$lib/server/GameStorage', () => ({
     GameStorage: {
         create: vi.fn(() => ({
-            getGame: mockGetGame,
+            getLobbyGame: mockGetLobbyGame,
             saveGame: mockSaveGame
         }))
     }
@@ -34,7 +34,7 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 
 describe('POST /api/game/[gameId]/join', () => {
     beforeEach(() => {
-        mockGetGame.mockReset();
+        mockGetLobbyGame.mockReset();
         mockSaveGame.mockReset();
         mockRecordPlayersSeen.mockReset();
         vi.mocked(WebSocketNotifications.notifyLobbyRosterChange).mockClear();
@@ -43,7 +43,7 @@ describe('POST /api/game/[gameId]/join', () => {
     it('notifies in-room and lobby channels when join keeps game pending', async () => {
         const game = createNewGameRecord('boggle-join-1', 'Host', 3, PLAYER_COLORS, 120_000);
         game.lastUpdateAt = Date.now();
-        mockGetGame.mockResolvedValue(structuredClone(game));
+        mockGetLobbyGame.mockResolvedValue(structuredClone(game));
         mockSaveGame.mockResolvedValue(undefined);
 
         const response = await POST({
