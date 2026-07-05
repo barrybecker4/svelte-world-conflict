@@ -39,13 +39,38 @@ export class GameStorage {
         return new GameStorage(platform);
     }
 
+    private gameKey(gameId: string): string {
+        return `${GAME_PREFIX}${gameId}`;
+    }
+
+    private async getKvGame(gameId: string): Promise<GameRecord | null> {
+        const game = await this.kv.get<GameRecord>(this.gameKey(gameId));
+        if (!game || !isSudokuGameRecord(game)) {
+            return null;
+        }
+        return game;
+    }
+
+    private mergeKvAndRemote(kvGame: GameRecord | null, remoteGame: GameRecord | null): GameRecord | null {
+        if (!kvGame) return remoteGame;
+        if (!remoteGame) return kvGame;
+
+        if (kvGame.status === 'PENDING' && remoteGame.status === 'ACTIVE') {
+            return remoteGame.lastUpdateAt >= kvGame.lastUpdateAt ? remoteGame : kvGame;
+        }
+
+        return kvGame.lastUpdateAt >= remoteGame.lastUpdateAt ? kvGame : remoteGame;
+    }
+
     private async fetchGame(gameId: string): Promise<GameRecord | null> {
+        const kvGame = await this.getKvGame(gameId);
+        let remoteGame: GameRecord | null = null;
+
         try {
             const remote = await this.remote.loadGame(gameId);
             if (remote && isSudokuGameRecord(remote)) {
-                return remote;
-            }
-            if (remote) {
+                remoteGame = remote;
+            } else if (remote) {
                 logger.warn(
                     `[GameStorage] Ignoring non-Sudoku remote blob for ${gameId}; falling back to KV if present.`
                 );
@@ -54,7 +79,7 @@ export class GameStorage {
             logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
         }
 
-        return this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
+        return this.mergeKvAndRemote(kvGame, remoteGame);
     }
 
     async getGame(gameId: string): Promise<GameRecord | null> {
@@ -68,6 +93,15 @@ export class GameStorage {
             return this.syncActivePhases(game);
         }
         return game;
+    }
+
+    /** PENDING lobby reads use KV only so joins are not affected by stale DO records. */
+    async getLobbyGame(gameId: string): Promise<GameRecord | null> {
+        const kvGame = await this.getKvGame(gameId);
+        if (kvGame?.status === 'PENDING') {
+            return kvGame;
+        }
+        return this.getGame(gameId);
     }
 
     private async syncActivePhases(game: GameRecord): Promise<GameRecord> {
@@ -101,17 +135,30 @@ export class GameStorage {
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        const key = `${GAME_PREFIX}${game.gameId}`;
+        const key = this.gameKey(game.gameId);
+        const existingKv = await this.getKvGame(game.gameId);
         const existing = await this.fetchGame(game.gameId);
         game.lastUpdateAt = Date.now();
 
         if (game.status === 'PENDING') {
             if (expectedLastUpdateAt !== undefined) {
-                assertPendingVersionUnchanged(expectedLastUpdateAt, existing);
+                assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
+            }
+            try {
+                await this.remote.deleteGame(game.gameId);
+            } catch (error) {
+                logger.warn(
+                    `[GameStorage] Could not clear stale DO record before saving PENDING game ${game.gameId}:`,
+                    error
+                );
             }
             game.lastUpdateAt = Date.now();
             await this.kv.put(key, game);
             return;
+        }
+
+        if (existingKv?.status === 'PENDING' && expectedLastUpdateAt !== undefined) {
+            assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
         }
 
         if (game.status === 'COMPLETED') {

@@ -61,6 +61,7 @@ npm run test:e2e:smoke
 npm run test:e2e:smoke -w fermi-showdown
 
 # All waiting room sync tests (every game that defines test:e2e:waiting-room)
+# Runs one package at a time so only one suite binds the WebSocket worker (8787).
 npm run test:e2e:waiting-room
 
 # Single game waiting room suite

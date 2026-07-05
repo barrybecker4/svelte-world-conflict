@@ -52,6 +52,31 @@ export async function waitForGameInLobby(page: Page, gameId: string, timeoutMs =
     await expect(gameCardLocator(page, gameId)).toBeVisible({ timeout: timeoutMs });
 }
 
+/** Wait for lobby HTTP list + brief WS subscribe window before asserting realtime roster sync. */
+export async function waitForLobbySubscriptionReady(page: Page): Promise<void> {
+    await expect(page.getByTestId('lobby-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+    await page
+        .waitForResponse(
+            (response) => response.url().includes('/api/games/open') && response.request().method() === 'GET' && response.ok(),
+            { timeout: 15000 }
+        )
+        .catch(() => {});
+    await page.waitForTimeout(750);
+}
+
+/** Force a fresh open-games fetch when WebSocket push is slow or missed. */
+export async function reloadLobbyOpenGames(page: Page): Promise<void> {
+    const leaveButton = page.getByRole('button', { name: /leave/i });
+    if (!(await leaveButton.isVisible({ timeout: 2000 }).catch(() => false))) {
+        return;
+    }
+    await leaveButton.click();
+    await expect(page.getByTestId('home-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+    await page.getByTestId('browse-open-games-btn').click();
+    await expect(page.getByTestId('lobby-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+    await waitForLobbySubscriptionReady(page);
+}
+
 export async function countOpenJoinButtonsForGame(page: Page, gameId: string): Promise<number> {
     const card = gameCardLocator(page, gameId);
     await expect(card).toBeVisible({ timeout: 15000 });

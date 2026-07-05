@@ -50,8 +50,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const joinOutcome = await joinPendingGameWithRetry<JoinResult>({
             gameId: gameId!,
+            maxAttempts: 10,
             attempt: async () => {
-                const game = await storage.getGame(gameId!);
+                const game = await storage.getLobbyGame(gameId!);
                 if (!game) {
                     return { outcome: 'fail', error: 'Game not found', statusCode: 404 };
                 }

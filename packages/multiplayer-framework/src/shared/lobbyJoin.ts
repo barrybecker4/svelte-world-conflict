@@ -125,6 +125,10 @@ export type JoinAttemptResult<TResult> =
     | { outcome: 'retry'; reason: JoinRetryReason }
     | { outcome: 'fail'; error: string; statusCode: number };
 
+function retryBackoffMs(attempt: number): number {
+    return Math.min(50 * 2 ** (attempt - 1), 400);
+}
+
 export async function joinPendingGameWithRetry<TResult>(options: {
     gameId: string;
     maxAttempts?: number;
@@ -133,7 +137,7 @@ export async function joinPendingGameWithRetry<TResult>(options: {
     | { ok: true; result: TResult; attemptsUsed: number }
     | { ok: false; error: string; statusCode: number }
 > {
-    const maxAttempts = options.maxAttempts ?? 3;
+    const maxAttempts = options.maxAttempts ?? 8;
     let lastRetryReason: JoinRetryReason | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -159,6 +163,10 @@ export async function joinPendingGameWithRetry<TResult>(options: {
             attempt,
             reason: result.reason
         });
+
+        if (attempt < maxAttempts) {
+            await new Promise((resolve) => setTimeout(resolve, retryBackoffMs(attempt)));
+        }
     }
 
     logger.error('Join failed after max attempts', {

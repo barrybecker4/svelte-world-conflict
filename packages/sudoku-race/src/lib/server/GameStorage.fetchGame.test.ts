@@ -45,6 +45,38 @@ describe('GameStorage.fetchGame', () => {
         expect(game?.lastUpdateAt).toBe(now);
     });
 
+    it('prefers KV PENDING over stale DO ACTIVE when KV is newer', async () => {
+        const now = Date.now();
+        const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
+        const remoteStore = (
+            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
+        ).remote;
+        const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
+
+        vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now - 5000));
+        vi.spyOn(kvStore, 'get').mockResolvedValue(pendingGame(now));
+
+        const game = await storage.getLobbyGame(GAME_ID);
+        expect(game?.status).toBe('PENDING');
+        expect(game?.lastUpdateAt).toBe(now);
+    });
+
+    it('getGame keeps fresher KV PENDING when DO ACTIVE is older', async () => {
+        const now = Date.now();
+        const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
+        const remoteStore = (
+            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
+        ).remote;
+        const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
+
+        vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now - 5000));
+        vi.spyOn(kvStore, 'get').mockResolvedValue(pendingGame(now));
+
+        const game = await storage.getGame(GAME_ID);
+        expect(game?.status).toBe('PENDING');
+        expect(game?.lastUpdateAt).toBe(now);
+    });
+
     it('falls back to KV when DO has no record', async () => {
         const now = Date.now();
         const pending = pendingGame(now);

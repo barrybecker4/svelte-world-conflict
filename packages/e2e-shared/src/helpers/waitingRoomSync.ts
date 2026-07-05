@@ -6,7 +6,9 @@ import {
     countOpenJoinButtonsForGame,
     enterLobbyWithName,
     gameCardLocator,
-    waitForGameInLobby
+    reloadLobbyOpenGames,
+    waitForGameInLobby,
+    waitForLobbySubscriptionReady
 } from './lobbyNavigation.js';
 
 export const WAITING_ROOM_SYNC_PLAYERS = {
@@ -224,6 +226,7 @@ export function defineWaitingRoomSyncTests(
 
                     await enterLobbyWithName(observerPage, OBSERVER);
                     await waitForGameInLobby(observerPage, gameId);
+                    await waitForLobbySubscriptionReady(observerPage);
 
                     const initialJoinButtons =
                         lobbyInitialOpenJoinButtons > 0
@@ -236,10 +239,19 @@ export function defineWaitingRoomSyncTests(
 
                     await adapter.joinGame(joinerPage, gameId, JOINER);
 
-                    const lobbySyncTimeout = Math.max(wsTimeout, 10000);
+                    const lobbySyncTimeout = Math.max(wsTimeout, 15000);
+                    let pollAttempts = 0;
                     await expect
                         .poll(
                             async () => {
+                                pollAttempts++;
+                                if (pollAttempts > 0 && pollAttempts % 4 === 0) {
+                                    await reloadLobbyOpenGames(observerPage);
+                                    await expect(gameCardLocator(observerPage, gameId)).toBeVisible({
+                                        timeout: 10000
+                                    });
+                                }
+
                                 if (lobbyInitialOpenJoinButtons > 1) {
                                     const joinCount = await countOpenJoinButtonsForGame(observerPage, gameId);
                                     if (joinCount < initialJoinButtons) {

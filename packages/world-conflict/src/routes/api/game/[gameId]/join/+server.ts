@@ -6,7 +6,7 @@ import { GameState } from '$lib/game/state/GameState';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { logger, validatePlayerNameNotDuplicate, type PlayerLike } from 'multiplayer-framework/shared';
+import { logger, validatePlayerNameNotDuplicate, notifyLobbyRosterChange, type PlayerLike } from 'multiplayer-framework/shared';
 
 interface JoinRequest {
     playerName?: string;
@@ -212,15 +212,32 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         await WebSocketNotifications.playerJoined(gameId!, newPlayer, updatedGame);
 
         if (shouldStart) {
-            await WebSocketNotifications.gameStarted(gameId!, updatedGame);
             await WebSocketNotifications.gameSnapshot(
                 gameId!,
                 updatedGame.worldConflictState,
                 updatedGame.worldConflictState.actionSeq ?? 0
             );
-            await WebSocketNotifications.lobbyGameRemoved(gameId!);
+            await notifyLobbyRosterChange({
+                gameId: gameId!,
+                gameState: updatedGame,
+                started: true,
+                gameNotifier: {
+                    gameUpdate: () => WebSocketNotifications.gameUpdate(gameId!, updatedGame),
+                    gameStarted: () => WebSocketNotifications.gameStarted(gameId!, updatedGame)
+                },
+                lobbyNotifier: WebSocketNotifications
+            });
         } else {
-            await WebSocketNotifications.lobbyGameUpdated(updatedGame as GameRecord);
+            await notifyLobbyRosterChange({
+                gameId: gameId!,
+                gameState: updatedGame,
+                started: false,
+                gameNotifier: {
+                    gameUpdate: () => WebSocketNotifications.gameUpdate(gameId!, updatedGame),
+                    gameStarted: () => WebSocketNotifications.gameStarted(gameId!, updatedGame)
+                },
+                lobbyNotifier: WebSocketNotifications
+            });
         }
 
         logger.info(`Player "${playerName}" joined game ${gameId}${shouldStart ? ' and game started' : ''}`);

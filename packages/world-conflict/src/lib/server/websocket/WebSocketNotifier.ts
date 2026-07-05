@@ -52,6 +52,10 @@ class WebSocketNotifier {
         await this.send(gameId, 'playerJoined', { player, gameData: game });
     }
 
+    async gameUpdate(gameId: string, game: GameRecord): Promise<void> {
+        await this.send(gameId, 'gameUpdate', { gameData: game });
+    }
+
     async playerLeft(gameId: string, playerId: string, game: GameRecord): Promise<void> {
         await this.send(gameId, 'playerLeft', { playerId, gameData: game });
     }
@@ -149,6 +153,7 @@ export const WebSocketNotifications = {
     gameSnapshot: (gameId: string, gameState: GameStateData, seq: number) =>
         notifier.gameSnapshot(gameId, gameState, seq),
     playerJoined: (gameId: string, player: Player, game: GameRecord) => notifier.playerJoined(gameId, player, game),
+    gameUpdate: (gameId: string, game: GameRecord) => notifier.gameUpdate(gameId, game),
     playerLeft: (gameId: string, playerId: string, game: GameRecord) => notifier.playerLeft(gameId, playerId, game),
     gameStarted: (gameId: string, game: GameRecord) => notifier.gameStarted(gameId, game),
     gameEnded: (gameId: string, game: GameRecord, winner?: Player) => notifier.gameEnded(gameId, game, winner),
