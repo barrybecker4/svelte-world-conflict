@@ -1,12 +1,12 @@
 <script lang="ts">
     import { onMount, onDestroy, createEventDispatcher } from 'svelte';
-    import { AdBanner, ConnectionStatus, InviteLinkButton, NameInput } from 'shared-ui';
+    import { AdBanner, ConnectionStatus, InviteLinkButton, NameInput, useWaitingRoomSync } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import { loadGameCreator, loadPlayerName, saveGameCreator, savePlayerName, clearGameCreator } from '$lib/client/stores/clientStorage';
     import { clearGameStores } from '$lib/client/stores/gameStateStore';
     import { logger } from 'multiplayer-framework/shared';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import PlayerSlotsList from './PlayerSlotsList.svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
 
@@ -21,13 +21,30 @@
     let isConnected = false;
     let currentPlayerId: number | null = null;
     let isCreator = false;
-    let pollInterval: ReturnType<typeof setInterval> | null = null;
 
-    let wsClient = getWebSocketClient();
     let playerName = '';
     let joinLoading = false;
     let joinError: string | null = null;
+    let hasStarted = false;
 
+    function triggerGameStartedOnce() {
+        if (hasStarted) return;
+        hasStarted = true;
+        dispatch('gameStarted', { gameId });
+    }
+
+    useWaitingRoomSync({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (currentPlayerId !== null ? String(currentPlayerId) : undefined),
+        enabled: () => true,
+        pollMode: () => 'waiting',
+        fetchState: refreshGame,
+        onGameStarted: () => triggerGameStartedOnce(),
+        onConnectionChange: connected => {
+            isConnected = connected;
+        }
+    });
 
     onMount(async () => {
         clearGameStores();
@@ -44,29 +61,6 @@
             playerName = storedName;
         }
 
-        // Connect to WebSocket
-        try {
-            await wsClient.connect(currentGameId);
-            isConnected = true;
-
-            // Listen for game started
-            wsClient.on('gameStarted', () => {
-                dispatch('gameStarted', { gameId: currentGameId });
-            });
-
-            // Listen for player joined
-            wsClient.on('playerJoined', async () => {
-                await refreshGame();
-            });
-
-            // Listen for player left
-            wsClient.on('playerLeft', async () => {
-                await refreshGame();
-            });
-        } catch (err) {
-            logger.error('Failed to connect WebSocket:', err);
-        }
-
         // Ensure we have the latest pending configuration (slot availability)
         await refreshGame();
 
@@ -76,16 +70,9 @@
                 await attemptJoin(playerName);
             }
         }
-
-        // Poll for updates (2 seconds for quick detection of game start)
-        pollInterval = setInterval(refreshGame, 2000);
     });
 
     onDestroy(() => {
-        if (pollInterval) {
-            clearInterval(pollInterval);
-        }
-        wsClient.disconnect();
         clearGameStores();
     });
 
@@ -125,7 +112,7 @@
 
             // If the server auto-started the game (last slot filled), transition immediately.
             if (result.gameStarted === true) {
-                dispatch('gameStarted', { gameId });
+                triggerGameStartedOnce();
                 return;
             }
 
@@ -149,7 +136,7 @@
         try {
             const data = await GameApiClient.getGame(currentGameId);
             if (data.status === 'ACTIVE') {
-                dispatch('gameStarted', { gameId: currentGameId });
+                triggerGameStartedOnce();
             } else {
                 // Only update if player slots or players actually changed to prevent flickering
                 const currentSlots = game?.pendingConfiguration?.playerSlots || [];
@@ -190,7 +177,7 @@
         error = null;
         try {
             await GameApiClient.startGame(gameId);
-            dispatch('gameStarted', { gameId });
+            triggerGameStartedOnce();
         } catch (err) {
             error = err instanceof Error ? err.message : 'Failed to start game';
         } finally {

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, LoadingState, AdBanner, PlayerSlotCard, WaitingRoomStatusMessage, GameInfoHeader, NameInput, countOpenSlots, countActivePlayers, countTotalActiveSlots } from 'shared-ui';
+    import { Button, LoadingState, AdBanner, PlayerSlotCard, WaitingRoomStatusMessage, GameInfoHeader, NameInput, countOpenSlots, countActivePlayers, countTotalActiveSlots, useWaitingRoomSync } from 'shared-ui';
     import { onMount, createEventDispatcher } from 'svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
     import { WaitingRoomManager } from './WaitingRoomManager';
@@ -8,6 +8,7 @@
     import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
     import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { logger } from 'multiplayer-framework/shared';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
 
@@ -34,6 +35,18 @@
     let playerName = $state('');
     let joinLoading = $state(false);
     let joinError = $state<string | null>(null);
+    let hasStarted = false;
+
+    function triggerGameStartedOnce() {
+        if (hasStarted) return;
+        hasStarted = true;
+        dispatch('gameStarted', { gameId: currentGameId });
+    }
+
+    async function fetchState() {
+        const started = await manager.loadGameState({ showLoading: false });
+        if (started) triggerGameStartedOnce();
+    }
 
     onMount(() => {
         const gameCreator = loadGameCreator(currentGameId);
@@ -58,10 +71,10 @@
         checkIfCreator();
 
         manager = new WaitingRoomManager(currentGameId, currentPlayerId);
-        manager.initialize(initialGame, () => {
-            // Auto-start callback when game starts via WebSocket
-            dispatch('gameStarted', { gameId: currentGameId });
-        });
+        manager.setInitialGame(initialGame);
+        // Always load fresh state once on entry (initialGame can be stale by the time the
+        // player lands in the waiting room, especially when another player joins).
+        void fetchState();
 
         const unsubGame = manager.game.subscribe(value => {
             game = value;
@@ -75,15 +88,25 @@
         });
         const unsubLoading = manager.loading.subscribe(value => (loading = value));
         const unsubError = manager.error.subscribe(value => (error = value));
-        const unsubWsConnected = manager.wsConnected.subscribe(value => (wsConnected = value));
 
         return () => {
             unsubGame();
             unsubLoading();
             unsubError();
-            unsubWsConnected();
-            manager?.destroy();
         };
+    });
+
+    useWaitingRoomSync({
+        gameId: () => currentGameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (currentPlayerId !== null ? String(currentPlayerId) : undefined),
+        enabled: () => true,
+        pollMode: () => 'waiting',
+        fetchState,
+        onGameStarted: () => triggerGameStartedOnce(),
+        onConnectionChange: connected => {
+            wsConnected = connected;
+        }
     });
 
     async function attemptJoin(name: string) {

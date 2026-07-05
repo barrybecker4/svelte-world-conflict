@@ -6,7 +6,7 @@ import {
     type LobbyMergeOptions
 } from 'multiplayer-framework/shared';
 
-export type TankLobbyGame = {
+export type SpaceWarLobbyGame = {
     gameId: string;
     status: string;
     createdAt: number;
@@ -23,17 +23,17 @@ export type TankLobbyGame = {
 function parseLobbyParticipants(
     players: unknown,
     pendingConfiguration: unknown
-): Pick<TankLobbyGame, 'players' | 'playerSlots' | 'pendingConfiguration'> {
-    const pending = pendingConfiguration as TankLobbyGame['pendingConfiguration'];
+): Pick<SpaceWarLobbyGame, 'players' | 'playerSlots' | 'pendingConfiguration'> {
+    const pending = pendingConfiguration as SpaceWarLobbyGame['pendingConfiguration'];
     return {
-        players: (players as TankLobbyGame['players']) ?? [],
-        playerSlots: (pending?.playerSlots as TankLobbyGame['playerSlots']) ?? [],
+        players: (players as SpaceWarLobbyGame['players']) ?? [],
+        playerSlots: (pending?.playerSlots as SpaceWarLobbyGame['playerSlots']) ?? [],
         pendingConfiguration: pending
     };
 }
 
 export function maxPlayersFromSlots(
-    playerSlots: TankLobbyGame['playerSlots'],
+    playerSlots: SpaceWarLobbyGame['playerSlots'],
     playerCount: number
 ): number {
     if (!playerSlots.length) return playerCount;
@@ -42,7 +42,7 @@ export function maxPlayersFromSlots(
     return Math.max(...enabled.map(s => s.slotIndex)) + 1;
 }
 
-export function summaryToTankLobbyGame(summary: LobbyGameSummary): TankLobbyGame {
+export function summaryToSpaceWarLobbyGame(summary: LobbyGameSummary): SpaceWarLobbyGame {
     const { players, playerSlots, pendingConfiguration } = parseLobbyParticipants(
         summary.players,
         summary.pendingConfiguration
@@ -59,32 +59,32 @@ export function summaryToTankLobbyGame(summary: LobbyGameSummary): TankLobbyGame
     };
 }
 
-export function sortTankLobbyGames(games: TankLobbyGame[]): TankLobbyGame[] {
+export function sortSpaceWarLobbyGames(games: SpaceWarLobbyGame[]): SpaceWarLobbyGame[] {
     return [...games].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
-export function createTankLobbyMergeOptions(): LobbyMergeOptions<TankLobbyGame> {
+export function createSpaceWarLobbyMergeOptions(): LobbyMergeOptions<SpaceWarLobbyGame> {
     return {
         isStillInLobby: defaultIsPendingLobby,
-        sortGames: sortTankLobbyGames,
-        summaryToGame: summaryToTankLobbyGame,
+        sortGames: sortSpaceWarLobbyGames,
+        summaryToGame: summaryToSpaceWarLobbyGame,
         shouldKeepFetchedExtra: game => game.status === 'PENDING',
         preserveOnUpdate: (prev, updated) =>
             defaultPreserveLobbySummaryFields(
-                prev as TankLobbyGame & LobbyGameSummary,
-                updated as TankLobbyGame & LobbyGameSummary
-            ) as TankLobbyGame
+                prev as SpaceWarLobbyGame & LobbyGameSummary,
+                updated as SpaceWarLobbyGame & LobbyGameSummary
+            ) as SpaceWarLobbyGame
     };
 }
 
-export function mergeFetchedTankGamesWithExisting(
-    current: TankLobbyGame[],
-    fetched: TankLobbyGame[]
-): TankLobbyGame[] {
-    return mergeFetchedWithExisting(current, fetched, createTankLobbyMergeOptions());
+export function mergeFetchedSpaceWarGamesWithExisting(
+    current: SpaceWarLobbyGame[],
+    fetched: SpaceWarLobbyGame[]
+): SpaceWarLobbyGame[] {
+    return mergeFetchedWithExisting(current, fetched, createSpaceWarLobbyMergeOptions());
 }
 
-export function apiRowToTankLobbyGame(row: Record<string, unknown>): TankLobbyGame {
+export function apiRowToSpaceWarLobbyGame(row: Record<string, unknown>): SpaceWarLobbyGame {
     const { players, playerSlots, pendingConfiguration } = parseLobbyParticipants(
         row.players,
         row.pendingConfiguration

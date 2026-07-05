@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { Button, NameInput, InviteLinkButton } from 'shared-ui';
+    import { Button, NameInput, InviteLinkButton, useWaitingRoomSync } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { logger } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { useWaitingRoomWebSocket } from '$lib/composables/useWaitingRoomWebSocket';
     import { useSlotInfo } from '$lib/composables/useSlotInfo';
     import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
     const dispatch = createEventDispatcher();
 
@@ -20,6 +20,27 @@
     let joinLoading = $state(false);
     let joinError = $state<string | null>(null);
     let isConnected = $state(false);
+    let hasStarted = false;
+
+    function triggerGameStartedOnce() {
+        if (hasStarted) return;
+        hasStarted = true;
+        dispatch('gameStarted', { gameId });
+    }
+
+    async function refreshGameState() {
+        try {
+            const apiClient = new GameApiClient(gameId);
+            const currentGame = await apiClient.getGameState();
+            if (currentGame?.status === 'ACTIVE') {
+                triggerGameStartedOnce();
+                return;
+            }
+            gameRef.value = currentGame;
+        } catch (error) {
+            logger.warn('[WaitingRoom] Error refreshing game state:', error);
+        }
+    }
 
     $effect(() => {
         // Only sync the initial snapshot into local state when `initialGame` changes.
@@ -80,32 +101,17 @@
         }) ?? false)
     );
 
-    // Setup WebSocket - recreate when gameId changes
-    let wsConnected = $state<{ value: boolean }>({ value: false });
-    $effect(() => {
-        const ws = useWaitingRoomWebSocket(gameId, gameRef, {
-            onGameStarted: (gameIdParam) => {
-                dispatch('gameStarted', { gameId: gameIdParam });
-            },
-            onGameUpdate: async (gameData) => {
-                if (typeof window !== 'undefined') {
-                    try {
-                        // Use the current gameId prop value
-                        const apiClient = new GameApiClient(gameId);
-                        const currentGame = await apiClient.getGameState();
-                        gameRef.value = currentGame;
-                    } catch (error) {
-                        logger.warn('[WaitingRoom] Error updating game state:', error);
-                    }
-                }
-            }
-        });
-        wsConnected = ws.isConnected;
-    });
-
-    // Sync WebSocket connection status
-    $effect(() => {
-        isConnected = wsConnected.value;
+    useWaitingRoomSync({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (currentPlayerId !== null ? String(currentPlayerId) : undefined),
+        enabled: () => true,
+        pollMode: () => 'waiting',
+        fetchState: refreshGameState,
+        onGameStarted: () => triggerGameStartedOnce(),
+        onConnectionChange: connected => {
+            isConnected = connected;
+        }
     });
 
     async function attemptJoin(name: string) {

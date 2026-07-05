@@ -63,7 +63,7 @@ export type { WaitingRoomPollMode, UseWaitingRoomSyncOptions } from './composabl
 export { applyLobbyUpdate, applyLobbyUpdateToStore } from './lobby/applyLobbyUpdate';
 export type { ApplyLobbyUpdateContext } from './lobby/applyLobbyUpdate';
 export type { LobbyGameRow, LobbyGamesManagerLike } from './lobby/types';
-export { OpenGamesManager, simpleHostSlotInfo } from './lobby/createOpenGamesManager';
+export { OpenGamesManager, simpleHostSlotInfo, hostSlotAwareSlotInfo } from './lobby/createOpenGamesManager';
 export type { OpenGamesManagerDeps } from './lobby/createOpenGamesManager';
 export { useAudio, type AudioState } from './composables/useAudio';
 

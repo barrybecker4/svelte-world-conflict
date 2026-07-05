@@ -9,20 +9,19 @@ export interface WaitingRoomSlotInfo extends BaseSlotInfo {
     color: string;
 }
 
+/**
+ * Holds waiting-room game state plus start/leave actions. WebSocket connect/reconnect and
+ * poll fallback are handled by `useWaitingRoomSync` in the component, which calls
+ * `loadGameState` as its `fetchState`.
+ */
 export class WaitingRoomManager {
     public game: Writable<PendingGameData | null> = writable(null);
     public loading: Writable<boolean> = writable(true);
     public error: Writable<string | null> = writable(null);
-    public wsConnected: Writable<boolean> = writable(false);
 
     private gameId: string;
     private apiClient: GameApiClient;
     private currentPlayerId: number | null = null;
-    private wsClient: any = null;
-    private wsUnsubscribe: (() => void) | null = null;
-    private wsStateUnsubscribe: (() => void) | null = null;
-    private onGameStarted: (() => void) | null = null;
-    private hasStarted = false;
 
     constructor(gameId: string, currentPlayerId: number | null) {
         this.gameId = gameId;
@@ -38,117 +37,29 @@ export class WaitingRoomManager {
         setTimeout(() => this.error.set(null), GAME_CONSTANTS.ERROR_MESSAGE_TIMEOUT_MS);
     }
 
-    async initialize(initialGame: PendingGameData | null = null, onGameStarted?: () => void) {
-        this.onGameStarted = onGameStarted || null;
-
+    setInitialGame(initialGame: PendingGameData | null) {
         if (initialGame) {
             this.game.set(initialGame);
             this.loading.set(false);
         }
-
-        // Always load fresh state once on entry (initialGame can be stale by the time the
-        // player lands in the waiting room, especially when another player joins).
-        await this.loadGameState({ showLoading: !initialGame });
-
-        await this.setupRealtimeUpdates();
     }
 
-    async loadGameState(options: { showLoading?: boolean } = {}) {
+    /** Loads the latest game state. Returns true if the game has started (status === 'ACTIVE'). */
+    async loadGameState(options: { showLoading?: boolean } = {}): Promise<boolean> {
+        const showLoading = options.showLoading ?? true;
         try {
-            const showLoading = options.showLoading ?? true;
             if (showLoading) this.loading.set(true);
             const gameData = await this.apiClient.getGameState();
 
-            if (gameData.status === 'ACTIVE') {
-                this.triggerGameStartedOnce();
-            }
-
             this.game.set(gameData as PendingGameData);
             this.error.set(null);
+            return gameData.status === 'ACTIVE';
         } catch (err) {
             logger.error('Error loading game state:', err);
             this.setTemporaryError('Network error loading game');
+            return false;
         } finally {
-            const showLoading = options.showLoading ?? true;
             if (showLoading) this.loading.set(false);
-        }
-    }
-
-    private triggerGameStartedOnce() {
-        if (this.hasStarted) return;
-        this.hasStarted = true;
-        this.onGameStarted?.();
-    }
-
-    // WebSocket callback handlers
-    private handleGameStarted = (_data: any) => {
-        this.triggerGameStartedOnce();
-    };
-
-    private handlePlayerJoined = () => {
-        this.loadGameState({ showLoading: false });
-    };
-
-    private handlePlayerLeft = () => {
-        this.loadGameState({ showLoading: false });
-    };
-
-    private handleSubscribed = (message: any) => {
-        const subscribedGameId = message.gameId || message;
-        if (subscribedGameId !== this.gameId) {
-            logger.error(
-                `[WaitingRoom] Subscription game ID mismatch! Expected ${this.gameId}, got ${subscribedGameId}`
-            );
-            this.error.set(`Subscription error: wrong game ID`);
-        }
-    };
-
-    private handleDisconnected = () => {
-        logger.error(
-            `[WaitingRoom] WebSocket DISCONNECTED from game ${this.gameId} - this means we won't receive gameStarted notifications!`
-        );
-        // Fail fast: without WebSocket we cannot reliably transition the waiting room.
-        this.error.set('Connection lost. Please refresh the page.');
-    };
-
-    private handleError = (error: string) => {
-        logger.error(`[WaitingRoom] WebSocket error for game ${this.gameId}:`, error);
-        this.error.set(`Connection error: ${error}`);
-    };
-
-    private async setupRealtimeUpdates() {
-        if (typeof window === 'undefined') return;
-
-        try {
-            // Import GameWebSocketClient
-            const { GameWebSocketClient } = await import('$lib/client/websocket/GameWebSocketClient');
-
-            // Create WebSocket client instance with playerId for disconnect tracking
-            const playerIdStr = this.currentPlayerId !== null ? this.currentPlayerId.toString() : undefined;
-            this.wsClient = new GameWebSocketClient(playerIdStr);
-
-            this.wsStateUnsubscribe = this.wsClient.onConnectionChange((isConnected: boolean) => {
-                this.wsConnected.set(isConnected);
-            });
-
-            this.wsClient.onGameStarted(this.handleGameStarted);
-            this.wsClient.onPlayerJoined(this.handlePlayerJoined);
-            this.wsClient.on('playerLeft', this.handlePlayerLeft);
-            this.wsClient.on('subscribed', this.handleSubscribed);
-            this.wsClient.onDisconnected(this.handleDisconnected);
-            this.wsClient.onError(this.handleError);
-
-            await this.wsClient.connect(this.gameId);
-            // Re-fetch game state after connecting so we don't miss a start that happened
-            // while we were connecting or if the gameStarted push was lost (e.g. network/DO race).
-            await this.loadGameState({ showLoading: false });
-        } catch (error: any) {
-            logger.error('Error setting up real-time updates:', error);
-            this.wsConnected.set(false);
-            // Fail fast: surface a clear error so the user knows realtime is broken.
-            this.error.set(
-                `Real-time connection failed. Please refresh the page. (${error instanceof Error ? error.message : 'Unknown error'})`
-            );
         }
     }
 
@@ -197,24 +108,5 @@ export class WaitingRoomManager {
             const errorMessage = err instanceof Error ? err.message : 'Network error leaving game';
             this.setTemporaryError(errorMessage);
         }
-    }
-
-    destroy() {
-        if (this.wsClient) {
-            this.wsClient.disconnect();
-            this.wsClient = null;
-        }
-
-        // Clean up subscriptions
-        if (this.wsUnsubscribe) {
-            this.wsUnsubscribe();
-            this.wsUnsubscribe = null;
-        }
-        if (this.wsStateUnsubscribe) {
-            this.wsStateUnsubscribe();
-            this.wsStateUnsubscribe = null;
-        }
-
-        this.wsConnected.set(false);
     }
 }

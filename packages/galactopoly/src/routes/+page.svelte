@@ -37,7 +37,7 @@
 
     function initializeGamesManager() {
         const manager = new OpenGamesManager();
-        manager.initialize();
+        void manager.loadOpenGames();
         gamesManager = manager;
 
         unsubGames = manager.games.subscribe(value => (games = value));

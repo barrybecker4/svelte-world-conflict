@@ -1,12 +1,8 @@
-import { get, writable } from 'svelte/store';
-import { applyLobbyUpdateToStore, getLobbySlotInfo, type BaseSlotInfo, type LobbyGameRow } from 'shared-ui';
+import { OpenGamesManager as BaseOpenGamesManager, getLobbySlotInfo } from 'shared-ui';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-import { createClientStorage, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import { createClientStorage } from 'multiplayer-framework/shared';
 import type { PlayerSetup } from '@dnd/game-core/types';
-import {
-    getClientErrorMessage,
-    persistSlotClaimAndNavigate
-} from '$lib/client/game/slotClaimNavigation';
+import { getClientErrorMessage, persistSlotClaimAndNavigate } from '$lib/client/game/slotClaimNavigation';
 import {
     createDndLobbyMergeOptions,
     mergeFetchedOpenGamesWithExisting,
@@ -17,7 +13,6 @@ import {
 export type { OpenGameDisplay };
 
 const storage = createClientStorage({ prefix: 'dnd_' });
-const lobbyMergeOptions = createDndLobbyMergeOptions();
 
 function validateJoinInputs(playerSetup: PlayerSetup | null): string | null {
     if (!storage.loadPlayerName()?.trim()) return 'Enter your name first';
@@ -25,73 +20,51 @@ function validateJoinInputs(playerSetup: PlayerSetup | null): string | null {
     return null;
 }
 
-export class OpenGamesManager {
-    games = writable<OpenGameDisplay[]>([]);
-    loading = writable(true);
-    error = writable<string | null>(null);
-    wsConnected = writable(false);
-
+export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Record<string, unknown>> {
     /** When set, join opens character setup instead of joining immediately */
     onJoinRequested?: (gameId: string) => void;
 
-    private destroyed = false;
-
-    async loadOpenGames(): Promise<void> {
-        if (this.destroyed) return;
-        this.loading.set(true);
-        this.error.set(null);
-        try {
-            const { games } = await GameApiClient.listOpenGames();
-            const list = (games as Array<Record<string, unknown>>) ?? [];
-            if (this.destroyed) return;
-            const display = list.map((g) => toOpenGameDisplay(g));
-            this.games.set(mergeFetchedOpenGamesWithExisting(get(this.games), display));
-        } catch (e) {
-            if (!this.destroyed) {
-                this.error.set(e instanceof Error ? e.message : 'Failed to load games');
+    constructor() {
+        super({
+            fetchGames: async () => {
+                const { games } = await GameApiClient.listOpenGames();
+                return (games as Array<Record<string, unknown>>) ?? [];
+            },
+            toDisplay: (g) => toOpenGameDisplay(g),
+            mergeFetchedWithExisting: mergeFetchedOpenGamesWithExisting,
+            mergeOptions: createDndLobbyMergeOptions(),
+            getSlotInfo: (game, slotIndex) => getLobbySlotInfo(game as OpenGameDisplay, slotIndex),
+            joinGame: (gameId, { setError }) => {
+                if (this.onJoinRequested) {
+                    this.onJoinRequested(gameId);
+                    return;
+                }
+                return this.completeJoinWith(gameId, null, setError);
             }
-        } finally {
-            if (!this.destroyed) this.loading.set(false);
-        }
-    }
-
-    getSlotInfo(game: LobbyGameRow, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
-        return getLobbySlotInfo(game as OpenGameDisplay, slotIndex);
-    }
-
-    handleLobbyUpdate(message?: LobbyUpdateMessage): void {
-        if (this.destroyed) return;
-        applyLobbyUpdateToStore(this.games, message, lobbyMergeOptions, {
-            setLoading: (loading) => this.loading.set(loading),
-            onFallbackLoad: () => void this.loadOpenGames()
         });
     }
 
-    joinGame(gameId: string): void {
-        if (this.onJoinRequested) {
-            this.onJoinRequested(gameId);
-            return;
-        }
-        void this.completeJoin(gameId, null);
+    async completeJoin(gameId: string, playerSetup: PlayerSetup | null): Promise<void> {
+        await this.completeJoinWith(gameId, playerSetup, (message) => this.error.set(message));
     }
 
-    async completeJoin(gameId: string, playerSetup: PlayerSetup | null): Promise<void> {
+    private async completeJoinWith(
+        gameId: string,
+        playerSetup: PlayerSetup | null,
+        setError: (message: string | null) => void
+    ): Promise<void> {
         const validationError = validateJoinInputs(playerSetup);
         if (validationError) {
-            this.error.set(validationError);
+            setError(validationError);
             return;
         }
-        this.error.set(null);
+        setError(null);
         try {
             const claimId = crypto.randomUUID();
             const result = await GameApiClient.joinGame(gameId, playerSetup!, undefined, claimId);
             await persistSlotClaimAndNavigate(gameId, result, playerSetup!);
         } catch (e) {
-            this.error.set(getClientErrorMessage(e, 'Failed to join'));
+            setError(getClientErrorMessage(e, 'Failed to join'));
         }
-    }
-
-    destroy(): void {
-        this.destroyed = true;
     }
 }

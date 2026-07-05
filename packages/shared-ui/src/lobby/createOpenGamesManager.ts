@@ -125,3 +125,29 @@ export function simpleHostSlotInfo(
     }
     return { ...base, type: 'open', name: 'Join', canJoin: true };
 }
+
+interface HostSlotAwareGame {
+    hostSlotIndex?: number;
+    players?: Array<{ slotIndex: number; name: string; isAI?: boolean; color?: string }>;
+}
+
+/**
+ * Shared slot-info logic for lobbies with an explicit `hostSlotIndex` (which may differ from
+ * slot 0, e.g. after a rematch swaps host) plus AI seats and per-player colors.
+ */
+export function hostSlotAwareSlotInfo(
+    game: HostSlotAwareGame,
+    slotIndex: number
+): BaseSlotInfo & { canJoin: boolean } {
+    const player = game.players?.find((p) => p.slotIndex === slotIndex);
+    if (!player?.name) {
+        return { type: 'open', name: 'Join', canJoin: true, color: '#10b981' };
+    }
+    if (player.isAI) {
+        return { type: 'ai', name: player.name, canJoin: false, color: '#8b5cf6' };
+    }
+    if (slotIndex === (game.hostSlotIndex ?? 0)) {
+        return { type: 'creator', name: player.name, canJoin: false, color: player.color ?? '#3b82f6' };
+    }
+    return { type: 'taken', name: player.name, canJoin: false, color: player.color ?? '#94a3b8' };
+}

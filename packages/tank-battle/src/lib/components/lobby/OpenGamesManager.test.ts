@@ -34,7 +34,7 @@ describe('OpenGamesManager', () => {
 
     it('destroy is idempotent and clears connection state', async () => {
         const manager = new OpenGamesManager();
-        await manager.initialize();
+        await manager.loadOpenGames();
 
         manager.destroy();
         manager.destroy();

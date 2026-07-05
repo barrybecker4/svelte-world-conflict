@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
+    import { onMount } from 'svelte';
     import {
         Button,
         GameInfoHeader,
@@ -8,16 +8,17 @@
         WaitingRoomStatusMessage,
         countOpenSlots,
         countActivePlayers,
-        countTotalActiveSlots
+        countTotalActiveSlots,
+        useWaitingRoomSync
     } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { getWebSocketClient } from '$lib/client/websocket/GameWebSocketClient';
     import { loadGameCreator, clearGameCreator, loadPlayerName } from '$lib/client/stores/clientStorage';
     import { buildWaitingRoomSlotInfo } from '$lib/client/waitingRoom/slotInfo';
     import { MAP_DEFINITIONS } from '$lib/game/maps';
     import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
     interface Props {
         gameId: string;
@@ -37,9 +38,6 @@
     let starting = $state(false);
     let loadError = $state<string | null>(null);
     let hasStarted = $state(false);
-    let pollInterval: ReturnType<typeof setInterval> | null = null;
-
-    const wsClient = getWebSocketClient();
 
     function triggerGameStartedOnce() {
         if (hasStarted) return;
@@ -70,7 +68,7 @@
         });
     }
 
-    onMount(async () => {
+    onMount(() => {
         if (initialGame) {
             game = initialGame;
         }
@@ -81,31 +79,20 @@
             currentPlayerId = creatorInfo.playerSlotIndex;
             isCreator = creatorInfo.isCreator;
         }
-
-        wsClient.onGameStarted(() => triggerGameStartedOnce());
-        wsClient.onPlayerJoined(() => refreshGame());
-        wsClient.on('playerLeft', () => refreshGame());
-
-        try {
-            await wsClient.connect(gameId);
-            isConnected = true;
-        } catch {
-            isConnected = false;
-        }
-
-        await refreshGame();
-
-        pollInterval = setInterval(() => {
-            void refreshGame();
-        }, TANK_BATTLE_CONSTANTS.WAITING_ROOM_POLL_INTERVAL_MS);
     });
 
-    onDestroy(() => {
-        if (pollInterval !== null) {
-            clearInterval(pollInterval);
-            pollInterval = null;
+    useWaitingRoomSync({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (currentPlayerId !== null ? String(currentPlayerId) : undefined),
+        enabled: () => true,
+        pollMode: () => 'waiting',
+        waitingPollMs: TANK_BATTLE_CONSTANTS.WAITING_ROOM_POLL_INTERVAL_MS,
+        fetchState: () => refreshGame(),
+        onGameStarted: () => triggerGameStartedOnce(),
+        onConnectionChange: connected => {
+            isConnected = connected;
         }
-        wsClient.disconnect();
     });
 
     async function refreshGame() {

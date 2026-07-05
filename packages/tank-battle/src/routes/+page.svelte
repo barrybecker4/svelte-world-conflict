@@ -32,7 +32,7 @@
 
     function initializeGamesManager() {
         gamesManager = new OpenGamesManager();
-        gamesManager.initialize();
+        void gamesManager.loadOpenGames();
 
         unsubGames = gamesManager.games.subscribe(value => {
             games = value;
