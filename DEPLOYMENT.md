@@ -14,6 +14,7 @@ The deployment consists of:
    - Into the Singularity: `https://into-the-singularity.pages.dev/`
    - Tic Tac Toe: `https://tic-tac-toe.pages.dev/` (package `tic-tac-toe`, binding `TIC_TAC_TOE_KV`)
    - Quantum Tic-Tac-Toe: `https://quantum-tic-tac-toe.pages.dev/` (package `quantum-tic-tac-toe`, binding `QUANTUM_TTT_KV`)
+   - Sudoku Race: `https://sudoku-race.pages.dev/` (package `sudoku-race`, binding `SUDOKU_RACE_KV`)
    - Usage Stats: `https://usage-stats.pages.dev/` (package `usage-stats`, read-only dashboard — not a game)
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).
@@ -318,6 +319,21 @@ The package [`packages/usage-stats/package.json`](packages/usage-stats/package.j
 
 After the first Git-based deploy, configure [build watch paths](#for-usage-stats-project) and [all 7 KV bindings](#for-usage-stats) below.
 
+### Step 1e: Create Sudoku Race Pages Project
+
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with:
+
+- **Project name**: `sudoku-race` (sets default `sudoku-race.pages.dev`)
+- **Production branch**: `main` or `master` (your default branch)
+- **Root directory**: `packages/sudoku-race`
+- **Build command**: `npm install && npm run build`
+- **Build output directory**: `dist`
+- **Node version**: 20 (or 18)
+
+Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes rebuild automatically. The package [`packages/sudoku-race/package.json`](packages/sudoku-race/package.json) `prebuild` builds `multiplayer-framework`; `shared-ui` is linked via the workspace lockfile at the repo root.
+
+After the first Git-based deploy, configure [build watch paths](#for-sudoku-race-project) and the [KV binding](#for-sudoku-race) below.
+
 ### Step 2: Configure Build Watch Paths
 
 Configure build watch paths so each project only rebuilds when its own code changes.
@@ -355,6 +371,19 @@ Configure build watch paths so each project only rebuilds when its own code chan
 3. Under **Build watch paths**, configure:
    - **Include paths:**
      - `packages/quantum-tic-tac-toe/**`
+     - `packages/multiplayer-framework/**` (shared dependency)
+     - `packages/shared-ui/**` (lobby / waiting room components)
+   - **Exclude paths:**
+     - `packages/*/node_modules/**`
+     - `.git/**`
+
+#### For Sudoku Race Project:
+
+1. Go to your **sudoku-race** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/sudoku-race/**`
      - `packages/multiplayer-framework/**` (shared dependency)
      - `packages/shared-ui/**` (lobby / waiting room components)
    - **Exclude paths:**
@@ -414,6 +443,19 @@ Each Pages project needs its KV namespace bound in the dashboard.
 4. **KV namespace**: select the production namespace (repeat for Preview with the preview namespace if you use preview deployments)
 5. Put the production namespace id into [`packages/quantum-tic-tac-toe/wrangler.toml`](packages/quantum-tic-tac-toe/wrangler.toml) under `[env.production]` for local `wrangler pages deploy` parity
 6. **WebSocket URL**: multiplayer games use the shared worker. Set production URL in [`packages/quantum-tic-tac-toe/src/lib/websocket-config.ts`](packages/quantum-tic-tac-toe/src/lib/websocket-config.ts) (`WEBSOCKET_CONFIG.workerUrl`) to match your deployed worker (same pattern as World Conflict’s `websocket-config.ts`).
+
+#### For Sudoku Race:
+
+1. Create KV namespaces if needed:
+   ```bash
+   npx wrangler kv namespace create "SUDOKU_RACE_KV"
+   npx wrangler kv namespace create "SUDOKU_RACE_KV" --preview
+   ```
+2. Put the production namespace id into [`packages/sudoku-race/wrangler.toml`](packages/sudoku-race/wrangler.toml) under `[env.production]` (replace `REPLACE_WITH_PRODUCTION_KV_ID`).
+3. In the **sudoku-race** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**
+4. **Variable name**: `SUDOKU_RACE_KV` (must match [`packages/sudoku-race/src/lib/server/KVStorage.ts`](packages/sudoku-race/src/lib/server/KVStorage.ts))
+5. **KV namespace**: select the production namespace (repeat for Preview with the preview namespace if you use preview deployments)
+6. **WebSocket URL**: already set in [`packages/sudoku-race/src/lib/websocket-config.ts`](packages/sudoku-race/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
 
 #### For Usage Stats:
 
@@ -486,6 +528,9 @@ npm run deploy -w tic-tac-toe
 
 # Quantum Tic-Tac-Toe
 npm run deploy -w quantum-tic-tac-toe
+
+# Sudoku Race
+npm run deploy -w sudoku-race
 
 # Galactopoly
 npm run deploy -w galactopoly
