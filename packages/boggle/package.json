@@ -15,6 +15,7 @@
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
         "test:e2e:concurrent": "playwright test concurrent-lobby-join --workers=1",
+        "test:e2e:waiting-room": "playwright test waiting-room-sync --workers=1",
         "test:e2e:headed": "playwright test --headed",
         "update-dictionary": "node scripts/update-dictionary.mjs"
     },

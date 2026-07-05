@@ -10,6 +10,7 @@ import { shuffleChanceCards } from '$lib/game/constants/chanceCards';
 import { shuffleSocialAdminCards } from '$lib/game/constants/socialAdminCards';
 import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
 import { RandomNumberGenerator, logger } from 'multiplayer-framework/shared';
+import { normalizeGameSettings } from '$lib/game/utils/normalizeGameSettings';
 
 export class GalactopolyGameStateFactory {
     static createInitialState(
@@ -19,6 +20,7 @@ export class GalactopolyGameStateFactory {
         seed?: string,
         existingPlayers?: Player[]
     ): GalactopolyGameState {
+        const normalizedSettings = normalizeGameSettings(settings);
         const rngSeed = seed || `galactopoly-${gameId}-${Date.now()}`;
         const rng = new RandomNumberGenerator(rngSeed);
 
@@ -56,7 +58,7 @@ export class GalactopolyGameStateFactory {
         }
 
         // Random property distribution if enabled
-        if (settings.randomPropertyDistribution && players.length > 0) {
+        if (normalizedSettings.randomPropertyDistribution && players.length > 0) {
             this.distributePropertiesRandomly(players, playerProperties, rng);
         }
 
@@ -68,7 +70,7 @@ export class GalactopolyGameStateFactory {
         // Default to random if not explicitly set to false
         let firstPlayerSlot: number;
         let turnOrder: number[] | undefined;
-        const randomTurnOrderValue = settings.randomTurnOrder ?? true; // Default to true if undefined
+        const randomTurnOrderValue = normalizedSettings.randomTurnOrder ?? true; // Default to true if undefined
         const useRandomOrder = randomTurnOrderValue !== false; // true if undefined or true
 
         if (useRandomOrder && players.length > 0) {
@@ -105,7 +107,7 @@ export class GalactopolyGameStateFactory {
             playersInJail: {},
             getOutOfJailCards,
             lotteryPool: 0,
-            settings,
+            settings: normalizedSettings,
             turnOrder,
             hasRolled: false,
             doublesCount: 0,

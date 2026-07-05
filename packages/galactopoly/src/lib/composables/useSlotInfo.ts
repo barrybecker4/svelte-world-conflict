@@ -77,7 +77,7 @@ export function useSlotInfo(gameId: string | (() => string), game: { value: Pend
                 if (!slotInfo) return null;
                 return {
                     ...slotInfo,
-                    slotIndex: index
+                    slotIndex: slot.slotIndex ?? index
                 };
             })
             .filter((s): s is SlotInfo => s !== null && s.type !== null);
@@ -121,10 +121,10 @@ export function useSlotInfo(gameId: string | (() => string), game: { value: Pend
         }
 
         let count = 0;
-        game.value.pendingConfiguration.playerSlots.forEach((slot: any, slotIndex: number) => {
+        game.value.pendingConfiguration.playerSlots.forEach((slot: any, index: number) => {
             if (slot.type === 'Open') {
-                // Only count if no player has joined this open slot
-                const player = game.value?.players?.find((p: any) => p.slotIndex === slotIndex);
+                const resolvedIndex = slot.slotIndex ?? index;
+                const player = game.value?.players?.find((p: any) => p.slotIndex === resolvedIndex);
                 if (!player) {
                     count++;
                 }

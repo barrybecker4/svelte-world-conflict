@@ -136,8 +136,14 @@
                 if (input?.value?.trim()) handleNameSubmit(input.value.trim());
             }}
         >
-            <input type="text" name="name" placeholder="Player name..." bind:value={playerName} />
-            <Button variant="primary" type="submit">Continue</Button>
+            <input
+                type="text"
+                name="name"
+                placeholder="Player name..."
+                bind:value={playerName}
+                data-testid="player-name-input"
+            />
+            <Button variant="primary" type="submit" data-testid="player-name-submit">Continue</Button>
         </form>
     </div>
 {:else if view === 'home'}

@@ -11,6 +11,8 @@
         "./helpers/navigation": "./src/helpers/navigation.ts",
         "./helpers/api": "./src/helpers/api.ts",
         "./helpers/concurrentJoin": "./src/helpers/concurrentJoin.ts",
+        "./helpers/lobbyNavigation": "./src/helpers/lobbyNavigation.ts",
+        "./helpers/waitingRoomSync": "./src/helpers/waitingRoomSync.ts",
         "./config/createPlaywrightConfig": "./src/config/createPlaywrightConfig.ts"
     },
     "scripts": {

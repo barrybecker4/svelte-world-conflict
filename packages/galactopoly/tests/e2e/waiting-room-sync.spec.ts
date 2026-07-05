@@ -1,0 +1,38 @@
+import { test } from './fixtures/base-test';
+import { defineWaitingRoomSyncTests } from 'e2e-shared/helpers/waitingRoomSync';
+import { createGameWithSeed, joinExistingGame, navigateToGame } from './helpers/game-setup';
+import { GAME_SETTINGS } from './fixtures/test-data';
+
+defineWaitingRoomSyncTests(
+    {
+        async createPendingMultiplayerGame(page, hostName) {
+            return createGameWithSeed(page, hostName, {
+                playerSlots: [
+                    { type: 'Set', name: hostName, slotIndex: 0 },
+                    { type: 'Open', slotIndex: 1 },
+                    { type: 'Open', slotIndex: 2 },
+                    { type: 'Disabled', slotIndex: 3 }
+                ],
+                settings: GAME_SETTINGS.QUICK
+            });
+        },
+        async createTwoHumanAutoStartGame(page, hostName) {
+            return createGameWithSeed(page, hostName, {
+                playerSlots: [
+                    { type: 'Set', name: hostName, slotIndex: 0 },
+                    { type: 'Open', slotIndex: 1 },
+                    { type: 'Disabled', slotIndex: 2 },
+                    { type: 'Disabled', slotIndex: 3 }
+                ],
+                settings: GAME_SETTINGS.QUICK
+            });
+        },
+        joinGame: joinExistingGame,
+        navigateToGame
+    },
+    {
+        hasLobby: true,
+        lobbyInitialOpenJoinButtons: 2,
+        openSlotsRemainingAfterFirstJoin: 1
+    }
+);

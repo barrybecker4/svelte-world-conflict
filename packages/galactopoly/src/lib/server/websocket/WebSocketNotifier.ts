@@ -65,6 +65,10 @@ class WebSocketNotifier {
         await this.send(gameId, 'playerJoined', { gameId, gameState: game });
     }
 
+    async gameUpdate(gameId: string, game: GameRecord): Promise<void> {
+        await this.send(gameId, 'gameUpdate', { gameId, gameState: game });
+    }
+
     async playerLeft(gameId: string, playerId: string, game: GameRecord): Promise<void> {
         await this.send(gameId, 'playerLeft', { gameId, playerId, gameState: game });
     }
@@ -179,6 +183,7 @@ export const WebSocketNotifications = {
         presentation?: ReduceGalactopolyResult
     ) => notifier.gameSnapshot(gameId, gameState, seq, presentation),
     playerJoined: (gameId: string, game: GameRecord) => notifier.playerJoined(gameId, game),
+    gameUpdate: (gameId: string, game: GameRecord) => notifier.gameUpdate(gameId, game),
     playerLeft: (gameId: string, playerId: string, game: GameRecord) => notifier.playerLeft(gameId, playerId, game),
     gameStarted: (gameId: string, gameState: GalactopolyGameStateData) => notifier.gameStarted(gameId, gameState),
     lobbyGameCreated: (game: GameRecord) => notifier.lobbyGameCreated(game),

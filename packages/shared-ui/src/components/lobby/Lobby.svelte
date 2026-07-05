@@ -73,7 +73,7 @@
             placeholder="Player name..."
         />
     {:else}
-        <div class="lobby-container">
+        <div class="lobby-container" data-testid="lobby-screen">
             <header>
                 <h1>{gameTitle} Lobby</h1>
                 <p class="subtitle">

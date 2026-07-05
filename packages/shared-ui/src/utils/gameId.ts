@@ -17,6 +17,6 @@ import { v4 as uuidv4 } from 'uuid';
  * generateShortGameId()     // 'c3ac595a'
  */
 export function generateShortGameId(prefix: string = ''): string {
-    const shortId = uuidv4().substring(0, 8);
+    const shortId = uuidv4().replace(/-/g, '').substring(0, 12);
     return prefix ? `${prefix}-${shortId}` : shortId;
 }

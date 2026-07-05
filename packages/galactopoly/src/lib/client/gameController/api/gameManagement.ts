@@ -87,7 +87,10 @@ export async function joinGame(
 /**
  * Start the game
  */
-export async function startGame(this: GameApiClient): Promise<{
+export async function startGame(
+    this: GameApiClient,
+    options: { startAnyway?: boolean } = {}
+): Promise<{
     success: boolean;
     gameState?: any;
 }> {
@@ -95,7 +98,8 @@ export async function startGame(this: GameApiClient): Promise<{
         '/start',
         {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(options)
         },
         'Failed to start game'
     );

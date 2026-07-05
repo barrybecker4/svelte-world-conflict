@@ -69,7 +69,12 @@
             </header>
 
             <div class="cta-actions">
-                <Button variant="primary" size="lg" onclick={() => onPlayLobby?.()}>
+                <Button
+                    variant="primary"
+                    size="lg"
+                    data-testid="browse-open-games-btn"
+                    onclick={() => onPlayLobby?.()}
+                >
                     Browse open games
                 </Button>
                 <Button variant="ghost" size="lg" onclick={() => onConfigureNewGame?.()}>

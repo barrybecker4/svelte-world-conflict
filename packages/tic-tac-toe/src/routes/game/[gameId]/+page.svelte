@@ -54,6 +54,9 @@
         pollMode: syncPollMode,
         fetchState: () => loadGame({ silent: true }),
         onGameUpdate: handleWsGameUpdate,
+        onGameStarted: () => {
+            void loadGame({ silent: true });
+        },
         onConnectionChange: connected => {
             wsConnected = connected;
         }
@@ -162,7 +165,7 @@
         <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
     </div>
 {:else if phase === 'waiting' && game}
-    <div class="game-page">
+    <div class="game-page" data-testid="waiting-room">
         <GameInfoHeader
             gameId={gameId}
             playerCount={game.players.filter((p) => p.name).length}
@@ -182,7 +185,7 @@
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && tttState}
-    <div class="game-page">
+    <div class="game-page" data-testid="game-interface">
         <TTTBoard
             state={tttState}
             mySlotIndex={mySlotIndex ?? -1}

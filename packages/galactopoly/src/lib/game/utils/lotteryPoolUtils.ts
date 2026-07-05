@@ -7,7 +7,10 @@ export function addToLotteryPool(state: GalactopolyGameState, amount: number): v
     }
 }
 
-export function getLotteryLandingPayout(settings: GameSettings, lotteryPool: number): number {
+export function getLotteryLandingPayout(settings: GameSettings | undefined, lotteryPool: number): number {
+    if (!settings) {
+        return lotteryPool;
+    }
     if (settings.lotteryIncludesFees) {
         return settings.fixedLotteryPayout + lotteryPool;
     }

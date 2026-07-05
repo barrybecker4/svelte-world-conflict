@@ -12,7 +12,7 @@
 
     let { gameId, initialGame = null }: { gameId: string; initialGame?: PendingGameData | null } = $props();
 
-    let game = $state<PendingGameData | null>(initialGame);
+    let game = $state<PendingGameData | null>(null);
     let currentPlayerId = $state<number | null>(null);
     let playerName = $state('');
     let joinLoading = $state(false);
@@ -31,7 +31,9 @@
             const apiClient = new GameApiClient(gameId);
             const currentGame = await apiClient.getGameState();
             if (currentGame?.status === 'ACTIVE') {
-                triggerGameStartedOnce();
+                if (currentGame?.gameState) {
+                    triggerGameStartedOnce();
+                }
                 return;
             }
             game = currentGame;
@@ -55,7 +57,7 @@
         try {
             const apiClient = new GameApiClient(currentGameId);
             const currentGame = await apiClient.getGameState();
-            game = currentGame;
+            game = currentGame ?? initialGame;
 
             if (currentPlayerId === null && playerName && currentGame) {
                 await attemptJoin(playerName);
@@ -147,7 +149,7 @@
 
         try {
             const apiClient = new GameApiClient(gameId);
-            await apiClient.startGame();
+            await apiClient.startGame({ startAnyway: true });
         } catch (error) {
             logger.error('[WaitingRoom] Error starting game:', error);
         }

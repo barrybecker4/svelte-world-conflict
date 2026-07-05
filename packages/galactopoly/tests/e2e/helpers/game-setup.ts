@@ -90,48 +90,43 @@ export async function createGameWithSeed(
 export async function joinExistingGame(page: Page, gameId: string, playerName: string): Promise<void> {
     await page.goto('/');
 
-    const gameData = (await page.request.get(`/api/game/${gameId}`, { timeout: 10000 }).then(r => r.json())) as {
-        status: string;
-        players?: Array<{ slotIndex: number }>;
-        pendingConfiguration?: { playerSlots?: Array<{ type: string; slotIndex: number }> };
-    };
-
-    if (gameData.status !== 'PENDING') {
-        throw new Error(`Cannot join game: status is ${gameData.status}`);
-    }
-
-    const pendingConfig = gameData.pendingConfiguration;
-    if (!pendingConfig?.playerSlots) {
-        throw new Error('Game configuration not available');
-    }
-
-    const joinedSlots = new Set((gameData.players || []).map(p => p.slotIndex));
-    const availableSlots = pendingConfig.playerSlots.filter(
-        slot => slot.type === 'Open' && !joinedSlots.has(slot.slotIndex)
-    );
-
-    if (availableSlots.length === 0) {
-        throw new Error('No open slots available');
-    }
-
     let joinResponse: JoinApiResponse | undefined;
     let lastError: Error | null = null;
 
-    for (const slot of availableSlots) {
+    for (const slotIndex of [1, 2, 3, 0, 4, 5]) {
         try {
             const res = await page.request.post(`/api/game/${gameId}/join`, {
-                data: { playerName, slotIndex: slot.slotIndex },
+                data: { playerName, slotIndex },
                 timeout: 10000
             });
-            const json = (await res.json()) as JoinApiResponse;
+            const json = (await res.json()) as JoinApiResponse & { error?: string };
             if (!res.ok()) {
-                throw new Error(json.error || `Join failed: ${res.status()}`);
+                const message = json.error || `Join failed: ${res.status()}`;
+                if (message.includes('not accepting') || message.includes('PENDING')) {
+                    throw new Error(`Cannot join game: ${message}`);
+                }
+                if (
+                    message.includes('Slot is not available') ||
+                    message.includes('already taken') ||
+                    message.includes('Slot not found')
+                ) {
+                    lastError = new Error(message);
+                    continue;
+                }
+                throw new Error(message);
             }
             joinResponse = json;
             break;
         } catch (err) {
             lastError = err instanceof Error ? err : new Error(String(err));
-            if (lastError.message.includes('slot') || lastError.message.includes('taken')) {
+            if (lastError.message.startsWith('Cannot join game:')) {
+                throw lastError;
+            }
+            if (
+                lastError.message.includes('Slot is not available') ||
+                lastError.message.includes('already taken') ||
+                lastError.message.includes('Slot not found')
+            ) {
                 continue;
             }
             throw lastError;

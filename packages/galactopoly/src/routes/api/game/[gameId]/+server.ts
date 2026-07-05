@@ -25,10 +25,21 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         }
 
         const gameStorage = GameStorage.create(platform);
-        // Try DO first (for ACTIVE/COMPLETED games), then KV (for PENDING games)
-        let game = await gameStorage.getGameStrong(gameId);
-        if (!game) {
-            game = await gameStorage.getGame(gameId);
+        const kvGame = await gameStorage.getGame(gameId);
+        const doGame = await gameStorage.getGameStrong(gameId);
+
+        let game: Awaited<ReturnType<GameStorage['getGame']>> | null = null;
+        if (kvGame?.status === 'PENDING') {
+            const kvStamp = kvGame.lastUpdateAt ?? kvGame.createdAt ?? 0;
+            const doStamp = doGame?.lastUpdateAt ?? doGame?.createdAt ?? 0;
+            const doIsActive = doGame?.status === 'ACTIVE' || doGame?.status === 'COMPLETED';
+            if (doIsActive && doStamp > kvStamp) {
+                game = doGame;
+            } else {
+                game = kvGame;
+            }
+        } else {
+            game = doGame ?? kvGame;
         }
 
         if (!game) {

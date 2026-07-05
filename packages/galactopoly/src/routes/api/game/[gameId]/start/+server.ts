@@ -9,14 +9,18 @@ import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 import { logger } from 'multiplayer-framework/shared';
+import { countSeatedPlayers, countUnfilledOpenSlots } from '$lib/server/pendingSlotUtils';
 
-export const POST: RequestHandler = async ({ params, platform }) => {
+export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
 
         if (!gameId) {
             return json({ error: 'Game ID is required' }, { status: 400 });
         }
+
+        const body = (await request.json().catch(() => ({}))) as { startAnyway?: boolean };
+        const startAnyway = body.startAnyway === true;
 
         const gameStorage = GameStorage.create(platform!);
         const game = await gameStorage.getGame(gameId);
@@ -34,27 +38,25 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             return json({ error: 'Game configuration not found' }, { status: 400 });
         }
 
-        const activeSlots = pendingConfig.playerSlots.filter((s: any) => s.type !== 'Open');
-
-        let seatedPlayerCount = activeSlots.length;
-        const openSlotIndices = new Set(
-            pendingConfig.playerSlots
-                .map((s: any, idx: number) => (s.type === 'Open' ? idx : -1))
-                .filter((idx: number) => idx !== -1)
-        );
-        const playersInOpenSlots = (game.players || []).filter((p: any) => openSlotIndices.has(p.slotIndex));
-        seatedPlayerCount += playersInOpenSlots.length;
+        const playerSlots = pendingConfig.playerSlots ?? [];
+        const players = game.players ?? [];
+        const seatedPlayerCount = countSeatedPlayers(playerSlots, players);
+        const openSlotsRemaining = countUnfilledOpenSlots(playerSlots, players);
 
         if (seatedPlayerCount < 2) {
             return json({ error: 'At least 2 players are required to start the game' }, { status: 400 });
         }
 
+        if (openSlotsRemaining > 0 && !startAnyway) {
+            return json({ error: 'Open slots remain; use startAnyway to force start' }, { status: 400 });
+        }
+
         const gameState = GalactopolyGameStateFactory.createInitialState(
             gameId,
-            activeSlots,
+            playerSlots,
             pendingConfig.settings || {},
             undefined,
-            game.players
+            players
         );
 
         game.status = 'ACTIVE';

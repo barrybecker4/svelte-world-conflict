@@ -8,7 +8,8 @@ import { createPlayerWithConfig } from '$lib/game/constants/playerConfigs';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
-import { logger, validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
+import { logger, validatePlayerNameNotDuplicate, notifyLobbyRosterChange } from 'multiplayer-framework/shared';
+import { countUnfilledOpenSlots, findPendingSlot } from '$lib/server/pendingSlotUtils';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -46,7 +47,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const pendingConfig = (game as any).pendingConfiguration;
         if (pendingConfig?.playerSlots) {
-            const slot = pendingConfig.playerSlots[slotIndex];
+            const slot = findPendingSlot(pendingConfig.playerSlots, slotIndex);
             if (!slot) {
                 return json({ error: 'Slot not found in game configuration' }, { status: 400 });
             }
@@ -69,13 +70,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         let shouldStart = false;
         if (pendingConfig) {
-            const openSlots =
-                pendingConfig.playerSlots?.filter((s: any, idx: number) => {
-                    if (s.type !== 'Open') return false;
-                    return !game.players.some((p: any) => p.slotIndex === idx);
-                }) || [];
+            const openSlotsRemaining = countUnfilledOpenSlots(pendingConfig.playerSlots ?? [], game.players);
 
-            if (openSlots.length === 0) {
+            if (openSlotsRemaining === 0) {
                 const { GalactopolyGameStateFactory } = await import('$lib/game/state/GalactopolyGameStateFactory');
                 const gameStateObj = GalactopolyGameStateFactory.createInitialState(
                     gameId,
@@ -113,15 +110,30 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             await gameStorage.saveGame(game);
         }
 
-        await WebSocketNotifications.playerJoined(gameId, game);
-
         if (shouldStart) {
             logger.info('All open slots filled - auto-starting game');
             await broadcastGameSnapshot(gameId, game.gameState!);
-            await WebSocketNotifications.gameStarted(gameId, game.gameState!);
-            await WebSocketNotifications.lobbyGameRemoved(gameId);
+            await notifyLobbyRosterChange({
+                gameId,
+                gameState: game.gameState!,
+                started: true,
+                gameNotifier: {
+                    gameUpdate: () => WebSocketNotifications.gameUpdate(gameId, game),
+                    gameStarted: () => WebSocketNotifications.gameStarted(gameId, game.gameState!)
+                },
+                lobbyNotifier: WebSocketNotifications
+            });
         } else {
-            await WebSocketNotifications.lobbyGameUpdated(game);
+            await notifyLobbyRosterChange({
+                gameId,
+                gameState: game,
+                started: false,
+                gameNotifier: {
+                    gameUpdate: () => WebSocketNotifications.gameUpdate(gameId, game),
+                    gameStarted: () => WebSocketNotifications.gameStarted(gameId, game.gameState!)
+                },
+                lobbyNotifier: WebSocketNotifications
+            });
         }
 
         return json({

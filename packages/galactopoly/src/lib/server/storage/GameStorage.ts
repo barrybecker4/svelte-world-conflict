@@ -44,6 +44,17 @@ export class GameStorage {
 
     async saveGame(game: GameRecord): Promise<void> {
         try {
+            if (game.status === 'PENDING') {
+                try {
+                    await this.stateStoreClient.deleteGameRecord(game.gameId);
+                } catch (error) {
+                    logger.warn(
+                        `[GameStorage] Could not clear stale DO record before saving PENDING game ${game.gameId}:`,
+                        error
+                    );
+                }
+            }
+
             await this.kv.put(`galactopoly_game:${game.gameId}`, JSON.stringify(game));
 
             // Update open games list
@@ -83,6 +94,12 @@ export class GameStorage {
             await this.addToOpenGamesList(game);
         } else {
             await this.removeFromOpenGamesList(game.gameId);
+            // PENDING games are stored in KV; ACTIVE state lives in the DO only.
+            try {
+                await this.kv.delete(`galactopoly_game:${game.gameId}`);
+            } catch (error) {
+                logger.warn(`[GameStorage] Error deleting KV pending record for ${game.gameId}:`, error);
+            }
         }
 
         return { lastUpdateAt };
