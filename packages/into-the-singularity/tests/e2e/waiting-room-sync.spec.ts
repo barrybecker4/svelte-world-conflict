@@ -1,6 +1,11 @@
 import { test } from './fixtures/base-test';
 import { defineWaitingRoomSyncTests } from 'e2e-shared/helpers/waitingRoomSync';
-import { createSingularityGame, joinSingularityGame, navigateToGame } from './helpers/game-setup';
+import {
+    createSingularityGame,
+    joinSingularityGame,
+    joinSingularityGameViaLobby,
+    navigateToGame
+} from './helpers/game-setup';
 
 defineWaitingRoomSyncTests(
     {
@@ -11,6 +16,7 @@ defineWaitingRoomSyncTests(
             return createSingularityGame(page, hostName, { openSlotCount: 1 });
         },
         joinGame: joinSingularityGame,
+        joinGameViaLobby: joinSingularityGameViaLobby,
         navigateToGame
     },
     { hasLobby: true, lobbyInitialOpenJoinButtons: 1 }

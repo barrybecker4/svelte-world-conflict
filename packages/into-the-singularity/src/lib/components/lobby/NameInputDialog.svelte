@@ -33,9 +33,10 @@
                 bind:this={nameInput}
                 placeholder="Your name"
                 class="name-input"
+                data-testid="player-name-input"
                 required
             />
-            <button type="submit" class="submit-btn">Continue</button>
+            <button type="submit" class="submit-btn" data-testid="player-name-submit">Continue</button>
         </form>
     </div>
 </div>

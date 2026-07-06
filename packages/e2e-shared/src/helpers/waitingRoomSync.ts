@@ -22,6 +22,8 @@ export type WaitingRoomGameAdapter = {
     createPendingMultiplayerGame: (page: Page, hostName: string) => Promise<{ gameId: string }>;
     createTwoHumanAutoStartGame: (page: Page, hostName: string) => Promise<{ gameId: string }>;
     joinGame: (page: Page, gameId: string, playerName: string) => Promise<void>;
+    /** When omitted, uses shared Browse open games → Join flow. */
+    joinGameViaLobby?: (page: Page, gameId: string, playerName: string) => Promise<void>;
     navigateToGame: (page: Page, gameId: string) => Promise<void>;
 };
 
@@ -257,7 +259,7 @@ export function defineWaitingRoomSyncTests(
                     await adapter.navigateToGame(hostPage, gameId);
                     await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
 
-                    await joinGameViaLobby(joinerPage, gameId, JOINER);
+                    await (adapter.joinGameViaLobby ?? joinGameViaLobby)(joinerPage, gameId, JOINER);
                     await expectHostReflectsJoiner(hostPage, joinerPage, JOINER, wsTimeout);
                 });
             });

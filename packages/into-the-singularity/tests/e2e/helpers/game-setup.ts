@@ -1,4 +1,11 @@
 import type { Page } from '@playwright/test';
+import {
+    clickJoinOnGameCard,
+    enterLobbyWithName,
+    gameCardLocator,
+    waitForGameInLobby,
+    waitForLobbySubscriptionReady
+} from 'e2e-shared/helpers/lobbyNavigation';
 import { navigateToGame, startGameFromWaitingRoom } from 'e2e-shared/helpers/navigation';
 import { expect } from 'playwright/test';
 import { MINIMAL_GAME_CONFIG, MINIMAL_PLAYER_SETUP, TIMEOUTS } from '../fixtures/test-data';
@@ -117,7 +124,7 @@ export async function joinSingularityGame(page: Page, gameId: string, playerName
         {
             gameId,
             playerId: joinJson.playerId,
-            playerSlotIndex: joinJson.playerSlotIndex ?? openSlot.slotIndex,
+            playerSlotIndex: joinJson.playerSlotIndex ?? 0,
             playerName
         }
     );
@@ -127,6 +134,22 @@ export async function joinSingularityGame(page: Page, gameId: string, playerName
         expect(page.getByTestId('waiting-room')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD }),
         expect(page.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD })
     ]);
+}
+
+export async function joinSingularityGameViaLobby(page: Page, gameId: string, playerName: string): Promise<void> {
+    await enterLobbyWithName(page, playerName);
+    await waitForGameInLobby(page, gameId);
+    await waitForLobbySubscriptionReady(page);
+
+    await clickJoinOnGameCard(gameCardLocator(page, gameId));
+
+    const joinSubmit = page.getByRole('button', { name: 'Join Game' });
+    await expect(joinSubmit).toBeVisible({ timeout: 10000 });
+    await joinSubmit.click();
+
+    await expect(page.getByTestId('waiting-room').or(page.getByTestId('game-interface'))).toBeVisible({
+        timeout: 30000
+    });
 }
 
 export async function ensureSingularityGameStarted(page: Page): Promise<void> {
