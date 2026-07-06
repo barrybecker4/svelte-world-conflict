@@ -9,7 +9,7 @@ import {
     navigateToGame,
     syncPageToActiveGame
 } from './helpers/game-setup';
-import { waitForStateSync } from './helpers/game-actions';
+import { waitForStateSync, waitForGameLoad } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS, TIMEOUTS } from './fixtures/test-data';
 
 test.describe('Multi-Player Tests', () => {
@@ -226,14 +226,11 @@ test.describe('Multi-Player Tests', () => {
 
             await joinExistingGame(page2, gameId, TEST_PLAYERS.PLAYER2);
 
-            const gameInterface1 = page1.getByTestId('game-interface');
-            if (!(await gameInterface1.isVisible({ timeout: 2000 }).catch(() => false))) {
-                await startGameFromWaitingRoom(page1);
-            }
-            await waitForAllGamesToLoad([page1, page2]);
-
-            await expect(page1.getByTestId('game-board')).toBeVisible();
-            await expect(page2.getByTestId('game-board')).toBeVisible();
+            // Auto-start when the last open slot fills; creator may miss the WebSocket event.
+            await syncPageToActiveGame(page1);
+            await syncPageToActiveGame(page2);
+            await waitForGameLoad(page1);
+            await waitForGameLoad(page2);
         } finally {
             await context1.close();
             await context2.close();

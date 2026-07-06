@@ -183,8 +183,10 @@ export async function syncPageToActiveGame(page: Page): Promise<void> {
     if (await waitingRoom.isVisible({ timeout: 2000 }).catch(() => false)) {
         const startButton = page.getByTestId('start-game-btn');
         if (await startButton.isVisible({ timeout: 2000 }).catch(() => false)) {
-            await startGameFromWaitingRoom(page);
-            return;
+            await startButton.click();
+            if (await gameInterface.isVisible({ timeout: 3000 }).catch(() => false)) {
+                return;
+            }
         }
         // Last player join auto-started on the server; reload if WebSocket transition lagged.
         await page.reload();
