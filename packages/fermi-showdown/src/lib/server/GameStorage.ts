@@ -1,4 +1,4 @@
-import { logger, assertPendingVersionUnchanged } from 'multiplayer-framework/shared';
+import { logger, assertPendingVersionUnchanged, withPendingGameSaveLock } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
@@ -164,32 +164,44 @@ export class GameStorage {
         const existing = await this.fetchGame(game.gameId);
 
         if (game.status === 'PENDING') {
-            if (expectedLastUpdateAt !== undefined) {
-                assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
-            }
-            try {
-                await this.remote.deleteGame(game.gameId);
-            } catch (error) {
-                logger.warn(
-                    `[GameStorage] Could not clear stale DO record before saving PENDING game ${game.gameId}:`,
-                    error
-                );
-            }
-            game.lastUpdateAt = Date.now();
-            await this.kv.put(key, game);
-            await this.syncOpenGamesList(game);
+            await withPendingGameSaveLock(game.gameId, async () => {
+                const freshKv = await this.getKvGame(game.gameId);
+                if (expectedLastUpdateAt !== undefined) {
+                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
+                }
+                try {
+                    await this.remote.deleteGame(game.gameId);
+                } catch (error) {
+                    logger.warn(
+                        `[GameStorage] Could not clear stale DO record before saving PENDING game ${game.gameId}:`,
+                        error
+                    );
+                }
+                game.lastUpdateAt = Date.now();
+                await this.kv.put(key, game);
+                await this.syncOpenGamesList(game);
+            });
             return;
         }
 
         const isLobbyActivation = existingKv?.status === 'PENDING' && game.status === 'ACTIVE';
 
-        if (isLobbyActivation && expectedLastUpdateAt !== undefined) {
-            assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
-            try {
-                await this.remote.deleteGame(game.gameId);
-            } catch (error) {
-                logger.warn(`[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`, error);
-            }
+        if (isLobbyActivation) {
+            await withPendingGameSaveLock(game.gameId, async () => {
+                const freshKv = await this.getKvGame(game.gameId);
+                if (expectedLastUpdateAt !== undefined) {
+                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
+                }
+                try {
+                    await this.remote.deleteGame(game.gameId);
+                } catch (error) {
+                    logger.warn(`[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`, error);
+                }
+                await this.remote.saveGame(game.gameId, game, undefined);
+                await this.kv.delete(key).catch(() => {});
+                await this.syncOpenGamesList(game);
+            });
+            return;
         }
 
         if (game.status === 'COMPLETED') {

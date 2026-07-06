@@ -89,14 +89,17 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     throw error;
                 }
 
-                const joinedPlayer = game.players.find(p => p.slotIndex === joinSlot && p.name === playerName);
+                const verified = await storage.getLobbyGame(gameId!);
+                const joinedPlayer = verified?.players.find(
+                    p => p.slotIndex === joinSlot && p.name === playerName
+                );
                 if (!joinedPlayer) {
-                    return { outcome: 'fail', error: 'Join failed', statusCode: 500 };
+                    return { outcome: 'retry', reason: 'stale_read' };
                 }
 
                 return {
                     outcome: 'success',
-                    result: { newPlayer: joinedPlayer, updatedGame: game, joinSlot }
+                    result: { newPlayer: joinedPlayer, updatedGame: verified, joinSlot }
                 };
             }
         });
