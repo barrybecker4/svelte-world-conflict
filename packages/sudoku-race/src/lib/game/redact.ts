@@ -8,38 +8,27 @@ function stripSolution<T extends GameRecord>(game: T): T {
     };
 }
 
-export function redactGameForApi(game: GameRecord, forSlot: number | null): RedactedGameRecord {
-    if (game.status === 'PENDING') {
-        return stripSolution(game) as RedactedGameRecord;
-    }
+function isResultsPhase(game: GameRecord): boolean {
+    return game.sudoku.phase === 'RESULTS' || game.status === 'COMPLETED';
+}
 
+function redactCollaborative(game: GameRecord): RedactedGameRecord {
     const s = game.sudoku;
-    const isResults = s.phase === 'RESULTS' || game.status === 'COMPLETED';
+    return {
+        ...game,
+        sudoku: {
+            ...s,
+            solution: undefined,
+            sharedBoard: s.sharedBoard,
+            sharedValidation: s.sharedValidation ?? null,
+            myBoard: s.sharedBoard,
+            myValidation: s.sharedValidation ?? null
+        }
+    } as RedactedGameRecord;
+}
 
-    if (isResults) {
-        return {
-            ...game,
-            sudoku: {
-                ...s,
-                solution: s.solution
-            }
-        } as RedactedGameRecord;
-    }
-
-    if (s.settings.playMode === 'collaborative') {
-        return {
-            ...game,
-            sudoku: {
-                ...s,
-                solution: undefined,
-                sharedBoard: s.sharedBoard,
-                sharedValidation: s.sharedValidation ?? null,
-                myBoard: s.sharedBoard,
-                myValidation: s.sharedValidation ?? null
-            }
-        } as RedactedGameRecord;
-    }
-
+function redactCompetitive(game: GameRecord, forSlot: number | null): RedactedGameRecord {
+    const s = game.sudoku;
     const myKey = forSlot !== null ? String(forSlot) : null;
     const progressBySlot = s.progressBySlot ?? {};
 
@@ -48,7 +37,7 @@ export function redactGameForApi(game: GameRecord, forSlot: number | null): Reda
         boardsBySlot[key] = null;
     }
 
-    const redacted: RedactedGameRecord = {
+    return {
         ...game,
         sudoku: {
             ...s,
@@ -59,24 +48,27 @@ export function redactGameForApi(game: GameRecord, forSlot: number | null): Reda
             myBoard: myKey ? s.boardsBySlot?.[myKey] : undefined,
             myValidation: myKey ? s.validationBySlot?.[myKey] : undefined
         }
-    };
-
-    if (myKey && s.boardsBySlot?.[myKey]) {
-        redacted.sudoku.myBoard = s.boardsBySlot[myKey];
-    }
-    if (myKey && s.validationBySlot?.[myKey]) {
-        redacted.sudoku.myValidation = s.validationBySlot[myKey];
-    }
-
-    return redacted;
+    } as RedactedGameRecord;
 }
 
-export function createInitialSudokuState(settings: GameRecord['sudoku']['settings']) {
-    return {
-        settings,
-        phase: 'PLAYING' as const,
-        startedAt: 0,
-        puzzleSeed: 0,
-        givens: [] as number[][]
-    };
+export function redactGameForApi(game: GameRecord, forSlot: number | null): RedactedGameRecord {
+    if (game.status === 'PENDING') {
+        return stripSolution(game) as RedactedGameRecord;
+    }
+
+    if (isResultsPhase(game)) {
+        return {
+            ...game,
+            sudoku: {
+                ...game.sudoku,
+                solution: game.sudoku.solution
+            }
+        } as RedactedGameRecord;
+    }
+
+    if (game.sudoku.settings.playMode === 'collaborative') {
+        return redactCollaborative(game);
+    }
+
+    return redactCompetitive(game, forSlot);
 }

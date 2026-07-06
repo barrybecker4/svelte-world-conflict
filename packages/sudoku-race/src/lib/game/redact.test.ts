@@ -37,4 +37,21 @@ describe('redact', () => {
         const redacted = redactGameForApi(game, 0);
         expect(redacted.sudoku.solution).toBeDefined();
     });
+
+    it('exposes shared board in collaborative play', () => {
+        let game = createNewGameRecord('g1', 'Alice', 2, PLAYER_COLORS, {
+            playMode: 'collaborative',
+            difficulty: 'easy',
+            gridSize: 9,
+            allowValidation: true,
+            allowPencilMarks: true
+        });
+        game.players[1]!.name = 'Bob';
+        game.status = 'ACTIVE';
+        beginPlayingPhase(game, Date.now());
+
+        const redacted = redactGameForApi(game, 0);
+        expect(redacted.sudoku.myBoard).toBe(redacted.sudoku.sharedBoard);
+        expect(redacted.sudoku.solution).toBeUndefined();
+    });
 });

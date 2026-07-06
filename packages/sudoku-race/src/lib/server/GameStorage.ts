@@ -73,9 +73,6 @@ export class GameStorage {
         }
 
         if (kvGame?.status === 'PENDING') {
-            if (remoteGame?.status === 'ACTIVE' && remoteGame.lastUpdateAt >= kvGame.lastUpdateAt) {
-                return remoteGame;
-            }
             return kvGame;
         }
 

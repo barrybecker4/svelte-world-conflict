@@ -2,7 +2,7 @@ import type { GameRecord, Player, SudokuSettings } from './types';
 import { createInitialSudokuState } from './phases';
 import { generatePuzzle, createPlayerBoardFromGivens } from './generator';
 import { filledPercent } from './completion';
-import type { PlayMode } from './constants';
+import { slotKey } from './units';
 
 export function emptyPlayer(slotIndex: number, color: string): Player {
     return {
@@ -49,17 +49,18 @@ export function createNewGameRecord(
     };
 }
 
-function slotKey(slot: number): string {
-    return String(slot);
-}
-
 export function occupiedSlots(game: GameRecord): number[] {
     return game.players.filter(p => p.name.trim()).map(p => p.slotIndex);
 }
 
+export function puzzleSeedFromGame(game: GameRecord, now: number): number {
+    const idHash = game.gameId.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    return now ^ idHash;
+}
+
 export function beginPlayingPhase(game: GameRecord, now: number): void {
     const s = game.sudoku;
-    const seed = now ^ game.gameId.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    const seed = puzzleSeedFromGame(game, now);
     const { givens, solution } = generatePuzzle(s.settings.gridSize, s.settings.difficulty, seed);
 
     s.puzzleSeed = seed;
@@ -117,14 +118,6 @@ export function finishGame(game: GameRecord): void {
 
 export function isPlayingPhase(game: GameRecord): boolean {
     return game.status === 'ACTIVE' && game.sudoku.phase === 'PLAYING';
-}
-
-export function isCompetitive(game: GameRecord): boolean {
-    return game.sudoku.settings.playMode === 'competitive';
-}
-
-export function isCollaborative(game: GameRecord): boolean {
-    return game.sudoku.settings.playMode === 'collaborative';
 }
 
 export function getBoardForSlot(game: GameRecord, slot: number): number[][] | null {

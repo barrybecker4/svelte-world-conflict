@@ -65,8 +65,7 @@ export const WebSocketNotifications = {
     },
 
     gameStarted(game: GameRecord): Promise<void> {
-        const wire = toWire(game);
-        return gameNotifier.gameStarted(game.gameId, { gameData: wire } as WireGame);
+        return gameNotifier.gameStarted(game.gameId, toWire(game));
     },
 
     notifyLobbyRosterChange(game: GameRecord, started: boolean): Promise<void> {
@@ -77,8 +76,7 @@ export const WebSocketNotifications = {
             started,
             gameNotifier: {
                 gameUpdate: (gameId, gameState) => gameNotifier.gameUpdate(gameId, gameState),
-                gameStarted: (gameId, gameState) =>
-                    gameNotifier.gameStarted(gameId, { gameData: gameState } as WireGame)
+                gameStarted: (gameId, gameState) => gameNotifier.gameStarted(gameId, gameState)
             },
             lobbyNotifier
         });
