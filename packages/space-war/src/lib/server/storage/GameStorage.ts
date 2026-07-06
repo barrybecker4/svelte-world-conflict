@@ -5,7 +5,12 @@
 import type { Player } from '$lib/game/entities/gameTypes';
 import { KVStorage } from './KVStorage';
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { logger, assertPendingVersionUnchanged, bumpPendingLastUpdateAt } from 'multiplayer-framework/shared';
+import {
+    logger,
+    assertPendingVersionUnchanged,
+    bumpPendingLastUpdateAt,
+    withPendingGameSaveLock
+} from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
 import {
     getOpenGamesCache,
@@ -59,21 +64,24 @@ export class GameStorage {
      */
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${game.gameId}`;
+        const existingKv = await this.loadGameFromKVOnly(game.gameId);
 
         // PENDING games: write to KV only (skip DO /state probe)
         if (game.status === 'PENDING') {
-            const existingGame = await this.loadGameFromKVOnly(game.gameId);
-            if (expectedLastUpdateAt !== undefined) {
-                assertPendingVersionUnchanged(expectedLastUpdateAt, existingGame);
-            }
-            bumpPendingLastUpdateAt(game);
-            await this.storage.put(key, game);
-            await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
+            await withPendingGameSaveLock(game.gameId, async () => {
+                const freshKv = await this.loadGameFromKVOnly(game.gameId);
+                if (expectedLastUpdateAt !== undefined) {
+                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
+                }
+                bumpPendingLastUpdateAt(game);
+                await this.storage.put(key, game);
+                await this.cacheCoordinator.onGameSaved(game, freshKv?.status);
+            });
             return;
         }
 
-        // For ACTIVE/COMPLETED we only need the previous status for cache bookkeeping; KV is sufficient.
-        const previousStatus = (await this.loadGameFromKVOnly(game.gameId))?.status;
+        const previousStatus = existingKv?.status;
+        const isLobbyActivation = existingKv?.status === 'PENDING' && game.status === 'ACTIVE';
 
         // COMPLETED games: persist to KV and clear remote stores
         if (game.status === 'COMPLETED') {
@@ -97,17 +105,32 @@ export class GameStorage {
         }
 
         // ACTIVE games: KV backup + SpaceWarRoom DO for realtime sim
-        await this.storage.put(key, game);
-        const roomStarted = await SpaceWarRoomClient.create(this.platform).tryStart(game);
-        if (!roomStarted) {
-            logger.warn(
-                `[GameStorage] Room worker unavailable for ${game.gameId}; game saved to KV. ` +
-                    'Start it with: npm run dev:wrangler -w space-war (or npm run dev:full -w space-war)'
-            );
+        const saveActiveGame = async () => {
+            await this.storage.put(key, game);
+            const roomStarted = await SpaceWarRoomClient.create(this.platform).tryStart(game);
+            if (!roomStarted) {
+                logger.warn(
+                    `[GameStorage] Room worker unavailable for ${game.gameId}; game saved to KV. ` +
+                        'Start it with: npm run dev:wrangler -w space-war (or npm run dev:full -w space-war)'
+                );
+            }
+
+            await recordGameStatsAfterSave(this.platform, game, previousStatus);
+            await this.cacheCoordinator.onGameSaved(game, previousStatus);
+        };
+
+        if (isLobbyActivation) {
+            await withPendingGameSaveLock(game.gameId, async () => {
+                const freshKv = await this.loadGameFromKVOnly(game.gameId);
+                if (expectedLastUpdateAt !== undefined) {
+                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
+                }
+                await saveActiveGame();
+            });
+            return;
         }
 
-        await recordGameStatsAfterSave(this.platform, game, previousStatus);
-        await this.cacheCoordinator.onGameSaved(game, previousStatus);
+        await saveActiveGame();
     }
 
     /**
