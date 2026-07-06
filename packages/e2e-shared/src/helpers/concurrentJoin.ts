@@ -90,7 +90,7 @@ export function namesFromPlayersField(game: Record<string, unknown>): string[] {
         .filter(Boolean);
 }
 
-/** Read player names from top-level `players` or nested `gameState.players`. */
+/** Read player names from top-level `players`, nested `gameState.players`, or `{ game: ... }` payloads. */
 export function namesFromGameRecord(game: Record<string, unknown>): string[] {
     const topLevel = namesFromPlayersField(game);
     if (topLevel.length > 0) {
@@ -99,7 +99,15 @@ export function namesFromGameRecord(game: Record<string, unknown>): string[] {
 
     const gameState = game.gameState;
     if (gameState && typeof gameState === 'object') {
-        return namesFromPlayersField(gameState as Record<string, unknown>);
+        const fromState = namesFromPlayersField(gameState as Record<string, unknown>);
+        if (fromState.length > 0) {
+            return fromState;
+        }
+    }
+
+    const nestedGame = game.game;
+    if (nestedGame && typeof nestedGame === 'object') {
+        return namesFromGameRecord(nestedGame as Record<string, unknown>);
     }
 
     return [];
