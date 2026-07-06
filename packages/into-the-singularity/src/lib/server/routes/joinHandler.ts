@@ -138,10 +138,7 @@ export async function handleJoinGame(body: JoinGameBody, gameId: string, platfor
 
             const validationError = validateJoinRequest(game, slotIndex, body.playerName);
             if (validationError) {
-                if (
-                    validationError.includes('taken') ||
-                    validationError.includes('available')
-                ) {
+                if (validationError === 'Slot is already taken') {
                     return { outcome: 'retry', reason: 'slot_taken' };
                 }
                 return { outcome: 'fail', error: validationError, statusCode: 400 };

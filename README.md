@@ -22,6 +22,7 @@ A minimal WebSocket framework for building real-time multiplayer games.
 - [Galactic Conflict](./packages/galactic-conflict)
 - [Galactictopoly](./packages/galactopoly)
 - [Into the Singularity](./packages/into-the-singularity)
+- many others...
 
 ### [`shared-ui`](./packages/shared-ui)
 
