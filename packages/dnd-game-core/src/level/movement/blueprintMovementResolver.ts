@@ -28,7 +28,7 @@ function resolveBlueprintLevelTransition(
     const constraints = requireLevelConstraints(game.dnd.scenarioId);
     const fromLevelId = roomLevelId(constraints, fromRoomId) ?? levelId;
     const match = constraints.levelTransitions.find(
-        (t) =>
+        t =>
             t.fromLevelId === fromLevelId &&
             t.fromRoomId === fromRoomId &&
             t.toRoomId === toRoomId &&
@@ -65,15 +65,9 @@ export function resolveBlueprintCompassSteps(
 
     let current = startRoomId;
     for (const direction of directions) {
-        const step = resolveConnectedRoomInDirection(
-            game,
-            levelState,
-            constraints,
-            levelId,
-            current,
-            direction,
-            { allowTraversal: false }
-        );
+        const step = resolveConnectedRoomInDirection(game, levelState, constraints, levelId, current, direction, {
+            allowTraversal: false
+        });
         if (!step.roomId || step.blocked) {
             return rejectMovement(step.blocked ?? 'level_edge', direction);
         }
@@ -94,13 +88,7 @@ export function resolveBlueprintNamedDestination(
     }
 
     const { roomId: targetRoomId, levelTransition } = resolved;
-    const crossLevelBlock = validateCrossLevelTransition(
-        game,
-        levelId,
-        fromRoomId,
-        targetRoomId,
-        levelTransition
-    );
+    const crossLevelBlock = validateCrossLevelTransition(game, levelId, fromRoomId, targetRoomId, levelTransition);
     if (crossLevelBlock) return crossLevelBlock;
     if (levelTransition) {
         return { roomId: targetRoomId, levelTransition };
@@ -127,12 +115,7 @@ function acceptNamedDestinationMove(
     if ('status' in resolved) return resolved;
     return {
         status: 'accepted',
-        mapUpdate: buildAcceptedUpdate(
-            fromRoomId,
-            resolved.roomId,
-            movingSlots,
-            resolved.levelTransition
-        ),
+        mapUpdate: buildAcceptedUpdate(fromRoomId, resolved.roomId, movingSlots, resolved.levelTransition),
         fromRoomId,
         toRoomId: resolved.roomId,
         movingSlots
@@ -169,13 +152,7 @@ export function resolveBlueprintMovementFromIntent(
     }
 
     if (movement.destinationRoomId) {
-        return acceptNamedDestinationMove(
-            game,
-            levelId,
-            fromRoomId,
-            movement.destinationRoomId,
-            movingSlots
-        );
+        return acceptNamedDestinationMove(game, levelId, fromRoomId, movement.destinationRoomId, movingSlots);
     }
 
     return { status: 'none' };

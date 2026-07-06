@@ -40,12 +40,12 @@ export function humanDisplayName(player: GameRecord['players'][0]): string {
 }
 
 export function seatedHumans(game: GameRecord): GameRecord['players'] {
-    return game.players.filter((p) => !p.isAI && humanDisplayName(p));
+    return game.players.filter(p => !p.isAI && humanDisplayName(p));
 }
 
 export function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
     const humanPlayers = seatedHumans(game);
-    const aiPlayers = game.players.filter((p) => p.isAI);
+    const aiPlayers = game.players.filter(p => p.isAI);
 
     stats.totalHumanPlayers += humanPlayers.length;
     stats.totalAiPlayers += aiPlayers.length;

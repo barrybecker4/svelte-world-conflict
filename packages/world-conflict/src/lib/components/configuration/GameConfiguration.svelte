@@ -41,8 +41,7 @@
     let hasCurrentPlayerSet = false;
 
     // Determine if create game button should be disabled
-    $: createGameDisabled =
-        creating || activePlayerCount < 2 || !hasCurrentPlayerSet || !playerName?.trim();
+    $: createGameDisabled = creating || activePlayerCount < 2 || !hasCurrentPlayerSet || !playerName?.trim();
 
     // Warning message for create game button
     $: warning = !playerName?.trim()
@@ -220,52 +219,52 @@
             />
         </div>
     {:else}
-    <div class="configuration-main">
-        <!-- Left Panel: Configuration -->
-        <Panel variant="dark" blur={true} customClass="config-panel">
-            <div class="config-nav">
-                <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
-            </div>
-            <Section title="Setup" borderBottom={true} padding="8px"></Section>
+        <div class="configuration-main">
+            <!-- Left Panel: Configuration -->
+            <Panel variant="dark" blur={true} customClass="config-panel">
+                <div class="config-nav">
+                    <Button variant="ghost" size="sm" onclick={handleBackHome}>Home</Button>
+                </div>
+                <Section title="Setup" borderBottom={true} padding="8px"></Section>
 
-            <PlayerSlots
-                bind:slots={playerSlots}
-                bind:playerName
-                on:update={handleSlotsUpdated}
-                on:nameChange={handleNameChange}
+                <PlayerSlots
+                    bind:slots={playerSlots}
+                    bind:playerName
+                    on:update={handleSlotsUpdated}
+                    on:nameChange={handleNameChange}
+                />
+
+                <Section title="" borderBottom={true}>
+                    <GameSettingsPanel bind:gameSettings />
+                </Section>
+
+                <Section title="" borderBottom={false}>
+                    {#if error}
+                        <div class="error-message">{error}</div>
+                    {/if}
+
+                    <Button
+                        variant="primary"
+                        size="md"
+                        disabled={createGameDisabled}
+                        loading={creating}
+                        onclick={createGame}
+                        title={warning}
+                        data-testid="create-game-btn"
+                    >
+                        Create Game
+                    </Button>
+                </Section>
+            </Panel>
+
+            <!-- Right Panel: Map Preview -->
+            <MapPreviewPanel
+                bind:this={mapPreviewPanel}
+                mapSize={gameSettings.mapSize as 'Small' | 'Medium' | 'Large'}
+                playerCount={Math.max(activePlayerCount, 2)}
+                {playerSlots}
             />
-
-            <Section title="" borderBottom={true}>
-                <GameSettingsPanel bind:gameSettings />
-            </Section>
-
-            <Section title="" borderBottom={false}>
-                {#if error}
-                    <div class="error-message">{error}</div>
-                {/if}
-
-                <Button
-                    variant="primary"
-                    size="md"
-                    disabled={createGameDisabled}
-                    loading={creating}
-                    onclick={createGame}
-                    title={warning}
-                    data-testid="create-game-btn"
-                >
-                    Create Game
-                </Button>
-            </Section>
-        </Panel>
-
-        <!-- Right Panel: Map Preview -->
-        <MapPreviewPanel
-            bind:this={mapPreviewPanel}
-            mapSize={gameSettings.mapSize as 'Small' | 'Medium' | 'Large'}
-            playerCount={Math.max(activePlayerCount, 2)}
-            {playerSlots}
-        />
-    </div>
+        </div>
     {/if}
 </div>
 

@@ -14,9 +14,7 @@ function normalizeObjectiveUpdateIdList(value: unknown): string[] {
         return trimmed ? [trimmed] : [];
     }
     if (!Array.isArray(value)) return [];
-    return value
-        .map((entry) => (typeof entry === 'string' ? entry.trim() : ''))
-        .filter((entry) => entry.length > 0);
+    return value.map(entry => (typeof entry === 'string' ? entry.trim() : '')).filter(entry => entry.length > 0);
 }
 
 function normalizeObjectiveRevealId(value: unknown): string | undefined {
@@ -113,19 +111,28 @@ function normalizeObjectiveUpdateRaw(raw: unknown): unknown {
 export const objectiveUpdateSchema = z.preprocess(
     normalizeObjectiveUpdateRaw,
     z.object({
-        primaryComplete: z.boolean().nullish().transform((v) => v ?? undefined),
+        primaryComplete: z
+            .boolean()
+            .nullish()
+            .transform(v => v ?? undefined),
         subquestComplete: optionalString,
         subquestCompleteIds: z
             .array(z.string())
             .nullish()
-            .transform((v) => v ?? undefined),
+            .transform(v => v ?? undefined),
         objectiveReveal: optionalString,
-        objectiveRevealIds: z.array(z.string()).nullish().transform((v) => v ?? undefined),
+        objectiveRevealIds: z
+            .array(z.string())
+            .nullish()
+            .transform(v => v ?? undefined),
         customObjectivesAdd: z
             .array(customObjectiveAddSchema)
             .nullish()
-            .transform((v) => v ?? undefined),
-        scenarioFailed: z.boolean().nullish().transform((v) => v ?? undefined),
+            .transform(v => v ?? undefined),
+        scenarioFailed: z
+            .boolean()
+            .nullish()
+            .transform(v => v ?? undefined),
         failureConditionId: optionalString
     })
 );

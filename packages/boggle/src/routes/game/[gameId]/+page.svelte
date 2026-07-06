@@ -339,64 +339,64 @@
         </CollapsibleSidePanel>
     </div>
 {:else}
-<div class="game-page">
-    {#if uiPhase === 'loading'}
-        <LoadingState loading={true} loadingText="Loading game..." />
-    {:else if uiPhase === 'error'}
-        <div class="error-panel">
-            <p>{error}</p>
-            <Button variant="primary" onclick={() => goto('/')}>Home</Button>
-        </div>
-    {:else if uiPhase === 'waiting' && game}
-        <div data-testid="waiting-room">
-            <GameInfoHeader
-                gameId={game.gameId}
-                playerCount={joinedCount}
-                maxPlayers={game.maxPlayers}
-                isConnected={wsConnected}
-            />
-            <WaitingRoomStatusMessage
-                openSlotsCount={game.maxPlayers - joinedCount}
-                gameId={game.gameId}
-                waitingText="The host can start early, or the game auto-starts when every seat is filled."
-            />
-            <p class="game-settings" data-testid="waiting-room-settings">
-                {resolveBoardSize(game.boggle.boardSize)}×{resolveBoardSize(game.boggle.boardSize)} board · {Math.round(
-                    game.boggle.roundDurationMs / 60_000
-                )} min round
-            </p>
-            {#if mySlotIndex === null && joinedCount < game.maxPlayers}
-                <NameInput
-                    title="Join this game"
-                    buttonText="Join game"
-                    initialName={storage.loadPlayerName() ?? ''}
-                    loading={joining}
-                    error={joinError}
-                    onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+    <div class="game-page">
+        {#if uiPhase === 'loading'}
+            <LoadingState loading={true} loadingText="Loading game..." />
+        {:else if uiPhase === 'error'}
+            <div class="error-panel">
+                <p>{error}</p>
+                <Button variant="primary" onclick={() => goto('/')}>Home</Button>
+            </div>
+        {:else if uiPhase === 'waiting' && game}
+            <div data-testid="waiting-room">
+                <GameInfoHeader
+                    gameId={game.gameId}
+                    playerCount={joinedCount}
+                    maxPlayers={game.maxPlayers}
+                    isConnected={wsConnected}
                 />
-            {/if}
-            <div class="slots">
-                {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
-                    <PlayerSlotCard
-                        {slotIndex}
-                        slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
+                <WaitingRoomStatusMessage
+                    openSlotsCount={game.maxPlayers - joinedCount}
+                    gameId={game.gameId}
+                    waitingText="The host can start early, or the game auto-starts when every seat is filled."
+                />
+                <p class="game-settings" data-testid="waiting-room-settings">
+                    {resolveBoardSize(game.boggle.boardSize)}×{resolveBoardSize(game.boggle.boardSize)} board · {Math.round(
+                        game.boggle.roundDurationMs / 60_000
+                    )} min round
+                </p>
+                {#if mySlotIndex === null && joinedCount < game.maxPlayers}
+                    <NameInput
+                        title="Join this game"
+                        buttonText="Join game"
+                        initialName={storage.loadPlayerName() ?? ''}
+                        loading={joining}
+                        error={joinError}
+                        onsubmit={({ name }) => handleJoinFromDeepLink(name)}
                     />
-                {/each}
-            </div>
-            {#if isHost}
-                <div class="host-actions">
-                    <Button variant="primary" onclick={handleHostStart} disabled={starting || joinedCount < 1}>
-                        {starting ? 'Starting…' : 'Start game'}
-                    </Button>
+                {/if}
+                <div class="slots">
+                    {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                        <PlayerSlotCard
+                            {slotIndex}
+                            slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
+                        />
+                    {/each}
                 </div>
-            {/if}
-            <div class="footer-actions">
-                <Button variant="ghost" onclick={() => (showInstructionsModal = true)}>Help</Button>
-                <Button variant="ghost" onclick={() => (showQuitConfirm = true)}>Quit</Button>
+                {#if isHost}
+                    <div class="host-actions">
+                        <Button variant="primary" onclick={handleHostStart} disabled={starting || joinedCount < 1}>
+                            {starting ? 'Starting…' : 'Start game'}
+                        </Button>
+                    </div>
+                {/if}
+                <div class="footer-actions">
+                    <Button variant="ghost" onclick={() => (showInstructionsModal = true)}>Help</Button>
+                    <Button variant="ghost" onclick={() => (showQuitConfirm = true)}>Quit</Button>
+                </div>
             </div>
-        </div>
-    {/if}
-</div>
+        {/if}
+    </div>
 {/if}
 
 <style>
@@ -446,11 +446,8 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding:
-            max(3rem, calc(0.5rem + env(safe-area-inset-top, 0px)))
-            max(0.5rem, env(safe-area-inset-right, 0px))
-            max(0.5rem, env(safe-area-inset-bottom, 0px))
-            max(0.5rem, env(safe-area-inset-left, 0px));
+        padding: max(3rem, calc(0.5rem + env(safe-area-inset-top, 0px))) max(0.5rem, env(safe-area-inset-right, 0px))
+            max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
         box-sizing: border-box;
     }
 

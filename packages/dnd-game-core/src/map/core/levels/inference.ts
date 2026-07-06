@@ -6,11 +6,7 @@ import {
     locationAppearance,
     shouldTreatAsIndoorLocation
 } from '../../render/mapRegionAppearance';
-import {
-    childAppearanceForLevel,
-    hasStairsLandmark,
-    indoorLevelBelowSurfaceParent
-} from './levelInternals';
+import { childAppearanceForLevel, hasStairsLandmark, indoorLevelBelowSurfaceParent } from './levelInternals';
 import { locationMapLevel, setLocationMapLevel } from './levelStorage';
 
 function levelFromDelta(
@@ -24,8 +20,7 @@ function levelFromDelta(
 
 function inferLevelFromConnections(map: ExplorationMap, locationId: string): number | undefined {
     for (const conn of map.connections) {
-        const parentId =
-            conn.from === locationId ? conn.to : conn.to === locationId ? conn.from : undefined;
+        const parentId = conn.from === locationId ? conn.to : conn.to === locationId ? conn.from : undefined;
         if (!parentId) continue;
         const parentLevel = map.locationLevels?.[parentId];
         if (parentLevel === undefined) continue;
@@ -43,10 +38,7 @@ function inferLevelFromConnections(map: ExplorationMap, locationId: string): num
     return undefined;
 }
 
-export function inferLevelForDiscover(
-    map: ExplorationMap,
-    entry: NonNullable<MapUpdate['discover']>[number]
-): number {
+export function inferLevelForDiscover(map: ExplorationMap, entry: NonNullable<MapUpdate['discover']>[number]): number {
     const connectFrom = entry.connectFrom?.trim();
     if (!connectFrom || !map.locations[connectFrom]) return 0;
 

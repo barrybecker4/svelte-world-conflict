@@ -2,11 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { ChatMessage, GameRecord, Scenario } from '../../types';
 import { createStarterSheet } from '../../lifecycle/phases';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
-import {
-    ensureCampaignLevelsState,
-    ensureLevelGenerated,
-    projectActiveBlueprintMap
-} from '../../level/levelState';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 import { validateBeatPlan } from './beatPlanValidation';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 
@@ -91,7 +87,7 @@ describe('validateBeatPlan', () => {
             }
         ];
         const warnings = validateBeatPlan(game, plan, 0, { userBatch });
-        expect(warnings.some((w) => w.code === 'movement_conflicts_with_level_transition')).toBe(true);
+        expect(warnings.some(w => w.code === 'movement_conflicts_with_level_transition')).toBe(true);
     });
 
     it('warns when check rolls are planned with blocked doors but no doorStates', () => {
@@ -109,9 +105,7 @@ describe('validateBeatPlan', () => {
             ]
         };
         const warnings = validateBeatPlan(game, plan, 0);
-        expect(warnings.some((w) => w.code === 'door_states_missing_with_checks_and_blocked_exits')).toBe(
-            true
-        );
+        expect(warnings.some(w => w.code === 'door_states_missing_with_checks_and_blocked_exits')).toBe(true);
         expect(warnings[0]!.message).toContain('entry-chamber');
         expect(warnings[0]!.message).toContain('trapped-corridor');
     });
@@ -142,7 +136,7 @@ describe('validateBeatPlan', () => {
             rolls: []
         };
         const warnings = validateBeatPlan(game, plan, 0);
-        expect(warnings.some((w) => w.code === 'door_states_missing_with_blocked_exits')).toBe(true);
+        expect(warnings.some(w => w.code === 'door_states_missing_with_blocked_exits')).toBe(true);
     });
 
     it('does not warn when movement steps will auto-open closed doors', () => {
@@ -161,7 +155,7 @@ describe('validateBeatPlan', () => {
             rolls: []
         };
         const warnings = validateBeatPlan(game, plan, 0);
-        expect(warnings.some((w) => w.code === 'door_states_missing_with_movement')).toBe(true);
+        expect(warnings.some(w => w.code === 'door_states_missing_with_movement')).toBe(true);
     });
 
     it('warns on medium when PC attacks with active monsters but no enemy attacks', () => {
@@ -174,7 +168,7 @@ describe('validateBeatPlan', () => {
             ]
         };
         const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
-        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(true);
+        expect(warnings.some(w => w.code === 'enemy_attacks_missing_in_combat')).toBe(true);
     });
 
     it('warns on hard when passive PC with active monsters plans no rolls', () => {
@@ -184,7 +178,7 @@ describe('validateBeatPlan', () => {
             rolls: []
         };
         const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'hard' });
-        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(true);
+        expect(warnings.some(w => w.code === 'enemy_attacks_missing_in_combat')).toBe(true);
     });
 
     it('does not warn on medium when fleeing to another room', () => {
@@ -194,7 +188,7 @@ describe('validateBeatPlan', () => {
             rolls: []
         };
         const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
-        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
+        expect(warnings.some(w => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
     });
 
     it('warns when defeatedEntities are planned without PC attacks', () => {
@@ -205,7 +199,7 @@ describe('validateBeatPlan', () => {
             defeatedEntities: ['orc-0']
         };
         const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'hard' });
-        expect(warnings.some((w) => w.code === 'defeats_without_pc_attacks')).toBe(true);
+        expect(warnings.some(w => w.code === 'defeats_without_pc_attacks')).toBe(true);
     });
 
     it('does not warn on medium when one enemy attack pair is planned with two hostiles', () => {
@@ -228,7 +222,7 @@ describe('validateBeatPlan', () => {
             ]
         };
         const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
-        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
+        expect(warnings.some(w => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
     });
 
     it('does not warn on medium combat when enemy attack+damage pairs are planned', () => {
@@ -259,7 +253,7 @@ describe('validateBeatPlan', () => {
             ]
         };
         const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
-        expect(warnings.some((w) => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
+        expect(warnings.some(w => w.code === 'enemy_attacks_missing_in_combat')).toBe(false);
     });
 
     it('warns when multiple players attack same encounter but beat plan splits per PC', () => {
@@ -297,7 +291,7 @@ describe('validateBeatPlan', () => {
             }
         ];
         const warnings = validateBeatPlan(game, plan, 0, { userBatch });
-        expect(warnings.some((w) => w.code === 'party_split_cooperative_combat')).toBe(true);
+        expect(warnings.some(w => w.code === 'party_split_cooperative_combat')).toBe(true);
     });
 
     it('warns when mass defeatedEntities outpace planned rolls on medium', () => {
@@ -319,6 +313,6 @@ describe('validateBeatPlan', () => {
             defeatedEntities: ['orc-0', 'orc-1', 'orc-2', 'orc-3']
         };
         const warnings = validateBeatPlan(game, plan, 0, { difficulty: 'medium' });
-        expect(warnings.some((w) => w.code === 'mass_defeat_unsupported_by_rolls')).toBe(true);
+        expect(warnings.some(w => w.code === 'mass_defeat_unsupported_by_rolls')).toBe(true);
     });
 });

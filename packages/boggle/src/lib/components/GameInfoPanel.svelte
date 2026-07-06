@@ -4,14 +4,7 @@
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { VERSION } from '$lib/version';
     import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
-    import {
-        AudioButton,
-        Button,
-        ConnectionStatus,
-        FeedbackButton,
-        FeedbackDialog,
-        IconButton
-    } from 'shared-ui';
+    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
 
     interface Props {
@@ -41,9 +34,7 @@
 
     let showFeedbackDialog = $state(false);
 
-    const localPlayer = $derived(
-        mySlotIndex !== null ? players.find(p => p.slotIndex === mySlotIndex) : undefined
-    );
+    const localPlayer = $derived(mySlotIndex !== null ? players.find(p => p.slotIndex === mySlotIndex) : undefined);
 
     const activePlayers = $derived(players.filter(p => p.name));
 

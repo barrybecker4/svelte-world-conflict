@@ -16,11 +16,36 @@
         const dots: { cx: number; cy: number }[][] = [
             [], // 0 (unused)
             [{ cx: 10, cy: 10 }], // 1
-            [{ cx: 5, cy: 5 }, { cx: 15, cy: 15 }], // 2
-            [{ cx: 5, cy: 5 }, { cx: 10, cy: 10 }, { cx: 15, cy: 15 }], // 3
-            [{ cx: 5, cy: 5 }, { cx: 15, cy: 5 }, { cx: 5, cy: 15 }, { cx: 15, cy: 15 }], // 4
-            [{ cx: 5, cy: 5 }, { cx: 15, cy: 5 }, { cx: 10, cy: 10 }, { cx: 5, cy: 15 }, { cx: 15, cy: 15 }], // 5
-            [{ cx: 5, cy: 4 }, { cx: 15, cy: 4 }, { cx: 5, cy: 10 }, { cx: 15, cy: 10 }, { cx: 5, cy: 16 }, { cx: 15, cy: 16 }], // 6
+            [
+                { cx: 5, cy: 5 },
+                { cx: 15, cy: 15 }
+            ], // 2
+            [
+                { cx: 5, cy: 5 },
+                { cx: 10, cy: 10 },
+                { cx: 15, cy: 15 }
+            ], // 3
+            [
+                { cx: 5, cy: 5 },
+                { cx: 15, cy: 5 },
+                { cx: 5, cy: 15 },
+                { cx: 15, cy: 15 }
+            ], // 4
+            [
+                { cx: 5, cy: 5 },
+                { cx: 15, cy: 5 },
+                { cx: 10, cy: 10 },
+                { cx: 5, cy: 15 },
+                { cx: 15, cy: 15 }
+            ], // 5
+            [
+                { cx: 5, cy: 4 },
+                { cx: 15, cy: 4 },
+                { cx: 5, cy: 10 },
+                { cx: 15, cy: 10 },
+                { cx: 5, cy: 16 },
+                { cx: 15, cy: 16 }
+            ] // 6
         ];
         return dots[value] || [];
     }
@@ -30,14 +55,7 @@
     <g transform="translate({offsetX}, 20)">
         {#each dice as die, i}
             <g transform="translate({i * 28 + innerOffset}, 0)" class="die">
-                <rect
-                    x="0" y="0"
-                    width="24" height="24"
-                    rx="4"
-                    fill={color}
-                    stroke="white"
-                    stroke-width="1.5"
-                />
+                <rect x="0" y="0" width="24" height="24" rx="4" fill={color} stroke="white" stroke-width="1.5" />
                 {#each getDiceDots(die) as dot}
                     <circle cx={dot.cx + 2} cy={dot.cy + 2} r="2.5" fill="white" />
                 {/each}
@@ -63,7 +81,8 @@
     }
 
     @keyframes dice-roll {
-        0%, 100% {
+        0%,
+        100% {
             transform: translateX(0) translateY(0) rotate(0deg);
         }
         25% {
@@ -77,4 +96,3 @@
         }
     }
 </style>
-

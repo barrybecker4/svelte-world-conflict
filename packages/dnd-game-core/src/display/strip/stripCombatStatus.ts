@@ -1,11 +1,9 @@
-const COMBAT_STATUS_HEADER =
-    /^\s*(?:#{1,3}[ \t]+|\*{1,2})?Combat[ \t]+Status[ \t]*:?[ \t]*\*{0,2}\s*$/i;
+const COMBAT_STATUS_HEADER = /^\s*(?:#{1,3}[ \t]+|\*{1,2})?Combat[ \t]+Status[ \t]*:?[ \t]*\*{0,2}\s*$/i;
 
 const TRAILING_COMBAT_STATUS =
     /([\s\S]*?\S)\s*\n+\s*(?:#{1,3}[ \t]+|\*{1,2})?Combat[ \t]+Status[ \t]*:?[ \t]*\*{0,2}[\s\S]*$/i;
 
-const COMBAT_STATUS_STAT_LINE =
-    /^\s*(?:(?:You|\S[^:]{0,40})\s*:\s*.+|[-*•]\s*.+)$/i;
+const COMBAT_STATUS_STAT_LINE = /^\s*(?:(?:You|\S[^:]{0,40})\s*:\s*.+|[-*•]\s*.+)$/i;
 
 function hasImageTag(line: string): boolean {
     return /^\s*<IMAGE>/i.test(line);

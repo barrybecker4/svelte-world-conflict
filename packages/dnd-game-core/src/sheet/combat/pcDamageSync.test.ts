@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    applyPcDamageFromResolvedRolls,
-    captureHpAtTurnStart,
-    mergePcDamageIntoBookkeepingDiff
-} from './pcDamageSync';
+import { applyPcDamageFromResolvedRolls, captureHpAtTurnStart, mergePcDamageIntoBookkeepingDiff } from './pcDamageSync';
 import type { GameRecord } from '../../types';
 import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
@@ -54,9 +50,7 @@ function gameWithHp(current: number): GameRecord {
 describe('mergePcDamageIntoBookkeepingDiff', () => {
     const beatPlan: PlayerBeatPlan = {
         ...emptyBeatPlan(),
-        rolls: [
-            { id: 'r1', label: 'Fall damage', kind: 'damage', sheetId: '0', expression: '2d6' }
-        ]
+        rolls: [{ id: 'r1', label: 'Fall damage', kind: 'damage', sheetId: '0', expression: '2d6' }]
     };
     const resolvedRolls: ResolvedRoll[] = [
         { id: 'r1', label: 'Fall damage', kind: 'damage', modifier: 0, total: 7, expression: '2d6' }
@@ -225,13 +219,10 @@ describe('mergePcDamageIntoBookkeepingDiff', () => {
         expect(applied).toEqual(['0']);
         expect(game.dnd.sheets['0']?.hp.current).toBe(6);
 
-        const { diff } = mergePcDamageIntoBookkeepingDiff(
-            { deltas: [], events: [] },
-            game,
-            enemyBeatPlan,
-            rolls,
-            { difficulty: 'medium', hpAtTurnStart }
-        );
+        const { diff } = mergePcDamageIntoBookkeepingDiff({ deltas: [], events: [] }, game, enemyBeatPlan, rolls, {
+            difficulty: 'medium',
+            hpAtTurnStart
+        });
         expect(diff.deltas[0]?.hp?.current).toBe(6);
     });
 
@@ -263,13 +254,9 @@ describe('mergePcDamageIntoBookkeepingDiff', () => {
             { id: 'd1', label: 'Trap damage', kind: 'damage', modifier: 0, total: 4, expression: '1d6' }
         ];
         const game = gameWithHp(10);
-        const { diff } = mergePcDamageIntoBookkeepingDiff(
-            { deltas: [], events: [] },
-            game,
-            saveBeatPlan,
-            rolls,
-            { difficulty: 'medium' }
-        );
+        const { diff } = mergePcDamageIntoBookkeepingDiff({ deltas: [], events: [] }, game, saveBeatPlan, rolls, {
+            difficulty: 'medium'
+        });
         expect(diff.deltas[0]?.hp?.current).toBe(6);
     });
 });

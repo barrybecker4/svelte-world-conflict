@@ -40,7 +40,9 @@ export const PARCHMENT_TILE_PX = 32;
 
 /** Row-major sprite index → SVG string (must match ParchmentSprite in parchmentTileset.ts). */
 export const PARCHMENT_TILE_SVGS: string[] = [
-    svgTile(`<rect width="32" height="32" fill="${PARCHMENT}"/><rect x="2" y="2" width="28" height="28" fill="${PARCHMENT_DARK}" opacity="0.12"/>`),
+    svgTile(
+        `<rect width="32" height="32" fill="${PARCHMENT}"/><rect x="2" y="2" width="28" height="28" fill="${PARCHMENT_DARK}" opacity="0.12"/>`
+    ),
     svgTile(`<rect width="32" height="32" fill="${FOG}"/>`),
     svgTile(`<rect width="32" height="32" fill="${VOID}"/>`),
     svgTile(floorInner(PARCHMENT_DARK, INK_LIGHT, true)),
@@ -58,7 +60,9 @@ export const PARCHMENT_TILE_SVGS: string[] = [
         `<rect width="32" height="32" fill="${GRASS}"/><path d="M0 8 L32 8 M0 24 L32 24" stroke="${GRASS_DARK}" stroke-width="2"/><circle cx="8" cy="8" r="5" fill="${GRASS_DARK}" opacity="0.65"/><circle cx="24" cy="24" r="6" fill="${GRASS_DARK}" opacity="0.65"/>`
     ),
     svgTile(floorInner(CAVERN, CAVERN_DARK, false)),
-    svgTile(`${hatchWall()}<rect width="32" height="32" fill="none" stroke="${CAVERN_DARK}" stroke-width="1.5" opacity="0.35"/>`),
+    svgTile(
+        `${hatchWall()}<rect width="32" height="32" fill="none" stroke="${CAVERN_DARK}" stroke-width="1.5" opacity="0.35"/>`
+    ),
     svgTile(
         `<rect width="32" height="32" fill="${PARCHMENT_DARK}"/>
          <line x1="0" y1="8" x2="32" y2="8" stroke="${INK_LIGHT}" stroke-width="0.5" opacity="0.45"/>

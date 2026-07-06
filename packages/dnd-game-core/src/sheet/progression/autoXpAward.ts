@@ -1,11 +1,6 @@
 import { getActiveLevelState, isBlueprintMode } from '../../level/levelState';
 import { slotsWitnessingThread } from '../../map/explorationMap';
-import type {
-    BlueprintEntity,
-    EntityRuntimeState,
-    GameRecord,
-    Scenario
-} from '../../types';
+import type { BlueprintEntity, EntityRuntimeState, GameRecord, Scenario } from '../../types';
 import type { BookkeepingDiff } from '../../bookkeeping/schema';
 import { type LevelUpChange } from './levelAdvancement';
 import { enqueuePendingLevelUp } from './pendingLevelUp';
@@ -75,7 +70,7 @@ function splitXpAmongParty(total: number, partySize: number): number {
 
 function findBlueprintEntity(game: GameRecord, entityId: string): BlueprintEntity | undefined {
     const levelState = getActiveLevelState(game);
-    return levelState?.blueprint.entities.find((e) => e.id === entityId);
+    return levelState?.blueprint.entities.find(e => e.id === entityId);
 }
 
 function detectEntityTransitions(
@@ -101,10 +96,7 @@ function detectEntityTransitions(
         const entity = findBlueprintEntity(game, entityId);
         if (!entity) return;
 
-        const avgLevel = averagePartyLevel(
-            game,
-            Object.keys(game.dnd.sheets)
-        );
+        const avgLevel = averagePartyLevel(game, Object.keys(game.dnd.sheets));
 
         if (newState === 'defeated' && entity.kind === 'monster' && prevState !== 'defeated') {
             const key = `monster:${entityId}`;
@@ -158,7 +150,7 @@ function detectEntityTransitions(
     }
 
     const seen = new Set<string>();
-    return pending.filter((p) => {
+    return pending.filter(p => {
         if (seen.has(p.key)) return false;
         seen.add(p.key);
         return p.totalXp > 0;
@@ -230,11 +222,7 @@ function detectObjectiveAwards(
     return pending;
 }
 
-export function computeAutoXpAwards(
-    game: GameRecord,
-    snapshot: AwardSnapshot,
-    ctx: AutoXpAwardContext
-): XpAward[] {
+export function computeAutoXpAwards(game: GameRecord, snapshot: AwardSnapshot, ctx: AutoXpAwardContext): XpAward[] {
     const witnessingSlots = slotsWitnessingThread(game, ctx.threadId).map(String);
     if (witnessingSlots.length === 0) return [];
 
@@ -303,15 +291,10 @@ export function applyXpAndLevelUps(game: GameRecord, awards: XpAward[]): ApplyXp
     return { levelUps, awardedKeys, totalXpBySheet };
 }
 
-export function appendXpAwardEvent(
-    game: GameRecord,
-    awards: XpAward[],
-    now: number,
-    threadId: string
-): void {
+export function appendXpAwardEvent(game: GameRecord, awards: XpAward[], now: number, threadId: string): void {
     if (awards.length === 0) return;
 
-    const hasCombat = awards.some((a) => a.reason === 'combat');
+    const hasCombat = awards.some(a => a.reason === 'combat');
     game.dnd.log.recentEvents.push({
         t: now,
         kind: hasCombat ? 'combat' : 'discovery',

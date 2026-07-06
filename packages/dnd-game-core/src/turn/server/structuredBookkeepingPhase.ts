@@ -1,8 +1,5 @@
 import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDiff';
-import {
-    enforceBookkeepingPolicy,
-    type BookkeepingPolicyStats
-} from '../../bookkeeping/policy/bookkeepingPolicy';
+import { enforceBookkeepingPolicy, type BookkeepingPolicyStats } from '../../bookkeeping/policy/bookkeepingPolicy';
 import type { BookkeepingDiff } from '../../bookkeeping/schema';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
 import { resolveDifficulty } from '../../game/difficulty';
@@ -14,10 +11,7 @@ import { getScenarioById } from '../../scenario/scenarios';
 import { mergeTpkObjectiveIfNeeded } from '../../scenario/tpkPolicy';
 import { adjustCountedMonsterDefeatsInDiff } from '../../sheet/combat/combatPresenceSync';
 import { mergeCombatDefeatsIntoBookkeepingDiff } from '../../sheet/combat/combatDefeatSync';
-import {
-    captureHpAtTurnStart,
-    mergePcDamageIntoBookkeepingDiff
-} from '../../sheet/combat/pcDamageSync';
+import { captureHpAtTurnStart, mergePcDamageIntoBookkeepingDiff } from '../../sheet/combat/pcDamageSync';
 import type { LevelUpChange } from '../../sheet/progression/levelAdvancement';
 import {
     appendXpAwardEvent,
@@ -89,17 +83,12 @@ export async function applyStructuredBookkeepingPhase(
     const difficulty = resolveDifficulty(game.dnd);
     const anchorSlot = presentSlots[0];
 
-    const { diff: policyDiff, stats: policyStats } = enforceBookkeepingPolicy(
-        input.diff,
-        game,
-        beatPlan,
-        {
-            oocOnlyBeat,
-            userBatch,
-            anchorSlot,
-            resolvedRolls
-        }
-    );
+    const { diff: policyDiff, stats: policyStats } = enforceBookkeepingPolicy(input.diff, game, beatPlan, {
+        oocOnlyBeat,
+        userBatch,
+        anchorSlot,
+        resolvedRolls
+    });
 
     let appliedDiff = oocOnlyBeat
         ? {
@@ -126,13 +115,10 @@ export async function applyStructuredBookkeepingPhase(
         policyStats.sanitizedObjective = true;
     }
 
-    const pcDamageMerge = mergePcDamageIntoBookkeepingDiff(
-        appliedDiff,
-        game,
-        beatPlan,
-        resolvedRolls,
-        { difficulty, hpAtTurnStart }
-    );
+    const pcDamageMerge = mergePcDamageIntoBookkeepingDiff(appliedDiff, game, beatPlan, resolvedRolls, {
+        difficulty,
+        hpAtTurnStart
+    });
     appliedDiff = pcDamageMerge.diff;
 
     appliedDiff = mergeTpkObjectiveIfNeeded(appliedDiff, game, scenario, { difficulty });

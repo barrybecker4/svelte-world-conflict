@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameRecord, Scenario } from '../../types';
 import { createStarterSheet } from '../../lifecycle/phases';
-import {
-    ensureCampaignLevelsState,
-    ensureLevelGenerated,
-    projectActiveBlueprintMap
-} from '../../level/levelState';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 import { applyDoorStatesFromBeatPlan } from './applyDoorStatesFromBeatPlan';
 import { listRoomExitsForRoom } from '../../map/view/format/roomExits';
 import { enforceBookkeepingPolicy } from '../../bookkeeping/policy/bookkeepingPolicy';
@@ -50,7 +46,7 @@ describe('applyDoorStatesFromBeatPlan', () => {
         expect(applyDoorStatesFromBeatPlan(game, plan, [0])).toBe(true);
 
         const westConn = game.dnd.explorationMap!.connections.find(
-            (c) =>
+            c =>
                 (c.from === 'entry-chamber' && c.to === 'trapped-corridor') ||
                 (c.from === 'trapped-corridor' && c.to === 'entry-chamber')
         );
@@ -92,9 +88,7 @@ describe('applyDoorStatesFromBeatPlan', () => {
         const levelState = game.dnd.campaignLevels!.levelsById.citadel_l3!;
         expect(levelState.revealState.entityStates['altar-vault-secret-0']).toBe('hidden');
 
-        const blockedBefore = listRoomExitsForRoom(game, 'gulthias-tree').find(
-            (e) => e.direction === 'e'
-        );
+        const blockedBefore = listRoomExitsForRoom(game, 'gulthias-tree').find(e => e.direction === 'e');
         expect(blockedBefore?.blocked).toBe(true);
         expect(blockedBefore?.blockReason).toBe('secret_passage');
 
@@ -107,7 +101,7 @@ describe('applyDoorStatesFromBeatPlan', () => {
 
         expect(levelState.revealState.entityStates['altar-vault-secret-0']).toBe('discovered');
 
-        const openAfter = listRoomExitsForRoom(game, 'gulthias-tree').find((e) => e.direction === 'e');
+        const openAfter = listRoomExitsForRoom(game, 'gulthias-tree').find(e => e.direction === 'e');
         expect(openAfter?.roomId).toBe('altar-vault');
         expect(openAfter?.blocked).toBe(false);
     });
@@ -134,9 +128,7 @@ describe('enforceBookkeepingPolicy doorStates', () => {
         const diff = parseBookkeepingDiff({ deltas: [], events: [] })!;
         const { diff: next, stats } = enforceBookkeepingPolicy(diff, game, beatPlan);
         expect(stats.mergedBeatPlanDoorStates).toBe(1);
-        expect(next.mapUpdate?.doorStates).toEqual([
-            { from: 'entry-chamber', to: 'trapped-corridor', open: true }
-        ]);
+        expect(next.mapUpdate?.doorStates).toEqual([{ from: 'entry-chamber', to: 'trapped-corridor', open: true }]);
     });
 
     it('injects inferred doorStates from beat plan movement when bookkeeping omits them', () => {
@@ -160,8 +152,6 @@ describe('enforceBookkeepingPolicy doorStates', () => {
             anchorSlot: 0
         });
         expect(stats.mergedBeatPlanDoorStates).toBe(1);
-        expect(next.mapUpdate?.doorStates).toEqual([
-            { from: 'entry-chamber', to: 'trapped-corridor', open: true }
-        ]);
+        expect(next.mapUpdate?.doorStates).toEqual([{ from: 'entry-chamber', to: 'trapped-corridor', open: true }]);
     });
 });

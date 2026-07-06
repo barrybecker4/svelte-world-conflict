@@ -11,14 +11,8 @@
         getPlayerColorBySlot: (slotIndex: number) => string;
     }
 
-    let {
-        prisoners,
-        visitors,
-        isAnimating,
-        isDiagonalAnimation,
-        isCurrentPlayer,
-        getPlayerColorBySlot
-    }: Props = $props();
+    let { prisoners, visitors, isAnimating, isDiagonalAnimation, isCurrentPlayer, getPlayerColorBySlot }: Props =
+        $props();
 </script>
 
 <!-- Prisoners behind bars -->

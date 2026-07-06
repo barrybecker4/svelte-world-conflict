@@ -21,11 +21,7 @@
         }
     }
 
-    function handlePointerDown(
-        e: PointerEvent,
-        action: () => void,
-        repeat = false
-    ) {
+    function handlePointerDown(e: PointerEvent, action: () => void, repeat = false) {
         if (!enabled) return;
         e.preventDefault();
         unlockAudio();

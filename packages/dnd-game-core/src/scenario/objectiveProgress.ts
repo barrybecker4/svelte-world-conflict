@@ -1,9 +1,4 @@
-import type {
-    Scenario,
-    ScenarioObjectiveProgress,
-    ScenarioObjective,
-    DndGameState
-} from '../types';
+import type { Scenario, ScenarioObjectiveProgress, ScenarioObjective, DndGameState } from '../types';
 import { formatPrimaryCompletionGateForPrompt } from './primaryCompletionGate';
 
 export function createInitialObjectiveProgress(): ScenarioObjectiveProgress {
@@ -16,10 +11,7 @@ export function createInitialObjectiveProgress(): ScenarioObjectiveProgress {
 }
 
 export function allScenarioObjectiveIds(scenario: Scenario): string[] {
-    return [
-        scenario.primaryObjective.id,
-        ...scenario.subquestObjectives.map((o) => o.id)
-    ];
+    return [scenario.primaryObjective.id, ...scenario.subquestObjectives.map(o => o.id)];
 }
 
 export function isValidObjectiveId(scenario: Scenario, id: string): boolean {
@@ -46,9 +38,7 @@ export function migrateRevealedObjectives(
     };
 }
 
-function normalizeObjectiveProgressFields(
-    progress: ObjectiveProgressLike
-): ScenarioObjectiveProgress {
+function normalizeObjectiveProgressFields(progress: ObjectiveProgressLike): ScenarioObjectiveProgress {
     return {
         primaryComplete: progress.primaryComplete ?? false,
         subquestsComplete: progress.subquestsComplete ?? [],
@@ -72,11 +62,7 @@ export function isObjectiveRevealed(progress: ObjectiveProgressLike, id: string)
     return (progress.revealedObjectiveIds ?? []).includes(id);
 }
 
-function revealObjectiveId(
-    revealed: string[],
-    scenario: Scenario,
-    id: string | undefined
-): string[] {
+function revealObjectiveId(revealed: string[], scenario: Scenario, id: string | undefined): string[] {
     if (!id || !isValidObjectiveId(scenario, id)) return revealed;
     if (revealed.includes(id)) return revealed;
     return [...revealed, id];
@@ -115,7 +101,7 @@ export function uniqueCustomObjectiveId(
 ): string {
     const taken = new Set([
         ...(scenario ? allScenarioObjectiveIds(scenario) : []),
-        ...(progress.customObjectives ?? []).map((o) => o.id),
+        ...(progress.customObjectives ?? []).map(o => o.id),
         ...progress.revealedObjectiveIds
     ]);
     if (!taken.has(baseId)) return baseId;
@@ -158,7 +144,7 @@ export function applyObjectiveUpdate(
             if (!title) continue;
             const baseId = entry.id.trim() || slugifyObjectiveText(title);
             const id = uniqueCustomObjectiveId(baseId, next, scenario);
-            if (custom.some((o) => o.id === id)) continue;
+            if (custom.some(o => o.id === id)) continue;
             custom.push({ id, title, description });
             if (!next.revealedObjectiveIds.includes(id)) {
                 next.revealedObjectiveIds = [...next.revealedObjectiveIds, id];
@@ -183,7 +169,7 @@ export function applyObjectiveUpdate(
     for (const rawId of subquestIds) {
         const id = rawId.trim();
         if (!id) continue;
-        const valid = scenario.subquestObjectives.some((o) => o.id === id);
+        const valid = scenario.subquestObjectives.some(o => o.id === id);
         if (valid && !next.subquestsComplete.includes(id)) {
             next.subquestsComplete.push(id);
             next.revealedObjectiveIds = revealObjectiveId(next.revealedObjectiveIds, scenario, id);
@@ -191,9 +177,7 @@ export function applyObjectiveUpdate(
     }
 
     if (update.scenarioFailed && !next.primaryComplete) {
-        const validFailure = scenario.failureConditions.some(
-            (f) => f.id === update.failureConditionId
-        );
+        const validFailure = scenario.failureConditions.some(f => f.id === update.failureConditionId);
         if (validFailure) {
             next.outcome = 'failure';
         }
@@ -202,10 +186,7 @@ export function applyObjectiveUpdate(
     return next;
 }
 
-export function ensureObjectiveProgress(
-    dnd: DndGameState,
-    scenario?: Scenario
-): ScenarioObjectiveProgress {
+export function ensureObjectiveProgress(dnd: DndGameState, scenario?: Scenario): ScenarioObjectiveProgress {
     if (!dnd.objectiveProgress) {
         dnd.objectiveProgress = createInitialObjectiveProgress();
     } else {
@@ -225,13 +206,8 @@ export function pendingOutcome(progress: ScenarioObjectiveProgress): 'success' |
     return null;
 }
 
-function objectiveVisibilityTag(
-    progress: ScenarioObjectiveProgress,
-    id: string
-): string {
-    return isObjectiveRevealed(progress, id)
-        ? ' [REVEALED TO PLAYERS]'
-        : ' [HIDDEN FROM PLAYERS]';
+function objectiveVisibilityTag(progress: ScenarioObjectiveProgress, id: string): string {
+    return isObjectiveRevealed(progress, id) ? ' [REVEALED TO PLAYERS]' : ' [HIDDEN FROM PLAYERS]';
 }
 
 export function formatObjectivesForPrompt(
@@ -253,12 +229,10 @@ export function formatObjectivesForPrompt(
         })
         .join('\n');
 
-    const failures = scenario.failureConditions
-        .map((f) => `- ${f.id}: ${f.description}`)
-        .join('\n');
+    const failures = scenario.failureConditions.map(f => `- ${f.id}: ${f.description}`).join('\n');
 
     const custom = (prog.customObjectives ?? [])
-        .map((o) => {
+        .map(o => {
             const vis = objectiveVisibilityTag(prog, o.id);
             return `- ${o.title}${vis} (id: ${o.id}): ${o.description}`;
         })
@@ -312,24 +286,15 @@ export function formatOutcomesForPrompt(scenario: Scenario | undefined): string 
     return `SUCCESS EPILOGUE GUIDANCE (DM-only; do not read verbatim):\n${scenario.outcomes.success}\n\nFAILURE EPILOGUE GUIDANCE (DM-only):\n${scenario.outcomes.failure}`;
 }
 
-export function buildRagQueryBias(
-    scenario: Scenario | undefined,
-    progress: ObjectiveProgressLike | undefined
-): string {
+export function buildRagQueryBias(scenario: Scenario | undefined, progress: ObjectiveProgressLike | undefined): string {
     if (!scenario) return '';
     const prog = normalizeObjectiveProgress(progress, scenario);
     const parts: string[] = [];
-    if (
-        isObjectiveRevealed(prog, scenario.primaryObjective.id) &&
-        !prog.primaryComplete
-    ) {
+    if (isObjectiveRevealed(prog, scenario.primaryObjective.id) && !prog.primaryComplete) {
         parts.push(scenario.primaryObjective.title);
     }
     for (const sq of scenario.subquestObjectives) {
-        if (
-            isObjectiveRevealed(prog, sq.id) &&
-            !prog.subquestsComplete.includes(sq.id)
-        ) {
+        if (isObjectiveRevealed(prog, sq.id) && !prog.subquestsComplete.includes(sq.id)) {
             parts.push(sq.title);
         }
     }

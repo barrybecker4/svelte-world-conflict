@@ -3,13 +3,10 @@ import { isStruggling } from '@mastery-quest/game-core/mastery';
 
 export const EVALUATION_SCHEMA_HINT = `Schema: { "correct": boolean, "masteryDelta": number (-10 to 20), "subSkillId": string, "misconception": string|null, "triggerBroadcast": boolean, "broadcastTopic": string|null, "nextSubSkillId": string|null, "shouldGenerateImage": boolean, "imagePrompt": string|null }`;
 
-export function buildEvaluationSystem(
-    game: MasteryQuestGameRecord,
-    slotIndex: number
-): string {
+export function buildEvaluationSystem(game: MasteryQuestGameRecord, slotIndex: number): string {
     const state = game.mq.studentStates[String(slotIndex)];
     const studentName = game.players[slotIndex]?.name ?? `Student ${slotIndex + 1}`;
-    const currentSkill = game.mq.subSkills.find((s) => s.id === state?.currentSubSkillId);
+    const currentSkill = game.mq.subSkills.find(s => s.id === state?.currentSubSkillId);
     const struggling = state ? isStruggling(state) : false;
 
     const otherStudentsMisconceptions = gatherRecentMisconceptions(game, slotIndex);
@@ -24,7 +21,7 @@ Student is struggling: ${struggling}
 Consecutive misses: ${state?.consecutiveMisses ?? 0}
 
 All sub-skills (in order):
-${game.mq.subSkills.map((s) => `  ${s.order}. [${s.id}] ${s.name}: ${s.description}`).join('\n')}
+${game.mq.subSkills.map(s => `  ${s.order}. [${s.id}] ${s.name}: ${s.description}`).join('\n')}
 
 Evaluate the student's answer. Respond with JSON only.
 
@@ -42,16 +39,16 @@ export function buildEvaluationUser(
     subSkills: SubSkill[],
     recentBroadcasts: Array<{ content: string }> = []
 ): string {
-    const currentSkill = subSkills.find((s) => s.id === state.currentSubSkillId);
+    const currentSkill = subSkills.find(s => s.id === state.currentSubSkillId);
     const recentHistory = state.chatHistory.slice(-6);
 
     const broadcastText = recentBroadcasts
         .slice(-2)
-        .map((m) => `Teacher (to class): ${m.content}`)
+        .map(m => `Teacher (to class): ${m.content}`)
         .join('\n');
 
     const historyText = recentHistory
-        .map((m) => {
+        .map(m => {
             if (m.role === 'teacher' && m.broadcast) return `Teacher (to class): ${m.content}`;
             if (m.role === 'teacher') return `Teacher (to student): ${m.content}`;
             return `Student: ${m.content}`;
@@ -60,7 +57,7 @@ export function buildEvaluationUser(
 
     const fullContext = [broadcastText, historyText].filter(Boolean).join('\n');
 
-    const studentInput = studentMessages.map((m) => `[${m.kind}] ${m.text}`).join('\n');
+    const studentInput = studentMessages.map(m => `[${m.kind}] ${m.text}`).join('\n');
 
     return `Recent conversation:
 ${fullContext || '(start of session)'}

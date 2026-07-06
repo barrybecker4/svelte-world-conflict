@@ -26,7 +26,10 @@ describe('saveGame fail-fast', () => {
 
     beforeEach(() => {
         kvStore.clear();
-        vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => new Response(null, { status: 503 }))
+        );
     });
 
     afterEach(() => {

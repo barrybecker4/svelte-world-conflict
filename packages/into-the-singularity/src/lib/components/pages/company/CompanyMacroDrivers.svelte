@@ -37,7 +37,7 @@
     }
 
     const gdpTrendHint = $derived.by(() => {
-        const pts = gdpGrowthRecent.filter((n) => Number.isFinite(n));
+        const pts = gdpGrowthRecent.filter(n => Number.isFinite(n));
         if (pts.length < 2) return null;
         const last = pts[pts.length - 1]!;
         const prev = pts[pts.length - 2]!;
@@ -59,20 +59,20 @@
 </script>
 
 <div class="game-panel p-4">
-    <h2 class="text-xl font-bold mb-1">Macro drivers (model inputs)</h2>
-    <p class="text-xs text-gray-500 mb-4 leading-snug">
+    <h2 class="mb-1 text-xl font-bold">Macro drivers (model inputs)</h2>
+    <p class="mb-4 text-xs leading-snug text-gray-500">
         High-level simulation dials that feed revenue, tech, and competition for <strong>{industryLabel}</strong>. Not a
         full P&amp;L breakdown.
     </p>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="space-y-1">
-            <div class="flex justify-between items-baseline gap-2">
+            <div class="flex items-baseline justify-between gap-2">
                 <span class="text-sm text-gray-400">Regulatory (your industry)</span>
-                <span class="text-sm tabular-nums text-cyan-300">{Math.round(regulatoryScore * 100)}%</span>
+                <span class="text-sm text-cyan-300 tabular-nums">{Math.round(regulatoryScore * 100)}%</span>
             </div>
             <div
-                class="h-2 w-full rounded-full bg-gray-700 overflow-hidden"
+                class="h-2 w-full overflow-hidden rounded-full bg-gray-700"
                 role="meter"
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -87,17 +87,17 @@
         </div>
 
         <div class="space-y-1">
-            <div class="flex justify-between items-baseline gap-2">
+            <div class="flex items-baseline justify-between gap-2">
                 <span class="text-sm text-gray-400">Industry TAM modifier</span>
-                <span class="text-sm tabular-nums text-cyan-300">×{tamModifier.toFixed(3)}</span>
+                <span class="text-sm text-cyan-300 tabular-nums">×{tamModifier.toFixed(3)}</span>
             </div>
             <p class="text-xs text-gray-500">Stacked multipliers on addressable market (events + policy).</p>
         </div>
 
         <div class="space-y-1 sm:col-span-2">
-            <div class="flex flex-wrap justify-between items-baseline gap-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
                 <span class="text-sm text-gray-400">GDP growth (global)</span>
-                <span class="text-sm tabular-nums text-cyan-300">{formatGdp(gdpGrowth)}</span>
+                <span class="text-sm text-cyan-300 tabular-nums">{formatGdp(gdpGrowth)}</span>
             </div>
             {#if gdpTrendHint}
                 <p class="text-xs text-gray-500">{gdpTrendHint}</p>
@@ -105,18 +105,18 @@
         </div>
     </div>
 
-    <div class="mt-5 pt-4 border-t border-gray-700">
-        <h3 class="text-sm font-semibold text-gray-300 mb-3">Tech progress multipliers (your industry focus)</h3>
+    <div class="mt-5 border-t border-gray-700 pt-4">
+        <h3 class="mb-3 text-sm font-semibold text-gray-300">Tech progress multipliers (your industry focus)</h3>
         <div class="space-y-3">
             {#each techCategories as cat}
                 {@const m = techMultiplier(cat)}
                 <div class="space-y-1">
-                    <div class="flex justify-between items-baseline gap-2">
+                    <div class="flex items-baseline justify-between gap-2">
                         <span class="text-xs text-gray-400">{categoryTitle[cat]}</span>
-                        <span class="text-xs tabular-nums text-gray-200">×{m.toFixed(3)}</span>
+                        <span class="text-xs text-gray-200 tabular-nums">×{m.toFixed(3)}</span>
                     </div>
                     <div
-                        class="h-1.5 w-full rounded-full bg-gray-700 overflow-hidden"
+                        class="h-1.5 w-full overflow-hidden rounded-full bg-gray-700"
                         role="meter"
                         aria-valuemin={50}
                         aria-valuemax={150}

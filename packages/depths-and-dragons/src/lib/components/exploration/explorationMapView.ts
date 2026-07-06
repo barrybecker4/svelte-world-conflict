@@ -3,9 +3,7 @@ import type { MapViewForSlot } from '@dnd/game-core/map/explorationMap';
 /**
  * Returns a map of locationId → display label for fast lookup during hover hit-tests.
  */
-export function buildLocationLabels(
-    locations: MapViewForSlot['locations']
-): Map<string, string> {
+export function buildLocationLabels(locations: MapViewForSlot['locations']): Map<string, string> {
     const labels = new Map<string, string>();
     for (const loc of locations) {
         labels.set(loc.id, loc.label);
@@ -16,9 +14,7 @@ export function buildLocationLabels(
 /**
  * Groups player names by the location they currently occupy.
  */
-export function buildOccupantsByLocation(
-    positions: MapViewForSlot['positions']
-): Map<string, string[]> {
+export function buildOccupantsByLocation(positions: MapViewForSlot['positions']): Map<string, string[]> {
     const byLoc = new Map<string, string[]>();
     for (const p of positions) {
         const list = byLoc.get(p.locationId) ?? [];

@@ -2,9 +2,7 @@ import { getEnv, parseAuthConfigFromEnv, type AuthKV } from 'multiplayer-framewo
 import type { AuthConfig } from 'multiplayer-framework/shared';
 import { GAME_TITLE } from '$lib/config/gameBranding';
 
-export async function getMergedServerEnv(
-    platform: App.Platform | undefined
-): Promise<Record<string, unknown>> {
+export async function getMergedServerEnv(platform: App.Platform | undefined): Promise<Record<string, unknown>> {
     const platformEnv = (platform?.env ?? {}) as Record<string, unknown>;
     const devVars = await getEnv(undefined);
     return { ...platformEnv, ...devVars };

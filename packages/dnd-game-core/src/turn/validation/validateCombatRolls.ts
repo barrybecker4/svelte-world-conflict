@@ -57,9 +57,7 @@ export function validateCombatRolls(
     }
 
     const spellCastCount = beatPlan.spellCasts?.length ?? 0;
-    const spellCheckRolls = beatPlan.rolls.filter(
-        (r) => r.kind === 'check' && /spell|cast|magic/i.test(r.label)
-    );
+    const spellCheckRolls = beatPlan.rolls.filter(r => r.kind === 'check' && /spell|cast|magic/i.test(r.label));
     if (spellCheckRolls.length > 0 && spellCastCount === 0) {
         warnings.push({
             code: 'spell_casts_missing',

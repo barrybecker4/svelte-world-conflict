@@ -43,7 +43,7 @@
 
     const xpCurrent = $derived(sheet.xp ?? 0);
     const xpNext = $derived(xpToReachLevel(sheet.level));
-    const xpBase = $derived(xpNext !== null ? xpToReachLevel(sheet.level - 1) ?? 0 : 0);
+    const xpBase = $derived(xpNext !== null ? (xpToReachLevel(sheet.level - 1) ?? 0) : 0);
     const xpPct = $derived(
         xpNext !== null && xpNext > xpBase
             ? Math.max(0, Math.min(100, ((xpCurrent - xpBase) / (xpNext - xpBase)) * 100))
@@ -77,10 +77,14 @@
 
     function hpStatusClass(status: SheetHpStatus): string {
         switch (status) {
-            case 'Wounded': return 'text-amber-400/90';
-            case 'Critically Wounded': return 'text-orange-400/90';
-            case 'Unconscious': return 'text-orange-400';
-            case 'Dead': return 'text-red-400/80';
+            case 'Wounded':
+                return 'text-amber-400/90';
+            case 'Critically Wounded':
+                return 'text-orange-400/90';
+            case 'Unconscious':
+                return 'text-orange-400';
+            case 'Dead':
+                return 'text-red-400/80';
         }
     }
 </script>
@@ -144,9 +148,7 @@
     <div class="abilities-grid">
         {#each abilities as { key, label, score } (key)}
             <div class="ability-cell">
-                <span class="ability-abbr {abilityHighlightClass(key)}"
-                    >{label.slice(0, 3).toUpperCase()}</span
-                >
+                <span class="ability-abbr {abilityHighlightClass(key)}">{label.slice(0, 3).toUpperCase()}</span>
                 <span class="ability-score">{score}</span>
                 <span class="ability-mod {modClass(score)}">{abilityMod(score)}</span>
             </div>
@@ -359,9 +361,15 @@
         flex-shrink: 0;
     }
 
-    .hp-name { color: #166534; }
-    .xp-name { color: #92400e; }
-    .ac-name { color: #1e40af; }
+    .hp-name {
+        color: #166534;
+    }
+    .xp-name {
+        color: #92400e;
+    }
+    .ac-name {
+        color: #1e40af;
+    }
 
     .bar-track {
         flex: 1;
@@ -376,9 +384,15 @@
         border-radius: 2px;
     }
 
-    .hp-fill { background: linear-gradient(90deg, #22c55e, #16a34a); }
-    .xp-fill { background: linear-gradient(90deg, #f59e0b, #d97706); }
-    .ac-fill { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+    .hp-fill {
+        background: linear-gradient(90deg, #22c55e, #16a34a);
+    }
+    .xp-fill {
+        background: linear-gradient(90deg, #f59e0b, #d97706);
+    }
+    .ac-fill {
+        background: linear-gradient(90deg, #3b82f6, #2563eb);
+    }
 
     .stat-value {
         font-size: 0.65rem;
@@ -393,11 +407,22 @@
         font-weight: 400;
     }
 
-    .hp-value { color: #4ade80; }
-    .hp-value .stat-denom { color: #166534; }
-    .xp-value { color: #fbbf24; }
-    .xp-value .stat-denom { color: #78350f; font-weight: 400; }
-    .ac-value { color: #60a5fa; }
+    .hp-value {
+        color: #4ade80;
+    }
+    .hp-value .stat-denom {
+        color: #166534;
+    }
+    .xp-value {
+        color: #fbbf24;
+    }
+    .xp-value .stat-denom {
+        color: #78350f;
+        font-weight: 400;
+    }
+    .ac-value {
+        color: #60a5fa;
+    }
 
     .abilities-label {
         font-size: 0.58rem;
@@ -450,9 +475,15 @@
         font-size: 0.58rem;
     }
 
-    .mod-pos { color: #4ade80; }
-    .mod-neg { color: #f87171; }
-    .mod-zero { color: #64748b; }
+    .mod-pos {
+        color: #4ade80;
+    }
+    .mod-neg {
+        color: #f87171;
+    }
+    .mod-zero {
+        color: #64748b;
+    }
 
     /* Money */
     .money-row {

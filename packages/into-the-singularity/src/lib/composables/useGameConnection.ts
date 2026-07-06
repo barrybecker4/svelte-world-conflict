@@ -59,15 +59,10 @@ export function useGameConnection() {
         registerGameUpdateHandler(webSocketClient, onGameUpdate);
 
         if (syncClient && onActionSyncStateChange) {
-            registerActionSyncHandlers(
-                webSocketClient,
-                syncClient,
-                onActionSyncStateChange,
-                () => {
-                    logger.debug('[useGameConnection] Seq gap detected — resyncing state');
-                    void resyncFromServer();
-                }
-            );
+            registerActionSyncHandlers(webSocketClient, syncClient, onActionSyncStateChange, () => {
+                logger.debug('[useGameConnection] Seq gap detected — resyncing state');
+                void resyncFromServer();
+            });
         }
 
         webSocketClient.onError(error => {

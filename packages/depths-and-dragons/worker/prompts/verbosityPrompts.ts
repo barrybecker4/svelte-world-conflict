@@ -17,7 +17,7 @@ export function formatVerbosityStyleLine(verbosity: NarrativeVerbosity): string 
         case 'terse':
             return '- One beat per turn. Target 40–100 words. Lead with action; skip atmosphere, purple prose, and redundant adjectives. One tight paragraph is usually enough.';
         case 'normal':
-            return '- One beat per turn: resolve the players\' actions, a brief enemy or scene reaction, then stop. Aim for roughly 80–180 words.';
+            return "- One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 80–180 words.";
         case 'expressive':
             return '- One beat per turn, but this game prefers rich narration: 150–350 words with atmosphere, sensory detail, and NPC voice. Two to four paragraphs is appropriate when the scene warrants it.';
     }

@@ -24,18 +24,14 @@ describe('combatHostilesForAnchorSlot', () => {
                     positions: { '0': 'waterfall' },
                     exploredBySlot: { '0': ['waterfall'] },
                     presences: {
-                        waterfall: [
-                            { entityId: 'dragon', label: 'Dragon', count: 1 }
-                        ]
+                        waterfall: [{ entityId: 'dragon', label: 'Dragon', count: 1 }]
                     }
                 }
             }
         };
 
         const hostiles = combatHostilesForAnchorSlot(game, 0);
-        expect(hostiles).toEqual([
-            { refId: 'dragon', entityId: 'dragon', label: 'Dragon' }
-        ]);
+        expect(hostiles).toEqual([{ refId: 'dragon', entityId: 'dragon', label: 'Dragon' }]);
     });
 
     it('includes hidden blueprint monsters when includeUnrevealed is true', () => {

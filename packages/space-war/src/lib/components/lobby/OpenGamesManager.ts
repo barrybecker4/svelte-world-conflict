@@ -31,9 +31,9 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
         super({
             fetchGames: async () => {
                 const result = await GameApiClient.getOpenGames();
-                return (result.games || []).map((row) => apiRowToSpaceWarLobbyGame(row as Record<string, unknown>));
+                return (result.games || []).map(row => apiRowToSpaceWarLobbyGame(row as Record<string, unknown>));
             },
-            toDisplay: (game) => game,
+            toDisplay: game => game,
             mergeFetchedWithExisting: mergeFetchedSpaceWarGamesWithExisting,
             mergeOptions: createSpaceWarLobbyMergeOptions(),
             getSlotInfo: (game, slotIndex) => {

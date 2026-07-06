@@ -74,7 +74,9 @@
         color: #cbd5e1;
         position: relative;
         z-index: 1;
-        text-shadow: 0 0 20px rgba(139, 92, 246, 0.5), 0 0 40px rgba(59, 130, 246, 0.3);
+        text-shadow:
+            0 0 20px rgba(139, 92, 246, 0.5),
+            0 0 40px rgba(59, 130, 246, 0.3);
         display: flex;
         flex-direction: column;
         align-items: stretch;

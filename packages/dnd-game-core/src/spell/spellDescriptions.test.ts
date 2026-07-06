@@ -8,7 +8,7 @@ describe('spellExplanation', () => {
     });
 
     it('falls back to slug derived from name', () => {
-        const text = spellExplanation({ id: 'unknown-id', name: "Cure Wounds", level: 1 });
+        const text = spellExplanation({ id: 'unknown-id', name: 'Cure Wounds', level: 1 });
         expect(text).toContain('Evocation 1');
     });
 

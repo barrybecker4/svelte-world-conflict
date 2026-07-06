@@ -12,9 +12,7 @@ export function checkWinCondition(state: TankBattleState): void {
         state.eliminated.push(slot);
     }
 
-    const stillAlive = state.players
-        .map(p => p.slotIndex)
-        .filter(slot => state.tanks[slot]?.alive);
+    const stillAlive = state.players.map(p => p.slotIndex).filter(slot => state.tanks[slot]?.alive);
 
     if (state.phase !== 'playing') return;
 

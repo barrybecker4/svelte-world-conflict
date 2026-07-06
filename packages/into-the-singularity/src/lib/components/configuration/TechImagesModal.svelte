@@ -11,17 +11,12 @@
     let { isOpen, milestoneIds, onclose }: Props = $props();
 </script>
 
-<Modal
-    isOpen={isOpen}
-    title="Tech milestone images"
-    width="min(90vw, 800px)"
-    height="90vh"
-    onclose={onclose}
->
+<Modal {isOpen} title="Tech milestone images" width="min(90vw, 800px)" height="90vh" {onclose}>
     <div class="tech-images-container">
         <p class="description">
-            Images for Tech Unlock events on the events log (hover) and for previews here. Add files to static/events/tech/
-            named by milestone id (e.g. proto_agi.jpg). Match the illustrative style of static/events/; no text overlays.
+            Images for Tech Unlock events on the events log (hover) and for previews here. Add files to
+            static/events/tech/ named by milestone id (e.g. proto_agi.jpg). Match the illustrative style of
+            static/events/; no text overlays.
         </p>
         <div class="image-list">
             {#each milestoneIds as milestoneId}
@@ -37,9 +32,7 @@
         </div>
     </div>
     {#snippet footer()}
-        <Button variant="primary" onclick={onclose}>
-            Close
-        </Button>
+        <Button variant="primary" onclick={onclose}>Close</Button>
     {/snippet}
 </Modal>
 

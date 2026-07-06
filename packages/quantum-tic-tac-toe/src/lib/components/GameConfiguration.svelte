@@ -3,10 +3,7 @@
     import type { CreateGameSeat } from '$lib/GameApiClient';
     import type { AiDifficulty } from '$lib/game/types';
 
-    type LocalSlot =
-        | { kind: 'human' }
-        | { kind: 'open' }
-        | { kind: 'ai'; difficulty: AiDifficulty };
+    type LocalSlot = { kind: 'human' } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
 
     interface Props {
         playerName: string;
@@ -51,7 +48,7 @@
     let dragFrom = $state<number | null>(null);
 
     function buildSeats(): CreateGameSeat[] {
-        return slots.map((s) => {
+        return slots.map(s => {
             if (s.kind === 'human') return { kind: 'human', name: playerName.trim() };
             if (s.kind === 'open') return { kind: 'open' };
             return { kind: 'ai', difficulty: s.difficulty };
@@ -99,7 +96,7 @@
                 class:dragging={dragFrom === idx}
                 role="listitem"
                 draggable="true"
-                ondragstart={(e) => {
+                ondragstart={e => {
                     dragFrom = idx;
                     e.dataTransfer?.setData('text/plain', String(idx));
                     e.dataTransfer!.effectAllowed = 'move';
@@ -107,8 +104,8 @@
                 ondragend={() => {
                     dragFrom = null;
                 }}
-                ondragover={(e) => e.preventDefault()}
-                ondrop={(e) => {
+                ondragover={e => e.preventDefault()}
+                ondrop={e => {
                     e.preventDefault();
                     const from = Number(e.dataTransfer?.getData('text/plain'));
                     if (from === 0 || from === 1) {
@@ -147,12 +144,7 @@
                 Open (human joins later)
             </label>
             <label class="radio">
-                <input
-                    type="radio"
-                    name="opp"
-                    checked={opponentMode === 'ai'}
-                    onchange={() => setOpponentMode('ai')}
-                />
+                <input type="radio" name="opp" checked={opponentMode === 'ai'} onchange={() => setOpponentMode('ai')} />
                 AI player
             </label>
         </div>
@@ -162,7 +154,7 @@
                 <select
                     class="diff-select"
                     value={slots[otherIndex].kind === 'ai' ? slots[otherIndex].difficulty : 'medium'}
-                    onchange={(e) => setAiDifficulty(e.currentTarget.value as AiDifficulty)}
+                    onchange={e => setAiDifficulty(e.currentTarget.value as AiDifficulty)}
                 >
                     <option value="easy">Easy</option>
                     <option value="medium">Medium</option>

@@ -19,7 +19,10 @@ import {
     isLocalDevelopment,
     logger
 } from 'multiplayer-framework/shared';
-import { broadcastGameAction as doBroadcastGameAction, broadcastGameSnapshot as doBroadcastGameSnapshot } from './gameBroadcast';
+import {
+    broadcastGameAction as doBroadcastGameAction,
+    broadcastGameSnapshot as doBroadcastGameSnapshot
+} from './gameBroadcast';
 import type { SingularityWireAction } from '$lib/game/actions/types';
 import type { ReduceSingularityResult } from '$lib/game/actions/reduce';
 import { isConnectionError } from '../networkUtils';
@@ -236,7 +239,7 @@ async function notifyLobby(message: LobbyUpdateMessage): Promise<void> {
 const itsLobbyNotifier = createLobbyNotifier({
     gameIdentifier: 'into-the-singularity',
     config: WEBSOCKET_CONFIG,
-    toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
+    toSummary: game => gameRecordToLobbySummary(game as GameRecord),
     sendLobbyMessage: notifyLobby
 });
 

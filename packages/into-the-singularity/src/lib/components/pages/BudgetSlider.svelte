@@ -63,7 +63,7 @@
     {#if tooltip}
         <MetricTooltip text={tooltip}>
             {#snippet children()}
-                <span id="{id}-label" class="text-xs font-medium cursor-help">
+                <span id="{id}-label" class="cursor-help text-xs font-medium">
                     {label}: {sliderValue.toFixed(1)}%
                 </span>
             {/snippet}
@@ -76,7 +76,7 @@
 {#snippet recommendedRangeLabel()}
     {#if effectiveRange}
         {@const [rangeMin, rangeMax] = effectiveRange}
-        <span class="text-xs text-gray-500 whitespace-nowrap">
+        <span class="text-xs whitespace-nowrap text-gray-500">
             Recommended {rangeMin}-{rangeMax}%
         </span>
     {/if}
@@ -85,11 +85,11 @@
 <div>
     {#if inlineSlider}
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span class="flex items-baseline gap-2 flex-wrap min-w-0 shrink-0">
+            <span class="flex min-w-0 shrink-0 flex-wrap items-baseline gap-2">
                 {@render sliderLabel()}
                 {@render recommendedRangeLabel()}
             </span>
-            <div class="flex-1 min-w-[10rem] basis-[12rem] grow">
+            <div class="min-w-[10rem] flex-1 grow basis-[12rem]">
                 <input
                     {id}
                     type="range"
@@ -104,7 +104,7 @@
                 {#if effectiveRange}
                     {@const [rangeMin, rangeMax] = effectiveRange}
                     <div
-                        class="h-1 w-full rounded mt-1"
+                        class="mt-1 h-1 w-full rounded"
                         role="presentation"
                         style="background: linear-gradient(to right,
                             transparent 0%,
@@ -116,24 +116,16 @@
                     ></div>
                 {/if}
             </div>
-            <span class="text-xs text-gray-400 shrink-0">
-                <CurrencyAmount
-                    value={displayAmount}
-                    scaleAmount={scaleAmount}
-                    scaleTooltipMode={scaleTooltipMode}
-                />
+            <span class="shrink-0 text-xs text-gray-400">
+                <CurrencyAmount value={displayAmount} {scaleAmount} {scaleTooltipMode} />
             </span>
         </div>
     {:else}
-        <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
-            <span class="text-xs text-gray-400 shrink-0 order-2">
-                <CurrencyAmount
-                    value={displayAmount}
-                    scaleAmount={scaleAmount}
-                    scaleTooltipMode={scaleTooltipMode}
-                />
+        <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+            <span class="order-2 shrink-0 text-xs text-gray-400">
+                <CurrencyAmount value={displayAmount} {scaleAmount} {scaleTooltipMode} />
             </span>
-            <span class="flex items-baseline gap-2 flex-wrap order-1 min-w-0">
+            <span class="order-1 flex min-w-0 flex-wrap items-baseline gap-2">
                 {@render sliderLabel()}
                 {@render recommendedRangeLabel()}
             </span>
@@ -152,7 +144,7 @@
         {#if effectiveRange}
             {@const [rangeMin, rangeMax] = effectiveRange}
             <div
-                class="h-1 w-full rounded mt-1"
+                class="mt-1 h-1 w-full rounded"
                 role="presentation"
                 style="background: linear-gradient(to right,
                     transparent 0%,

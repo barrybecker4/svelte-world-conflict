@@ -6,9 +6,6 @@ export type {
     PlayerMovementResolutionRejected
 } from './movement/movementResolutionTypes';
 
-export {
-    formatMovementResolutionForPrompt,
-    movementBlockMessage
-} from './movement/movementResolutionTypes';
+export { formatMovementResolutionForPrompt, movementBlockMessage } from './movement/movementResolutionTypes';
 
 export { resolveMovementFromBeatPlan } from './movement/beatPlanMovementResolver';

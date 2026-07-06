@@ -21,14 +21,8 @@ function lobbyNotReady(game: GameRecord): JoinGameValidationResult | null {
     return null;
 }
 
-function duplicateCharacterName(
-    game: GameRecord,
-    playerSetup: PlayerSetup
-): JoinGameValidationResult | null {
-    const dup = validatePlayerNameNotDuplicate(
-        playerSetup.characterName,
-        game.players as unknown as PlayerLike[]
-    );
+function duplicateCharacterName(game: GameRecord, playerSetup: PlayerSetup): JoinGameValidationResult | null {
+    const dup = validatePlayerNameNotDuplicate(playerSetup.characterName, game.players as unknown as PlayerLike[]);
     if (!dup.valid) {
         return { ok: false, status: 400, error: dup.error ?? 'Invalid name' };
     }
@@ -38,7 +32,7 @@ function duplicateCharacterName(
 function resolveJoinSlot(game: GameRecord, slotIndex?: number | null): JoinGameValidationResult | number {
     let slot = slotIndex;
     if (slot === undefined || slot === null) {
-        slot = game.players.findIndex((p) => !p.name.trim());
+        slot = game.players.findIndex(p => !p.name.trim());
     }
     if (slot < 0 || slot >= game.players.length) {
         return { ok: false, status: 400, error: 'Game is full' };
@@ -49,10 +43,7 @@ function resolveJoinSlot(game: GameRecord, slotIndex?: number | null): JoinGameV
     return slot;
 }
 
-export function validateJoinGameRequest(
-    game: GameRecord,
-    body: JoinGameRequest
-): JoinGameValidationResult {
+export function validateJoinGameRequest(game: GameRecord, body: JoinGameRequest): JoinGameValidationResult {
     const lobbyError = lobbyNotReady(game);
     if (lobbyError) return lobbyError;
 

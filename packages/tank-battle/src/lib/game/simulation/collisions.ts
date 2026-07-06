@@ -8,12 +8,7 @@ export interface Rect {
     height: number;
 }
 
-export function circleRectCollision(
-    cx: number,
-    cy: number,
-    radius: number,
-    rect: Rect
-): boolean {
+export function circleRectCollision(cx: number, cy: number, radius: number, rect: Rect): boolean {
     const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.width));
     const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.height));
     const dx = cx - closestX;
@@ -22,12 +17,7 @@ export function circleRectCollision(
 }
 
 /** Bullet-wall checks use <= so grazing contacts at exactly bullet radius register. */
-export function bulletCircleRectCollision(
-    cx: number,
-    cy: number,
-    radius: number,
-    rect: Rect
-): boolean {
+export function bulletCircleRectCollision(cx: number, cy: number, radius: number, rect: Rect): boolean {
     const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.width));
     const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.height));
     const dx = cx - closestX;
@@ -35,14 +25,7 @@ export function bulletCircleRectCollision(
     return dx * dx + dy * dy <= radius * radius;
 }
 
-export function circleCircleCollision(
-    x1: number,
-    y1: number,
-    r1: number,
-    x2: number,
-    y2: number,
-    r2: number
-): boolean {
+export function circleCircleCollision(x1: number, y1: number, r1: number, x2: number, y2: number, r2: number): boolean {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const dist = r1 + r2;
@@ -134,14 +117,7 @@ export function sweptCircleRectEntryTime(
 }
 
 /** Closest distance from segment (x0,y0)-(x1,y1) to point (cx,cy). */
-function segmentPointDistanceSq(
-    x0: number,
-    y0: number,
-    x1: number,
-    y1: number,
-    cx: number,
-    cy: number
-): number {
+function segmentPointDistanceSq(x0: number, y0: number, x1: number, y1: number, cx: number, cy: number): number {
     const dx = x1 - x0;
     const dy = y1 - y0;
     const lenSq = dx * dx + dy * dy;
@@ -300,10 +276,7 @@ export function separateTankPair(a: TankState, b: TankState): void {
     b.vy = 0;
 }
 
-function tankTankSeparation(
-    tank: TankState,
-    other: TankState
-): { dx: number; dy: number; overlap: number } | null {
+function tankTankSeparation(tank: TankState, other: TankState): { dx: number; dy: number; overlap: number } | null {
     const r = TANK_BATTLE_CONSTANTS.TANK_RADIUS;
     let dx = tank.x - other.x;
     let dy = tank.y - other.y;
@@ -394,18 +367,7 @@ function sweptBulletHitsMovingTank(
         const t = i / steps;
         const tankX = tankStartX + (tankEndX - tankStartX) * t;
         const tankY = tankStartY + (tankEndY - tankStartY) * t;
-        if (
-            sweptCircleCircleCollision(
-                bulletStartX,
-                bulletStartY,
-                bulletEndX,
-                bulletEndY,
-                r,
-                tankX,
-                tankY,
-                tankR
-            )
-        ) {
+        if (sweptCircleCircleCollision(bulletStartX, bulletStartY, bulletEndX, bulletEndY, r, tankX, tankY, tankR)) {
             return true;
         }
     }
@@ -424,14 +386,7 @@ export function bulletHitsTankThisTick(
 ): boolean {
     if (!tank.alive || tank.slotIndex === bullet.ownerId) return false;
 
-    if (
-        bulletHitsTank(
-            bullet,
-            { ...tank, x: tankStartX, y: tankStartY },
-            bulletStartX,
-            bulletStartY
-        )
-    ) {
+    if (bulletHitsTank(bullet, { ...tank, x: tankStartX, y: tankStartY }, bulletStartX, bulletStartY)) {
         return true;
     }
 
@@ -457,13 +412,7 @@ export function bulletHitsTankThisTick(
 
 type BoundarySide = 'left' | 'right' | 'top' | 'bottom';
 
-export function circleInsideArena(
-    x: number,
-    y: number,
-    r: number,
-    arenaWidth: number,
-    arenaHeight: number
-): boolean {
+export function circleInsideArena(x: number, y: number, r: number, arenaWidth: number, arenaHeight: number): boolean {
     return x - r >= 0 && x + r <= arenaWidth && y - r >= 0 && y + r <= arenaHeight;
 }
 
@@ -522,11 +471,7 @@ function snapBulletToBoundary(
     }
 }
 
-function reflectVelocityAtBoundary(
-    vx: number,
-    vy: number,
-    side: BoundarySide
-): { vx: number; vy: number } {
+function reflectVelocityAtBoundary(vx: number, vy: number, side: BoundarySide): { vx: number; vy: number } {
     switch (side) {
         case 'left':
         case 'right':
@@ -537,13 +482,7 @@ function reflectVelocityAtBoundary(
     }
 }
 
-function wallEntryScore(
-    hitX: number,
-    hitY: number,
-    dirX: number,
-    dirY: number,
-    wall: WallSegment
-): number {
+function wallEntryScore(hitX: number, hitY: number, dirX: number, dirY: number, wall: WallSegment): number {
     const closestX = Math.max(wall.x, Math.min(hitX, wall.x + wall.width));
     const closestY = Math.max(wall.y, Math.min(hitY, wall.y + wall.height));
     let nx = hitX - closestX;
@@ -577,11 +516,7 @@ function earliestWallHit(
         const hitX = x0 + dx * t;
         const hitY = y0 + dy * t;
         const score = wallEntryScore(hitX, hitY, dirX, dirY, wall);
-        if (
-            !best ||
-            t < best.t - 1e-9 ||
-            (Math.abs(t - best.t) <= 1e-9 && score > best.score)
-        ) {
+        if (!best || t < best.t - 1e-9 || (Math.abs(t - best.t) <= 1e-9 && score > best.score)) {
             best = { wall, t, score };
         }
     }
@@ -589,12 +524,7 @@ function earliestWallHit(
     return best ? { wall: best.wall, t: best.t } : null;
 }
 
-function stationaryWallOverlap(
-    x: number,
-    y: number,
-    r: number,
-    activeWalls: WallSegment[]
-): WallSegment | undefined {
+function stationaryWallOverlap(x: number, y: number, r: number, activeWalls: WallSegment[]): WallSegment | undefined {
     for (const wall of activeWalls) {
         if (wall.destroyed) continue;
         if (
@@ -611,12 +541,7 @@ function stationaryWallOverlap(
     return undefined;
 }
 
-function stopBulletOnWall(
-    bullet: BulletState,
-    x: number,
-    y: number,
-    wall: WallSegment
-): { hitWall: WallSegment } {
+function stopBulletOnWall(bullet: BulletState, x: number, y: number, wall: WallSegment): { hitWall: WallSegment } {
     bullet.x = x;
     bullet.y = y;
     bullet.vx = 0;
@@ -675,27 +600,12 @@ export function advanceBulletWithCollisions(
             return stopBulletOnWall(bullet, hitX, hitY, wallHit.wall);
         }
 
-        const boundaryHit = segmentBoundaryEntry(
-            x,
-            y,
-            endX,
-            endY,
-            r,
-            arenaWidth,
-            arenaHeight
-        );
+        const boundaryHit = segmentBoundaryEntry(x, y, endX, endY, r, arenaWidth, arenaHeight);
 
         if (boundaryHit && boundaryHit.t <= 1 && bouncesLeft > 0) {
             x = x + (endX - x) * boundaryHit.t;
             y = y + (endY - y) * boundaryHit.t;
-            const snapped = snapBulletToBoundary(
-                x,
-                y,
-                boundaryHit.side,
-                r,
-                arenaWidth,
-                arenaHeight
-            );
+            const snapped = snapBulletToBoundary(x, y, boundaryHit.side, r, arenaWidth, arenaHeight);
             x = snapped.x;
             y = snapped.y;
 
@@ -737,11 +647,7 @@ export function advanceBulletWithCollisions(
     return {};
 }
 
-export function reflectBulletOffBoundary(
-    bullet: BulletState,
-    arenaWidth: number,
-    arenaHeight: number
-): boolean {
+export function reflectBulletOffBoundary(bullet: BulletState, arenaWidth: number, arenaHeight: number): boolean {
     const r = TANK_BATTLE_CONSTANTS.BULLET_RADIUS;
     let bounced = false;
 

@@ -8,11 +8,7 @@ import {
     reconcileLocationLevels
 } from './core/levels/mapLevels';
 import { getScenarioById } from '../scenario/scenarios';
-import {
-    carveRegionForLocation,
-    createEmptyGrid,
-    ensureMapHasGrid
-} from './explorationMapGrid';
+import { carveRegionForLocation, createEmptyGrid, ensureMapHasGrid } from './explorationMapGrid';
 
 export function createExplorationMap(
     memberSlots: number[],
@@ -41,9 +37,7 @@ export function createExplorationMap(
         grid: createEmptyGrid(),
         regions: {}
     };
-    const appearance =
-        starting.appearance ??
-        regionAppearanceForDiscover(starting.label, seedText ?? starting.label);
+    const appearance = starting.appearance ?? regionAppearanceForDiscover(starting.label, seedText ?? starting.label);
     if (appearance !== 'dungeon') {
         map.regionAppearance = { [loc.id]: appearance };
     }
@@ -55,15 +49,11 @@ export function createExplorationMap(
 export function ensureExplorationMap(game: GameRecord, starting?: Scenario['startingLocation']): void {
     if (!game.dnd.explorationMap) {
         const slots = Object.keys(game.dnd.sheets)
-            .map((k) => parseInt(k, 10))
-            .filter((n) => !Number.isNaN(n));
+            .map(k => parseInt(k, 10))
+            .filter(n => !Number.isNaN(n));
         const scenario = getScenarioById(game.dnd.scenarioId);
         const seedText = scenario?.openingNarration;
-        const map = createExplorationMap(
-            slots,
-            starting ?? scenario?.startingLocation,
-            seedText
-        );
+        const map = createExplorationMap(slots, starting ?? scenario?.startingLocation, seedText);
         if (map) game.dnd.explorationMap = map;
         return;
     }

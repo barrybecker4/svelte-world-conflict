@@ -17,7 +17,8 @@
             {#if waitingText}
                 {waitingText}
             {:else}
-                Waiting for <strong>{openSlotsCount} more {openSlotsCount === 1 ? 'player' : 'players'}</strong> — share the link:
+                Waiting for <strong>{openSlotsCount} more {openSlotsCount === 1 ? 'player' : 'players'}</strong> — share the
+                link:
             {/if}
         </span>
         <InviteLinkButton {gameId} label="Copy link" size="sm" variant="secondary" />

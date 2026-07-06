@@ -33,19 +33,13 @@
 
     const currentTurnSlotIndex = $derived(gameState.currentPlayerSlot);
 
-    const isCurrentPlayerEliminated = $derived(
-        (gameState.eliminatedPlayers || []).includes(playerSlotIndex)
-    );
+    const isCurrentPlayerEliminated = $derived((gameState.eliminatedPlayers || []).includes(playerSlotIndex));
 
     const isGameCompleted = $derived(gameState.status === 'COMPLETED');
 
     const bankruptcyIconContent = $derived(extractSvgContent(BankruptcyIcon));
 
-    const timerInfo = $derived.by(() => useNegativeCreditsTimer(
-        gameState,
-        currentTurnSlotIndex,
-        playerSlotIndex
-    ));
+    const timerInfo = $derived.by(() => useNegativeCreditsTimer(gameState, currentTurnSlotIndex, playerSlotIndex));
     const hasNegativeCredits = $derived(timerInfo.hasNegativeCredits);
 
     let currentTime = $state(Date.now());
@@ -98,19 +92,10 @@
     });
 
     const showTradeButton = $derived(
-        onTrade &&
-        currentTurnSlotIndex === playerSlotIndex &&
-        !isCurrentPlayerEliminated &&
-        !isGameCompleted
+        onTrade && currentTurnSlotIndex === playerSlotIndex && !isCurrentPlayerEliminated && !isGameCompleted
     );
 
-    const showBankruptcyButton = $derived(
-        onBankrupt &&
-        !isCurrentPlayerEliminated &&
-        !isGameCompleted
-    );
-
-
+    const showBankruptcyButton = $derived(onBankrupt && !isCurrentPlayerEliminated && !isGameCompleted);
 </script>
 
 <div class="side-nav-panel">
@@ -145,7 +130,12 @@
                     disabled={hasPendingAction || isProcessingDice}
                     data-testid="resign-btn"
                 >
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                        preserveAspectRatio="xMidYMid meet"
+                    >
                         {@html bankruptcyIconContent}
                     </svg>
                 </IconButton>

@@ -44,7 +44,7 @@
         name: config.name
     }));
 
-    const tiers = STARTING_TIER_OPTIONS.map((tier) => ({
+    const tiers = STARTING_TIER_OPTIONS.map(tier => ({
         key: tier.tier,
         name: tier.label,
         capitalRange: tier.capitalRange,
@@ -57,7 +57,6 @@
             companyName = playerName;
         }
     });
-
 
     function handleSubmit() {
         error = null;
@@ -72,7 +71,7 @@
             companyName: companyName.trim(),
             industry: selectedIndustry,
             location: selectedLocation,
-            startingTier: selectedTier,
+            startingTier: selectedTier
         };
 
         onsubmit?.(playerSetup);
@@ -93,19 +92,14 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<Modal
-    isOpen={isOpen}
-    title="Join Game - Configure Your Company"
-    width="500px"
-    onclose={handleCancel}
->
+<Modal {isOpen} title="Join Game - Configure Your Company" width="500px" onclose={handleCancel}>
     <div class="join-dialog-content">
         {#if error}
             <div class="error-message">{error}</div>
         {/if}
 
         <form
-            onsubmit={(e) => {
+            onsubmit={e => {
                 e.preventDefault();
                 handleSubmit();
             }}
@@ -125,7 +119,10 @@
             </div>
 
             <div class="form-row">
-                <div class="form-group" title="Each industry has certain advantages/disadvantages and different budget allocation guidelines">
+                <div
+                    class="form-group"
+                    title="Each industry has certain advantages/disadvantages and different budget allocation guidelines"
+                >
                     <label for="industry">Industry</label>
                     <select id="industry" bind:value={selectedIndustry} class="select">
                         {#each industries as { key, name }}
@@ -134,7 +131,10 @@
                     </select>
                 </div>
 
-                <div class="form-group" title="Different cities around the world have unique regulatory environments and available resources">
+                <div
+                    class="form-group"
+                    title="Different cities around the world have unique regulatory environments and available resources"
+                >
                     <label for="location">Location</label>
                     <select id="location" bind:value={selectedLocation} class="select">
                         {#each locations as { key, name }}
@@ -152,19 +152,16 @@
                             value={key}
                             title={getCompactNumberTooltip(Math.max(capitalRange[0], capitalRange[1])) ?? undefined}
                         >
-                            {name} ({formatCompactCurrency(capitalRange[0])}-{formatCompactCurrency(capitalRange[1])}, {employeeRange[0]}-{employeeRange[1]} employees)
+                            {name} ({formatCompactCurrency(capitalRange[0])}-{formatCompactCurrency(capitalRange[1])}, {employeeRange[0]}-{employeeRange[1]}
+                            employees)
                         </option>
                     {/each}
                 </select>
             </div>
 
             <div class="form-actions">
-                <button type="button" class="btn btn-cancel" onclick={handleCancel}>
-                    Cancel
-                </button>
-                <button type="submit" class="btn btn-submit">
-                    Join Game
-                </button>
+                <button type="button" class="btn btn-cancel" onclick={handleCancel}> Cancel </button>
+                <button type="submit" class="btn btn-submit"> Join Game </button>
             </div>
         </form>
     </div>

@@ -132,7 +132,12 @@
                 <div class="player-slot">
                     <div class="slot-label">{slotLabel(slotIndex)}</div>
                     <Button
-                        variant={getSlotButtonVariant(slotInfo) as 'primary' | 'secondary' | 'danger' | 'success' | 'ghost'}
+                        variant={getSlotButtonVariant(slotInfo) as
+                            | 'primary'
+                            | 'secondary'
+                            | 'danger'
+                            | 'success'
+                            | 'ghost'}
                         size="sm"
                         disabled={!slotInfo.canJoin}
                         onclick={() => handleSlotClick(slotIndex, slotInfo)}

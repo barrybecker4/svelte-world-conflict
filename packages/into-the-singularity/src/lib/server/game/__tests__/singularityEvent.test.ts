@@ -169,8 +169,15 @@ describe('singularity deferred event', () => {
             ];
 
             hydrateGameState(state);
-            const broadcastState = { previousSharePriceByCompany: new Map(), lastSharePriceWarningDayByCompany: new Map() };
-            executeGameSimulationDay({ state, broadcastState, simulationRng: new RandomNumberGenerator('singularity-near-day') });
+            const broadcastState = {
+                previousSharePriceByCompany: new Map(),
+                lastSharePriceWarningDayByCompany: new Map()
+            };
+            executeGameSimulationDay({
+                state,
+                broadcastState,
+                simulationRng: new RandomNumberGenerator('singularity-near-day')
+            });
 
             expect(state.macro.singularityReached).toBe(false);
             expect(state.macro.singularityEventScheduledFor).toBeUndefined();
@@ -259,8 +266,15 @@ describe('singularity deferred event', () => {
             ];
 
             hydrateGameState(state);
-            const broadcastState = { previousSharePriceByCompany: new Map(), lastSharePriceWarningDayByCompany: new Map() };
-            executeGameSimulationDay({ state, broadcastState, simulationRng: new RandomNumberGenerator('bitcoin-quantum-day') });
+            const broadcastState = {
+                previousSharePriceByCompany: new Map(),
+                lastSharePriceWarningDayByCompany: new Map()
+            };
+            executeGameSimulationDay({
+                state,
+                broadcastState,
+                simulationRng: new RandomNumberGenerator('bitcoin-quantum-day')
+            });
 
             expect(state.macro.activeEvents.some(e => e.id === 'bitcoin_quantum_crack')).toBe(true);
             const lastSnapshot = state.macroHistory[state.macroHistory.length - 1];

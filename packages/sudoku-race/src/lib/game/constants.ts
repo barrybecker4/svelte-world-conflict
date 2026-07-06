@@ -19,14 +19,7 @@ export const DEFAULT_ALLOW_PENCIL_MARKS = true;
 
 export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
-export const PLAYER_COLORS = [
-    '#ef4444',
-    '#3b82f6',
-    '#22c55e',
-    '#eab308',
-    '#a855f7',
-    '#ec4899'
-];
+export const PLAYER_COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#ec4899'];
 
 export interface ClueCountRange {
     min: number;

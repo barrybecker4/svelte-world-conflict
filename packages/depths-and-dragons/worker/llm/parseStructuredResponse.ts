@@ -3,10 +3,7 @@ import { normalizeStructuredLlmResponse } from './normalizeStructuredLlmResponse
 import { StructuredLlmParseError, describeStructuredLlmResponse } from './structuredLlmDebug';
 
 /** Parse structured LLM output after worker normalization; Zod parse runs in game-core. */
-export function parseStructuredResponse<T>(
-    response: unknown,
-    parse: (raw: unknown) => T | null
-): T {
+export function parseStructuredResponse<T>(response: unknown, parse: (raw: unknown) => T | null): T {
     const debug = describeStructuredLlmResponse(response);
     let json: unknown;
     try {
@@ -22,13 +19,9 @@ export function parseStructuredResponse<T>(
 
     const zodDetail = bookkeepingParseFailureReason(json);
     const jsonPreview =
-        typeof json === 'object' && json !== null
-            ? JSON.stringify(json).slice(0, 320)
-            : String(json).slice(0, 320);
+        typeof json === 'object' && json !== null ? JSON.stringify(json).slice(0, 320) : String(json).slice(0, 320);
     throw new StructuredLlmParseError(
-        zodDetail
-            ? `Failed to parse structured LLM response: ${zodDetail}`
-            : 'Failed to parse structured LLM response',
+        zodDetail ? `Failed to parse structured LLM response: ${zodDetail}` : 'Failed to parse structured LLM response',
         {
             ...debug,
             extractedJson: true,

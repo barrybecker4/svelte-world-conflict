@@ -21,7 +21,7 @@ export type BookkeepingDiff = z.infer<typeof bookkeepingDiffSchema>;
 export function bookkeepingParseFailureReason(raw: unknown): string {
     const result = bookkeepingDiffSchema.safeParse(raw);
     if (result.success) return '';
-    return result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    return result.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ');
 }
 
 export function parseBookkeepingDiff(raw: unknown): BookkeepingDiff | null {

@@ -2,7 +2,11 @@
     import { Button } from 'shared-ui';
     import { CashAmountSlider } from 'shared-ui';
     import type { Company, MacroState, ProposalTerms, ProposalType } from '$lib/game/types';
-    import { calculateValuation, suggestedLicensableValue, suggestedBusinessUnitValue } from '$lib/game/company/formulas';
+    import {
+        calculateValuation,
+        suggestedLicensableValue,
+        suggestedBusinessUnitValue
+    } from '$lib/game/company/formulas';
     import { SHARES_OUTSTANDING } from '$lib/game/constants/gameConstants';
     import { licensableName, getLicensables } from '$lib/game/deal/dealLicensableUtils';
     import LicensableCheckboxes from '../LicensableCheckboxes.svelte';
@@ -57,10 +61,7 @@
 
     const acquisitionExtendMax = $derived(
         selectedTargetCompany && macro
-            ? Math.max(
-                  2 * calculateValuation(selectedTargetCompany, macro),
-                  terms.acquisitionPrice ?? 0
-              )
+            ? Math.max(2 * calculateValuation(selectedTargetCompany, macro), terms.acquisitionPrice ?? 0)
             : Math.max(0, terms.acquisitionPrice ?? 0)
     );
 
@@ -108,12 +109,12 @@
 
 <div class="deal-step">
     {#if error}
-        <p class="text-red-400 text-sm mb-2">{error}</p>
+        <p class="mb-2 text-sm text-red-400">{error}</p>
     {/if}
     {#if selectedType === 'acquisition'}
-        <p class="text-gray-400 mb-2">Acquire {selectedTargetCompany?.name}</p>
+        <p class="mb-2 text-gray-400">Acquire {selectedTargetCompany?.name}</p>
         {#if selectedTargetCompany && macro}
-            <p class="text-xs text-gray-500 mb-2">
+            <p class="mb-2 text-xs text-gray-500">
                 Suggested value: {formatCurrency(calculateValuation(selectedTargetCompany, macro))}
             </p>
         {/if}
@@ -124,7 +125,7 @@
                     label="Price"
                     cashBalance={company.cash}
                     value={terms.acquisitionPrice ?? 0}
-                    onValueChange={(v) => (terms = { ...terms, acquisitionPrice: v })}
+                    onValueChange={v => (terms = { ...terms, acquisitionPrice: v })}
                     {formatCurrency}
                     scaleTooltipMode={dealCurrencyScaleMode}
                     extendMaxTo={acquisitionExtendMax > 0 ? acquisitionExtendMax : undefined}
@@ -132,7 +133,7 @@
             </div>
         {/if}
         <div class="mb-2">
-            <div class="flex justify-between mb-2">
+            <div class="mb-2 flex justify-between">
                 <label for="deal-acquisition-stock-vs-cash" class="text-sm">Stock vs cash</label>
                 <span class="text-sm font-medium tabular-nums">
                     {Math.round((terms.stockVsCash ?? 0) * 100)}% stock / {Math.round(
@@ -147,25 +148,25 @@
                 max="1"
                 step="0.05"
                 value={terms.stockVsCash ?? 0}
-                oninput={(e) => {
+                oninput={e => {
                     const raw = parseFloat((e.target as HTMLInputElement).value);
                     const v = Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0;
                     terms = { ...terms, stockVsCash: v };
                 }}
                 class="cash-slider"
             />
-            <p class="text-xs text-gray-500 mt-1">0 = all cash, 1 = all stock</p>
+            <p class="mt-1 text-xs text-gray-500">0 = all cash, 1 = all stock</p>
         </div>
     {:else if selectedType === 'stake_purchase'}
-        <p class="text-gray-400 mb-2">Buy shares in {selectedTargetCompany?.name}</p>
+        <p class="mb-2 text-gray-400">Buy shares in {selectedTargetCompany?.name}</p>
         {#if selectedTargetCompany && (terms.sharesRequested ?? 0) > 0}
-            <p class="text-xs text-gray-500 mb-2">
+            <p class="mb-2 text-xs text-gray-500">
                 Fair value for {terms.sharesRequested} shares: {formatCurrency(suggestedStakeValue)}
             </p>
         {/if}
         {#if selectedTargetCompany}
             <div class="mb-2">
-                <div class="flex justify-between mb-2">
+                <div class="mb-2 flex justify-between">
                     <label for="deal-stake-shares" class="text-sm">Shares</label>
                     <span class="text-sm font-medium tabular-nums">{terms.sharesRequested ?? stakeSliderMin}</span>
                 </div>
@@ -179,7 +180,7 @@
                     oninput={onStakeSharesInput}
                     class="cash-slider"
                 />
-                <p class="text-xs text-gray-500 mt-1">
+                <p class="mt-1 text-xs text-gray-500">
                     {stakeSliderMin.toLocaleString()} to {stakeSliderMaxRounded.toLocaleString()} shares
                 </p>
             </div>
@@ -191,7 +192,7 @@
                     label="Total offer"
                     cashBalance={company.cash}
                     value={(terms.sharesRequested ?? stakeSliderMin) * (terms.pricePerShare ?? 0)}
-                    onValueChange={(v) =>
+                    onValueChange={v =>
                         (terms = {
                             ...terms,
                             pricePerShare: v / (terms.sharesRequested ?? stakeSliderMin)
@@ -199,32 +200,32 @@
                     {formatCurrency}
                     scaleTooltipMode={dealCurrencyScaleMode}
                 />
-                <p class="text-xs text-gray-500 mt-1">
+                <p class="mt-1 text-xs text-gray-500">
                     Price per share: {formatCurrency(terms.pricePerShare ?? 0)}
                 </p>
             </div>
         {/if}
     {:else if selectedType === 'alliance'}
-        <label class="block mb-2">
+        <label class="mb-2 block">
             <span class="text-sm">Duration (days)</span>
             <input type="number" min="0" class="input" bind:value={terms.allianceDuration} />
         </label>
-        <label class="block mb-2">
+        <label class="mb-2 block">
             <input type="checkbox" bind:checked={terms.sharedResearch} />
-            <span class="text-sm ml-2">Shared research</span>
+            <span class="ml-2 text-sm">Shared research</span>
         </label>
-        <label class="block mb-2">
+        <label class="mb-2 block">
             <input type="checkbox" bind:checked={terms.nonAggression} />
-            <span class="text-sm ml-2">Non-aggression</span>
+            <span class="ml-2 text-sm">Non-aggression</span>
         </label>
-        <label class="block mb-2">
+        <label class="mb-2 block">
             <input type="checkbox" bind:checked={terms.tradeBenefits} />
-            <span class="text-sm ml-2">Trade benefits</span>
+            <span class="ml-2 text-sm">Trade benefits</span>
         </label>
     {:else if selectedType === 'patent_license'}
-        <p class="text-gray-400 mb-2">License your patents and milestones to {selectedTargetCompany?.name}</p>
+        <p class="mb-2 text-gray-400">License your patents and milestones to {selectedTargetCompany?.name}</p>
         {#if company}
-            <p class="text-sm mb-2">Select patents and milestones to license:</p>
+            <p class="mb-2 text-sm">Select patents and milestones to license:</p>
             <LicensableCheckboxes
                 ids={getLicensables(company)}
                 selectedIds={terms.licensesFromInitiator ?? []}
@@ -232,7 +233,7 @@
                 onToggle={(id, checked) => onToggleLicenseList('licensesFromInitiator', id, checked)}
             />
             {#if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro && selectedTargetCompany}
-                <p class="text-xs text-gray-500 mb-2">
+                <p class="mb-2 text-xs text-gray-500">
                     Suggested total: {formatCurrency(
                         (terms.licensesFromInitiator ?? []).reduce(
                             (s, id) => s + suggestedLicensableValue(id, company, selectedTargetCompany),
@@ -241,7 +242,7 @@
                     )}
                 </p>
             {:else if (terms.licensesFromInitiator?.length ?? 0) > 0 && macro}
-                <p class="text-xs text-gray-500 mb-2">
+                <p class="mb-2 text-xs text-gray-500">
                     Suggested total: {formatCurrency(
                         (terms.licensesFromInitiator ?? []).reduce(
                             (s, id) => s + suggestedLicensableValue(id, company, null),
@@ -258,14 +259,14 @@
                     label="License fee (optional)"
                     cashBalance={company.cash}
                     value={terms.licenseFee ?? 0}
-                    onValueChange={(v) => (terms = { ...terms, licenseFee: v })}
+                    onValueChange={v => (terms = { ...terms, licenseFee: v })}
                     {formatCurrency}
                     scaleTooltipMode={dealCurrencyScaleMode}
                 />
             </div>
         {/if}
     {:else if selectedType === 'cross_license'}
-        <p class="text-gray-400 mb-2">Exchange patent and milestone licenses with {selectedTargetCompany?.name}</p>
+        <p class="mb-2 text-gray-400">Exchange patent and milestone licenses with {selectedTargetCompany?.name}</p>
         {#if company && selectedTargetCompany}
             <div class="cross-license-panels mb-2">
                 <CrossLicensePanel
@@ -278,7 +279,7 @@
                     feeLabel={`Optional fee (${company.name} pays ${selectedTargetCompany.name})`}
                     feeValue={getCrossLicenseFeeFromInitiator(terms)}
                     cashBalance={company.cash}
-                    onFeeChange={(value) => (terms = { ...terms, crossLicenseFeeFromInitiator: value })}
+                    onFeeChange={value => (terms = { ...terms, crossLicenseFeeFromInitiator: value })}
                     {formatCurrency}
                     scaleTooltipMode={dealCurrencyScaleMode}
                     suggestedValue={getSuggestedLicensableTotal(
@@ -297,7 +298,7 @@
                     feeLabel={`Optional fee (${selectedTargetCompany.name} pays ${company.name})`}
                     feeValue={getCrossLicenseFeeFromRecipient(terms)}
                     cashBalance={selectedTargetCompany.cash}
-                    onFeeChange={(value) => (terms = { ...terms, crossLicenseFeeFromRecipient: value })}
+                    onFeeChange={value => (terms = { ...terms, crossLicenseFeeFromRecipient: value })}
                     {formatCurrency}
                     scaleTooltipMode={dealCurrencyScaleMode}
                     suggestedValue={getSuggestedLicensableTotal(
@@ -309,19 +310,19 @@
             </div>
         {/if}
     {:else if selectedType === 'business_unit_sale'}
-        <p class="text-gray-400 mb-2">Buy part of {selectedTargetCompany?.name}</p>
+        <p class="mb-2 text-gray-400">Buy part of {selectedTargetCompany?.name}</p>
         {#if selectedTargetCompany && macro && terms.revenueSharePercent}
-            <p class="text-xs text-gray-500 mb-2">
+            <p class="mb-2 text-xs text-gray-500">
                 Suggested value: {formatCurrency(
                     suggestedBusinessUnitValue(terms.revenueSharePercent, selectedTargetCompany, macro)
                 )}
             </p>
         {/if}
-        <label class="block mb-2">
+        <label class="mb-2 block">
             <span class="text-sm">Revenue share %</span>
             <input type="number" min="0" max="100" class="input" bind:value={terms.revenueSharePercent} />
         </label>
-        <label class="block mb-2">
+        <label class="mb-2 block">
             <span class="text-sm">Workforce share %</span>
             <input type="number" min="0" max="100" class="input" bind:value={terms.workforceSharePercent} />
         </label>
@@ -332,7 +333,7 @@
                     label="Price"
                     cashBalance={company.cash}
                     value={terms.businessUnitPrice ?? 0}
-                    onValueChange={(v) => (terms = { ...terms, businessUnitPrice: v })}
+                    onValueChange={v => (terms = { ...terms, businessUnitPrice: v })}
                     {formatCurrency}
                     scaleTooltipMode={dealCurrencyScaleMode}
                 />

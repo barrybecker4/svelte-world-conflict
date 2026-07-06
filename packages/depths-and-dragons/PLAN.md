@@ -105,16 +105,16 @@ Completed (2026-05-27). LLM `PlayerBeatPlan` + narrative + `BookkeepingDiff`; se
 
 Game state retention: 24h for PENDING/ACTIVE (abandoned), 14 days for explicitly PAUSED, immediate for COMPLETED. Pruning on open-games list, game load, and `POST /api/admin/cleanup` (use `SERVICE_AUTH_SECRET` + `X-Service-Auth` in production).
 
-| Variable | Purpose |
-|----------|---------|
-| `DND_KV` | Lobby, pending games, log snapshots, stats |
-| `RULES_INDEX` | Vectorize index for SRD RAG |
-| `LORE_INDEX` | Vectorize index for scenario lore RAG (metadata `lorePackId`) |
-| `LLM_PROVIDER` | `workers-ai` \| `claude` \| `openai` \| `gemini` |
-| `DND_SKIP_BEAT_PLAN` | Session worker: `"true"` skips pre-turn PlayerBeatPlan LLM (empty plan; dev emergency only) |
-| `EMBEDDING_PROVIDER` | `workers-ai` (default) |
-| `SHARED_STATE_WORKER_URL` | Framework worker HTTP base for `/state` |
-| `SESSION_WORKER_URL` | This package's session worker (WebSocket) |
+| Variable                  | Purpose                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| `DND_KV`                  | Lobby, pending games, log snapshots, stats                                                  |
+| `RULES_INDEX`             | Vectorize index for SRD RAG                                                                 |
+| `LORE_INDEX`              | Vectorize index for scenario lore RAG (metadata `lorePackId`)                               |
+| `LLM_PROVIDER`            | `workers-ai` \| `claude` \| `openai` \| `gemini`                                            |
+| `DND_SKIP_BEAT_PLAN`      | Session worker: `"true"` skips pre-turn PlayerBeatPlan LLM (empty plan; dev emergency only) |
+| `EMBEDDING_PROVIDER`      | `workers-ai` (default)                                                                      |
+| `SHARED_STATE_WORKER_URL` | Framework worker HTTP base for `/state`                                                     |
+| `SESSION_WORKER_URL`      | This package's session worker (WebSocket)                                                   |
 
 ```bash
 npm run dev -w depths-and-dragons

@@ -9,13 +9,7 @@
     let { isOpen, onclose }: Props = $props();
 </script>
 
-<Modal
-    {isOpen}
-    title="Defeated"
-    onclose={onclose}
-    width="380px"
-    customClass="defeated-modal"
->
+<Modal {isOpen} title="Defeated" {onclose} width="380px" customClass="defeated-modal">
     <div class="defeated-content" data-testid="defeated-modal">
         <p class="message">All your planets were conquered and ships destroyed.</p>
         <p class="submessage">You can continue watching the rest of the game.</p>

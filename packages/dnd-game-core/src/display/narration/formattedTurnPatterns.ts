@@ -2,10 +2,7 @@
 export const FORMATTED_TURN_KIND = '(?:speech|action|ooc)';
 
 /** Line starts with a formatted player turn (square or angle brackets). */
-export const FORMATTED_TURN_LINE_START = new RegExp(
-    `^[<\\[][^>\\]]+?\\/\\s*${FORMATTED_TURN_KIND}\\s*[>\\]]\\s*`,
-    'i'
-);
+export const FORMATTED_TURN_LINE_START = new RegExp(`^[<\\[][^>\\]]+?\\/\\s*${FORMATTED_TURN_KIND}\\s*[>\\]]\\s*`, 'i');
 
 /** Inline formatted turn through end of line (model echo mid-paragraph). */
 export const INLINE_FORMATTED_TURN_TO_EOL = new RegExp(

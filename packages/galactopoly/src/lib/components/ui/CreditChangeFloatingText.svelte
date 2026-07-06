@@ -72,7 +72,7 @@
     function isAnyPlayerAnimating(): boolean {
         const players = gameState?.players;
         if (!players) return false;
-        
+
         for (const player of players) {
             if (isPlayerAnimating(player.slotIndex)) {
                 return true;
@@ -86,19 +86,19 @@
      */
     function processPendingCreditChanges(): void {
         if (pendingCreditChanges.length === 0) return;
-        
+
         const now = Date.now();
         const stillPending: PendingCreditChange[] = [];
-        
+
         for (const change of pendingCreditChanges) {
             const waitTime = now - change.timestamp;
-            
+
             // If we've waited too long, show anyway
             if (waitTime >= MAX_ANIMATION_WAIT) {
                 createFloatingTextAnimation(change.slotIndex, change.difference);
                 continue;
             }
-            
+
             // Check if the specific player's animation is done
             if (!isPlayerAnimating(change.slotIndex) && !isAnyPlayerAnimating()) {
                 createFloatingTextAnimation(change.slotIndex, change.difference);
@@ -106,9 +106,9 @@
                 stillPending.push(change);
             }
         }
-        
+
         pendingCreditChanges = stillPending;
-        
+
         // Stop checking if no more pending changes
         if (pendingCreditChanges.length === 0 && animationCheckInterval) {
             clearInterval(animationCheckInterval);
@@ -121,7 +121,7 @@
      */
     function startAnimationCheckInterval(): void {
         if (animationCheckInterval) return;
-        
+
         animationCheckInterval = setInterval(() => {
             processPendingCreditChanges();
         }, ANIMATION_CHECK_INTERVAL);
@@ -192,7 +192,7 @@
             if (!position || position.x <= 0 || position.y <= 0) {
                 logger.warn(
                     `[CreditChangeFloatingText] Could not find element or position for slot ${slotIndex}, ` +
-                    `x=${position?.x ?? 0}, y=${position?.y ?? 0}`
+                        `x=${position?.x ?? 0}, y=${position?.y ?? 0}`
                 );
                 return;
             }
@@ -229,13 +229,16 @@
             pendingCreditChanges[existingIndex].difference += difference;
             pendingCreditChanges = [...pendingCreditChanges];
         } else {
-            pendingCreditChanges = [...pendingCreditChanges, {
-                slotIndex,
-                difference,
-                timestamp: Date.now()
-            }];
+            pendingCreditChanges = [
+                ...pendingCreditChanges,
+                {
+                    slotIndex,
+                    difference,
+                    timestamp: Date.now()
+                }
+            ];
         }
-        
+
         // Start checking for animation completion
         startAnimationCheckInterval();
     }
@@ -244,11 +247,7 @@
      * Process credit changes for a single player
      * If animations are active, queue the change for later
      */
-    function processPlayerCreditChange(
-        slotIndex: number,
-        currentCredits: number,
-        previousCredit: number
-    ): void {
+    function processPlayerCreditChange(slotIndex: number, currentCredits: number, previousCredit: number): void {
         const difference = currentCredits - previousCredit;
 
         if (difference === 0) {
@@ -261,7 +260,9 @@
         // Check if any player is currently animating
         if (isAnyPlayerAnimating()) {
             // Queue the credit change for after animation completes
-            logger.debug(`[CreditChangeFloatingText] Queueing credit change for slot ${slotIndex}: ${difference} (animation in progress)`);
+            logger.debug(
+                `[CreditChangeFloatingText] Queueing credit change for slot ${slotIndex}: ${difference} (animation in progress)`
+            );
             queueCreditChange(slotIndex, difference);
         } else {
             // No animation, show immediately
@@ -309,4 +310,3 @@
         duration={FLOATING_TEXT_DURATION}
     />
 {/each}
-

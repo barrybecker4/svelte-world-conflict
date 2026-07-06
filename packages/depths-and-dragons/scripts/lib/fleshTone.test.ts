@@ -85,10 +85,22 @@ describe('fleshCentroid', () => {
 
     it('handles a 4-channel (RGBA) interleaved buffer', () => {
         const data = new Uint8Array([
-            220, 170, 140, 255, // (0,0) skin
-            128, 128, 128, 255, // (1,0) neutral
-            128, 128, 128, 255, // (0,1) neutral
-            220, 170, 140, 255 //  (1,1) skin
+            220,
+            170,
+            140,
+            255, // (0,0) skin
+            128,
+            128,
+            128,
+            255, // (1,0) neutral
+            128,
+            128,
+            128,
+            255, // (0,1) neutral
+            220,
+            170,
+            140,
+            255 //  (1,1) skin
         ]);
         const result = fleshCentroid(data, 2, 2, 4);
         expect(result.count).toBe(2);

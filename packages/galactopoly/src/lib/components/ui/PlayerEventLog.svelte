@@ -92,16 +92,14 @@
                         {#each parseLogMessageWithTokens(event.message) as segment}
                             {#if typeof segment === 'string'}
                                 {@html segment}
-                            {:else}
-                                {#if getTokenForSlot(event, segment.slot)}
-                                    <span class="inline-token">
-                                        <TokenIcon
-                                            token={getTokenForSlot(event, segment.slot)!}
-                                            slotIndex={segment.slot}
-                                            size="clamp(0.5rem, 1vmin, 1.2rem)"
-                                        />
-                                    </span>
-                                {/if}
+                            {:else if getTokenForSlot(event, segment.slot)}
+                                <span class="inline-token">
+                                    <TokenIcon
+                                        token={getTokenForSlot(event, segment.slot)!}
+                                        slotIndex={segment.slot}
+                                        size="clamp(0.5rem, 1vmin, 1.2rem)"
+                                    />
+                                </span>
                             {/if}
                         {/each}
                     </div>
@@ -221,11 +219,15 @@
         background-color: rgba(255, 215, 0, 0.5);
         border: 2px solid rgba(255, 215, 0, 0.8);
         box-shadow: 0 0 20px rgba(255, 215, 0, 0.6);
-        animation: completeSetPulse 0.8s ease-out, completeSetHighlight 5s ease-out;
+        animation:
+            completeSetPulse 0.8s ease-out,
+            completeSetHighlight 5s ease-out;
     }
 
     .event-row.complete-set.is-new {
-        animation: completeSetPulse 0.8s ease-out, completeSetHighlight 6s ease-out;
+        animation:
+            completeSetPulse 0.8s ease-out,
+            completeSetHighlight 6s ease-out;
     }
 
     .event-row.complete-set .event-message {
@@ -268,4 +270,3 @@
         font-style: italic;
     }
 </style>
-

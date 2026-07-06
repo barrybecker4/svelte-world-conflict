@@ -6,10 +6,7 @@ import {
     splitPlanIsPerPcCooperativeCombat,
     splitPlanIsSoloTaskWithWaitingAllies
 } from '../../party/partyLayoutFromText';
-import {
-    hasBlockedMapUiMovementDuringCombat,
-    movementIntentFromBatch
-} from '../plan/clientMovementIntent';
+import { hasBlockedMapUiMovementDuringCombat, movementIntentFromBatch } from '../plan/clientMovementIntent';
 import { isMovementNone } from '../plan/playerBeatPlan';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import type { BeatPlanValidationWarning } from './validationTypes';
@@ -35,14 +32,12 @@ export function validateMovementAndParty(
     const warnings: BeatPlanValidationWarning[] = [];
     const clientIntent = userBatch ? movementIntentFromBatch(userBatch, game, anchorSlot) : undefined;
     const movementNone = isMovementNone(beatPlan.movement);
-    const mapMovementBlocked =
-        userBatch != null && hasBlockedMapUiMovementDuringCombat(userBatch, game, anchorSlot);
+    const mapMovementBlocked = userBatch != null && hasBlockedMapUiMovementDuringCombat(userBatch, game, anchorSlot);
 
     if (clientIntent && movementNone && !mapMovementBlocked) {
         warnings.push({
             code: 'movement_missing_with_client_intent',
-            message:
-                `Player travel intent detected but movement is { "status": "none" }. Copy this JSON into movement exactly: ${JSON.stringify(clientIntent)}`
+            message: `Player travel intent detected but movement is { "status": "none" }. Copy this JSON into movement exactly: ${JSON.stringify(clientIntent)}`
         });
     }
 
@@ -51,13 +46,11 @@ export function validateMovementAndParty(
         const movement = beatPlan.movement;
         const planTransitionRoom =
             'levelTransition' in movement ? movement.levelTransition?.toRoomId?.trim() : undefined;
-        const planCompassMove =
-            (movement.steps?.length ?? 0) > 0 || Boolean(movement.destinationRoomId?.trim());
+        const planCompassMove = (movement.steps?.length ?? 0) > 0 || Boolean(movement.destinationRoomId?.trim());
         if (planCompassMove || (planTransitionRoom && planTransitionRoom !== clientTransitionRoom)) {
             warnings.push({
                 code: 'movement_conflicts_with_level_transition',
-                message:
-                    `CLIENT MAP MOVEMENT requests levelTransition to "${clientTransitionRoom}" but beat plan movement uses same-level compass travel or a different transition. Copy the client levelTransition JSON into movement exactly: ${JSON.stringify(clientIntent!.levelTransition)}`
+                message: `CLIENT MAP MOVEMENT requests levelTransition to "${clientTransitionRoom}" but beat plan movement uses same-level compass travel or a different transition. Copy the client levelTransition JSON into movement exactly: ${JSON.stringify(clientIntent!.levelTransition)}`
             });
         }
     }
@@ -65,13 +58,7 @@ export function validateMovementAndParty(
     const map = game.dnd.explorationMap;
     const party = game.dnd.party;
     const targetRoom = movementTargetRoomId(beatPlan);
-    if (
-        party &&
-        party.groups.length > 1 &&
-        !beatPlan.partyLayout?.regroup &&
-        targetRoom &&
-        map
-    ) {
+    if (party && party.groups.length > 1 && !beatPlan.partyLayout?.regroup && targetRoom && map) {
         const anchorGroup = getGroupForSlot(party, anchorSlot);
         if (anchorGroup) {
             for (const group of party.groups) {
@@ -80,8 +67,7 @@ export function validateMovementAndParty(
                 if (otherRoom && otherRoom === targetRoom) {
                     warnings.push({
                         code: 'party_regroup_missing',
-                        message:
-                            `Movement targets room "${targetRoom}" where another split group is located, but partyLayout.regroup is missing. Emit partyLayout: { "regroup": true } when reuniting the party.`
+                        message: `Movement targets room "${targetRoom}" where another split group is located, but partyLayout.regroup is missing. Emit partyLayout: { "regroup": true } when reuniting the party.`
                     });
                     break;
                 }
@@ -103,8 +89,8 @@ export function validatePartySplit(
     const actionAuthors = [
         ...new Set(
             userBatch
-                .filter((m) => typeof m.authorSlot === 'number' && m.kind === 'action')
-                .map((m) => m.authorSlot as number)
+                .filter(m => typeof m.authorSlot === 'number' && m.kind === 'action')
+                .map(m => m.authorSlot as number)
         )
     ];
     if (actionAuthors.length < 1) return [];
@@ -123,10 +109,7 @@ export function validatePartySplit(
         ];
     }
 
-    if (
-        actionAuthors.length >= 2 &&
-        splitPlanIsPerPcCooperativeCombat(split, game.dnd.sheets)
-    ) {
+    if (actionAuthors.length >= 2 && splitPlanIsPerPcCooperativeCombat(split, game.dnd.sheets)) {
         return [
             {
                 code: 'party_split_cooperative_combat',

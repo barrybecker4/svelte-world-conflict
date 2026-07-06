@@ -70,20 +70,24 @@
 
         <div class="content">
             {#if !stillOwned}
-                <div class="ownership-warning">
-                    ⚠️ You no longer own this planet! It was conquered.
-                </div>
+                <div class="ownership-warning">⚠️ You no longer own this planet! It was conquered.</div>
             {/if}
             <div class="planet-info" class:lost={!stillOwned}>
                 <h3>{currentPlanet.name}</h3>
                 <div class="stats">
                     <div class="stat">
                         <span class="stat-label">Ships on Planet</span>
-                        <span class="stat-value">{currentPlanet.ships} → <span class="result-value">{currentPlanet.ships + shipCount}</span></span>
+                        <span class="stat-value"
+                            >{currentPlanet.ships} →
+                            <span class="result-value">{currentPlanet.ships + shipCount}</span></span
+                        >
                     </div>
                     <div class="stat">
                         <span class="stat-label">Your Resources</span>
-                        <span class="stat-value">{Math.floor(playerResources)} → <span class="result-value">{Math.floor(playerResources) - totalCost}</span></span>
+                        <span class="stat-value"
+                            >{Math.floor(playerResources)} →
+                            <span class="result-value">{Math.floor(playerResources) - totalCost}</span></span
+                        >
                     </div>
                 </div>
             </div>
@@ -104,13 +108,7 @@
                             min="1"
                             max={Math.max(1, maxAffordable)}
                         />
-                        <input
-                            type="number"
-                            bind:value={shipCount}
-                            min="1"
-                            max={maxAffordable}
-                            class="number-input"
-                        />
+                        <input type="number" bind:value={shipCount} min="1" max={maxAffordable} class="number-input" />
                     </div>
                 </div>
             </div>
@@ -118,11 +116,7 @@
 
         <footer>
             <button class="cancel-btn" onclick={handleClose}>Cancel</button>
-            <button
-                class="build-btn"
-                onclick={handleBuild}
-                disabled={!stillOwned || !canAfford || shipCount < 1}
-            >
+            <button class="build-btn" onclick={handleBuild} disabled={!stillOwned || !canAfford || shipCount < 1}>
                 {stillOwned ? `Build ${shipCount} Ship${shipCount !== 1 ? 's' : ''}` : 'Planet Lost'}
             </button>
         </footer>
@@ -267,7 +261,7 @@
         margin-bottom: 0.5rem;
     }
 
-    .ship-input input[type="range"] {
+    .ship-input input[type='range'] {
         flex: 1;
         accent-color: #a78bfa;
     }

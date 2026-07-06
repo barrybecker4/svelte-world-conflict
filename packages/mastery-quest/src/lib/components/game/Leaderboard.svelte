@@ -11,7 +11,7 @@
 
     const standings = $derived(getLeaderboardStandings(game));
     const leader = $derived(standings[0] ?? null);
-    const myStanding = $derived(standings.find((s) => s.slotIndex === mySlotIndex) ?? null);
+    const myStanding = $derived(standings.find(s => s.slotIndex === mySlotIndex) ?? null);
     const isLeading = $derived(myStanding?.rank === 1);
 
     let hovered = $state(false);
@@ -68,10 +68,7 @@
                                         <span class="mastered-star">★ Mastered</span>
                                     {:else}
                                         <span class="mastery-bar-wrap">
-                                            <span
-                                                class="mastery-bar"
-                                                style="width: {s.overallMastery}%"
-                                            ></span>
+                                            <span class="mastery-bar" style="width: {s.overallMastery}%"></span>
                                         </span>
                                         {s.overallMastery}%
                                     {/if}

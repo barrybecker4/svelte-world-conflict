@@ -95,9 +95,7 @@ describe('BattleManager.handleArmadaArrivalsAtPlanet', () => {
         expect(gameState.recentBattleReplays[0].attackerPlayerId).toBe(0);
         expect(gameState.recentBattleReplays[0].defenderPlayerId).toBe(1);
         expect(gameState.recentBattleReplays[1].attackerPlayerId).toBe(2);
-        expect(gameState.recentBattleReplays[1].defenderPlayerId).toBe(
-            gameState.recentBattleReplays[0].winnerId
-        );
+        expect(gameState.recentBattleReplays[1].defenderPlayerId).toBe(gameState.recentBattleReplays[0].winnerId);
     });
 
     it('applies reinforcements before hostile battles at an owned planet', () => {
@@ -111,10 +109,7 @@ describe('BattleManager.handleArmadaArrivalsAtPlanet', () => {
         addArmada(gameState, 0, 2, defenderPlanet.id, attackerSource.id, 'armada-attack');
 
         const battleManager = new BattleManager(gameState);
-        battleManager.handleArmadaArrivalsAtPlanet(defenderPlanet.id, [
-            'armada-reinforce',
-            'armada-attack'
-        ]);
+        battleManager.handleArmadaArrivalsAtPlanet(defenderPlanet.id, ['armada-reinforce', 'armada-attack']);
 
         expect(gameState.recentReinforcementEvents).toHaveLength(1);
         expect(gameState.recentReinforcementEvents[0].ships).toBe(3);

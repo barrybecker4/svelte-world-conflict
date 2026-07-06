@@ -1,9 +1,6 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import {
-        placeTooltipAboveOrBelow,
-        tooltipMaxWidthPx
-    } from './tooltipPosition';
+    import { placeTooltipAboveOrBelow, tooltipMaxWidthPx } from './tooltipPosition';
 
     interface Props {
         /** Trigger label shown inline. */
@@ -95,7 +92,7 @@
     onfocusin={open}
     onfocusout={scheduleClose}
 >
-    <span class="cursor-help underline decoration-dotted decoration-stone-500">{label}</span>
+    <span class="cursor-help underline decoration-stone-500 decoration-dotted">{label}</span>
 </span>
 
 <style>

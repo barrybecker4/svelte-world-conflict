@@ -14,7 +14,7 @@
 
     const storage = createClientStorage({ prefix: 'csc_' });
 
-    const slotLabel = (idx: number) => idx === 0 ? 'White' : 'Black';
+    const slotLabel = (idx: number) => (idx === 0 ? 'White' : 'Black');
 
     type View = 'name' | 'home' | 'lobby' | 'configure';
 
@@ -35,9 +35,9 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'capablanca-shogi',
-        onUpdate: (message) => gamesManager?.handleLobbyUpdate(message),
+        onUpdate: message => gamesManager?.handleLobbyUpdate(message),
         enabled: () => view === 'lobby' && !!gamesManager,
-        onConnectionChange: (connected) => {
+        onConnectionChange: connected => {
             if (gamesManager) gamesManager.wsConnected.set(connected);
         }
     });
@@ -46,10 +46,10 @@
         if (gamesManager) return;
         gamesManager = new OpenGamesManager();
         unsub = [
-            gamesManager.games.subscribe((v) => (games = v)),
-            gamesManager.loading.subscribe((v) => (loading = v)),
-            gamesManager.error.subscribe((v) => (error = v)),
-            gamesManager.wsConnected.subscribe((v) => (wsConnected = v))
+            gamesManager.games.subscribe(v => (games = v)),
+            gamesManager.loading.subscribe(v => (loading = v)),
+            gamesManager.error.subscribe(v => (error = v)),
+            gamesManager.wsConnected.subscribe(v => (wsConnected = v))
         ];
         gamesManager.loadOpenGames();
     }
@@ -64,7 +64,7 @@
     });
 
     onDestroy(() => {
-        unsub.forEach((f) => f());
+        unsub.forEach(f => f());
         gamesManager?.destroy();
     });
 
@@ -86,7 +86,10 @@
     }
 
     function goToConfigure() {
-        if (!playerName.trim()) { error = 'Enter your name first.'; return; }
+        if (!playerName.trim()) {
+            error = 'Enter your name first.';
+            return;
+        }
         error = null;
         view = 'configure';
     }
@@ -140,13 +143,15 @@
 
 {#if view === 'name'}
     <div class="name-screen">
-        <h1 class="title">Capablanca<br/>Shogi Chess</h1>
+        <h1 class="title">Capablanca<br />Shogi Chess</h1>
         <p class="tagline">Shogi drops on a 10×8 Capablanca board</p>
         <form
             class="name-form"
-            onsubmit={(e) => {
+            onsubmit={e => {
                 e.preventDefault();
-                const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as HTMLInputElement | null;
+                const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem(
+                    'name'
+                ) as HTMLInputElement | null;
                 if (input?.value?.trim()) handleNameSubmit(input.value.trim());
             }}
         >
@@ -180,7 +185,10 @@
         {playerName}
         busy={configureBusy}
         {error}
-        onBack={() => { error = null; view = 'home'; }}
+        onBack={() => {
+            error = null;
+            view = 'home';
+        }}
         onCreate={handleConfiguredCreate}
     />
 {:else}
@@ -219,8 +227,7 @@
         padding: 1rem;
         gap: 0.75rem;
         background-image:
-            linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(15, 23, 42, 0.50)),
-            url('/images/capablanca-home-bg.png');
+            linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(15, 23, 42, 0.5)), url('/images/capablanca-home-bg.png');
         background-size: cover;
         background-position: center;
     }

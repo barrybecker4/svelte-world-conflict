@@ -1,15 +1,7 @@
-import type {
-    ExplorationMap,
-    GameRecord,
-    MapConnection,
-    MapLandmark,
-    MapPresence
-} from '../../types';
+import type { ExplorationMap, GameRecord, MapConnection, MapLandmark, MapPresence } from '../../types';
 import type { MapUpdate } from '../../bookkeeping/schema';
 import { ensurePartyLayout } from '../../party/partyMigration';
-import {
-    applyGridAfterMapUpdate
-} from '../grid/gridSync';
+import { applyGridAfterMapUpdate } from '../grid/gridSync';
 import { resolveDiscoverConnectDirection, type MapDirection } from '../directions/mapDirections';
 import { mergeLandmarks } from './mapLandmarks';
 import { regionAppearanceForDiscover, isOutdoorLocation } from '../render/mapRegionAppearance';
@@ -20,17 +12,11 @@ import {
     reconcileLocationLevels,
     setLocationMapLevel
 } from './levels/mapLevels';
-import {
-    autoPlaceLocation,
-    collidesWithExisting,
-    separateOverlappingLocations
-} from './explorationMapLayout';
+import { autoPlaceLocation, collidesWithExisting, separateOverlappingLocations } from './explorationMapLayout';
 import { prepareExplorationMapForRender } from '../explorationMap';
 
 function connectionExists(connections: MapConnection[], a: string, b: string): boolean {
-    return connections.some(
-        (c) => (c.from === a && c.to === b) || (c.from === b && c.to === a)
-    );
+    return connections.some(c => (c.from === a && c.to === b) || (c.from === b && c.to === a));
 }
 
 function addConnection(map: ExplorationMap, from: string, to: string): void {
@@ -39,14 +25,9 @@ function addConnection(map: ExplorationMap, from: string, to: string): void {
     map.connections.push({ from, to });
 }
 
-function isJunkExplicitCoords(
-    map: ExplorationMap,
-    x: number,
-    y: number,
-    excludeId: string
-): boolean {
+function isJunkExplicitCoords(map: ExplorationMap, x: number, y: number, excludeId: string): boolean {
     if (x === 0 && y === 0) {
-        const others = Object.values(map.locations).filter((l) => l.id !== excludeId);
+        const others = Object.values(map.locations).filter(l => l.id !== excludeId);
         if (others.length > 0) return true;
     }
     return collidesWithExisting(map, x, y, excludeId);
@@ -91,12 +72,7 @@ function connectionNeighbors(map: ExplorationMap, locationId: string): string[] 
     return out;
 }
 
-function markExploredAlongPath(
-    map: ExplorationMap,
-    slotKey: string,
-    fromId: string | undefined,
-    toId: string
-): void {
+function markExploredAlongPath(map: ExplorationMap, slotKey: string, fromId: string | undefined, toId: string): void {
     markExplored(map, slotKey, toId);
     if (!fromId || fromId === toId) return;
 
@@ -127,37 +103,33 @@ function markExploredAlongPath(
 
 export function slotsWitnessingThread(game: GameRecord, threadId: string): number[] {
     ensurePartyLayout(game.dnd);
-    const group = game.dnd.party!.groups.find((g) => g.threadId === threadId);
+    const group = game.dnd.party!.groups.find(g => g.threadId === threadId);
     if (group) return group.memberSlots;
     return Object.keys(game.dnd.sheets)
-        .map((k) => parseInt(k, 10))
-        .filter((n) => !Number.isNaN(n));
+        .map(k => parseInt(k, 10))
+        .filter(n => !Number.isNaN(n));
 }
 
 export function hasMapUpdateContent(update: MapUpdate | undefined): update is MapUpdate {
     if (!update) return false;
     return Boolean(
         update.discover?.length ||
-            update.reveal?.length ||
-            update.move?.length ||
-            update.doorStates?.length ||
-            update.present?.length ||
-            update.clearPresent?.length ||
-            update.landmarks?.length ||
-            update.entityStates?.length ||
-            update.levelTransition
+        update.reveal?.length ||
+        update.move?.length ||
+        update.doorStates?.length ||
+        update.present?.length ||
+        update.clearPresent?.length ||
+        update.landmarks?.length ||
+        update.entityStates?.length ||
+        update.levelTransition
     );
 }
 
 /** Freeform map updates — trusts bookkeeping JSON only (no narrative sceneContext inference). */
-export function applyMapUpdate(
-    map: ExplorationMap,
-    update: MapUpdate,
-    witnessingSlots: number[]
-): void {
+export function applyMapUpdate(map: ExplorationMap, update: MapUpdate, witnessingSlots: number[]): void {
     if (!hasMapUpdateContent(update)) return;
 
-    const moveTargets = new Set((update.move ?? []).map((m) => m.locationId.trim()).filter(Boolean));
+    const moveTargets = new Set((update.move ?? []).map(m => m.locationId.trim()).filter(Boolean));
 
     for (const entry of update.discover ?? []) {
         const id = entry.id.trim();
@@ -176,8 +148,8 @@ export function applyMapUpdate(
         const appearance = regionAppearanceForDiscover(entry.label, '', entry.appearance, {
             parentOutdoor: Boolean(
                 entry.connectFrom &&
-                    map.locations[entry.connectFrom.trim()] &&
-                    isOutdoorLocation(map, entry.connectFrom.trim())
+                map.locations[entry.connectFrom.trim()] &&
+                isOutdoorLocation(map, entry.connectFrom.trim())
             )
         });
         if (appearance !== 'dungeon') {
@@ -210,10 +182,7 @@ export function applyMapUpdate(
         const from = door.from.trim();
         const to = door.to.trim();
         for (const conn of map.connections) {
-            if (
-                (conn.from === from && conn.to === to) ||
-                (conn.from === to && conn.to === from)
-            ) {
+            if ((conn.from === from && conn.to === to) || (conn.from === to && conn.to === from)) {
                 conn.doorOpen = door.open;
             }
         }
@@ -224,7 +193,7 @@ export function applyMapUpdate(
         const key = id.trim();
         if (!key) continue;
         for (const locId of Object.keys(map.presences)) {
-            map.presences[locId] = (map.presences[locId] ?? []).filter((p) => p.entityId !== key);
+            map.presences[locId] = (map.presences[locId] ?? []).filter(p => p.entityId !== key);
             if (map.presences[locId]!.length === 0) delete map.presences[locId];
         }
     }
@@ -234,7 +203,7 @@ export function applyMapUpdate(
         if (!locId || !entityId || !map.locations[locId]) continue;
         const count = Math.max(1, entry.count ?? 1);
         const list: MapPresence[] = [...(map.presences[locId] ?? [])];
-        const idx = list.findIndex((p) => p.entityId === entityId);
+        const idx = list.findIndex(p => p.entityId === entityId);
         const row = { entityId, label: entry.label.trim() || entityId, count };
         if (idx >= 0) list[idx] = row;
         else list.push(row);
@@ -284,5 +253,5 @@ export function exploredLocationIdsForSlot(map: ExplorationMap, slot: number): S
 
 export function visibleConnectionsForSlot(map: ExplorationMap, slot: number): MapConnection[] {
     const explored = exploredLocationIdsForSlot(map, slot);
-    return map.connections.filter((c) => explored.has(c.from) && explored.has(c.to));
+    return map.connections.filter(c => explored.has(c.from) && explored.has(c.to));
 }

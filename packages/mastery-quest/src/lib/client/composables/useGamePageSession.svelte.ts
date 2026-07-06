@@ -1,12 +1,7 @@
 import type { MasteryQuestGameRecord, TeachingMessage } from '@mastery-quest/game-core/types';
 import { MasteryQuestSessionClient } from './useMasteryQuestSession';
 
-export type GameUiPhase =
-    | 'loading'
-    | 'lobby'
-    | 'playing'
-    | 'completed'
-    | 'error';
+export type GameUiPhase = 'loading' | 'lobby' | 'playing' | 'completed' | 'error';
 
 interface StreamingMessage {
     id: string;
@@ -56,7 +51,10 @@ export function createGamePageSession(opts: {
             },
             onTeacherToken(token, slotIndex, broadcast) {
                 if (broadcast && broadcastStreamingMsg) {
-                    broadcastStreamingMsg = { ...broadcastStreamingMsg, content: broadcastStreamingMsg.content + token };
+                    broadcastStreamingMsg = {
+                        ...broadcastStreamingMsg,
+                        content: broadcastStreamingMsg.content + token
+                    };
                 } else if (!broadcast && streamingMsg) {
                     streamingMsg = { ...streamingMsg, content: streamingMsg.content + token };
                 }
@@ -64,15 +62,21 @@ export function createGamePageSession(opts: {
             onTeacherEnd(_slotIndex, broadcast, _messageId) {
                 if (broadcast && broadcastStreamingMsg) {
                     broadcastStreamingMsg = { ...broadcastStreamingMsg, complete: true };
-                    setTimeout(() => { broadcastStreamingMsg = null; }, 500);
+                    setTimeout(() => {
+                        broadcastStreamingMsg = null;
+                    }, 500);
                 } else if (!broadcast && streamingMsg) {
                     streamingMsg = { ...streamingMsg, complete: true };
-                    setTimeout(() => { streamingMsg = null; }, 500);
+                    setTimeout(() => {
+                        streamingMsg = null;
+                    }, 500);
                 }
             },
             onSubSkillMastered(_slotIndex, subSkillId, _name) {
                 celebratingSubSkill = subSkillId;
-                setTimeout(() => { celebratingSubSkill = null; }, 3000);
+                setTimeout(() => {
+                    celebratingSubSkill = null;
+                }, 3000);
             },
             onStudentMastered(_slotIndex, _rank, _name) {
                 if (_slotIndex === opts.slotIndex) {
@@ -87,7 +91,9 @@ export function createGamePageSession(opts: {
             },
             onError(message) {
                 error = message;
-                setTimeout(() => { error = null; }, 5000);
+                setTimeout(() => {
+                    error = null;
+                }, 5000);
             }
         }
     });
@@ -109,14 +115,30 @@ export function createGamePageSession(opts: {
     }
 
     return {
-        get phase() { return phase; },
-        get game() { return game; },
-        get streamingMsg() { return streamingMsg; },
-        get broadcastStreamingMsg() { return broadcastStreamingMsg; },
-        get error() { return error; },
-        get celebratingSubSkill() { return celebratingSubSkill; },
-        get celebratingMastered() { return celebratingMastered; },
-        get latestConceptImageUrl() { return latestConceptImageUrl; },
+        get phase() {
+            return phase;
+        },
+        get game() {
+            return game;
+        },
+        get streamingMsg() {
+            return streamingMsg;
+        },
+        get broadcastStreamingMsg() {
+            return broadcastStreamingMsg;
+        },
+        get error() {
+            return error;
+        },
+        get celebratingSubSkill() {
+            return celebratingSubSkill;
+        },
+        get celebratingMastered() {
+            return celebratingMastered;
+        },
+        get latestConceptImageUrl() {
+            return latestConceptImageUrl;
+        },
         sendAnswer,
         sendQuestion,
         raiseHand,

@@ -144,9 +144,9 @@ describe('partyRegroupBookkeeping', () => {
             events: [],
             partyRegroup: true
         })!;
-        expect(
-            shouldApplyPartyRegroupFromBookkeeping(diff, { movement: { status: 'none' }, rolls: [] }, game)
-        ).toBe(false);
+        expect(shouldApplyPartyRegroupFromBookkeeping(diff, { movement: { status: 'none' }, rolls: [] }, game)).toBe(
+            false
+        );
 
         applyBookkeepingDiff(game, diff, Date.now(), game.dnd.party!.groups[0]!.threadId, {
             narrative: 'Karlach and Blibi meet back at the fork.',

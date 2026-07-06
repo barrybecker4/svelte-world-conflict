@@ -111,23 +111,28 @@
 
         <div class="content">
             {#if !stillOwned}
-                <div class="ownership-warning">
-                    ⚠️ You no longer own this planet! It was conquered.
-                </div>
+                <div class="ownership-warning">⚠️ You no longer own this planet! It was conquered.</div>
             {/if}
             <div class="source-info" class:lost={!stillOwned}>
                 <span class="label">From:</span>
-                <span class="planet-name" style="color: {sourcePlayer?.color || '#e5e7eb'}">{currentSourcePlanet.name}</span>
+                <span class="planet-name" style="color: {sourcePlayer?.color || '#e5e7eb'}"
+                    >{currentSourcePlanet.name}</span
+                >
                 <span class="ships">({currentSourcePlanet.ships} ships available)</span>
             </div>
 
             {#if selectedDestination}
-                <div class="destination-info"
-                     class:friendly={selectedDestination.ownerId === currentPlayerId}
-                     class:neutral={selectedDestination.ownerId === null}
-                     class:enemy={selectedDestination.ownerId !== null && selectedDestination.ownerId !== currentPlayerId}>
+                <div
+                    class="destination-info"
+                    class:friendly={selectedDestination.ownerId === currentPlayerId}
+                    class:neutral={selectedDestination.ownerId === null}
+                    class:enemy={selectedDestination.ownerId !== null &&
+                        selectedDestination.ownerId !== currentPlayerId}
+                >
                     <span class="label">To:</span>
-                    <span class="planet-name" style="color: {destinationPlayer?.color || '#e5e7eb'}">{selectedDestination.name}</span>
+                    <span class="planet-name" style="color: {destinationPlayer?.color || '#e5e7eb'}"
+                        >{selectedDestination.name}</span
+                    >
                     {#if selectedDestination.ownerId === currentPlayerId}
                         <span class="ships">(reinforcing)</span>
                     {:else}
@@ -136,12 +141,7 @@
                 </div>
             {/if}
 
-            <ShipCountSelector
-                bind:shipCount
-                {maxShips}
-                {sliderMin}
-                {sliderMax}
-            />
+            <ShipCountSelector bind:shipCount {maxShips} {sliderMin} {sliderMax} />
 
             {#if selectedDestination}
                 <div class="travel-info">
@@ -290,7 +290,6 @@
     .travel-info p {
         margin: 0.25rem 0;
     }
-
 
     footer {
         display: flex;

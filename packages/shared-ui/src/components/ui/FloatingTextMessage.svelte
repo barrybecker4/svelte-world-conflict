@@ -9,13 +9,7 @@
         duration?: number;
     }
 
-    let {
-        x,
-        y,
-        text,
-        color = '#ffffff',
-        duration = 2500
-    }: Props = $props();
+    let { x, y, text, color = '#ffffff', duration = 2500 }: Props = $props();
 
     let isVisible = $state(true);
 
@@ -35,10 +29,7 @@
 </script>
 
 <!-- Always render - no conditional to ensure it shows up -->
-<div
-    class="floating-text"
-    style="left: {x}px; top: {y}px; color: {color};"
->
+<div class="floating-text" style="left: {x}px; top: {y}px; color: {color};">
     {text}
 </div>
 
@@ -52,7 +43,9 @@
         white-space: nowrap;
         pointer-events: none;
         z-index: 99999;
-        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.5);
+        text-shadow:
+            2px 2px 4px rgba(0, 0, 0, 0.9),
+            0 0 8px rgba(0, 0, 0, 0.5);
         animation: floatUp 2.5s ease-out forwards;
         opacity: 1;
     }
@@ -72,4 +65,3 @@
         }
     }
 </style>
-

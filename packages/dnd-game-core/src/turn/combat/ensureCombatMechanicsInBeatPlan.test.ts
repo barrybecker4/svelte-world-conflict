@@ -2,11 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ensureCombatMechanicsInBeatPlan } from './ensureCombatMechanicsInBeatPlan';
 import type { GameRecord, Scenario } from '../../types';
 import { createStarterSheet } from '../../lifecycle/phases';
-import {
-    ensureCampaignLevelsState,
-    ensureLevelGenerated,
-    projectActiveBlueprintMap
-} from '../../level/levelState';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 
 function zombieRoomGame(): GameRecord {
     const game: GameRecord = {
@@ -66,10 +62,8 @@ describe('ensureCombatMechanicsInBeatPlan', () => {
             [0]
         );
         expect(injectedEnemyAttacks).toBeGreaterThanOrEqual(1);
-        expect(plan.rolls.some((r) => r.kind === 'attack' && !r.sheetId)).toBe(true);
-        expect(
-            plan.rolls.some((r) => r.kind === 'damage' && r.sheetId === '0' && r.onlyIfRollId)
-        ).toBe(true);
+        expect(plan.rolls.some(r => r.kind === 'attack' && !r.sheetId)).toBe(true);
+        expect(plan.rolls.some(r => r.kind === 'damage' && r.sheetId === '0' && r.onlyIfRollId)).toBe(true);
     });
 
     it('does not strip PC attacks from beat plan — beat plan is authoritative', () => {
@@ -89,7 +83,7 @@ describe('ensureCombatMechanicsInBeatPlan', () => {
             [0]
         );
         expect(injectedEnemyAttacks).toBeGreaterThanOrEqual(0);
-        expect(plan.rolls.some((r) => r.id === 'a1')).toBe(true);
+        expect(plan.rolls.some(r => r.id === 'a1')).toBe(true);
         expect(plan.defeatedEntities).toEqual(['zombie-0', 'zombie-1']);
     });
 
@@ -105,7 +99,7 @@ describe('ensureCombatMechanicsInBeatPlan', () => {
             'hard',
             [0]
         );
-        expect(plan.rolls.some((r) => r.id === 'a1')).toBe(true);
+        expect(plan.rolls.some(r => r.id === 'a1')).toBe(true);
     });
 
     it('injects enemy attack+damage when only a map presence hostile is in the room', () => {
@@ -130,8 +124,8 @@ describe('ensureCombatMechanicsInBeatPlan', () => {
             [0]
         );
         expect(injectedEnemyAttacks).toBe(1);
-        expect(plan.rolls.some((r) => r.kind === 'damage' && r.sheetId === '0')).toBe(true);
-        expect(plan.rolls.some((r) => r.label.toLowerCase().includes('fire'))).toBe(true);
+        expect(plan.rolls.some(r => r.kind === 'damage' && r.sheetId === '0')).toBe(true);
+        expect(plan.rolls.some(r => r.label.toLowerCase().includes('fire'))).toBe(true);
     });
 
     it('injects one enemy attack+damage pair on easy when monsters are active', () => {
@@ -145,6 +139,6 @@ describe('ensureCombatMechanicsInBeatPlan', () => {
             [0]
         );
         expect(injectedEnemyAttacks).toBe(1);
-        expect(plan.rolls.some((r) => r.kind === 'damage' && r.sheetId === '0')).toBe(true);
+        expect(plan.rolls.some(r => r.kind === 'damage' && r.sheetId === '0')).toBe(true);
     });
 });

@@ -36,14 +36,24 @@ describe('solver', () => {
         const solution = generateFullSolution(9, 42);
         expect(solution.length).toBe(9);
         expect(solution.every(row => row.every(v => v >= 1 && v <= 9))).toBe(true);
-        expect(countSolutions(solution.map(r => [...r]), 2)).toBe(1);
+        expect(
+            countSolutions(
+                solution.map(r => [...r]),
+                2
+            )
+        ).toBe(1);
     });
 
     it('generates a full 4x4 solution', () => {
         const solution = generateFullSolution(4, 7);
         expect(solution.length).toBe(4);
         expect(solution.every(row => row.every(v => v >= 1 && v <= 4))).toBe(true);
-        expect(countSolutions(solution.map(r => [...r]), 2)).toBe(1);
+        expect(
+            countSolutions(
+                solution.map(r => [...r]),
+                2
+            )
+        ).toBe(1);
     });
 
     it('generates a full 16x16 solution', () => {

@@ -91,9 +91,7 @@ export function levelUpSheetFromXp(sheet: CharacterSheet): LevelUpChange | null 
     const fromLevel = sheet.level;
     const hpBefore = { current: sheet.hp.current, max: sheet.hp.max };
     const spellSlotsBefore = {
-        byLevel: Object.fromEntries(
-            Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }])
-        )
+        byLevel: Object.fromEntries(Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }]))
     };
 
     const oldMax = sheet.hp.max;
@@ -116,9 +114,7 @@ export function levelUpSheetFromXp(sheet: CharacterSheet): LevelUpChange | null 
         hpAfter: { ...sheet.hp },
         spellSlotsBefore,
         spellSlotsAfter: {
-            byLevel: Object.fromEntries(
-                Object.entries(sheet.spellSlots.byLevel).map(([k, v]) => [k, { ...v }])
-            )
+            byLevel: Object.fromEntries(Object.entries(sheet.spellSlots.byLevel).map(([k, v]) => [k, { ...v }]))
         }
     };
 }

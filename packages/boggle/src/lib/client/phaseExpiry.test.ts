@@ -10,7 +10,11 @@ describe('stepPhaseExpiry', () => {
 
     it('reloads once when playing timer expires', () => {
         game.boggle.phaseEndsAt = 1_000_000;
-        const first = stepPhaseExpiry(game, { timerExpiredScheduled: false, resultsExpiredScheduled: false }, 1_000_000);
+        const first = stepPhaseExpiry(
+            game,
+            { timerExpiredScheduled: false, resultsExpiredScheduled: false },
+            1_000_000
+        );
         expect(first.shouldReload).toBe(true);
         expect(first.timerExpiredScheduled).toBe(true);
 
@@ -21,7 +25,11 @@ describe('stepPhaseExpiry', () => {
     it('reloads once when results dwell expires', () => {
         game.boggle.phase = 'RESULTS';
         game.boggle.phaseEndsAt = 1_000_000;
-        const first = stepPhaseExpiry(game, { timerExpiredScheduled: false, resultsExpiredScheduled: false }, 1_000_000);
+        const first = stepPhaseExpiry(
+            game,
+            { timerExpiredScheduled: false, resultsExpiredScheduled: false },
+            1_000_000
+        );
         expect(first.shouldReload).toBe(true);
         expect(first.resultsExpiredScheduled).toBe(true);
     });

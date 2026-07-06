@@ -26,8 +26,7 @@ export function mergeWorkerStateIntoGame(fresh: GameRecord, local: GameRecord): 
             explorationMap: local.dnd.explorationMap ?? fresh.dnd.explorationMap,
             campaignLevels: local.dnd.campaignLevels ?? fresh.dnd.campaignLevels,
             visualRegistry: local.dnd.visualRegistry ?? fresh.dnd.visualRegistry,
-            locationSceneNotes:
-                local.dnd.locationSceneNotes ?? fresh.dnd.locationSceneNotes,
+            locationSceneNotes: local.dnd.locationSceneNotes ?? fresh.dnd.locationSceneNotes,
             pendingImagesByThread: mergePendingImagesByThread(fresh.dnd, local.dnd),
             pendingImage: undefined
         },

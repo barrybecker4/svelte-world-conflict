@@ -41,8 +41,8 @@ describe('mapBank', () => {
 
     it('places ravine-stairs south of collapsed-courtyard in variant-a', () => {
         const blueprint = loadStaticBlueprint('sunless-citadel', 'ravine_approach', 'a');
-        const stairs = blueprint.rooms.find((r) => r.id === 'ravine-stairs');
-        const collapsed = blueprint.rooms.find((r) => r.id === 'collapsed-courtyard');
+        const stairs = blueprint.rooms.find(r => r.id === 'ravine-stairs');
+        const collapsed = blueprint.rooms.find(r => r.id === 'collapsed-courtyard');
         expect(stairs!.y).toBeGreaterThan(collapsed!.y);
     });
 });

@@ -14,14 +14,10 @@
     }
 </script>
 
-<div class="flex flex-wrap gap-2 mb-2">
+<div class="mb-2 flex flex-wrap gap-2">
     {#each ids as id}
         <label class="inline-flex items-center gap-1">
-            <input
-                type="checkbox"
-                checked={selectedIds.includes(id)}
-                onchange={(e) => handleChange(id, e)}
-            />
+            <input type="checkbox" checked={selectedIds.includes(id)} onchange={e => handleChange(id, e)} />
             <span>{getName(id)}</span>
         </label>
     {/each}

@@ -2,11 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { GameRecord } from '../../types';
 import { parseBookkeepingDiff } from '../schema';
 import { applyBookkeepingDiff } from './applyBookkeepingDiff';
-import {
-    ensureCampaignLevelsState,
-    ensureLevelGenerated,
-    projectActiveBlueprintMap
-} from '../../level/levelState';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 import type { MapDirection } from '../../map/directions/mapDirections';
 import { validateAndResolveMovement } from '../../turn/apply/applyPlayerBeatPlan';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
@@ -161,7 +157,7 @@ describe('applyBookkeepingDiff sheet deltas', () => {
             }
         });
         expect(game.dnd.party!.groups).toHaveLength(1);
-        expect(game.dnd.chatTail.some((m) => m.text === 'The party regroups.')).toBe(true);
+        expect(game.dnd.chatTail.some(m => m.text === 'The party regroups.')).toBe(true);
     });
 });
 
@@ -239,14 +235,13 @@ describe('applyBookkeepingDiff OOC map suppression', () => {
             Date.now(),
             'main',
             {
-                narrative:
-                    'The west door is partially open, making it a viable entry point.',
+                narrative: 'The west door is partially open, making it a viable entry point.',
                 playerTurns: '[Fifi / ooc] since the west door is ajar, it should show as unblocked',
                 oocOnlyBeat: true
             }
         );
         const westConn = game.dnd.explorationMap!.connections.find(
-            (c) =>
+            c =>
                 (c.from === 'entry-chamber' && c.to === 'trapped-corridor') ||
                 (c.from === 'trapped-corridor' && c.to === 'entry-chamber')
         );
@@ -263,17 +258,11 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             startingLevelId: 'ravine_approach'
         } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
-        applyBookkeepingDiff(
-            game,
-            parseBookkeepingDiff({ deltas: [], events: [] })!,
-            Date.now(),
-            'main',
-            {
-                narrative: 'The party walks north along the ravine.',
-                playerTurns: '[Barry] Head north.',
-                validatedMovement: validatedMovementForSteps(game, ['n'])
-            }
-        );
+        applyBookkeepingDiff(game, parseBookkeepingDiff({ deltas: [], events: [] })!, Date.now(), 'main', {
+            narrative: 'The party walks north along the ravine.',
+            playerTurns: '[Barry] Head north.',
+            validatedMovement: validatedMovementForSteps(game, ['n'])
+        });
         expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
         expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('collapsed-courtyard');
     });
@@ -286,17 +275,11 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             startingLevelId: 'ravine_approach'
         } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
-        applyBookkeepingDiff(
-            game,
-            parseBookkeepingDiff({ deltas: [], events: [] })!,
-            Date.now(),
-            'main',
-            {
-                narrative: 'Bar walks east toward the twisted grove along the ravine rim.',
-                playerTurns: '[Barry] go east',
-                validatedMovement: validatedMovementForSteps(game, ['e'])
-            }
-        );
+        applyBookkeepingDiff(game, parseBookkeepingDiff({ deltas: [], events: [] })!, Date.now(), 'main', {
+            narrative: 'Bar walks east toward the twisted grove along the ravine rim.',
+            playerTurns: '[Barry] go east',
+            validatedMovement: validatedMovementForSteps(game, ['e'])
+        });
         expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
         expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('twisted-grove');
     });
@@ -309,17 +292,11 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             startingLevelId: 'ravine_approach'
         } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0], 'a');
-        applyBookkeepingDiff(
-            game,
-            parseBookkeepingDiff({ deltas: [], events: [] })!,
-            Date.now(),
-            'main',
-            {
-                narrative: 'Bar follows the old cart track west along the ravine edge.',
-                playerTurns: '[Barry] go west',
-                validatedMovement: validatedMovementForSteps(game, ['w'])
-            }
-        );
+        applyBookkeepingDiff(game, parseBookkeepingDiff({ deltas: [], events: [] })!, Date.now(), 'main', {
+            narrative: 'Bar follows the old cart track west along the ravine edge.',
+            playerTurns: '[Barry] go west',
+            validatedMovement: validatedMovementForSteps(game, ['w'])
+        });
         expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');
         expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('old-road');
     });
@@ -375,7 +352,7 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             }
         );
         const southConn = game.dnd.explorationMap!.connections.find(
-            (c) =>
+            c =>
                 (c.from === 'sealed-doors' && c.to === 'guardian-hall') ||
                 (c.from === 'guardian-hall' && c.to === 'sealed-doors')
         );
@@ -405,12 +382,11 @@ describe('applyBookkeepingDiff blueprint mode', () => {
             Date.now(),
             'main',
             {
-                narrative:
-                    'Bari smashes through the door on the west; it gives way and she slips through the opening.'
+                narrative: 'Bari smashes through the door on the west; it gives way and she slips through the opening.'
             }
         );
         const westConn = game.dnd.explorationMap!.connections.find(
-            (c) =>
+            c =>
                 (c.from === 'entry-chamber' && c.to === 'trapped-corridor') ||
                 (c.from === 'trapped-corridor' && c.to === 'entry-chamber')
         );

@@ -142,11 +142,7 @@ export class GameStorage {
         const key = `${GAME_KEY_PREFIX}${game.gameId}`;
         const existingGame = await this.loadGameFromKVOnly(game.gameId);
 
-        if (
-            expectedLastUpdateAt !== undefined &&
-            existingGame &&
-            existingGame.lastUpdateAt !== expectedLastUpdateAt
-        ) {
+        if (expectedLastUpdateAt !== undefined && existingGame && existingGame.lastUpdateAt !== expectedLastUpdateAt) {
             throw new VersionConflictError(
                 game.gameId,
                 expectedLastUpdateAt,
@@ -169,10 +165,7 @@ export class GameStorage {
      * - PENDING / COMPLETED: KV only (no room /state probe)
      * - ACTIVE: KV by default; pass `preferRoom` to read authoritative sim state from TankBattleRoom
      */
-    async loadGame(
-        gameId: string,
-        options?: { preferKv?: boolean; preferRoom?: boolean }
-    ): Promise<GameRecord | null> {
+    async loadGame(gameId: string, options?: { preferKv?: boolean; preferRoom?: boolean }): Promise<GameRecord | null> {
         if (options?.preferKv) {
             return this.loadGameFromKVOnly(gameId);
         }
@@ -518,11 +511,7 @@ export class GameStorage {
         }
     }
 
-    async addPlayerToGameFromRecord(
-        game: GameRecord,
-        player: Player,
-        slotIndex: number
-    ): Promise<AddPlayerResult> {
+    async addPlayerToGameFromRecord(game: GameRecord, player: Player, slotIndex: number): Promise<AddPlayerResult> {
         return await addPlayerToGameOp(game, player, slotIndex, (g, expected) => this.saveGame(g, expected));
     }
 

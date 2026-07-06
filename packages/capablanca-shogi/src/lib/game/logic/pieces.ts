@@ -56,8 +56,14 @@ export function bishopTargets(board: Board, row: number, col: number, player: Pl
 }
 
 const KNIGHT_DELTAS: [number, number][] = [
-    [-2, -1], [-2, 1], [-1, -2], [-1, 2],
-    [1, -2], [1, 2], [2, -1], [2, 1]
+    [-2, -1],
+    [-2, 1],
+    [-1, -2],
+    [-1, 2],
+    [1, -2],
+    [1, 2],
+    [2, -1],
+    [2, 1]
 ];
 
 export function knightTargets(board: Board, row: number, col: number, player: Player): Sq[] {
@@ -65,32 +71,28 @@ export function knightTargets(board: Board, row: number, col: number, player: Pl
 }
 
 export function queenTargets(board: Board, row: number, col: number, player: Player): Sq[] {
-    return [
-        ...rookTargets(board, row, col, player),
-        ...bishopTargets(board, row, col, player)
-    ];
+    return [...rookTargets(board, row, col, player), ...bishopTargets(board, row, col, player)];
 }
 
 /** Archbishop = Bishop + Knight */
 export function archbishopTargets(board: Board, row: number, col: number, player: Player): Sq[] {
-    return [
-        ...bishopTargets(board, row, col, player),
-        ...knightTargets(board, row, col, player)
-    ];
+    return [...bishopTargets(board, row, col, player), ...knightTargets(board, row, col, player)];
 }
 
 /** Chancellor = Rook + Knight */
 export function chancellorTargets(board: Board, row: number, col: number, player: Player): Sq[] {
-    return [
-        ...rookTargets(board, row, col, player),
-        ...knightTargets(board, row, col, player)
-    ];
+    return [...rookTargets(board, row, col, player), ...knightTargets(board, row, col, player)];
 }
 
 const KING_DELTAS: [number, number][] = [
-    [-1, -1], [-1, 0], [-1, 1],
-    [0, -1],           [0, 1],
-    [1, -1],  [1, 0],  [1, 1]
+    [-1, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, -1],
+    [0, 1],
+    [1, -1],
+    [1, 0],
+    [1, 1]
 ];
 
 /** King moves — does not include castling (handled in castling.ts) */
@@ -133,14 +135,22 @@ export function pieceTargets(board: Board, row: number, col: number): Sq[] {
     if (!piece) return [];
     const { type, player } = piece;
     switch (type) {
-        case 'king': return kingTargets(board, row, col, player);
-        case 'queen': return queenTargets(board, row, col, player);
-        case 'rook': return rookTargets(board, row, col, player);
-        case 'bishop': return bishopTargets(board, row, col, player);
-        case 'knight': return knightTargets(board, row, col, player);
-        case 'archbishop': return archbishopTargets(board, row, col, player);
-        case 'chancellor': return chancellorTargets(board, row, col, player);
-        case 'pawn': return pawnTargets(board, row, col, player);
+        case 'king':
+            return kingTargets(board, row, col, player);
+        case 'queen':
+            return queenTargets(board, row, col, player);
+        case 'rook':
+            return rookTargets(board, row, col, player);
+        case 'bishop':
+            return bishopTargets(board, row, col, player);
+        case 'knight':
+            return knightTargets(board, row, col, player);
+        case 'archbishop':
+            return archbishopTargets(board, row, col, player);
+        case 'chancellor':
+            return chancellorTargets(board, row, col, player);
+        case 'pawn':
+            return pawnTargets(board, row, col, player);
     }
 }
 

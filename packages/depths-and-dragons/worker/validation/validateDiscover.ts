@@ -4,7 +4,7 @@ import type { ExplorationMap } from '@dnd/game-core/types';
 import type { BookkeepingValidationContext, BookkeepingValidationWarning } from './types';
 
 function hasStairsLandmark(map: ExplorationMap, locationId: string): boolean {
-    return map.landmarks?.[locationId]?.some((lm) => lm.kind === 'stairs') ?? false;
+    return map.landmarks?.[locationId]?.some(lm => lm.kind === 'stairs') ?? false;
 }
 
 export function validateDiscover(

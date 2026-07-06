@@ -49,10 +49,7 @@ export function createNewGameRecord(opts: CreateGameOptions): MasteryQuestGameRe
         showPeerProgress: opts.showPeerProgress,
         imageGenerationEnabled: opts.imageGenerationEnabled,
         studentStates: Object.fromEntries(
-            Object.keys(studentStates).map((slot) => [
-                slot,
-                createInitialStudentState(opts.subSkills)
-            ])
+            Object.keys(studentStates).map(slot => [slot, createInitialStudentState(opts.subSkills)])
         ),
         broadcastMessages: [],
         pendingImagesBySlot: {},
@@ -60,9 +57,7 @@ export function createNewGameRecord(opts: CreateGameOptions): MasteryQuestGameRe
     };
 
     const totalPlayers = players.length;
-    const status = totalPlayers >= 1 && Object.values(playerRoles).some((r) => r === 'student')
-        ? 'PENDING'
-        : 'PENDING';
+    const status = totalPlayers >= 1 && Object.values(playerRoles).some(r => r === 'student') ? 'PENDING' : 'PENDING';
 
     return {
         gameId: opts.gameId,
@@ -80,11 +75,7 @@ export function createNewGameRecord(opts: CreateGameOptions): MasteryQuestGameRe
     };
 }
 
-export function assignSlotClaim(
-    game: MasteryQuestGameRecord,
-    slot: number,
-    claimId: string
-): void {
+export function assignSlotClaim(game: MasteryQuestGameRecord, slot: number, claimId: string): void {
     if (!game.slotClaims) game.slotClaims = {};
     game.slotClaims[String(slot)] = claimId;
 }
@@ -93,11 +84,7 @@ export function getSlotClaim(game: MasteryQuestGameRecord, slot: number): string
     return game.slotClaims?.[String(slot)];
 }
 
-export function setSlotConnected(
-    game: MasteryQuestGameRecord,
-    slot: number,
-    connected: boolean
-): void {
+export function setSlotConnected(game: MasteryQuestGameRecord, slot: number, connected: boolean): void {
     if (!game.connectedSlots) game.connectedSlots = {};
     if (connected) {
         game.connectedSlots[String(slot)] = true;
@@ -110,7 +97,7 @@ export function isLobbyReadyToStart(game: MasteryQuestGameRecord): boolean {
     const studentSlots = Object.entries(game.playerRoles)
         .filter(([, role]) => role === 'student')
         .map(([slot]) => slot);
-    return studentSlots.length > 0 && studentSlots.every((slot) => !!game.slotClaims?.[slot]);
+    return studentSlots.length > 0 && studentSlots.every(slot => !!game.slotClaims?.[slot]);
 }
 
 export function activateGame(game: MasteryQuestGameRecord): void {

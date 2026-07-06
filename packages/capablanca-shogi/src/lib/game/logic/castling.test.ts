@@ -27,7 +27,10 @@ function makeCastlingState(
         board,
         currentPlayer: player,
         captures: [[], []],
-        castlingRights: [{ kingside: true, queenside: true }, { kingside: true, queenside: true }],
+        castlingRights: [
+            { kingside: true, queenside: true },
+            { kingside: true, queenside: true }
+        ],
         positionHistory: [],
         phase: 'playing',
         pendingPawnSquare: null,
@@ -44,7 +47,7 @@ describe('legalCastleMoves', () => {
     it('kingside lands on g/f regardless of king starting column', () => {
         const kingCol = 7; // h-file
         const ksRookCol = 9; // j-file
-        const state = makeCastlingState(7, 1, kingCol, 1, ksRookCol, (board) => {
+        const state = makeCastlingState(7, 1, kingCol, 1, ksRookCol, board => {
             board[7][kingCol] = { type: 'king', player: 1 };
             board[7][ksRookCol] = { type: 'rook', player: 1 };
             board[7][8] = { type: 'knight', player: 1 };
@@ -52,7 +55,7 @@ describe('legalCastleMoves', () => {
 
         expect(legalCastleMoves(state)).toEqual([]);
 
-        const clearState = makeCastlingState(7, 1, kingCol, 1, ksRookCol, (board) => {
+        const clearState = makeCastlingState(7, 1, kingCol, 1, ksRookCol, board => {
             board[7][kingCol] = { type: 'king', player: 1 };
             board[7][ksRookCol] = { type: 'rook', player: 1 };
         });
@@ -70,7 +73,7 @@ describe('legalCastleMoves', () => {
     it('queenside lands on c/d regardless of king starting column', () => {
         const kingCol = 5;
         const qsRookCol = 2;
-        const state = makeCastlingState(0, 0, kingCol, qsRookCol, 8, (board) => {
+        const state = makeCastlingState(0, 0, kingCol, qsRookCol, 8, board => {
             board[0][kingCol] = { type: 'king', player: 0 };
             board[0][qsRookCol] = { type: 'rook', player: 0 };
         });
@@ -83,7 +86,7 @@ describe('legalCastleMoves', () => {
     });
 
     it('does not allow castling through check', () => {
-        const state = makeCastlingState(0, 0, 4, 1, 8, (board) => {
+        const state = makeCastlingState(0, 0, 4, 1, 8, board => {
             board[0][4] = { type: 'king', player: 0 };
             board[0][8] = { type: 'rook', player: 0 };
             board[7][5] = { type: 'rook', player: 1 };
@@ -96,7 +99,7 @@ describe('applyMove castle', () => {
     it('moves king and rook to standard squares without removing other pieces', () => {
         const kingCol = 7;
         const ksRookCol = 9;
-        const state = makeCastlingState(7, 1, kingCol, 1, ksRookCol, (board) => {
+        const state = makeCastlingState(7, 1, kingCol, 1, ksRookCol, board => {
             board[7][kingCol] = { type: 'king', player: 1 };
             board[7][ksRookCol] = { type: 'rook', player: 1 };
             board[7][0] = { type: 'queen', player: 1 };

@@ -1,8 +1,5 @@
 import type { MacroState } from '$lib/game/types';
-import {
-    cumulativeInflationDampener,
-    getBtcTransitionInflationReliefTier
-} from '../btcTransitionInflationRelief';
+import { cumulativeInflationDampener, getBtcTransitionInflationReliefTier } from '../btcTransitionInflationRelief';
 
 function applyInflationFactor(currentCumulativeInflation: number, annualRate: number): number {
     const dailyFactor = 1 + annualRate / 365;

@@ -5,10 +5,11 @@
     export let currentPlayerId: number | null;
     export let onNewGame: (() => void) | null = null;
 
-    $: isWinner = gameState.endResult !== 'DRAWN_GAME' && 
-                   gameState.endResult !== null &&
-                   typeof gameState.endResult === 'object' &&
-                   gameState.endResult.slotIndex === currentPlayerId;
+    $: isWinner =
+        gameState.endResult !== 'DRAWN_GAME' &&
+        gameState.endResult !== null &&
+        typeof gameState.endResult === 'object' &&
+        gameState.endResult.slotIndex === currentPlayerId;
     $: isDraw = gameState.endResult === 'DRAWN_GAME';
 </script>
 
@@ -34,9 +35,7 @@
         </p>
     {/if}
     {#if onNewGame}
-        <button class="new-game-btn" on:click={onNewGame}>
-            New Game
-        </button>
+        <button class="new-game-btn" on:click={onNewGame}> New Game </button>
     {/if}
 </div>
 
@@ -49,17 +48,17 @@
         border-radius: 8px;
         animation: slideIn 0.5s ease-out;
     }
-    
+
     .game-result.victory {
         background: rgba(34, 197, 94, 0.15);
         border: 1px solid rgba(34, 197, 94, 0.4);
     }
-    
+
     .game-result.defeat {
         background: rgba(239, 68, 68, 0.15);
         border: 1px solid rgba(239, 68, 68, 0.4);
     }
-    
+
     @keyframes slideIn {
         0% {
             opacity: 0;
@@ -70,7 +69,7 @@
             transform: translateY(0);
         }
     }
-    
+
     h3 {
         font-size: 1.75rem;
         margin: 0 0 0.75rem 0;
@@ -88,7 +87,7 @@
     .result-text.winner {
         color: #22c55e;
     }
-    
+
     .result-text.loser {
         color: #e5e7eb;
     }
@@ -96,7 +95,7 @@
     .result-text.draw {
         color: #fbbf24;
     }
-    
+
     .winner-name {
         font-weight: bold;
         text-shadow: 0 0 8px currentColor;
@@ -112,7 +111,9 @@
         font-weight: 600;
         font-size: 1rem;
         cursor: pointer;
-        transition: transform 0.2s, background 0.2s;
+        transition:
+            transform 0.2s,
+            background 0.2s;
     }
 
     .new-game-btn:hover {

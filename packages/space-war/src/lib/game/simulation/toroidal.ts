@@ -16,7 +16,7 @@ export function wrapPosition(x: number, y: number, width: number, height: number
 export function toroidalDelta1D(from: number, to: number, size: number): number {
     if (size <= 0) return to - from;
     let d = to - from;
-    d = ((d + size / 2) % size + size) % size - size / 2;
+    d = ((((d + size / 2) % size) + size) % size) - size / 2;
     return d;
 }
 

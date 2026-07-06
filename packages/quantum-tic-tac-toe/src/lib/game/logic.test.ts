@@ -662,9 +662,9 @@ describe('quantum tic-tac-toe logic', () => {
             const r = propagateFullCollapse(cells, 5, 6, cycle)!;
             expect(r.cells[8].spooky).toEqual([]);
             expect(r.cells[1].classical).toEqual({ player: 'X', moveId: 10 });
-            expect(r.cells.every(c => c.classical === null || c.spooky.every(s => s.moveId === c.classical!.moveId))).toBe(
-                true
-            );
+            expect(
+                r.cells.every(c => c.classical === null || c.spooky.every(s => s.moveId === c.classical!.moveId))
+            ).toBe(true);
         });
 
         it('loop close is illegal when parallel marks on the same pair cannot both cascade', () => {
@@ -876,9 +876,9 @@ describe('quantum tic-tac-toe logic', () => {
             const r = propagateFullCollapse(cells, 5, 6, cycle)!;
             expect(r.cells[8].spooky).toEqual([]);
             expect(r.cells[1].classical).toEqual({ player: 'X', moveId: 10 });
-            expect(r.cells.every(c => c.classical === null || c.spooky.every(s => s.moveId === c.classical!.moveId))).toBe(
-                true
-            );
+            expect(
+                r.cells.every(c => c.classical === null || c.spooky.every(s => s.moveId === c.classical!.moveId))
+            ).toBe(true);
         });
     });
 

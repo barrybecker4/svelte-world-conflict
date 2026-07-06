@@ -21,7 +21,7 @@ export const CONFIGURABLE_NARRATIVE_MODELS = [
     }
 ] as const;
 
-const ALLOWED_IDS = new Set<string>(CONFIGURABLE_NARRATIVE_MODELS.map((m) => m.id));
+const ALLOWED_IDS = new Set<string>(CONFIGURABLE_NARRATIVE_MODELS.map(m => m.id));
 
 export function parseConfigurableNarrativeModel(raw: unknown): string | undefined {
     const s = typeof raw === 'string' ? raw.trim() : '';

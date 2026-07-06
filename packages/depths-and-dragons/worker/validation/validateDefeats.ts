@@ -12,14 +12,14 @@ export function validateSheetDeltas(
     if (ctx.skipSheetDeltaChecks || !ctx.sheets || !ctx.beatPlan || !ctx.resolvedRolls?.length) {
         return warnings;
     }
-    const plannedById = new Map(ctx.beatPlan.rolls.map((r) => [r.id, r]));
+    const plannedById = new Map(ctx.beatPlan.rolls.map(r => [r.id, r]));
     for (const resolved of ctx.resolvedRolls) {
         if (resolved.kind !== 'damage' || resolved.skipped || resolved.total <= 0) continue;
         const planned = plannedById.get(resolved.id);
         if (!planned) continue;
         const sheetKey = resolvePcDamageTargetSheetKey(ctx.sheets, planned, plannedById);
         if (!sheetKey) continue;
-        const hasHpDelta = diff.deltas.some((d) => {
+        const hasHpDelta = diff.deltas.some(d => {
             if (resolveSheetKey(ctx.sheets!, d.sheetId) !== sheetKey) return false;
             return d.hp?.current !== undefined;
         });
@@ -43,9 +43,7 @@ export function validateDefeats(
 
     const plannedDefeats = beatPlan.defeatedEntities ?? [];
     const bookkeepingDefeats = new Set(
-        (diff.mapUpdate?.entityStates ?? [])
-            .filter((e) => e.state === 'defeated')
-            .map((e) => e.entityId.trim())
+        (diff.mapUpdate?.entityStates ?? []).filter(e => e.state === 'defeated').map(e => e.entityId.trim())
     );
     for (const entityId of plannedDefeats) {
         const id = entityId.trim();
@@ -58,17 +56,13 @@ export function validateDefeats(
     }
 
     if (ctx.resolvedRolls?.length && pcAttackRollCount(beatPlan) > 0 && plannedDefeats.length === 0) {
-        const plannedById = new Map(beatPlan.rolls.map((r) => [r.id, r]));
-        const pcAttackHit = ctx.resolvedRolls.some((r) => {
+        const plannedById = new Map(beatPlan.rolls.map(r => [r.id, r]));
+        const pcAttackHit = ctx.resolvedRolls.some(r => {
             if (r.kind !== 'attack' || !r.hit) return false;
             return plannedById.get(r.id)?.sheetId != null;
         });
-        const pcDamageCount = ctx.resolvedRolls.filter(
-            (r) => r.kind === 'damage' && !r.skipped && r.total > 0
-        ).length;
-        const hasDefeatedInDiff = (diff.mapUpdate?.entityStates ?? []).some(
-            (e) => e.state === 'defeated'
-        );
+        const pcDamageCount = ctx.resolvedRolls.filter(r => r.kind === 'damage' && !r.skipped && r.total > 0).length;
+        const hasDefeatedInDiff = (diff.mapUpdate?.entityStates ?? []).some(e => e.state === 'defeated');
         if (pcAttackHit && pcDamageCount > 0 && !hasDefeatedInDiff) {
             warnings.push({
                 code: 'defeated_entities_missing_after_combat',

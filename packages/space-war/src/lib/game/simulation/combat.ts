@@ -12,8 +12,7 @@ export function tryFirePhaser(state: SpaceWarState, ship: ShipState): void {
     const beam = computePhaserBeam(state, ship);
 
     state.photons = state.photons.filter(
-        photon =>
-            !isPhotonInBeam(ship, photon, beam.beamLength, state.worldWidth, state.worldHeight)
+        photon => !isPhotonInBeam(ship, photon, beam.beamLength, state.worldWidth, state.worldHeight)
     );
 
     if (beam.hitShip) {
@@ -60,8 +59,7 @@ export function destroyShip(state: SpaceWarState, slotIndex: number): void {
     ship.hyperspaceOriginX = null;
     ship.hyperspaceOriginY = null;
     ship.hyperspaceOriginAngle = null;
-    ship.respawnTicksRemaining =
-        state.gameplaySettings.respawnDelaySec * SPACE_WAR_CONSTANTS.TICK_RATE_HZ;
+    ship.respawnTicksRemaining = state.gameplaySettings.respawnDelaySec * SPACE_WAR_CONSTANTS.TICK_RATE_HZ;
 
     const player = state.players.find(p => p.slotIndex === slotIndex);
     if (player) player.deaths++;

@@ -73,142 +73,134 @@
 
 <Modal {isOpen} showHeader={false} width="1000px" onclose={handleClose}>
     {#snippet children()}
-    <div class="tutorial-container" data-testid="instructions-modal">
-        <div class="tutorial-header">
-            {#if gameTitle}
-                <h1>{gameTitle}</h1>
-            {/if}
-            {#if subtitle}
-                <p class="subtitle">{subtitle}</p>
-            {/if}
+        <div class="tutorial-container" data-testid="instructions-modal">
+            <div class="tutorial-header">
+                {#if gameTitle}
+                    <h1>{gameTitle}</h1>
+                {/if}
+                {#if subtitle}
+                    <p class="subtitle">{subtitle}</p>
+                {/if}
 
-            {#if userName || version || creditsLink}
-                <div class="user-info">
-                    {#if userName}
-                        <span>User: {userName}</span>
-                    {/if}
-                    {#if version}
-                        <span>Version: {version}</span>
-                    {/if}
-                    {#if creditsLink}
-                        <a href={creditsLink} target="_blank" rel="noopener noreferrer">
-                            Credits
-                        </a>
-                    {/if}
-                </div>
-            {/if}
+                {#if userName || version || creditsLink}
+                    <div class="user-info">
+                        {#if userName}
+                            <span>User: {userName}</span>
+                        {/if}
+                        {#if version}
+                            <span>Version: {version}</span>
+                        {/if}
+                        {#if creditsLink}
+                            <a href={creditsLink} target="_blank" rel="noopener noreferrer"> Credits </a>
+                        {/if}
+                    </div>
+                {/if}
 
-            <div class="close-button-wrapper">
-                <IconButton
-                    variant="default"
-                    size="lg"
-                    title="Close"
-                    onclick={handleClose}
-                    data-testid="instructions-close-btn"
-                >
-                    ✕
-                </IconButton>
-            </div>
-        </div>
-
-        {#if hasCards && currentTutorial}
-            <div class="nav-button-wrapper prev">
-                <IconButton
-                    variant="primary"
-                    size="lg"
-                    disabled={isFirstCard}
-                    title="Previous"
-                    onclick={prevCard}
-                >
-                    <span class="chevron chevron-left">◀</span>
-                </IconButton>
-            </div>
-
-            {#if !isLastCard}
-                <div class="nav-button-wrapper next">
-                    <IconButton variant="primary" size="lg" title="Next" onclick={nextCard}>
-                        <span class="chevron chevron-right">▶</span>
+                <div class="close-button-wrapper">
+                    <IconButton
+                        variant="default"
+                        size="lg"
+                        title="Close"
+                        onclick={handleClose}
+                        data-testid="instructions-close-btn"
+                    >
+                        ✕
                     </IconButton>
                 </div>
-            {/if}
-
-            <div class="tutorial-content" class:has-image={!!currentTutorial?.image}>
-                <div class="tutorial-card">
-                    <div class="card-header">
-                        <h2>{currentTutorial.title}</h2>
-                        {#if currentTutorial.icon}
-                            <div class="icon" aria-hidden="true">{currentTutorial.icon}</div>
-                        {/if}
-                    </div>
-
-                    <div class="card-body">
-                        <ul class="card-content">
-                            {#each currentTutorial.content as item}
-                                <li>{@html item}</li>
-                            {/each}
-                        </ul>
-
-                        {#if currentTutorial.image}
-                            <div class="card-image">
-                                <img
-                                    src={resolveImageSrc(currentTutorial.image)}
-                                    alt={currentTutorial.imageAlt ?? 'Illustration'}
-                                />
-                            </div>
-                        {/if}
-                    </div>
-                </div>
             </div>
 
-            <div class="bottom-box">
-                <!-- Slide indicator dots -->
-                <div class="slide-dots">
-                    {#each Array(totalCards) as _, i}
-                        <span class="dot" class:active={currentCard === i}></span>
-                    {/each}
+            {#if hasCards && currentTutorial}
+                <div class="nav-button-wrapper prev">
+                    <IconButton variant="primary" size="lg" disabled={isFirstCard} title="Previous" onclick={prevCard}>
+                        <span class="chevron chevron-left">◀</span>
+                    </IconButton>
                 </div>
 
-                {#if isLastCard}
-                    <div class="button-wrapper">
+                {#if !isLastCard}
+                    <div class="nav-button-wrapper next">
+                        <IconButton variant="primary" size="lg" title="Next" onclick={nextCard}>
+                            <span class="chevron chevron-right">▶</span>
+                        </IconButton>
+                    </div>
+                {/if}
+
+                <div class="tutorial-content" class:has-image={!!currentTutorial?.image}>
+                    <div class="tutorial-card">
+                        <div class="card-header">
+                            <h2>{currentTutorial.title}</h2>
+                            {#if currentTutorial.icon}
+                                <div class="icon" aria-hidden="true">{currentTutorial.icon}</div>
+                            {/if}
+                        </div>
+
+                        <div class="card-body">
+                            <ul class="card-content">
+                                {#each currentTutorial.content as item}
+                                    <li>{@html item}</li>
+                                {/each}
+                            </ul>
+
+                            {#if currentTutorial.image}
+                                <div class="card-image">
+                                    <img
+                                        src={resolveImageSrc(currentTutorial.image)}
+                                        alt={currentTutorial.imageAlt ?? 'Illustration'}
+                                    />
+                                </div>
+                            {/if}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bottom-box">
+                    <!-- Slide indicator dots -->
+                    <div class="slide-dots">
+                        {#each Array(totalCards) as _, i}
+                            <span class="dot" class:active={currentCard === i}></span>
+                        {/each}
+                    </div>
+
+                    {#if isLastCard}
+                        <div class="button-wrapper">
+                            <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
+                        </div>
+                    {/if}
+
+                    <div class="copyright-notice">
+                        <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
+                    </div>
+                    {#if legalFooter}
+                        <div class="instructions-legal-footer">
+                            {@render legalFooter()}
+                        </div>
+                    {/if}
+                </div>
+            {:else}
+                <div class="tutorial-content">
+                    <div class="tutorial-card">
+                        <div class="card-header">
+                            <h2>Welcome to {gameTitle || 'the Game'}</h2>
+                        </div>
+                        <div class="card-body">
+                            <p>Ready to start playing!</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bottom-box">
+                    <div class="start-button-wrapper">
                         <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
                     </div>
-                {/if}
-
-                <div class="copyright-notice">
-                    <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
-                </div>
-                {#if legalFooter}
-                    <div class="instructions-legal-footer">
-                        {@render legalFooter()}
+                    <div class="copyright-notice">
+                        <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
                     </div>
-                {/if}
-            </div>
-        {:else}
-            <div class="tutorial-content">
-                <div class="tutorial-card">
-                    <div class="card-header">
-                        <h2>Welcome to {gameTitle || 'the Game'}</h2>
-                    </div>
-                    <div class="card-body">
-                        <p>Ready to start playing!</p>
-                    </div>
+                    {#if legalFooter}
+                        <div class="instructions-legal-footer">
+                            {@render legalFooter()}
+                        </div>
+                    {/if}
                 </div>
-            </div>
-            <div class="bottom-box">
-                <div class="start-button-wrapper">
-                    <Button variant="primary" size="lg" title="Got it" onclick={complete}>Got it!</Button>
-                </div>
-                <div class="copyright-notice">
-                    <p>Copyright (C) 2025 Barry G Becker. Licensed under AGPL-3.0-only.</p>
-                </div>
-                {#if legalFooter}
-                    <div class="instructions-legal-footer">
-                        {@render legalFooter()}
-                    </div>
-                {/if}
-            </div>
-        {/if}
-    </div>
+            {/if}
+        </div>
     {/snippet}
 </Modal>
 
@@ -282,13 +274,17 @@
         overflow-x: hidden;
         overflow-y: auto;
         position: relative;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(96, 165, 250, 0.1) inset;
+        box-shadow:
+            0 8px 32px rgba(0, 0, 0, 0.4),
+            0 0 0 1px rgba(96, 165, 250, 0.1) inset;
         transition: all 0.3s ease;
     }
 
     .tutorial-content:hover {
         border-color: rgba(96, 165, 250, 0.5);
-        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(96, 165, 250, 0.2) inset;
+        box-shadow:
+            0 12px 40px rgba(0, 0, 0, 0.5),
+            0 0 0 1px rgba(96, 165, 250, 0.2) inset;
     }
 
     .tutorial-card {
@@ -328,7 +324,8 @@
     }
 
     @keyframes float {
-        0%, 100% {
+        0%,
+        100% {
             transform: translateY(0);
         }
         50% {
@@ -395,7 +392,9 @@
         height: auto;
         border-radius: 12px;
         border: 2px solid rgba(96, 165, 250, 0.3);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(96, 165, 250, 0.1) inset;
+        box-shadow:
+            0 8px 24px rgba(0, 0, 0, 0.4),
+            0 0 0 1px rgba(96, 165, 250, 0.1) inset;
         display: block;
         object-fit: contain;
         transition: all 0.5s ease;
@@ -403,7 +402,9 @@
 
     .card-image img:hover {
         border-color: rgba(96, 165, 250, 0.5);
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(96, 165, 250, 0.2) inset;
+        box-shadow:
+            0 12px 32px rgba(0, 0, 0, 0.5),
+            0 0 0 1px rgba(96, 165, 250, 0.2) inset;
         transform: scale(1.02);
     }
 
@@ -533,4 +534,3 @@
         justify-content: center;
     }
 </style>
-

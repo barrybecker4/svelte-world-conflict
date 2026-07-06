@@ -64,9 +64,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
                 const sourcePlanet = stateData.planets.find(p => p.id === sourcePlanetId);
                 const destinationPlanet = stateData.planets.find(p => p.id === destinationPlanetId);
-                const armada = stateData.armadas.find(
-                    a => a.id === action.armadaId
-                );
+                const armada = stateData.armadas.find(a => a.id === action.armadaId);
 
                 logger.debug(`Armada sent: ${shipCount} ships from planet ${sourcePlanetId} to ${destinationPlanetId}`);
 

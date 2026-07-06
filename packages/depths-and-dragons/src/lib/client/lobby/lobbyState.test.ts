@@ -141,6 +141,6 @@ describe('mergeFetchedOpenGamesWithExisting', () => {
             })
         ];
         const merged = mergeFetchedOpenGamesWithExisting(current, fetched);
-        expect(merged.map((g) => g.gameId)).toEqual(['dnd-new', 'dnd-old']);
+        expect(merged.map(g => g.gameId)).toEqual(['dnd-new', 'dnd-old']);
     });
 });

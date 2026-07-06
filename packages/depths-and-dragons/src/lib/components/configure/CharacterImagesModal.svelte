@@ -16,17 +16,10 @@
     const combos = allCharacterPortraitCombos();
 </script>
 
-<Modal
-    isOpen={isOpen}
-    title="Character images"
-    width="min(95vw, 900px)"
-    height="90vh"
-    onclose={onclose}
->
+<Modal {isOpen} title="Character images" width="min(95vw, 900px)" height="90vh" {onclose}>
     <div class="character-images-container">
         <p class="description">
-            Face headshots and full-body reference sheets for every allowed race, class, and gender
-            combination.
+            Face headshots and full-body reference sheets for every allowed race, class, and gender combination.
         </p>
         <div class="image-list">
             {#each combos as combo (combo.slug)}
@@ -45,7 +38,7 @@
                                 class="face-image"
                                 width="48"
                                 height="48"
-                                onerror={(e) => {
+                                onerror={e => {
                                     (e.currentTarget as HTMLImageElement).style.display = 'none';
                                 }}
                             />
@@ -55,7 +48,7 @@
                         src={urls.full}
                         alt="{label} full portrait"
                         class="full-image"
-                        onerror={(e) => {
+                        onerror={e => {
                             (e.currentTarget as HTMLImageElement).style.display = 'none';
                         }}
                     />

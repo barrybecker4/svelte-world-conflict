@@ -132,8 +132,11 @@ describe('combatPresenceSync', () => {
         expect(game.dnd.explorationMap?.presences?.[roomId]).toEqual([
             { entityId: 'goblin', label: 'Goblin', count: 1 }
         ]);
-        expect(game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!
-            .revealState.entityStates[monsterId]).toBe('active');
+        expect(
+            game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!.revealState.entityStates[
+                monsterId
+            ]
+        ).toBe('active');
     });
 
     it('keeps full defeat when beat plan explicitly lists the group id', () => {

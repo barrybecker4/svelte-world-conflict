@@ -25,7 +25,9 @@ function player(slotIndex: number, name: string): Player {
     return { slotIndex, name, color: '#fff', isAI: false };
 }
 
-function tanksRecord(entries: Array<[number, Partial<TankState> & Pick<TankState, 'slotIndex'>]>): Record<number, TankState> {
+function tanksRecord(
+    entries: Array<[number, Partial<TankState> & Pick<TankState, 'slotIndex'>]>
+): Record<number, TankState> {
     const record: Record<number, TankState> = {};
     for (const [index, overrides] of entries) {
         record[index] = tank(overrides);

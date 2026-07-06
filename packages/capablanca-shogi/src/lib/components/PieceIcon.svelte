@@ -14,10 +14,20 @@
     // which would otherwise ignore CSS color for characters like ♟ (U+265F).
     const VS15 = '\uFE0E';
     const WHITE_SYMBOLS: Partial<Record<PieceType, string>> = {
-        king: `♚${VS15}`, queen: `♛${VS15}`, rook: `♜${VS15}`, bishop: `♝${VS15}`, knight: `♞${VS15}`, pawn: `♟${VS15}`
+        king: `♚${VS15}`,
+        queen: `♛${VS15}`,
+        rook: `♜${VS15}`,
+        bishop: `♝${VS15}`,
+        knight: `♞${VS15}`,
+        pawn: `♟${VS15}`
     };
     const BLACK_SYMBOLS: Partial<Record<PieceType, string>> = {
-        king: `♚${VS15}`, queen: `♛${VS15}`, rook: `♜${VS15}`, bishop: `♝${VS15}`, knight: `♞${VS15}`, pawn: `♟${VS15}`
+        king: `♚${VS15}`,
+        queen: `♛${VS15}`,
+        rook: `♜${VS15}`,
+        bishop: `♝${VS15}`,
+        knight: `♞${VS15}`,
+        pawn: `♟${VS15}`
     };
 
     const isComposite = $derived(type === 'archbishop' || type === 'chancellor');
@@ -26,7 +36,7 @@
     const baseSymbol = $derived(player === 0 ? WHITE_SYMBOLS[baseType] : BLACK_SYMBOLS[baseType]);
     const knightSymbol = $derived(player === 0 ? `♘${VS15}` : `♞${VS15}`);
 
-    const fontSize = $derived(size * 0.70);
+    const fontSize = $derived(size * 0.7);
     const smallSize = $derived(size * 0.38);
 
     // White pieces: warm cream with heavy dark outline shadow so they pop on light squares too.
@@ -40,10 +50,7 @@
 </script>
 
 {#if isComposite}
-    <span
-        class="composite"
-        style="font-size: {fontSize}px; width: {size}px; height: {size}px; color: {pieceColor};"
-    >
+    <span class="composite" style="font-size: {fontSize}px; width: {size}px; height: {size}px; color: {pieceColor};">
         <span class="base" style="filter: {pieceFilter};">{baseSymbol}</span>
         <span class="overlay" style="font-size: {smallSize}px; filter: {pieceFilter};">{knightSymbol}</span>
     </span>
@@ -51,7 +58,8 @@
     <span
         class="piece"
         style="font-size: {fontSize}px; line-height: {size}px; color: {pieceColor}; filter: {pieceFilter};"
-    >{symbol}</span>
+        >{symbol}</span
+    >
 {/if}
 
 <style>
@@ -79,6 +87,6 @@
         bottom: 1px;
         right: 1px;
         line-height: 1;
-        opacity: 0.90;
+        opacity: 0.9;
     }
 </style>

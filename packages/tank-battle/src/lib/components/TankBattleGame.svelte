@@ -88,20 +88,16 @@
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.tanks));
 
     const myPlayerName = $derived(
-        localSlotIndex !== null
-            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
-            : undefined
+        localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 
-    const countdownText = $derived(
-        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining)
-    );
+    const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
 
     const canControl = $derived(
         latestState.phase === 'playing' &&
-        localSlotIndex !== null &&
-        latestState.tanks[localSlotIndex]?.alive &&
-        !hasResigned
+            localSlotIndex !== null &&
+            latestState.tanks[localSlotIndex]?.alive &&
+            !hasResigned
     );
 
     function submitSteer(direction: SteerDirection) {
@@ -189,7 +185,11 @@
             const applied = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
             if (!applied) {
                 await syncClient.resyncFromRoom(
-                    id => GameApiClient.getGame(id) as Promise<{ gameState?: TankBattleState; lastUpdateAt?: number } | null>,
+                    id =>
+                        GameApiClient.getGame(id) as Promise<{
+                            gameState?: TankBattleState;
+                            lastUpdateAt?: number;
+                        } | null>,
                     gameId
                 );
             }
@@ -403,10 +403,7 @@
                             {countdownText}
                         />
 
-                        <GameHUD
-                            state={latestState}
-                            bind:showResultOverlay
-                        />
+                        <GameHUD state={latestState} bind:showResultOverlay />
                     </div>
 
                     <MobileTankControls
@@ -453,16 +450,14 @@
             <span class="diag-val">
                 {s.rttLatestMs !== null ? `${Math.round(s.rttLatestMs)}ms` : '—'}
                 {#if s.rttAvgMs !== null}
-                    avg {Math.round(s.rttAvgMs)}ms
-                    [{Math.round(s.rttMinMs ?? 0)}–{Math.round(s.rttMaxMs ?? 0)}]
+                    avg {Math.round(s.rttAvgMs)}ms [{Math.round(s.rttMinMs ?? 0)}–{Math.round(s.rttMaxMs ?? 0)}]
                 {/if}
             </span>
         </div>
         <div class="diag-row">
             <span class="diag-label">Update Δ</span>
             <span class="diag-val">
-                avg {Math.round(s.dtAvgMs)}ms
-                σ{Math.round(s.dtStddevMs)}
+                avg {Math.round(s.dtAvgMs)}ms σ{Math.round(s.dtStddevMs)}
                 [{Math.round(s.dtMinMs)}–{Math.round(s.dtMaxMs)}]
                 {#if s.dtLargeFraction > 0.05}
                     <span class="diag-warn">{Math.round(s.dtLargeFraction * 100)}% &gt;75ms</span>

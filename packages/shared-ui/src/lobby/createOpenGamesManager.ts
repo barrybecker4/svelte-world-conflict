@@ -24,19 +24,17 @@ export interface OpenGamesManagerDeps<TDisplay extends OpenGameDisplayRow, TFetc
         ctx: { setError: (message: string | null) => void }
     ): void | Promise<void>;
     /** Single-button join for order-independent games. */
-    joinGame?(
-        gameId: string,
-        ctx: { setError: (message: string | null) => void }
-    ): void | Promise<void>;
+    joinGame?(gameId: string, ctx: { setError: (message: string | null) => void }): void | Promise<void>;
 }
 
 /**
  * Generic lobby "open games" manager: stores + fetch/merge/WebSocket-update lifecycle shared by
  * every game's lobby. Games inject their own fetch/display-mapping/slot/join logic via `deps`.
  */
-export class OpenGamesManager<TDisplay extends OpenGameDisplayRow, TFetched = TDisplay>
-    implements LobbyGamesManagerLike
-{
+export class OpenGamesManager<
+    TDisplay extends OpenGameDisplayRow,
+    TFetched = TDisplay
+> implements LobbyGamesManagerLike {
     games: Writable<TDisplay[]> = writable([]);
     loading: Writable<boolean> = writable(true);
     error: Writable<string | null> = writable(null);
@@ -53,9 +51,9 @@ export class OpenGamesManager<TDisplay extends OpenGameDisplayRow, TFetched = TD
         try {
             const list = await this.deps.fetchGames();
             if (this.destroyed) return;
-            const display = list.map((raw) => this.deps.toDisplay(raw));
+            const display = list.map(raw => this.deps.toDisplay(raw));
             let current: TDisplay[] = [];
-            const unsub = this.games.subscribe((v) => {
+            const unsub = this.games.subscribe(v => {
                 current = v;
             });
             unsub();
@@ -72,7 +70,7 @@ export class OpenGamesManager<TDisplay extends OpenGameDisplayRow, TFetched = TD
     handleLobbyUpdate(message?: LobbyUpdateMessage): void {
         if (this.destroyed) return;
         applyLobbyUpdateToStore(this.games, message, this.deps.mergeOptions, {
-            setLoading: (loading) => this.loading.set(loading),
+            setLoading: loading => this.loading.set(loading),
             onFallbackLoad: () => void this.loadOpenGames()
         });
     }
@@ -86,7 +84,7 @@ export class OpenGamesManager<TDisplay extends OpenGameDisplayRow, TFetched = TD
             throw new Error('joinGameInSlot is not configured for this lobby');
         }
         await this.deps.joinGameInSlot(gameId, slotIndex, {
-            setError: (message) => this.error.set(message)
+            setError: message => this.error.set(message)
         });
     }
 
@@ -95,7 +93,7 @@ export class OpenGamesManager<TDisplay extends OpenGameDisplayRow, TFetched = TD
             throw new Error('joinGame is not configured for this lobby');
         }
         await this.deps.joinGame(gameId, {
-            setError: (message) => this.error.set(message)
+            setError: message => this.error.set(message)
         });
     }
 
@@ -116,7 +114,7 @@ export function simpleHostSlotInfo(
     const base = getSlotInfoFromGame({ players: game.players, pendingConfiguration: undefined }, slotIndex, {
         maxPlayers
     });
-    const player = game.players?.find((p) => p.slotIndex === slotIndex);
+    const player = game.players?.find(p => p.slotIndex === slotIndex);
     if (slotIndex === 0 && player?.name) {
         return { ...base, type: 'creator', name: player.name, canJoin: false };
     }
@@ -135,11 +133,8 @@ interface HostSlotAwareGame {
  * Shared slot-info logic for lobbies with an explicit `hostSlotIndex` (which may differ from
  * slot 0, e.g. after a rematch swaps host) plus AI seats and per-player colors.
  */
-export function hostSlotAwareSlotInfo(
-    game: HostSlotAwareGame,
-    slotIndex: number
-): BaseSlotInfo & { canJoin: boolean } {
-    const player = game.players?.find((p) => p.slotIndex === slotIndex);
+export function hostSlotAwareSlotInfo(game: HostSlotAwareGame, slotIndex: number): BaseSlotInfo & { canJoin: boolean } {
+    const player = game.players?.find(p => p.slotIndex === slotIndex);
     if (!player?.name) {
         return { type: 'open', name: 'Join', canJoin: true, color: '#10b981' };
     }

@@ -40,10 +40,7 @@ export interface ResolveRollsContext {
     rng?: () => number;
 }
 
-function sheetModifier(
-    sheet: CharacterSheet | undefined,
-    roll: PlannedRoll
-): number {
+function sheetModifier(sheet: CharacterSheet | undefined, roll: PlannedRoll): number {
     if (sheet && roll.kind !== 'damage') {
         return modifierForRoll(
             sheet,
@@ -166,9 +163,8 @@ export function formatResolvedRollLine(r: ResolvedRoll): string {
     if (r.kind === 'damage' && r.expression) {
         return `- ${r.id}: ${r.label} — ${r.expression} = ${r.total}`;
     }
-    const nat = r.natural !== undefined ? `d20 ${r.natural}` : r.expression ?? '';
-    const mod =
-        r.modifier >= 0 ? `+${r.modifier}` : String(r.modifier);
+    const nat = r.natural !== undefined ? `d20 ${r.natural}` : (r.expression ?? '');
+    const mod = r.modifier >= 0 ? `+${r.modifier}` : String(r.modifier);
     const outcome =
         r.hit !== undefined
             ? r.hit
@@ -184,10 +180,8 @@ export function formatResolvedRollLine(r: ResolvedRoll): string {
 
 export function formatResolvedRollsForPrompt(rolls: ResolvedRoll[]): string {
     if (rolls.length === 0) return '';
-    const hasPcDamage = rolls.some(
-        (r) => r.kind === 'damage' && !r.skipped && r.total > 0
-    );
-    const hasSkippedPcDamage = rolls.some((r) => r.kind === 'damage' && r.skipped);
+    const hasPcDamage = rolls.some(r => r.kind === 'damage' && !r.skipped && r.total > 0);
+    const hasSkippedPcDamage = rolls.some(r => r.kind === 'damage' && r.skipped);
     let mandate = hasPcDamage
         ? '\nMANDATORY: Narrate every PC damage result above as a real wound — do not soften, stall, or skip injury.'
         : '';
@@ -195,7 +189,8 @@ export function formatResolvedRollsForPrompt(rolls: ResolvedRoll[]): string {
         mandate +=
             '\nMANDATORY: Do not narrate the PC taking numeric damage, losing HP, or being burned/wounded by attacks unless a PC-targeting damage roll above dealt it (skipped/missing damage = no injury).';
         if (hasSkippedPcDamage) {
-            mandate += ' Server rolls show the attack missed or damage was skipped — describe a near miss or failed strike, not a full hit.';
+            mandate +=
+                ' Server rolls show the attack missed or damage was skipped — describe a near miss or failed strike, not a full hit.';
         }
     }
     return (

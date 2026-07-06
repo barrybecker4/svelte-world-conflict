@@ -2,7 +2,11 @@
     import type { Company, MacroState } from '$lib/game/types';
     import { getCompanyByFounderId } from '$lib/game/utils/companyUtils';
     import CompactNumber from '$lib/components/CompactNumber.svelte';
-    import { formatBitcoinAmount, formatBitcoinAmountOrThrow, toNumeraireForDisplay } from '$lib/game/utils/currencyDisplay';
+    import {
+        formatBitcoinAmount,
+        formatBitcoinAmountOrThrow,
+        toNumeraireForDisplay
+    } from '$lib/game/utils/currencyDisplay';
     import { MetricTooltip, CurrencyAmount, ComparisonValueTooltip, PieChart } from 'shared-ui';
     import { buildPortfolioPieChartData } from '$lib/game/company/portfolioPieChartData';
     import {
@@ -58,9 +62,7 @@
     );
 
     const showComparison = $derived((allCompanies?.length ?? 0) > 1);
-    const sorted = $derived(
-        sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null)
-    );
+    const sorted = $derived(sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null));
 
     const portfolioTriggerClass =
         'cursor-help border-b border-dotted border-gray-500 border-opacity-60 block w-fit max-w-full';
@@ -75,13 +77,15 @@
     );
 </script>
 
-<div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+<div class="grid grid-cols-2 gap-3 md:grid-cols-6">
     {#if showCashOrLiquidBitcoin}
         {#if isBitcoinStandard}
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Cash
-                    <MetricTooltip text="Cash reserves in BTC. Under Bitcoin standard the unit of account is Bitcoin; there is no separate Bitcoin asset." />
+                    <MetricTooltip
+                        text="Cash reserves in BTC. Under Bitcoin standard the unit of account is Bitcoin; there is no separate Bitcoin asset."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -113,7 +117,7 @@
             </div>
         {:else}
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Cash
                     <MetricTooltip text="Cash reserves available for operations and asset purchases." />
                 </div>
@@ -140,9 +144,11 @@
         {/if}
     {/if}
     <div>
-        <div class="text-xs text-gray-400 flex items-center">
+        <div class="flex items-center text-xs text-gray-400">
             Stock Index
-            <MetricTooltip text={`Number of stock index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
+            <MetricTooltip
+                text={`Number of stock index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`}
+            />
         </div>
         {#if showComparison}
             <ComparisonValueTooltip
@@ -152,12 +158,11 @@
             >
                 {@const idxMv = isBitcoinStandard
                     ? company.portfolio.stock_index * macro.assetPrices.stockIndex
-                    : toNumeraireForDisplay(
-                          company.portfolio.stock_index * macro.assetPrices.stockIndex,
-                          macro
-                      )}
+                    : toNumeraireForDisplay(company.portfolio.stock_index * macro.assetPrices.stockIndex, macro)}
                 <div>
-                    <div class="text-base font-semibold"><CompactNumber value={company.portfolio.stock_index} /> shares</div>
+                    <div class="text-base font-semibold">
+                        <CompactNumber value={company.portfolio.stock_index} /> shares
+                    </div>
                     <div class="text-xs text-gray-500">
                         <CurrencyAmount
                             value={formatCurrency(idxMv)}
@@ -170,10 +175,7 @@
         {:else}
             {@const idxMv = isBitcoinStandard
                 ? company.portfolio.stock_index * macro.assetPrices.stockIndex
-                : toNumeraireForDisplay(
-                      company.portfolio.stock_index * macro.assetPrices.stockIndex,
-                      macro
-                  )}
+                : toNumeraireForDisplay(company.portfolio.stock_index * macro.assetPrices.stockIndex, macro)}
             <div class="text-base font-semibold"><CompactNumber value={company.portfolio.stock_index} /> shares</div>
             <div class="text-xs text-gray-500">
                 <CurrencyAmount
@@ -186,9 +188,11 @@
     </div>
     {#if !isBitcoinStandard}
         <div>
-            <div class="text-xs text-gray-400 flex items-center">
+            <div class="flex items-center text-xs text-gray-400">
                 Bond Index
-                <MetricTooltip text={`Number of bond index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
+                <MetricTooltip
+                    text={`Number of bond index shares owned by ${companyLabel}. The value below shows the total market value of these holdings.`}
+                />
             </div>
             {#if showComparison}
                 <ComparisonValueTooltip
@@ -201,7 +205,9 @@
                         macro
                     )}
                     <div>
-                        <div class="text-base font-semibold"><CompactNumber value={company.portfolio.bond_index} /> shares</div>
+                        <div class="text-base font-semibold">
+                            <CompactNumber value={company.portfolio.bond_index} /> shares
+                        </div>
                         <div class="text-xs text-gray-500">
                             <CurrencyAmount value={formatCurrency(bondMv)} scaleAmount={bondMv} />
                         </div>
@@ -220,9 +226,11 @@
         </div>
     {/if}
     <div>
-        <div class="text-xs text-gray-400 flex items-center">
+        <div class="flex items-center text-xs text-gray-400">
             Gold
-            <MetricTooltip text={`Amount of gold (in ounces) owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
+            <MetricTooltip
+                text={`Amount of gold (in ounces) owned by ${companyLabel}. The value below shows the total market value of these holdings.`}
+            />
         </div>
         {#if showComparison}
             <ComparisonValueTooltip
@@ -260,9 +268,11 @@
     </div>
     {#if !isBitcoinStandard}
         <div>
-            <div class="text-xs text-gray-400 flex items-center">
+            <div class="flex items-center text-xs text-gray-400">
                 Bitcoin
-                <MetricTooltip text={`Amount of Bitcoin owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
+                <MetricTooltip
+                    text={`Amount of Bitcoin owned by ${companyLabel}. The value below shows the total market value of these holdings.`}
+                />
             </div>
             {#if showComparison}
                 <ComparisonValueTooltip
@@ -288,10 +298,7 @@
                     </div>
                 </ComparisonValueTooltip>
             {:else}
-                {@const btcUsdMv = toNumeraireForDisplay(
-                    company.portfolio.bitcoin * macro.assetPrices.bitcoin,
-                    macro
-                )}
+                {@const btcUsdMv = toNumeraireForDisplay(company.portfolio.bitcoin * macro.assetPrices.bitcoin, macro)}
                 <div class="text-base font-semibold">
                     <CurrencyAmount
                         value={formatBitcoinAmount(company.portfolio.bitcoin)}
@@ -306,9 +313,11 @@
         </div>
     {/if}
     <div>
-        <div class="text-xs text-gray-400 flex items-center">
+        <div class="flex items-center text-xs text-gray-400">
             Real Estate
-            <MetricTooltip text={`Number of real estate units owned by ${companyLabel}. The value below shows the total market value of these holdings.`} />
+            <MetricTooltip
+                text={`Number of real estate units owned by ${companyLabel}. The value below shows the total market value of these holdings.`}
+            />
         </div>
         {#if showComparison}
             <ComparisonValueTooltip
@@ -318,12 +327,11 @@
             >
                 {@const reMv = isBitcoinStandard
                     ? company.portfolio.real_estate * macro.assetPrices.realEstate
-                    : toNumeraireForDisplay(
-                          company.portfolio.real_estate * macro.assetPrices.realEstate,
-                          macro
-                      )}
+                    : toNumeraireForDisplay(company.portfolio.real_estate * macro.assetPrices.realEstate, macro)}
                 <div>
-                    <div class="text-base font-semibold"><CompactNumber value={company.portfolio.real_estate} /> units</div>
+                    <div class="text-base font-semibold">
+                        <CompactNumber value={company.portfolio.real_estate} /> units
+                    </div>
                     <div class="text-xs text-gray-500">
                         <CurrencyAmount
                             value={formatCurrency(reMv)}
@@ -336,10 +344,7 @@
         {:else}
             {@const reMv = isBitcoinStandard
                 ? company.portfolio.real_estate * macro.assetPrices.realEstate
-                : toNumeraireForDisplay(
-                      company.portfolio.real_estate * macro.assetPrices.realEstate,
-                      macro
-                  )}
+                : toNumeraireForDisplay(company.portfolio.real_estate * macro.assetPrices.realEstate, macro)}
             <div class="text-base font-semibold"><CompactNumber value={company.portfolio.real_estate} /> units</div>
             <div class="text-xs text-gray-500">
                 <CurrencyAmount
@@ -353,7 +358,7 @@
 </div>
 
 {#if showAllocationPie}
-    <div class="mt-4 pt-4 border-t border-gray-700">
+    <div class="mt-4 border-t border-gray-700 pt-4">
         {#if portfolioPieData.labels.length > 0}
             <PieChart
                 labels={portfolioPieData.labels}
@@ -362,19 +367,21 @@
                 pieSize={200}
                 animate={false}
                 legendLayout="side"
-                valueFormat={(value) => formatCurrency(value)}
+                valueFormat={value => formatCurrency(value)}
             />
         {:else}
-            <div class="text-center text-gray-400 py-4 text-sm">No holdings to chart</div>
+            <div class="py-4 text-center text-sm text-gray-400">No holdings to chart</div>
         {/if}
     </div>
 {/if}
 
 {#if companies && company.portfolio?.player_companies && company.portfolio.player_companies.size > 0}
-    <div class="mt-4 pt-4 border-t border-gray-700">
-        <div class="text-xs text-gray-400 flex items-center mb-2">
+    <div class="mt-4 border-t border-gray-700 pt-4">
+        <div class="mb-2 flex items-center text-xs text-gray-400">
             Stakes in other companies
-            <MetricTooltip text={`Shares in other player companies owned by ${companyLabel}. Percentage is of that company's total shares. Value is based on each company's current share price and is included in net worth. This is separate from an acquisition, which merges the other company into yours.`} />
+            <MetricTooltip
+                text={`Shares in other player companies owned by ${companyLabel}. Percentage is of that company's total shares. Value is based on each company's current share price and is included in net worth. This is separate from an acquisition, which merges the other company into yours.`}
+            />
         </div>
         <div class="space-y-2">
             {#each Array.from(company.portfolio.player_companies.entries()) as [founderId, shares]}
@@ -399,13 +406,15 @@
                                 ? shares * targetCompany.sharePrice
                                 : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro)}
                             <div class="text-sm">
-                                <div class="flex justify-between items-baseline">
+                                <div class="flex items-baseline justify-between">
                                     <span class="font-medium">{targetCompany.name}</span>
                                     <span class="text-gray-400">
-                                        <CompactNumber value={shares} /> shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}
+                                        <CompactNumber value={shares} /> shares {outstanding > 0
+                                            ? `(${pct.toFixed(1)}%)`
+                                            : ''}
                                     </span>
                                 </div>
-                                <div class="text-xs text-gray-500 -mt-1">
+                                <div class="-mt-1 text-xs text-gray-500">
                                     <CurrencyAmount
                                         value={formatCurrency(stakeMv)}
                                         scaleAmount={stakeMv}
@@ -418,13 +427,13 @@
                         {@const stakeMv = isBitcoinStandard
                             ? shares * targetCompany.sharePrice
                             : toNumeraireForDisplay(shares * targetCompany.sharePrice, macro)}
-                        <div class="flex justify-between items-baseline text-sm">
+                        <div class="flex items-baseline justify-between text-sm">
                             <span class="font-medium">{targetCompany.name}</span>
                             <span class="text-gray-400">
                                 <CompactNumber value={shares} /> shares {outstanding > 0 ? `(${pct.toFixed(1)}%)` : ''}
                             </span>
                         </div>
-                        <div class="text-xs text-gray-500 -mt-1">
+                        <div class="-mt-1 text-xs text-gray-500">
                             <CurrencyAmount
                                 value={formatCurrency(stakeMv)}
                                 scaleAmount={stakeMv}

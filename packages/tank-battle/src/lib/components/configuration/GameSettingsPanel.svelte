@@ -63,7 +63,7 @@
                 max={dmg.max}
                 step={dmg.step}
                 value={bulletDamage}
-                oninput={(e) => onBulletDamageChange(Number((e.target as HTMLInputElement).value))}
+                oninput={e => onBulletDamageChange(Number((e.target as HTMLInputElement).value))}
                 class="game-slider"
                 aria-label="Bullet damage"
                 data-testid="damage-slider"
@@ -73,8 +73,8 @@
                     <span
                         class="tick tick-{tick.pos}"
                         class:active={bulletDamage === tick.value}
-                        style="left: {labelPos(tick.value, dmg.min, dmg.max)}"
-                    >{tick.label}</span>
+                        style="left: {labelPos(tick.value, dmg.min, dmg.max)}">{tick.label}</span
+                    >
                 {/each}
             </div>
         </div>
@@ -93,7 +93,7 @@
                 max={spd.max}
                 step={spd.step}
                 value={tankSpeed}
-                oninput={(e) => onTankSpeedChange(Number((e.target as HTMLInputElement).value))}
+                oninput={e => onTankSpeedChange(Number((e.target as HTMLInputElement).value))}
                 class="game-slider"
                 aria-label="Tank speed"
                 data-testid="tank-speed-slider"
@@ -103,8 +103,8 @@
                     <span
                         class="tick tick-{tick.pos}"
                         class:active={tankSpeed === tick.value}
-                        style="left: {labelPos(tick.value, spd.min, spd.max)}"
-                    >{tick.label}</span>
+                        style="left: {labelPos(tick.value, spd.min, spd.max)}">{tick.label}</span
+                    >
                 {/each}
             </div>
         </div>
@@ -123,7 +123,7 @@
                 max={bspd.max}
                 step={bspd.step}
                 value={bulletSpeed}
-                oninput={(e) => onBulletSpeedChange(Number((e.target as HTMLInputElement).value))}
+                oninput={e => onBulletSpeedChange(Number((e.target as HTMLInputElement).value))}
                 class="game-slider"
                 aria-label="Bullet speed"
                 data-testid="bullet-speed-slider"
@@ -133,8 +133,8 @@
                     <span
                         class="tick tick-{tick.pos}"
                         class:active={bulletSpeed === tick.value}
-                        style="left: {labelPos(tick.value, bspd.min, bspd.max)}"
-                    >{tick.label}</span>
+                        style="left: {labelPos(tick.value, bspd.min, bspd.max)}">{tick.label}</span
+                    >
                 {/each}
             </div>
         </div>
@@ -147,7 +147,7 @@
         <input
             type="checkbox"
             checked={enableRenderInterpolation}
-            onchange={(e) => onEnableRenderInterpolationChange((e.target as HTMLInputElement).checked)}
+            onchange={e => onEnableRenderInterpolationChange((e.target as HTMLInputElement).checked)}
             data-testid="render-interpolation-checkbox"
         />
         Smooth movement (interpolation)

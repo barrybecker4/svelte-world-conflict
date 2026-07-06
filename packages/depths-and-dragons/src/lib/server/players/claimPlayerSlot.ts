@@ -25,11 +25,7 @@ export type ClaimPlayerSlotResult =
     | { ok: true; game: GameRecord; playerSlotIndex: number; claimId: string; idempotent: boolean }
     | { ok: false; status: number; error: string; retryable?: boolean };
 
-function idempotentReconnectResult(
-    game: GameRecord,
-    slotIndex: number,
-    claimId: string
-): ClaimPlayerSlotResult | null {
+function idempotentReconnectResult(game: GameRecord, slotIndex: number, claimId: string): ClaimPlayerSlotResult | null {
     if (getSlotClaim(game, slotIndex) !== claimId || !isSlotConnected(game, slotIndex)) {
         return null;
     }
@@ -53,7 +49,7 @@ export async function executeClaimPlayerSlot(
     if (idempotent) return idempotent;
 
     try {
-        const game = await storage.saveGameWithRetry(gameId, (g) => {
+        const game = await storage.saveGameWithRetry(gameId, g => {
             pruneStaleConnections(g);
             const err = validateSlotClaim(g, slotIndex, claimId);
             if (err) throw new ClaimSlotRejected(err);

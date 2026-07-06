@@ -85,7 +85,10 @@ function parseJsonLenient(candidate: string): unknown {
 
 function repairLooseObjectLiteral(s: string): string {
     let out = s.trim();
-    out = out.replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null');
+    out = out
+        .replace(/\bTrue\b/g, 'true')
+        .replace(/\bFalse\b/g, 'false')
+        .replace(/\bNone\b/g, 'null');
     out = out.replace(/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g, '$1"$2":');
     out = out.replace(/([{,]\s*)'((?:[^'\\]|\\.)*)'\s*:/g, (_, pre, key) => `${pre}"${unescapeSingle(key)}":`);
     out = out.replace(/:\s*'((?:[^'\\]|\\.)*)'(\s*[,}\]])/g, (_, val, tail) => `: "${unescapeSingle(val)}"${tail}`);

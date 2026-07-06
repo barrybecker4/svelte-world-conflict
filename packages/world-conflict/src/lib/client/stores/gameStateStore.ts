@@ -163,12 +163,7 @@ export function createGameStateStore(gameId: string, playerSlotIndex: number) {
         stateAfterHuman: GameStateData | null = null,
         aiReplayMoves?: MoveMetadata[]
     ): void {
-        gameStateUpdater.pushEndTurnResponseAndProcess(
-            newState,
-            stateBeforeEndTurn,
-            stateAfterHuman,
-            aiReplayMoves
-        );
+        gameStateUpdater.pushEndTurnResponseAndProcess(newState, stateBeforeEndTurn, stateAfterHuman, aiReplayMoves);
     }
 
     /**

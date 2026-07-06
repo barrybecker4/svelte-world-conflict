@@ -21,21 +21,13 @@
 
 <div class="controls">
     {#if status === 'ACTIVE'}
-        <button type="button" class="ctrl-btn" onclick={() => onPause?.()}>
-            Pause
-        </button>
+        <button type="button" class="ctrl-btn" onclick={() => onPause?.()}> Pause </button>
     {:else if status === 'PAUSED'}
-        <button type="button" class="ctrl-btn ctrl-resume" onclick={() => onResume?.()}>
-            Resume
-        </button>
+        <button type="button" class="ctrl-btn ctrl-resume" onclick={() => onResume?.()}> Resume </button>
         <span class="paused-label">Paused</span>
     {/if}
-    <button type="button" class="ctrl-btn" title="How to play (tutorial)" onclick={() => onHelp?.()}>
-        Help
-    </button>
-    <button type="button" class="ctrl-btn ctrl-quit" onclick={() => (showQuitConfirm = true)}>
-        Quit
-    </button>
+    <button type="button" class="ctrl-btn" title="How to play (tutorial)" onclick={() => onHelp?.()}> Help </button>
+    <button type="button" class="ctrl-btn ctrl-quit" onclick={() => (showQuitConfirm = true)}> Quit </button>
 </div>
 
 <ConfirmationModal

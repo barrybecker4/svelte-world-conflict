@@ -28,7 +28,7 @@
         justify-content: space-between;
         gap: 10px;
         padding: 4px 0;
-        border-bottom: 1px dashed rgba(255, 255, 255, 0.10);
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
     }
     .kv-row:last-child {
         border-bottom: none;

@@ -1,25 +1,22 @@
 import { describe, it, expect } from 'vitest';
-import { applyMapUpdate, buildMapViewForSlot, createExplorationMap, prepareExplorationMapForRender } from '../../explorationMap';
+import {
+    applyMapUpdate,
+    buildMapViewForSlot,
+    createExplorationMap,
+    prepareExplorationMapForRender
+} from '../../explorationMap';
 import { visibleTileIndicesForSlot } from '../../explorationMapGrid';
 import { locationMapLevel, reconcileLocationLevels } from './mapLevels';
 import { minimalGame, opening } from './mapLevels.test.helpers';
 
 describe('mapLevels', () => {
     it('starts ravine at surface level 0', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         expect(locationMapLevel(map, 'ravine-stairs')).toBe(0);
     });
 
     it('assigns dungeon rooms below outdoor parent', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -39,11 +36,7 @@ describe('mapLevels', () => {
     });
 
     it('hides surface ravine when party is on a lower level', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -73,16 +66,12 @@ describe('mapLevels', () => {
         );
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id)).toEqual(['south-chamber']);
+        expect(view.locations.map(l => l.id)).toEqual(['south-chamber']);
         expect(map.exploredBySlot['0']).toContain('ravine-stairs');
     });
 
     it('shows only the entered sibling room, not other discovered branches', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -108,8 +97,16 @@ describe('mapLevels', () => {
         const visible = visibleTileIndicesForSlot(map, 0);
         const regions = map.regions!;
         const southTiles = new Set<number>();
-        for (let y = regions['south-chamber']!.y - 1; y <= regions['south-chamber']!.y + regions['south-chamber']!.h; y++) {
-            for (let x = regions['south-chamber']!.x - 1; x <= regions['south-chamber']!.x + regions['south-chamber']!.w; x++) {
+        for (
+            let y = regions['south-chamber']!.y - 1;
+            y <= regions['south-chamber']!.y + regions['south-chamber']!.h;
+            y++
+        ) {
+            for (
+                let x = regions['south-chamber']!.x - 1;
+                x <= regions['south-chamber']!.x + regions['south-chamber']!.w;
+                x++
+            ) {
                 southTiles.add(y * map.grid!.width + x);
             }
         }
@@ -117,17 +114,12 @@ describe('mapLevels', () => {
             expect(visible.has(idx)).toBe(true);
         }
         const northCenter = regions['north-chamber']!;
-        const northIdx =
-            (northCenter.y + 1) * map.grid!.width + (northCenter.x + 1);
+        const northIdx = (northCenter.y + 1) * map.grid!.width + (northCenter.x + 1);
         expect(visible.has(northIdx)).toBe(false);
     });
 
     it('shows surface ravine again after ascending from the dungeon', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -146,16 +138,12 @@ describe('mapLevels', () => {
         applyMapUpdate(map, { move: [{ slot: '0', locationId: 'ravine-stairs' }] }, [0]);
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id)).toContain('ravine-stairs');
-        expect(view.locations.map((l) => l.id)).not.toContain('south-chamber');
+        expect(view.locations.map(l => l.id)).toContain('ravine-stairs');
+        expect(view.locations.map(l => l.id)).not.toContain('south-chamber');
     });
 
     it('hides surface when descending from cavern ravine floor to indoor chamber', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -206,15 +194,11 @@ describe('mapLevels', () => {
         expect(locationMapLevel(map, 'entry-chamber')).toBe(-1);
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id)).toEqual(['entry-chamber']);
+        expect(view.locations.map(l => l.id)).toEqual(['entry-chamber']);
     });
 
     it('reconciles existing indoor rooms that were left on the surface level', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -236,15 +220,11 @@ describe('mapLevels', () => {
         expect(locationMapLevel(map, 'entry-chamber')).toBe(-1);
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id)).toEqual(['entry-chamber']);
+        expect(view.locations.map(l => l.id)).toEqual(['entry-chamber']);
     });
 
     it('renders east passage as outdoor when connected to outdoor ravine at same level', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -267,11 +247,7 @@ describe('mapLevels', () => {
     });
 
     it('descending to citadel corridor hides surface and renders as dungeon', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         map.landmarks = { 'ravine-stairs': [{ kind: 'stairs' }] };
         applyMapUpdate(
             map,
@@ -292,16 +268,12 @@ describe('mapLevels', () => {
         expect(map.regionAppearance?.['citadel-corridor']).toBe('dungeon');
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id)).toEqual(['citadel-corridor']);
+        expect(view.locations.map(l => l.id)).toEqual(['citadel-corridor']);
         expect(view.regionAppearance['citadel-corridor']).toBe('dungeon');
     });
 
     it('reconciles adjacent indoor rooms onto the same dungeon level', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -331,11 +303,7 @@ describe('mapLevels', () => {
     });
 
     it('reconciles mislabeled outdoor appearance after descending into citadel', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         map.landmarks = { 'ravine-stairs': [{ kind: 'stairs' }] };
         applyMapUpdate(
             map,
@@ -360,15 +328,11 @@ describe('mapLevels', () => {
         expect(map.regionAppearance?.['bottom-of-the-ravine']).toBe('dungeon');
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id)).toEqual(['bottom-of-the-ravine']);
+        expect(view.locations.map(l => l.id)).toEqual(['bottom-of-the-ravine']);
     });
 
     it('shows all explored dungeon rooms on the same level', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -402,17 +366,11 @@ describe('mapLevels', () => {
         applyMapUpdate(map, { move: [{ slot: '0', locationId: 'entry-chamber' }] }, [0]);
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id).sort()).toEqual(
-            ['entry-chamber', 'second-chamber'].sort()
-        );
+        expect(view.locations.map(l => l.id).sort()).toEqual(['entry-chamber', 'second-chamber'].sort());
     });
 
     it('hides explored dungeon rooms after returning to the surface', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -437,17 +395,13 @@ describe('mapLevels', () => {
         applyMapUpdate(map, { move: [{ slot: '0', locationId: 'ravine-stairs' }] }, [0]);
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id)).toContain('ravine-stairs');
-        expect(view.locations.map((l) => l.id)).not.toContain('entry-chamber');
-        expect(view.locations.map((l) => l.id)).not.toContain('second-chamber');
+        expect(view.locations.map(l => l.id)).toContain('ravine-stairs');
+        expect(view.locations.map(l => l.id)).not.toContain('entry-chamber');
+        expect(view.locations.map(l => l.id)).not.toContain('second-chamber');
     });
 
     it('hides surface after descending and going east laterally in dungeon', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -483,25 +437,19 @@ describe('mapLevels', () => {
         expect(locationMapLevel(map, 'eastern-passage')).toBe(-1);
         expect(map.regionAppearance?.['eastern-passage']).toBe('dungeon');
         const easternConn = map.connections.find(
-            (c) =>
+            c =>
                 (c.from === 'corridor-fork' && c.to === 'eastern-passage') ||
                 (c.from === 'eastern-passage' && c.to === 'corridor-fork')
         );
         expect(easternConn).toBeDefined();
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id).sort()).toEqual(
-            ['corridor-fork', 'eastern-passage'].sort()
-        );
-        expect(view.locations.map((l) => l.id)).not.toContain('ravine-stairs');
+        expect(view.locations.map(l => l.id).sort()).toEqual(['corridor-fork', 'eastern-passage'].sort());
+        expect(view.locations.map(l => l.id)).not.toContain('ravine-stairs');
     });
 
     it('hides surface after descend when LLM emits outdoor appearance without stairs landmark', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -522,16 +470,12 @@ describe('mapLevels', () => {
         expect(locationMapLevel(map, 'bottom-of-the-ravine')).toBe(-1);
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id)).toEqual(['bottom-of-the-ravine']);
-        expect(view.locations.map((l) => l.id)).not.toContain('ravine-stairs');
+        expect(view.locations.map(l => l.id)).toEqual(['bottom-of-the-ravine']);
+        expect(view.locations.map(l => l.id)).not.toContain('ravine-stairs');
     });
 
     it('shows previous citadel chamber when traveling east without returning', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         map.landmarks = { 'ravine-stairs': [{ kind: 'stairs' }] };
         applyMapUpdate(
             map,
@@ -565,17 +509,11 @@ describe('mapLevels', () => {
         );
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id).sort()).toEqual(
-            ['citadel-corridor', 'east-chamber'].sort()
-        );
+        expect(view.locations.map(l => l.id).sort()).toEqual(['citadel-corridor', 'east-chamber'].sort());
     });
 
     it('backfills missing parent room on render when level was mis-assigned', () => {
-        const map = createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            opening
-        )!;
+        const map = createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, opening)!;
         applyMapUpdate(
             map,
             {
@@ -603,8 +541,6 @@ describe('mapLevels', () => {
         prepareExplorationMapForRender(map);
         const game = minimalGame(map);
         const view = buildMapViewForSlot(map, 0, game.dnd.sheets, game.players);
-        expect(view.locations.map((l) => l.id).sort()).toEqual(
-            ['citadel-corridor', 'east-chamber'].sort()
-        );
+        expect(view.locations.map(l => l.id).sort()).toEqual(['citadel-corridor', 'east-chamber'].sort());
     });
 });

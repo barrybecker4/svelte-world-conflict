@@ -252,9 +252,10 @@ export class GameRoom {
             JSON.stringify({
                 message: 'Tick processed',
                 stateChanged: tickResult.stateMutated,
-                currentDate: this.loop.state?.currentDate instanceof Date
-                    ? this.loop.state.currentDate.toISOString()
-                    : this.loop.state?.currentDate
+                currentDate:
+                    this.loop.state?.currentDate instanceof Date
+                        ? this.loop.state.currentDate.toISOString()
+                        : this.loop.state?.currentDate
             }),
             { headers: { 'Content-Type': 'application/json' } }
         );
@@ -363,7 +364,12 @@ export class GameRoom {
 
         const action: SingularityWireAction = { type: 'advanceSimulation', now, elapsedSeconds };
         const active = this.getActiveLoopEntry();
-        const reduceResult = reduceSingularity(gameState, gameRecord.players, action, createSingularityServerContext(active));
+        const reduceResult = reduceSingularity(
+            gameState,
+            gameRecord.players,
+            action,
+            createSingularityServerContext(active)
+        );
 
         this.loop.lastBroadcast = active.lastBroadcast;
         this.loop.lastSaveAt = active.lastSaveAt;

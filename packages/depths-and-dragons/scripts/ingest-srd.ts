@@ -49,9 +49,7 @@ function resolveSource(devOnly: boolean): SourceSelection {
         console.log(`No SRD source found; using existing ${existing.length} chunks from chunks.json`);
         return { path: '', label: 'chunks.json', fullIngest: false };
     }
-    throw new Error(
-        `No SRD source found. Add ${srd52Path}, ${srdPath}, or ${samplePath}`
-    );
+    throw new Error(`No SRD source found. Add ${srd52Path}, ${srdPath}, or ${samplePath}`);
 }
 
 function buildChunks(source: SourceSelection): SrdChunk[] {
@@ -59,13 +57,9 @@ function buildChunks(source: SourceSelection): SrdChunk[] {
         return JSON.parse(readFileSync(chunksPath, 'utf8')) as SrdChunk[];
     }
     const text = readFileSync(source.path, 'utf8');
-    const chunks = source.fullIngest
-        ? chunkMarkdownSrd(text, 'SRD 5.2')
-        : chunkText(text, 'SRD');
+    const chunks = source.fullIngest ? chunkMarkdownSrd(text, 'SRD 5.2') : chunkText(text, 'SRD');
     const totalChars = chunks.reduce((n, c) => n + c.text.length, 0);
-    console.log(
-        `Chunked ${source.label}: ${chunks.length} chunks, ${totalChars} chars`
-    );
+    console.log(`Chunked ${source.label}: ${chunks.length} chunks, ${totalChars} chars`);
     return chunks;
 }
 
@@ -93,9 +87,7 @@ function main(): void {
     const chunks = buildChunks(source);
     writeChunkOutputs(chunks, source);
     writeFileSync(ndjsonPath, chunks.map(toNdjsonLine).join('\n') + '\n');
-    console.log(
-        `Wrote ${chunks.length} lines to srd-vectorize.ndjson (run npm run embed:srd before upload:srd)`
-    );
+    console.log(`Wrote ${chunks.length} lines to srd-vectorize.ndjson (run npm run embed:srd before upload:srd)`);
 }
 
 main();

@@ -73,15 +73,7 @@ describe('computeFitScale', () => {
 describe('screenToTileCoords (regression)', () => {
     it('converts a click at the viewport center to the content center', () => {
         const viewport = computeMapViewportTransform(400, 300, 200, 100, 1, 0, 0);
-        const { tx, ty } = screenToTileCoords(
-            200,
-            150,
-            { left: 0, top: 0 } as DOMRect,
-            viewport,
-            10,
-            0,
-            0
-        );
+        const { tx, ty } = screenToTileCoords(200, 150, { left: 0, top: 0 } as DOMRect, viewport, 10, 0, 0);
         expect(tx).toBeCloseTo(10);
         expect(ty).toBeCloseTo(5);
     });

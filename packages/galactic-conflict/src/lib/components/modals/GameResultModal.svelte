@@ -33,19 +33,10 @@
     );
     const isDraw = $derived(gameState.endResult === 'DRAWN_GAME');
 
-    const title = $derived(
-        isDraw ? 'Draw!' : isWinner ? 'Victory!' : 'Defeat'
-    );
+    const title = $derived(isDraw ? 'Draw!' : isWinner ? 'Victory!' : 'Defeat');
 </script>
 
-<Modal
-    {isOpen}
-    {title}
-    onclose={onclose}
-    width="380px"
-    customClass="game-result-modal"
-    bind:wrapper={modalWrapper}
->
+<Modal {isOpen} {title} {onclose} width="380px" customClass="game-result-modal" bind:wrapper={modalWrapper}>
     <div
         class="game-result-content"
         class:victory={isWinner}
@@ -55,7 +46,14 @@
     >
         <div class="result-icon" aria-hidden="true">
             {#if isDraw}
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
                     <circle cx="12" cy="12" r="10" />
                     <circle cx="12" cy="12" r="6" />
                     <circle cx="12" cy="12" r="2" />

@@ -4,11 +4,7 @@
     import { collapseMotionKey } from '$lib/game/collapseAnimDiff';
     import { COLLAPSE_MARK_MOTION_MS } from '$lib/game/collapseAnimTiming';
     import QuantumMarkGraphic from '$lib/components/QuantumMarkGraphic.svelte';
-    import {
-        cellDimmed,
-        cellLinkTooltip,
-        classicalBlocked
-    } from '$lib/components/boardLinkGeometry';
+    import { cellDimmed, cellLinkTooltip, classicalBlocked } from '$lib/components/boardLinkGeometry';
 
     interface Props {
         cells: CellState[];
@@ -55,10 +51,7 @@
     }
 </script>
 
-<div
-    class="board"
-    style:--collapse-mark-dur={collapseMotionActive ? `${COLLAPSE_MARK_MOTION_MS}ms` : undefined}
->
+<div class="board" style:--collapse-mark-dur={collapseMotionActive ? `${COLLAPSE_MARK_MOTION_MS}ms` : undefined}>
     {#each cells as cell, i}
         <button
             type="button"
@@ -73,7 +66,7 @@
                 loopClosingSecondCells,
                 legalSecondCells
             })}
-            class:link-endpoint={highlightActive && cell.spooky.some((s) => highlightedSet.has(s.moveId))}
+            class:link-endpoint={highlightActive && cell.spooky.some(s => highlightedSet.has(s.moveId))}
             class:loop-closer={canPickSpooky && selectedCell !== null && loopClosingSecondCells.includes(i)}
             class:legal-second={canPickSpooky &&
                 selectedCell !== null &&
@@ -85,7 +78,7 @@
             disabled={!canPickSpooky || classicalBlocked(cell)}
             title={cellLinkTooltip(cell, i, links)}
             onclick={() => onCellClick(i)}
-            onmouseenter={() => onHighlightEnter(cell.spooky.map((s) => s.moveId))}
+            onmouseenter={() => onHighlightEnter(cell.spooky.map(s => s.moveId))}
             onmouseleave={onHighlightLeave}
         >
             {#if cell.classical}

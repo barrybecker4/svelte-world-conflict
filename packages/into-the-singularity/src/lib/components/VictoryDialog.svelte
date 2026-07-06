@@ -50,14 +50,7 @@
     );
 </script>
 
-<Modal
-    isOpen={isOpen}
-    title="Victory!"
-    showHeader={true}
-    showCloseButton={true}
-    width="420px"
-    onclose={onClose}
->
+<Modal {isOpen} title="Victory!" showHeader={true} showCloseButton={true} width="420px" onclose={onClose}>
     <div class="victory-content" data-testid="game-result">
         <div class="result-icon" aria-hidden="true">🏆</div>
         <p class="result-text">{message}</p>

@@ -91,10 +91,7 @@ const MEDIAN_HOME: Record<MacroRegime, string> = {
         'Nominal',
         'Median home price in current dollars during transition. Display may follow your currency mode; land scarcity still dominates the level.'
     ),
-    bitcoin: tag(
-        'Nominal (₿)',
-        'Median home in bitcoin. Can fall with deflation while land retains scarcity value.'
-    )
+    bitcoin: tag('Nominal (₿)', 'Median home in bitcoin. Can fall with deflation while land retains scarcity value.')
 };
 
 const REGIME_SPECIFIC: Partial<Record<MacroTooltipMetric, Record<MacroRegime, string>>> = {
@@ -153,10 +150,7 @@ const SHARED: Record<MacroTooltipMetric, string> = {
         'Index',
         'Institutional and social stability 0–100. Events and policy move it; low stability increases risk.'
     ),
-    fearIndex: tag(
-        'Index',
-        'Market fear 0–100. High values increase risk-off behavior and affect correlations.'
-    ),
+    fearIndex: tag('Index', 'Market fear 0–100. High values increase risk-off behavior and affect correlations.'),
     globalPopulation: tag(
         'Count',
         'Total humans worldwide. Drives labor supply and demand; biological count can fall after substrate-conflict events.'
@@ -165,22 +159,10 @@ const SHARED: Record<MacroTooltipMetric, string> = {
         'Count',
         'Biological humans only. Can decline after upload or conflict events while digital population grows.'
     ),
-    digitalHumanPopulation: tag(
-        'Count',
-        'Uploaded digital humans. Can accelerate as upload tech and compute scale.'
-    ),
-    lifeExpectancy: tag(
-        'Real',
-        'Average expected lifespan in years. Biotech and healthcare milestones raise it.'
-    ),
-    globalAIPopulation: tag(
-        'Count',
-        'AI entities across all tiers. Reflects automation depth, not dollar output.'
-    ),
-    yearsElapsed: tag(
-        'Time',
-        'Game years since start. Unlocks tech bias and milestone-driven macro drift.'
-    ),
+    digitalHumanPopulation: tag('Count', 'Uploaded digital humans. Can accelerate as upload tech and compute scale.'),
+    lifeExpectancy: tag('Real', 'Average expected lifespan in years. Biotech and healthcare milestones raise it.'),
+    globalAIPopulation: tag('Count', 'AI entities across all tiers. Reflects automation depth, not dollar output.'),
+    yearsElapsed: tag('Time', 'Game years since start. Unlocks tech bias and milestone-driven macro drift.'),
     general:
         'Traditional metrics assumed scarce resources and expanding money. Under abundance, real output, nominal GDP in hard money, and unemployment can diverge sharply from lived prosperity.'
 };

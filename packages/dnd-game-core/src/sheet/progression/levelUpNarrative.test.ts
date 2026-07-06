@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LevelUpChange } from './levelAdvancement';
-import {
-    diffSpellSlotsSummary,
-    formatLevelUpCelebrationNarrative,
-    formatLevelUpNarrative
-} from './levelUpNarrative';
+import { diffSpellSlotsSummary, formatLevelUpCelebrationNarrative, formatLevelUpNarrative } from './levelUpNarrative';
 
 describe('levelUpNarrative', () => {
     it('formats pending notice for XP threshold', () => {
@@ -59,10 +55,7 @@ describe('levelUpNarrative', () => {
 
     it('diffSpellSlotsSummary skips unchanged levels', () => {
         expect(
-            diffSpellSlotsSummary(
-                { byLevel: { '1': { max: 2, used: 0 } } },
-                { byLevel: { '1': { max: 2, used: 0 } } }
-            )
+            diffSpellSlotsSummary({ byLevel: { '1': { max: 2, used: 0 } } }, { byLevel: { '1': { max: 2, used: 0 } } })
         ).toEqual([]);
     });
 });

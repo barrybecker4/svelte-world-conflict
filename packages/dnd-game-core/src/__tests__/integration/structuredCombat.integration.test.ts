@@ -8,8 +8,7 @@ describe('structured combat integration', () => {
     it('awards XP when bookkeeping marks entities defeated after combat beat', async () => {
         const game = ravineTwoPcGame();
         ensurePartyLayout(game.dnd);
-        const levelState =
-            game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
+        const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
         const roomId = levelState.blueprint.rooms[0]!.id;
         const monsterId = 'vine-snake-int';
         levelState.blueprint.entities.push({

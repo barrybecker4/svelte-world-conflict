@@ -114,13 +114,7 @@ export class AiActionExecutor {
             return;
         }
 
-        const landingMessage = this.formatLandingMessage(
-            gameState,
-            playerName,
-            playerSlot,
-            newPosition,
-            landingAction
-        );
+        const landingMessage = this.formatLandingMessage(gameState, playerName, playerSlot, newPosition, landingAction);
         if (landingMessage) {
             actions.push({ type: 'land-on', message: landingMessage });
         }

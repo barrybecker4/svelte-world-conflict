@@ -2,11 +2,7 @@ import { json } from '@sveltejs/kit';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications, wsNotifyEnv } from '$lib/server/websocket/WebSocketNotifier';
-import {
-    handlePlayerSlotEvent,
-    parsePlayerSlotEventRequest,
-    shouldProcessPlayerSlotEvent
-} from './playerSlotEvents';
+import { handlePlayerSlotEvent, parsePlayerSlotEventRequest, shouldProcessPlayerSlotEvent } from './playerSlotEvents';
 
 export type PlayerEventBody = {
     playerId?: string;

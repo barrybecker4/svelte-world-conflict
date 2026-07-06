@@ -62,15 +62,13 @@ describe('structured party integration', () => {
 
         expect(beat.partyResult.split).toEqual({ groups: [[0], [1]] });
         expect(beat.partyResult.followUpTurns).toHaveLength(2);
-        const threadIds = game.dnd.party!.groups.map((g) => g.threadId);
+        const threadIds = game.dnd.party!.groups.map(g => g.threadId);
         expect(new Set(threadIds).size).toBe(2);
         for (const turn of beat.partyResult.followUpTurns) {
             expect(turn.messages).toHaveLength(1);
             expect(turn.messages[0]!.internal).toBe(true);
         }
-        expect(game.dnd.chatTail.some((m) => m.kind === 'system' && /split off/i.test(m.text))).toBe(
-            true
-        );
+        expect(game.dnd.chatTail.some(m => m.kind === 'system' && /split off/i.test(m.text))).toBe(true);
     });
 
     it('does not split when the player action is a solo door skill', () => {
@@ -238,12 +236,8 @@ describe('structured party integration', () => {
 
         const map = game.dnd.explorationMap!;
         expect(game.dnd.party!.groups).toHaveLength(1);
-        expect(map.exploredBySlot['0']).toEqual(
-            expect.arrayContaining(['twisted-grove', 'old-road'])
-        );
-        expect(map.exploredBySlot['1']).toEqual(
-            expect.arrayContaining(['twisted-grove', 'old-road'])
-        );
+        expect(map.exploredBySlot['0']).toEqual(expect.arrayContaining(['twisted-grove', 'old-road']));
+        expect(map.exploredBySlot['1']).toEqual(expect.arrayContaining(['twisted-grove', 'old-road']));
     });
 
     it('regroups via full server beat after a prior split', async () => {
@@ -265,9 +259,7 @@ describe('structured party integration', () => {
         });
 
         expect(game.dnd.party!.groups).toHaveLength(1);
-        expect(game.dnd.chatTail.some((m) => m.kind === 'system' && /regroup/i.test(m.text))).toBe(
-            true
-        );
+        expect(game.dnd.chatTail.some(m => m.kind === 'system' && /regroup/i.test(m.text))).toBe(true);
     });
 
     it('rejects full server beat when split produces per-thread follow-up turns', async () => {

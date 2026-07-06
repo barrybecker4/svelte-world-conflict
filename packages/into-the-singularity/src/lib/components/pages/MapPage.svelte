@@ -69,17 +69,11 @@
             .sort((a, b) => b.count - a.count);
     });
 
-    let formatCurrency = $derived((amount: number | null | undefined) =>
-        formatCurrencyUtil(amount, macro, mode)
-    );
+    let formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
     let selectedAttributes = $state<LocationAttributeId[]>([]);
 
     function escapeHtml(s: string): string {
-        return s
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function formatNetWorthDisplay(m: CompanyMapMarkerModel): string {
@@ -99,7 +93,7 @@
     function buildTooltipHtml(m: CompanyMapMarkerModel): string {
         const industryName = INDUSTRIES[m.industry]?.name ?? m.industry;
         const bonusLines = m.industryBonuses
-            .map((b) => `${formatIndustryBonusLine(b.key)}: +${(b.bonus * 100).toFixed(0)}%`)
+            .map(b => `${formatIndustryBonusLine(b.key)}: +${(b.bonus * 100).toFixed(0)}%`)
             .join('<br/>');
         return [
             `<div class="company-map-tip-title">${escapeHtml(m.name)}</div>`,
@@ -142,24 +136,17 @@
         anchorLng: number,
         donutRadiusPx: number
     ): string {
-        const attrsFp = selectedAttributes
-            .map((id) => `${id}:${goodness01(row, id).toFixed(3)}`)
-            .join('|');
-        return [
-            anchorLat,
-            anchorLng,
-            donutRadiusPx,
-            selectedAttributes.join(','),
-            attrsFp,
-            row.locationName
-        ].join('\x1f');
+        const attrsFp = selectedAttributes.map(id => `${id}:${goodness01(row, id).toFixed(3)}`).join('|');
+        return [anchorLat, anchorLng, donutRadiusPx, selectedAttributes.join(','), attrsFp, row.locationName].join(
+            '\x1f'
+        );
     }
 
     function buildDonutTooltipHtml(row: CompanyMapMarkerModel): string {
         if (selectedAttributes.length === 0) return '';
         const lines = selectedAttributes
-            .map((attrId) => {
-                const config = LOCATION_ATTRIBUTES.find((a) => a.id === attrId);
+            .map(attrId => {
+                const config = LOCATION_ATTRIBUTES.find(a => a.id === attrId);
                 if (!config) return '';
                 const val = formatAttributeValue(row, attrId);
                 return `<div class="company-map-tip-line">${escapeHtml(config.label)}: ${escapeHtml(val)}</div>`;
@@ -181,7 +168,7 @@
             }
             return;
         }
-        selectedAttributes = selectedAttributes.filter((id) => id !== attrId);
+        selectedAttributes = selectedAttributes.filter(id => id !== attrId);
     }
 
     const circleByCompanyId = new Map<string, LeafletCircleMarker>();
@@ -218,7 +205,9 @@
         const sz = m.getSize();
         const shortest = Math.min(Number.isFinite(sz.x) ? sz.x : 0, Number.isFinite(sz.y) ? sz.y : 0);
         let cap =
-            shortest >= 96 ? Math.floor(Math.min(MAP_DONUT_MAX_INNER_RADIUS_PX, shortest * 0.11)) : MAP_DONUT_MAX_INNER_RADIUS_PX;
+            shortest >= 96
+                ? Math.floor(Math.min(MAP_DONUT_MAX_INNER_RADIUS_PX, shortest * 0.11))
+                : MAP_DONUT_MAX_INNER_RADIUS_PX;
         cap = Math.max(cap, floorFromMarkerR);
         const floored = Math.max(floorFromMarkerR, Math.ceil(rawInnerRounded));
         return Math.min(floored, cap);
@@ -250,12 +239,7 @@
     /** Pixels from map top/bottom — flip tooltip to stay inside viewport */
     const TOOLTIP_EDGE_PX = 180;
 
-    function tooltipDirectionForMarker(
-        L: LeafletNs,
-        map: LeafletMap,
-        lat: number,
-        lng: number
-    ): 'top' | 'bottom' {
+    function tooltipDirectionForMarker(L: LeafletNs, map: LeafletMap, lat: number, lng: number): 'top' | 'bottom' {
         const pt = map.latLngToContainerPoint(L.latLng(lat, lng));
         const h = map.getSize().y;
         if (pt.y < TOOLTIP_EDGE_PX) return 'bottom';
@@ -294,7 +278,7 @@
             clearAllCompanyMapLayers(layer);
         }
 
-        const nextIds = new Set(rows.map((r) => r.companyId));
+        const nextIds = new Set(rows.map(r => r.companyId));
         for (const id of [...circleByCompanyId.keys()]) {
             if (!nextIds.has(id)) {
                 const cm = circleByCompanyId.get(id);
@@ -317,7 +301,7 @@
         m.invalidateSize({ animate: false });
         if (!hasUsableMapViewport(m)) return;
 
-        const latLngs: [number, number][] = rows.map((r) => [r.lat, r.lng]);
+        const latLngs: [number, number][] = rows.map(r => [r.lat, r.lng]);
 
         const circlesBottomToTop = [...rows].sort((a, b) => {
             const d = b.radiusPx - a.radiusPx;
@@ -432,18 +416,9 @@
                     }, markerFloor);
                     const donutInnerR = donutInnerRadiusClampPx(m, requiredInnerR, markerFloor);
                     const donutRadiusPx = donutOuterRadiusFromInnerPx(donutInnerR);
-                    const svg = buildDonutSvg(
-                        representative,
-                        selectedAttributes,
-                        donutInnerR
-                    );
+                    const svg = buildDonutSvg(representative, selectedAttributes, donutInnerR);
                     const donutTooltipHtml = buildDonutTooltipHtml(representative);
-                    const donutFp = donutVisualFingerprint(
-                        representative,
-                        anchorLat,
-                        anchorLng,
-                        donutRadiusPx
-                    );
+                    const donutFp = donutVisualFingerprint(representative, anchorLat, anchorLng, donutRadiusPx);
                     const prevDonutFp = lastMarkerFingerprintById.get(`${locationId}__donut`);
                     let dm = donutByLocationId.get(locationId);
 
@@ -665,8 +640,8 @@
 <div class="map-page-root flex min-h-0 min-w-0 flex-1 flex-col gap-2">
     <h1 class="relative z-10 shrink-0 text-xl font-semibold text-slate-100">Map</h1>
     <p class="relative z-10 max-w-2xl shrink-0 text-sm text-slate-400">
-        Companies are shown at their headquarters. Circle size reflects net worth (square-root scale). Your company
-        uses the highlight color; acquired companies match their owner. Bankrupt companies use a dashed, muted style.
+        Companies are shown at their headquarters. Circle size reflects net worth (square-root scale). Your company uses
+        the highlight color; acquired companies match their owner. Bankrupt companies use a dashed, muted style.
     </p>
     <div class="relative z-10 flex shrink-0 flex-wrap items-center gap-2 text-xs">
         <span class="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-1 text-emerald-200">Active</span>
@@ -680,7 +655,9 @@
     </div>
     <div class="relative z-10 shrink-0 rounded-md border border-zinc-700/80 bg-zinc-900/70 p-2">
         <p class="mb-2 text-xs font-semibold text-zinc-200">Location Attributes</p>
-        <div class="grid max-h-[min(40vh,14rem)] grid-cols-1 gap-1 overflow-y-auto text-xs text-zinc-200 md:grid-cols-2 xl:grid-cols-3">
+        <div
+            class="grid max-h-[min(40vh,14rem)] grid-cols-1 gap-1 overflow-y-auto text-xs text-zinc-200 md:grid-cols-2 xl:grid-cols-3"
+        >
             {#each LOCATION_ATTRIBUTES as attr (attr.id)}
                 <div class="map-attribute-row rounded px-1 py-0.5 hover:bg-zinc-800/70">
                     <label class="flex min-w-0 cursor-pointer items-center gap-2">
@@ -688,7 +665,7 @@
                             type="checkbox"
                             class="h-3.5 w-3.5 accent-emerald-500"
                             checked={selectedAttributes.includes(attr.id)}
-                            onchange={(e) =>
+                            onchange={e =>
                                 toggleAttributeSelection(attr.id, (e.currentTarget as HTMLInputElement).checked)}
                         />
                         <span class="truncate">{attr.label}</span>

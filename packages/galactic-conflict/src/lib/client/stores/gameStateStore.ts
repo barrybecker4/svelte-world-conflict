@@ -131,11 +131,9 @@ export const selectedPlanet: Readable<Planet | null> = derived(
  */
 export function updateGameState(newState: GalacticGameStateData, source = 'unknown'): void {
     const urlGameId =
-        typeof window !== 'undefined' ? window.location.pathname.match(/\/game\/([^/]+)/)?.[1] ?? null : null;
+        typeof window !== 'undefined' ? (window.location.pathname.match(/\/game\/([^/]+)/)?.[1] ?? null) : null;
     if (urlGameId != null && newState.gameId !== urlGameId) {
-        logger.warn(
-            `Blocked stale game state (${source}): page=${urlGameId} state=${newState.gameId}`
-        );
+        logger.warn(`Blocked stale game state (${source}): page=${urlGameId} state=${newState.gameId}`);
         return;
     }
     gameState.set(newState);

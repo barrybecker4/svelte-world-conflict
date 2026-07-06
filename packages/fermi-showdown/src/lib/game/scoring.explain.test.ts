@@ -15,7 +15,7 @@ describe('scoringExplain tutorial copy', () => {
     });
 
     it('states accuracy formula', () => {
-        const accuracyCard = bullets.find((b) => b.includes('log₁₀'));
+        const accuracyCard = bullets.find(b => b.includes('log₁₀'));
         expect(accuracyCard).toBeDefined();
     });
 });

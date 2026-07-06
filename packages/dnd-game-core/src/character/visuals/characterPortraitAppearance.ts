@@ -1,9 +1,5 @@
 import { characterPortraitSlug } from './characterPortraits';
-import {
-    normalizeCharacterClass,
-    normalizeCharacterGender,
-    normalizeCharacterRace
-} from '../characterOptions';
+import { normalizeCharacterClass, normalizeCharacterGender, normalizeCharacterRace } from '../characterOptions';
 
 export const PC_VISUAL_ENTITY_PREFIX = 'pc-';
 
@@ -15,7 +11,7 @@ function titleCaseWords(value: string): string {
     return value
         .split(/[\s-]+/)
         .filter(Boolean)
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
         .join(' ');
 }
 

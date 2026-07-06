@@ -1,8 +1,5 @@
 /** Canonical facade for **Level** / **Blueprint** runtime (generation, reveal, transitions). See IMPORTS.md. */
-export {
-    type BlueprintLevelTransitionTarget,
-    applyBlueprintLevelTransition
-} from './runtime/blueprintLevelTransition';
+export { type BlueprintLevelTransitionTarget, applyBlueprintLevelTransition } from './runtime/blueprintLevelTransition';
 
 export {
     scenarioUsesBlueprintLevels,

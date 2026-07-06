@@ -79,10 +79,10 @@
 
 {#if impacts}
     <div
-        class="mt-3 pt-3 border-t border-gray-700/60"
+        class="mt-3 border-t border-gray-700/60 pt-3"
         aria-label="Combined marginal weekly effects from slightly increasing each discretionary slider"
     >
-        <div class="flex items-center gap-1 mb-2">
+        <div class="mb-2 flex items-center gap-1">
             <span class="text-[0.65rem] font-semibold tracking-wide text-gray-500 uppercase">Marginal impact</span>
             <MetricTooltip text={TOOLTIP_MARGINAL_IMPACT} />
         </div>
@@ -96,23 +96,17 @@
                     : a.direction === 'up'
                       ? 'text-emerald-400'
                       : 'text-red-400'}
-                {@const arrow = negligible
-                    ? '·'
-                    : Math.abs(a.delta) < EPS
-                      ? '·'
-                      : a.delta > 0
-                        ? '↑'
-                        : '↓'}
+                {@const arrow = negligible ? '·' : Math.abs(a.delta) < EPS ? '·' : a.delta > 0 ? '↑' : '↓'}
                 {@const arrowCls = arrowBandClasses(band)}
                 <span
-                    class="inline-flex items-center gap-1 rounded-md px-1.5 py-1 bg-gray-800/60 text-[0.65rem] font-medium text-gray-400"
+                    class="inline-flex items-center gap-1 rounded-md bg-gray-800/60 px-1.5 py-1 text-[0.65rem] font-medium text-gray-400"
                 >
                     <span class="shrink-0">{shortLabels[metricId]}</span>
                     <span
                         class="inline-flex min-w-[0.55em] items-center justify-center tabular-nums {arrowColor} {arrowCls} transition-transform duration-150"
                         style="transform: scale({arrowScale(a)}); transform-origin: center center;"
-                        aria-hidden="true"
-                    >{arrow}</span>
+                        aria-hidden="true">{arrow}</span
+                    >
                 </span>
             {/each}
         </div>

@@ -4,7 +4,7 @@ import type { RollPlan } from './resolveRolls';
 
 const ABILITY_KEYS = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'] as const;
 
-const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {
+const coerceNumber = z.union([z.number(), z.string()]).transform(v => {
     if (typeof v === 'number') return v;
     const n = Number.parseInt(String(v).trim(), 10);
     return Number.isFinite(n) ? n : 0;
@@ -18,7 +18,7 @@ const plannedRollSchema = z.object({
     ability: z
         .string()
         .optional()
-        .transform((s) => {
+        .transform(s => {
             if (!s) return undefined;
             const key = s.trim().toUpperCase();
             return (ABILITY_KEYS as readonly string[]).includes(key)
@@ -39,7 +39,7 @@ export const rollPlanSchema = z.object({
 export function rollPlanParseFailureReason(raw: unknown): string {
     const result = rollPlanSchema.safeParse(raw);
     if (result.success) return '';
-    return result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    return result.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ');
 }
 
 export function parseRollPlan(raw: unknown): RollPlan | null {

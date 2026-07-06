@@ -26,8 +26,24 @@ function gameInBeastPens(): GameRecord {
                             variantId: 'c',
                             mapVersion: 1,
                             rooms: [
-                                { id: 'beast-pens', label: 'Beast Pens', appearance: 'dungeon', x: 0, y: 0, widthFt: 10, heightFt: 10 },
-                                { id: 'fungus-grove', label: 'Fungus Grove', appearance: 'cavern', x: 1, y: 0, widthFt: 10, heightFt: 10 }
+                                {
+                                    id: 'beast-pens',
+                                    label: 'Beast Pens',
+                                    appearance: 'dungeon',
+                                    x: 0,
+                                    y: 0,
+                                    widthFt: 10,
+                                    heightFt: 10
+                                },
+                                {
+                                    id: 'fungus-grove',
+                                    label: 'Fungus Grove',
+                                    appearance: 'cavern',
+                                    x: 1,
+                                    y: 0,
+                                    widthFt: 10,
+                                    heightFt: 10
+                                }
                             ],
                             connections: [],
                             entities: [

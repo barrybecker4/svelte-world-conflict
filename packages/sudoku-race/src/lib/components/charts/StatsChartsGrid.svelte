@@ -73,9 +73,7 @@
         },
         {
             label: '16×16',
-            data: stats.map(s =>
-                avgCompletionTimeMs(s.completionTimeMsSum16x16 ?? 0, s.completedGames16x16 ?? 0)
-            ),
+            data: stats.map(s => avgCompletionTimeMs(s.completionTimeMsSum16x16 ?? 0, s.completedGames16x16 ?? 0)),
             color: CHART_COLORS.purple
         }
     ]);

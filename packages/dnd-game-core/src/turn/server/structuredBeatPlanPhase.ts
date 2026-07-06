@@ -2,10 +2,7 @@ import { ensureCampaignLevelsState, scenarioUsesBlueprintLevels } from '../../le
 import { getScenarioById } from '../../scenario/scenarios';
 import { memberSlotsFromSheets } from '../../sheet/memberSlots';
 import type { ChatMessage, GameRecord, Scenario } from '../../types';
-import {
-    applyPartyLayoutFromPlan,
-    type BeatPlanPartyResult
-} from '../apply/applyPlayerBeatPlan';
+import { applyPartyLayoutFromPlan, type BeatPlanPartyResult } from '../apply/applyPlayerBeatPlan';
 import { applyBeatPlanDoorsAtBeat } from '../doors/beatPlanDoors';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import { prepareBeatPlanForServer } from './prepareBeatPlan';
@@ -27,9 +24,7 @@ export interface StructuredBeatPlanApplyResult {
     doorsAppliedAtBeat: boolean;
 }
 
-export function applyStructuredBeatPlanPhase(
-    input: StructuredBeatPlanApplyInput
-): StructuredBeatPlanApplyResult {
+export function applyStructuredBeatPlanPhase(input: StructuredBeatPlanApplyInput): StructuredBeatPlanApplyResult {
     const { game, userBatch = [], presentSlots, oocOnlyBeat } = input;
     const anchorSlot = presentSlots[0];
     const scenario = input.scenario ?? getScenarioById(game.dnd.scenarioId);
@@ -50,9 +45,7 @@ export function applyStructuredBeatPlanPhase(
     const partyResult = applyPartyLayoutFromPlan(game, beatPlan, userBatch);
 
     const doorsAppliedAtBeat =
-        !oocOnlyBeat &&
-        anchorSlot != null &&
-        applyBeatPlanDoorsAtBeat(game, beatPlan, presentSlots, anchorSlot);
+        !oocOnlyBeat && anchorSlot != null && applyBeatPlanDoorsAtBeat(game, beatPlan, presentSlots, anchorSlot);
 
     return { beatPlan, partyResult, doorsAppliedAtBeat };
 }

@@ -43,7 +43,7 @@ function isPawnDropIllegalThreat(board: Board, player: Player, dropRow: number, 
 
     // Pawn does attack the king. Check if the king has ANY escape square.
     // We temporarily place the pawn to check
-    const testBoard: Board = board.map((row) => [...row]);
+    const testBoard: Board = board.map(row => [...row]);
     testBoard[dropRow][dropCol] = { type: 'pawn', player };
 
     const kingMoves = kingTargets(testBoard, kr, kc, opponent);

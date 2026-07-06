@@ -48,15 +48,7 @@ export const FAVORED_TERRAINS = [
 ] as const;
 
 /** Skills rogues commonly take; used when rolling Expertise at level 1. */
-export const DIVINE_DOMAINS = [
-    'Knowledge',
-    'Life',
-    'Light',
-    'Nature',
-    'Tempest',
-    'Trickery',
-    'War'
-] as const;
+export const DIVINE_DOMAINS = ['Knowledge', 'Life', 'Light', 'Nature', 'Tempest', 'Trickery', 'War'] as const;
 
 export const SORCEROUS_ORIGINS = ['Draconic Bloodline', 'Wild Magic'] as const;
 

@@ -17,7 +17,7 @@ export function createUnifiedPartyLayout(memberSlots: number[]): PartyLayout {
 }
 
 export function getGroupForSlot(layout: PartyLayout, slot: number): PartyGroup | undefined {
-    return layout.groups.find((g) => g.memberSlots.includes(slot));
+    return layout.groups.find(g => g.memberSlots.includes(slot));
 }
 
 export function visibleThreadIdsForSlot(layout: PartyLayout, slot: number): string[] {
@@ -26,9 +26,7 @@ export function visibleThreadIdsForSlot(layout: PartyLayout, slot: number): stri
 }
 
 export function groupLabel(group: PartyGroup, sheets: Record<string, CharacterSheet>): string {
-    const names = group.memberSlots
-        .map((s) => sheets[String(s)]?.name ?? `Player ${s}`)
-        .join(', ');
+    const names = group.memberSlots.map(s => sheets[String(s)]?.name ?? `Player ${s}`).join(', ');
     return names || 'Empty group';
 }
 
@@ -51,11 +49,7 @@ export class PartyLayoutError extends Error {
     }
 }
 
-export function splitGroup(
-    layout: PartyLayout,
-    initiatorSlot: number,
-    takeSlots: number[]
-): PartyLayout {
+export function splitGroup(layout: PartyLayout, initiatorSlot: number, takeSlots: number[]): PartyLayout {
     const source = getGroupForSlot(layout, initiatorSlot);
     if (!source) throw new PartyLayoutError('Initiator is not in a party group');
 
@@ -72,7 +66,7 @@ export function splitGroup(
         throw new PartyLayoutError('Cannot split the entire group; use join another group instead');
     }
 
-    const remain = source.memberSlots.filter((s) => !take.includes(s));
+    const remain = source.memberSlots.filter(s => !take.includes(s));
     const threadId = newThreadId();
     const newGroup: PartyGroup = {
         id: newGroupId(),
@@ -82,22 +76,16 @@ export function splitGroup(
     };
 
     const updatedSource: PartyGroup = { ...source, memberSlots: remain };
-    const groups = layout.groups
-        .filter((g) => g.id !== source.id)
-        .concat([updatedSource, newGroup]);
+    const groups = layout.groups.filter(g => g.id !== source.id).concat([updatedSource, newGroup]);
 
     return { groups };
 }
 
-export function mergeGroups(
-    layout: PartyLayout,
-    initiatorSlot: number,
-    otherGroupId: string
-): PartyLayout {
+export function mergeGroups(layout: PartyLayout, initiatorSlot: number, otherGroupId: string): PartyLayout {
     const a = getGroupForSlot(layout, initiatorSlot);
     if (!a) throw new PartyLayoutError('Initiator is not in a party group');
 
-    const b = layout.groups.find((g) => g.id === otherGroupId);
+    const b = layout.groups.find(g => g.id === otherGroupId);
     if (!b) throw new PartyLayoutError('Target group not found');
     if (a.id === b.id) throw new PartyLayoutError('Cannot merge a group with itself');
     if (!a.memberSlots.includes(initiatorSlot)) {
@@ -113,14 +101,14 @@ export function mergeGroups(
         visibleThreadIds
     };
 
-    return { groups: layout.groups.filter((g) => g.id !== a.id && g.id !== b.id).concat([merged]) };
+    return { groups: layout.groups.filter(g => g.id !== a.id && g.id !== b.id).concat([merged]) };
 }
 
 export function mergeAllGroups(layout: PartyLayout, allSlots: number[]): PartyLayout {
     if (layout.groups.length <= 1) return layout;
 
     const slots = sortedSlots(allSlots);
-    const allVisible = [...new Set(layout.groups.flatMap((g) => g.visibleThreadIds))];
+    const allVisible = [...new Set(layout.groups.flatMap(g => g.visibleThreadIds))];
     const threadId = newThreadId();
     return {
         groups: [
@@ -134,10 +122,7 @@ export function mergeAllGroups(layout: PartyLayout, allSlots: number[]): PartyLa
     };
 }
 
-export function validatePartyLayout(
-    layout: PartyLayout,
-    occupiedSlots: number[]
-): void {
+export function validatePartyLayout(layout: PartyLayout, occupiedSlots: number[]): void {
     const seen = new Set<number>();
     for (const g of layout.groups) {
         if (g.memberSlots.length === 0) {

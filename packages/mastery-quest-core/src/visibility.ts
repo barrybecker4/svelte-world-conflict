@@ -1,10 +1,7 @@
 import type { MasteryQuestGameRecord, StudentState, TeachingMessage } from './types';
 
 /** Returns chat history visible to a student slot: their own private messages + broadcasts. */
-export function visibleChatForSlot(
-    game: MasteryQuestGameRecord,
-    slotIndex: number
-): TeachingMessage[] {
+export function visibleChatForSlot(game: MasteryQuestGameRecord, slotIndex: number): TeachingMessage[] {
     const state = game.mq.studentStates[String(slotIndex)];
     if (!state) return [...game.mq.broadcastMessages];
 
@@ -28,17 +25,14 @@ export function visibleChatForSlot(
 }
 
 /** Filters a game record down to only what a student at slotIndex should see. */
-export function filterGameRecordForSlot(
-    game: MasteryQuestGameRecord,
-    slotIndex: number
-): MasteryQuestGameRecord {
+export function filterGameRecordForSlot(game: MasteryQuestGameRecord, slotIndex: number): MasteryQuestGameRecord {
     const filteredStudentStates: Record<string, StudentState> = {};
 
     for (const [slot, state] of Object.entries(game.mq.studentStates)) {
         if (Number(slot) === slotIndex) {
             filteredStudentStates[slot] = {
                 ...state,
-                chatHistory: visibleChatForSlot(game, slotIndex).filter((m) => !m.broadcast)
+                chatHistory: visibleChatForSlot(game, slotIndex).filter(m => !m.broadcast)
             };
         } else {
             filteredStudentStates[slot] = {

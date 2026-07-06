@@ -43,7 +43,7 @@ describe('gameStatsAggregation', () => {
 
     it('seatedHumans excludes AI and empty names', () => {
         const humans = seatedHumans(gameWithPlayers());
-        expect(humans.map((p) => p.name)).toEqual(['Alice', 'Bob']);
+        expect(humans.map(p => p.name)).toEqual(['Alice', 'Bob']);
     });
 
     it('updatePlayerCounts tallies humans and multi-human games', () => {

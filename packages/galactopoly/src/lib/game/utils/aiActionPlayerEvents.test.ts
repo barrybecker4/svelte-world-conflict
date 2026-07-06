@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    aiActionToPlayerEvent,
-    aiActionsToPlayerEvents,
-    resolveAiActionEventType
-} from './aiActionPlayerEvents';
+import { aiActionToPlayerEvent, aiActionsToPlayerEvents, resolveAiActionEventType } from './aiActionPlayerEvents';
 
 describe('aiActionPlayerEvents', () => {
     describe('resolveAiActionEventType', () => {

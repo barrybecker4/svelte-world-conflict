@@ -147,8 +147,7 @@ Fifi senses movement beneath the lilies.`);
             name: 'Teresa'
         };
         const multiSheets = { '0': barrySheet, '1': teresaSheet };
-        const raw =
-            'Teresa turns to Barry and says, "We should leave." Barry nods before responding, "Agreed."';
+        const raw = 'Teresa turns to Barry and says, "We should leave." Barry nods before responding, "Agreed."';
         expect(
             finalizeDmNarrative(raw, {
                 userBatch,

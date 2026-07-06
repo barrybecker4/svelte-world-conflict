@@ -180,10 +180,7 @@ export class GameStorage {
             try {
                 await this.remote.deleteGame(game.gameId);
             } catch (error) {
-                logger.warn(
-                    `[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`,
-                    error
-                );
+                logger.warn(`[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`, error);
             }
         }
 
@@ -230,9 +227,7 @@ export class GameStorage {
         const toPrune: string[] = [];
 
         for (const key of result.keys) {
-            const gameId = key.name.startsWith(GAME_PREFIX)
-                ? key.name.slice(GAME_PREFIX.length)
-                : key.name;
+            const gameId = key.name.startsWith(GAME_PREFIX) ? key.name.slice(GAME_PREFIX.length) : key.name;
             const game = await this.kv.get<GameRecord>(`${GAME_PREFIX}${gameId}`);
             if (!game || !isSudokuGameRecord(game, game.gameId)) continue;
             if (game.status !== 'PENDING') continue;

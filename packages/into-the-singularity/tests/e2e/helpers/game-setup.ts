@@ -130,10 +130,20 @@ export async function joinSingularityGame(page: Page, gameId: string, playerName
 }
 
 export async function ensureSingularityGameStarted(page: Page): Promise<void> {
-    if (await page.getByTestId('game-interface').isVisible().catch(() => false)) {
+    if (
+        await page
+            .getByTestId('game-interface')
+            .isVisible()
+            .catch(() => false)
+    ) {
         return;
     }
-    if (await page.getByTestId('waiting-room').isVisible().catch(() => false)) {
+    if (
+        await page
+            .getByTestId('waiting-room')
+            .isVisible()
+            .catch(() => false)
+    ) {
         await startGameFromWaitingRoom(page);
     }
 }

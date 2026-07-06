@@ -7,11 +7,7 @@ import {
     reconcileLocationAppearance,
     shouldTreatAsIndoorLocation
 } from '../../render/mapRegionAppearance';
-import {
-    connectsViaStairs,
-    connectsViaStairsBetween,
-    hasStairsLandmark
-} from './levelInternals';
+import { connectsViaStairs, connectsViaStairsBetween, hasStairsLandmark } from './levelInternals';
 import { backfillLocationLevels } from './backfill';
 import { setLocationMapLevel } from './levelStorage';
 
@@ -24,11 +20,7 @@ function reconcileAdjacentIndoorLevels(map: ExplorationMap): void {
         const lb = map.locationLevels?.[b];
         if (la === undefined || lb === undefined || la === lb) continue;
         if (connectsViaStairsBetween(map, a, b)) continue;
-        if (
-            shouldTreatAsIndoorLocation(map, a) &&
-            shouldTreatAsIndoorLocation(map, b) &&
-            Math.abs(la - lb) === 1
-        ) {
+        if (shouldTreatAsIndoorLocation(map, a) && shouldTreatAsIndoorLocation(map, b) && Math.abs(la - lb) === 1) {
             const level = Math.min(la, lb);
             setLocationMapLevel(map, a, level);
             setLocationMapLevel(map, b, level);
@@ -52,9 +44,7 @@ export function reconcileLocationLevels(map: ExplorationMap): void {
             const candidate =
                 shouldTreatAsIndoorLocation(map, indoorId) ||
                 isIndoorMapAppearance(locationAppearance(map, indoorId)) ||
-                (hasStairsLandmark(map, surfaceId) &&
-                    indoorAppearance === 'outdoor' &&
-                    !looksLikeLateralPassage) ||
+                (hasStairsLandmark(map, surfaceId) && indoorAppearance === 'outdoor' && !looksLikeLateralPassage) ||
                 (indoorLevelStored !== undefined &&
                     indoorLevelStored < (map.locationLevels?.[surfaceId] ?? 0) &&
                     !looksLikeLateralPassage);
@@ -83,11 +73,7 @@ export function reconcileLocationLevels(map: ExplorationMap): void {
             if (!passage || !isLateralOutdoorPassage(passage.label, passageId)) continue;
             const neighborLevel = map.locationLevels?.[neighborId];
             const passageLevel = map.locationLevels?.[passageId];
-            if (
-                neighborLevel !== undefined &&
-                neighborLevel < 0 &&
-                (passageLevel === undefined || passageLevel >= 0)
-            ) {
+            if (neighborLevel !== undefined && neighborLevel < 0 && (passageLevel === undefined || passageLevel >= 0)) {
                 setLocationMapLevel(map, passageId, neighborLevel);
             }
         }

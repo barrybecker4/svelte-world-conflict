@@ -10,7 +10,7 @@
 
 {#if yoy.kind === 'arrow'}
     <span
-        class="text-xs tabular-nums font-medium inline-flex items-center gap-0.5 shrink-0 {yoy.sentiment === 'good'
+        class="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium tabular-nums {yoy.sentiment === 'good'
             ? 'text-green-400'
             : 'text-red-400'}"
         aria-label={yoy.ariaLabel}

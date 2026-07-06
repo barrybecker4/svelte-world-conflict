@@ -20,11 +20,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
         if (game.status !== 'PENDING') return json({ error: 'Game has already started or ended' }, { status: 400 });
 
-        const joinSlot = game.players.findIndex((p) => !p.name);
+        const joinSlot = game.players.findIndex(p => !p.name);
         if (joinSlot < 0) return json({ error: 'Game is full' }, { status: 400 });
 
         // Prevent duplicate names
-        if (game.players.some((p) => p.name.toLowerCase() === playerName.toLowerCase())) {
+        if (game.players.some(p => p.name.toLowerCase() === playerName.toLowerCase())) {
             return json({ error: 'Name already taken' }, { status: 400 });
         }
 
@@ -34,10 +34,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             color: PLAYER_COLORS[joinSlot],
             isAI: false
         };
-        const updatedPlayers = game.players.map((p) => (p.slotIndex === joinSlot ? newPlayer : p));
+        const updatedPlayers = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
         const updatedGame = { ...game, players: updatedPlayers, lastMoveAt: Date.now() };
 
-        const allSlotsFilled = updatedGame.players.every((p) => p.name);
+        const allSlotsFilled = updatedGame.players.every(p => p.name);
         let finalGame = updatedGame;
         if (allSlotsFilled) {
             finalGame = { ...updatedGame, status: 'ACTIVE' as const };

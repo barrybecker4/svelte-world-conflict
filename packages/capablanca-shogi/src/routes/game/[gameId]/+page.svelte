@@ -2,7 +2,18 @@
     import { onMount } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Spinner, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, GameInstructionsModal, ConfirmationModal, useWaitingRoomSync } from 'shared-ui';
+    import {
+        LoadingState,
+        Spinner,
+        Button,
+        GameInfoHeader,
+        NameInput,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage,
+        GameInstructionsModal,
+        ConfirmationModal,
+        useWaitingRoomSync
+    } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -45,8 +56,8 @@
 
     const myPlayerName = $derived(
         game && mySlotIndex !== null
-            ? game.players.find((p) => p.slotIndex === mySlotIndex)?.name
-            : storage.loadPlayerName() ?? undefined
+            ? game.players.find(p => p.slotIndex === mySlotIndex)?.name
+            : (storage.loadPlayerName() ?? undefined)
     );
 
     // Element refs for capture animation coordinate calculation
@@ -106,15 +117,36 @@
         }
     });
 
-    const slotLabel = (idx: number) => idx === 0 ? 'White' : 'Black';
+    const slotLabel = (idx: number) => (idx === 0 ? 'White' : 'Black');
 
     function getSlotInfo(slotIndex: number) {
         if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
-        const p = game.players.find((x) => x.slotIndex === slotIndex);
-        if (!p?.name) return { type: 'open' as const, name: 'Empty', canJoin: false, color: '#10b981', isCurrentPlayer: false };
-        if (p.isAI) return { type: 'ai' as const, name: p.name, canJoin: false, color: p.color, isCurrentPlayer: mySlotIndex === slotIndex };
-        if (slotIndex === (game.hostSlotIndex ?? 0)) return { type: 'creator' as const, name: p.name, canJoin: false, color: p.color, isCurrentPlayer: mySlotIndex === slotIndex };
-        return { type: 'taken' as const, name: p.name, canJoin: false, color: p.color, isCurrentPlayer: mySlotIndex === slotIndex };
+        const p = game.players.find(x => x.slotIndex === slotIndex);
+        if (!p?.name)
+            return { type: 'open' as const, name: 'Empty', canJoin: false, color: '#10b981', isCurrentPlayer: false };
+        if (p.isAI)
+            return {
+                type: 'ai' as const,
+                name: p.name,
+                canJoin: false,
+                color: p.color,
+                isCurrentPlayer: mySlotIndex === slotIndex
+            };
+        if (slotIndex === (game.hostSlotIndex ?? 0))
+            return {
+                type: 'creator' as const,
+                name: p.name,
+                canJoin: false,
+                color: p.color,
+                isCurrentPlayer: mySlotIndex === slotIndex
+            };
+        return {
+            type: 'taken' as const,
+            name: p.name,
+            canJoin: false,
+            color: p.color,
+            isCurrentPlayer: mySlotIndex === slotIndex
+        };
     }
 
     function diffBoardsForLastMove(
@@ -161,7 +193,10 @@
 
     async function loadGame(opts?: { silent?: boolean }) {
         const silent = opts?.silent === true;
-        if (!silent) { phase = 'loading'; error = null; }
+        if (!silent) {
+            phase = 'loading';
+            error = null;
+        }
         try {
             const creator = storage.loadGameCreator(gameId);
             const api = new GameApiClient(gameId);
@@ -187,17 +222,19 @@
                 phase = 'completed';
                 return;
             }
-            if (!silent) { phase = 'error'; error = `Unexpected status: ${data.status}`; }
+            if (!silent) {
+                phase = 'error';
+                error = `Unexpected status: ${data.status}`;
+            }
         } catch (e) {
-            if (!silent) { phase = 'error'; error = e instanceof Error ? e.message : 'Failed to load game'; }
+            if (!silent) {
+                phase = 'error';
+                error = e instanceof Error ? e.message : 'Failed to load game';
+            }
         }
     }
 
-    function triggerCaptureAnimation(
-        capturedPiece: Piece,
-        captureSquare: [number, number],
-        capturingPlayer: Player
-    ) {
+    function triggerCaptureAnimation(capturedPiece: Piece, captureSquare: [number, number], capturingPlayer: Player) {
         if (!boardContainerEl) return;
         const boardRect = boardContainerEl.getBoundingClientRect();
         const flipBoard = mySlotIndex === 0;
@@ -258,7 +295,7 @@
 
         const prevState = gameState;
         try {
-            const castleMove = legalCastleMoves(gameState).find((m) => m.side === side);
+            const castleMove = legalCastleMoves(gameState).find(m => m.side === side);
             if (castleMove) {
                 lastMove = { from: castleMove.from, to: castleMove.to };
                 gameState = applyMove(gameState, castleMove);
@@ -364,14 +401,14 @@
         if (gs.phase !== 'playing' && gs.phase !== 'pawn_replace') return;
 
         const actor = gs.currentPlayer;
-        const pl = g.players.find((p) => p.slotIndex === actor);
+        const pl = g.players.find(p => p.slotIndex === actor);
         if (!pl?.isAI || !pl.aiDifficulty) return;
         if (aiBusy) return;
 
         aiBusy = true;
         void (async () => {
             try {
-                await new Promise((r) => setTimeout(r, 350));
+                await new Promise(r => setTimeout(r, 350));
                 const gs2 = gameState;
                 const g2 = game;
                 if (!gs2 || !g2 || g2.status !== 'ACTIVE' || phase !== 'playing') return;
@@ -406,7 +443,7 @@
                         }
                     }
                 }
-                await new Promise((r) => setTimeout(r, 700));
+                await new Promise(r => setTimeout(r, 700));
                 pendingAiFrom = null;
 
                 // Animate the piece flying from source to destination.
@@ -418,7 +455,7 @@
                     pendingAiAnim = { from: m.from, to: m.to };
                 }
                 if (pendingAiAnim) {
-                    await new Promise((r) => setTimeout(r, 420));
+                    await new Promise(r => setTimeout(r, 420));
                     pendingAiAnim = null;
                 }
 
@@ -461,16 +498,16 @@
 
     const isMyTurn = $derived(
         mySlotIndex !== null &&
-        gameState !== null &&
-        gameState.currentPlayer === mySlotIndex &&
-        gameState.phase === 'playing'
+            gameState !== null &&
+            gameState.currentPlayer === mySlotIndex &&
+            gameState.phase === 'playing'
     );
 
     const showPawnReplaceModal = $derived(
         mySlotIndex !== null &&
-        gameState !== null &&
-        gameState.phase === 'pawn_replace' &&
-        gameState.currentPlayer === mySlotIndex
+            gameState !== null &&
+            gameState.phase === 'pawn_replace' &&
+            gameState.currentPlayer === mySlotIndex
     );
 </script>
 
@@ -508,22 +545,20 @@
 
 {#if showVictoryOverlay && gameState && gameState.winner !== null && game}
     {@const w = gameState.winner}
-    {@const winnerPlayer = typeof w === 'number'
-        ? game.players.find((p) => p.slotIndex === w) ?? null
-        : null}
+    {@const winnerPlayer = typeof w === 'number' ? (game.players.find(p => p.slotIndex === w) ?? null) : null}
     <VictoryOverlay
         winner={w}
         winnerName={winnerPlayer?.name ?? ''}
         ondismiss={() => (showVictoryOverlay = false)}
-        onplayagain={() => { showVictoryOverlay = false; goto('/'); }}
+        onplayagain={() => {
+            showVictoryOverlay = false;
+            goto('/');
+        }}
     />
 {/if}
 
 {#if showPawnReplaceModal && gameState && mySlotIndex !== null}
-    <PawnReplaceModal
-        player={mySlotIndex as 0 | 1}
-        onChoose={handlePawnReplace}
-    />
+    <PawnReplaceModal player={mySlotIndex as 0 | 1} onChoose={handlePawnReplace} />
 {/if}
 
 {#if phase === 'loading'}
@@ -538,17 +573,17 @@
 {:else if phase === 'waiting' && game}
     <div class="game-page" data-testid="waiting-room">
         <GameInfoHeader
-            gameId={gameId}
-            playerCount={game.players.filter((p) => p.name).length}
+            {gameId}
+            playerCount={game.players.filter(p => p.name).length}
             maxPlayers={2}
             isConnected={wsConnected}
         />
         <WaitingRoomStatusMessage
-            openSlotsCount={2 - game.players.filter((p) => p.name).length}
-            gameId={gameId}
+            openSlotsCount={2 - game.players.filter(p => p.name).length}
+            {gameId}
             waitingText="Waiting for the other player to join..."
         />
-        {#if mySlotIndex === null && game.players.some((p) => !p.name)}
+        {#if mySlotIndex === null && game.players.some(p => !p.name)}
             <NameInput
                 title="Join this game"
                 buttonText="Join game"
@@ -560,7 +595,7 @@
         {/if}
         <div class="slots">
             {#each [0, 1] as slotIndex}
-                <PlayerSlotCard slotIndex={slotIndex} slotInfo={getSlotInfo(slotIndex)} {slotLabel} />
+                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} {slotLabel} />
             {/each}
         </div>
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>

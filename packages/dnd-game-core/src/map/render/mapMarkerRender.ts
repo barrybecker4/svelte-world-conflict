@@ -1,10 +1,6 @@
 import type { BlueprintEntityKind } from '../types';
 import { type TileMapBounds } from '../explorationMapGrid';
-import {
-    blitParchmentSprite,
-    ParchmentSprite,
-    type ParchmentTileset
-} from './parchmentTileset';
+import { blitParchmentSprite, ParchmentSprite, type ParchmentTileset } from './parchmentTileset';
 import {
     CREATURE_FILL,
     CREATURE_STROKE,
@@ -113,11 +109,7 @@ export function paintEntityMarkers(
         ctx.stroke();
     }
 }
-export function paintCompass(
-    ctx: CanvasRenderingContext2D,
-    cssW: number,
-    _cssH: number
-): void {
+export function paintCompass(ctx: CanvasRenderingContext2D, cssW: number, _cssH: number): void {
     const x = cssW - 28;
     const y = 22;
     const r = 10;

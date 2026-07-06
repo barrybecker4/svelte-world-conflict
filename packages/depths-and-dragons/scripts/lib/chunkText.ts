@@ -28,7 +28,7 @@ function truncateText(text: string): string {
 
 /** Split SRD-style markdown into paragraph chunks. Paragraphs shorter than 40 chars are dropped. */
 export function chunkText(text: string, source: string): SrdChunk[] {
-    const paragraphs = text.split(/\n\n+/).filter((p) => p.trim().length > MIN_PARAGRAPH_LENGTH);
+    const paragraphs = text.split(/\n\n+/).filter(p => p.trim().length > MIN_PARAGRAPH_LENGTH);
     return paragraphs.map((p, i) => ({
         id: `srd-chunk-${i}`,
         source,
@@ -123,7 +123,7 @@ export function chunkMarkdownSrd(markdown: string, source = 'SRD 5.2'): SrdChunk
 
 /** Split scenario lore markdown into chunks namespaced by lorePackId. */
 export function chunkLoreText(text: string, lorePackId: string): LoreChunk[] {
-    const paragraphs = text.split(/\n\n+/).filter((p) => p.trim().length > MIN_PARAGRAPH_LENGTH);
+    const paragraphs = text.split(/\n\n+/).filter(p => p.trim().length > MIN_PARAGRAPH_LENGTH);
     return paragraphs.map((p, i) => ({
         id: `${lorePackId}-chunk-${i}`,
         lorePackId,

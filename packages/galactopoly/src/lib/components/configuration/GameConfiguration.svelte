@@ -82,10 +82,13 @@
     function addOpenSlot() {
         if (playerSlots.length >= GALACTOPOLY_CONSTANTS.MAX_PLAYERS) return;
         const slotIndex = playerSlots.length;
-        playerSlots = [...playerSlots, {
-            slotIndex,
-            type: 'Open'
-        }];
+        playerSlots = [
+            ...playerSlots,
+            {
+                slotIndex,
+                type: 'Open'
+            }
+        ];
     }
 
     function removeSlot(slotIndex: number) {
@@ -101,9 +104,7 @@
 
     function updateDifficulty(slotIndex: number, difficulty: 'easy' | 'medium' | 'hard') {
         const updatedSlots = playerSlots.map(slot =>
-            slot.slotIndex === slotIndex
-                ? { ...slot, difficulty, name: '', defaultName: '' }
-                : slot
+            slot.slotIndex === slotIndex ? { ...slot, difficulty, name: '', defaultName: '' } : slot
         );
         // Update all AI names to ensure uniqueness after difficulty change
         playerSlots = updateAllAiNames(updatedSlots);
@@ -163,8 +164,12 @@
                 <GameSettingsSection
                     {settings}
                     {showSoundTestModal}
-                    onSettingsChange={(newSettings) => { settings = newSettings; }}
-                    onShowSoundTest={() => { showSoundTestModal = true; }}
+                    onSettingsChange={newSettings => {
+                        settings = newSettings;
+                    }}
+                    onShowSoundTest={() => {
+                        showSoundTestModal = true;
+                    }}
                 />
             </Section>
 
@@ -183,7 +188,7 @@
 {#if import.meta.env.DEV && showSoundTestModal}
     <SoundTestModal
         isOpen={showSoundTestModal}
-        onclose={() => showSoundTestModal = false}
+        onclose={() => (showSoundTestModal = false)}
         {soundList}
         onPlaySound={handlePlaySound}
     />

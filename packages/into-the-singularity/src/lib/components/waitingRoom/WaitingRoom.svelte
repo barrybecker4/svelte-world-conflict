@@ -42,12 +42,12 @@
         dispatch,
         getOngameStarted: () => ongameStarted,
         getOngameLeft: () => ongameLeft,
-        setGame: (g) => (game = g),
-        setLoading: (v) => (loading = v),
-        setError: (v) => (error = v),
-        setIsConnected: (v) => (isConnected = v),
-        setCurrentPlayerId: (v) => (currentPlayerId = v),
-        setIsCreator: (v) => (isCreator = v)
+        setGame: g => (game = g),
+        setLoading: v => (loading = v),
+        setError: v => (error = v),
+        setIsConnected: v => (isConnected = v),
+        setCurrentPlayerId: v => (currentPlayerId = v),
+        setIsCreator: v => (isCreator = v)
     });
 
     onMount(() => waitingRoom.mount());
@@ -57,21 +57,21 @@
     const players = $derived(game?.players ?? []);
 
     const getPlayerNameForSlot = (slotIndex: number): string | null => {
-        const player = players.find((p) => p.slotIndex === slotIndex);
+        const player = players.find(p => p.slotIndex === slotIndex);
         return player?.name ?? null;
     };
 
     const openSlots = $derived(
-        playerSlots.filter((s) => {
+        playerSlots.filter(s => {
             if (s.type !== 'Open') return false;
-            return !players.some((p) => p.slotIndex === s.slotIndex);
+            return !players.some(p => p.slotIndex === s.slotIndex);
         }).length
     );
 
     const filledSlots = $derived(
-        playerSlots.filter((s) => {
+        playerSlots.filter(s => {
             if (s.type === 'Set' || s.type === 'AI') return true;
-            if (s.type === 'Open') return players.some((p) => p.slotIndex === s.slotIndex);
+            if (s.type === 'Open') return players.some(p => p.slotIndex === s.slotIndex);
             return false;
         }).length
     );
@@ -118,7 +118,9 @@
                             {@const playerName = getPlayerNameForSlot(slot.slotIndex)}
                             <div
                                 class="player-slot"
-                                class:filled={slot.type === 'Set' || slot.type === 'AI' || (slot.type === 'Open' && hasPlayer)}
+                                class:filled={slot.type === 'Set' ||
+                                    slot.type === 'AI' ||
+                                    (slot.type === 'Open' && hasPlayer)}
                                 class:open={slot.type === 'Open' && !hasPlayer}
                                 class:current={slot.slotIndex === currentPlayerId}
                             >
@@ -143,9 +145,13 @@
                                         {/if}
                                         {#if slot.type === 'AI'}
                                             <span class="slot-ai-wrap">
-                                                <span class="slot-ai-title">{slot.name || `AI ${slot.slotIndex + 1}`}</span>
+                                                <span class="slot-ai-title"
+                                                    >{slot.name || `AI ${slot.slotIndex + 1}`}</span
+                                                >
                                                 <span class="ai-slot-meta">
-                                                    {slot.difficulty || DEFAULT_AI_DIFFICULTY} · {AI_STANCE_LABELS[normalizeAiStance(slot.stance)]}
+                                                    {slot.difficulty || DEFAULT_AI_DIFFICULTY} · {AI_STANCE_LABELS[
+                                                        normalizeAiStance(slot.stance)
+                                                    ]}
                                                 </span>
                                             </span>
                                         {/if}
@@ -183,17 +189,10 @@
                     {/if}
                     {#if discordInviteUrl}
                         <p class="discord-hint">
-                            <a
-                                href={discordInviteUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="discord-link"
-                            >
+                            <a href={discordInviteUrl} target="_blank" rel="noopener noreferrer" class="discord-link">
                                 Community Discord
                             </a>
-                            <span class="discord-hint-rest">
-                                — find players, schedule sessions, voice chat
-                            </span>
+                            <span class="discord-hint-rest"> — find players, schedule sessions, voice chat </span>
                         </p>
                     {/if}
                 </div>
@@ -211,9 +210,7 @@
                     {loading ? 'Starting...' : 'Start Anyway'}
                 </button>
             {/if}
-            <button class="leave-btn" onclick={waitingRoom.handleLeaveGame}>
-                Leave Game
-            </button>
+            <button class="leave-btn" onclick={waitingRoom.handleLeaveGame}> Leave Game </button>
         </footer>
     </div>
 </div>

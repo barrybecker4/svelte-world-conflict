@@ -14,15 +14,14 @@
     {#if label}
         <MetricTooltip text={tooltip}>
             {#snippet children()}
-                <span class="cursor-help underline decoration-dotted decoration-stone-500">{label}:</span>
+                <span class="cursor-help underline decoration-stone-500 decoration-dotted">{label}:</span>
             {/snippet}
         </MetricTooltip>
-        <span class="tabular-nums text-stone-300">{value}</span>
+        <span class="text-stone-300 tabular-nums">{value}</span>
     {:else}
         <MetricTooltip text={tooltip}>
             {#snippet children()}
-                <span
-                    class="cursor-help tabular-nums text-stone-300 underline decoration-dotted decoration-stone-500"
+                <span class="cursor-help text-stone-300 tabular-nums underline decoration-stone-500 decoration-dotted"
                     >{value}</span
                 >
             {/snippet}

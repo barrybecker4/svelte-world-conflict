@@ -8,11 +8,7 @@ export {
     setTile,
     regionCenter
 } from './grid/gridCore';
-export {
-    inferDirectionBetweenRegions,
-    recordDoorTile,
-    carveRegionForLocation
-} from './grid/gridPlacement';
+export { inferDirectionBetweenRegions, recordDoorTile, carveRegionForLocation } from './grid/gridPlacement';
 export { carveOpenOutdoorConnection, carveDirectedConnection } from './grid/gridCarving';
 export {
     ensureGridForMap,

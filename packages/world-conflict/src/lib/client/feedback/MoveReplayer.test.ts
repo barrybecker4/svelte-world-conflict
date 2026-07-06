@@ -413,21 +413,14 @@ describe('MoveReplayer', () => {
                 turnNumber: 1
             } as unknown as GameStateData;
 
-            await replayer.replayMovesGroupedByPlayer(
-                newState,
-                previousState,
-                [1],
-                async () => {},
-                undefined,
-                [
-                    {
-                        type: 'army_move' as const,
-                        sourceRegion: 0,
-                        targetRegion: 1,
-                        soldierCount: 1
-                    }
-                ]
-            );
+            await replayer.replayMovesGroupedByPlayer(newState, previousState, [1], async () => {}, undefined, [
+                {
+                    type: 'army_move' as const,
+                    sourceRegion: 0,
+                    targetRegion: 1,
+                    soldierCount: 1
+                }
+            ]);
         });
 
         it('should attach attack sequences from explicit replay metadata', async () => {
@@ -447,22 +440,15 @@ describe('MoveReplayer', () => {
                 turnNumber: 1
             } as unknown as GameStateData;
 
-            await replayer.replayMovesGroupedByPlayer(
-                newState,
-                previousState,
-                [1],
-                async () => {},
-                undefined,
-                [
-                    {
-                        type: 'army_move' as const,
-                        sourceRegion: 0,
-                        targetRegion: 1,
-                        soldierCount: 1,
-                        attackSequence
-                    }
-                ]
-            );
+            await replayer.replayMovesGroupedByPlayer(newState, previousState, [1], async () => {}, undefined, [
+                {
+                    type: 'army_move' as const,
+                    sourceRegion: 0,
+                    targetRegion: 1,
+                    soldierCount: 1,
+                    attackSequence
+                }
+            ]);
         });
     });
 
@@ -471,7 +457,10 @@ describe('MoveReplayer', () => {
             const previousState = {
                 ownersByRegion: { 0: 0, 1: 1 },
                 soldiersByRegion: { 0: [{ i: 1 }, { i: 2 }, { i: 3 }], 1: [{ i: 4 }] },
-                regions: [{ index: 0, neighbors: [1] }, { index: 1, neighbors: [0] }]
+                regions: [
+                    { index: 0, neighbors: [1] },
+                    { index: 1, neighbors: [0] }
+                ]
             } as unknown as GameStateData;
 
             const newState = {
@@ -480,9 +469,7 @@ describe('MoveReplayer', () => {
                 regions: previousState.regions
             } as unknown as GameStateData;
 
-            const attackSequence = [
-                { floatingText: [{ text: 'Defended!', regionIdx: 1, color: '#fff', width: 7 }] }
-            ];
+            const attackSequence = [{ floatingText: [{ text: 'Defended!', regionIdx: 1, color: '#fff', width: 7 }] }];
 
             const move = replayer.reconcileArmyMoveForReplay(
                 { type: 'army_move', sourceRegion: 0, targetRegion: 1, soldierCount: 2 },
@@ -506,7 +493,10 @@ describe('MoveReplayer', () => {
             const previousState = {
                 ownersByRegion: { 0: 0, 1: 1 },
                 soldiersByRegion: { 0: [{ i: 1 }, { i: 2 }], 1: [] },
-                regions: [{ index: 0, neighbors: [1] }, { index: 1, neighbors: [0] }]
+                regions: [
+                    { index: 0, neighbors: [1] },
+                    { index: 1, neighbors: [0] }
+                ]
             } as unknown as GameStateData;
 
             const newState = {
@@ -550,9 +540,7 @@ describe('MoveReplayer', () => {
                 rngState: 0
             } as unknown as GameStateData;
 
-            const defendedSequence = [
-                { floatingText: [{ text: 'Defended!', regionIdx: 1, color: '#0f0', width: 7 }] }
-            ];
+            const defendedSequence = [{ floatingText: [{ text: 'Defended!', regionIdx: 1, color: '#0f0', width: 7 }] }];
 
             const steps = replayer.buildMovesWithStatesFromMetadata(baseline, [
                 {

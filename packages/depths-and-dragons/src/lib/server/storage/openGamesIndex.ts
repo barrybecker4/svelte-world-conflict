@@ -10,7 +10,7 @@ function openGameInfoFromRecord(game: GameRecord): OpenGameInfo {
         gameId: game.gameId,
         status: game.status,
         createdAt: game.createdAt,
-        playerCount: game.players.filter((p) => p.name).length,
+        playerCount: game.players.filter(p => p.name).length,
         maxPlayers: game.maxPlayers,
         scenarioTitle: scenario?.title,
         difficulty: game.dnd.difficulty,
@@ -19,9 +19,7 @@ function openGameInfoFromRecord(game: GameRecord): OpenGameInfo {
 }
 
 function filterOpenGamesByRetention(games: OpenGameInfo[], now: number): OpenGameInfo[] {
-    return games
-        .filter((g) => now - g.createdAt <= ABANDONED_RETENTION_MS)
-        .sort((a, b) => b.createdAt - a.createdAt);
+    return games.filter(g => now - g.createdAt <= ABANDONED_RETENTION_MS).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export class OpenGamesIndex {
@@ -44,7 +42,7 @@ export class OpenGamesIndex {
     async upsert(game: GameRecord): Promise<void> {
         const current = (await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY)) ?? { games: [] };
         const info = openGameInfoFromRecord(game);
-        const idx = current.games.findIndex((g) => g.gameId === game.gameId);
+        const idx = current.games.findIndex(g => g.gameId === game.gameId);
         if (idx >= 0) current.games[idx] = info;
         else current.games.push(info);
         await this.kv.put(OPEN_GAMES_KEY, current);
@@ -53,7 +51,7 @@ export class OpenGamesIndex {
     async remove(gameId: string): Promise<void> {
         const current = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
         if (!current) return;
-        current.games = current.games.filter((g) => g.gameId !== gameId);
+        current.games = current.games.filter(g => g.gameId !== gameId);
         await this.kv.put(OPEN_GAMES_KEY, current);
     }
 

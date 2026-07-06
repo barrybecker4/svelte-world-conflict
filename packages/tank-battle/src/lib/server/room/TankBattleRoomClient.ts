@@ -33,20 +33,18 @@ async function roomRequestToHttpInit(request: Request): Promise<RequestInit> {
     return init;
 }
 
-export function resolveRoomWorkerFetch(
-    platform?: App.Platform
-): (request: Request) => Promise<Response> {
+export function resolveRoomWorkerFetch(platform?: App.Platform): (request: Request) => Promise<Response> {
     const env = platform?.env as RoomWorkerEnv | undefined;
     const baseUrl = resolveRoomWorkerBaseUrl(env);
     const useServiceBinding = !!env?.TANK_BATTLE_ROOM_SERVICE && !isLocalRoomWorkerUrl(baseUrl);
 
     if (useServiceBinding) {
         const service = env!.TANK_BATTLE_ROOM_SERVICE!;
-        return (request) =>
+        return request =>
             service.fetch(request as unknown as Parameters<Fetcher['fetch']>[0]) as unknown as Promise<Response>;
     }
 
-    return async (request) => {
+    return async request => {
         const url = new URL(request.url);
         return fetch(`${baseUrl}${url.pathname}${url.search}`, await roomRequestToHttpInit(request));
     };

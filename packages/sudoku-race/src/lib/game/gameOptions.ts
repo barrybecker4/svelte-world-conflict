@@ -43,9 +43,7 @@ export function resolveCreateGameOptions(body: {
     allowPencilMarks?: boolean;
 }): ResolvedCreateGameOptions {
     return {
-        maxPlayers: clampMaxPlayers(
-            typeof body.maxPlayers === 'number' ? body.maxPlayers : DEFAULT_MAX_PLAYERS
-        ),
+        maxPlayers: clampMaxPlayers(typeof body.maxPlayers === 'number' ? body.maxPlayers : DEFAULT_MAX_PLAYERS),
         playMode: resolvePlayMode(body.playMode ?? DEFAULT_PLAY_MODE),
         difficulty: resolveDifficulty(body.difficulty ?? DEFAULT_DIFFICULTY),
         gridSize: resolveGridSize(body.gridSize ?? DEFAULT_GRID_SIZE),

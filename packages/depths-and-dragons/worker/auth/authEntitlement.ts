@@ -21,7 +21,7 @@ interface Entitlement {
 }
 
 function isEntitlementActive(user: User, entitlement: Entitlement | null, config: AuthConfig): boolean {
-    const allowlist = new Set((config.entitlementAllowlistEmails ?? []).map((e) => e.toLowerCase()));
+    const allowlist = new Set((config.entitlementAllowlistEmails ?? []).map(e => e.toLowerCase()));
     if (allowlist.has(user.email.toLowerCase())) return true;
     if (!user.emailVerifiedAt) return false;
     if (!config.requirePaidSubscription) return true;
@@ -33,11 +33,7 @@ function isEntitlementActive(user: User, entitlement: Entitlement | null, config
     return entitlement.status === 'active';
 }
 
-export async function isHostEntitled(
-    kv: AuthKV,
-    hostUserId: string | undefined,
-    config: AuthConfig
-): Promise<boolean> {
+export async function isHostEntitled(kv: AuthKV, hostUserId: string | undefined, config: AuthConfig): Promise<boolean> {
     if (!hostUserId) return true;
     const userRaw = await kv.get(`auth:user:${hostUserId}`);
     if (!userRaw) {

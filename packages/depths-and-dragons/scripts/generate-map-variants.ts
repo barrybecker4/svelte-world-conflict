@@ -31,7 +31,7 @@ const PRESERVED_VARIANT_A_BY_SCENARIO: Record<string, Record<string, LevelBluepr
 function scenarioConstPrefix(scenarioId: string): string {
     return scenarioId
         .split('-')
-        .map((p) => p.toUpperCase())
+        .map(p => p.toUpperCase())
         .join('_');
 }
 
@@ -54,12 +54,12 @@ function writeVariantModule(
         `import type { LevelBlueprint } from '../../../src/types';`
     ];
     for (const levelId of levelIds) {
-        lines.push(
-            `import ${toCamelLevel(levelId)}Tiles from './tiles/variant-${variantId}/${levelId}.json';`
-        );
+        lines.push(`import ${toCamelLevel(levelId)}Tiles from './tiles/variant-${variantId}/${levelId}.json';`);
     }
     lines.push('');
-    lines.push(`export const ${scenarioConstPrefix(scenarioId)}_VARIANT_${variantId.toUpperCase()}: Record<string, LevelBlueprint> = {`);
+    lines.push(
+        `export const ${scenarioConstPrefix(scenarioId)}_VARIANT_${variantId.toUpperCase()}: Record<string, LevelBlueprint> = {`
+    );
     for (const levelId of levelIds) {
         const bp = blueprints[levelId]!;
         const { authoredTileGrid: _grid, ...withoutGrid } = bp;
@@ -69,9 +69,7 @@ function writeVariantModule(
             .join('\n');
         lines.push(`    '${levelId}': {`);
         lines.push(`        ...${body},`);
-        lines.push(
-            `        authoredTileGrid: ${toCamelLevel(levelId)}Tiles as LevelBlueprint['authoredTileGrid']`
-        );
+        lines.push(`        authoredTileGrid: ${toCamelLevel(levelId)}Tiles as LevelBlueprint['authoredTileGrid']`);
         lines.push('    },');
     }
     lines.push('};');
@@ -94,26 +92,14 @@ function buildLevelBlueprint(
         if (!reference) {
             throw new Error(`Missing preserved variant-a blueprint for ${scenarioId}/${levelId}`);
         }
-        return buildAuthoredVariantFromReference(
-            constraints,
-            scenarioId,
-            levelId,
-            variantId,
-            reference
-        ).blueprint;
+        return buildAuthoredVariantFromReference(constraints, scenarioId, levelId, variantId, reference).blueprint;
     }
 
     const reference = referenceByLevel[levelId];
     if (!reference) {
         return buildMapVariantFromSeed(constraints, scenarioId, levelId, variantId).blueprint;
     }
-    return buildAuthoredVariantFromReference(
-        constraints,
-        scenarioId,
-        levelId,
-        variantId,
-        reference
-    ).blueprint;
+    return buildAuthoredVariantFromReference(constraints, scenarioId, levelId, variantId, reference).blueprint;
 }
 
 function main(): void {
@@ -127,7 +113,7 @@ function main(): void {
 
     for (const scenario of catalog.scenarios) {
         const constraints = requireLevelConstraints(scenario.id);
-        const levelIds = constraints.levels.map((l) => l.id);
+        const levelIds = constraints.levels.map(l => l.id);
         const manifestLevels: Record<string, string[]> = {};
         for (const levelId of levelIds) {
             manifestLevels[levelId] = [...VARIANT_IDS];
@@ -141,10 +127,7 @@ function main(): void {
             manifest.preserveVariants = scenario.mapGeneration.preserveVariants;
         }
 
-        writeFileSync(
-            join(mapsRoot, scenario.id, 'manifest.json'),
-            `${JSON.stringify(manifest, null, 4)}\n`
-        );
+        writeFileSync(join(mapsRoot, scenario.id, 'manifest.json'), `${JSON.stringify(manifest, null, 4)}\n`);
 
         registryImports.push(
             `import ${manifestImportName(scenario.id)} from '../../../data/maps/${scenario.id}/manifest.json';`

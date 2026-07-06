@@ -10,7 +10,7 @@ import type { DropMove } from './drops';
 type Board = (Piece | null)[][];
 
 function cloneBoard(board: Board): Board {
-    return board.map((row) => [...row]);
+    return board.map(row => [...row]);
 }
 
 function opponent(player: Player): Player {
@@ -125,7 +125,7 @@ export function applyMove(state: CSCState, move: NormalMove | CastleMove): CSCSt
     };
 
     // Check for opponent's king being captured (win condition)
-    const oppKingOnBoard = board.flat().some((p) => p?.type === 'king' && p.player === opp);
+    const oppKingOnBoard = board.flat().some(p => p?.type === 'king' && p.player === opp);
     if (!oppKingOnBoard) {
         return { ...newState, phase: 'completed', winner: player, positionHistory: [] };
     }

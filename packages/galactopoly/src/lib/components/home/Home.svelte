@@ -30,9 +30,7 @@
     onJoin={handleJoin}
 >
     {#snippet statsButton()}
-        <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
-            Historical stats
-        </Button>
+        <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
     {/snippet}
 
     {#snippet statsModal()}

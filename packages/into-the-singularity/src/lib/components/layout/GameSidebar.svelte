@@ -171,11 +171,22 @@
                 <AudioButton {audioSystem} />
             </div>
             <div class="shrink-0">
-                <FeedbackButton onclick={() => { playClick?.(); onOpenFeedback(); }} />
+                <FeedbackButton
+                    onclick={() => {
+                        playClick?.();
+                        onOpenFeedback();
+                    }}
+                />
             </div>
             {#if onShowInstructions}
                 <div class="shrink-0">
-                    <IconButton title="Instructions" onclick={() => { playClick?.(); onShowInstructions(); }}>❓</IconButton>
+                    <IconButton
+                        title="Instructions"
+                        onclick={() => {
+                            playClick?.();
+                            onShowInstructions();
+                        }}>❓</IconButton
+                    >
                 </div>
             {/if}
         </div>

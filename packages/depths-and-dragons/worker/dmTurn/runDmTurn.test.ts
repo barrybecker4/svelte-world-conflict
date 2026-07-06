@@ -72,14 +72,7 @@ describe('executeDmTurn', () => {
     it('exits early when batch normalizes to empty', async () => {
         const game = testGame();
         const h = host();
-        await executeDmTurn(
-            h,
-            'g1',
-            'main',
-            [{ ...playerMsg('ghost'), authorSlot: 99 }],
-            async () => game,
-            game
-        );
+        await executeDmTurn(h, 'g1', 'main', [{ ...playerMsg('ghost'), authorSlot: 99 }], async () => game, game);
         expect(runBeatPlanPhase).not.toHaveBeenCalled();
         expect(h.broadcastToThread).toHaveBeenCalledWith(
             'g1',

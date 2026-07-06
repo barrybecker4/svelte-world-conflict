@@ -32,8 +32,8 @@ export function createItsLobbyMergeOptions(): LobbyMergeOptions<LobbyGame> {
     return {
         isStillInLobby: defaultIsPendingLobby,
         sortGames: sortGamesByCreatedAt,
-        summaryToGame: (summary) => summary as LobbyGame,
-        shouldKeepFetchedExtra: (game) => game.status === 'PENDING',
+        summaryToGame: summary => summary as LobbyGame,
+        shouldKeepFetchedExtra: game => game.status === 'PENDING',
         preserveOnUpdate: (prev, updated) =>
             defaultPreserveLobbySummaryFields(
                 prev as LobbyGame & LobbyGameSummary,

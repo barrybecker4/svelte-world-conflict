@@ -71,11 +71,8 @@ export function parseCreateGameBody(body: CreateGameBody): ParsedCreateGameBody 
 
     const difficulty = parseGameDifficulty(body.difficulty) ?? DEFAULT_GAME_DIFFICULTY;
     const rawNarrativeModel = body.narrativeModel;
-    const hasNarrativeModel =
-        typeof rawNarrativeModel === 'string' && rawNarrativeModel.trim().length > 0;
-    const narrativeModel = hasNarrativeModel
-        ? parseConfigurableNarrativeModel(rawNarrativeModel)
-        : undefined;
+    const hasNarrativeModel = typeof rawNarrativeModel === 'string' && rawNarrativeModel.trim().length > 0;
+    const narrativeModel = hasNarrativeModel ? parseConfigurableNarrativeModel(rawNarrativeModel) : undefined;
     if (hasNarrativeModel && !narrativeModel) {
         return { ok: false, error: 'Invalid narrative model', status: 400 };
     }
@@ -139,7 +136,7 @@ export async function persistAndNotifyNewGame(
     await storage.saveGame(game);
 
     const notifyEnv = wsNotifyEnv(platform);
-    WebSocketNotifications.lobbyGameCreated(game, notifyEnv).catch((err) => {
+    WebSocketNotifications.lobbyGameCreated(game, notifyEnv).catch(err => {
         console.error('lobbyGameCreated notify failed', { gameId: game.gameId, err });
     });
     if (game.status === 'ACTIVE') {

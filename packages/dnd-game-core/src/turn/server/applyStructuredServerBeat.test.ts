@@ -51,25 +51,21 @@ describe('applyStructuredServerBeat', () => {
 
     it('prepareBeatPlanForServer merges client movement intent', () => {
         const game = ravineGame();
-        const plan = prepareBeatPlanForServer(
-            game,
-            emptyBeatPlan(),
-            {
-                userBatch: [
-                    {
-                        id: 'm1',
-                        t: 0,
-                        authorSlot: 0,
-                        kind: 'action',
-                        text: 'west',
-                        threadId: 'main',
-                        movementIntent: { steps: ['w'] }
-                    }
-                ],
-                anchorSlot: 0,
-                presentSlots: [0]
-            }
-        );
+        const plan = prepareBeatPlanForServer(game, emptyBeatPlan(), {
+            userBatch: [
+                {
+                    id: 'm1',
+                    t: 0,
+                    authorSlot: 0,
+                    kind: 'action',
+                    text: 'west',
+                    threadId: 'main',
+                    movementIntent: { steps: ['w'] }
+                }
+            ],
+            anchorSlot: 0,
+            presentSlots: [0]
+        });
         expect(plan.movement).toEqual({ steps: ['w'] });
     });
 

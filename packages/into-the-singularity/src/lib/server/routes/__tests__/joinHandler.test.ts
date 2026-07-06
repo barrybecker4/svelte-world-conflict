@@ -158,7 +158,10 @@ describe('handleJoinGame', () => {
             platform()
         );
         expect(res.status).toBe(200);
-        expect(mocks.startGameRoom).toHaveBeenCalledWith(expect.objectContaining({ gameId: 'its-join' }), expect.anything());
+        expect(mocks.startGameRoom).toHaveBeenCalledWith(
+            expect.objectContaining({ gameId: 'its-join' }),
+            expect.anything()
+        );
         expect(mocks.gameStarted).toHaveBeenCalled();
         expect(mocks.lobbyGameUpdated).not.toHaveBeenCalled();
         expect(mocks.lobbyGameRemoved).toHaveBeenCalledWith('its-join');

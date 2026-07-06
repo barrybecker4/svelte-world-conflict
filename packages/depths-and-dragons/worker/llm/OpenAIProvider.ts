@@ -90,6 +90,6 @@ export class OpenAIProvider implements LLMProvider {
         });
         if (!res.ok) throw new Error(`OpenAI embeddings error: ${res.status}`);
         const data = (await res.json()) as { data?: { embedding: number[] }[] };
-        return (data.data ?? []).map((d) => d.embedding);
+        return (data.data ?? []).map(d => d.embedding);
     }
 }

@@ -75,7 +75,13 @@
 
     {#if isFinished && onNewGame}
         <div class="action-section">
-            <Button variant="primary" size="md" onclick={onNewGame} customClass="new-game-btn" data-testid="new-game-button">
+            <Button
+                variant="primary"
+                size="md"
+                onclick={onNewGame}
+                customClass="new-game-btn"
+                data-testid="new-game-button"
+            >
                 New Game
             </Button>
         </div>
@@ -118,15 +124,47 @@
         min-width: 14rem;
         min-height: 100%;
     }
-    .status-section { display: flex; flex-direction: column; gap: 0.25rem; }
-    .status-label { font-size: 0.65rem; color: var(--text-secondary); letter-spacing: 0.05em; }
-    .status-value { font-size: 0.9rem; color: var(--game-accent); }
-    .spectate-banner { font-size: 0.8rem; color: #fbbf24; }
-    .my-stats h3 { font-size: 0.75rem; color: var(--text-secondary); margin: 0 0 0.35rem; }
-    .my-stats-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
-    .player-dot { width: 10px; height: 10px; border-radius: 50%; }
-    .my-name { font-weight: 600; }
-    .my-hp-text { font-size: 0.8rem; color: var(--text-secondary); }
+    .status-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    .status-label {
+        font-size: 0.65rem;
+        color: var(--text-secondary);
+        letter-spacing: 0.05em;
+    }
+    .status-value {
+        font-size: 0.9rem;
+        color: var(--game-accent);
+    }
+    .spectate-banner {
+        font-size: 0.8rem;
+        color: #fbbf24;
+    }
+    .my-stats h3 {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        margin: 0 0 0.35rem;
+    }
+    .my-stats-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.25rem;
+    }
+    .player-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+    .my-name {
+        font-weight: 600;
+    }
+    .my-hp-text {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+    }
     .action-section {
         padding-top: 0.75rem;
         border-top: 1px solid #374151;

@@ -27,7 +27,11 @@ async function applyReconnect(
 ): Promise<MutationResult> {
     const macro = loop.state.macro;
     if (!macro?.awayPlayerId || macro.awayPlayerId !== playerId) {
-        return { ok: true, status: 200, body: { success: true, message: 'Reconnect acknowledged (no away state for this player)' } };
+        return {
+            ok: true,
+            status: 200,
+            body: { success: true, message: 'Reconnect acknowledged (no away state for this player)' }
+        };
     }
 
     clearAwayState(macro);

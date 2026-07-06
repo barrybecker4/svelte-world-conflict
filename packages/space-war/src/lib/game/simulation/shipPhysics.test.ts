@@ -165,9 +165,7 @@ describe('thrust energy', () => {
     it('drains energy while thrusting at THRUST_ENERGY_PER_SEC', () => {
         const state = makeState(makeShip({ weaponEnergy: 10, lastImpulseEnergyTick: -1000 }));
         const ship = state.ships[0]!;
-        const ticksPerCost = Math.round(
-            SPACE_WAR_CONSTANTS.TICK_RATE_HZ / SPACE_WAR_CONSTANTS.THRUST_ENERGY_PER_SEC
-        );
+        const ticksPerCost = Math.round(SPACE_WAR_CONSTANTS.TICK_RATE_HZ / SPACE_WAR_CONSTANTS.THRUST_ENERGY_PER_SEC);
         for (let i = 0; i < ticksPerCost; i++) {
             state.tick = i;
             applyShipThrust(ship, state);

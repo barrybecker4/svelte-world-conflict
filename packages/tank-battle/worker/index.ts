@@ -19,7 +19,12 @@ export default {
 
         const gameId =
             url.searchParams.get('gameId') ??
-            ((await request.clone().json().catch(() => ({}))) as { gameId?: string }).gameId;
+            (
+                (await request
+                    .clone()
+                    .json()
+                    .catch(() => ({}))) as { gameId?: string }
+            ).gameId;
 
         if (!gameId) {
             return new Response('Missing gameId', { status: 400 });

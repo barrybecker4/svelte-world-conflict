@@ -31,9 +31,7 @@ function sheet(overrides: Partial<CharacterSheet> = {}): CharacterSheet {
 
 describe('characterLabelForSlot (sheet display)', () => {
     it('formats name, race, class, and slot', () => {
-        expect(characterLabelForSlot({ '0': sheet() }, 0)).toBe(
-            'Briana (Human Fighter, slot 0)'
-        );
+        expect(characterLabelForSlot({ '0': sheet() }, 0)).toBe('Briana (Human Fighter, slot 0)');
     });
 
     it('falls back when sheet is missing', () => {

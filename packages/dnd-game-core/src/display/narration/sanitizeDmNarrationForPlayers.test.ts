@@ -74,9 +74,7 @@ Current Room: guardian-hall (Guardian Hall)
  east -> ash-antechamber (Ash Antechamber) [open]
  west -> fire-trap-corridor (Fire Trap Corridor) [open]`;
 
-        expect(sanitizeDmNarrationForPlayers(text)).toBe(
-            'Bar steps backward into the Guardian Hall.'
-        );
+        expect(sanitizeDmNarrationForPlayers(text)).toBe('Bar steps backward into the Guardian Hall.');
     });
 
     it('strips leaked COMPASS NAV block and trailing Please proceed', () => {

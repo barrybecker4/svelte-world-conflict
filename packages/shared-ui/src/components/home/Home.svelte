@@ -69,20 +69,11 @@
             </header>
 
             <div class="cta-actions">
-                <Button
-                    variant="primary"
-                    size="lg"
-                    data-testid="browse-open-games-btn"
-                    onclick={() => onPlayLobby?.()}
-                >
+                <Button variant="primary" size="lg" data-testid="browse-open-games-btn" onclick={() => onPlayLobby?.()}>
                     Browse open games
                 </Button>
-                <Button variant="ghost" size="lg" onclick={() => onConfigureNewGame?.()}>
-                    Configure new game
-                </Button>
-                <Button variant="ghost" size="lg" onclick={() => onHowToPlay?.()}>
-                    How to play
-                </Button>
+                <Button variant="ghost" size="lg" onclick={() => onConfigureNewGame?.()}>Configure new game</Button>
+                <Button variant="ghost" size="lg" onclick={() => onHowToPlay?.()}>How to play</Button>
             </div>
 
             {#if customJoinSection}

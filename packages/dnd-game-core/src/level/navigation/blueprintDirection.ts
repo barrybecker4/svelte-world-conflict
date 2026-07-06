@@ -18,11 +18,7 @@ function layoutTowardDirection(dx: number, dy: number, direction: MapDirection):
     return dx * vec.dx + dy * vec.dy > 0.05;
 }
 
-export function layoutDisplacementAligned(
-    dx: number,
-    dy: number,
-    direction: MapDirection
-): boolean {
+export function layoutDisplacementAligned(dx: number, dy: number, direction: MapDirection): boolean {
     if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) return false;
     if (!layoutTowardDirection(dx, dy, direction)) return false;
     if (direction === 'n' || direction === 's') {
@@ -38,13 +34,13 @@ export function roomInDirectionByLayout(
     direction: MapDirection,
     candidateIds: string[]
 ): string | undefined {
-    const from = rooms.find((r) => r.id === fromRoomId);
+    const from = rooms.find(r => r.id === fromRoomId);
     if (!from) return undefined;
     const vec = DIR_VECTOR[direction];
     let bestId: string | undefined;
     let bestDist = Infinity;
     for (const id of candidateIds) {
-        const room = rooms.find((r) => r.id === id);
+        const room = rooms.find(r => r.id === id);
         if (!room) continue;
         const dx = room.x - from.x;
         const dy = room.y - from.y;
@@ -67,8 +63,8 @@ function neighborInCompassDirection(
     direction: MapDirection
 ): string | undefined {
     const matching = neighbors
-        .filter((n) => n.direction === direction)
-        .map((n) => n.roomId)
+        .filter(n => n.direction === direction)
+        .map(n => n.roomId)
         .sort();
     if (matching.length === 0) return undefined;
     if (matching.length === 1) return matching[0];
@@ -101,7 +97,7 @@ export function roomInDirectionReachable(
     direction: MapDirection,
     maxHops = 4
 ): string | undefined {
-    const from = rooms.find((r) => r.id === fromRoomId);
+    const from = rooms.find(r => r.id === fromRoomId);
     if (!from) return undefined;
     let bestId: string | undefined;
     let bestScore = -Infinity;
@@ -110,7 +106,7 @@ export function roomInDirectionReachable(
     while (queue.length > 0) {
         const { id, hops } = queue.shift()!;
         if (hops > 0 && hops <= maxHops) {
-            const room = rooms.find((r) => r.id === id);
+            const room = rooms.find(r => r.id === id);
             if (room) {
                 const dx = room.x - from.x;
                 const dy = room.y - from.y;
@@ -144,20 +140,13 @@ export function resolveConnectedRoomInDirection(
     direction: MapDirection,
     options?: { allowTraversal?: boolean }
 ): DirectionalMoveResult {
-    const neighbors = blueprintGraphNeighbors(
-        levelState.blueprint,
-        constraints,
-        levelId,
-        fromRoomId
-    );
+    const neighbors = blueprintGraphNeighbors(levelState.blueprint, constraints, levelId, fromRoomId);
     if (neighbors.length === 0) {
         return { blocked: 'level_edge' };
     }
 
     const rooms = levelState.blueprint.rooms;
-    const taggedIds = neighbors
-        .filter((n) => n.direction === direction)
-        .map((n) => n.roomId);
+    const taggedIds = neighbors.filter(n => n.direction === direction).map(n => n.roomId);
     if (taggedIds.length === 0) {
         return { blocked: 'level_edge' };
     }
@@ -168,15 +157,7 @@ export function resolveConnectedRoomInDirection(
         return { blocked: 'level_edge' };
     }
 
-    const block = pathMovementBlockReason(
-        game,
-        levelState,
-        constraints,
-        levelId,
-        fromRoomId,
-        targetId,
-        options
-    );
+    const block = pathMovementBlockReason(game, levelState, constraints, levelId, fromRoomId, targetId, options);
     if (block) {
         return { roomId: targetId, blocked: block };
     }

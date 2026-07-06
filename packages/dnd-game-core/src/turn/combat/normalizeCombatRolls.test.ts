@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
-import { orderRollsForResolution, reserveRollCapacity, stripUnanchoredPcAttackRolls, trimRollsToCap } from './normalizeCombatRolls';
+import {
+    orderRollsForResolution,
+    reserveRollCapacity,
+    stripUnanchoredPcAttackRolls,
+    trimRollsToCap
+} from './normalizeCombatRolls';
 
 describe('stripUnanchoredPcAttackRolls', () => {
     it('removes placeholder PC attacks without sheetId and linked damage', () => {
@@ -19,7 +24,7 @@ describe('stripUnanchoredPcAttackRolls', () => {
             ]
         };
         const next = stripUnanchoredPcAttackRolls(plan);
-        expect(next.rolls.map((r) => r.id)).toEqual(['srv-pc-0-atk']);
+        expect(next.rolls.map(r => r.id)).toEqual(['srv-pc-0-atk']);
     });
 });
 
@@ -44,8 +49,8 @@ describe('trimRollsToCap', () => {
             }
         ];
         const trimmed = trimRollsToCap(rolls);
-        expect(trimmed.some((r) => r.id === 'srv-en-1-atk')).toBe(true);
-        expect(trimmed.some((r) => r.id === 'srv-en-1-dmg')).toBe(true);
+        expect(trimmed.some(r => r.id === 'srv-en-1-atk')).toBe(true);
+        expect(trimmed.some(r => r.id === 'srv-en-1-dmg')).toBe(true);
         expect(trimmed.length).toBeLessThanOrEqual(12);
     });
 });

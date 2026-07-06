@@ -40,14 +40,13 @@
 
     const cellsForPlayerLookup = $derived(cellsForLinks ?? quantumState.cells);
     const showLoopCollapseStyle = $derived(
-        (quantumState.phase === 'collapse_choice' || collapseLoopHighlight) &&
-            collapseLoopMoveIdSet !== null
+        (quantumState.phase === 'collapse_choice' || collapseLoopHighlight) && collapseLoopMoveIdSet !== null
     );
 </script>
 
 <svg class="links-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     {#if canPickSpooky && selectedCell !== null && legalSecondCells.length > 0}
-        {#each legalSecondCells.filter((t) => !loopClosingSecondCells.includes(t)) as target (target)}
+        {#each legalSecondCells.filter(t => !loopClosingSecondCells.includes(t)) as target (target)}
             <path
                 d={linkPath(selectedCell, target)}
                 class="link-preview-plain"
@@ -75,8 +74,9 @@
         {/each}
     {/if}
     {#each links.filter(([, [a, b]]) => a !== b) as [moveId, [a, b]] (moveId)}
-        {@const player = cellsForPlayerLookup[a].spooky.find((s) => s.moveId === moveId)?.player ??
-            cellsForPlayerLookup[b].spooky.find((s) => s.moveId === moveId)?.player ??
+        {@const player =
+            cellsForPlayerLookup[a].spooky.find(s => s.moveId === moveId)?.player ??
+            cellsForPlayerLookup[b].spooky.find(s => s.moveId === moveId)?.player ??
             'X'}
         {@const stroke = markColor(player)}
         {@const hi = highlightedSet.has(moveId)}
@@ -115,7 +115,7 @@
         <path
             d={linkPath(a, b)}
             fill="none"
-            stroke={stroke}
+            {stroke}
             stroke-width={hi ? 2.85 : loopEm ? 2.95 : collapseBranchDim ? 0.55 : dim ? 0.55 : 1.35}
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -152,7 +152,9 @@
         filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.85));
     }
     .link-path {
-        transition: stroke-opacity 0.2s ease, stroke-width 0.2s ease;
+        transition:
+            stroke-opacity 0.2s ease,
+            stroke-width 0.2s ease;
     }
     .link-path.no-anim {
         transition: none;

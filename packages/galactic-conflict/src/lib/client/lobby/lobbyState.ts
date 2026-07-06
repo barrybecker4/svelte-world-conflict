@@ -22,9 +22,7 @@ export type GalacticLobbyGame = {
 };
 
 export function summaryToGalacticLobbyGame(summary: LobbyGameSummary): GalacticLobbyGame {
-    const pending = summary.pendingConfiguration as
-        | { playerSlots?: unknown[]; settings?: unknown }
-        | undefined;
+    const pending = summary.pendingConfiguration as { playerSlots?: unknown[]; settings?: unknown } | undefined;
     return {
         gameId: summary.gameId,
         status: summary.status,
@@ -51,7 +49,7 @@ export function createGalacticLobbyMergeOptions(): LobbyMergeOptions<GalacticLob
         isStillInLobby: defaultIsPendingLobby,
         sortGames: sortGalacticLobbyGames,
         summaryToGame: summaryToGalacticLobbyGame,
-        shouldKeepFetchedExtra: (game) => game.status === 'PENDING',
+        shouldKeepFetchedExtra: game => game.status === 'PENDING',
         preserveOnUpdate: (prev, updated) =>
             defaultPreserveLobbySummaryFields(
                 prev as GalacticLobbyGame & LobbyGameSummary,
@@ -70,13 +68,13 @@ export function mergeFetchedGalacticGamesWithExisting(
 export function apiRowToGalacticLobbyGame(row: Record<string, unknown>): GalacticLobbyGame {
     const players = (row.players as GalacticLobbyGame['players']) ?? [];
     const playerSlots = (row.playerSlots as GalacticLobbyGame['playerSlots']) ?? [];
-    const human = players.find((p) => p.name);
+    const human = players.find(p => p.name);
     return {
         gameId: String(row.gameId),
         status: String(row.status ?? 'PENDING'),
         createdAt: Number(row.createdAt ?? 0),
         playerCount: players.length,
-        maxPlayers: playerSlots.filter((s) => s.type !== 'Disabled').length || players.length,
+        maxPlayers: playerSlots.filter(s => s.type !== 'Disabled').length || players.length,
         players,
         playerSlots,
         settings: row.settings as Record<string, unknown> | undefined,

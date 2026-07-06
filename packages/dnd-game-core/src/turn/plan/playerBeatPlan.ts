@@ -3,7 +3,7 @@ import { rollPlanSchema } from '../../dice/rollPlanSchema';
 import { mapDoorStateSchema } from '../../bookkeeping/schema';
 import type { MapDirection } from '../../map/directions/mapDirections';
 
-const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {
+const coerceNumber = z.union([z.number(), z.string()]).transform(v => {
     if (typeof v === 'number') return v;
     const n = Number.parseInt(String(v).trim(), 10);
     return Number.isFinite(n) ? n : 0;
@@ -11,7 +11,7 @@ const coerceNumber = z.union([z.number(), z.string()]).transform((v) => {
 
 const mapDirectionSchema = z
     .string()
-    .transform((s) => s.toLowerCase().trim())
+    .transform(s => s.toLowerCase().trim())
     .pipe(z.enum(['n', 's', 'e', 'w', 'north', 'south', 'east', 'west']))
     .transform((s): MapDirection => {
         if (s === 'north') return 'n';
@@ -27,7 +27,7 @@ export const movementNoneSchema = z.object({
 export const movementIntentSchema = z.object({
     slots: z
         .union([z.array(z.string()), z.array(z.number())])
-        .transform((a) => a.map(String))
+        .transform(a => a.map(String))
         .optional(),
     steps: z.array(mapDirectionSchema).optional(),
     destinationRoomId: z.string().optional(),
@@ -43,9 +43,7 @@ export const movementIntentSchema = z.object({
 export const movementSchema = z.union([movementNoneSchema, movementIntentSchema]);
 
 export const partySplitGroupSchema = z.object({
-    sheetIds: z
-        .union([z.array(z.string()), z.array(z.number())])
-        .transform((a) => a.map(String)),
+    sheetIds: z.union([z.array(z.string()), z.array(z.number())]).transform(a => a.map(String)),
     actionText: z.string().optional()
 });
 
@@ -99,7 +97,7 @@ export function emptyBeatPlan(): PlayerBeatPlan {
 export function beatPlanParseFailureReason(raw: unknown): string {
     const result = playerBeatPlanSchema.safeParse(raw);
     if (result.success) return '';
-    return result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    return result.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join('; ');
 }
 
 export function parsePlayerBeatPlan(raw: unknown): PlayerBeatPlan | null {

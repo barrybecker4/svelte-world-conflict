@@ -42,10 +42,10 @@ describe('gameStateEffectHandlers', () => {
             waitForPlayerAnimations: async () => {}
         });
 
-        handler(
-            { slotIndex: 1, name: 'AI', token: 'rocket' },
-            { status: 'COMPLETED', eliminatedPlayers: [1] } as GalactopolyGameStateData
-        );
+        handler({ slotIndex: 1, name: 'AI', token: 'rocket' }, {
+            status: 'COMPLETED',
+            eliminatedPlayers: [1]
+        } as GalactopolyGameStateData);
 
         await Promise.resolve();
         expect(showDialog).toBe(false);

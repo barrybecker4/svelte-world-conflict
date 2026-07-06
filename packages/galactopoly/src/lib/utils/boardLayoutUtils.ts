@@ -11,7 +11,7 @@ export const CORNER_POSITIONS = [0, 10, 20, 30];
 export const BOARD_COLOR_MIX = {
     unownedBanner: { base: 0.88, black: 0.12 },
     ownedBanner: { base: 0.78, white: 0.22 },
-    spaceTypeMute: { base: 0.70, mute: 0.30 }
+    spaceTypeMute: { base: 0.7, mute: 0.3 }
 } as const;
 
 export const BOARD_SPACE_MUTE = '#64748b';

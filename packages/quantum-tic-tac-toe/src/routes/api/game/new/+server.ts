@@ -69,7 +69,10 @@ function parseSeats(body: Record<string, unknown>): SeatBody[] | null {
     }
     const legacyName = typeof body.playerName === 'string' ? body.playerName.trim() : '';
     if (legacyName) {
-        return [{ kind: 'human', name: legacyName }, { kind: 'ai', difficulty: 'medium' }];
+        return [
+            { kind: 'human', name: legacyName },
+            { kind: 'ai', difficulty: 'medium' }
+        ];
     }
     return null;
 }

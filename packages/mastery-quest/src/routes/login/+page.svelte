@@ -21,7 +21,7 @@
     <LoginForm
         title="Sign in to host a game"
         subtitle="Enter your email and we will send a one-time link. Students can join games without signing in."
-        nextPath={nextPath}
+        {nextPath}
     />
     <p class="back-link"><a href="/">Back to home</a></p>
 </main>

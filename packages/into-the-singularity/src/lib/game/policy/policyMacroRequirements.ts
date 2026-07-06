@@ -5,10 +5,7 @@ export type PolicyMacroGateContext = {
     fiatConfidence: number;
 };
 
-export function meetsPolicyMacroRequirements(
-    question: PolicyQuestion,
-    macro?: PolicyMacroGateContext
-): boolean {
+export function meetsPolicyMacroRequirements(question: PolicyQuestion, macro?: PolicyMacroGateContext): boolean {
     const reqs = question.macroRequirements;
     if (!reqs?.length) return true;
     if (macro == null) return false;
@@ -26,9 +23,7 @@ function meetsOnePolicyMacroRequirement(req: PolicyMacroRequirement, macro: Poli
     return false;
 }
 
-export function buildPolicyMacroGateContext(macro: {
-    fiatConfidence?: number;
-}): PolicyMacroGateContext | undefined {
+export function buildPolicyMacroGateContext(macro: { fiatConfidence?: number }): PolicyMacroGateContext | undefined {
     if (macro.fiatConfidence == null) return undefined;
     return { fiatConfidence: macro.fiatConfidence };
 }

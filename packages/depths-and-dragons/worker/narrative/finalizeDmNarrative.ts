@@ -2,10 +2,7 @@ import type { CharacterSheet, ChatMessage } from '@dnd/game-core/types';
 import { isFormattedTurnLine } from '@dnd/game-core/display/narration/formattedTurnPatterns';
 import { sanitizeDmNarrationForPlayers } from '@dnd/game-core/display/narration/sanitizeDmNarrationForPlayers';
 import { stripPcDialogueFromNarrative } from '@dnd/game-core/display/strip/stripPcDialogue';
-import {
-    extractNarrationAfterPromptEcho,
-    stripLeakedPlayerTurnBlock
-} from './stripLeakedPlayerTurnBlock';
+import { extractNarrationAfterPromptEcho, stripLeakedPlayerTurnBlock } from './stripLeakedPlayerTurnBlock';
 import { trimRepetitiveNarrative } from './trimRepetitiveNarrative';
 
 const MIN_NARRATION_CHARS = 24;
@@ -30,9 +27,8 @@ function looksLikePromptOnlyEcho(text: string): boolean {
     const withoutHeaders = text
         .split('\n')
         .filter(
-            (line) =>
-                !/^(PLAYER TURN\(S\):|RELEVANT RULES:|RECENT CHAT:)\s*$/.test(line.trim()) &&
-                !isFormattedTurnLine(line)
+            line =>
+                !/^(PLAYER TURN\(S\):|RELEVANT RULES:|RECENT CHAT:)\s*$/.test(line.trim()) && !isFormattedTurnLine(line)
         )
         .join('\n')
         .trim();
@@ -75,7 +71,7 @@ function narrationCandidates(
     push(
         raw
             .split('\n')
-            .filter((line) => !/^(PLAYER TURN\(S\):|RELEVANT RULES:|RECENT CHAT:)\s*$/.test(line.trim()))
+            .filter(line => !/^(PLAYER TURN\(S\):|RELEVANT RULES:|RECENT CHAT:)\s*$/.test(line.trim()))
             .join('\n')
     );
     if (!looksLikePromptOnlyEcho(raw)) push(raw);

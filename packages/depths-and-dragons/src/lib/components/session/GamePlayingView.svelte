@@ -214,14 +214,10 @@
 
 <main class="play-layout" data-testid="game-interface">
     {#if showInstructionsModal}
-        <DndInstructionsModal
-            isOpen={showInstructionsModal}
-            userName={myDisplayName}
-            onClose={onCloseInstructions}
-        />
+        <DndInstructionsModal isOpen={showInstructionsModal} userName={myDisplayName} onClose={onCloseInstructions} />
     {/if}
     {#if isGameCompleted && displayOutcome}
-        <GameEndOverlay outcome={displayOutcome} {scenarioTitle} onLeave={onLeave} />
+        <GameEndOverlay outcome={displayOutcome} {scenarioTitle} {onLeave} />
     {/if}
     {#if levelUpCeremonyActive && ownPendingLevelUp && ownSheet}
         <LevelUpCeremonyOverlay
@@ -240,8 +236,7 @@
             <div class="level-up-card">
                 <h2 class="text-xl font-bold text-amber-100">Level-up ceremony</h2>
                 <p class="mt-2 text-sm text-stone-300">
-                    Your level-up is waiting, but character data has not synced yet. Reloading game
-                    state…
+                    Your level-up is waiting, but character data has not synced yet. Reloading game state…
                 </p>
                 <Button class="mt-4" variant="primary" onclick={onConnectSession}>Retry sync</Button>
             </div>
@@ -254,18 +249,13 @@
                     <div class="top-bar-left">
                         <span class="top-bar-title">{scenarioTitle}</span>
                         <code class="top-bar-game-id">{game.gameId}</code>
-                        <DMStatus
-                            phase={dmPhase}
-                            {dmError}
-                            connected={tableConnected}
-                            {sessionConnected}
-                        />
+                        <DMStatus phase={dmPhase} {dmError} connected={tableConnected} {sessionConnected} />
                     </div>
                     <div class="top-bar-right">
                         <PauseControls
                             status={game.status}
-                            onPause={onPause}
-                            onResume={onResume}
+                            {onPause}
+                            {onResume}
                             onHelp={onShowInstructions}
                             onQuit={onLeave}
                         />
@@ -274,12 +264,10 @@
                 </header>
                 {#if sessionConnectError && !sessionConnected}
                     <p class="session-warn">
-                        Live DM connection unavailable ({sessionConnectError}). Chat and actions will not
-                        reach the game master until this is fixed. From the repo root run
+                        Live DM connection unavailable ({sessionConnectError}). Chat and actions will not reach the game
+                        master until this is fixed. From the repo root run
                         <code>npm run dev:depths-session</code> (port 8788), then
-                        <Button variant="ghost" size="sm" onclick={onConnectSession}
-                            >Retry DM connection</Button
-                        >
+                        <Button variant="ghost" size="sm" onclick={onConnectSession}>Retry DM connection</Button>
                     </p>
                 {/if}
                 {#each alerts as alert (alert.id)}
@@ -304,7 +292,7 @@
                     {dmModel}
                     {streamingText}
                     disabled={game.status !== 'ACTIVE' || isGameCompleted || levelUpCeremonyActive}
-                    onSend={onSend}
+                    {onSend}
                 />
                 <DiceTheater
                     {game}
@@ -327,18 +315,10 @@
                         onExit={(exit: RoomExitView) => {
                             const intent = movementIntentForRoomExit(exit);
                             if (!intent || !exit.direction) return;
-                            void onSend(
-                                actionTextForRoomExit(exit.direction, exit.label),
-                                'action',
-                                intent
-                            );
+                            void onSend(actionTextForRoomExit(exit.direction, exit.label), 'action', intent);
                         }}
                         onTransition={(transition: LevelTransitionExitView) => {
-                            void onSend(
-                                transition.actionText,
-                                'action',
-                                movementIntentForLevelTransition(transition)
-                            );
+                            void onSend(transition.actionText, 'action', movementIntentForLevelTransition(transition));
                         }}
                     />
                 </section>
@@ -360,7 +340,12 @@
         flex-direction: column;
         overflow: hidden;
         background: #05090f;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-family:
+            system-ui,
+            -apple-system,
+            BlinkMacSystemFont,
+            'Segoe UI',
+            sans-serif;
         color: #e2e8f0;
         line-height: 1.5;
     }

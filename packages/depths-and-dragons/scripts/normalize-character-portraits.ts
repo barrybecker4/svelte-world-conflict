@@ -75,10 +75,7 @@ async function toSizedWebp(
     height: number,
     position: NonNullable<ResizeOptions['position']>
 ): Promise<Buffer> {
-    return sharp(input)
-        .resize(width, height, { fit: 'cover', position })
-        .webp({ quality: 82 })
-        .toBuffer();
+    return sharp(input).resize(width, height, { fit: 'cover', position }).webp({ quality: 82 }).toBuffer();
 }
 
 async function cropSquareFromCenter(
@@ -115,10 +112,7 @@ async function faceThumbFromAnchor(
 }
 
 async function faceThumbFromBandFallback(bandBuf: Buffer): Promise<Buffer> {
-    return sharp(bandBuf)
-        .resize(FACE, FACE, { fit: 'cover', position: 'attention' })
-        .webp({ quality: 82 })
-        .toBuffer();
+    return sharp(bandBuf).resize(FACE, FACE, { fit: 'cover', position: 'attention' }).webp({ quality: 82 }).toBuffer();
 }
 
 /** Locate face via skin-tone centroid in the upper band, crop a tight square, resize. */
@@ -134,9 +128,7 @@ async function faceThumbFromFullBody(input: Buffer, slug?: string): Promise<Buff
     }
 
     const zoneH = Math.max(1, Math.round(bandH * FACE_ZONE));
-    const bandBuf = await sharp(input)
-        .extract({ left: 0, top: 0, width: W, height: bandH })
-        .toBuffer();
+    const bandBuf = await sharp(input).extract({ left: 0, top: 0, width: W, height: bandH }).toBuffer();
     const { data, info } = await sharp(bandBuf).raw().toBuffer({ resolveWithObject: true });
 
     const centroid = fleshCentroid(data, W, zoneH, info.channels);
@@ -145,14 +137,7 @@ async function faceThumbFromFullBody(input: Buffer, slug?: string): Promise<Buff
     }
 
     const side = clampSide(Math.min(W, bandH), FACE_SQUARE);
-    return cropSquareFromCenter(
-        input,
-        W,
-        bandH,
-        centroid.x / centroid.count,
-        centroid.y / centroid.count,
-        side
-    );
+    return cropSquareFromCenter(input, W, bandH, centroid.x / centroid.count, centroid.y / centroid.count, side);
 }
 
 interface NormalizeStats {
@@ -161,15 +146,9 @@ interface NormalizeStats {
     missingBoth: number;
 }
 
-async function normalizeSlug(
-    slug: string,
-    stats: NormalizeStats
-): Promise<void> {
+async function normalizeSlug(slug: string, stats: NormalizeStats): Promise<void> {
     const dir = join(CHAR_DIR, slug);
-    const [faceSrc, fullSrc] = await Promise.all([
-        findInput(dir, FACE_CANDIDATES),
-        findInput(dir, FULL_CANDIDATES)
-    ]);
+    const [faceSrc, fullSrc] = await Promise.all([findInput(dir, FACE_CANDIDATES), findInput(dir, FULL_CANDIDATES)]);
 
     if (!faceSrc && !fullSrc) {
         stats.missingBoth++;
@@ -200,7 +179,7 @@ async function main(): Promise<void> {
         process.exit(1);
     }
     const combos = raceFilter
-        ? allCharacterPortraitCombos().filter((c) => c.race === raceFilter)
+        ? allCharacterPortraitCombos().filter(c => c.race === raceFilter)
         : allCharacterPortraitCombos();
 
     const stats: NormalizeStats = { faceOut: 0, fullOut: 0, missingBoth: 0 };
@@ -214,7 +193,7 @@ async function main(): Promise<void> {
     );
 }
 
-main().catch((err) => {
+main().catch(err => {
     console.error(err);
     process.exit(1);
 });

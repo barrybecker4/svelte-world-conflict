@@ -36,11 +36,7 @@ export async function broadcastGameAction(
 /**
  * Broadcast a full-state checkpoint (join, reconnect, game end, after gap).
  */
-export async function broadcastGameSnapshot(
-    gameId: string,
-    state: GameState,
-    players: PlayerRecord[]
-): Promise<void> {
+export async function broadcastGameSnapshot(gameId: string, state: GameState, players: PlayerRecord[]): Promise<void> {
     const seq = state.actionSeq ?? 0;
     const humanIds = new Set(players.filter(p => !p.isAI).map(p => p.playerId));
     const stateData = serializeGameState(state, humanIds.size > 0 ? humanIds : undefined);

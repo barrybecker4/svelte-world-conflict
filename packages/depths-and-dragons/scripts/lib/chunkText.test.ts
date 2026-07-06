@@ -21,7 +21,7 @@ describe('chunkText', () => {
     it('numbers chunks starting from 0 and tags them with source', () => {
         const text = ['a'.repeat(60), 'b'.repeat(60), 'c'.repeat(60)].join('\n\n');
         const chunks = chunkText(text, 'SRD');
-        expect(chunks.map((c) => c.id)).toEqual(['srd-chunk-0', 'srd-chunk-1', 'srd-chunk-2']);
+        expect(chunks.map(c => c.id)).toEqual(['srd-chunk-0', 'srd-chunk-1', 'srd-chunk-2']);
         for (const c of chunks) expect(c.source).toBe('SRD');
     });
 
@@ -47,7 +47,7 @@ describe('chunkText', () => {
     it('uses the supplied source name for every chunk', () => {
         const text = ['a'.repeat(60), 'b'.repeat(60)].join('\n\n');
         const chunks = chunkText(text, 'PHB');
-        expect(chunks.every((c) => c.source === 'PHB')).toBe(true);
+        expect(chunks.every(c => c.source === 'PHB')).toBe(true);
     });
 });
 
@@ -56,15 +56,15 @@ describe('chunkMarkdownSrd', () => {
         const markdown = readFileSync(fixturePath, 'utf8');
         const chunks = chunkMarkdownSrd(markdown);
         expect(chunks.length).toBeGreaterThanOrEqual(3);
-        expect(chunks.some((c) => c.section === 'Making an Attack')).toBe(true);
-        expect(chunks.some((c) => c.section === 'Concentration')).toBe(true);
-        expect(chunks.every((c) => c.source === 'SRD 5.2')).toBe(true);
+        expect(chunks.some(c => c.section === 'Making an Attack')).toBe(true);
+        expect(chunks.some(c => c.section === 'Concentration')).toBe(true);
+        expect(chunks.every(c => c.source === 'SRD 5.2')).toBe(true);
     });
 
     it('assigns sequential ids', () => {
         const markdown = readFileSync(fixturePath, 'utf8');
         const chunks = chunkMarkdownSrd(markdown);
-        expect(chunks.map((c) => c.id)).toEqual(chunks.map((_, i) => `srd-chunk-${i}`));
+        expect(chunks.map(c => c.id)).toEqual(chunks.map((_, i) => `srd-chunk-${i}`));
     });
 
     it('respects max text length', () => {

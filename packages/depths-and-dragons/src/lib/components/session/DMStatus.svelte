@@ -9,12 +9,7 @@
         sessionConnected?: boolean;
     }
 
-    let {
-        phase = 'idle',
-        dmError = null,
-        connected = false,
-        sessionConnected = false
-    }: Props = $props();
+    let { phase = 'idle', dmError = null, connected = false, sessionConnected = false }: Props = $props();
 
     const statusLabel = $derived(dmPhaseLabel(phase, dmError));
     const hint = $derived(connectionHint(connected, sessionConnected));
@@ -79,7 +74,12 @@
     }
 
     @keyframes pulse-dot {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.4; }
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.4;
+        }
     }
 </style>

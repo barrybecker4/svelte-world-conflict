@@ -10,11 +10,7 @@ export function createLevelStateFromBlueprint(
     variantId?: string
 ): CampaignLevelState {
     const levelDef = levelDefinitionFor(constraints, blueprint.levelId);
-    const revealState = createInitialRevealState(
-        levelDef.startingRoomId,
-        memberSlots,
-        blueprint.entities
-    );
+    const revealState = createInitialRevealState(levelDef.startingRoomId, memberSlots, blueprint.entities);
     return { blueprint, revealState, variantId };
 }
 

@@ -79,23 +79,12 @@ function applyResolvedMove(
     movement: PlayerBeatPlanMovement,
     narrative = ''
 ): ReturnType<typeof resolveMovementFromBeatPlan> {
-    const validatedMovement = resolveMovementFromBeatPlan(
-        game,
-        movement,
-        [0],
-        game.dnd.sheets
-    );
-    applyBookkeepingDiff(
-        game,
-        { deltas: [], events: [] },
-        Date.now(),
-        'main',
-        {
-            narrative,
-            playerTurns: '[Bar / action] (structured movement)',
-            validatedMovement
-        }
-    );
+    const validatedMovement = resolveMovementFromBeatPlan(game, movement, [0], game.dnd.sheets);
+    applyBookkeepingDiff(game, { deltas: [], events: [] }, Date.now(), 'main', {
+        narrative,
+        playerTurns: '[Bar / action] (structured movement)',
+        validatedMovement
+    });
     return validatedMovement;
 }
 
@@ -112,12 +101,7 @@ describe('structured movement resolution', () => {
 
     it('rejects south from ravine-stairs (no south exit)', () => {
         const game = ravineGame();
-        const result = resolveMovementFromBeatPlan(
-            game,
-            { steps: ['s'] },
-            [0],
-            game.dnd.sheets
-        );
+        const result = resolveMovementFromBeatPlan(game, { steps: ['s'] }, [0], game.dnd.sheets);
         expect(result.status).toBe('rejected');
         if (result.status === 'rejected') {
             expect(result.reason).toBe('level_edge');
@@ -164,12 +148,7 @@ describe('structured movement resolution', () => {
             }
         }
 
-        const result = resolveMovementFromBeatPlan(
-            game,
-            { steps: ['n'] },
-            [0],
-            game.dnd.sheets
-        );
+        const result = resolveMovementFromBeatPlan(game, { steps: ['n'] }, [0], game.dnd.sheets);
         expect(result.status).toBe('accepted');
         if (result.status === 'accepted') {
             expect(result.toRoomId).toBe('armory');
@@ -202,17 +181,11 @@ describe('structured movement resolution', () => {
 
     it('does not move from narrative-only travel without validated movement', () => {
         const game = ravineGame();
-        applyBookkeepingDiff(
-            game,
-            { deltas: [], events: [] },
-            Date.now(),
-            'main',
-            {
-                narrative: 'The party heads east into the grove without warning.',
-                playerTurns: '[Bar / action] examine the ground',
-                validatedMovement: { status: 'none' }
-            }
-        );
+        applyBookkeepingDiff(game, { deltas: [], events: [] }, Date.now(), 'main', {
+            narrative: 'The party heads east into the grove without warning.',
+            playerTurns: '[Bar / action] examine the ground',
+            validatedMovement: { status: 'none' }
+        });
         expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
     });
 

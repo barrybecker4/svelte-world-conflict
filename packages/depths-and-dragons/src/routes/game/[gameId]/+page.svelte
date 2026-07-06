@@ -61,7 +61,7 @@
         levelUpHpRollTotal={session.levelUpHpRollTotal}
         levelUpHpRolling={session.levelUpHpRolling}
         theater={session.theater}
-        onTheaterCollapsedChange={(collapsed) => (session.theaterCollapsed = collapsed)}
+        onTheaterCollapsedChange={collapsed => (session.theaterCollapsed = collapsed)}
         onShowInstructions={() => (session.showInstructionsModal = true)}
         onCloseInstructions={() => (session.showInstructionsModal = false)}
         onConnectSession={() => void session.connectSession()}
@@ -78,8 +78,8 @@
         onLevelUpTakeAverage={() => void session.handleLevelUpTakeAverage()}
         onLevelUpRollHp={() => void session.handleLevelUpRollHp()}
         onLevelUpConfirmHpRoll={() => void session.handleLevelUpConfirmHpRoll()}
-        onLevelUpCommitAsi={(abilityAdd) => void session.handleLevelUpCommitAsi(abilityAdd)}
-        onLevelUpCommitSpells={(spells) => void session.handleLevelUpCommitSpells(spells)}
+        onLevelUpCommitAsi={abilityAdd => void session.handleLevelUpCommitAsi(abilityAdd)}
+        onLevelUpCommitSpells={spells => void session.handleLevelUpCommitSpells(spells)}
     />
 {/if}
 

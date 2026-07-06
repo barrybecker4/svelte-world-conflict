@@ -1,8 +1,5 @@
 import type { MacroState } from '../types';
-import {
-    BTC_TRANSITION_HYBRID_DUAL_ANCHOR_ID,
-    BTC_TRANSITION_STRATEGIC_COMMITMENT_ID
-} from './bitcoinTransitionPath';
+import { BTC_TRANSITION_HYBRID_DUAL_ANCHOR_ID, BTC_TRANSITION_STRATEGIC_COMMITMENT_ID } from './bitcoinTransitionPath';
 
 export type BtcTransitionInflationReliefTier = 'none' | 'gradual' | 'hybrid';
 

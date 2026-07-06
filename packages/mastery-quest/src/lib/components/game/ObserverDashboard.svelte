@@ -17,7 +17,7 @@
         const msgs: TeachingMessage[] = [...game.mq.broadcastMessages];
         for (const [slot, state] of Object.entries(game.mq.studentStates)) {
             for (const msg of state.chatHistory) {
-                if (!msgs.find((m) => m.id === msg.id)) {
+                if (!msgs.find(m => m.id === msg.id)) {
                     msgs.push(msg);
                 }
             }
@@ -58,7 +58,10 @@
                                 {:else if struggling}
                                     <span class="struggling-badge">Struggling</span>
                                 {/if}
-                                <span class="overall-pct" style="color: {masteryColor(state.overallMastery, game.mq.masteryThreshold)}">
+                                <span
+                                    class="overall-pct"
+                                    style="color: {masteryColor(state.overallMastery, game.mq.masteryThreshold)}"
+                                >
                                     {state.overallMastery}%
                                 </span>
                             </div>
@@ -76,7 +79,10 @@
                                         <div class="bar-track">
                                             <div
                                                 class="bar-fill"
-                                                style="width: {pct}%; background: {masteryColor(pct, game.mq.masteryThreshold)};"
+                                                style="width: {pct}%; background: {masteryColor(
+                                                    pct,
+                                                    game.mq.masteryThreshold
+                                                )};"
                                             ></div>
                                         </div>
                                         <span class="bar-pct">{pct}%</span>
@@ -110,9 +116,12 @@
                 <h2>All Messages</h2>
                 <div class="chat-feed">
                     {#each allMessages() as msg (msg.id)}
-                        {@const sender = msg.role === 'teacher'
-                            ? (msg.broadcast ? '[Teacher → All]' : `[Teacher → ${game.players[msg.targetSlot ?? 0]?.name ?? 'Student'}]`)
-                            : `[${game.players[msg.targetSlot ?? 0]?.name ?? 'Student'}]`}
+                        {@const sender =
+                            msg.role === 'teacher'
+                                ? msg.broadcast
+                                    ? '[Teacher → All]'
+                                    : `[Teacher → ${game.players[msg.targetSlot ?? 0]?.name ?? 'Student'}]`
+                                : `[${game.players[msg.targetSlot ?? 0]?.name ?? 'Student'}]`}
                         <div
                             class="feed-msg"
                             class:teacher={msg.role === 'teacher'}
@@ -149,8 +158,15 @@
         border-bottom: 1px solid oklch(0.22 0.02 240);
         flex-shrink: 0;
     }
-    h1 { font-size: 1rem; font-weight: 700; color: oklch(0.72 0.18 210); }
-    .topic { color: oklch(0.82 0.03 240); font-weight: 500; }
+    h1 {
+        font-size: 1rem;
+        font-weight: 700;
+        color: oklch(0.72 0.18 210);
+    }
+    .topic {
+        color: oklch(0.82 0.03 240);
+        font-weight: 500;
+    }
     .observer-badge {
         font-size: 0.7rem;
         background: oklch(0.25 0.08 270);
@@ -191,20 +207,87 @@
         border-radius: 0.5rem;
         padding: 0.75rem;
     }
-    .student-card.struggling { border-color: oklch(0.55 0.15 30); }
-    .card-header { display: flex; align-items: center; gap: 0.375rem; margin-bottom: 0.5rem; }
-    .student-name { font-size: 0.9rem; font-weight: 600; color: oklch(0.85 0.02 240); flex: 1; }
-    .mastered-badge { font-size: 0.7rem; background: oklch(0.22 0.1 145); color: oklch(0.75 0.18 145); border-radius: 0.25rem; padding: 0.1rem 0.4rem; }
-    .struggling-badge { font-size: 0.7rem; background: oklch(0.22 0.1 30); color: oklch(0.75 0.18 30); border-radius: 0.25rem; padding: 0.1rem 0.4rem; }
-    .overall-pct { font-size: 0.85rem; font-weight: 700; }
-    .skill-bars { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.3rem; }
-    .skill-bar-row { display: flex; align-items: center; gap: 0.375rem; }
-    .skill-bar-row.struggling-skill { background: oklch(0.16 0.08 30); border-radius: 0.25rem; padding: 0.1rem 0.25rem; }
-    .skill-label { font-size: 0.72rem; color: oklch(0.6 0.02 240); min-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .warn-dot { color: oklch(0.72 0.18 50); margin-right: 0.2rem; }
-    .bar-track { flex: 1; height: 4px; background: oklch(0.22 0.01 240); border-radius: 2px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
-    .bar-pct { font-size: 0.68rem; color: oklch(0.5 0.02 240); min-width: 2rem; text-align: right; }
+    .student-card.struggling {
+        border-color: oklch(0.55 0.15 30);
+    }
+    .card-header {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        margin-bottom: 0.5rem;
+    }
+    .student-name {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: oklch(0.85 0.02 240);
+        flex: 1;
+    }
+    .mastered-badge {
+        font-size: 0.7rem;
+        background: oklch(0.22 0.1 145);
+        color: oklch(0.75 0.18 145);
+        border-radius: 0.25rem;
+        padding: 0.1rem 0.4rem;
+    }
+    .struggling-badge {
+        font-size: 0.7rem;
+        background: oklch(0.22 0.1 30);
+        color: oklch(0.75 0.18 30);
+        border-radius: 0.25rem;
+        padding: 0.1rem 0.4rem;
+    }
+    .overall-pct {
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+    .skill-bars {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+    .skill-bar-row {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+    .skill-bar-row.struggling-skill {
+        background: oklch(0.16 0.08 30);
+        border-radius: 0.25rem;
+        padding: 0.1rem 0.25rem;
+    }
+    .skill-label {
+        font-size: 0.72rem;
+        color: oklch(0.6 0.02 240);
+        min-width: 7rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .warn-dot {
+        color: oklch(0.72 0.18 50);
+        margin-right: 0.2rem;
+    }
+    .bar-track {
+        flex: 1;
+        height: 4px;
+        background: oklch(0.22 0.01 240);
+        border-radius: 2px;
+        overflow: hidden;
+    }
+    .bar-fill {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.5s ease;
+    }
+    .bar-pct {
+        font-size: 0.68rem;
+        color: oklch(0.5 0.02 240);
+        min-width: 2rem;
+        text-align: right;
+    }
     .obs-sidebar {
         width: 280px;
         flex-shrink: 0;
@@ -218,18 +301,72 @@
         border-bottom: 1px solid oklch(0.22 0.02 240);
         flex-shrink: 0;
     }
-    .standings { list-style: none; padding: 0; margin: 0; }
-    .standing { display: flex; gap: 0.375rem; align-items: center; padding: 0.2rem 0; font-size: 0.8rem; }
-    .rank { color: oklch(0.5 0.02 240); min-width: 1.5rem; }
-    .name { flex: 1; color: oklch(0.8 0.02 240); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .pct { font-variant-numeric: tabular-nums; }
-    .chat-feed-section { flex: 1; overflow-y: auto; padding: 0.75rem; display: flex; flex-direction: column; }
-    .chat-feed { display: flex; flex-direction: column; gap: 0.5rem; }
-    .feed-msg { display: flex; flex-direction: column; gap: 0.125rem; }
-    .feed-sender { font-size: 0.7rem; font-weight: 700; }
-    .feed-msg.teacher.broadcast .feed-sender { color: oklch(0.7 0.12 270); }
-    .feed-msg.teacher:not(.broadcast) .feed-sender { color: oklch(0.65 0.12 210); }
-    .feed-msg.student .feed-sender { color: oklch(0.65 0.12 145); }
-    .feed-content { font-size: 0.8rem; color: oklch(0.78 0.02 240); line-height: 1.45; margin: 0; white-space: pre-wrap; }
-    .feed-image { max-width: 100%; border-radius: 0.25rem; margin-top: 0.25rem; }
+    .standings {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .standing {
+        display: flex;
+        gap: 0.375rem;
+        align-items: center;
+        padding: 0.2rem 0;
+        font-size: 0.8rem;
+    }
+    .rank {
+        color: oklch(0.5 0.02 240);
+        min-width: 1.5rem;
+    }
+    .name {
+        flex: 1;
+        color: oklch(0.8 0.02 240);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .pct {
+        font-variant-numeric: tabular-nums;
+    }
+    .chat-feed-section {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.75rem;
+        display: flex;
+        flex-direction: column;
+    }
+    .chat-feed {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .feed-msg {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+    }
+    .feed-sender {
+        font-size: 0.7rem;
+        font-weight: 700;
+    }
+    .feed-msg.teacher.broadcast .feed-sender {
+        color: oklch(0.7 0.12 270);
+    }
+    .feed-msg.teacher:not(.broadcast) .feed-sender {
+        color: oklch(0.65 0.12 210);
+    }
+    .feed-msg.student .feed-sender {
+        color: oklch(0.65 0.12 145);
+    }
+    .feed-content {
+        font-size: 0.8rem;
+        color: oklch(0.78 0.02 240);
+        line-height: 1.45;
+        margin: 0;
+        white-space: pre-wrap;
+    }
+    .feed-image {
+        max-width: 100%;
+        border-radius: 0.25rem;
+        margin-top: 0.25rem;
+    }
 </style>

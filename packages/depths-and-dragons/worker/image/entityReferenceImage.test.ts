@@ -81,7 +81,7 @@ describe('listEntitiesNeedingReference', () => {
     it('includes present PCs and matched NPCs without referenceImageUrl', () => {
         const game = gameWithGoblin();
         const needing = listEntitiesNeedingReference(game, 'Goblin scouts attack Barry', [0]);
-        expect(needing.map((n) => n.entityId).sort()).toEqual(['goblin-scout', pcVisualEntityId(0)].sort());
+        expect(needing.map(n => n.entityId).sort()).toEqual(['goblin-scout', pcVisualEntityId(0)].sort());
     });
 
     it('skips entities that already have referenceImageUrl', () => {
@@ -89,26 +89,20 @@ describe('listEntitiesNeedingReference', () => {
         game.dnd.visualRegistry!['goblin-scout']!.referenceImageUrl =
             'https://session.example/scene-images/g/refs/goblin-scout.jpeg';
         const needing = listEntitiesNeedingReference(game, 'Goblin scouts attack Barry', [0]);
-        expect(needing.map((n) => n.entityId)).toEqual([pcVisualEntityId(0)]);
+        expect(needing.map(n => n.entityId)).toEqual([pcVisualEntityId(0)]);
     });
 });
 
 describe('entityReferenceSeed', () => {
     it('is deterministic per game and entity', () => {
-        expect(entityReferenceSeed('game-a', 'goblin-scout')).toBe(
-            entityReferenceSeed('game-a', 'goblin-scout')
-        );
-        expect(entityReferenceSeed('game-a', 'goblin-scout')).not.toBe(
-            entityReferenceSeed('game-b', 'goblin-scout')
-        );
+        expect(entityReferenceSeed('game-a', 'goblin-scout')).toBe(entityReferenceSeed('game-a', 'goblin-scout'));
+        expect(entityReferenceSeed('game-a', 'goblin-scout')).not.toBe(entityReferenceSeed('game-b', 'goblin-scout'));
     });
 });
 
 describe('entityReferenceR2Key', () => {
     it('stores refs under a stable game-scoped path', () => {
-        expect(entityReferenceR2Key('game-1', 'goblin-scout')).toBe(
-            'images/game-1/refs/goblin-scout.jpeg'
-        );
+        expect(entityReferenceR2Key('game-1', 'goblin-scout')).toBe('images/game-1/refs/goblin-scout.jpeg');
     });
 });
 

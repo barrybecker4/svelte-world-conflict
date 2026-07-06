@@ -38,14 +38,9 @@ function resolveAccountId(): string {
 }
 
 function resolveApiToken(): string {
-    const t =
-        process.env.CLOUDFLARE_API_TOKEN ??
-        process.env.CF_API_TOKEN ??
-        process.env.CLOUDFLARE_AUTH_TOKEN;
+    const t = process.env.CLOUDFLARE_API_TOKEN ?? process.env.CF_API_TOKEN ?? process.env.CLOUDFLARE_AUTH_TOKEN;
     if (!t) {
-        throw new Error(
-            'Set CLOUDFLARE_API_TOKEN (Workers AI Read). Create one: Workers AI dashboard → Use REST API'
-        );
+        throw new Error('Set CLOUDFLARE_API_TOKEN (Workers AI Read). Create one: Workers AI dashboard → Use REST API');
     }
     return t;
 }
@@ -78,15 +73,10 @@ function createEmbedClient(): EmbedClient {
     };
 }
 
-function validateEmbedResponse(
-    data: number[][] | undefined,
-    expectedCount: number
-): number[][] {
+function validateEmbedResponse(data: number[][] | undefined, expectedCount: number): number[][] {
     if (!data?.length) throw new Error('Workers AI returned no embeddings');
     if (data.length !== expectedCount) {
-        throw new Error(
-            `Workers AI returned ${data.length} vectors for ${expectedCount} inputs`
-        );
+        throw new Error(`Workers AI returned ${data.length} vectors for ${expectedCount} inputs`);
     }
     for (const vec of data) {
         if (vec.length !== EXPECTED_DIMS) {
@@ -101,17 +91,17 @@ function readNdjsonRows(path: string): NdjsonRow[] {
         .trim()
         .split('\n')
         .filter(Boolean)
-        .map((line) => JSON.parse(line) as NdjsonRow);
+        .map(line => JSON.parse(line) as NdjsonRow);
 }
 
 function writeNdjsonRows(path: string, rows: NdjsonRow[]): void {
-    writeFileSync(path, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+    writeFileSync(path, rows.map(r => JSON.stringify(r)).join('\n') + '\n');
 }
 
 async function embedAllRows(rows: NdjsonRow[], client: EmbedClient): Promise<void> {
     for (let i = 0; i < rows.length; i += BATCH_SIZE) {
         const batch = rows.slice(i, i + BATCH_SIZE);
-        const vectors = await client.embed(batch.map((r) => r.metadata.text));
+        const vectors = await client.embed(batch.map(r => r.metadata.text));
         for (let j = 0; j < batch.length; j++) {
             batch[j]!.values = vectors[j]!;
         }
@@ -127,7 +117,7 @@ async function main() {
     console.log(`Wrote ${ndjsonPath} with ${EXPECTED_DIMS}-dim vectors`);
 }
 
-main().catch((e) => {
+main().catch(e => {
     console.error(e);
     process.exit(1);
 });

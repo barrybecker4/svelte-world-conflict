@@ -34,9 +34,7 @@
             <div class="elimination-header">
                 <div class="skull-icon">💀</div>
                 <h1 class="elimination-title">BANKRUPTCY</h1>
-                <div class="elimination-subtitle">
-                    Player Eliminated
-                </div>
+                <div class="elimination-subtitle">Player Eliminated</div>
             </div>
 
             {#if eliminatedPlayer}
@@ -67,16 +65,12 @@
                 </div>
             {/if}
 
-            <div class="elimination-footer-text">
-                All assets have been returned to the bank.
-            </div>
+            <div class="elimination-footer-text">All assets have been returned to the bank.</div>
         </div>
     {/snippet}
 
     {#snippet footer()}
-        <Button variant="primary" onclick={handleClose}>
-            Close
-        </Button>
+        <Button variant="primary" onclick={handleClose}>Close</Button>
     {/snippet}
 </GameModal>
 
@@ -119,7 +113,8 @@
     }
 
     @keyframes skull-shake {
-        0%, 100% {
+        0%,
+        100% {
             transform: translateX(0);
         }
         25% {
@@ -140,7 +135,8 @@
     }
 
     @keyframes title-pulse {
-        0%, 100% {
+        0%,
+        100% {
             filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.5));
         }
         50% {
@@ -165,7 +161,8 @@
     }
 
     @keyframes eliminated-pulse {
-        0%, 100% {
+        0%,
+        100% {
             box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
         }
         50% {

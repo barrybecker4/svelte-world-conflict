@@ -55,12 +55,12 @@ async function sendLobbyMessage(message: LobbyUpdateMessage): Promise<void> {
 const lobbyNotifier = createLobbyNotifier({
     gameIdentifier: GAME_IDENTIFIER,
     config: WEBSOCKET_CONFIG,
-    toSummary: (game) => {
+    toSummary: game => {
         const g = game as GameRecord;
         return {
             gameId: g.gameId,
             status: g.status,
-            playerCount: g.players.filter((p) => p.name).length,
+            playerCount: g.players.filter(p => p.name).length,
             maxPlayers: 2,
             createdAt: g.createdAt,
             players: g.players

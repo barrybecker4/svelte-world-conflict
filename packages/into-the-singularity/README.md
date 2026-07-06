@@ -90,12 +90,12 @@ Exact milestone definitions live in the codebase under `src/lib/game/techTree/` 
 
 Singularity needs **three local processes** for full gameplay (time advancing, actions, WebSocket sync):
 
-| Process | Port | Role |
-| -------- | ----- | ----- |
-| SvelteKit (Vite) | 5175 | UI (proxied by Pages dev) |
-| Pages dev | (wrangler) | API routes, KV bindings |
-| **GameRoom worker** | **8791** | 1 Hz simulation tick loop + authoritative ACTIVE mutations |
-| Shared WebSocket worker | 8787 | Push sync + shared game-state store |
+| Process                 | Port       | Role                                                       |
+| ----------------------- | ---------- | ---------------------------------------------------------- |
+| SvelteKit (Vite)        | 5175       | UI (proxied by Pages dev)                                  |
+| Pages dev               | (wrangler) | API routes, KV bindings                                    |
+| **GameRoom worker**     | **8791**   | 1 Hz simulation tick loop + authoritative ACTIVE mutations |
+| Shared WebSocket worker | 8787       | Push sync + shared game-state store                        |
 
 **Recommended** (from repo root):
 

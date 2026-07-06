@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameRecord, Scenario } from '../../types';
 import { ensureCampaignLevelsState } from '../../level/levelState';
 import { ensurePartyLayout } from '../../party/partyMigration';
-import {
-    applyXpAndLevelUps,
-    captureAwardSnapshot,
-    computeAutoXpAwards
-} from './autoXpAward';
+import { applyXpAndLevelUps, captureAwardSnapshot, computeAutoXpAwards } from './autoXpAward';
 import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDiff';
 import { enforceBookkeepingPolicy } from '../../bookkeeping/policy/bookkeepingPolicy';
 import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
@@ -192,7 +188,7 @@ describe('autoXpAward', () => {
             }
         });
 
-        const slot0Award = awards.find((a) => a.sheetId === '0');
+        const slot0Award = awards.find(a => a.sheetId === '0');
         expect(slot0Award?.xpAdd).toBe(250);
 
         const { levelUps } = applyXpAndLevelUps(game, awards);
@@ -230,14 +226,14 @@ describe('autoXpAward', () => {
             }
         });
 
-        const slot0Award = awards.find((a) => a.sheetId === '0');
+        const slot0Award = awards.find(a => a.sheetId === '0');
         expect(slot0Award?.xpAdd).toBe(12);
 
         const { levelUps } = applyXpAndLevelUps(game, awards);
         expect(game.dnd.sheets['0']!.xp).toBe(311);
         expect(game.dnd.sheets['0']!.level).toBe(1);
         expect(game.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
-        expect(levelUps.some((l) => l.sheetId === '0' && l.toLevel === 2)).toBe(true);
+        expect(levelUps.some(l => l.sheetId === '0' && l.toLevel === 2)).toBe(true);
     });
 
     it('levels up when XP crosses threshold', () => {
@@ -267,14 +263,14 @@ describe('autoXpAward', () => {
             }
         });
 
-        const slot0Award = awards.find((a) => a.sheetId === '0');
+        const slot0Award = awards.find(a => a.sheetId === '0');
         expect(slot0Award?.xpAdd).toBe(75);
 
         const { levelUps } = applyXpAndLevelUps(game, awards);
         expect(game.dnd.sheets['0']!.xp).toBe(300);
         expect(game.dnd.sheets['0']!.level).toBe(1);
         expect(game.dnd.pendingLevelUps?.['0']?.targetLevel).toBe(2);
-        expect(levelUps.some((l) => l.sheetId === '0' && l.toLevel === 2)).toBe(true);
+        expect(levelUps.some(l => l.sheetId === '0' && l.toLevel === 2)).toBe(true);
     });
 
     it('awards XP through OOC policy path when bookkeeping marks missed defeats', () => {

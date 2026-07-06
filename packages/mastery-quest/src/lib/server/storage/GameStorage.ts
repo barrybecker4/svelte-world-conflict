@@ -22,10 +22,7 @@ export async function loadGame(
     return JSON.parse(raw) as MasteryQuestGameRecord;
 }
 
-export async function saveGame(
-    game: MasteryQuestGameRecord,
-    platform: App.Platform | undefined
-): Promise<void> {
+export async function saveGame(game: MasteryQuestGameRecord, platform: App.Platform | undefined): Promise<void> {
     const store = kv(platform);
     if (!store) return;
     const ttl = game.status === 'ACTIVE' || game.status === 'PENDING' ? 60 * 60 * 24 : 60 * 60;
@@ -52,9 +49,7 @@ async function updateOpenGames(game: MasteryQuestGameRecord, store: KVNamespace)
     }
 }
 
-export async function loadOpenGames(
-    platform: App.Platform | undefined
-): Promise<MasteryQuestGameRecord[]> {
+export async function loadOpenGames(platform: App.Platform | undefined): Promise<MasteryQuestGameRecord[]> {
     const store = kv(platform);
     if (!store) return [];
     const raw = await store.get(OPEN_GAMES_KEY);

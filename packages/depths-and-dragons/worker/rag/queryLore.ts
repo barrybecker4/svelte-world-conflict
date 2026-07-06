@@ -42,7 +42,7 @@ export async function queryLore(
                 filter: { lorePackId }
             });
             const snippets = (results.matches ?? [])
-                .map((m) => {
+                .map(m => {
                     const id = String(m.id);
                     const stored = globalChunkMap.get(id);
                     const meta = m.metadata as VectorizeChunkMetadata | undefined;

@@ -58,26 +58,86 @@
 <div class="mobile-controls" data-testid="mobile-controls">
     <div class="control-rows">
         <div class="weapon-row">
-            <button type="button" disabled={disabled} onclick={onFirePhaser} data-testid="mobile-phaser">Phaser</button>
+            <button type="button" {disabled} onclick={onFirePhaser} data-testid="mobile-phaser">Phaser</button>
             <button
                 type="button"
                 class:active={cloak}
-                disabled={disabled}
+                {disabled}
                 aria-pressed={cloak}
                 onclick={toggleCloak}
-                data-testid="mobile-cloak"
-            >Cloak</button>
-            <button type="button" disabled={disabled} onclick={onFirePhoton} data-testid="mobile-photon">Photon</button>
+                data-testid="mobile-cloak">Cloak</button
+            >
+            <button type="button" {disabled} onclick={onFirePhoton} data-testid="mobile-photon">Photon</button>
         </div>
         <div class="move-row">
-            <button type="button" disabled={disabled} onpointerdown={() => { rotate = 'left'; emit(); }} onpointerup={() => { rotate = 'straight'; emit(); }} data-testid="mobile-left">Left</button>
-            <button type="button" disabled={disabled} onpointerdown={() => { thrust = true; emit(); }} onpointerup={() => { thrust = false; emit(); }} data-testid="mobile-thrust">Thrust</button>
-            <button type="button" disabled={disabled} onpointerdown={() => { rotate = 'right'; emit(); }} onpointerup={() => { rotate = 'straight'; emit(); }} data-testid="mobile-right">Right</button>
+            <button
+                type="button"
+                {disabled}
+                onpointerdown={() => {
+                    rotate = 'left';
+                    emit();
+                }}
+                onpointerup={() => {
+                    rotate = 'straight';
+                    emit();
+                }}
+                data-testid="mobile-left">Left</button
+            >
+            <button
+                type="button"
+                {disabled}
+                onpointerdown={() => {
+                    thrust = true;
+                    emit();
+                }}
+                onpointerup={() => {
+                    thrust = false;
+                    emit();
+                }}
+                data-testid="mobile-thrust">Thrust</button
+            >
+            <button
+                type="button"
+                {disabled}
+                onpointerdown={() => {
+                    rotate = 'right';
+                    emit();
+                }}
+                onpointerup={() => {
+                    rotate = 'straight';
+                    emit();
+                }}
+                data-testid="mobile-right">Right</button
+            >
         </div>
         <div class="utility-row">
-            <button type="button" disabled={disabled} onpointerdown={() => { shiftEnergy = 'toWeapon'; emit(); }} onpointerup={() => { shiftEnergy = 'none'; emit(); }} data-testid="mobile-weapon">Weapon+</button>
-            <button type="button" disabled={disabled} onclick={onHyperspace} data-testid="mobile-hyperspace">Hyperspace</button>
-            <button type="button" disabled={disabled} onpointerdown={() => { shiftEnergy = 'toShield'; emit(); }} onpointerup={() => { shiftEnergy = 'none'; emit(); }} data-testid="mobile-shield">Shield+</button>
+            <button
+                type="button"
+                {disabled}
+                onpointerdown={() => {
+                    shiftEnergy = 'toWeapon';
+                    emit();
+                }}
+                onpointerup={() => {
+                    shiftEnergy = 'none';
+                    emit();
+                }}
+                data-testid="mobile-weapon">Weapon+</button
+            >
+            <button type="button" {disabled} onclick={onHyperspace} data-testid="mobile-hyperspace">Hyperspace</button>
+            <button
+                type="button"
+                {disabled}
+                onpointerdown={() => {
+                    shiftEnergy = 'toShield';
+                    emit();
+                }}
+                onpointerup={() => {
+                    shiftEnergy = 'none';
+                    emit();
+                }}
+                data-testid="mobile-shield">Shield+</button
+            >
         </div>
     </div>
     <div class="zoom-column">
@@ -95,7 +155,9 @@
         background: rgba(15, 23, 42, 0.9);
     }
     @media (pointer: coarse) {
-        .mobile-controls { display: flex; }
+        .mobile-controls {
+            display: flex;
+        }
     }
     .control-rows {
         flex: 1;
@@ -109,7 +171,9 @@
         display: flex;
         align-items: center;
     }
-    .weapon-row, .move-row, .utility-row {
+    .weapon-row,
+    .move-row,
+    .utility-row {
         display: flex;
         gap: 0.5rem;
         justify-content: center;
@@ -129,5 +193,7 @@
         background: rgba(34, 211, 238, 0.2);
         box-shadow: 0 0 8px rgba(34, 211, 238, 0.3);
     }
-    button:disabled { opacity: 0.4; }
+    button:disabled {
+        opacity: 0.4;
+    }
 </style>

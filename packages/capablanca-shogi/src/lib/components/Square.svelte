@@ -48,7 +48,7 @@
     class:pending-pawn={isPendingPawn}
     class:pending-ai={isPendingAiFrom}
     style="width: {squareSize}px; height: {squareSize}px;"
-    draggable={draggable}
+    {draggable}
     {onclick}
     {ondragstart}
     {ondragover}
@@ -86,12 +86,22 @@
         z-index: 2;
     }
 
-    .light { background-color: #f0d9b5; }
-    .dark  { background-color: #b58863; }
+    .light {
+        background-color: #f0d9b5;
+    }
+    .dark {
+        background-color: #b58863;
+    }
 
-    .selected    { background-color: #7fc97f !important; }
-    .last-move   { background-color: #cdd56e !important; }
-    .pending-pawn { background-color: #f6d860 !important; }
+    .selected {
+        background-color: #7fc97f !important;
+    }
+    .last-move {
+        background-color: #cdd56e !important;
+    }
+    .pending-pawn {
+        background-color: #f6d860 !important;
+    }
 
     .pending-ai {
         animation: ai-pulse 0.45s ease-in-out infinite alternate;
@@ -104,7 +114,9 @@
         }
         to {
             background-color: rgba(251, 191, 36, 0.65);
-            box-shadow: inset 0 0 14px rgba(251, 191, 36, 0.8), 0 0 12px rgba(251, 191, 36, 0.5);
+            box-shadow:
+                inset 0 0 14px rgba(251, 191, 36, 0.8),
+                0 0 12px rgba(251, 191, 36, 0.5);
         }
     }
 

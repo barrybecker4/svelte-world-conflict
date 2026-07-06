@@ -1,17 +1,10 @@
 import type { ExplorationMap } from '../types';
 import type { MapUpdate } from '../../bookkeeping/schema';
-import {
-    inferConnectDirectionFromCoords,
-    resolveDiscoverConnectDirection
-} from '../directions/mapDirections';
+import { inferConnectDirectionFromCoords, resolveDiscoverConnectDirection } from '../directions/mapDirections';
 import { carveLandmarksIntoRegion } from '../core/mapLandmarks';
 import { carveDirectedConnection } from './gridCarving';
 import { createEmptyGrid } from './gridCore';
-import {
-    carveRegionForLocation,
-    inferDirectionBetweenRegions,
-    recordDoorTile
-} from './gridPlacement';
+import { carveRegionForLocation, inferDirectionBetweenRegions, recordDoorTile } from './gridPlacement';
 
 export function ensureGridForMap(map: ExplorationMap): void {
     if (!map.grid) map.grid = createEmptyGrid();
@@ -24,15 +17,12 @@ export function syncGridToLocations(map: ExplorationMap): void {
     const sorted = Object.keys(map.locations).sort();
     for (const id of sorted) {
         if (regions[id]) continue;
-        const conn = map.connections.find((c) => c.to === id || c.from === id);
-        const connectFrom =
-            conn?.from === id ? conn.to : conn?.to === id ? conn.from : undefined;
+        const conn = map.connections.find(c => c.to === id || c.from === id);
+        const connectFrom = conn?.from === id ? conn.to : conn?.to === id ? conn.from : undefined;
         const parentLoc = connectFrom ? map.locations[connectFrom] : undefined;
         const childLoc = map.locations[id];
         const connectDirection =
-            parentLoc && childLoc
-                ? inferConnectDirectionFromCoords(parentLoc, childLoc)
-                : undefined;
+            parentLoc && childLoc ? inferConnectDirectionFromCoords(parentLoc, childLoc) : undefined;
         carveRegionForLocation(map, id, connectFrom, connectDirection);
     }
     for (const conn of map.connections) {
@@ -108,12 +98,7 @@ export function applyGridAfterMapUpdate(map: ExplorationMap, update: MapUpdate):
             if (!map.regionAppearance) map.regionAppearance = {};
             map.regionAppearance[id] = entry.appearance;
         }
-        carveRegionForLocation(
-            map,
-            id,
-            entry.connectFrom?.trim(),
-            resolveDiscoverConnectDirection(entry)
-        );
+        carveRegionForLocation(map, id, entry.connectFrom?.trim(), resolveDiscoverConnectDirection(entry));
         touchedLocations.push(id);
     }
     for (const conn of map.connections) {
@@ -140,7 +125,7 @@ export function ensureMapHasGrid(map: ExplorationMap): void {
         // Repair any locations that are missing regions (e.g. discover order issues
         // or move-only updates where the destination had no region carved yet).
         const regions = map.regions!;
-        if (Object.keys(map.locations).some((id) => !regions[id])) {
+        if (Object.keys(map.locations).some(id => !regions[id])) {
             syncGridToLocations(map);
         }
     }

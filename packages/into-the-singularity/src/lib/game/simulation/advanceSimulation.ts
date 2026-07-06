@@ -8,7 +8,11 @@ import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameState, GameRecord, PlayerRecord } from '$lib/game/types';
 import { createSimulationRngFromPersisted, persistSimulationRngState } from '$lib/game/simulation/simulationRng';
 import { processTimeControl } from '$lib/game/simulation/TimeControlProcessor';
-import { getActiveHumanPlayerIds, hasUnvotedPendingPolicy, resolvePendingPolicyQuestionsByRealtimeDeadline } from '$lib/game/policy/policyQueue';
+import {
+    getActiveHumanPlayerIds,
+    hasUnvotedPendingPolicy,
+    resolvePendingPolicyQuestionsByRealtimeDeadline
+} from '$lib/game/policy/policyQueue';
 import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
 import { executeGameSimulationDay, type SimulationPhaseHooks } from '$lib/game/simulation/simulationDay';
 import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
@@ -67,8 +71,7 @@ export function advanceSimulation(params: AdvanceSimulationParams): AdvanceSimul
         );
 
         const shouldPauseTime =
-            hasUnvotedPendingPolicy(state.macro, activeHumanIds) ||
-            hasPendingProposalsInvolvingHumans(state, players);
+            hasUnvotedPendingPolicy(state.macro, activeHumanIds) || hasPendingProposalsInvolvingHumans(state, players);
 
         let daysToProcess = shouldPauseTime ? 0 : Math.floor(accumulatedDays);
         if (policyResolved && daysToProcess === 0 && !shouldPauseTime) {
@@ -94,7 +97,15 @@ export function advanceSimulation(params: AdvanceSimulationParams): AdvanceSimul
             winnerCompanyId = fakeRecord.winnerCompanyId;
         }
 
-        return { accumulatedDays, daysProcessed: daysToProcess, policyResolved, stateMutated, gameCompleted, endReason, winnerCompanyId };
+        return {
+            accumulatedDays,
+            daysProcessed: daysToProcess,
+            policyResolved,
+            stateMutated,
+            gameCompleted,
+            endReason,
+            winnerCompanyId
+        };
     } finally {
         persistSimulationRngState(state, simulationRng);
     }
@@ -114,9 +125,7 @@ function processDays(
     };
     const endCondition = state.config?.endCondition;
     const endYear =
-        endCondition?.type === 'endYear' &&
-        typeof endCondition.year === 'number' &&
-        isEndYearOption(endCondition.year)
+        endCondition?.type === 'endYear' && typeof endCondition.year === 'number' && isEndYearOption(endCondition.year)
             ? endCondition.year
             : null;
 

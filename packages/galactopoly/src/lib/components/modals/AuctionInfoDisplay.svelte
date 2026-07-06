@@ -13,14 +13,8 @@
         isHighestBidder: boolean;
     }
 
-    let {
-        auction,
-        highestBidder,
-        timeRemainingSeconds,
-        remainingPlayersCount,
-        hasPassed,
-        isHighestBidder
-    }: Props = $props();
+    let { auction, highestBidder, timeRemainingSeconds, remainingPlayersCount, hasPassed, isHighestBidder }: Props =
+        $props();
 </script>
 
 <div class="property-header">
@@ -65,13 +59,9 @@
 </div>
 
 {#if hasPassed}
-    <div class="info-message passed">
-        You have passed on this auction
-    </div>
+    <div class="info-message passed">You have passed on this auction</div>
 {:else if isHighestBidder}
-    <div class="info-message">
-        You are currently the highest bidder!
-    </div>
+    <div class="info-message">You are currently the highest bidder!</div>
 {/if}
 
 <style>
@@ -134,8 +124,13 @@
     }
 
     @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.5; }
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.5;
+        }
     }
 
     .info-message {

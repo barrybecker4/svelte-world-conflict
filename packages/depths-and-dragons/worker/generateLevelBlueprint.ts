@@ -58,7 +58,7 @@ export async function generateLevelBlueprint(
             if (validation.ok) {
                 return merged;
             }
-            lastIssues = validation.issues.map((i) => i.message);
+            lastIssues = validation.issues.map(i => i.message);
             userPrompt = buildLevelBlueprintRepairPrompt(lastIssues);
         }
     } catch {

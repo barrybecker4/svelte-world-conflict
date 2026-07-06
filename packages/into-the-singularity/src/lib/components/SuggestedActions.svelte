@@ -72,9 +72,7 @@
         if (hasPolicyVotePending) {
             list.push({
                 id: 'policy_vote',
-                label: policyNeedsYourVote
-                    ? 'Vote on policy'
-                    : 'View policy (waiting on other players)',
+                label: policyNeedsYourVote ? 'Vote on policy' : 'View policy (waiting on other players)',
                 done: false,
                 suggested: true,
                 page: undefined,
@@ -104,13 +102,13 @@
     });
 
     const visibleItems = $derived(
-        items.filter((i) => {
+        items.filter(i => {
             if (i.id === 'first_tick') return !i.done;
             return true;
         })
     );
 
-    const hasAnySuggested = $derived(visibleItems.some((i) => i.suggested));
+    const hasAnySuggested = $derived(visibleItems.some(i => i.suggested));
 </script>
 
 {#if visibleItems.length > 0 && hasAnySuggested}
@@ -124,19 +122,11 @@
                     {/if}
                     <span class="suggested-actions-label">{item.label}</span>
                     {#if item.suggested && item.openPolicyModal && policyModalAvailable && onOpenPolicyModal}
-                        <button
-                            type="button"
-                            class="suggested-actions-go"
-                            onclick={() => onOpenPolicyModal()}
-                        >
+                        <button type="button" class="suggested-actions-go" onclick={() => onOpenPolicyModal()}>
                             Go
                         </button>
                     {:else if item.suggested && item.page && item.page !== currentPage}
-                        <button
-                            type="button"
-                            class="suggested-actions-go"
-                            onclick={() => onNavigate(item.page!)}
-                        >
+                        <button type="button" class="suggested-actions-go" onclick={() => onNavigate(item.page!)}>
                             Go
                         </button>
                     {/if}

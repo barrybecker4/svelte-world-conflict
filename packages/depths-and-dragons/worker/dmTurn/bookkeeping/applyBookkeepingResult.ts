@@ -1,12 +1,12 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { appendLevelUpNarrative, pendingLevelUpEventPayload } from '@dnd/game-core/sheet/progression/levelUpNarrative';
 import { shouldCompressLogForThread } from '@dnd/game-core/event/compressedLog';
-import {
-    collectInvalidatedEntityReferenceIds,
-    deleteEntityReferenceImages
-} from '../../image/entityReferenceImage';
+import { collectInvalidatedEntityReferenceIds, deleteEntityReferenceImages } from '../../image/entityReferenceImage';
 import { validateBookkeepingDiff } from '../../validation/validateBookkeepingDiff';
-import { mergeClientMovementIntoBeatPlan, movementIntentFromBatch } from '@dnd/game-core/turn/plan/clientMovementIntent';
+import {
+    mergeClientMovementIntoBeatPlan,
+    movementIntentFromBatch
+} from '@dnd/game-core/turn/plan/clientMovementIntent';
 import { compressThreadLog } from '../../compressThreadLog';
 import { dndLog, dndWarn } from '../../dndLog';
 import type { BookkeepingValidationWarning } from '../../validation/types';
@@ -44,12 +44,7 @@ export async function applyBookkeepingResult(input: ApplyBroadcastInput): Promis
 
     const validationCtx = {
         sheets: game.dnd.sheets,
-        beatPlan: mergeClientMovementIntoBeatPlan(
-            input.beatPlan,
-            input.userBatch,
-            game,
-            input.anchorSlot
-        ),
+        beatPlan: mergeClientMovementIntoBeatPlan(input.beatPlan, input.userBatch, game, input.anchorSlot),
         game,
         anchorSlot: input.anchorSlot,
         clientMovementIntent: movementIntentFromBatch(input.userBatch, game, input.anchorSlot),
@@ -62,15 +57,15 @@ export async function applyBookkeepingResult(input: ApplyBroadcastInput): Promis
     };
     const warningsAfterPolicy = validateBookkeepingDiff(input.narrative, appliedDiff, validationCtx);
     const warningsAfterMerge = validateBookkeepingDiff(input.narrative, appliedDiff, validationCtx);
-    const warningsToBroadcast = input.validationWarnings.filter((w) => {
+    const warningsToBroadcast = input.validationWarnings.filter(w => {
         if (w.code.startsWith('door_state')) {
-            return warningsAfterPolicy.some((remaining) => remaining.code === w.code);
+            return warningsAfterPolicy.some(remaining => remaining.code === w.code);
         }
         if (w.code.startsWith('defeated_entities')) {
-            return warningsAfterMerge.some((remaining) => remaining.code === w.code);
+            return warningsAfterMerge.some(remaining => remaining.code === w.code);
         }
         if (w.code === 'pc_damage_roll_no_hp_delta') {
-            return warningsAfterMerge.some((remaining) => remaining.code === w.code);
+            return warningsAfterMerge.some(remaining => remaining.code === w.code);
         }
         return true;
     });

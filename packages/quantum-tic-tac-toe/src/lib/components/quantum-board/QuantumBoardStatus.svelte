@@ -17,23 +17,17 @@
 
     let { quantumState, mySlotIndex, players, canPickSpooky, isChooser }: Props = $props();
 
-    const winnerMark = $derived(
-        quantumState.winner === 0 ? 'X' : quantumState.winner === 1 ? 'O' : ''
-    );
+    const winnerMark = $derived(quantumState.winner === 0 ? 'X' : quantumState.winner === 1 ? 'O' : '');
     const winnerName = $derived(
         quantumState.winner !== null && quantumState.winner !== 'draw'
-            ? (players?.find((p) => p.slotIndex === quantumState.winner)?.name ?? 'Opponent')
+            ? (players?.find(p => p.slotIndex === quantumState.winner)?.name ?? 'Opponent')
             : ''
     );
     const isWinner = $derived(
-        quantumState.winner !== null &&
-            quantumState.winner !== 'draw' &&
-            quantumState.winner === mySlotIndex
+        quantumState.winner !== null && quantumState.winner !== 'draw' && quantumState.winner === mySlotIndex
     );
     const isLoser = $derived(
-        quantumState.winner !== null &&
-            quantumState.winner !== 'draw' &&
-            quantumState.winner !== mySlotIndex
+        quantumState.winner !== null && quantumState.winner !== 'draw' && quantumState.winner !== mySlotIndex
     );
     const myMark = $derived(mySlotIndex === 0 || mySlotIndex === 1 ? slotToMark(mySlotIndex) : null);
     const activeMark = $derived(slotToMark(quantumState.currentPlayer));
@@ -58,7 +52,7 @@
                 <ul>
                     {#each quantumState.outcomeDetail.lines as L}
                         <li>
-                            Row for {L.playerMark}: cells {L.cells.map((c) => c + 1).join(', ')} — peak move
+                            Row for {L.playerMark}: cells {L.cells.map(c => c + 1).join(', ')} — peak move
                             <strong>{L.maxMoveId}</strong>
                         </li>
                     {/each}

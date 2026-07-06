@@ -130,9 +130,7 @@ describe('bullet wall collision', () => {
 
         expect(circleRectCollisionAt(prevX, prevY, r, wall)).toBe(false);
         expect(sweptCircleRectCollision(prevX, prevY, x, y, r, wall)).toBe(true);
-        expect(bulletHitsWall(makeBullet({ x, y, vx: x - prevX, vy: 0 }), wall, prevX, prevY)).toBe(
-            true
-        );
+        expect(bulletHitsWall(makeBullet({ x, y, vx: x - prevX, vy: 0 }), wall, prevX, prevY)).toBe(true);
     });
 
     it('detects hits when the bullet ends inside the wall', () => {
@@ -141,9 +139,7 @@ describe('bullet wall collision', () => {
         const x = prevX + TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default;
         const y = prevY;
 
-        expect(bulletHitsWall(makeBullet({ x, y, vx: x - prevX, vy: 0 }), wall, prevX, prevY)).toBe(
-            true
-        );
+        expect(bulletHitsWall(makeBullet({ x, y, vx: x - prevX, vy: 0 }), wall, prevX, prevY)).toBe(true);
     });
 
     it('registers grazing contact at exactly bullet radius', () => {
@@ -298,12 +294,7 @@ describe('bullet wall collision', () => {
         let bounces = 0;
         for (let t = 0; t < 10; t++) {
             const prevVx = bullet.vx;
-            const { hitWall } = advanceBulletWithCollisions(
-                bullet,
-                walls,
-                state.arenaWidth,
-                state.arenaHeight
-            );
+            const { hitWall } = advanceBulletWithCollisions(bullet, walls, state.arenaWidth, state.arenaHeight);
             if (Math.sign(prevVx) !== Math.sign(bullet.vx) && bullet.vx !== 0) bounces++;
             if (hitWall) {
                 expect(bounces).toBe(0);
@@ -368,14 +359,7 @@ describe('bullet tank collision', () => {
         const x = prevX + 60;
         const y = prevY + 60;
 
-        expect(
-            bulletHitsTank(
-                makeBullet({ x, y, vx: x - prevX, vy: y - prevY }),
-                tank,
-                prevX,
-                prevY
-            )
-        ).toBe(true);
+        expect(bulletHitsTank(makeBullet({ x, y, vx: x - prevX, vy: y - prevY }), tank, prevX, prevY)).toBe(true);
     });
 
     it('uses the tick start pose after arena ricochet instead of vx-derived prev', () => {
@@ -391,9 +375,7 @@ describe('bullet tank collision', () => {
 
         advanceBulletWithCollisions(bullet, [], 800, 600);
 
-        expect(
-            bulletHitsTankThisTick(bullet, tank, bulletStartX, bulletStartY, tank.x, tank.y)
-        ).toBe(true);
+        expect(bulletHitsTankThisTick(bullet, tank, bulletStartX, bulletStartY, tank.x, tank.y)).toBe(true);
     });
 
     it('detects hits when a tank crosses the bullet path during the same tick', () => {
@@ -412,15 +394,6 @@ describe('bullet tank collision', () => {
         advanceBulletWithCollisions(bullet, [], 800, 600);
         tank.y -= 4;
 
-        expect(
-            bulletHitsTankThisTick(
-                bullet,
-                tank,
-                bulletStartX,
-                bulletStartY,
-                tankStartX,
-                tankStartY
-            )
-        ).toBe(true);
+        expect(bulletHitsTankThisTick(bullet, tank, bulletStartX, bulletStartY, tankStartX, tankStartY)).toBe(true);
     });
 });

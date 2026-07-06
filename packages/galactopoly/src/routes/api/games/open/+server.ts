@@ -37,10 +37,10 @@ export const GET: RequestHandler = async ({ platform }) => {
             gameId: game.gameId,
             status: game.status,
             creator: getCreatorName(game),
-        playerCount: game.players.length,
-        maxPlayers:
-            game.pendingConfiguration?.playerSlots?.filter((s) => s.type !== 'Disabled').length ??
-            GALACTOPOLY_CONSTANTS.MAX_PLAYERS,
+            playerCount: game.players.length,
+            maxPlayers:
+                game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled').length ??
+                GALACTOPOLY_CONSTANTS.MAX_PLAYERS,
             createdAt: game.createdAt,
             gameType: game.gameType || 'MULTIPLAYER',
             pendingConfiguration: game.pendingConfiguration,

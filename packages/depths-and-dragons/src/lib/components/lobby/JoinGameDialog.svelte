@@ -72,14 +72,14 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<Modal isOpen={isOpen} title="Join adventure — create your character" width="580px" onclose={handleCancel}>
+<Modal {isOpen} title="Join adventure — create your character" width="580px" onclose={handleCancel}>
     <div class="join-dialog-content">
         {#if error}
             <div class="error-message">{error}</div>
         {/if}
 
         <form
-            onsubmit={(e) => {
+            onsubmit={e => {
                 e.preventDefault();
                 handleSubmit();
             }}
@@ -124,7 +124,7 @@
                         race={selectedRace}
                         charClass={selectedClass}
                         gender={selectedGender}
-                        characterName={characterName}
+                        {characterName}
                     />
                 </div>
             </div>

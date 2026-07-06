@@ -27,7 +27,12 @@
     import ImageHoverPreview from '$lib/components/ImageHoverPreview.svelte';
     import { describeFermiNumber, formatFermiNumber } from '$lib/game/formatNumber';
     import { shouldShowQuestionUnit } from '$lib/game/shouldShowQuestionUnit';
-    import { countOccupiedPendingSubmissions, countReadyToRevealUnacked, countRevealDwellUnacked, isFermiCountdownArmed } from '$lib/game/phases';
+    import {
+        countOccupiedPendingSubmissions,
+        countReadyToRevealUnacked,
+        countRevealDwellUnacked,
+        isFermiCountdownArmed
+    } from '$lib/game/phases';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
     const storage = createClientStorage({ prefix: 'fermi_' });
@@ -60,7 +65,7 @@
     const gameId = $derived($page.params.gameId as string);
 
     const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
-    const joinedCount = $derived(game?.players.filter((p) => p.name).length ?? 0);
+    const joinedCount = $derived(game?.players.filter(p => p.name).length ?? 0);
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (uiPhase === 'waiting') return 'waiting';
@@ -84,21 +89,21 @@
 
     function getFermiWinners(g: GameRecord): FermiWinnerRow[] {
         const rows = g.players
-            .filter((p) => p.name)
-            .map((p) => ({
+            .filter(p => p.name)
+            .map(p => ({
                 name: p.name,
                 color: p.color,
                 slotIndex: p.slotIndex,
                 score: g.fermi.scores[String(p.slotIndex)] ?? 0
             }));
         if (rows.length === 0) return [];
-        const maxScore = Math.max(...rows.map((r) => r.score));
-        return rows.filter((r) => r.score === maxScore);
+        const maxScore = Math.max(...rows.map(r => r.score));
+        return rows.filter(r => r.score === maxScore);
     }
 
     function getSlotInfo(slotIndex: number) {
         if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
-        const p = game.players.find((x) => x.slotIndex === slotIndex);
+        const p = game.players.find(x => x.slotIndex === slotIndex);
         if (!p?.name)
             return {
                 type: 'open' as const,
@@ -370,9 +375,7 @@
     let questionLayoutWide = $state(false);
 
     const currentQuestionImageKey = $derived(
-        game?.fermi.currentQuestion?.image
-            ? `${game.fermi.currentQuestion.id}:${game.fermi.currentQuestion.image}`
-            : ''
+        game?.fermi.currentQuestion?.image ? `${game.fermi.currentQuestion.id}:${game.fermi.currentQuestion.image}` : ''
     );
 
     function stackedImageMaxHeightPx(): number {
@@ -429,7 +432,7 @@
 
     const myDisplayName = $derived.by(() => {
         if (game == null || mySlotIndex === null) return undefined;
-        return game.players.find((p) => p.slotIndex === mySlotIndex)?.name;
+        return game.players.find(p => p.slotIndex === mySlotIndex)?.name;
     });
 
     /** Quit is on the phase row except in these cases (footer Quit-only row). */
@@ -438,9 +441,7 @@
         if (game.status !== 'ACTIVE') return false;
 
         const phase = game.fermi.phase;
-        const named =
-            mySlotIndex !== null &&
-            game.players.some((p) => p.slotIndex === mySlotIndex && p.name);
+        const named = mySlotIndex !== null && game.players.some(p => p.slotIndex === mySlotIndex && p.name);
 
         if (phase === 'ANSWERING' && named) return false;
         if (phase === 'DISCUSSION' && named) return false;
@@ -482,18 +483,9 @@
 {:else if uiPhase === 'waiting' && game}
     {@const g = game}
     <div class="game-page" data-testid="waiting-room">
-        <GameInfoHeader
-            {gameId}
-            playerCount={joinedCount}
-            maxPlayers={g.maxPlayers}
-            isConnected={wsConnected}
-        >
+        <GameInfoHeader {gameId} playerCount={joinedCount} maxPlayers={g.maxPlayers} isConnected={wsConnected}>
             {#snippet subtitle()}
-                <FermiPointsLeaderboard
-                    players={g.players}
-                    scores={g.fermi.scores}
-                    mySlotIndex={mySlotIndex}
-                />
+                <FermiPointsLeaderboard players={g.players} scores={g.fermi.scores} {mySlotIndex} />
             {/snippet}
         </GameInfoHeader>
         <WaitingRoomStatusMessage
@@ -530,13 +522,15 @@
                     size="sm"
                     title="How to play (tutorial)"
                     customClass="quit-inline-touch"
-                    onclick={() => (showInstructionsModal = true)}>Help</Button>
+                    onclick={() => (showInstructionsModal = true)}>Help</Button
+                >
                 <Button
                     variant="ghost"
                     size="sm"
                     title="Leave game (asks for confirmation)"
                     customClass="quit-inline-touch"
-                    onclick={() => (showQuitConfirm = true)}>Quit</Button>
+                    onclick={() => (showQuitConfirm = true)}>Quit</Button
+                >
             </div>
         {/snippet}
         <GameInfoHeader
@@ -547,11 +541,7 @@
             headline={uiPhase === 'completed' ? 'Game over' : 'Fermi Showdown'}
         >
             {#snippet subtitle()}
-                <FermiPointsLeaderboard
-                    players={g.players}
-                    scores={g.fermi.scores}
-                    mySlotIndex={mySlotIndex}
-                />
+                <FermiPointsLeaderboard players={g.players} scores={g.fermi.scores} {mySlotIndex} />
             {/snippet}
         </GameInfoHeader>
 
@@ -570,10 +560,7 @@
                         bind:this={questionLayoutEl}
                     >
                         <figure class="question-figure">
-                            <ImageHoverPreview
-                                imageUrl={cq.image}
-                                alt={cq.imageAlt ?? cq.prompt}
-                            >
+                            <ImageHoverPreview imageUrl={cq.image} alt={cq.imageAlt ?? cq.prompt}>
                                 <img
                                     bind:this={questionImgEl}
                                     src={cq.image}
@@ -639,7 +626,7 @@
                 showTruth={false}
                 unit={game.fermi.currentQuestion.unit}
             />
-            {#if mySlotIndex !== null && game.players.some((p) => p.slotIndex === mySlotIndex && p.name)}
+            {#if mySlotIndex !== null && game.players.some(p => p.slotIndex === mySlotIndex && p.name)}
                 <div class="primary-quit-row">
                     <div class="primary-quit-leader" aria-hidden="true"></div>
                     <div class="primary-quit-main">
@@ -691,7 +678,7 @@
                     </p>
                 {/if}
             </section>
-            {#if mySlotIndex !== null && game.players.some((p) => p.slotIndex === mySlotIndex && p.name)}
+            {#if mySlotIndex !== null && game.players.some(p => p.slotIndex === mySlotIndex && p.name)}
                 <div class="primary-quit-row">
                     <div class="primary-quit-leader" aria-hidden="true"></div>
                     <div class="primary-quit-main">
@@ -771,7 +758,8 @@
                         size="sm"
                         title="How to play (tutorial)"
                         customClass="quit-inline-touch"
-                        onclick={() => (showInstructionsModal = true)}>Help</Button>
+                        onclick={() => (showInstructionsModal = true)}>Help</Button
+                    >
                     <Button variant="primary" size="sm" onclick={leaveToHome}>Play again</Button>
                 </div>
             </div>

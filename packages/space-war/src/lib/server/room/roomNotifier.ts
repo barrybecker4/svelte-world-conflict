@@ -32,10 +32,6 @@ export async function notifyGameAction(
     await roomNotifier(workerUrl).gameAction(gameId, seq, action, { lastUpdateAt });
 }
 
-export async function notifyGameEnded(
-    workerUrl: string,
-    gameId: string,
-    gameState: SpaceWarState
-): Promise<void> {
+export async function notifyGameEnded(workerUrl: string, gameId: string, gameState: SpaceWarState): Promise<void> {
     await roomNotifier(workerUrl).gameEnded(gameId, gameState);
 }

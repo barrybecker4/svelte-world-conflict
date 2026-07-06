@@ -4,11 +4,7 @@ import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameSettings, Player, ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
 import { generatePlanets, findRandomSafePosition } from '$lib/game/planets/generatePlanets';
 
-export function createInitialState(
-    gameId: string,
-    players: Player[],
-    settings?: Partial<GameSettings>
-): SpaceWarState {
+export function createInitialState(gameId: string, players: Player[], settings?: Partial<GameSettings>): SpaceWarState {
     const cfg = SPACE_WAR_CONSTANTS.CONFIG;
     const gameplaySettings = {
         planetCount: settings?.planetCount ?? cfg.PLANET_COUNT.default,

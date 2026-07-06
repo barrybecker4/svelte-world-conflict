@@ -14,11 +14,7 @@ export async function persistGameRecord(env: DndWorkerEnv, game: GameRecord): Pr
     void tryMirrorGameToShared(env, normalized);
 }
 
-export async function saveGame(
-    env: DndWorkerEnv,
-    game: GameRecord,
-    expectedLastUpdateAt?: number
-): Promise<number> {
+export async function saveGame(env: DndWorkerEnv, game: GameRecord, expectedLastUpdateAt?: number): Promise<number> {
     const started = Date.now();
     let res: Response | undefined;
     try {
@@ -48,9 +44,7 @@ export async function saveGame(
     }
 
     if (!isLocalWorkerDev(env)) {
-        throw new Error(
-            `Shared state worker save failed (status=${res?.status ?? 'unreachable'})`
-        );
+        throw new Error(`Shared state worker save failed (status=${res?.status ?? 'unreachable'})`);
     }
 
     game.lastUpdateAt = Date.now();
@@ -60,11 +54,7 @@ export async function saveGame(
 }
 
 /** Optimistic save with merge-on-conflict. Mutates `local` in place with merged server state. */
-export async function saveGameWithRetry(
-    env: DndWorkerEnv,
-    local: GameRecord,
-    maxAttempts = 5
-): Promise<number> {
+export async function saveGameWithRetry(env: DndWorkerEnv, local: GameRecord, maxAttempts = 5): Promise<number> {
     let lastError: unknown;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         try {

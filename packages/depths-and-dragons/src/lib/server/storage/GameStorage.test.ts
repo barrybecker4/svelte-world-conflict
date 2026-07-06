@@ -49,7 +49,7 @@ describe('GameStorage.saveGameWithRetry', () => {
         });
 
         const marker = { connected: false };
-        const result = await storage.saveGameWithRetry('dnd-test', (g) => {
+        const result = await storage.saveGameWithRetry('dnd-test', g => {
             marker.connected = true;
             if (!g.slotClaims) g.slotClaims = {};
             g.slotClaims['0'] = 'claim-1';
@@ -71,9 +71,7 @@ describe('GameStorage.saveGame ACTIVE ordering', () => {
         const game = minimalGame('dnd-kv-order', 1000);
         const storage = GameStorage.create({} as App.Platform);
         const kvStore = (storage as unknown as { kv: { put: ReturnType<typeof vi.fn> } }).kv;
-        const remoteStore = (
-            storage as unknown as { remote: { saveGame: ReturnType<typeof vi.fn> } }
-        ).remote;
+        const remoteStore = (storage as unknown as { remote: { saveGame: ReturnType<typeof vi.fn> } }).remote;
 
         vi.spyOn(storage as unknown as { fetchGame: () => Promise<GameRecord | null> }, 'fetchGame').mockResolvedValue(
             game

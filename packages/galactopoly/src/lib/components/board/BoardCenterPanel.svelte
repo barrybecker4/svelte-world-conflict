@@ -68,7 +68,7 @@
         }
 
         const lastRoll = gameState.lastDiceRoll;
-        const isDoubles = lastRoll ? (lastRoll.die1 === lastRoll.die2) : false;
+        const isDoubles = lastRoll ? lastRoll.die1 === lastRoll.die2 : false;
         if (isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3) {
             return false;
         }
@@ -91,11 +91,7 @@
         return false;
     });
 
-    const timerInfo = $derived.by(() => useNegativeCreditsTimer(
-        gameState,
-        currentTurnSlotIndex,
-        playerSlotIndex
-    ));
+    const timerInfo = $derived.by(() => useNegativeCreditsTimer(gameState, currentTurnSlotIndex, playerSlotIndex));
     const hasNegativeCredits = $derived(timerInfo.hasNegativeCredits);
 
     let currentTime = $state(Date.now());
@@ -138,11 +134,11 @@
 
     const isEndTurnDisabled = $derived(
         hasPendingAction ||
-        isProcessingDice ||
-        isProcessingEndTurn ||
-        isPlayerCurrentlyAnimating ||
-        !canEndTurn ||
-        hasNegativeCredits
+            isProcessingDice ||
+            isProcessingEndTurn ||
+            isPlayerCurrentlyAnimating ||
+            !canEndTurn ||
+            hasNegativeCredits
     );
 
     const isPlayerInJail = $derived.by(() => {
@@ -166,9 +162,7 @@
         return playerCredits >= 50;
     });
 
-    const isCurrentPlayerEliminated = $derived(
-        (gameState.eliminatedPlayers || []).includes(playerSlotIndex)
-    );
+    const isCurrentPlayerEliminated = $derived((gameState.eliminatedPlayers || []).includes(playerSlotIndex));
 
     const isGameCompleted = $derived(gameState.status === 'COMPLETED');
 
@@ -183,7 +177,8 @@
             return 'jail-roll';
         }
         if (!isPlayerInJail && !gameState.hasRolled && onRollDice) {
-            const isDoublesAgain = gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3;
+            const isDoublesAgain =
+                gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3;
             return isDoublesAgain ? 'roll-again' : 'roll';
         }
         if (gameState.hasRolled && onEndTurn && canEndTurn && !isEndTurnDisabled) {
@@ -211,11 +206,7 @@
 <div class="board-center-panel">
     <div class="board-center-content">
         <div class="board-center-stats">
-            <PlayerList
-                {gameState}
-                {currentTurnSlotIndex}
-                {setCreditRef}
-            />
+            <PlayerList {gameState} {currentTurnSlotIndex} {setCreditRef} />
         </div>
 
         <div class="board-center-right">
@@ -233,20 +224,12 @@
             {/if}
 
             {#if hasNegativeCredits && currentTurnSlotIndex === playerSlotIndex}
-                <NegativeCreditsWarning
-                    {hasNegativeCredits}
-                    {timeRemainingFormatted}
-                />
+                <NegativeCreditsWarning {hasNegativeCredits} {timeRemainingFormatted} />
             {/if}
 
             <div class="board-center-actions">
                 {#if isGameCompleted}
-                    <button
-                        class="game-button game-button-primary"
-                        onclick={handleLeave}
-                    >
-                        Leave
-                    </button>
+                    <button class="game-button game-button-primary" onclick={handleLeave}> Leave </button>
                 {:else if isPlayerInJail && currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onJailAction}
                     <JailActions
                         {isPlayerInJail}
@@ -256,23 +239,32 @@
                         {isProcessingDice}
                         {hasPendingAction}
                         {onJailAction}
-                        primaryJailAction={primaryAction === 'jail-roll' ? 'roll-doubles' : primaryAction === 'jail-pay' ? 'pay' : primaryAction === 'jail-card' ? 'use-card' : undefined}
+                        primaryJailAction={primaryAction === 'jail-roll'
+                            ? 'roll-doubles'
+                            : primaryAction === 'jail-pay'
+                              ? 'pay'
+                              : primaryAction === 'jail-card'
+                                ? 'use-card'
+                                : undefined}
                     />
                 {:else if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice && !isPlayerInJail}
                     {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3 && !isPlayerInJail}
-                        <button class="game-button game-button-primary" class:action-primary={primaryAction === 'roll-again'} onclick={onRollDice}>You had double {gameState.lastDiceRoll.die1}'s, Roll again</button>
+                        <button
+                            class="game-button game-button-primary"
+                            class:action-primary={primaryAction === 'roll-again'}
+                            onclick={onRollDice}>You had double {gameState.lastDiceRoll.die1}'s, Roll again</button
+                        >
                     {:else}
-                        <button class="game-button game-button-primary" class:action-primary={primaryAction === 'roll'} onclick={onRollDice}>Roll Dice</button>
+                        <button
+                            class="game-button game-button-primary"
+                            class:action-primary={primaryAction === 'roll'}
+                            onclick={onRollDice}>Roll Dice</button
+                        >
                     {/if}
                 {/if}
 
                 {#if isCurrentPlayerEliminated && !isGameCompleted}
-                    <button
-                        class="game-button game-button-primary"
-                        onclick={handleLeave}
-                    >
-                        Leave
-                    </button>
+                    <button class="game-button game-button-primary" onclick={handleLeave}> Leave </button>
                 {:else if !isGameCompleted && currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn}
                     <button
                         class="game-button game-button-primary"
@@ -405,11 +397,14 @@
     }
 
     @keyframes action-pulse-glow {
-        0%, 100% {
+        0%,
+        100% {
             box-shadow: 0 4px 8px rgba(37, 99, 235, 0.4);
         }
         50% {
-            box-shadow: 0 0 20px rgba(37, 99, 235, 0.8), 0 0 30px rgba(37, 99, 235, 0.5);
+            box-shadow:
+                0 0 20px rgba(37, 99, 235, 0.8),
+                0 0 30px rgba(37, 99, 235, 0.5);
         }
     }
 </style>

@@ -14,11 +14,7 @@ function slugPart(value: string): string {
     return value.trim().toLowerCase().replace(/\s+/g, '-');
 }
 
-export function characterPortraitSlug(
-    race: string,
-    charClass: string,
-    gender: string
-): string | undefined {
+export function characterPortraitSlug(race: string, charClass: string, gender: string): string | undefined {
     const normalizedRace = normalizeCharacterRace(race);
     const normalizedClass = normalizeCharacterClass(charClass);
     const normalizedGender = normalizeCharacterGender(gender);

@@ -60,14 +60,7 @@
             </span>
         </div>
         {#if openSlotCount > 0}
-            <button
-                type="button"
-                class="join-btn"
-                data-testid="lobby-join-button"
-                onclick={handleJoin}
-            >
-                Join
-            </button>
+            <button type="button" class="join-btn" data-testid="lobby-join-button" onclick={handleJoin}> Join </button>
         {/if}
     </div>
     {#if playerSlots.length > 0}

@@ -94,8 +94,7 @@ class WebSocketNotifier {
             gameIdentifier: 'galactopoly',
             config: WEBSOCKET_CONFIG,
             toSummary: game => gameRecordToLobbySummary(game as GameRecord),
-            sendLobbyMessage: message =>
-                gameNotifier.notify(getLobbyGameId('galactopoly'), message as BaseMessage)
+            sendLobbyMessage: message => gameNotifier.notify(getLobbyGameId('galactopoly'), message as BaseMessage)
         });
     }
 
@@ -103,10 +102,7 @@ class WebSocketNotifier {
         try {
             await fn();
         } catch (error) {
-            logger.error(
-                `[WebSocketNotifier] Failed to send ${type}:`,
-                error instanceof Error ? error.message : error
-            );
+            logger.error(`[WebSocketNotifier] Failed to send ${type}:`, error instanceof Error ? error.message : error);
             throw error;
         }
     }

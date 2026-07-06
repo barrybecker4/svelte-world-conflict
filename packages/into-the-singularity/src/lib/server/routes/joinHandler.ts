@@ -50,7 +50,7 @@ function validateJoinRequest(game: GameRecord, slotIndex: number, playerName: st
     }
 
     const slots = game.pendingConfiguration.playerSlots;
-    const slot = slots.find((s) => s.slotIndex === slotIndex);
+    const slot = slots.find(s => s.slotIndex === slotIndex);
     if (!slot) {
         return 'Slot not found';
     }
@@ -58,7 +58,7 @@ function validateJoinRequest(game: GameRecord, slotIndex: number, playerName: st
         return 'Slot is not available for joining';
     }
 
-    const existingPlayer = game.players.find((p) => p.slotIndex === slotIndex);
+    const existingPlayer = game.players.find(p => p.slotIndex === slotIndex);
     if (existingPlayer) {
         return 'Slot is already taken';
     }
@@ -159,9 +159,7 @@ export async function handleJoinGame(body: JoinGameBody, gameId: string, platfor
             }
 
             const verified = await storage.getGame(gameId);
-            const joined = verified?.players.some(
-                (p) => p.slotIndex === slotIndex && p.name === body.playerName.trim()
-            );
+            const joined = verified?.players.some(p => p.slotIndex === slotIndex && p.name === body.playerName.trim());
             if (!verified || !joined) {
                 return { outcome: 'retry', reason: 'stale_read' };
             }

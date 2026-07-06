@@ -45,18 +45,28 @@
             {#if showConfetti}
                 <div class="confetti-container">
                     {#each Array(50) as _}
-                        <div class="confetti" style="--delay: {Math.random() * 2}s; --x: {Math.random() * 100}%; --color: {['#ff6b6b', '#4ecdc4', '#ffe66d', '#95e1d3', '#f38181', '#aa96da', '#fcbad3', '#a8e6cf'][Math.floor(Math.random() * 8)]}"></div>
+                        <div
+                            class="confetti"
+                            style="--delay: {Math.random() * 2}s; --x: {Math.random() * 100}%; --color: {[
+                                '#ff6b6b',
+                                '#4ecdc4',
+                                '#ffe66d',
+                                '#95e1d3',
+                                '#f38181',
+                                '#aa96da',
+                                '#fcbad3',
+                                '#a8e6cf'
+                            ][Math.floor(Math.random() * 8)]}"
+                        ></div>
                     {/each}
                 </div>
             {/if}
-            
+
             <div class="victory-header">
                 <div class="trophy-icon">🏆</div>
                 <h1 class="victory-title">{isCurrentPlayer ? 'VICTORY!' : 'GAME OVER'}</h1>
                 <div class="victory-subtitle">
-                    {isCurrentPlayer 
-                        ? 'You are the Last Player Standing'
-                        : 'The Game Has Ended'}
+                    {isCurrentPlayer ? 'You are the Last Player Standing' : 'The Game Has Ended'}
                 </div>
             </div>
 
@@ -67,7 +77,8 @@
                         {#if isCurrentPlayer}
                             All other players have gone bankrupt. You have conquered the galaxy!
                         {:else}
-                            <strong>{winner.name.toLowerCase()}</strong> has conquered the galaxy. All other players have gone bankrupt.
+                            <strong>{winner.name.toLowerCase()}</strong> has conquered the galaxy. All other players have
+                            gone bankrupt.
                         {/if}
                     </div>
                 </div>
@@ -161,7 +172,8 @@
     }
 
     @keyframes trophy-bounce {
-        0%, 100% {
+        0%,
+        100% {
             transform: translateY(0) rotate(0deg);
         }
         25% {
@@ -185,7 +197,8 @@
     }
 
     @keyframes title-glow {
-        0%, 100% {
+        0%,
+        100% {
             filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.5));
         }
         50% {
@@ -210,7 +223,8 @@
     }
 
     @keyframes winner-pulse {
-        0%, 100% {
+        0%,
+        100% {
             box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
         }
         50% {
@@ -261,4 +275,3 @@
         margin: 0.5rem 0;
     }
 </style>
-

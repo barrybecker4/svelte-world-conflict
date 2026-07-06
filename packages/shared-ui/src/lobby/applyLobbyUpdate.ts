@@ -33,7 +33,7 @@ export function applyLobbyUpdateToStore<T extends { gameId: string; status: stri
     applyLobbyUpdate(
         {
             getGames: () => get(gamesStore),
-            setGames: (games) => gamesStore.set(games),
+            setGames: games => gamesStore.set(games),
             setLoading: options?.setLoading,
             onFallbackLoad: options?.onFallbackLoad
         },

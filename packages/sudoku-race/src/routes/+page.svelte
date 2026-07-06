@@ -187,8 +187,8 @@
             <Panel variant="dark" size="md" customClass="new-game-panel">
                 <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
                 <p class="dialog-hint">
-                    Choose mode, grid size, and options. The host can start when ready, or the game auto-starts
-                    when all seats are filled.
+                    Choose mode, grid size, and options. The host can start when ready, or the game auto-starts when all
+                    seats are filled.
                 </p>
                 <div class="dialog-fields">
                     <NewGameOptionsFields
@@ -281,7 +281,7 @@
             gameTitle={GAME_TITLE}
             maxPlayers={MAX_PLAYERS}
             {playerName}
-            showNameInput={showNameInput}
+            {showNameInput}
             {games}
             {loading}
             {error}

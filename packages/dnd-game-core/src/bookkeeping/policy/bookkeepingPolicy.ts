@@ -13,10 +13,7 @@ import { normalizeBeatPlanDefeatedEntities } from '../../sheet/combat/combatDefe
 import { pcAttackRollCount } from '../../turn/combat/combatBeatPlanUtils';
 import { connectionKey } from '../../map/directions/mapDirections';
 import { stripMovementFromMapUpdate } from '../../map/core/stripMovementFromMapUpdate';
-import {
-    mergeDoorStates,
-    normalizeBeatPlanDoorStates
-} from '../../turn/doors/applyDoorStatesFromBeatPlan';
+import { mergeDoorStates, normalizeBeatPlanDoorStates } from '../../turn/doors/applyDoorStatesFromBeatPlan';
 import { inferDoorStatesForBeatPlanMovement } from '../../turn/doors/inferDoorStatesForBeatPlanMovement';
 import { mergeBeatPlanDoorStatesIntoPlan } from '../../turn/doors/beatPlanDoors';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
@@ -60,10 +57,7 @@ function plannedDoorStatesFromBeatPlan(
     beatPlan: PlayerBeatPlan,
     anchorSlot?: number
 ): ReturnType<typeof mergeDoorStates> {
-    const inferred =
-        anchorSlot != null
-            ? inferDoorStatesForBeatPlanMovement(game, beatPlan.movement, anchorSlot)
-            : [];
+    const inferred = anchorSlot != null ? inferDoorStatesForBeatPlanMovement(game, beatPlan.movement, anchorSlot) : [];
     return mergeDoorStates(inferred, normalizeBeatPlanDoorStates(game, beatPlan.doorStates));
 }
 
@@ -93,12 +87,8 @@ function mergeBeatPlanDoorStatesIntoDiff(
     }
 
     const existing = diff.mapUpdate?.doorStates ?? [];
-    const existingKeys = new Set(
-        existing.map((d) => connectionKey(d.from.trim(), d.to.trim()))
-    );
-    const injected = planned.filter(
-        (d) => !existingKeys.has(connectionKey(d.from, d.to))
-    ).length;
+    const existingKeys = new Set(existing.map(d => connectionKey(d.from.trim(), d.to.trim())));
+    const injected = planned.filter(d => !existingKeys.has(connectionKey(d.from, d.to))).length;
     const merged = mergeDoorStates(planned, existing);
     return {
         diff: {
@@ -138,9 +128,7 @@ function filterEntityStates(
     entityStates: EntityStateEntry[],
     allowDefeated: (entityId: string) => boolean
 ): { diff: BookkeepingDiff; stripped: number } {
-    const kept = entityStates.filter(
-        (entry) => entry.state !== 'defeated' || allowDefeated(entry.entityId.trim())
-    );
+    const kept = entityStates.filter(entry => entry.state !== 'defeated' || allowDefeated(entry.entityId.trim()));
     const stripped = entityStates.length - kept.length;
     if (stripped === 0) return { diff, stripped: 0 };
     return {
@@ -155,11 +143,7 @@ function filterEntityStates(
     };
 }
 
-function sheetKeysMatch(
-    sheets: Record<string, CharacterSheet>,
-    a: string,
-    b: string
-): boolean {
+function sheetKeysMatch(sheets: Record<string, CharacterSheet>, a: string, b: string): boolean {
     const keyA = resolveSheetKey(sheets, a) ?? a;
     const keyB = resolveSheetKey(sheets, b) ?? b;
     return keyA === keyB;
@@ -173,7 +157,7 @@ function beatPlanAuthorizesSpellSlot(
 ): boolean {
     const casts = beatPlan.spellCasts ?? [];
     if (casts.length === 0) return false;
-    return casts.some((c) => {
+    return casts.some(c => {
         if (!sheetKeysMatch(sheets, c.sheetId, sheetId)) return false;
         if (slotLevel === undefined) return true;
         return c.spellLevel === slotLevel;
@@ -229,7 +213,7 @@ function upsertSpellSlotDelta(
     sheetKey: string,
     spellSlotUse: { level: number; count: 1 }
 ): void {
-    const idx = deltas.findIndex((d) => resolveSheetKey(sheets, d.sheetId) === sheetKey);
+    const idx = deltas.findIndex(d => resolveSheetKey(sheets, d.sheetId) === sheetKey);
     if (idx >= 0) {
         deltas[idx] = { ...deltas[idx]!, spellSlotUse };
     } else {
@@ -245,7 +229,7 @@ function mergeSingleSpellCastIntoDeltas(
     const sheetKey = resolveSheetKey(sheets, cast.sheetId);
     if (!sheetKey) return false;
 
-    if (deltas.some((d) => deltaHasSpellSlotUse(sheets, d, sheetKey, cast.spellLevel))) {
+    if (deltas.some(d => deltaHasSpellSlotUse(sheets, d, sheetKey, cast.spellLevel))) {
         return false;
     }
 
@@ -285,7 +269,7 @@ function stripUnauthorizedSpellSlotUses(
     beatPlan: PlayerBeatPlan
 ): { diff: BookkeepingDiff; stripped: number } {
     let stripped = 0;
-    const deltas = diff.deltas.map((delta) => {
+    const deltas = diff.deltas.map(delta => {
         const result = sanitizeUnauthorizedSpellSlotDelta(delta, sheets, beatPlan);
         stripped += result.stripped;
         return result.delta;
@@ -297,10 +281,7 @@ function stripUnauthorizedSpellSlotUses(
 }
 
 function collectExistingObjectiveRevealIds(update: ObjectiveUpdate): Set<string> {
-    return new Set([
-        ...(update.objectiveRevealIds ?? []),
-        ...(update.objectiveReveal ? [update.objectiveReveal] : [])
-    ]);
+    return new Set([...(update.objectiveRevealIds ?? []), ...(update.objectiveReveal ? [update.objectiveReveal] : [])]);
 }
 
 function partitionCustomObjectivesByCatalog(
@@ -342,8 +323,7 @@ function convertCustomObjectivesToScenarioReveals(
     for (const id of fromCustom) revealIds.add(id);
 
     if (
-        revealIds.size ===
-            (update.objectiveRevealIds?.length ?? 0) + (update.objectiveReveal ? 1 : 0) &&
+        revealIds.size === (update.objectiveRevealIds?.length ?? 0) + (update.objectiveReveal ? 1 : 0) &&
         remainingCustom.length === update.customObjectivesAdd.length
     ) {
         return diff;
@@ -386,9 +366,7 @@ function stripInvalidObjectiveRevealIds(
     update: ObjectiveUpdate,
     scenario: Scenario
 ): { update: ObjectiveUpdate; changed: boolean } {
-    const revealIds = (update.objectiveRevealIds ?? []).filter((id) =>
-        isValidObjectiveId(scenario, id)
-    );
+    const revealIds = (update.objectiveRevealIds ?? []).filter(id => isValidObjectiveId(scenario, id));
     if (revealIds.length === (update.objectiveRevealIds ?? []).length) {
         return { update, changed: false };
     }
@@ -401,11 +379,9 @@ function stripInvalidObjectiveRevealIds(
     };
 }
 
-function stripGarbageCustomObjectives(
-    update: ObjectiveUpdate
-): { update: ObjectiveUpdate; changed: boolean } {
+function stripGarbageCustomObjectives(update: ObjectiveUpdate): { update: ObjectiveUpdate; changed: boolean } {
     const customs = (update.customObjectivesAdd ?? []).filter(
-        (entry) => !GARBAGE_CUSTOM_OBJECTIVE.test(entry.title.trim())
+        entry => !GARBAGE_CUSTOM_OBJECTIVE.test(entry.title.trim())
     );
     if (customs.length === (update.customObjectivesAdd ?? []).length) {
         return { update, changed: false };
@@ -419,10 +395,7 @@ function stripGarbageCustomObjectives(
     };
 }
 
-function sanitizeObjectiveUpdate(
-    diff: BookkeepingDiff,
-    scenario: Scenario | undefined
-): BookkeepingDiff {
+function sanitizeObjectiveUpdate(diff: BookkeepingDiff, scenario: Scenario | undefined): BookkeepingDiff {
     const update = diff.objectiveUpdate;
     if (!update || !scenario) return diff;
 
@@ -457,29 +430,23 @@ function stripPartyRegroupUnlessAuthorized(
     return { diff: rest, stripped: true };
 }
 
-function allowDefeatedForOocBeat(
-    game: GameRecord,
-    entityStates: EntityStateEntry[]
-): (entityId: string) => boolean {
-    const defeatedIds = entityStates
-        .filter((entry) => entry.state === 'defeated')
-        .map((entry) => entry.entityId);
+function allowDefeatedForOocBeat(game: GameRecord, entityStates: EntityStateEntry[]): (entityId: string) => boolean {
+    const defeatedIds = entityStates.filter(entry => entry.state === 'defeated').map(entry => entry.entityId);
     const allowed = new Set(normalizeBeatPlanDefeatedEntities(game, defeatedIds));
-    return (id) => allowed.has(id);
+    return id => allowed.has(id);
 }
 
 function allowDefeatedForCombatBeat(beatPlan: PlayerBeatPlan): {
     skipFiltering: boolean;
     allowDefeated: (entityId: string) => boolean;
 } {
-    const authorized = new Set((beatPlan.defeatedEntities ?? []).map((id) => id.trim()));
-    const allowDefeatsFromBookkeeping =
-        authorized.size > 0 || pcAttackRollCount(beatPlan) > 0;
+    const authorized = new Set((beatPlan.defeatedEntities ?? []).map(id => id.trim()));
+    const allowDefeatsFromBookkeeping = authorized.size > 0 || pcAttackRollCount(beatPlan) > 0;
     if (allowDefeatsFromBookkeeping && authorized.size === 0) {
         return { skipFiltering: true, allowDefeated: () => true };
     }
     if (allowDefeatsFromBookkeeping) {
-        return { skipFiltering: false, allowDefeated: (id) => authorized.has(id) };
+        return { skipFiltering: false, allowDefeated: id => authorized.has(id) };
     }
     return { skipFiltering: false, allowDefeated: () => false };
 }
@@ -578,12 +545,7 @@ export function enforceBookkeepingPolicy(
     next = pendingFilter.diff;
     stats.strippedPendingLevelUpFields = pendingFilter.stripped;
 
-    const defeatStrip = stripUnauthorizedDefeatedEntities(
-        next,
-        beatPlan,
-        game,
-        options.oocOnlyBeat
-    );
+    const defeatStrip = stripUnauthorizedDefeatedEntities(next, beatPlan, game, options.oocOnlyBeat);
     next = defeatStrip.diff;
     stats.strippedUnauthorizedDefeats = defeatStrip.stripped;
 

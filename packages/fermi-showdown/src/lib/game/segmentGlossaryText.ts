@@ -1,8 +1,6 @@
 import { FERMI_GLOSSARY, type FermiGlossaryEntry } from './fermiGlossary';
 
-export type GlossarySegment =
-    | { kind: 'text'; text: string }
-    | { kind: 'term'; text: string; definition: string };
+export type GlossarySegment = { kind: 'text'; text: string } | { kind: 'term'; text: string; definition: string };
 
 type Match = { start: number; end: number; text: string; definition: string };
 

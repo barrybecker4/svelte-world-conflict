@@ -11,17 +11,17 @@
     let { stats, dateLabels, CHART_COLORS }: Props = $props();
 
     const gamesDatasets = $derived([
-        { label: 'Games Started', data: stats.map((s) => s.gamesStarted), color: CHART_COLORS.blue },
-        { label: 'Completed', data: stats.map((s) => s.completedGames), color: CHART_COLORS.green }
+        { label: 'Games Started', data: stats.map(s => s.gamesStarted), color: CHART_COLORS.blue },
+        { label: 'Completed', data: stats.map(s => s.completedGames), color: CHART_COLORS.green }
     ]);
 
     const outcomeDatasets = $derived([
-        { label: 'White won', data: stats.map((s) => s.whiteWins ?? 0), color: CHART_COLORS.yellow },
-        { label: 'Black won', data: stats.map((s) => s.blackWins ?? 0), color: CHART_COLORS.purple },
-        { label: 'Draw', data: stats.map((s) => s.draws ?? 0), color: CHART_COLORS.cyan }
+        { label: 'White won', data: stats.map(s => s.whiteWins ?? 0), color: CHART_COLORS.yellow },
+        { label: 'Black won', data: stats.map(s => s.blackWins ?? 0), color: CHART_COLORS.purple },
+        { label: 'Draw', data: stats.map(s => s.draws ?? 0), color: CHART_COLORS.cyan }
     ]);
 
-    const playerHistoryRows = $derived(stats.map((s) => ({ date: s.date, names: whoPlayedNames(s) })));
+    const playerHistoryRows = $derived(stats.map(s => ({ date: s.date, names: whoPlayedNames(s) })));
 </script>
 
 <ChartsGrid>

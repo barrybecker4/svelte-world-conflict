@@ -4,10 +4,7 @@ import type { LevelUpChange } from './levelAdvancement';
 import { enqueuePendingLevelUp } from './pendingLevelUp';
 import { resolveSheetKey } from '../sheetKeys';
 
-export function levelUpsFromBookkeepingDeltas(
-    game: GameRecord,
-    deltas: SheetDelta[]
-): LevelUpChange[] {
+export function levelUpsFromBookkeepingDeltas(game: GameRecord, deltas: SheetDelta[]): LevelUpChange[] {
     const levelUps: LevelUpChange[] = [];
     for (const delta of deltas) {
         if (delta.xpAdd === undefined && delta.xp === undefined) continue;

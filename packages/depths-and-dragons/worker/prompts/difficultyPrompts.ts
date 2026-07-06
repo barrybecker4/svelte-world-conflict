@@ -67,8 +67,7 @@ export function formatDifficultyBookkeepingSchemaHint(difficulty: GameDifficulty
     if (difficulty === 'easy') {
         return ' DIFFICULTY: REQUIRED PC-targeting damage rolls -> hp.current delta (subtract from CURRENT SHEETS).';
     }
-    const base =
-        ' DIFFICULTY: REQUIRED PC-targeting damage rolls -> hp.current delta (subtract from CURRENT SHEETS).';
+    const base = ' DIFFICULTY: REQUIRED PC-targeting damage rolls -> hp.current delta (subtract from CURRENT SHEETS).';
     if (difficulty === 'hard') {
         return `${base} When all PCs would be at 0 HP -> objectiveUpdate.scenarioFailed true, failureConditionId "tpk".`;
     }

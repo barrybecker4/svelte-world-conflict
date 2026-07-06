@@ -39,9 +39,9 @@ describe('assignAbilities', () => {
     });
 
     it('throws when score count does not match priority length', () => {
-        expect(() =>
-            assignAbilities([18, 15, 14], classAbilityPriority('Fighter'))
-        ).toThrow(/expected 6 scores, got 3/);
+        expect(() => assignAbilities([18, 15, 14], classAbilityPriority('Fighter'))).toThrow(
+            /expected 6 scores, got 3/
+        );
     });
 });
 

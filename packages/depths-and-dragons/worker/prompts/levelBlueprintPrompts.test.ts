@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    buildLevelBlueprintSystemPrompt,
-    LEVEL_BLUEPRINT_SCHEMA_HINT
-} from './levelBlueprintPrompts';
+import { buildLevelBlueprintSystemPrompt, LEVEL_BLUEPRINT_SCHEMA_HINT } from './levelBlueprintPrompts';
 import { requireLevelConstraints } from '@dnd/game-core/level/constraints/levelConstraints';
 
 describe('levelBlueprintPrompts', () => {

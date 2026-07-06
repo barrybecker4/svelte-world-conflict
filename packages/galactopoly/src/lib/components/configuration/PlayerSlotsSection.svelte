@@ -43,8 +43,9 @@
                         <select
                             class="difficulty-select"
                             value={slot.difficulty || 'easy'}
-                            onchange={(e) => onUpdateDifficulty(slot.slotIndex, e.currentTarget.value as 'easy' | 'medium' | 'hard')}
-                            onclick={(e) => e.stopPropagation()}
+                            onchange={e =>
+                                onUpdateDifficulty(slot.slotIndex, e.currentTarget.value as 'easy' | 'medium' | 'hard')}
+                            onclick={e => e.stopPropagation()}
                         >
                             <option value="easy">Easy</option>
                             <option value="medium">Medium</option>
@@ -53,11 +54,7 @@
                     {/if}
                 </div>
                 {#if slot.slotIndex !== 0}
-                    <button
-                        class="remove-btn"
-                        onclick={() => onRemoveSlot(slot.slotIndex)}
-                        title="Remove player"
-                    >
+                    <button class="remove-btn" onclick={() => onRemoveSlot(slot.slotIndex)} title="Remove player">
                         ×
                     </button>
                 {/if}
@@ -66,8 +63,15 @@
     </div>
     <div class="slot-actions">
         {#if activePlayerCount < GALACTOPOLY_CONSTANTS.MAX_PLAYERS}
-            <Button variant="secondary" size="sm" onclick={onAddAI} title="Add a computer-controlled player">Add AI</Button>
-            <Button variant="secondary" size="sm" onclick={onAddOpenSlot} title="Add an open slot that other human players can join">Add Open Slot</Button>
+            <Button variant="secondary" size="sm" onclick={onAddAI} title="Add a computer-controlled player"
+                >Add AI</Button
+            >
+            <Button
+                variant="secondary"
+                size="sm"
+                onclick={onAddOpenSlot}
+                title="Add an open slot that other human players can join">Add Open Slot</Button
+            >
         {/if}
     </div>
 </div>

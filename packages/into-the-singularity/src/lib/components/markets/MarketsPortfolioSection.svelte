@@ -17,18 +17,18 @@
 </script>
 
 <div class="game-panel p-4">
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+    <div class="mb-2 flex flex-wrap items-center justify-between gap-3">
         <h3 class="text-lg font-semibold">Portfolio</h3>
         <div class="flex gap-2">
             <button
-                class="px-4 py-2 rounded bg-green-700 text-white text-sm font-medium hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                class="rounded bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={!canTrade}
                 onclick={onBuy}
             >
                 Buy
             </button>
             <button
-                class="px-4 py-2 rounded bg-amber-700 text-white text-sm font-medium hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                class="rounded bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={!canTrade}
                 onclick={onSell}
             >

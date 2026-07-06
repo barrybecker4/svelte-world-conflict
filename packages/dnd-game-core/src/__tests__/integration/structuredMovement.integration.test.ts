@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ravineGame } from '../helpers/gameFixtures';
 import { actionMessage, emptyBeatPlan, emptyBookkeepingDiff } from '../helpers/structuredInputs';
-import {
-    applyStructuredMovementPhase,
-    applyStructuredServerBeat
-} from '../../turn/server/applyStructuredServerBeat';
+import { applyStructuredMovementPhase, applyStructuredServerBeat } from '../../turn/server/applyStructuredServerBeat';
 
 /** Cross-phase: prepare → movement → bookkeeping wiring (not map seam contracts). */
 describe('structured movement integration', () => {

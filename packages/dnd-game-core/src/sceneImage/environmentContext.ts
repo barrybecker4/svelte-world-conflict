@@ -30,13 +30,10 @@ function depthPhrase(mapLevel: number | undefined): string {
     return n === 1 ? '1 level below surface' : `${n} levels below surface`;
 }
 
-function dimensionPhrase(
-    game: GameRecord,
-    roomId: string
-): string | undefined {
+function dimensionPhrase(game: GameRecord, roomId: string): string | undefined {
     const pack = getLevelConstraints(game.dnd.scenarioId);
     if (!pack) return undefined;
-    const room = pack.requiredRooms.find((r) => r.roomId === roomId);
+    const room = pack.requiredRooms.find(r => r.roomId === roomId);
     if (!room) return undefined;
     const h = room.heightFt ?? room.diameterFt;
     if (h != null) return `~${room.widthFt}×${h} ft`;
@@ -75,20 +72,14 @@ function levelContextPhrase(game: GameRecord, roomId: string): string | undefine
 }
 
 /** Authoritative environment block for Flux scene prompts. */
-export function formatSceneEnvironmentForImage(
-    game: GameRecord,
-    anchorSlot: number
-): string | undefined {
+export function formatSceneEnvironmentForImage(game: GameRecord, anchorSlot: number): string | undefined {
     const map = game.dnd.explorationMap;
     const roomId = resolveAnchorRoomId(game, anchorSlot);
     if (!map || !roomId) return undefined;
 
     const loc = map.locations[roomId]!;
     const label = loc.label.trim() || roomId;
-    const appearance =
-        appearanceForLocation(map, roomId) ??
-        map.regionAppearance?.[roomId] ??
-        'dungeon';
+    const appearance = appearanceForLocation(map, roomId) ?? map.regionAppearance?.[roomId] ?? 'dungeon';
     const settingType = APPEARANCE_LABEL[appearance] ?? appearance;
     const depth = depthPhrase(map.locationLevels?.[roomId]);
     const dims = dimensionPhrase(game, roomId);
@@ -108,11 +99,7 @@ export function formatSceneEnvironmentForImage(
 }
 
 /** One-line note stored per room after a successful scene image. */
-export function buildLocationSceneNote(
-    game: GameRecord,
-    anchorSlot: number,
-    dmPrompt: string
-): string | undefined {
+export function buildLocationSceneNote(game: GameRecord, anchorSlot: number, dmPrompt: string): string | undefined {
     const env = formatSceneEnvironmentForImage(game, anchorSlot);
     if (!env) return undefined;
     const composition = dmPrompt.trim().slice(0, 80);
@@ -125,25 +112,17 @@ export function buildLocationSceneNote(
     if (envBudget < 40) {
         return composition.slice(0, LOCATION_SCENE_NOTE_MAX - 3) + '...';
     }
-    const envPart =
-        env.length <= envBudget ? env : env.slice(0, envBudget - 3) + '...';
+    const envPart = env.length <= envBudget ? env : env.slice(0, envBudget - 3) + '...';
     return envPart + suffix;
 }
 
-export function formatPriorLocationSceneNote(
-    game: GameRecord,
-    roomId: string
-): string | undefined {
+export function formatPriorLocationSceneNote(game: GameRecord, roomId: string): string | undefined {
     const note = game.dnd.locationSceneNotes?.[roomId]?.trim();
     if (!note) return undefined;
     return `Return to this place; match prior established look: ${note}`;
 }
 
-export function recordLocationSceneNote(
-    game: GameRecord,
-    anchorSlot: number,
-    dmPrompt: string
-): void {
+export function recordLocationSceneNote(game: GameRecord, anchorSlot: number, dmPrompt: string): void {
     const roomId = resolveAnchorRoomId(game, anchorSlot);
     const note = buildLocationSceneNote(game, anchorSlot, dmPrompt);
     if (!roomId || !note) return;

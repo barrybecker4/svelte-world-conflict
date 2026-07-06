@@ -35,9 +35,7 @@ export function classAbilityPriority(charClass: string): AbilityKey[] {
 
 export function assignAbilities(scores: number[], priority: AbilityKey[]): Abilities {
     if (scores.length !== priority.length) {
-        throw new Error(
-            `assignAbilities: expected ${priority.length} scores, got ${scores.length}`
-        );
+        throw new Error(`assignAbilities: expected ${priority.length} scores, got ${scores.length}`);
     }
     const sorted = [...scores].sort((a, b) => b - a);
     const abilities = {} as Abilities;

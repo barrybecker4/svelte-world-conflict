@@ -10,12 +10,7 @@ export function deriveOverallMastery(state: StudentState, subSkills: SubSkill[])
     return Math.round(total / subSkills.length);
 }
 
-export function applyMasteryDelta(
-    state: StudentState,
-    subSkillId: string,
-    delta: number,
-    subSkills: SubSkill[]
-): void {
+export function applyMasteryDelta(state: StudentState, subSkillId: string, delta: number, subSkills: SubSkill[]): void {
     const current = state.subSkillMastery[subSkillId] ?? 0;
     state.subSkillMastery[subSkillId] = Math.max(0, Math.min(100, current + delta));
     state.overallMastery = deriveOverallMastery(state, subSkills);
@@ -27,11 +22,7 @@ export function applyMasteryDelta(
     }
 }
 
-export function isSubSkillMastered(
-    state: StudentState,
-    subSkillId: string,
-    threshold: number
-): boolean {
+export function isSubSkillMastered(state: StudentState, subSkillId: string, threshold: number): boolean {
     return (state.subSkillMastery[subSkillId] ?? 0) >= threshold;
 }
 
@@ -44,24 +35,16 @@ export function isStruggling(state: StudentState): boolean {
 }
 
 export function getStudentSlotIndices(game: MasteryQuestGameRecord): number[] {
-    return game.players
-        .map((p) => p.slotIndex)
-        .filter((i) => (game.playerRoles[String(i)] ?? 'student') === 'student');
+    return game.players.map(p => p.slotIndex).filter(i => (game.playerRoles[String(i)] ?? 'student') === 'student');
 }
 
 export function getObserverSlotIndices(game: MasteryQuestGameRecord): number[] {
-    return game.players
-        .map((p) => p.slotIndex)
-        .filter((i) => game.playerRoles[String(i)] === 'observer');
+    return game.players.map(p => p.slotIndex).filter(i => game.playerRoles[String(i)] === 'observer');
 }
 
-export function nextSubSkillForStudent(
-    state: StudentState,
-    subSkills: SubSkill[],
-    threshold: number
-): SubSkill | null {
+export function nextSubSkillForStudent(state: StudentState, subSkills: SubSkill[], threshold: number): SubSkill | null {
     const ordered = [...subSkills].sort((a, b) => a.order - b.order);
-    return ordered.find((sk) => !isSubSkillMastered(state, sk.id, threshold)) ?? null;
+    return ordered.find(sk => !isSubSkillMastered(state, sk.id, threshold)) ?? null;
 }
 
 export function createInitialStudentState(subSkills: SubSkill[]): StudentState {
@@ -84,14 +67,10 @@ export function getStrugglingSubSkillIds(state: StudentState): string[] {
     return Object.entries(state.subSkillMastery)
         .filter(() => isStruggling(state))
         .map(([id]) => id)
-        .filter((id) => id === state.currentSubSkillId);
+        .filter(id => id === state.currentSubSkillId);
 }
 
-export function markStudentMastered(
-    mq: MasteryQuestGameState,
-    slotIndex: number,
-    now = Date.now()
-): void {
+export function markStudentMastered(mq: MasteryQuestGameState, slotIndex: number, now = Date.now()): void {
     const state = mq.studentStates[String(slotIndex)];
     if (!state || state.masteredAt) return;
     state.masteredAt = now;

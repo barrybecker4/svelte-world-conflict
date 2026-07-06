@@ -2,10 +2,7 @@ import type { TankBattleState } from '$lib/game/entities/gameTypes';
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
 import type { PositionSnapshot } from '$lib/client/interpolation/snapshotInterpolation';
-import {
-    resolveBulletRenderPos,
-    resolveTankRenderPose
-} from '$lib/client/interpolation/snapshotInterpolation';
+import { resolveBulletRenderPos, resolveTankRenderPose } from '$lib/client/interpolation/snapshotInterpolation';
 import { drawTank } from '$lib/game/rendering/drawTank';
 import {
     getExplosionShakeOffset,
@@ -117,16 +114,7 @@ export function renderArenaFrame(
         if (!tank?.alive) continue;
         const pose = resolveTankRenderPose(tank, player.slotIndex, renderPositions);
         const damageLevel = getTankDamageLevel(tank.health, tank.maxHealth);
-        drawTank(
-            ctx,
-            pose.x,
-            pose.y,
-            pose.angle,
-            player.color,
-            getPlayerGlow(player.slotIndex),
-            damageLevel,
-            now
-        );
+        drawTank(ctx, pose.x, pose.y, pose.angle, player.color, getPlayerGlow(player.slotIndex), damageLevel, now);
         drawTankHealthBar(ctx, pose.x, pose.y - 20, tank.health, tank.maxHealth);
     }
 

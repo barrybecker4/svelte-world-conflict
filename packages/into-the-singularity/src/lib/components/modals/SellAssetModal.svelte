@@ -12,20 +12,14 @@
     import { logger } from 'multiplayer-framework/shared';
     import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
-    const TRADABLE_ASSETS: TradableAsset[] = [
-        'stock_index',
-        'bond_index',
-        'gold',
-        'bitcoin',
-        'real_estate',
-    ];
+    const TRADABLE_ASSETS: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
 
     const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> = {
         stock_index: 'stockIndex',
         bond_index: 'bondIndex',
         gold: 'gold',
         bitcoin: 'bitcoin',
-        real_estate: 'realEstate',
+        real_estate: 'realEstate'
     };
 
     function getPrice(asset: TradableAsset, macro: MacroState): number {
@@ -53,16 +47,7 @@
         onclose: () => void;
     }
 
-    let {
-        isOpen,
-        gameId,
-        playerId,
-        company,
-        macro,
-        companies,
-        formatCurrency,
-        onclose,
-    }: Props = $props();
+    let { isOpen, gameId, playerId, company, macro, companies, formatCurrency, onclose }: Props = $props();
 
     let selectedAsset = $state<TradableAsset | null>(null);
     let selectedStake = $state<StakeOption | null>(null);
@@ -72,11 +57,11 @@
 
     const assetsWithHoldings = $derived(
         company && macro
-            ? TRADABLE_ASSETS.filter((a) => {
-                if (macro.monetaryStandard === 'bitcoin' && (a === 'bitcoin' || a === 'bond_index')) return false;
-                return getHoldings(company, a) > 0;
-            })
-            : [],
+            ? TRADABLE_ASSETS.filter(a => {
+                  if (macro.monetaryStandard === 'bitcoin' && (a === 'bitcoin' || a === 'bond_index')) return false;
+                  return getHoldings(company, a) > 0;
+              })
+            : []
     );
 
     const stakesWithHoldings = $derived.by((): StakeOption[] => {
@@ -91,26 +76,21 @@
     });
 
     const holdings = $derived(
-        selectedStake
-            ? selectedStake.shares
-            : selectedAsset && company
-              ? getHoldings(company, selectedAsset)
-              : 0,
+        selectedStake ? selectedStake.shares : selectedAsset && company ? getHoldings(company, selectedAsset) : 0
     );
 
     const price = $derived(
         selectedStake && companies
-            ? (getCompanyByFounderId(companies, selectedStake.founderId) ?? companies.get(selectedStake.founderId))?.sharePrice ?? 0
+            ? ((getCompanyByFounderId(companies, selectedStake.founderId) ?? companies.get(selectedStake.founderId))
+                  ?.sharePrice ?? 0)
             : selectedAsset && macro
               ? getPrice(selectedAsset, macro)
-              : 0,
+              : 0
     );
     const btcPrice = $derived(macro?.assetPrices?.bitcoin ?? 1);
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
     const priceInSpendCurrency = $derived(
-        isBitcoinStandard && price > 0 && btcPrice > 0 && selectedAsset !== 'bitcoin'
-            ? price / btcPrice
-            : price
+        isBitcoinStandard && price > 0 && btcPrice > 0 && selectedAsset !== 'bitcoin' ? price / btcPrice : price
     );
 
     const cashPreview = $derived.by(() => {
@@ -127,14 +107,14 @@
 
     const canSubmit = $derived(
         company &&
-        macro &&
-        gameId &&
-        playerId &&
-        (selectedAsset || selectedStake) &&
-        quantityToSell > 0 &&
-        quantityToSell <= holdings &&
-        price > 0 &&
-        !isSubmitting
+            macro &&
+            gameId &&
+            playerId &&
+            (selectedAsset || selectedStake) &&
+            quantityToSell > 0 &&
+            quantityToSell <= holdings &&
+            price > 0 &&
+            !isSubmitting
     );
 
     function handleClose() {
@@ -160,7 +140,11 @@
             if (!selectedAsset && stakesWithHoldings.length > 0) selectedStake = stakesWithHoldings[0];
         }
         if (isOpen && (selectedAsset || selectedStake)) {
-            const h = selectedStake ? selectedStake.shares : (selectedAsset && company ? getHoldings(company, selectedAsset) : 0);
+            const h = selectedStake
+                ? selectedStake.shares
+                : selectedAsset && company
+                  ? getHoldings(company, selectedAsset)
+                  : 0;
             if (quantityToSell > h) quantityToSell = h;
         }
     });
@@ -171,7 +155,11 @@
         isSubmitting = true;
         try {
             const payload = selectedStake
-                ? { side: 'sell' as const, asset: { type: 'player_company' as const, playerId: selectedStake.founderId }, amount: quantityToSell }
+                ? {
+                      side: 'sell' as const,
+                      asset: { type: 'player_company' as const, playerId: selectedStake.founderId },
+                      amount: quantityToSell
+                  }
                 : { side: 'sell' as const, asset: selectedAsset!, amount: quantityToSell };
             const response = await fetch(`/api/game/${gameId}/action`, {
                 method: 'POST',
@@ -179,8 +167,8 @@
                 body: JSON.stringify({
                     action: 'asset_trade',
                     playerId,
-                    data: payload,
-                }),
+                    data: payload
+                })
             });
             const jsonPromise = response.json();
             const data = await jsonPromise.catch(() => ({}));
@@ -204,31 +192,23 @@
         return formatCompactNumber(q);
     }
 
-    const step = $derived(
-        selectedAsset === 'bitcoin' && holdings > 0
-            ? Math.max(0.0001, holdings / 1000)
-            : 1,
-    );
+    const step = $derived(selectedAsset === 'bitcoin' && holdings > 0 ? Math.max(0.0001, holdings / 1000) : 1);
 </script>
 
-<Modal
-    isOpen={isOpen}
-    title="Sell asset"
-    width="480px"
-    onclose={handleClose}
->
+<Modal {isOpen} title="Sell asset" width="480px" onclose={handleClose}>
     {#if company && macro}
         <div class="space-y-4">
             {#if hasAnyHoldings}
                 <div>
-                    <p class="text-sm text-gray-400 block mb-2">Asset to sell</p>
+                    <p class="mb-2 block text-sm text-gray-400">Asset to sell</p>
                     {#if assetsWithHoldings.length > 0}
-                        <div class="flex flex-wrap gap-2 mb-2">
+                        <div class="mb-2 flex flex-wrap gap-2">
                             {#each assetsWithHoldings as asset}
                                 {@const h = getHoldings(company, asset)}
                                 <button
                                     type="button"
-                                    class="px-3 py-2 rounded text-sm transition-colors {selectedAsset === asset && !selectedStake
+                                    class="rounded px-3 py-2 text-sm transition-colors {selectedAsset === asset &&
+                                    !selectedStake
                                         ? 'bg-blue-600 text-white'
                                         : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
                                     onclick={() => {
@@ -252,7 +232,8 @@
                             {#each stakesWithHoldings as stake}
                                 <button
                                     type="button"
-                                    class="px-3 py-2 rounded text-sm transition-colors {selectedStake?.founderId === stake.founderId
+                                    class="rounded px-3 py-2 text-sm transition-colors {selectedStake?.founderId ===
+                                    stake.founderId
                                         ? 'bg-blue-600 text-white'
                                         : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
                                     onclick={() => {
@@ -268,7 +249,7 @@
                         </div>
                     {/if}
                     {#if (selectedAsset || selectedStake) && price > 0}
-                        <p class="text-xs text-gray-500 mt-1">
+                        <p class="mt-1 text-xs text-gray-500">
                             Price: <CurrencyAmount
                                 value={formatCurrency(priceInSpendCurrency)}
                                 scaleAmount={priceInSpendCurrency}
@@ -280,7 +261,7 @@
 
                 {#if (selectedAsset || selectedStake) && holdings > 0}
                     <div>
-                        <label for="sell-quantity" class="text-sm text-gray-400 flex justify-between mb-2">
+                        <label for="sell-quantity" class="mb-2 flex justify-between text-sm text-gray-400">
                             <span>Quantity to sell</span>
                             <span class="text-white">
                                 {#if selectedStake}
@@ -301,20 +282,22 @@
                             max={holdings}
                             step={selectedStake ? 1 : step}
                             value={quantityToSell}
-                            oninput={(e) => {
+                            oninput={e => {
                                 const v = parseFloat((e.currentTarget as HTMLInputElement).value);
                                 quantityToSell = Number.isFinite(v) ? Math.max(0, Math.min(holdings, v)) : 0;
                                 error = null;
                             }}
                             class="w-full accent-blue-500"
                         />
-                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <div class="mt-1 flex justify-between text-xs text-gray-500">
                             <span>0</span>
-                            <span>Max: {#if selectedStake}<CompactNumber value={holdings} /> shares{:else if selectedAsset}<CurrencyAmount
+                            <span
+                                >Max: {#if selectedStake}<CompactNumber value={holdings} /> shares{:else if selectedAsset}<CurrencyAmount
                                         value={formatQuantity(selectedAsset, holdings)}
                                         scaleAmount={holdings}
                                         scaleTooltipMode="compact"
-                                    />{/if}</span>
+                                    />{/if}</span
+                            >
                         </div>
                     </div>
 
@@ -333,7 +316,7 @@
                 {/if}
 
                 {#if error}
-                    <p class="text-amber-400 text-sm">{error}</p>
+                    <p class="text-sm text-amber-400">{error}</p>
                 {/if}
             {/if}
             {#if !hasAnyHoldings}

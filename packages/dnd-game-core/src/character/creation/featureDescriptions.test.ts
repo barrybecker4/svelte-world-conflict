@@ -19,7 +19,7 @@ describe('featureDescriptions', () => {
             }
         }
 
-        const missing = [...names].filter((n) => !hasFeatureExplanation(n));
+        const missing = [...names].filter(n => !hasFeatureExplanation(n));
         expect(missing, `missing tooltips: ${missing.join(', ')}`).toEqual([]);
     });
 

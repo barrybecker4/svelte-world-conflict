@@ -6,12 +6,7 @@ import {
     createGameWithSeed,
     waitForWaitingRoomOrGameInterface
 } from './helpers/game-setup';
-import {
-    endTurn,
-    waitForTurnStart,
-    synchronizeTurnTransition,
-    verifyTurnNumberSync,
-} from './helpers/game-actions';
+import { endTurn, waitForTurnStart, synchronizeTurnTransition, verifyTurnNumberSync } from './helpers/game-actions';
 import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 
 /**

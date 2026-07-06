@@ -7,7 +7,7 @@ function collapseExcessBlankLines(text: string): string {
 function splitSentences(text: string): string[] {
     return text
         .split(/(?<=[.!?])(?<![.!?][.!?])\s+/)
-        .map((s) => s.trim())
+        .map(s => s.trim())
         .filter(Boolean);
 }
 
@@ -25,10 +25,7 @@ function paragraphizeStreaming(sentences: string[], trimmed: string): string {
 }
 
 /** Ensure player-facing DM prose uses blank-line paragraph breaks. */
-export function normalizeDmNarrationParagraphs(
-    text: string,
-    options?: { streaming?: boolean }
-): string {
+export function normalizeDmNarrationParagraphs(text: string, options?: { streaming?: boolean }): string {
     if (!text) return text;
 
     const normalized = collapseExcessBlankLines(text);

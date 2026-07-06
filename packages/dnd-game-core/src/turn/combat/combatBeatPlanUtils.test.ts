@@ -43,24 +43,14 @@ describe('isLikelyFleeingBeat', () => {
 
     it('is true for level transition', () => {
         const game = gameAtRoom('hall');
-        expect(
-            isLikelyFleeingBeat(
-                game,
-                { movement: { levelTransition: { toLevelId: 'l2' } }, rolls: [] },
-                0
-            )
-        ).toBe(true);
+        expect(isLikelyFleeingBeat(game, { movement: { levelTransition: { toLevelId: 'l2' } }, rolls: [] }, 0)).toBe(
+            true
+        );
     });
 
     it('is true when destination room differs from current', () => {
         const game = gameAtRoom('hall');
-        expect(
-            isLikelyFleeingBeat(
-                game,
-                { movement: { destinationRoomId: 'escape' }, rolls: [] },
-                0
-            )
-        ).toBe(true);
+        expect(isLikelyFleeingBeat(game, { movement: { destinationRoomId: 'escape' }, rolls: [] }, 0)).toBe(true);
     });
 });
 

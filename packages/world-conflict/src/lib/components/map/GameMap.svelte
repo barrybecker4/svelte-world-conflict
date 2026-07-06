@@ -10,14 +10,14 @@
         canInteract as canInteractFromUtil,
         canInteractWithTemple as canInteractWithTempleFromUtil
     } from './mapRegionStyle';
-import type { TooltipData } from '$lib/client/feedback/TutorialTips';
-import {
-    screenToSVGCoordinates,
-    findRegionAtPosition,
-    getAdjustedTooltipPosition
-} from '$lib/client/utils/svgCoordinates';
-import SvgDefinitions from './SvgDefinitions.svelte';
-import RegionRenderer from './RegionRenderer.svelte';
+    import type { TooltipData } from '$lib/client/feedback/TutorialTips';
+    import {
+        screenToSVGCoordinates,
+        findRegionAtPosition,
+        getAdjustedTooltipPosition
+    } from '$lib/client/utils/svgCoordinates';
+    import SvgDefinitions from './SvgDefinitions.svelte';
+    import RegionRenderer from './RegionRenderer.svelte';
     import Army from './Army.svelte';
     import SmokeLayer from './SmokeLayer.svelte';
     import { Tooltip } from 'shared-ui';
@@ -126,14 +126,7 @@ import RegionRenderer from './RegionRenderer.svelte';
         isValidTarget: boolean,
         isWinnerRegion: boolean
     ): string {
-        return getInnerBorderColorFromUtil(
-            region,
-            gameState,
-            currentPlayer,
-            isSelected,
-            isValidTarget,
-            isWinnerRegion
-        );
+        return getInnerBorderColorFromUtil(region, gameState, currentPlayer, isSelected, isValidTarget, isWinnerRegion);
     }
 
     function canHighlightForTurn(region: Region): boolean {
@@ -152,21 +145,11 @@ import RegionRenderer from './RegionRenderer.svelte';
     }
 
     function canInteract(): boolean {
-        return canInteractFromUtil(
-            effectivePreviewMode,
-            gameState,
-            currentPlayer,
-            battleInProgress
-        );
+        return canInteractFromUtil(effectivePreviewMode, gameState, currentPlayer, battleInProgress);
     }
 
     function canInteractWithTemple(): boolean {
-        return canInteractWithTempleFromUtil(
-            effectivePreviewMode,
-            gameState,
-            currentPlayer,
-            battleInProgress
-        );
+        return canInteractWithTempleFromUtil(effectivePreviewMode, gameState, currentPlayer, battleInProgress);
     }
 
     function handleRegionClick(region: Region): void {

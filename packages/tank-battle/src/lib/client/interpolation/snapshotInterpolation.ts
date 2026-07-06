@@ -116,10 +116,7 @@ export function resolveBulletRenderPos(
 }
 
 /** Overlay interpolated positions onto authoritative state for rendering only. */
-export function mergeRenderState(
-    eventState: TankBattleState,
-    position: PositionSnapshot
-): TankBattleState {
+export function mergeRenderState(eventState: TankBattleState, position: PositionSnapshot): TankBattleState {
     const tanks = { ...eventState.tanks };
     for (const [slotStr, tank] of Object.entries(eventState.tanks)) {
         const slot = Number(slotStr);

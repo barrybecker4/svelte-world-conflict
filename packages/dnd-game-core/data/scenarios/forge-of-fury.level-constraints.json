@@ -39,41 +39,258 @@
         }
     ],
     "requiredRooms": [
-        { "levelId": "dwarven_outpost", "roomId": "outpost-yard", "label": "Outpost Yard", "appearance": "outdoor", "widthFt": 40, "heightFt": 30 },
-        { "levelId": "dwarven_outpost", "roomId": "supply-hall", "label": "Supply Hall", "appearance": "dungeon", "widthFt": 25, "heightFt": 20 },
-        { "levelId": "dwarven_outpost", "roomId": "pass-gate", "label": "Pass Gate", "appearance": "outdoor", "widthFt": 20, "heightFt": 10 },
-        { "levelId": "stone_tooth_pass", "roomId": "stone-tooth-pass", "label": "Stone Tooth Pass", "appearance": "outdoor", "widthFt": 20, "heightFt": 60 },
-        { "levelId": "stone_tooth_pass", "roomId": "glacier-arch", "label": "Glacier Arch", "appearance": "outdoor", "widthFt": 30, "heightFt": 20 },
-        { "levelId": "stone_tooth_pass", "roomId": "frost-stairs", "label": "Frost-Crusted Stairs", "appearance": "outdoor", "widthFt": 10, "heightFt": 20 },
-        { "levelId": "forge_l1", "roomId": "frost-arch", "label": "Blackened Arch", "appearance": "dungeon", "widthFt": 15, "heightFt": 10 },
-        { "levelId": "forge_l1", "roomId": "orc-war-camp", "label": "Orc War Camp", "appearance": "cavern", "widthFt": 35, "heightFt": 25 },
-        { "levelId": "forge_l1", "roomId": "upper-barracks", "label": "Upper Barracks", "appearance": "dungeon", "widthFt": 25, "heightFt": 20 },
-        { "levelId": "forge_l1", "roomId": "chieftain-hall", "label": "Chieftain's Hall", "appearance": "dungeon", "widthFt": 20, "heightFt": 20 },
-        { "levelId": "forge_l1", "roomId": "mine-stairs", "label": "Stairs to Mines", "appearance": "dungeon", "widthFt": 10, "heightFt": 15 },
-        { "levelId": "forge_l2", "roomId": "mine-landing", "label": "Mine Landing", "appearance": "cavern", "widthFt": 20, "heightFt": 20 },
-        { "levelId": "forge_l2", "roomId": "slave-pens", "label": "Slave Pens", "appearance": "dungeon", "widthFt": 30, "heightFt": 20 },
-        { "levelId": "forge_l2", "roomId": "duergar-workshop", "label": "Duergar Workshop", "appearance": "dungeon", "widthFt": 25, "heightFt": 15 },
-        { "levelId": "forge_l2", "roomId": "clan-seal-room", "label": "Clan Seal Room", "appearance": "dungeon", "widthFt": 15, "heightFt": 15 },
-        { "levelId": "forge_l2", "roomId": "forge-stairs", "label": "Stairs to Great Forge", "appearance": "dungeon", "widthFt": 10, "heightFt": 15 },
-        { "levelId": "forge_l3", "roomId": "forge-approach", "label": "Forge Approach", "appearance": "dungeon", "widthFt": 15, "heightFt": 40 },
-        { "levelId": "forge_l3", "roomId": "great-forge", "label": "Great Forge", "appearance": "cavern", "widthFt": 40, "heightFt": 30 },
-        { "levelId": "forge_l3", "roomId": "dragon-lair", "label": "Dragon's Lair", "appearance": "cavern", "widthFt": 30, "heightFt": 25 }
+        {
+            "levelId": "dwarven_outpost",
+            "roomId": "outpost-yard",
+            "label": "Outpost Yard",
+            "appearance": "outdoor",
+            "widthFt": 40,
+            "heightFt": 30
+        },
+        {
+            "levelId": "dwarven_outpost",
+            "roomId": "supply-hall",
+            "label": "Supply Hall",
+            "appearance": "dungeon",
+            "widthFt": 25,
+            "heightFt": 20
+        },
+        {
+            "levelId": "dwarven_outpost",
+            "roomId": "pass-gate",
+            "label": "Pass Gate",
+            "appearance": "outdoor",
+            "widthFt": 20,
+            "heightFt": 10
+        },
+        {
+            "levelId": "stone_tooth_pass",
+            "roomId": "stone-tooth-pass",
+            "label": "Stone Tooth Pass",
+            "appearance": "outdoor",
+            "widthFt": 20,
+            "heightFt": 60
+        },
+        {
+            "levelId": "stone_tooth_pass",
+            "roomId": "glacier-arch",
+            "label": "Glacier Arch",
+            "appearance": "outdoor",
+            "widthFt": 30,
+            "heightFt": 20
+        },
+        {
+            "levelId": "stone_tooth_pass",
+            "roomId": "frost-stairs",
+            "label": "Frost-Crusted Stairs",
+            "appearance": "outdoor",
+            "widthFt": 10,
+            "heightFt": 20
+        },
+        {
+            "levelId": "forge_l1",
+            "roomId": "frost-arch",
+            "label": "Blackened Arch",
+            "appearance": "dungeon",
+            "widthFt": 15,
+            "heightFt": 10
+        },
+        {
+            "levelId": "forge_l1",
+            "roomId": "orc-war-camp",
+            "label": "Orc War Camp",
+            "appearance": "cavern",
+            "widthFt": 35,
+            "heightFt": 25
+        },
+        {
+            "levelId": "forge_l1",
+            "roomId": "upper-barracks",
+            "label": "Upper Barracks",
+            "appearance": "dungeon",
+            "widthFt": 25,
+            "heightFt": 20
+        },
+        {
+            "levelId": "forge_l1",
+            "roomId": "chieftain-hall",
+            "label": "Chieftain's Hall",
+            "appearance": "dungeon",
+            "widthFt": 20,
+            "heightFt": 20
+        },
+        {
+            "levelId": "forge_l1",
+            "roomId": "mine-stairs",
+            "label": "Stairs to Mines",
+            "appearance": "dungeon",
+            "widthFt": 10,
+            "heightFt": 15
+        },
+        {
+            "levelId": "forge_l2",
+            "roomId": "mine-landing",
+            "label": "Mine Landing",
+            "appearance": "cavern",
+            "widthFt": 20,
+            "heightFt": 20
+        },
+        {
+            "levelId": "forge_l2",
+            "roomId": "slave-pens",
+            "label": "Slave Pens",
+            "appearance": "dungeon",
+            "widthFt": 30,
+            "heightFt": 20
+        },
+        {
+            "levelId": "forge_l2",
+            "roomId": "duergar-workshop",
+            "label": "Duergar Workshop",
+            "appearance": "dungeon",
+            "widthFt": 25,
+            "heightFt": 15
+        },
+        {
+            "levelId": "forge_l2",
+            "roomId": "clan-seal-room",
+            "label": "Clan Seal Room",
+            "appearance": "dungeon",
+            "widthFt": 15,
+            "heightFt": 15
+        },
+        {
+            "levelId": "forge_l2",
+            "roomId": "forge-stairs",
+            "label": "Stairs to Great Forge",
+            "appearance": "dungeon",
+            "widthFt": 10,
+            "heightFt": 15
+        },
+        {
+            "levelId": "forge_l3",
+            "roomId": "forge-approach",
+            "label": "Forge Approach",
+            "appearance": "dungeon",
+            "widthFt": 15,
+            "heightFt": 40
+        },
+        {
+            "levelId": "forge_l3",
+            "roomId": "great-forge",
+            "label": "Great Forge",
+            "appearance": "cavern",
+            "widthFt": 40,
+            "heightFt": 30
+        },
+        {
+            "levelId": "forge_l3",
+            "roomId": "dragon-lair",
+            "label": "Dragon's Lair",
+            "appearance": "cavern",
+            "widthFt": 30,
+            "heightFt": 25
+        }
     ],
     "requiredAdjacencies": [
-        { "levelId": "dwarven_outpost", "from": "outpost-yard", "to": "supply-hall", "connectionType": "door", "direction": "n" },
-        { "levelId": "dwarven_outpost", "from": "outpost-yard", "to": "pass-gate", "connectionType": "open", "direction": "s" },
-        { "levelId": "stone_tooth_pass", "from": "stone-tooth-pass", "to": "glacier-arch", "connectionType": "open", "direction": "s" },
-        { "levelId": "stone_tooth_pass", "from": "glacier-arch", "to": "frost-stairs", "connectionType": "open", "direction": "s" },
-        { "levelId": "forge_l1", "from": "frost-arch", "to": "orc-war-camp", "connectionType": "open", "direction": "s" },
-        { "levelId": "forge_l1", "from": "orc-war-camp", "to": "upper-barracks", "connectionType": "door", "direction": "w" },
-        { "levelId": "forge_l1", "from": "orc-war-camp", "to": "chieftain-hall", "connectionType": "door", "direction": "e" },
-        { "levelId": "forge_l1", "from": "chieftain-hall", "to": "mine-stairs", "connectionType": "stairs", "direction": "s" },
-        { "levelId": "forge_l2", "from": "mine-landing", "to": "slave-pens", "connectionType": "door", "direction": "w" },
-        { "levelId": "forge_l2", "from": "mine-landing", "to": "duergar-workshop", "connectionType": "door", "direction": "e" },
-        { "levelId": "forge_l2", "from": "duergar-workshop", "to": "clan-seal-room", "connectionType": "secret", "direction": "n" },
-        { "levelId": "forge_l2", "from": "duergar-workshop", "to": "forge-stairs", "connectionType": "stairs", "direction": "s" },
-        { "levelId": "forge_l3", "from": "forge-approach", "to": "great-forge", "connectionType": "door", "direction": "s" },
-        { "levelId": "forge_l3", "from": "great-forge", "to": "dragon-lair", "connectionType": "secret", "direction": "e" }
+        {
+            "levelId": "dwarven_outpost",
+            "from": "outpost-yard",
+            "to": "supply-hall",
+            "connectionType": "door",
+            "direction": "n"
+        },
+        {
+            "levelId": "dwarven_outpost",
+            "from": "outpost-yard",
+            "to": "pass-gate",
+            "connectionType": "open",
+            "direction": "s"
+        },
+        {
+            "levelId": "stone_tooth_pass",
+            "from": "stone-tooth-pass",
+            "to": "glacier-arch",
+            "connectionType": "open",
+            "direction": "s"
+        },
+        {
+            "levelId": "stone_tooth_pass",
+            "from": "glacier-arch",
+            "to": "frost-stairs",
+            "connectionType": "open",
+            "direction": "s"
+        },
+        {
+            "levelId": "forge_l1",
+            "from": "frost-arch",
+            "to": "orc-war-camp",
+            "connectionType": "open",
+            "direction": "s"
+        },
+        {
+            "levelId": "forge_l1",
+            "from": "orc-war-camp",
+            "to": "upper-barracks",
+            "connectionType": "door",
+            "direction": "w"
+        },
+        {
+            "levelId": "forge_l1",
+            "from": "orc-war-camp",
+            "to": "chieftain-hall",
+            "connectionType": "door",
+            "direction": "e"
+        },
+        {
+            "levelId": "forge_l1",
+            "from": "chieftain-hall",
+            "to": "mine-stairs",
+            "connectionType": "stairs",
+            "direction": "s"
+        },
+        {
+            "levelId": "forge_l2",
+            "from": "mine-landing",
+            "to": "slave-pens",
+            "connectionType": "door",
+            "direction": "w"
+        },
+        {
+            "levelId": "forge_l2",
+            "from": "mine-landing",
+            "to": "duergar-workshop",
+            "connectionType": "door",
+            "direction": "e"
+        },
+        {
+            "levelId": "forge_l2",
+            "from": "duergar-workshop",
+            "to": "clan-seal-room",
+            "connectionType": "secret",
+            "direction": "n"
+        },
+        {
+            "levelId": "forge_l2",
+            "from": "duergar-workshop",
+            "to": "forge-stairs",
+            "connectionType": "stairs",
+            "direction": "s"
+        },
+        {
+            "levelId": "forge_l3",
+            "from": "forge-approach",
+            "to": "great-forge",
+            "connectionType": "door",
+            "direction": "s"
+        },
+        {
+            "levelId": "forge_l3",
+            "from": "great-forge",
+            "to": "dragon-lair",
+            "connectionType": "secret",
+            "direction": "e"
+        }
     ],
     "requiredLandmarks": [
         { "levelId": "stone_tooth_pass", "roomId": "frost-stairs", "kind": "stairs" },
@@ -81,18 +298,97 @@
         { "levelId": "forge_l2", "roomId": "forge-stairs", "kind": "stairs" }
     ],
     "levelTransitions": [
-        { "fromLevelId": "dwarven_outpost", "fromRoomId": "pass-gate", "toLevelId": "stone_tooth_pass", "toRoomId": "stone-tooth-pass", "direction": "exit", "label": "Road to Stone Tooth Pass" },
-        { "fromLevelId": "stone_tooth_pass", "fromRoomId": "stone-tooth-pass", "toLevelId": "dwarven_outpost", "toRoomId": "pass-gate", "direction": "enter", "label": "Road to Outpost" },
-        { "fromLevelId": "stone_tooth_pass", "fromRoomId": "frost-stairs", "toLevelId": "forge_l1", "toRoomId": "frost-arch", "direction": "down", "label": "Stairs into Glacier Hold" },
-        { "fromLevelId": "forge_l1", "fromRoomId": "frost-arch", "toLevelId": "stone_tooth_pass", "toRoomId": "frost-stairs", "direction": "up", "label": "Stairs to Pass" },
-        { "fromLevelId": "forge_l1", "fromRoomId": "mine-stairs", "toLevelId": "forge_l2", "toRoomId": "mine-landing", "direction": "down", "label": "Stairs to Mines" },
-        { "fromLevelId": "forge_l2", "fromRoomId": "mine-landing", "toLevelId": "forge_l1", "toRoomId": "mine-stairs", "direction": "up", "label": "Stairs to Upper Halls" },
-        { "fromLevelId": "forge_l2", "fromRoomId": "forge-stairs", "toLevelId": "forge_l3", "toRoomId": "forge-approach", "direction": "down", "label": "Stairs to Great Forge" },
-        { "fromLevelId": "forge_l3", "fromRoomId": "forge-approach", "toLevelId": "forge_l2", "toRoomId": "forge-stairs", "direction": "up", "label": "Stairs to Mines" }
+        {
+            "fromLevelId": "dwarven_outpost",
+            "fromRoomId": "pass-gate",
+            "toLevelId": "stone_tooth_pass",
+            "toRoomId": "stone-tooth-pass",
+            "direction": "exit",
+            "label": "Road to Stone Tooth Pass"
+        },
+        {
+            "fromLevelId": "stone_tooth_pass",
+            "fromRoomId": "stone-tooth-pass",
+            "toLevelId": "dwarven_outpost",
+            "toRoomId": "pass-gate",
+            "direction": "enter",
+            "label": "Road to Outpost"
+        },
+        {
+            "fromLevelId": "stone_tooth_pass",
+            "fromRoomId": "frost-stairs",
+            "toLevelId": "forge_l1",
+            "toRoomId": "frost-arch",
+            "direction": "down",
+            "label": "Stairs into Glacier Hold"
+        },
+        {
+            "fromLevelId": "forge_l1",
+            "fromRoomId": "frost-arch",
+            "toLevelId": "stone_tooth_pass",
+            "toRoomId": "frost-stairs",
+            "direction": "up",
+            "label": "Stairs to Pass"
+        },
+        {
+            "fromLevelId": "forge_l1",
+            "fromRoomId": "mine-stairs",
+            "toLevelId": "forge_l2",
+            "toRoomId": "mine-landing",
+            "direction": "down",
+            "label": "Stairs to Mines"
+        },
+        {
+            "fromLevelId": "forge_l2",
+            "fromRoomId": "mine-landing",
+            "toLevelId": "forge_l1",
+            "toRoomId": "mine-stairs",
+            "direction": "up",
+            "label": "Stairs to Upper Halls"
+        },
+        {
+            "fromLevelId": "forge_l2",
+            "fromRoomId": "forge-stairs",
+            "toLevelId": "forge_l3",
+            "toRoomId": "forge-approach",
+            "direction": "down",
+            "label": "Stairs to Great Forge"
+        },
+        {
+            "fromLevelId": "forge_l3",
+            "fromRoomId": "forge-approach",
+            "toLevelId": "forge_l2",
+            "toRoomId": "forge-stairs",
+            "direction": "up",
+            "label": "Stairs to Mines"
+        }
     ],
     "contentBudgets": {
-        "forge_l1": { "minMonsters": 3, "maxMonsters": 6, "minTraps": 0, "maxTraps": 2, "minTreasure": 1, "maxTreasure": 3 },
-        "forge_l2": { "minMonsters": 2, "maxMonsters": 5, "minTraps": 1, "maxTraps": 3, "minTreasure": 1, "maxTreasure": 3, "minPuzzles": 0, "maxPuzzles": 1 },
-        "forge_l3": { "minMonsters": 2, "maxMonsters": 4, "minTraps": 1, "maxTraps": 2, "minTreasure": 2, "maxTreasure": 4 }
+        "forge_l1": {
+            "minMonsters": 3,
+            "maxMonsters": 6,
+            "minTraps": 0,
+            "maxTraps": 2,
+            "minTreasure": 1,
+            "maxTreasure": 3
+        },
+        "forge_l2": {
+            "minMonsters": 2,
+            "maxMonsters": 5,
+            "minTraps": 1,
+            "maxTraps": 3,
+            "minTreasure": 1,
+            "maxTreasure": 3,
+            "minPuzzles": 0,
+            "maxPuzzles": 1
+        },
+        "forge_l3": {
+            "minMonsters": 2,
+            "maxMonsters": 4,
+            "minTraps": 1,
+            "maxTraps": 2,
+            "minTreasure": 2,
+            "maxTreasure": 4
+        }
     }
 }

@@ -50,46 +50,59 @@ describe('toroidal', () => {
         const viewportWidth = 800;
         const viewportHeight = 600;
 
-        const nearLeftEdge = [...toroidalCopiesInView(
-            planetX,
-            planetY,
-            worldWidth,
-            worldHeight,
-            -50,
-            450,
-            viewportWidth,
-            viewportHeight,
-            margin
-        )];
+        const nearLeftEdge = [
+            ...toroidalCopiesInView(
+                planetX,
+                planetY,
+                worldWidth,
+                worldHeight,
+                -50,
+                450,
+                viewportWidth,
+                viewportHeight,
+                margin
+            )
+        ];
         expect(nearLeftEdge).toEqual([{ x: 100, y: 750 }]);
 
-        const nearRightSeam = [...toroidalCopiesInView(
-            planetX,
-            planetY,
-            worldWidth,
-            worldHeight,
-            1300,
-            450,
-            viewportWidth,
-            viewportHeight,
-            margin
-        )];
+        const nearRightSeam = [
+            ...toroidalCopiesInView(
+                planetX,
+                planetY,
+                worldWidth,
+                worldHeight,
+                1300,
+                450,
+                viewportWidth,
+                viewportHeight,
+                margin
+            )
+        ];
         expect(nearRightSeam).toEqual([{ x: 2100, y: 750 }]);
 
         const unwrapFlipCamera = 1101;
-        const flipped = unwrapNearReference(planetX, planetY, unwrapFlipCamera + viewportWidth / 2, 750, worldWidth, worldHeight);
-        expect(flipped.x).toBe(2100);
-        const stableCopies = [...toroidalCopiesInView(
+        const flipped = unwrapNearReference(
             planetX,
             planetY,
+            unwrapFlipCamera + viewportWidth / 2,
+            750,
             worldWidth,
-            worldHeight,
-            unwrapFlipCamera,
-            450,
-            viewportWidth,
-            viewportHeight,
-            margin
-        )];
+            worldHeight
+        );
+        expect(flipped.x).toBe(2100);
+        const stableCopies = [
+            ...toroidalCopiesInView(
+                planetX,
+                planetY,
+                worldWidth,
+                worldHeight,
+                unwrapFlipCamera,
+                450,
+                viewportWidth,
+                viewportHeight,
+                margin
+            )
+        ];
         expect(stableCopies).toEqual([]);
     });
 
@@ -102,17 +115,19 @@ describe('toroidal', () => {
         const viewportWidth = 5333;
         const viewportHeight = 4000;
 
-        const copies = [...toroidalCopiesInView(
-            photonX,
-            photonY,
-            worldWidth,
-            worldHeight,
-            cameraX,
-            0,
-            viewportWidth,
-            viewportHeight,
-            20
-        )];
+        const copies = [
+            ...toroidalCopiesInView(
+                photonX,
+                photonY,
+                worldWidth,
+                worldHeight,
+                cameraX,
+                0,
+                viewportWidth,
+                viewportHeight,
+                20
+            )
+        ];
 
         expect(copies.some(c => c.x === 8100 && c.y === 500)).toBe(true);
         expect(copies.some(c => c.x === 100 && c.y === 500)).toBe(false);

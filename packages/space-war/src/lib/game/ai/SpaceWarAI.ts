@@ -42,14 +42,7 @@ export function processSpaceWarAI(state: SpaceWarState): void {
             continue;
         }
 
-        const { dx, dy, dist } = wrappedDelta(
-            ship.x,
-            ship.y,
-            target.x,
-            target.y,
-            state.worldWidth,
-            state.worldHeight
-        );
+        const { dx, dy, dist } = wrappedDelta(ship.x, ship.y, target.x, target.y, state.worldWidth, state.worldHeight);
         const targetAngle = Math.atan2(dy, dx);
         let angleDiff = normalizeAngle(targetAngle - ship.angle);
 

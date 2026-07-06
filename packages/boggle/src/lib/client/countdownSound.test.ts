@@ -2,11 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createNewGameRecord } from '$lib/game/initialState';
 import { activateGameFromLobby } from '$lib/game/startFromLobby';
 import { PLAYER_COLORS } from '$lib/game/constants';
-import {
-    INITIAL_COUNTDOWN_SOUND_STATE,
-    boggleCountdownSessionKey,
-    stepBoggleCountdownSound
-} from './countdownSound';
+import { INITIAL_COUNTDOWN_SOUND_STATE, boggleCountdownSessionKey, stepBoggleCountdownSound } from './countdownSound';
 
 describe('countdownSound', () => {
     const game = createNewGameRecord('boggle-sound', 'Host', 2, PLAYER_COLORS, 60_000);

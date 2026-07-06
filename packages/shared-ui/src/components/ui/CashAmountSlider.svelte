@@ -32,13 +32,9 @@
     }: Props = $props();
 
     const baseMax = $derived(Math.max(0, cashBalance * 0.9));
-    const extendedMax = $derived(
-        extendMaxTo != null && extendMaxTo >= 0 ? Math.max(baseMax, extendMaxTo) : baseMax
-    );
+    const extendedMax = $derived(extendMaxTo != null && extendMaxTo >= 0 ? Math.max(baseMax, extendMaxTo) : baseMax);
     const maxAmount = $derived(
-        maxAmountOverride != null && maxAmountOverride >= 0
-            ? Math.min(extendedMax, maxAmountOverride)
-            : extendedMax
+        maxAmountOverride != null && maxAmountOverride >= 0 ? Math.min(extendedMax, maxAmountOverride) : extendedMax
     );
     const step = $derived(Math.max(1, maxAmount / 1000));
 
@@ -50,37 +46,20 @@
 </script>
 
 <div>
-    <div class="flex justify-between mb-2">
+    <div class="mb-2 flex justify-between">
         <label for={id} class="text-sm">{label}</label>
         {#if enableScaleTooltip}
             <span class="text-sm font-medium tabular-nums">
-                <CurrencyAmount
-                    value={formatCurrency(value)}
-                    scaleAmount={value}
-                    scaleTooltipMode={scaleTooltipMode}
-                />
+                <CurrencyAmount value={formatCurrency(value)} scaleAmount={value} {scaleTooltipMode} />
             </span>
         {:else}
             <span class="text-sm font-medium tabular-nums">{formatCurrency(value)}</span>
         {/if}
     </div>
-    <input
-        {id}
-        type="range"
-        min="0"
-        max={maxAmount}
-        step={step}
-        value={value}
-        oninput={handleInput}
-        class="cash-slider"
-    />
-    <p class="text-xs text-gray-500 mt-1">
+    <input {id} type="range" min="0" max={maxAmount} {step} {value} oninput={handleInput} class="cash-slider" />
+    <p class="mt-1 text-xs text-gray-500">
         0 to {#if enableScaleTooltip}
-            <CurrencyAmount
-                value={formatCurrency(maxAmount)}
-                scaleAmount={maxAmount}
-                scaleTooltipMode={scaleTooltipMode}
-            />
+            <CurrencyAmount value={formatCurrency(maxAmount)} scaleAmount={maxAmount} {scaleTooltipMode} />
         {:else}
             {formatCurrency(maxAmount)}
         {/if}{maxAmountOverride != null && maxAmountOverride < baseMax

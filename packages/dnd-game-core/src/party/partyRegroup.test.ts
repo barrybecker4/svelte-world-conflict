@@ -68,10 +68,7 @@ describe('applyPartyRegroup', () => {
     });
 
     it('merges groups, posts system chat, and shares exploration', () => {
-        vi.stubGlobal(
-            'crypto',
-            { randomUUID: () => 'uuid-regroup' } as unknown as Crypto
-        );
+        vi.stubGlobal('crypto', { randomUUID: () => 'uuid-regroup' } as unknown as Crypto);
         const game = splitPartyGame();
         game.dnd.explorationMap = createExplorationMap([0, 1], {
             id: 'start',
@@ -86,7 +83,7 @@ describe('applyPartyRegroup', () => {
         expect(applied).toBe(true);
         expect(game.dnd.party!.groups).toHaveLength(1);
         expect(game.dnd.party!.groups[0]!.memberSlots).toEqual([0, 1]);
-        const system = game.dnd.chatTail.find((m) => m.kind === 'system');
+        const system = game.dnd.chatTail.find(m => m.kind === 'system');
         expect(system?.text).toBe('The party reunites.');
         expect(game.dnd.explorationMap.exploredBySlot['1']).toContain('secret-a');
         vi.unstubAllGlobals();

@@ -158,12 +158,7 @@ export function valuesMapFromGrid(grid: number[][], comps: GridComponents): Valu
     return values;
 }
 
-export function assign(
-    comps: GridComponents,
-    key: CellKey,
-    value: number,
-    values: ValuesMap
-): ValuesMap | null {
+export function assign(comps: GridComponents, key: CellKey, value: number, values: ValuesMap): ValuesMap | null {
     const candidates = values[key];
     if (!candidates?.has(value)) return null;
     const next: ValuesMap = { ...values, [key]: new Set([value]) };
@@ -175,12 +170,7 @@ export function assign(
     return next;
 }
 
-export function eliminate(
-    comps: GridComponents,
-    key: CellKey,
-    value: number,
-    values: ValuesMap
-): ValuesMap | null {
+export function eliminate(comps: GridComponents, key: CellKey, value: number, values: ValuesMap): ValuesMap | null {
     const candidates = values[key];
     if (!candidates?.has(value)) return values;
     const remaining = new Set(candidates);

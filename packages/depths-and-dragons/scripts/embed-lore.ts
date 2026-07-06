@@ -34,10 +34,7 @@ function resolveAccountId(): string {
 }
 
 function resolveApiToken(): string {
-    const t =
-        process.env.CLOUDFLARE_API_TOKEN ??
-        process.env.CF_API_TOKEN ??
-        process.env.CLOUDFLARE_AUTH_TOKEN;
+    const t = process.env.CLOUDFLARE_API_TOKEN ?? process.env.CF_API_TOKEN ?? process.env.CLOUDFLARE_AUTH_TOKEN;
     if (!t) {
         throw new Error('Set CLOUDFLARE_API_TOKEN (Workers AI Read)');
     }
@@ -49,7 +46,7 @@ async function main() {
         .trim()
         .split('\n')
         .filter(Boolean)
-        .map((line) => JSON.parse(line) as NdjsonRow);
+        .map(line => JSON.parse(line) as NdjsonRow);
 
     const account = resolveAccountId();
     const token = resolveApiToken();
@@ -64,7 +61,7 @@ async function main() {
                 Authorization: `Bearer ${token}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ text: batch.map((r) => r.metadata.text) })
+            body: JSON.stringify({ text: batch.map(r => r.metadata.text) })
         });
         if (!res.ok) throw new Error(`Embed failed: ${await res.text()}`);
         const json = (await res.json()) as { result?: { data?: number[][] } };
@@ -77,11 +74,11 @@ async function main() {
         }
         console.log(`  ${Math.min(i + BATCH_SIZE, rows.length)} / ${rows.length}`);
     }
-    writeFileSync(ndjsonPath, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+    writeFileSync(ndjsonPath, rows.map(r => JSON.stringify(r)).join('\n') + '\n');
     console.log(`Wrote ${ndjsonPath}`);
 }
 
-main().catch((e) => {
+main().catch(e => {
     console.error(e);
     process.exit(1);
 });

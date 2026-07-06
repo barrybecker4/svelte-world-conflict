@@ -1,9 +1,6 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
-    import {
-        spellOptionsForClass,
-        spellsKnownGainAtLevel
-    } from '@dnd/game-core/sheet/progression/spellOptions';
+    import { spellOptionsForClass, spellsKnownGainAtLevel } from '@dnd/game-core/sheet/progression/spellOptions';
     import type { CharacterSheet, Spell } from '@dnd/game-core/types';
 
     interface Props {
@@ -16,20 +13,16 @@
 
     const pickCount = $derived(spellsKnownGainAtLevel(sheet.class, targetLevel));
     const options = $derived(
-        spellOptionsForClass(sheet.class).filter(
-            (s) => !sheet.spells.some((known) => known.id === s.id)
-        )
+        spellOptionsForClass(sheet.class).filter(s => !sheet.spells.some(known => known.id === s.id))
     );
     let query = $state('');
     let selected = $state<string[]>([]);
 
-    const filtered = $derived(
-        options.filter((s) => s.name.toLowerCase().includes(query.trim().toLowerCase()))
-    );
+    const filtered = $derived(options.filter(s => s.name.toLowerCase().includes(query.trim().toLowerCase())));
 
     function toggle(id: string) {
         if (selected.includes(id)) {
-            selected = selected.filter((x) => x !== id);
+            selected = selected.filter(x => x !== id);
             return;
         }
         if (selected.length >= pickCount) return;
@@ -37,7 +30,7 @@
     }
 
     function confirm() {
-        const spells = options.filter((s) => selected.includes(s.id));
+        const spells = options.filter(s => selected.includes(s.id));
         onCommit(spells);
     }
 </script>
@@ -67,12 +60,7 @@
             </li>
         {/each}
     </ul>
-    <Button
-        class="mt-4"
-        variant="primary"
-        disabled={selected.length !== pickCount}
-        onclick={confirm}
-    >
+    <Button class="mt-4" variant="primary" disabled={selected.length !== pickCount} onclick={confirm}>
         Confirm spells ({selected.length}/{pickCount})
     </Button>
 </div>

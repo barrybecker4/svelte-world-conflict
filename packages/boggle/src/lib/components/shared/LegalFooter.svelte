@@ -4,8 +4,16 @@
     let { compact = false }: { compact?: boolean } = $props();
 </script>
 
-<footer class="legal-footer" class:legal-footer--modal={!compact} class:legal-footer--compact={compact} aria-label="Legal notices">
-    <p>{compact ? HOME_FOOTER_NOTICE : UNOFFICIAL_DISCLAIMER} <a href="/ATTRIBUTION.md">Full attribution &amp; licenses</a></p>
+<footer
+    class="legal-footer"
+    class:legal-footer--modal={!compact}
+    class:legal-footer--compact={compact}
+    aria-label="Legal notices"
+>
+    <p>
+        {compact ? HOME_FOOTER_NOTICE : UNOFFICIAL_DISCLAIMER}
+        <a href="/ATTRIBUTION.md">Full attribution &amp; licenses</a>
+    </p>
 </footer>
 
 <style>

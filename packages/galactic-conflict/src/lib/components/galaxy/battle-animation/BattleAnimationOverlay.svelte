@@ -85,7 +85,13 @@
     </text>
 
     <!-- Close button -->
-    <g class="close-button" role="button" tabindex="0" on:click={handleClose} on:keydown={(e) => e.key === 'Enter' && handleClose()}>
+    <g
+        class="close-button"
+        role="button"
+        tabindex="0"
+        on:click={handleClose}
+        on:keydown={e => e.key === 'Enter' && handleClose()}
+    >
         <circle cx={overlayWidth - 12} cy="12" r="8" fill="rgba(0, 0, 0, 0.5)" stroke="#ef4444" stroke-width="1" />
         <line x1={overlayWidth - 16} y1="8" x2={overlayWidth - 8} y2="16" stroke="#ef4444" stroke-width="1.5" />
         <line x1={overlayWidth - 8} y1="8" x2={overlayWidth - 16} y2="16" stroke="#ef4444" stroke-width="1.5" />
@@ -98,10 +104,7 @@
         </text>
 
         <!-- Ship count and casualties -->
-        <ShipCountDisplay
-            shipCount={animationState.displayedAttackerShips}
-            casualties={attackerCasualties}
-        />
+        <ShipCountDisplay shipCount={animationState.displayedAttackerShips} casualties={attackerCasualties} />
 
         <!-- Dice (same vertical band as outcome toast - only one shown at a time) -->
         <g transform="translate(0, 20) scale(0.8)">
@@ -110,7 +113,15 @@
     </g>
 
     <!-- VS divider -->
-    <line x1={overlayWidth / 2} y1="30" x2={overlayWidth / 2} y2="72" stroke="#374151" stroke-width="1.5" stroke-dasharray="5 2" />
+    <line
+        x1={overlayWidth / 2}
+        y1="30"
+        x2={overlayWidth / 2}
+        y2="72"
+        stroke="#374151"
+        stroke-width="1.5"
+        stroke-dasharray="5 2"
+    />
     <text x={overlayWidth / 2} y="50" text-anchor="middle" fill="#6b7280" font-size="10" font-weight="bold">VS</text>
 
     <!-- Defender side (right) -->
@@ -120,10 +131,7 @@
         </text>
 
         <!-- Ship count and casualties -->
-        <ShipCountDisplay
-            shipCount={animationState.displayedDefenderShips}
-            casualties={defenderCasualties}
-        />
+        <ShipCountDisplay shipCount={animationState.displayedDefenderShips} casualties={defenderCasualties} />
 
         <!-- Dice (same band as outcome) -->
         <g transform="translate(0, 20) scale(0.8)">
@@ -141,7 +149,7 @@
                 height="14"
                 rx="4"
                 fill={outcomeIsAttackerWin ? attackerColor : defenderColor}
-                opacity=0.7
+                opacity="0.7"
             />
             <text
                 x={overlayWidth / 2}
@@ -192,7 +200,7 @@
     }
 
     .battle-title {
-        animation: flash-title 2.0s ease-in-out infinite alternate;
+        animation: flash-title 2s ease-in-out infinite alternate;
     }
 
     .outcome-message {
@@ -204,7 +212,8 @@
     }
 
     @keyframes pulse-border {
-        0%, 100% {
+        0%,
+        100% {
             stroke-opacity: 1;
         }
         50% {
@@ -233,7 +242,8 @@
     }
 
     @keyframes battle-pulse {
-        0%, 100% {
+        0%,
+        100% {
             stroke-opacity: 1;
             r: 28;
         }

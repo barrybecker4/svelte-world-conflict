@@ -16,15 +16,13 @@
     });
 
     const myGroup = $derived(getGroupForSlot(party, playerSlot));
-    const otherGroups = $derived(party.groups.filter((g) => g.id !== myGroup?.id));
+    const otherGroups = $derived(party.groups.filter(g => g.id !== myGroup?.id));
     const multipleGroups = $derived(party.groups.length > 1);
 
-    const elsewhereSummary = $derived(
-        otherGroups.map((g) => groupLabel(g, game.dnd.sheets)).join('; ')
-    );
+    const elsewhereSummary = $derived(otherGroups.map(g => groupLabel(g, game.dnd.sheets)).join('; '));
 
     function isAiSlot(slot: number): boolean {
-        return game.players.find((p) => p.slotIndex === slot)?.isAI === true;
+        return game.players.find(p => p.slotIndex === slot)?.isAI === true;
     }
 </script>
 
@@ -36,16 +34,15 @@
                 {#each myGroup.memberSlots as slot, i (slot)}
                     {#if i > 0}<span class="name-sep">, </span>{/if}
                     {#if slot === playerSlot}
-                        <span class="name-own">{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span
-                        ><span class="you-suffix"> (you)</span>
+                        <span class="name-own">{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span><span
+                            class="you-suffix"
+                        >
+                            (you)</span
+                        >
                     {:else if isAiSlot(slot)}
-                        <span class="name-companion"
-                            >{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span
-                        >
+                        <span class="name-companion">{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span>
                     {:else}
-                        <span class="name-member"
-                            >{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span
-                        >
+                        <span class="name-member">{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span>
                     {/if}
                 {/each}
             </span>

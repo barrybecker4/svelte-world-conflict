@@ -2,11 +2,7 @@ const WALL_FILL_RGB = { r: 100, g: 116, b: 139 } as const;
 const WALL_STROKE_RGB = { r: 148, g: 163, b: 184 } as const;
 const DAMAGED_BRIGHTNESS = 0.65;
 
-function rgba(
-    rgb: { r: number; g: number; b: number },
-    alpha: number,
-    brightness = 1
-): string {
+function rgba(rgb: { r: number; g: number; b: number }, alpha: number, brightness = 1): string {
     const scale = brightness;
     return `rgba(${Math.round(rgb.r * scale)}, ${Math.round(rgb.g * scale)}, ${Math.round(rgb.b * scale)}, ${alpha})`;
 }

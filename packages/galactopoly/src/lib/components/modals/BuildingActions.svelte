@@ -45,7 +45,9 @@
                     size="sm"
                     onclick={onBuildColony}
                     disabled={!canBuildColony}
-                    title={!canBuildColony ? 'Cannot build colony (need monopoly and credits)' : `Build Colony (${formatCredits(colonyCost)})`}
+                    title={!canBuildColony
+                        ? 'Cannot build colony (need monopoly and credits)'
+                        : `Build Colony (${formatCredits(colonyCost)})`}
                 >
                     ↑
                 </IconButton>
@@ -55,17 +57,14 @@
                     size="sm"
                     onclick={onBuildCity}
                     disabled={!canBuildCity}
-                    title={!canBuildCity ? 'Cannot build city (need credits)' : `Build City (${formatCredits(cityCost)})`}
+                    title={!canBuildCity
+                        ? 'Cannot build city (need credits)'
+                        : `Build City (${formatCredits(cityCost)})`}
                 >
                     ↑
                 </IconButton>
             {:else if buildingCount.cities > 0}
-                <IconButton
-                    variant="primary"
-                    size="sm"
-                    disabled={true}
-                    title="Cannot build more buildings"
-                >
+                <IconButton variant="primary" size="sm" disabled={true} title="Cannot build more buildings">
                     ↑
                 </IconButton>
             {/if}

@@ -163,7 +163,12 @@
                 onHowToPlay={() => (showInstructionsModal = true)}
             >
                 {#snippet statsButton()}
-                    <Button variant="ghost" size="sm" onclick={() => (showStats = true)} data-testid="historical-stats-btn">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        onclick={() => (showStats = true)}
+                        data-testid="historical-stats-btn"
+                    >
                         Historical stats
                     </Button>
                 {/snippet}
@@ -183,7 +188,7 @@
                 {loading}
                 {error}
                 {wsConnected}
-                gamesManager={gamesManager}
+                {gamesManager}
                 joinMode="single"
                 joinPrompt="join an open game"
                 onNameSubmit={handleNameSubmit}

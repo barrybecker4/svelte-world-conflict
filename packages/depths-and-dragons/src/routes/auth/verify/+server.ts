@@ -7,13 +7,7 @@ export const GET: RequestHandler = async ({ request, platform, url }) => {
     const env = await getMergedServerEnv(platform);
     const config = getDepthsAuthConfig(env);
     const next = url.searchParams.get('next') ?? '/';
-    const result = await handleVerifyMagicLink(
-        request,
-        platform,
-        config,
-        next.startsWith('/') ? next : '/',
-        env
-    );
+    const result = await handleVerifyMagicLink(request, platform, config, next.startsWith('/') ? next : '/', env);
 
     if (result.status === 302 && result.headers?.Location) {
         const path = normalizeVerifyRedirectLocation(result.headers.Location, url.origin, config.appBaseUrl);

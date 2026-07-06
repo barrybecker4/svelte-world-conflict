@@ -97,20 +97,26 @@ describe('singularity timeline balance', () => {
      * (`techPro` axis + outcome), not from hardcoded scenario multipliers. Timeline path
      * isolates that stack; full GameLoop adds wipeouts and company macro that can invert ordering.
      */
-    it('tech policy branches widen singularity timing more than crypto branches (timeline)', {
-        timeout: 120_000
-    }, () => {
-        const seeds = Array.from({ length: 10 }, (_, i) => 100 + i);
-        const techYears = seeds.map(
-            seed => (runToSingularityDays(seed, 'slow-tech') - runToSingularityDays(seed, 'fast-tech')) / 365.25
-        );
-        const cryptoYears = seeds.map(seed =>
-            Math.abs(runToSingularityDays(seed, 'anti-crypto') - runToSingularityDays(seed, 'pro-crypto')) / 365.25
-        );
-        expect(median(techYears)).toBeGreaterThanOrEqual(4);
-        expect(median(techYears)).toBeGreaterThan(median(cryptoYears));
-        expect(techYears.every(year => year > 0)).toBe(true);
-    });
+    it(
+        'tech policy branches widen singularity timing more than crypto branches (timeline)',
+        {
+            timeout: 120_000
+        },
+        () => {
+            const seeds = Array.from({ length: 10 }, (_, i) => 100 + i);
+            const techYears = seeds.map(
+                seed => (runToSingularityDays(seed, 'slow-tech') - runToSingularityDays(seed, 'fast-tech')) / 365.25
+            );
+            const cryptoYears = seeds.map(
+                seed =>
+                    Math.abs(runToSingularityDays(seed, 'anti-crypto') - runToSingularityDays(seed, 'pro-crypto')) /
+                    365.25
+            );
+            expect(median(techYears)).toBeGreaterThanOrEqual(4);
+            expect(median(techYears)).toBeGreaterThan(median(cryptoYears));
+            expect(techYears.every(year => year > 0)).toBe(true);
+        }
+    );
 
     it('full sim: fast-tech and slow-tech often both reach singularity', { timeout: 600_000 }, () => {
         const seeds = Array.from({ length: 12 }, (_, i) => 200 + i);

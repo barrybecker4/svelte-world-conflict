@@ -14,7 +14,7 @@ describe('consumeNarrativeStream', () => {
         const narrative = await consumeNarrativeStream('g1', chunks(['hello ', 'world']), {
             firstTokenMs: 5000,
             totalMs: 10_000,
-            onText: (t) => received.push(t)
+            onText: t => received.push(t)
         });
         expect(narrative).toBe('hello world');
         expect(received).toEqual(['hello ', 'world']);
@@ -48,7 +48,7 @@ describe('consumeNarrativeStream', () => {
 
     it('times out when first token never arrives', async () => {
         async function* slow(): AsyncGenerator<NarrativeChunk> {
-            await new Promise((r) => setTimeout(r, 200));
+            await new Promise(r => setTimeout(r, 200));
             yield { type: 'text', data: 'late' };
         }
         await expect(

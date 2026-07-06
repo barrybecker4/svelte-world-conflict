@@ -9,7 +9,7 @@
     import PlayerStatsDisplay from './info-panel/PlayerStatsDisplay.svelte';
     import Leaderboard from './info-panel/Leaderboard.svelte';
     import GameResultModal from './modals/GameResultModal.svelte';
-import DefeatedModal from './modals/DefeatedModal.svelte';
+    import DefeatedModal from './modals/DefeatedModal.svelte';
 
     interface Props {
         gameState: GalacticGameStateData;
@@ -59,45 +59,52 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
     const currentPlayer = $derived(gameState.players.find(p => p.slotIndex === currentPlayerId));
     const myPlanets = $derived(gameState.planets.filter(p => p.ownerId === currentPlayerId));
     const myShipsOnPlanets = $derived(myPlanets.reduce((sum, p) => sum + p.ships, 0));
-    const myArmadaShips = $derived(gameState.armadas
-        .filter(a => a.ownerId === currentPlayerId)
-        .reduce((sum, a) => sum + a.ships, 0));
+    const myArmadaShips = $derived(
+        gameState.armadas.filter(a => a.ownerId === currentPlayerId).reduce((sum, a) => sum + a.ships, 0)
+    );
     const totalShips = $derived(myShipsOnPlanets + myArmadaShips);
-    const totalResources = $derived(currentPlayerId !== null ? (gameState.resourcesByPlayer?.[currentPlayerId] ?? 0) : 0);
-    
-    const timeRemaining = $derived(Math.max(0, (gameState.startTime + gameState.durationMinutes * 60 * 1000) - currentTime));
+    const totalResources = $derived(
+        currentPlayerId !== null ? (gameState.resourcesByPlayer?.[currentPlayerId] ?? 0) : 0
+    );
+
+    const timeRemaining = $derived(
+        Math.max(0, gameState.startTime + gameState.durationMinutes * 60 * 1000 - currentTime)
+    );
     const minutesRemaining = $derived(Math.floor(timeRemaining / 60000));
     const secondsRemaining = $derived(Math.floor((timeRemaining % 60000) / 1000));
 
     function getPlayerStats(player: Player) {
         const planets = gameState.planets.filter(p => p.ownerId === player.slotIndex);
-        const ships = planets.reduce((sum, p) => sum + p.ships, 0) +
+        const ships =
+            planets.reduce((sum, p) => sum + p.ships, 0) +
             gameState.armadas.filter(a => a.ownerId === player.slotIndex).reduce((sum, a) => sum + a.ships, 0);
         return { planets: planets.length, ships };
     }
 
     // Sort players by planets owned (descending)
-    const sortedPlayers = $derived([...gameState.players].sort((a, b) => {
-        const aStats = getPlayerStats(a);
-        const bStats = getPlayerStats(b);
-        if (aStats.planets !== bStats.planets) return bStats.planets - aStats.planets;
-        return bStats.ships - aStats.ships;
-    }));
+    const sortedPlayers = $derived(
+        [...gameState.players].sort((a, b) => {
+            const aStats = getPlayerStats(a);
+            const bStats = getPlayerStats(b);
+            if (aStats.planets !== bStats.planets) return bStats.planets - aStats.planets;
+            return bStats.ships - aStats.ships;
+        })
+    );
 
     // Delay showing game over until all battle animations complete
     const shouldShowGameOver = $derived(isGameCompleted(gameState) && $battleAnimations.size === 0);
-    
+
     // Delay showing eliminated/resigned message until battle animations complete
     const shouldShowEliminatedMessage = $derived((isEliminated || hasResigned) && $battleAnimations.size === 0);
 
     // Only show players as eliminated in leaderboard if they're not currently being attacked
     // This prevents showing elimination before the battle animation finishes
-    const playersBeingAttacked = $derived(new Set(
-        Array.from($battleAnimations.values()).map(anim => anim.replay.defenderPlayerId)
-    ));
-    const visibleEliminatedPlayers = $derived((gameState.eliminatedPlayers ?? []).filter(
-        playerId => !playersBeingAttacked.has(playerId)
-    ));
+    const playersBeingAttacked = $derived(
+        new Set(Array.from($battleAnimations.values()).map(anim => anim.replay.defenderPlayerId))
+    );
+    const visibleEliminatedPlayers = $derived(
+        (gameState.eliminatedPlayers ?? []).filter(playerId => !playersBeingAttacked.has(playerId))
+    );
 
     // Feedback dialog state
     let showFeedbackDialog = $state(false);
@@ -156,9 +163,7 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
     {#if shouldShowGameOver}
         <div class="game-over-actions">
             {#if onNewGame}
-                <button class="new-game-btn" onclick={onNewGame} data-testid="new-game-btn">
-                    New Game
-                </button>
+                <button class="new-game-btn" onclick={onNewGame} data-testid="new-game-btn"> New Game </button>
             {/if}
         </div>
     {/if}
@@ -175,9 +180,7 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
                     {/if}
                 {/if}
                 {#if onLeave}
-                    <button class="leave-btn" onclick={onLeave}>
-                        Leave
-                    </button>
+                    <button class="leave-btn" onclick={onLeave}> Leave </button>
                 {/if}
             </div>
         </div>
@@ -192,11 +195,15 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
         {#if onResign && gameState.status !== 'COMPLETED' && !hasResigned && !isEliminated}
             <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
         {/if}
-        <FeedbackButton onclick={() => showFeedbackDialog = true} />
+        <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
     </div>
 
     <!-- Connection status at bottom (low priority) -->
-    <div class="connection-status connection-status-bottom" class:connected={isConnected} data-testid="connection-status">
+    <div
+        class="connection-status connection-status-bottom"
+        class:connected={isConnected}
+        data-testid="connection-status"
+    >
         <span class="status-dot"></span>
         {isConnected ? 'Connected' : 'Disconnected'}
     </div>
@@ -209,17 +216,14 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
     onclose={() => (resultDialogDismissed = true)}
 />
 
-<DefeatedModal
-    isOpen={showDefeatedDialog}
-    onclose={() => (defeatedDialogDismissed = true)}
-/>
+<DefeatedModal isOpen={showDefeatedDialog} onclose={() => (defeatedDialogDismissed = true)} />
 
 <FeedbackDialog
     isOpen={showFeedbackDialog}
     gameName="Galactic Conflict™"
     gameVersion="1.0.2"
     playerName={currentPlayer?.name}
-    onclose={() => showFeedbackDialog = false}
+    onclose={() => (showFeedbackDialog = false)}
 />
 
 <style>
@@ -287,7 +291,6 @@ import DefeatedModal from './modals/DefeatedModal.svelte';
         color: #a78bfa;
         font-family: monospace;
     }
-
 
     /* Action section - no margin-top: auto so roster and Resign stay close on small screens */
     .action-section {

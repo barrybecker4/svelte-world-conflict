@@ -59,6 +59,7 @@ A typed `lobbyUpdate` WebSocket message on channel `lobby-{gameIdentifier}` that
 _Avoid_: polling-only lobby, bare `gameUpdated` without summary for slot UI
 
 **Lobby lifecycle (server)**:
+
 - Create while accepting players → `lobbyGameCreated(summary)`
 - Join or leave while still in lobby → `lobbyGameUpdated(summary)` **and** `gameUpdate` to `{gameId}` (see ADR 0011)
 - Start, auto-start, or game leaves lobby → `lobbyGameRemoved(gameId)` **and** `gameStarted` + `gameUpdate` to `{gameId}`

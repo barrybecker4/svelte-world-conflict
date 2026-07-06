@@ -25,14 +25,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         const { maxPlayers, roundDurationMs, boardSize } = resolveCreateGameOptions(body);
         const gameId = generateGameId();
-        const game = createNewGameRecord(
-            gameId,
-            playerName,
-            maxPlayers,
-            PLAYER_COLORS,
-            roundDurationMs,
-            boardSize
-        );
+        const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, roundDurationMs, boardSize);
 
         const storage = GameStorage.create(platform!);
         if (isLobbyReadyToStart(game)) {

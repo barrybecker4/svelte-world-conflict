@@ -1,5 +1,9 @@
 import type { StandardMessage } from 'multiplayer-framework/shared';
-import type { GameWebSocketClient, SingularityGameActionMessage, SingularityGameSnapshotMessage } from '$lib/client/websocket/GameWebSocketClient';
+import type {
+    GameWebSocketClient,
+    SingularityGameActionMessage,
+    SingularityGameSnapshotMessage
+} from '$lib/client/websocket/GameWebSocketClient';
 import type { GameStateData } from '$lib/game/types';
 import type { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
 import { processActionPresentation } from '$lib/client/sync/processActionPresentation';
@@ -13,17 +17,16 @@ import {
     type GameUpdateSocketMessage
 } from '$lib/composables/connection/gameConnectionTypes';
 
-export type { GameUpdateCallback, GameEndCallback, GameEndRecord, GameSyncMeta } from '$lib/composables/connection/gameConnectionTypes';
+export type {
+    GameUpdateCallback,
+    GameEndCallback,
+    GameEndRecord,
+    GameSyncMeta
+} from '$lib/composables/connection/gameConnectionTypes';
 
-export type ActionSyncStateCallback = (
-    gameStateData: GameStateData,
-    seq: number
-) => void;
+export type ActionSyncStateCallback = (gameStateData: GameStateData, seq: number) => void;
 
-export function registerGameEndHandler(
-    client: GameWebSocketClient,
-    onGameEnd: GameEndCallback | undefined
-): void {
+export function registerGameEndHandler(client: GameWebSocketClient, onGameEnd: GameEndCallback | undefined): void {
     client.onGameEnded((payload: unknown) => {
         const record = extractRecordFromUnknown(payload);
         if (!record) return;
@@ -31,10 +34,7 @@ export function registerGameEndHandler(
     });
 }
 
-export function registerGameUpdateHandler(
-    client: GameWebSocketClient,
-    onGameUpdate: GameUpdateCallback
-): void {
+export function registerGameUpdateHandler(client: GameWebSocketClient, onGameUpdate: GameUpdateCallback): void {
     client.onGameUpdate((data: GameStateData, message?: StandardMessage<GameStateData>) => {
         if (!data) return;
 

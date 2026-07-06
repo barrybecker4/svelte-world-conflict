@@ -8,10 +8,7 @@ export interface DraggableModalElements {
  * Attach window move/up listeners on mousedown so dragging works reliably
  * even when many modal instances are mounted.
  */
-export function useDraggableModal(
-    isActive: () => boolean,
-    getElements: () => DraggableModalElements | null
-) {
+export function useDraggableModal(isActive: () => boolean, getElements: () => DraggableModalElements | null) {
     let offset = $state({ x: 0, y: 0 });
     let dragging = false;
     let dragStart = { x: 0, y: 0 };
@@ -83,8 +80,7 @@ export function useDraggableModal(
 
         const attach = () => {
             headerEl =
-                elements.header ??
-                (attachedWrapper.querySelector('.modal-header-section') as HTMLElement | null);
+                elements.header ?? (attachedWrapper.querySelector('.modal-header-section') as HTMLElement | null);
 
             if (headerEl) {
                 headerEl.addEventListener('mousedown', onMouseDown);

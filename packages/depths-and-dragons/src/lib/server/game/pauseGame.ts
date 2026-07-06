@@ -9,11 +9,7 @@ export type PauseGameBody = {
     claimId?: string;
 };
 
-export async function handlePauseGame(
-    gameId: string,
-    body: PauseGameBody,
-    platform: App.Platform
-): Promise<Response> {
+export async function handlePauseGame(gameId: string, body: PauseGameBody, platform: App.Platform): Promise<Response> {
     const storage = GameStorage.create(platform);
     const game = await storage.getGame(gameId);
     if (!game) return json({ error: 'Game not found' }, { status: 404 });

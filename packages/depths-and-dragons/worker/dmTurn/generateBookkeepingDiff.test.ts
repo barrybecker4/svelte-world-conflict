@@ -5,13 +5,11 @@ import type { LLMProvider } from '../llm';
 
 describe('generateBookkeepingDiffWithRetry', () => {
     it('throws after retry when parse keeps failing', async () => {
-        const generateStructured = vi
-            .fn()
-            .mockRejectedValue(
-                new StructuredLlmParseError('Failed to parse structured LLM response', {
-                    coercedPreview: '{ invalid'
-                })
-            );
+        const generateStructured = vi.fn().mockRejectedValue(
+            new StructuredLlmParseError('Failed to parse structured LLM response', {
+                coercedPreview: '{ invalid'
+            })
+        );
         const provider = { name: 'test', generateStructured } as unknown as LLMProvider;
 
         await expect(

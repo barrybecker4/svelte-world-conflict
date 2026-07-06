@@ -106,9 +106,7 @@ describe('slotClaims', () => {
             slotClaims: { '1': 'claim-b' },
             ...liveConnection(1)
         });
-        expect(validateSlotClaim(g, 0, 'claim-b')).toBe(
-            'This browser is already connected as another adventurer'
-        );
+        expect(validateSlotClaim(g, 0, 'claim-b')).toBe('This browser is already connected as another adventurer');
     });
 
     it('marks a slot connected when a player sits down', () => {

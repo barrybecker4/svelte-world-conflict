@@ -41,14 +41,7 @@ const DAMAGED_TRACK_CHUNKS: ChunkCut[] = [
     { cx: 5, cy: TRACK_OFFSET, w: 4, h: 3, angle: 0.4 }
 ];
 
-function drawRoundedRect(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    r: number
-) {
+function drawRoundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
     const radius = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
     ctx.moveTo(x + radius, y);
@@ -182,12 +175,7 @@ function drawTurret(ctx: CanvasRenderingContext2D, glow: string, glowScale: numb
     }
 }
 
-function drawBarrel(
-    ctx: CanvasRenderingContext2D,
-    glow: string,
-    glowScale: number,
-    damageLevel: TankDamageLevel
-) {
+function drawBarrel(ctx: CanvasRenderingContext2D, glow: string, glowScale: number, damageLevel: TankDamageLevel) {
     const barrelEnd = damageLevel === 'critical' ? BARREL_END - 6 : BARREL_END;
     const barrelYOffset = damageLevel === 'critical' ? 2 : 0;
     const barrelHeight = damageLevel === 'critical' ? BARREL_HEIGHT - 1 : BARREL_HEIGHT;
@@ -203,11 +191,7 @@ function drawBarrel(
     }
 }
 
-function drawDamageOverlay(
-    ctx: CanvasRenderingContext2D,
-    damageLevel: TankDamageLevel,
-    animTime: number
-) {
+function drawDamageOverlay(ctx: CanvasRenderingContext2D, damageLevel: TankDamageLevel, animTime: number) {
     if (damageLevel === 'healthy') return;
 
     if (damageLevel === 'damaged') {
@@ -229,13 +213,7 @@ function drawDamageOverlay(
     }
 }
 
-function drawSmokePuff(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    radius: number,
-    alpha: number
-) {
+function drawSmokePuff(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, alpha: number) {
     ctx.fillStyle = `rgba(249, 115, 22, ${alpha})`;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);

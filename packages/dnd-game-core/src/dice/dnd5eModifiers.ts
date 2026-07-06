@@ -36,16 +36,14 @@ export function primaryAttackAbility(charClass: string): AbilityKey {
 
 function isProficientInSave(sheet: CharacterSheet, ability: AbilityKey): boolean {
     const key = ability.toLowerCase();
-    if (sheet.savingThrows.some((s) => s.toUpperCase() === ability || s.toLowerCase() === key)) {
+    if (sheet.savingThrows.some(s => s.toUpperCase() === ability || s.toLowerCase() === key)) {
         return true;
     }
     return classSavingThrows(sheet.class).includes(ability);
 }
 
 export function attackBonus(sheet: CharacterSheet, ability?: AbilityKey): number {
-    const ab =
-        ability ??
-        primaryAttackAbility(sheet.class);
+    const ab = ability ?? primaryAttackAbility(sheet.class);
     return abilityModifier(sheet.abilities[ab]) + proficiencyBonus(sheet.level);
 }
 
@@ -57,8 +55,7 @@ export function savingThrowBonus(sheet: CharacterSheet, ability: AbilityKey): nu
 export function abilityCheckBonus(sheet: CharacterSheet, ability: AbilityKey): number {
     const skillKey = ability.toLowerCase();
     const proficient =
-        sheet.skills.some((s) => s.toLowerCase() === skillKey) ||
-        sheet.skills.some((s) => s.toUpperCase() === ability);
+        sheet.skills.some(s => s.toLowerCase() === skillKey) || sheet.skills.some(s => s.toUpperCase() === ability);
     const mod = abilityModifier(sheet.abilities[ability]);
     return proficient ? mod + proficiencyBonus(sheet.level) : mod;
 }
@@ -67,7 +64,7 @@ export function skillCheckBonus(sheet: CharacterSheet, skillName: WwikSkill | st
     const normalized = skillName.trim();
     const ability = isWwikSkill(normalized) ? skillAbility(normalized) : undefined;
     if (!ability) return abilityCheckBonus(sheet, 'INT');
-    const proficient = sheet.skills.some((s) => s.toLowerCase() === normalized.toLowerCase());
+    const proficient = sheet.skills.some(s => s.toLowerCase() === normalized.toLowerCase());
     const mod = abilityModifier(sheet.abilities[ability]);
     return proficient ? mod + proficiencyBonus(sheet.level) : mod;
 }

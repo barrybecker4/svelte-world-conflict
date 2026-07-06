@@ -38,7 +38,7 @@ test.describe('Concurrent lobby join @concurrent-join', () => {
             await navigateToGame(hostPage, gameId);
             await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
 
-            await withBrowserPages(browser, JOINERS.length, async (joinerPages) => {
+            await withBrowserPages(browser, JOINERS.length, async joinerPages => {
                 await runConcurrentJoins(joinerPages, gameId, JOINERS, joinExistingGame);
 
                 for (const page of joinerPages) {

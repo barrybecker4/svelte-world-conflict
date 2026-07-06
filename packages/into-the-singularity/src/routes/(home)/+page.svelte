@@ -37,29 +37,29 @@
     const lobby = useLobbyPage({
         setView,
         getPlayerName: () => playerName,
-        setPlayerName: (name) => {
+        setPlayerName: name => {
             playerName = name;
         },
-        setShowNameInput: (show) => {
+        setShowNameInput: show => {
             showNameInput = show;
         },
         getGames: () => games,
-        setGames: (next) => {
+        setGames: next => {
             games = next;
         },
-        setLoading: (v) => {
+        setLoading: v => {
             loading = v;
         },
-        setError: (e) => {
+        setError: e => {
             error = e;
         },
-        setShowInstructionsModal: (show) => {
+        setShowInstructionsModal: show => {
             showInstructionsModal = show;
         },
-        setUserName: (name) => {
+        setUserName: name => {
             userName = name;
         },
-        setShowJoinDialog: (show) => {
+        setShowJoinDialog: show => {
             showJoinDialog = show;
         },
         onConfigurationClose: () => {
@@ -71,11 +71,11 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'into-the-singularity',
-        onUpdate: (msg) => {
+        onUpdate: msg => {
             lobby.handleLobbyUpdate(msg);
         },
         enabled: () => currentView === 'lobby' && !showNameInput,
-        onError: (err) => {
+        onError: err => {
             error = `WebSocket connection failed: ${err.message}. Please refresh the page.`;
             logger.error('[Lobby] WebSocket connection failed:', err);
         }
@@ -103,10 +103,7 @@
 
 {#if currentView === 'lobby'}
     {#if showNameInput}
-        <NameInputDialog
-            bind:playerName
-            onSubmit={lobby.handleNameSubmit}
-        />
+        <NameInputDialog bind:playerName onSubmit={lobby.handleNameSubmit} />
     {:else}
         <JoinGameDialog
             isOpen={showJoinDialog}
@@ -131,10 +128,7 @@
             onhowToPlay={lobby.openHowToPlay}
         >
             {#snippet gameCardSlot(game)}
-                <GameCard
-                    {game}
-                    onjoin={(e) => lobby.handleJoinGame(e.gameId)}
-                />
+                <GameCard {game} onjoin={e => lobby.handleJoinGame(e.gameId)} />
             {/snippet}
         </Lobby>
     {/if}
@@ -142,15 +136,9 @@
 
 {#if currentView === 'configure'}
     {#if error}
-        <div
-            class="bg-gray-900 px-4 py-3 text-center text-sm text-red-400"
-            role="alert"
-        >
+        <div class="bg-gray-900 px-4 py-3 text-center text-sm text-red-400" role="alert">
             {error}
         </div>
     {/if}
-    <GameConfiguration
-        onclose={lobby.handleConfigurationClose}
-        ongameCreated={lobby.handleGameCreated}
-    />
+    <GameConfiguration onclose={lobby.handleConfigurationClose} ongameCreated={lobby.handleGameCreated} />
 {/if}

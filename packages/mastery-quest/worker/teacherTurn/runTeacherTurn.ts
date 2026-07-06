@@ -45,7 +45,7 @@ export async function executeTeacherTurn(
     const responseResult = await runResponsePhase(ctx, evalResult);
 
     // Phase 3: Apply mastery updates deterministically (no LLM)
-    const studentMessages = messageBatch.map((m) => ({
+    const studentMessages = messageBatch.map(m => ({
         kind: m.kind,
         text: m.text,
         timestamp: m.timestamp
@@ -63,7 +63,12 @@ export async function executeTeacherTurn(
     host.broadcastGameUpdate(gameId, game, { type: 'gameUpdate', gameState: game });
 
     // Async image generation (fire-and-forget after turn completes)
-    if (evalResult.shouldGenerateImage && evalResult.imagePrompt && host.env.CONCEPT_IMAGES && host.env.SESSION_PUBLIC_URL) {
+    if (
+        evalResult.shouldGenerateImage &&
+        evalResult.imagePrompt &&
+        host.env.CONCEPT_IMAGES &&
+        host.env.SESSION_PUBLIC_URL
+    ) {
         void generateConceptImageAndBroadcast(
             host,
             gameId,
@@ -95,12 +100,17 @@ async function generateConceptImageAndBroadcast(
         game.mq.pendingImagesBySlot[String(slotIndex)] = { url, messageId };
         host.rememberGame(game);
 
-        host.broadcastToSlotAndObservers(gameId, slotIndex, {
-            type: 'conceptImage',
+        host.broadcastToSlotAndObservers(
+            gameId,
             slotIndex,
-            imageUrl: url,
-            messageId
-        }, game);
+            {
+                type: 'conceptImage',
+                slotIndex,
+                imageUrl: url,
+                messageId
+            },
+            game
+        );
 
         mqLog(gameId, 'concept_image_broadcast', { slotIndex, url });
     } catch (e) {

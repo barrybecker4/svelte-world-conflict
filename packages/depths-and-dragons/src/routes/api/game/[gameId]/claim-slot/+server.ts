@@ -27,10 +27,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             claimId
         });
         if (!result.ok) {
-            return json(
-                { error: result.error, retryable: result.retryable },
-                { status: result.status }
-            );
+            return json({ error: result.error, retryable: result.retryable }, { status: result.status });
         }
 
         if (!result.idempotent) {

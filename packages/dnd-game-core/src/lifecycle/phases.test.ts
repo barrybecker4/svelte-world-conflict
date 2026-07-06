@@ -72,7 +72,7 @@ describe('createStarterSheet', () => {
     it('includes loadout fields for spellcasters', () => {
         const sheet = createStarterSheet(0, 'Aldric', 'Wizard', 'Elf');
         expect(sheet.inventory.length).toBeGreaterThan(1);
-        expect(sheet.inventory.some((i) => i.id === 'starter-pack')).toBe(false);
+        expect(sheet.inventory.some(i => i.id === 'starter-pack')).toBe(false);
         expect(sheet.spells.length).toBeGreaterThan(0);
         expect(sheet.spellSlots.byLevel['1']?.max).toBe(2);
         expect(sheet.languages).toContain('Elvish');
@@ -81,7 +81,7 @@ describe('createStarterSheet', () => {
 
     it('includes gear but no spells for Fighter', () => {
         const sheet = createStarterSheet(1, 'Brina', 'Fighter', 'Human');
-        expect(sheet.inventory.some((i) => i.id === 'longsword')).toBe(true);
+        expect(sheet.inventory.some(i => i.id === 'longsword')).toBe(true);
         expect(sheet.spells).toEqual([]);
         expect(Object.keys(sheet.spellSlots.byLevel)).toHaveLength(0);
     });
@@ -99,12 +99,8 @@ describe('createStarterSheet', () => {
             return roll > 24 ? 0 : 0.999;
         };
         const wizard = createStarterSheet(0, 'Aldric', 'Wizard', 'Human', 'Male', rng2);
-        expect(fighter.hp.max).toBe(
-            startingMaxHp('Fighter', fighter.abilities)
-        );
-        expect(wizard.hp.max).toBe(
-            startingMaxHp('Wizard', wizard.abilities)
-        );
+        expect(fighter.hp.max).toBe(startingMaxHp('Fighter', fighter.abilities));
+        expect(wizard.hp.max).toBe(startingMaxHp('Wizard', wizard.abilities));
         expect(fighter.hp.max).toBeGreaterThan(wizard.hp.max);
         expect(fighter.hp.current).toBe(fighter.hp.max);
     });
@@ -113,14 +109,12 @@ describe('createStarterSheet', () => {
         const fighter = createStarterSheet(0, 'Brina', 'Fighter', 'Human');
         const wizard = createStarterSheet(0, 'Aldric', 'Wizard', 'Human');
         const barbarian = createStarterSheet(0, 'Grok', 'Barbarian', 'Human');
-        expect(fighter.inventory.some((i) => i.id === 'chain-mail')).toBe(true);
+        expect(fighter.inventory.some(i => i.id === 'chain-mail')).toBe(true);
         expect(fighter.ac).toBeGreaterThanOrEqual(16);
         expect(wizard.ac).toBe(10 + abilityModifier(wizard.abilities.DEX));
         expect(barbarian.features).toContain('Unarmored Defense');
         expect(barbarian.ac).toBe(
-            10 +
-                abilityModifier(barbarian.abilities.DEX) +
-                abilityModifier(barbarian.abilities.CON)
+            10 + abilityModifier(barbarian.abilities.DEX) + abilityModifier(barbarian.abilities.CON)
         );
     });
 
@@ -161,9 +155,12 @@ describe('createInitialDndState', () => {
     });
 
     it('falls back to suggested classes without setups', () => {
-        const suggested =
-            getScenarioById('sunless-citadel')?.suggestedClasses ??
-            ['Fighter', 'Cleric', 'Rogue', 'Wizard'];
+        const suggested = getScenarioById('sunless-citadel')?.suggestedClasses ?? [
+            'Fighter',
+            'Cleric',
+            'Rogue',
+            'Wizard'
+        ];
         const state = createInitialDndState('sunless-citadel', players);
         expect(state.sheets['0']?.class).toBe(suggested[0]);
         expect(state.sheets['1']?.class).toBe(suggested[1]);

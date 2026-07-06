@@ -67,7 +67,7 @@ export function listLevelTransitionExits(game: GameRecord, roomId: string): Leve
 
 export function listLevelTransitionHints(game: GameRecord, roomId: string): string[] {
     return listLevelTransitionExits(game, roomId).map(
-        (t) =>
+        t =>
             `  ${t.actionText} → ${t.toRoomId} (${t.toLabel}) [open] — ${t.label} — to move: movement { "levelTransition": { "toLevelId": "${t.toLevelId}", "toRoomId": "${t.toRoomId}" } }`
     );
 }

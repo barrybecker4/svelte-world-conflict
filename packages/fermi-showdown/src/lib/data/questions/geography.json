@@ -20,7 +20,7 @@
         "prompt": "How many grains of sand are on all the world's beaches?",
         "truth": 7000000000000000000,
         "axisMin": 1000000000000000,
-        "axisMax": 1e+22,
+        "axisMax": 1e22,
         "unit": "grains",
         "image": "/questions/grains-sand-earth.png",
         "imageAlt": "Beach with countless sand grains and sun",
@@ -60,7 +60,7 @@
         "prompt": "How many grains of sand are on California's beaches?",
         "truth": 1000000000000000000,
         "axisMin": 10000000000000000,
-        "axisMax": 1e+21,
+        "axisMax": 1e21,
         "unit": "grains",
         "image": "/questions/grains-sand-earth.png",
         "answerExplanation": "California has long but finite coastline — far less sand than the whole planet; ~10^18 grains is a typical back-of-envelope versus ~10^19 global."

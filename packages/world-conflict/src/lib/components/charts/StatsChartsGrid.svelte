@@ -67,12 +67,7 @@
     </div>
 
     <div class="chart-cell">
-        <LineChart
-            title="Game End Reasons"
-            labels={dateLabels}
-            datasets={endReasonsDatasets}
-            height="220px"
-        />
+        <LineChart title="Game End Reasons" labels={dateLabels} datasets={endReasonsDatasets} height="220px" />
     </div>
 
     <PlayerHistoryTable rows={playerHistoryRows} />

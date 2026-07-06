@@ -28,19 +28,13 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         const opts = resolveCreateGameOptions(body);
         const gameId = generateGameId();
-        const game = createNewGameRecord(
-            gameId,
-            playerName,
-            opts.maxPlayers,
-            PLAYER_COLORS,
-            {
-                playMode: opts.playMode,
-                difficulty: opts.difficulty,
-                gridSize: opts.gridSize,
-                allowValidation: opts.allowValidation,
-                allowPencilMarks: opts.allowPencilMarks
-            }
-        );
+        const game = createNewGameRecord(gameId, playerName, opts.maxPlayers, PLAYER_COLORS, {
+            playMode: opts.playMode,
+            difficulty: opts.difficulty,
+            gridSize: opts.gridSize,
+            allowValidation: opts.allowValidation,
+            allowPencilMarks: opts.allowPencilMarks
+        });
 
         const storage = GameStorage.create(platform!);
         if (isLobbyReadyToStart(game)) {

@@ -20,11 +20,11 @@
         // Get active players (excluding eliminated)
         const eliminatedSet = new Set(gameState.eliminatedPlayers || []);
         const activePlayers = gameState.players.filter(p => !eliminatedSet.has(p.slotIndex));
-        
+
         if (activePlayers.length === 0) {
             return activePlayers;
         }
-        
+
         // If turn order is set, use it; otherwise use slot order
         if (gameState.turnOrder && gameState.turnOrder.length > 0) {
             // Use turn order sequence, filtering out eliminated players
@@ -44,7 +44,12 @@
         {@const isCurrentPlayer = player.slotIndex === currentTurnSlotIndex}
         {@const playerCredits = gameState.playerCredits[player.slotIndex] || 0}
         {@const isEliminated = (gameState.eliminatedPlayers || []).includes(player.slotIndex)}
-        <div class="player-row" class:current-player={isCurrentPlayer} class:eliminated={isEliminated} data-player-slot={player.slotIndex}>
+        <div
+            class="player-row"
+            class:current-player={isCurrentPlayer}
+            class:eliminated={isEliminated}
+            data-player-slot={player.slotIndex}
+        >
             <div class="player-row-name">
                 <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.85rem, 1.7vw, 2.25rem)" />
                 <span>{player.name}</span>

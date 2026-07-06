@@ -55,11 +55,7 @@
                 {#each licensables as id}
                     {@const isSelected = selectedIds.includes(id)}
                     <label class="licensable-item" class:selected={isSelected}>
-                        <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onchange={(event) => handleChange(id, event)}
-                        />
+                        <input type="checkbox" checked={isSelected} onchange={event => handleChange(id, event)} />
                         <span>{getName(id)}</span>
                     </label>
                 {/each}
@@ -74,7 +70,7 @@
         <CashAmountSlider
             id={`cross-license-fee-${companyName.toLowerCase().replaceAll(/\s+/g, '-')}`}
             label={feeLabel}
-            cashBalance={cashBalance}
+            {cashBalance}
             value={feeValue}
             onValueChange={onFeeChange}
             {formatCurrency}
@@ -149,7 +145,9 @@
         background: rgba(15, 23, 42, 0.45);
         color: #e2e8f0;
         cursor: pointer;
-        transition: border-color 0.2s, background 0.2s;
+        transition:
+            border-color 0.2s,
+            background 0.2s;
     }
 
     .licensable-item:hover {
@@ -162,7 +160,7 @@
         background: rgba(37, 99, 235, 0.18);
     }
 
-    .licensable-item input[type="checkbox"] {
+    .licensable-item input[type='checkbox'] {
         cursor: pointer;
     }
 

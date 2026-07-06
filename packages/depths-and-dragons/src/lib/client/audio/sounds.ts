@@ -54,11 +54,11 @@ export const SOUND_CONFIGS: Record<DndSoundType, SoundConfig> = {
     [SOUNDS.LEVEL_UP]: {
         type: 'note',
         frequencies: [
-            { t: 0.00, p: 392.00, d: 0.8 },
-            { t: 0.10, p: 523.25, d: 0.9 },
-            { t: 0.20, p: 659.25, d: 1.0 },
-            { t: 0.30, p: 783.99, d: 1.1 },
-            { t: 0.46, p: 1046.50, d: 2.5 }
+            { t: 0.0, p: 392.0, d: 0.8 },
+            { t: 0.1, p: 523.25, d: 0.9 },
+            { t: 0.2, p: 659.25, d: 1.0 },
+            { t: 0.3, p: 783.99, d: 1.1 },
+            { t: 0.46, p: 1046.5, d: 2.5 }
         ],
         volume: VOLUME_LEVELS.VICTORY,
         length: 1.4
@@ -67,10 +67,10 @@ export const SOUND_CONFIGS: Record<DndSoundType, SoundConfig> = {
     [SOUNDS.GAME_VICTORY]: {
         type: 'note',
         frequencies: [
-            { t: 0.00, p: 523.25, d: 0.9 },
+            { t: 0.0, p: 523.25, d: 0.9 },
             { t: 0.12, p: 659.25, d: 1.0 },
             { t: 0.24, p: 783.99, d: 1.1 },
-            { t: 0.36, p: 1046.50, d: 1.5 },
+            { t: 0.36, p: 1046.5, d: 1.5 },
             { t: 0.62, p: 1318.51, d: 1.6 },
             { t: 0.88, p: 1567.98, d: 3.5 }
         ],
@@ -81,10 +81,10 @@ export const SOUND_CONFIGS: Record<DndSoundType, SoundConfig> = {
     [SOUNDS.GAME_DEFEAT]: {
         type: 'note',
         frequencies: [
-            { t: 0.00, p: 392.00, d: 1.8 },
-            { t: 0.40, p: 329.63, d: 1.8 },
-            { t: 0.80, p: 261.63, d: 1.8 },
-            { t: 1.20, p: 196.00, d: 3.5 }
+            { t: 0.0, p: 392.0, d: 1.8 },
+            { t: 0.4, p: 329.63, d: 1.8 },
+            { t: 0.8, p: 261.63, d: 1.8 },
+            { t: 1.2, p: 196.0, d: 3.5 }
         ],
         volume: VOLUME_LEVELS.VICTORY * 0.65,
         length: 2.6

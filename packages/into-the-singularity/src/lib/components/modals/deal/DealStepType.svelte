@@ -16,14 +16,10 @@
 </script>
 
 <div class="deal-step">
-    <p class="text-gray-400 mb-3">Deal type</p>
+    <p class="mb-3 text-gray-400">Deal type</p>
     <div class="grid gap-2">
         {#each typeEntries as [type, label]}
-            <button
-                type="button"
-                class="company-select-btn"
-                onclick={() => onSelectType(type)}
-            >
+            <button type="button" class="company-select-btn" onclick={() => onSelectType(type)}>
                 {label}
             </button>
         {/each}

@@ -1,8 +1,5 @@
 import type { CharacterSheet, GameRecord } from '@dnd/game-core/types';
-import {
-    appearanceForSheet,
-    pcVisualEntityId
-} from '@dnd/game-core/character/visuals/characterPortraitAppearance';
+import { appearanceForSheet, pcVisualEntityId } from '@dnd/game-core/character/visuals/characterPortraitAppearance';
 import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import {
     formatPriorLocationSceneNote,
@@ -23,8 +20,7 @@ const SCENE_IMAGE_STYLE =
 const APPEARANCE_CONSISTENCY =
     'Keep each PC face body type hair and clothing identical to their locked appearance; do not redesign outfits between scenes';
 
-const REF_SCENE_STYLE =
-    'Realistic cinematic fantasy illustration, painterly, mood-rich lighting, no text, no UI';
+const REF_SCENE_STYLE = 'Realistic cinematic fantasy illustration, painterly, mood-rich lighting, no text, no UI';
 
 const REF_BINDING_PREFIX =
     'Each reference image shows the exact species, race, face, hair, body type, and clothing to preserve. ' +
@@ -44,20 +40,13 @@ function formatPartySizeConstraint(sheets: CharacterSheet[]): string | undefined
     if (sheets.length === 0) return undefined;
     if (sheets.length === 1) {
         const name = sheets[0]!.name;
-        return (
-            `Exactly one player character in the scene (${name}); no other party members, companions, duplicate figures, or unnamed adventurers`
-        );
+        return `Exactly one player character in the scene (${name}); no other party members, companions, duplicate figures, or unnamed adventurers`;
     }
-    const names = sheets.map((s) => s.name).join(', ');
-    return (
-        `Exactly ${sheets.length} player characters in the scene (${names}); do not add extra adventurers beyond those listed`
-    );
+    const names = sheets.map(s => s.name).join(', ');
+    return `Exactly ${sheets.length} player characters in the scene (${names}); do not add extra adventurers beyond those listed`;
 }
 
-function pcAppearanceForScene(
-    game: GameRecord,
-    sheet: CharacterSheet
-): string {
+function pcAppearanceForScene(game: GameRecord, sheet: CharacterSheet): string {
     const registryId = pcVisualEntityId(sheet.ownerSlot);
     const fromRegistry = game.dnd.visualRegistry?.[registryId]?.appearance?.trim();
     if (fromRegistry) return fromRegistry;
@@ -140,10 +129,7 @@ function buildReferencePrompt(
             : references.length === 1
               ? 'Place only the subject from input_image_0 in the scene—no additional human adventurers. '
               : '';
-    const namePlacement =
-        presentSheets.length > 0
-            ? `Present: ${presentSheets.map((s) => s.name).join(', ')}. `
-            : '';
+    const namePlacement = presentSheets.length > 0 ? `Present: ${presentSheets.map(s => s.name).join(', ')}. ` : '';
     const scene = dmPrompt.trim() || 'cinematic fantasy scene';
     const headcount = formatCreatureHeadcountConstraint(game, anchorSlot);
     const locationParts = locationContextParts(game, anchorSlot);
@@ -170,8 +156,8 @@ export function buildSceneImagePrompt(
     const slots =
         presentSlots ??
         Object.keys(game.dnd.sheets)
-            .map((k) => parseInt(k, 10))
-            .filter((n) => !Number.isNaN(n));
+            .map(k => parseInt(k, 10))
+            .filter(n => !Number.isNaN(n));
 
     const presentSheets: CharacterSheet[] = [];
     for (const slot of slots) {
@@ -206,12 +192,10 @@ export function buildSceneImagePrompt(
 
     const registry = game.dnd.visualRegistry;
     if (registry) {
-        const presentPcIds = new Set(presentSheets.map((s) => pcVisualEntityId(s.ownerSlot)));
+        const presentPcIds = new Set(presentSheets.map(s => pcVisualEntityId(s.ownerSlot)));
         const npcMatched = roomHasStructuredCreatures(game, anchorSlot)
             ? matchedNpcEntitiesForRoom(game, anchorSlot, presentPcIds)
-            : Object.values(registry).filter(
-                  (e) => !presentPcIds.has(e.id) && entityMatchesPrompt(e, dmPrompt)
-              );
+            : Object.values(registry).filter(e => !presentPcIds.has(e.id) && entityMatchesPrompt(e, dmPrompt));
         npcMatched.sort((a, b) => (a.lastSeenAt ?? 0) - (b.lastSeenAt ?? 0));
         for (const entity of npcMatched) {
             trimmable.push(`${entity.label}: ${entity.appearance}`);
@@ -222,8 +206,7 @@ export function buildSceneImagePrompt(
     if (sceneText) {
         if (headcount) {
             trimmable.push(
-                'Scene composition (creature counts in prose may be wrong—obey Enemy headcount above): ' +
-                    sceneText
+                'Scene composition (creature counts in prose may be wrong—obey Enemy headcount above): ' + sceneText
             );
         } else {
             trimmable.push(sceneText);
@@ -238,5 +221,8 @@ const MODERATION_SOFTEN_RE =
 
 /** Strip terms that often trigger Workers AI moderation while keeping scene intent. */
 export function softenSceneImagePrompt(prompt: string): string {
-    return prompt.replace(MODERATION_SOFTEN_RE, 'injury').replace(/\s{2,}/g, ' ').trim();
+    return prompt
+        .replace(MODERATION_SOFTEN_RE, 'injury')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
 }

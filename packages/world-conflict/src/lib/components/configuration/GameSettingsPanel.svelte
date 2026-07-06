@@ -33,8 +33,17 @@
 
 <div class="settings-section">
     <div class="setting">
-        <label for="ai-difficulty" title="AI behavior difficulty: Nice (defensive), Rude (balanced), Mean (aggressive), Evil (very aggressive)">AI Difficulty:</label>
-        <select id="ai-difficulty" bind:value={gameSettings.aiDifficulty} data-testid="game-setting-aidifficulty" title="AI behavior difficulty: Nice (defensive), Rude (balanced), Mean (aggressive), Evil (very aggressive)">
+        <label
+            for="ai-difficulty"
+            title="AI behavior difficulty: Nice (defensive), Rude (balanced), Mean (aggressive), Evil (very aggressive)"
+            >AI Difficulty:</label
+        >
+        <select
+            id="ai-difficulty"
+            bind:value={gameSettings.aiDifficulty}
+            data-testid="game-setting-aidifficulty"
+            title="AI behavior difficulty: Nice (defensive), Rude (balanced), Mean (aggressive), Evil (very aggressive)"
+        >
             {#each difficultyOptions as difficulty}
                 <option value={difficulty}>{difficulty}</option>
             {/each}
@@ -42,8 +51,15 @@
     </div>
 
     <div class="setting">
-        <label for="turns" title="Maximum number of turns before the game ends. Choose 'Endless' for no turn limit.">Turns:</label>
-        <select id="turns" bind:value={gameSettings.maxTurns} data-testid="game-setting-maxturns" title="Maximum number of turns before the game ends. Choose 'Endless' for no turn limit.">
+        <label for="turns" title="Maximum number of turns before the game ends. Choose 'Endless' for no turn limit."
+            >Turns:</label
+        >
+        <select
+            id="turns"
+            bind:value={gameSettings.maxTurns}
+            data-testid="game-setting-maxturns"
+            title="Maximum number of turns before the game ends. Choose 'Endless' for no turn limit."
+        >
             {#each turnOptions as option}
                 <option value={option.value}>{option.label}</option>
             {/each}
@@ -51,8 +67,17 @@
     </div>
 
     <div class="setting">
-        <label for="time-limit" title="Time limit per turn in seconds. Players must complete their turn within this time or they automatically end their turn. Choose 'Unlimited' for no time limit.">Time Limit:</label>
-        <select id="time-limit" bind:value={gameSettings.timeLimit} data-testid="game-setting-timelimit" title="Time limit per turn in seconds. Players must complete their turn within this time or they automatically end their turn. Choose 'Unlimited' for no time limit.">
+        <label
+            for="time-limit"
+            title="Time limit per turn in seconds. Players must complete their turn within this time or they automatically end their turn. Choose 'Unlimited' for no time limit."
+            >Time Limit:</label
+        >
+        <select
+            id="time-limit"
+            bind:value={gameSettings.timeLimit}
+            data-testid="game-setting-timelimit"
+            title="Time limit per turn in seconds. Players must complete their turn within this time or they automatically end their turn. Choose 'Unlimited' for no time limit."
+        >
             {#each timeLimitOptions as option}
                 <option value={option.value}>{option.label}</option>
             {/each}
@@ -60,8 +85,17 @@
     </div>
 
     <div class="setting">
-        <label for="map-size" title="Size of the game map. Larger maps have more regions and temples, making games longer and more strategic.">Map Size:</label>
-        <select id="map-size" bind:value={gameSettings.mapSize} data-testid="game-setting-mapsize" title="Size of the game map. Larger maps have more regions and temples, making games longer and more strategic.">
+        <label
+            for="map-size"
+            title="Size of the game map. Larger maps have more regions and temples, making games longer and more strategic."
+            >Map Size:</label
+        >
+        <select
+            id="map-size"
+            bind:value={gameSettings.mapSize}
+            data-testid="game-setting-mapsize"
+            title="Size of the game map. Larger maps have more regions and temples, making games longer and more strategic."
+        >
             {#each mapSizeOptions as size}
                 <option value={size}>{size}</option>
             {/each}

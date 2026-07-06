@@ -22,10 +22,7 @@ export const GET: RequestHandler = async ({ params, platform, url }) => {
         const forSlot = parseForSlotParam(url.searchParams.get('forSlot'));
         const payload = gamePayloadForFetch(payloadGame, forSlot);
 
-        return json(
-            { game: payload },
-            { headers: { 'Cache-Control': 'no-store' } }
-        );
+        return json({ game: payload }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
         return handleApiError(error, 'loading game');
     }

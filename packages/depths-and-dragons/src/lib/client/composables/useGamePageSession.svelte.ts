@@ -127,9 +127,7 @@ export function useGamePageSession(getGameId: () => string) {
         },
         onPostDmSync: () => void loadGame({ silent: true }),
         shouldPostDmSync: () =>
-            uiPhase === 'playing' &&
-            (dmPhase === 'idle' || dmPhase === 'committing') &&
-            !sessionConnected
+            uiPhase === 'playing' && (dmPhase === 'idle' || dmPhase === 'committing') && !sessionConnected
     });
 
     const syncPoll = createSyncPoll({

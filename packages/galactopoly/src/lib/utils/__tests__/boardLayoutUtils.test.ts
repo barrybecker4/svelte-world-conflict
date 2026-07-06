@@ -9,9 +9,7 @@ import {
 
 describe('boardLayoutUtils color helpers', () => {
     it('mixBoardColor returns a color-mix expression', () => {
-        expect(mixBoardColor('#ff0000', '#ffffff', 0.7)).toBe(
-            'color-mix(in srgb, #ff0000 70%, #ffffff 30%)'
-        );
+        expect(mixBoardColor('#ff0000', '#ffffff', 0.7)).toBe('color-mix(in srgb, #ff0000 70%, #ffffff 30%)');
     });
 
     it('getUnownedBannerColor darkens toward black', () => {

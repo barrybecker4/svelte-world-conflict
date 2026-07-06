@@ -35,7 +35,13 @@
                 </div>
             {:else if item.toastType}
                 <div class="toast-icon" aria-hidden="true">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="2"
+                    >
                         <path stroke-linecap="round" stroke-linejoin="round" d={TOAST_TYPE_ICONS[item.toastType]} />
                     </svg>
                 </div>
@@ -48,12 +54,7 @@
                     <div class="toast-message" class:toast-message-compact={compactMode}>{item.message}</div>
                 {/if}
             </div>
-            <button
-                type="button"
-                class="toast-close"
-                aria-label="Dismiss"
-                onclick={() => toastStore.remove(item.id)}
-            >
+            <button type="button" class="toast-close" aria-label="Dismiss" onclick={() => toastStore.remove(item.id)}>
                 ×
             </button>
         </div>
@@ -85,7 +86,9 @@
         border-radius: 0.5rem;
         border: 1px solid var(--toast-border, #e5e7eb);
         background: var(--toast-bg, #fff);
-        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        box-shadow:
+            0 4px 6px -1px rgb(0 0 0 / 0.1),
+            0 2px 4px -2px rgb(0 0 0 / 0.1);
         font-size: 0.875rem;
         line-height: 1.4;
     }

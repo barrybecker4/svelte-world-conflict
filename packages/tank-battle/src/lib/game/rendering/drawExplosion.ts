@@ -74,11 +74,7 @@ export function getExplosionShakeOffset(explosions: ExplosionEffect[], now: numb
     return { x: 0, y: 0 };
 }
 
-export function updateAndDrawExplosion(
-    ctx: CanvasRenderingContext2D,
-    effect: ExplosionEffect,
-    now: number
-): boolean {
+export function updateAndDrawExplosion(ctx: CanvasRenderingContext2D, effect: ExplosionEffect, now: number): boolean {
     const age = now - effect.startedAt;
     if (age >= EXPLOSION_DURATION_MS) return false;
 

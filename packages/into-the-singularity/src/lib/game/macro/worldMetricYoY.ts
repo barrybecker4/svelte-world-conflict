@@ -339,11 +339,7 @@ export function computeWorldPageYoY(
             (macro.monetaryStandard === 'bitcoin' || currencyDisplayMode === 'bitcoin');
         if (useBtcYoY) {
             const delta = macro.medianHomePriceBtc! - b.medianHomePriceBtc!;
-            const refMag = Math.max(
-                EPS_BTC,
-                Math.abs(macro.medianHomePriceBtc!),
-                Math.abs(b.medianHomePriceBtc!)
-            );
+            const refMag = Math.max(EPS_BTC, Math.abs(macro.medianHomePriceBtc!), Math.abs(b.medianHomePriceBtc!));
             const epsilon = Math.max(EPS_BTC, refMag * REL_EPS_MEDIAN_HOME_BTC);
             if (!Number.isFinite(delta) || Math.abs(delta) < epsilon) return hidden();
             return classifyArrow(delta, false, epsilon, formatSignedBtcDelta, 'median home price');

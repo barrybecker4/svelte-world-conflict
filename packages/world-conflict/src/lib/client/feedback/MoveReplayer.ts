@@ -122,9 +122,7 @@ export class MoveReplayer {
         if (moveStates.length === 0 || playerSlotsInOrder.length === 0) return;
 
         for (const slot of playerSlotsInOrder) {
-            const movesForSlot = moveStates.filter(
-                ms => this.getActorSlot(ms.move, ms.before) === slot
-            );
+            const movesForSlot = moveStates.filter(ms => this.getActorSlot(ms.move, ms.before) === slot);
             if (movesForSlot.length === 0) continue;
             await onBeforePlayer(slot);
             await this.playMovesWithStates(movesForSlot, regions);
@@ -375,9 +373,7 @@ export class MoveReplayer {
         finalState: GameStateData
     ): GameStateData {
         const usedBattle =
-            move.type === 'failed_attack' ||
-            move.type === 'conquest' ||
-            (move.attackSequence?.length ?? 0) > 0;
+            move.type === 'failed_attack' || move.type === 'conquest' || (move.attackSequence?.length ?? 0) > 0;
 
         if (usedBattle) {
             const authoritative = cloneState(finalState);
@@ -405,10 +401,8 @@ export class MoveReplayer {
         if (action.type === 'armyMove' && action.presentation?.attackSequence?.length) {
             move.attackSequence = action.presentation.attackSequence;
         }
-        const source =
-            action.type === 'armyMove' ? action.source : move.sourceRegion;
-        const target =
-            action.type === 'armyMove' ? action.destination : move.regionIndex;
+        const source = action.type === 'armyMove' ? action.source : move.sourceRegion;
+        const target = action.type === 'armyMove' ? action.destination : move.regionIndex;
         return this.reconcileDetectedArmyMove(move, previousState, newState, source, target);
     }
 
@@ -482,10 +476,7 @@ export class MoveReplayer {
     /**
      * Build per-move before/after snapshots by replaying metadata through the same reducer as the server.
      */
-    buildMovesWithStatesFromMetadata(
-        baseline: GameStateData,
-        metadata: MoveMetadata[]
-    ): MoveWithStates[] {
+    buildMovesWithStatesFromMetadata(baseline: GameStateData, metadata: MoveMetadata[]): MoveWithStates[] {
         const regions = (baseline.regions || []) as unknown[];
         let running = cloneState(baseline);
         const result: MoveWithStates[] = [];
@@ -551,10 +542,7 @@ export class MoveReplayer {
     /**
      * Play moves that each carry authoritative before/after snapshots (AI batch or reducer replay).
      */
-    private async playMovesWithStates(
-        moveStates: MoveWithStates[],
-        regions: unknown[]
-    ): Promise<GameStateData> {
+    private async playMovesWithStates(moveStates: MoveWithStates[], regions: unknown[]): Promise<GameStateData> {
         let currentAnimationState = moveStates[0]?.before ?? cloneState({} as GameStateData);
 
         for (const { move, before, after } of moveStates) {
@@ -609,10 +597,7 @@ export class MoveReplayer {
         return before.currentPlayerSlot;
     }
 
-    private metadataToWorldConflictAction(
-        meta: MoveMetadata,
-        slotIndex: number
-    ): WorldConflictAction | null {
+    private metadataToWorldConflictAction(meta: MoveMetadata, slotIndex: number): WorldConflictAction | null {
         switch (meta.type) {
             case 'army_move':
                 if (
@@ -852,10 +837,7 @@ export class MoveReplayer {
      * Pick conquest vs failed_attack animation from authoritative post-move state.
      * Classification heuristics can disagree across replay paths; ownership always wins.
      */
-    private playbackTypeForMove(
-        move: DetectedMove,
-        stateAfterMove?: GameStateData
-    ): DetectedMove['type'] {
+    private playbackTypeForMove(move: DetectedMove, stateAfterMove?: GameStateData): DetectedMove['type'] {
         if (!stateAfterMove || !move.attackSequence?.length) {
             return move.type;
         }
@@ -890,8 +872,7 @@ function actionToMoveMetadata(action: WorldConflictAction): MoveMetadata | null 
             };
         case 'build':
             return {
-                type:
-                    action.upgradeIndex === TEMPLE_UPGRADES_BY_NAME.SOLDIER.index ? 'recruit' : 'upgrade',
+                type: action.upgradeIndex === TEMPLE_UPGRADES_BY_NAME.SOLDIER.index ? 'recruit' : 'upgrade',
                 targetRegion: action.regionIndex
             };
         case 'endTurn':

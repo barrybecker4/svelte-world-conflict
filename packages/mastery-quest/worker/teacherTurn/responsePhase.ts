@@ -23,9 +23,10 @@ export async function runResponsePhase(
     const state = game.mq.studentStates[String(slotIndex)];
     const now = Date.now();
 
-    const broadcastMessage = evalResult.triggerBroadcast && evalResult.broadcastTopic
-        ? await generateBroadcast(ctx, evalResult.broadcastTopic, now)
-        : null;
+    const broadcastMessage =
+        evalResult.triggerBroadcast && evalResult.broadcastTopic
+            ? await generateBroadcast(ctx, evalResult.broadcastTopic, now)
+            : null;
 
     const individualMessage = await generateIndividualResponse(ctx, evalResult, now);
 
@@ -36,11 +37,16 @@ export async function runResponsePhase(
         });
     }
 
-    host.broadcastToSlotAndObservers(ctx.gameId, slotIndex, {
-        type: 'teacherMessage',
-        message: individualMessage,
-        slotIndex
-    }, game);
+    host.broadcastToSlotAndObservers(
+        ctx.gameId,
+        slotIndex,
+        {
+            type: 'teacherMessage',
+            message: individualMessage,
+            slotIndex
+        },
+        game
+    );
 
     return { individualMessage, broadcastMessage };
 }
@@ -54,33 +60,47 @@ async function generateIndividualResponse(
     const state = game.mq.studentStates[String(slotIndex)];
 
     const system = buildResponseSystem(game, slotIndex, evalResult);
-    const user = buildResponseUser(evalResult, state ?? {
-        subSkillMastery: {},
-        overallMastery: 0,
-        currentSubSkillId: evalResult.subSkillId,
-        masteryLevel: 'recall',
-        consecutiveMisses: 0,
-        chatHistory: []
-    }, game.mq.subSkills);
+    const user = buildResponseUser(
+        evalResult,
+        state ?? {
+            subSkillMastery: {},
+            overallMastery: 0,
+            currentSubSkillId: evalResult.subSkillId,
+            masteryLevel: 'recall',
+            consecutiveMisses: 0,
+            chatHistory: []
+        },
+        game.mq.subSkills
+    );
 
     let content = '';
 
-    host.broadcastToSlotAndObservers(ctx.gameId, slotIndex, {
-        type: 'teacherStart',
+    host.broadcastToSlotAndObservers(
+        ctx.gameId,
         slotIndex,
-        broadcast: false
-    }, game);
+        {
+            type: 'teacherStart',
+            slotIndex,
+            broadcast: false
+        },
+        game
+    );
 
     try {
         for await (const chunk of provider.streamResponse({ system, history: [], userMessage: user })) {
             if (chunk.type === 'text' && chunk.data) {
                 content += chunk.data;
-                host.broadcastToSlotAndObservers(ctx.gameId, slotIndex, {
-                    type: 'teacherToken',
-                    token: chunk.data,
+                host.broadcastToSlotAndObservers(
+                    ctx.gameId,
                     slotIndex,
-                    broadcast: false
-                }, game);
+                    {
+                        type: 'teacherToken',
+                        token: chunk.data,
+                        slotIndex,
+                        broadcast: false
+                    },
+                    game
+                );
             }
         }
     } catch (e) {
@@ -90,12 +110,17 @@ async function generateIndividualResponse(
 
     const messageId = crypto.randomUUID();
 
-    host.broadcastToSlotAndObservers(ctx.gameId, slotIndex, {
-        type: 'teacherEnd',
+    host.broadcastToSlotAndObservers(
+        ctx.gameId,
         slotIndex,
-        broadcast: false,
-        messageId
-    }, game);
+        {
+            type: 'teacherEnd',
+            slotIndex,
+            broadcast: false,
+            messageId
+        },
+        game
+    );
 
     content = fixTokenSpacing(content);
     mqLog(ctx.gameId, 'individual_response_ok', { slotIndex, chars: content.length });
@@ -111,11 +136,7 @@ async function generateIndividualResponse(
     };
 }
 
-async function generateBroadcast(
-    ctx: TeacherTurnCtx,
-    broadcastTopic: string,
-    now: number
-): Promise<TeachingMessage> {
+async function generateBroadcast(ctx: TeacherTurnCtx, broadcastTopic: string, now: number): Promise<TeachingMessage> {
     const { game, provider, host } = ctx;
 
     const system = buildBroadcastSystem(game, broadcastTopic);
@@ -124,7 +145,11 @@ async function generateBroadcast(
     host.broadcastToGame(ctx.gameId, { type: 'teacherStart', slotIndex: null, broadcast: true });
 
     try {
-        for await (const chunk of provider.streamResponse({ system, history: [], userMessage: 'Generate the class-wide explanation now.' })) {
+        for await (const chunk of provider.streamResponse({
+            system,
+            history: [],
+            userMessage: 'Generate the class-wide explanation now.'
+        })) {
             if (chunk.type === 'text' && chunk.data) {
                 content += chunk.data;
                 host.broadcastToGame(ctx.gameId, {

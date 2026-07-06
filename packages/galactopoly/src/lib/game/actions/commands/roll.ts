@@ -1,16 +1,15 @@
-import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
-import {DiceRoller} from '$lib/game/mechanics/DiceRoller';
-import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/playerEventFactory';
-import {formatPlayerNameForLog} from '$lib/utils/logMessageUtils';
-import {addReplayToState} from '$lib/game/utils/movementReplayUtils';
-import {processAutomaticLandingActions} from '$lib/game/utils/landingProcessing';
-import type {ApplyGalactopolyResult} from '../types';
-import {createJailSentEvent, requireCurrentTurn, requirePlayer} from './helpers';
-import {buildMovementReplays, resolvePlayerMovement, type PlayerMovementResult} from './movement';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
+import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import { addReplayToState } from '$lib/game/utils/movementReplayUtils';
+import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
+import type { ApplyGalactopolyResult } from '../types';
+import { createJailSentEvent, requireCurrentTurn, requirePlayer } from './helpers';
+import { buildMovementReplays, resolvePlayerMovement, type PlayerMovementResult } from './movement';
 
 function validateDiceRoll(gs: GalactopolyGameState, playerSlot: number): void {
-    const canRollAgain =
-        gs.state.lastDiceRoll?.isDoubles && gs.state.doublesCount > 0 && gs.state.doublesCount < 3;
+    const canRollAgain = gs.state.lastDiceRoll?.isDoubles && gs.state.doublesCount > 0 && gs.state.doublesCount < 3;
     if (gs.state.hasRolled && !canRollAgain) {
         throw new Error('Already rolled this turn');
     }
@@ -20,9 +19,7 @@ function validateDiceRoll(gs: GalactopolyGameState, playerSlot: number): void {
 }
 
 function jailReasonForRoll(movement: PlayerMovementResult): string {
-    return movement.goToPrisonPosition !== null
-        ? ' (landed on Go to Interstellar Prison)'
-        : ' (rolled three doubles)';
+    return movement.goToPrisonPosition !== null ? ' (landed on Go to Interstellar Prison)' : ' (rolled three doubles)';
 }
 
 function maybeJailEvent(
@@ -56,9 +53,11 @@ function collectRollEvents(
     roll: ReturnType<typeof DiceRoller.roll>,
     processedEvent?: PlayerEventPayload
 ): PlayerEventPayload[] {
-    return [maybeJailEvent(player, playerSlot, movement), processedEvent, maybeDoublesEvent(player, playerSlot, roll)].filter(
-        (event): event is PlayerEventPayload => event !== undefined
-    );
+    return [
+        maybeJailEvent(player, playerSlot, movement),
+        processedEvent,
+        maybeDoublesEvent(player, playerSlot, roll)
+    ].filter((event): event is PlayerEventPayload => event !== undefined);
 }
 
 function rollPresentation(

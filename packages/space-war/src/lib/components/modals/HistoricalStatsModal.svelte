@@ -10,9 +10,4 @@
     let { isOpen = $bindable(false), onclose }: Props = $props();
 </script>
 
-<HistoricalStatsModal
-    bind:isOpen
-    {onclose}
-    gameName="Space War"
-    chartComponent={SpaceWarStatsChartsGrid}
-/>
+<HistoricalStatsModal bind:isOpen {onclose} gameName="Space War" chartComponent={SpaceWarStatsChartsGrid} />

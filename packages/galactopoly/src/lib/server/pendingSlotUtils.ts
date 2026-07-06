@@ -8,10 +8,7 @@ export function findPendingSlot(slots: PlayerSlot[], slotIndex: number): PlayerS
     return slots.find((slot, index) => resolveSlotIndex(slot, index) === slotIndex);
 }
 
-export function countUnfilledOpenSlots(
-    playerSlots: PlayerSlot[],
-    players: Array<Pick<Player, 'slotIndex'>>
-): number {
+export function countUnfilledOpenSlots(playerSlots: PlayerSlot[], players: Array<Pick<Player, 'slotIndex'>>): number {
     let count = 0;
     playerSlots.forEach((slot, index) => {
         if (slot.type !== 'Open') return;

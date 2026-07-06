@@ -10,14 +10,17 @@ import {
 import { mqLog, mqWarn } from './mqLog';
 
 const SubSkillsSchema = z.object({
-    subSkills: z.array(
-        z.object({
-            id: z.string(),
-            name: z.string(),
-            description: z.string(),
-            order: z.number().int().min(1)
-        })
-    ).min(3).max(9)
+    subSkills: z
+        .array(
+            z.object({
+                id: z.string(),
+                name: z.string(),
+                description: z.string(),
+                order: z.number().int().min(1)
+            })
+        )
+        .min(3)
+        .max(9)
 });
 
 function parseSubSkills(raw: unknown): { subSkills: SubSkill[] } | null {

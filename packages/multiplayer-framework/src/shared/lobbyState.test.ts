@@ -37,9 +37,9 @@ describe('getOptimisticGameFromMessage', () => {
             maxPlayers: 4,
             createdAt: 1
         };
-        expect(
-            getOptimisticGameFromMessage({ type: 'lobbyUpdate', event: 'gameCreated', game } as never)
-        ).toEqual(game);
+        expect(getOptimisticGameFromMessage({ type: 'lobbyUpdate', event: 'gameCreated', game } as never)).toEqual(
+            game
+        );
     });
 });
 
@@ -198,7 +198,7 @@ describe('mergeFetchedWithExisting', () => {
             }
         ];
         const merged = mergeFetchedWithExisting(current, fetched, baseOptions);
-        expect(merged.map((g) => g.gameId)).toEqual(['dnd-new', 'dnd-old']);
+        expect(merged.map(g => g.gameId)).toEqual(['dnd-new', 'dnd-old']);
     });
 });
 
@@ -224,7 +224,7 @@ describe('mergeOptimisticIntoGames', () => {
             },
             baseOptions
         );
-        expect(next.map((g) => g.gameId)).toEqual(['dnd-2', 'dnd-1']);
+        expect(next.map(g => g.gameId)).toEqual(['dnd-2', 'dnd-1']);
         expect(
             mergeOptimisticIntoGames(
                 next,
@@ -243,13 +243,7 @@ describe('mergeOptimisticIntoGames', () => {
 
 describe('reduceLobbyGames', () => {
     it('returns fallback when message is undefined', () => {
-        expect(
-            reduceLobbyGames(
-                [],
-                undefined,
-                baseOptions
-            )
-        ).toEqual({ type: 'fallback' });
+        expect(reduceLobbyGames([], undefined, baseOptions)).toEqual({ type: 'fallback' });
     });
 
     it('removes a game on gameRemoved', () => {
@@ -294,9 +288,7 @@ describe('lobby message parsers', () => {
             maxPlayers: 3,
             createdAt: 1
         };
-        expect(
-            getGameUpdatedFromMessage({ type: 'lobbyUpdate', event: 'gameUpdated', game } as never)
-        ).toEqual(game);
+        expect(getGameUpdatedFromMessage({ type: 'lobbyUpdate', event: 'gameUpdated', game } as never)).toEqual(game);
     });
 
     it('extracts gameRemoved id', () => {

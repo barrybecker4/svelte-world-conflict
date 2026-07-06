@@ -476,11 +476,7 @@ export class GameStorage {
         }
     }
 
-    async addPlayerToGameFromRecord(
-        game: GameRecord,
-        player: Player,
-        slotIndex: number
-    ): Promise<boolean> {
+    async addPlayerToGameFromRecord(game: GameRecord, player: Player, slotIndex: number): Promise<boolean> {
         return await addPlayerToGameOp(game, player, slotIndex, (g, expected) => this.saveGame(g, expected));
     }
 

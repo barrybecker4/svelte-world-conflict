@@ -40,21 +40,22 @@ export class MasteryQuestSessionClient {
 
     private connect(): void {
         if (this.destroyed) return;
-        const wsUrl = this.sessionWorkerUrl
-            .replace(/^https?:\/\//, (p) => (p === 'https://' ? 'wss://' : 'ws://'));
+        const wsUrl = this.sessionWorkerUrl.replace(/^https?:\/\//, p => (p === 'https://' ? 'wss://' : 'ws://'));
         const url = `${wsUrl}/websocket?gameId=${encodeURIComponent(this.gameId)}`;
         this.ws = new WebSocket(url);
 
         this.ws.onopen = () => {
-            this.ws!.send(JSON.stringify({
-                type: 'subscribe',
-                gameId: this.gameId,
-                slotIndex: this.slotIndex,
-                claimId: this.claimId
-            }));
+            this.ws!.send(
+                JSON.stringify({
+                    type: 'subscribe',
+                    gameId: this.gameId,
+                    slotIndex: this.slotIndex,
+                    claimId: this.claimId
+                })
+            );
         };
 
-        this.ws.onmessage = (evt) => {
+        this.ws.onmessage = evt => {
             try {
                 const msg = JSON.parse(String(evt.data)) as Record<string, unknown>;
                 this.handleMessage(msg);
@@ -118,15 +119,11 @@ export class MasteryQuestSessionClient {
                 );
                 break;
             case 'conceptImage':
-                this.callbacks.onConceptImage(
-                    msg.slotIndex as number,
-                    msg.imageUrl as string,
-                    msg.messageId as string
-                );
+                this.callbacks.onConceptImage(msg.slotIndex as number, msg.imageUrl as string, msg.messageId as string);
                 break;
             case 'teacherError':
             case 'error':
-                this.callbacks.onError(msg.message as string ?? 'Unknown error');
+                this.callbacks.onError((msg.message as string) ?? 'Unknown error');
                 break;
         }
     }

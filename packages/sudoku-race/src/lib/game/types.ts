@@ -1,10 +1,5 @@
 import type { CellValidationState } from './validation';
-import type {
-    Difficulty,
-    GridSize,
-    PlayMode,
-    SudokuPhase
-} from './constants';
+import type { Difficulty, GridSize, PlayMode, SudokuPhase } from './constants';
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 

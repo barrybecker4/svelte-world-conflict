@@ -12,13 +12,13 @@
         useMacroHistoryPageSync
     } from '$lib/composables/useMacroHistory';
     import type { CurrencyMode } from '$lib/game/utils/currencyDisplay';
-    import { formatCurrency as formatCurrencyUtil, formatSharePrice as formatSharePriceUtil } from '$lib/utils/currencyFormatting';
+    import {
+        formatCurrency as formatCurrencyUtil,
+        formatSharePrice as formatSharePriceUtil
+    } from '$lib/utils/currencyFormatting';
     import { getHistoryForPeriod, type TimePeriod } from '$lib/game/macro/macroHistory';
     import { deserializeDate } from '$lib/game/utils/serializationUtils';
-    import {
-        buildSharePriceChartData,
-        type SharePriceChartResult
-    } from '$lib/game/charts/sharePriceChartData';
+    import { buildSharePriceChartData, type SharePriceChartResult } from '$lib/game/charts/sharePriceChartData';
     import { buildChartVerticalMarkers } from '$lib/game/charts/chartVerticalMarkers';
     import { CorporateCalculator } from '$lib/game/company/CorporateCalculator';
     import { logger } from 'multiplayer-framework/shared';
@@ -66,7 +66,7 @@
         playerLoadError = null;
         let cancelled = false;
         fetch(`/api/game/${gameId}`)
-            .then(async (response) => {
+            .then(async response => {
                 if (!response.ok) {
                     if (!cancelled) playerLoadError = `Failed to load player info: ${response.status}`;
                     return null;
@@ -77,7 +77,7 @@
                     winnerCompanyId?: string;
                 };
             })
-            .then((data) => {
+            .then(data => {
                 if (cancelled || !data) return;
                 if (data.players) {
                     const map = new Map<string, boolean>();
@@ -89,7 +89,7 @@
                 if (data.status !== undefined) gameStatus = data.status;
                 if (data.winnerCompanyId !== undefined) winnerCompanyId = data.winnerCompanyId;
             })
-            .catch((error) => {
+            .catch(error => {
                 if (cancelled) return;
                 logger.warn('Failed to update player AI map:', error);
                 playerLoadError = 'Failed to load player info.';
@@ -164,18 +164,21 @@
     let timePeriod = $state<TimePeriod>('month');
 
     // Macro history from API (on-demand, period-based refresh). Fallback to broadcast data.
-    let macroHistoryForCharts = $state<{ macroHistory: import('$lib/game/types').MacroHistoryEntry[]; currentDate: Date | string } | null>(null);
+    let macroHistoryForCharts = $state<{
+        macroHistory: import('$lib/game/types').MacroHistoryEntry[];
+        currentDate: Date | string;
+    } | null>(null);
     let refreshIntervalId: ReturnType<typeof setInterval> | null = null;
 
     const macroHistorySync = useMacroHistoryPageSync({
         getGameId: () => gameId ?? null,
         getTimePeriod: () => timePeriod,
         getMacroHistoryForCharts: () => macroHistoryForCharts,
-        setMacroHistoryForCharts: (v) => {
+        setMacroHistoryForCharts: v => {
             macroHistoryForCharts = v;
         },
         getRefreshIntervalId: () => refreshIntervalId,
-        setRefreshIntervalId: (id) => {
+        setRefreshIntervalId: id => {
             refreshIntervalId = id;
         }
     });
@@ -183,7 +186,8 @@
     const chartMacroHistory = $derived(
         getChartMacroHistory(
             macroHistoryForCharts,
-            ((gameStateSnapshot as GameState | null)?.macroHistory ?? []) as import('$lib/game/types').MacroHistoryEntry[]
+            ((gameStateSnapshot as GameState | null)?.macroHistory ??
+                []) as import('$lib/game/types').MacroHistoryEntry[]
         )
     );
     const chartCurrentDate = $derived(
@@ -195,22 +199,8 @@
     /** Lower = smoother pie (raw dailyCosts still update every tick). */
     const COST_PIE_SMOOTH_ALPHA = 0.1;
 
-    const COST_PIE_LABELS = [
-        'R&D',
-        'Marketing',
-        'Engineering',
-        'Manufacturing',
-        'Debt Service',
-        'Taxes'
-    ];
-    const COST_PIE_COLORS = [
-        '#8b5cf6',
-        '#ec4899',
-        '#84cc16',
-        '#eab308',
-        '#ef4444',
-        '#22c55e'
-    ];
+    const COST_PIE_LABELS = ['R&D', 'Marketing', 'Engineering', 'Manufacturing', 'Debt Service', 'Taxes'];
+    const COST_PIE_COLORS = ['#8b5cf6', '#ec4899', '#84cc16', '#eab308', '#ef4444', '#22c55e'];
 
     let smoothedCostData = $state<number[]>([]);
     let smoothedCostTotal = $state(0);
@@ -227,8 +217,7 @@
         const fixedPeopleAndPlatform = costs.payroll + costs.aiServices + costs.infrastructure;
         /** Discretionary + fixed people/platform, split like the weekly sliders (relative weights if they sum under 100). */
         const allocBase = discretionaryDaily + fixedPeopleAndPlatform;
-        const wp =
-            wb.rdPercent + wb.marketingPercent + wb.engineeringPercent + wb.manufacturingPercent;
+        const wp = wb.rdPercent + wb.marketingPercent + wb.engineeringPercent + wb.manufacturingPercent;
         const rawData =
             wp > COST_BREAKDOWN_DUST
                 ? [
@@ -239,15 +228,8 @@
                       costs.debtService,
                       taxes
                   ]
-                : [
-                      allocBase / 4,
-                      allocBase / 4,
-                      allocBase / 4,
-                      allocBase / 4,
-                      costs.debtService,
-                      taxes
-                  ];
-        const data = rawData.map((v) => (Math.abs(v) < COST_BREAKDOWN_DUST ? 0 : v));
+                : [allocBase / 4, allocBase / 4, allocBase / 4, allocBase / 4, costs.debtService, taxes];
+        const data = rawData.map(v => (Math.abs(v) < COST_BREAKDOWN_DUST ? 0 : v));
         return { data, total: data.reduce((s, v) => s + v, 0), companyId: selectedCompany.id };
     });
 
@@ -256,8 +238,7 @@
         if (!raw) return;
         const companyChanged = prevBlendedRef.companyId !== raw.companyId;
         prevBlendedRef.companyId = raw.companyId;
-        const alpha =
-            companyChanged || prevBlendedRef.data.length !== raw.data.length ? 1 : COST_PIE_SMOOTH_ALPHA;
+        const alpha = companyChanged || prevBlendedRef.data.length !== raw.data.length ? 1 : COST_PIE_SMOOTH_ALPHA;
         const blendedData = raw.data.map((v, i) => alpha * v + (1 - alpha) * (prevBlendedRef.data[i] ?? v));
         const blendedTotal = alpha * raw.total + (1 - alpha) * prevBlendedRef.total;
         prevBlendedRef.data = blendedData;
@@ -275,9 +256,9 @@
         }));
         rows.sort((a, b) => b.value - a.value || a.i - b.i);
         return {
-            labels: rows.map((r) => r.label),
-            data: rows.map((r) => r.value),
-            colors: rows.map((r) => r.color),
+            labels: rows.map(r => r.label),
+            data: rows.map(r => r.value),
+            colors: rows.map(r => r.color),
             total: smoothedCostTotal
         };
     });
@@ -334,66 +315,54 @@
 
 {#if selectedCompany && macro}
     <div class="space-y-2">
-        <div class="sticky -top-2 z-10 -mx-4 px-4 pt-0 pb-1.5 bg-gray-900">
+        <div class="sticky -top-2 z-10 -mx-4 bg-gray-900 px-4 pt-0 pb-1.5">
             <CompanySelector
-                allCompanies={allCompanies}
-                selectedCompanyId={selectedCompanyId}
-                playerId={playerId}
-                playerIsAIMap={playerIsAIMap}
+                {allCompanies}
+                {selectedCompanyId}
+                {playerId}
+                {playerIsAIMap}
                 winnerCompanyId={gameStatus === 'COMPLETED' ? winnerCompanyId : undefined}
                 onSelect={selectCompany}
             />
         </div>
         {#if playerLoadError}
-            <div class="text-sm text-amber-400 mb-2">{playerLoadError}</div>
+            <div class="mb-2 text-sm text-amber-400">{playerLoadError}</div>
         {/if}
 
-        <CompanyOverview
-            selectedCompany={selectedCompany}
-            isEditable={isEditable}
-            acquirerName={acquirerName}
-            allCompanies={allCompanies}
-            viewerFounderId={playerId}
-        />
-        <FinancialMetrics
-            selectedCompany={selectedCompany}
-            macro={macro}
-            formatCurrency={formatCurrency}
-            allCompanies={allCompanies}
-            viewerFounderId={playerId}
-        />
+        <CompanyOverview {selectedCompany} {isEditable} {acquirerName} {allCompanies} viewerFounderId={playerId} />
+        <FinancialMetrics {selectedCompany} {macro} {formatCurrency} {allCompanies} viewerFounderId={playerId} />
         <StockPriceSection
-            selectedCompany={selectedCompany}
-            timePeriod={timePeriod}
-            onTimePeriodChange={(period) => (timePeriod = period)}
-            sharePriceChartData={sharePriceChartData}
+            {selectedCompany}
+            {timePeriod}
+            onTimePeriodChange={period => (timePeriod = period)}
+            {sharePriceChartData}
             verticalMarkers={sharePriceVerticalMarkers}
-            formatSharePrice={formatSharePrice}
-            formatCurrency={formatCurrency}
-            isEditable={isEditable}
+            {formatSharePrice}
+            {formatCurrency}
+            {isEditable}
             showBuyback={false}
-            macro={macro}
+            {macro}
             currentDate={chartWindowEndDate}
-            allCompanies={allCompanies}
+            {allCompanies}
             viewerFounderId={playerId}
         />
         <CostBreakdownSection
-            costBreakdownPieData={costBreakdownPieData}
-            formatCurrency={formatCurrency}
-            macro={macro}
-            allCompanies={allCompanies}
+            {costBreakdownPieData}
+            {formatCurrency}
+            {macro}
+            {allCompanies}
             viewerFounderId={playerId}
         />
         <div class="game-panel p-4">
-            <h2 class="text-xl font-bold mb-2">Portfolio</h2>
+            <h2 class="mb-2 text-xl font-bold">Portfolio</h2>
             <PortfolioPanel
                 company={selectedCompany}
-                macro={macro}
-                formatCurrency={formatCurrency}
+                {macro}
+                {formatCurrency}
                 showCashOrLiquidBitcoin={true}
                 isOwnCompany={isEditable}
                 companies={gameStateSnapshot?.companies}
-                allCompanies={allCompanies}
+                {allCompanies}
                 viewerFounderId={playerId}
             />
         </div>

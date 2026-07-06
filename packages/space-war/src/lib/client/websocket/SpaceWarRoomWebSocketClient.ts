@@ -20,11 +20,7 @@ export class SpaceWarRoomWebSocketClient {
     private pingIntervalId: ReturnType<typeof setInterval> | null = null;
 
     constructor() {
-        this.client = new WebSocketClient<SpaceWarState, SpaceWarOutgoingMessage>(
-            ROOM_WORKER_CONFIG,
-            undefined,
-            false
-        );
+        this.client = new WebSocketClient<SpaceWarState, SpaceWarOutgoingMessage>(ROOM_WORKER_CONFIG, undefined, false);
         this.setupEventHandlers();
     }
 

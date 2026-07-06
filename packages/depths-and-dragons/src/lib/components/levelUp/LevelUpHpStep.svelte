@@ -13,15 +13,7 @@
         onConfirmRoll: () => void;
     }
 
-    let {
-        sheet,
-        targetLevel,
-        rollTotal,
-        rolling,
-        onTakeAverage,
-        onRoll,
-        onConfirmRoll
-    }: Props = $props();
+    let { sheet, targetLevel, rollTotal, rolling, onTakeAverage, onRoll, onConfirmRoll }: Props = $props();
 
     const averageGain = $derived(previewAverageHpGain(sheet));
     const averageMax = $derived(previewNewMaxHp(sheet, averageGain));

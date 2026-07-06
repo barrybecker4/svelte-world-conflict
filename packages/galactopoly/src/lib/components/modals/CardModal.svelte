@@ -58,7 +58,10 @@
     {#snippet children()}
         <div class="card-content">
             {#if card}
-                <div class="card-header" style="background-color: {cardTypeColor}20; border-left: 4px solid {cardTypeColor}">
+                <div
+                    class="card-header"
+                    style="background-color: {cardTypeColor}20; border-left: 4px solid {cardTypeColor}"
+                >
                     <h3 class="card-title">{card.title}</h3>
                 </div>
                 <div class="card-body">
@@ -81,16 +84,13 @@
                         </div>
                     {:else if card.action.type === 'move' && card.action.value}
                         <div class="card-action-info">
-                            Move {card.action.value > 0 ? 'forward' : 'backward'} {Math.abs(card.action.value)} spaces
+                            Move {card.action.value > 0 ? 'forward' : 'backward'}
+                            {Math.abs(card.action.value)} spaces
                         </div>
                     {:else if card.action.type === 'jail'}
-                        <div class="card-action-info action-negative">
-                            Go to Interstellar Prison
-                        </div>
+                        <div class="card-action-info action-negative">Go to Interstellar Prison</div>
                     {:else if card.action.type === 'get-out-of-jail'}
-                        <div class="card-action-info action-positive">
-                            Get Out of Jail Free Card
-                        </div>
+                        <div class="card-action-info action-positive">Get Out of Jail Free Card</div>
                     {:else if card.action.type === 'lottery' && card.action.value}
                         <div class="card-action-info action-positive">
                             Collect {formatCredits(card.action.value)} credits
@@ -172,4 +172,3 @@
         color: #dc2626;
     }
 </style>
-

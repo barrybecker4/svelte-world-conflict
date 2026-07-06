@@ -14,9 +14,6 @@ export function parseSheetSyncDiff(raw: unknown): SheetSyncDiff | null {
 }
 
 /** Character sheet deltas from the sheet-sync LLM replace any bookkeeping deltas. */
-export function applySheetSyncToBookkeepingDiff(
-    diff: BookkeepingDiff,
-    sheetSync: SheetSyncDiff
-): BookkeepingDiff {
+export function applySheetSyncToBookkeepingDiff(diff: BookkeepingDiff, sheetSync: SheetSyncDiff): BookkeepingDiff {
     return { ...diff, deltas: sheetSync.deltas };
 }

@@ -10,11 +10,7 @@ import {
     mergeCombatDefeatsIntoBookkeepingDiff,
     normalizeBeatPlanDefeatedEntities
 } from './combatDefeatSync';
-import {
-    applyXpAndLevelUps,
-    captureAwardSnapshot,
-    computeAutoXpAwards
-} from '../progression/autoXpAward';
+import { applyXpAndLevelUps, captureAwardSnapshot, computeAutoXpAwards } from '../progression/autoXpAward';
 import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDiff';
 
 function twoPcGame(): GameRecord {
@@ -107,9 +103,7 @@ describe('combatDefeatSync', () => {
             entityId: 'skeleton'
         });
 
-        expect(
-            normalizeBeatPlanDefeatedEntities(game, [monsterId, 'bogus-id'])
-        ).toEqual([monsterId]);
+        expect(normalizeBeatPlanDefeatedEntities(game, [monsterId, 'bogus-id'])).toEqual([monsterId]);
     });
 
     it('infers defeat from a PC hit alone when one monster is in the room', () => {
@@ -136,9 +130,7 @@ describe('combatDefeatSync', () => {
             { id: 'a1', label: 'Bar attacks', kind: 'attack', natural: 15, modifier: 3, total: 18, hit: true }
         ];
 
-        expect(
-            inferDefeatedEntitiesFromCombatRolls(game, beatPlan, resolvedRolls, [0])
-        ).toEqual([monsterId]);
+        expect(inferDefeatedEntitiesFromCombatRolls(game, beatPlan, resolvedRolls, [0])).toEqual([monsterId]);
     });
 
     it('infers defeat from PC hit and damage when one monster is in the room', () => {
@@ -170,9 +162,7 @@ describe('combatDefeatSync', () => {
             { id: 'd1', label: 'damage', kind: 'damage', modifier: 0, total: 7, expression: '1d8+3' }
         ];
 
-        expect(
-            inferDefeatedEntitiesFromCombatRolls(game, beatPlan, resolvedRolls, [0, 1])
-        ).toEqual([monsterId]);
+        expect(inferDefeatedEntitiesFromCombatRolls(game, beatPlan, resolvedRolls, [0, 1])).toEqual([monsterId]);
     });
 
     it('awards XP automatically when combat rolls defeat the only monster in the room', () => {
@@ -245,13 +235,7 @@ describe('combatDefeatSync', () => {
             defeatedEntities: [monsterId]
         };
 
-        const { diff } = mergeCombatDefeatsIntoBookkeepingDiff(
-            { deltas: [], events: [] },
-            game,
-            beatPlan,
-            [],
-            'main'
-        );
+        const { diff } = mergeCombatDefeatsIntoBookkeepingDiff({ deltas: [], events: [] }, game, beatPlan, [], 'main');
         expect(diff.mapUpdate?.entityStates).toEqual([{ entityId: monsterId, state: 'defeated' }]);
     });
 
@@ -294,17 +278,12 @@ describe('combatDefeatSync', () => {
             mapUpdate: { entityStates: [{ entityId: snakeId, state: 'defeated' as const }] }
         };
 
-        expect(
-            inferPartialRoomDefeatsFromBookkeeping(game, diff, beatPlan, resolvedRolls, [0])
-        ).toEqual([snakeId, rootId]);
+        expect(inferPartialRoomDefeatsFromBookkeeping(game, diff, beatPlan, resolvedRolls, [0])).toEqual([
+            snakeId,
+            rootId
+        ]);
 
-        const merged = mergeCombatDefeatsIntoBookkeepingDiff(
-            diff,
-            game,
-            beatPlan,
-            resolvedRolls,
-            'main'
-        );
+        const merged = mergeCombatDefeatsIntoBookkeepingDiff(diff, game, beatPlan, resolvedRolls, 'main');
         expect(merged.entityIds.sort()).toEqual([rootId, snakeId].sort());
     });
 });

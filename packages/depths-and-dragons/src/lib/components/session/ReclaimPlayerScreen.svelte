@@ -24,12 +24,14 @@
         headline={scenarioTitle}
     />
     <p class="intro">
-        This browser does not remember which character you played. Choose an available adventurer to
-        continue{game.status === 'PAUSED' ? ' the paused adventure' : ''}.
+        This browser does not remember which character you played. Choose an available adventurer to continue{game.status ===
+        'PAUSED'
+            ? ' the paused adventure'
+            : ''}.
     </p>
     <div class="choices">
         {#each availableSlots as slotIndex (slotIndex)}
-            {@const player = game.players.find((p) => p.slotIndex === slotIndex)!}
+            {@const player = game.players.find(p => p.slotIndex === slotIndex)!}
             <button
                 type="button"
                 class="choice"
@@ -80,7 +82,9 @@
         color: #f5f5f4;
         text-align: left;
         cursor: pointer;
-        transition: background 0.2s, border-color 0.2s;
+        transition:
+            background 0.2s,
+            border-color 0.2s;
     }
     .choice:hover {
         background: rgba(180, 83, 9, 0.12);

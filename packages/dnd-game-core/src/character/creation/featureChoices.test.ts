@@ -5,9 +5,7 @@ describe('resolveStarterFeature', () => {
     const rng = () => 0;
 
     it('resolves fighter fighting style', () => {
-        expect(resolveStarterFeature('Fighting Style', { charClass: 'Fighter' }, rng)).toBe(
-            'Fighting Style: Archery'
-        );
+        expect(resolveStarterFeature('Fighting Style', { charClass: 'Fighter' }, rng)).toBe('Fighting Style: Archery');
     });
 
     it('resolves dragonborn ancestry', () => {
@@ -17,9 +15,7 @@ describe('resolveStarterFeature', () => {
     });
 
     it('resolves ranger choices', () => {
-        expect(resolveStarterFeature('Favored Enemy', { charClass: 'Ranger' }, rng)).toBe(
-            'Favored Enemy: Aberrations'
-        );
+        expect(resolveStarterFeature('Favored Enemy', { charClass: 'Ranger' }, rng)).toBe('Favored Enemy: Aberrations');
         expect(resolveStarterFeature('Natural Explorer', { charClass: 'Ranger' }, rng)).toBe(
             'Natural Explorer: Arctic'
         );
@@ -31,9 +27,7 @@ describe('resolveStarterFeature', () => {
     });
 
     it('resolves subclass features for casters', () => {
-        expect(resolveStarterFeature('Divine Domain', { charClass: 'Cleric' }, rng)).toBe(
-            'Divine Domain: Knowledge'
-        );
+        expect(resolveStarterFeature('Divine Domain', { charClass: 'Cleric' }, rng)).toBe('Divine Domain: Knowledge');
         expect(resolveStarterFeature('Sorcerous Origin', { charClass: 'Sorcerer' }, rng)).toBe(
             'Sorcerous Origin: Draconic Bloodline'
         );

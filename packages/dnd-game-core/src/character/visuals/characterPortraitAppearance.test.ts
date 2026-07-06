@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    appearanceForPortraitSlug,
-    appearanceForSheet,
-    pcVisualEntityId
-} from './characterPortraitAppearance';
+import { appearanceForPortraitSlug, appearanceForSheet, pcVisualEntityId } from './characterPortraitAppearance';
 
 describe('characterPortraitAppearance', () => {
     it('pcVisualEntityId uses slot', () => {

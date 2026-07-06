@@ -1,8 +1,6 @@
 import type { GameRecord } from '@dnd/game-core/types';
 import { parseCompressedSummary } from '@dnd/game-core/bookkeeping/schema';
-import {
-    mergeThreadCompressedSummary
-} from '@dnd/game-core/event/compressedLog';
+import { mergeThreadCompressedSummary } from '@dnd/game-core/event/compressedLog';
 import { eventsForThread } from '@dnd/game-core/event/eventLogVisibility';
 import type { createLLMProvider } from './llm';
 import { StructuredLlmParseError } from './llm/structuredLlmDebug';
@@ -20,9 +18,8 @@ export async function compressThreadLog(
     if (!events.length) return;
     try {
         const result = await provider.generateStructured({
-            system:
-                'Summarize these RPG events into one compact paragraph for the DM. Return ONLY a JSON object.',
-            user: events.map((e) => e.text).join('\n') + '\n\nLatest: ' + context,
+            system: 'Summarize these RPG events into one compact paragraph for the DM. Return ONLY a JSON object.',
+            user: events.map(e => e.text).join('\n') + '\n\nLatest: ' + context,
             schemaHint: 'Required shape: { "summary": string } — no markdown, no prose outside JSON.',
             parse: parseCompressedSummary
         });

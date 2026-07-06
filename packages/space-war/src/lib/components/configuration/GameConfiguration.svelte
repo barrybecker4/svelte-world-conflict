@@ -71,9 +71,7 @@
             playerSlots = setSlot0Name(playerSlots, currentName);
         }
         if (playerSlots.length === 2 && playerSlots[0]?.type === 'Set' && playerSlots[1]?.type === 'AI') {
-            playerSlots = playerSlots.map(slot =>
-                slot.slotIndex === 1 ? { slotIndex: 1, type: 'Open' } : slot
-            );
+            playerSlots = playerSlots.map(slot => (slot.slotIndex === 1 ? { slotIndex: 1, type: 'Open' } : slot));
         }
         isInitialLoad = false;
     });
@@ -116,7 +114,17 @@
     function createGame() {
         onGameCreated?.({
             playerSlots,
-            settings: { planetCount, worldWidth, worldHeight, gravityMultiplier, phaserRange, shipMaxSpeed, shipThrustAccel, respawnDelaySec, matchMinutes }
+            settings: {
+                planetCount,
+                worldWidth,
+                worldHeight,
+                gravityMultiplier,
+                phaserRange,
+                shipMaxSpeed,
+                shipThrustAccel,
+                respawnDelaySec,
+                matchMinutes
+            }
         });
     }
 </script>
@@ -141,27 +149,20 @@
                 {shipThrustAccel}
                 {respawnDelaySec}
                 {matchMinutes}
-                onPlanetCountChange={(v) => (planetCount = v)}
-                onWorldWidthChange={(v) => (worldWidth = v)}
-                onWorldHeightChange={(v) => (worldHeight = v)}
-                onGravityMultiplierChange={(v) => (gravityMultiplier = v)}
-                onPhaserRangeChange={(v) => (phaserRange = v)}
-                onShipMaxSpeedChange={(v) => (shipMaxSpeed = v)}
-                onShipThrustAccelChange={(v) => (shipThrustAccel = v)}
-                onRespawnDelayChange={(v) => (respawnDelaySec = v)}
-                onMatchMinutesChange={(v) => (matchMinutes = v)}
+                onPlanetCountChange={v => (planetCount = v)}
+                onWorldWidthChange={v => (worldWidth = v)}
+                onWorldHeightChange={v => (worldHeight = v)}
+                onGravityMultiplierChange={v => (gravityMultiplier = v)}
+                onPhaserRangeChange={v => (phaserRange = v)}
+                onShipMaxSpeedChange={v => (shipMaxSpeed = v)}
+                onShipThrustAccelChange={v => (shipThrustAccel = v)}
+                onRespawnDelayChange={v => (respawnDelaySec = v)}
+                onMatchMinutesChange={v => (matchMinutes = v)}
             />
         </Section>
 
-        <Section
-            title="Players ({playerSlots.length}/{SPACE_WAR_CONSTANTS.MAX_PLAYERS})"
-            borderBottom={true}
-        >
-            <PlayerSlotsManager
-                {playerSlots}
-                onRemove={handleRemoveSlot}
-                onDifficultyChange={handleDifficultyChange}
-            />
+        <Section title="Players ({playerSlots.length}/{SPACE_WAR_CONSTANTS.MAX_PLAYERS})" borderBottom={true}>
+            <PlayerSlotsManager {playerSlots} onRemove={handleRemoveSlot} onDifficultyChange={handleDifficultyChange} />
             <div class="slot-actions">
                 <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
                 <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Ship</Button>
@@ -169,7 +170,13 @@
         </Section>
 
         <Section title="" borderBottom={false}>
-            <Button variant="primary" size="md" onclick={createGame} customClass="create-btn" data-testid="create-game-button">
+            <Button
+                variant="primary"
+                size="md"
+                onclick={createGame}
+                customClass="create-btn"
+                data-testid="create-game-button"
+            >
                 Launch Battle
             </Button>
         </Section>
@@ -203,5 +210,7 @@
         margin-top: 0.75rem;
         flex-wrap: wrap;
     }
-    :global(.create-btn) { width: 100%; }
+    :global(.create-btn) {
+        width: 100%;
+    }
 </style>

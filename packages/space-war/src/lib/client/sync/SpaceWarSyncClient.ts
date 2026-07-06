@@ -36,10 +36,7 @@ export class SpaceWarSyncClient {
             return;
         }
 
-        if (
-            this.syncState.state &&
-            !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)
-        ) {
+        if (this.syncState.state && !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)) {
             return;
         }
 

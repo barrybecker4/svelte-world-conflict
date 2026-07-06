@@ -3,11 +3,7 @@ import { mqLog, mqWarn } from '../mqLog';
 
 const FLUX_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 
-export async function generateConceptImage(
-    env: MqWorkerEnv,
-    prompt: string,
-    gameId: string
-): Promise<string | null> {
+export async function generateConceptImage(env: MqWorkerEnv, prompt: string, gameId: string): Promise<string | null> {
     if (!env.AI || !env.CONCEPT_IMAGES || !env.SESSION_PUBLIC_URL) return null;
 
     const started = Date.now();

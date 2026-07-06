@@ -48,7 +48,7 @@ function cryptGameAtSealedDoors(): GameRecord {
 
 function guardianHallConnectionOpen(game: GameRecord): boolean | undefined {
     return game.dnd.explorationMap!.connections.find(
-        (c) =>
+        c =>
             (c.from === 'sealed-doors' && c.to === 'guardian-hall') ||
             (c.from === 'guardian-hall' && c.to === 'sealed-doors')
     )?.doorOpen;
@@ -72,9 +72,7 @@ describe('mergeBeatPlanDoorStatesIntoPlan', () => {
             }
         ];
         const { plan: merged, injected } = mergeBeatPlanDoorStatesIntoPlan(game, plan, 0, resolved);
-        expect(injected).toEqual([
-            { from: 'sealed-doors', to: 'guardian-hall', open: true }
-        ]);
+        expect(injected).toEqual([{ from: 'sealed-doors', to: 'guardian-hall', open: true }]);
         expect(merged.doorStates).toEqual(injected);
     });
 
@@ -88,9 +86,7 @@ describe('mergeBeatPlanDoorStatesIntoPlan', () => {
         switchActiveLevel(game, sunlessScenario, 'town_oakhurst', [0], 'market-square');
         const plan: PlayerBeatPlan = {
             movement: { destinationRoomId: 'town-gate' },
-            rolls: [
-                { id: 'perc', label: 'Notice gate', kind: 'check', sheetId: '0', dc: 10 }
-            ]
+            rolls: [{ id: 'perc', label: 'Notice gate', kind: 'check', sheetId: '0', dc: 10 }]
         };
         const resolved: ResolvedRoll[] = [
             {
@@ -161,7 +157,7 @@ describe('roll-gated door apply', () => {
         expect(guardianHallConnectionOpen(game)).toBe(true);
         expect(game.dnd.explorationMap!.positions['0']).toBe('sealed-doors');
 
-        const southExit = listRoomExitsForSlot(game, 0).find((e) => e.roomId === 'guardian-hall');
+        const southExit = listRoomExitsForSlot(game, 0).find(e => e.roomId === 'guardian-hall');
         expect(southExit?.blocked).toBe(false);
     });
 });
@@ -235,11 +231,11 @@ describe('mirrored map variant compass nav at sealed-doors', () => {
     it('lists guardian-hall on layout-matched compass in mirrored variants c and d', () => {
         for (const variantId of ['c', 'd']) {
             const game = cryptGameAtSealedDoorsVariant(variantId);
-            const exits = listRoomExitsForSlot(game, 0).filter((e) => e.roomId === 'guardian-hall');
+            const exits = listRoomExitsForSlot(game, 0).filter(e => e.roomId === 'guardian-hall');
             expect(exits).toHaveLength(1);
             expect(exits[0]?.blocked).toBe(true);
             const slot = listCompassNavSlotsForRoom(game, 'sealed-doors').find(
-                (s) => s.exits[0]?.roomId === 'guardian-hall'
+                s => s.exits[0]?.roomId === 'guardian-hall'
             );
             expect(slot?.status).toBe('blocked');
             expect(slot?.direction).toBe(exits[0]?.direction);
@@ -248,7 +244,7 @@ describe('mirrored map variant compass nav at sealed-doors', () => {
 
     it('opens layout-matched exit after doorStates in mirrored variants', () => {
         const game = cryptGameAtSealedDoorsVariant('c');
-        const before = listRoomExitsForSlot(game, 0).find((e) => e.roomId === 'guardian-hall');
+        const before = listRoomExitsForSlot(game, 0).find(e => e.roomId === 'guardian-hall');
         applyDoorStatesFromBeatPlan(
             game,
             {
@@ -258,9 +254,7 @@ describe('mirrored map variant compass nav at sealed-doors', () => {
             },
             [0]
         );
-        const slot = listCompassNavSlotsForRoom(game, 'sealed-doors').find(
-            (s) => s.exits[0]?.roomId === 'guardian-hall'
-        );
+        const slot = listCompassNavSlotsForRoom(game, 'sealed-doors').find(s => s.exits[0]?.roomId === 'guardian-hall');
         expect(slot?.direction).toBe(before?.direction);
         expect(slot?.status).toBe('open');
         expect(slot?.exits[0]?.blocked).toBe(false);

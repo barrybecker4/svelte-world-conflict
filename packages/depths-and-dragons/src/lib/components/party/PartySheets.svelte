@@ -24,12 +24,12 @@
     $effect(() => {
         const entries = sheetEntries;
         if (entries.length === 0) return;
-        if (!entries.some((e) => e.slot === activeSlot)) {
-            activeSlot = entries.some((e) => e.slot === ownSlot) ? ownSlot : entries[0].slot;
+        if (!entries.some(e => e.slot === activeSlot)) {
+            activeSlot = entries.some(e => e.slot === ownSlot) ? ownSlot : entries[0].slot;
         }
     });
 
-    const activeSheet = $derived(sheetEntries.find((e) => e.slot === activeSlot)?.sheet ?? null);
+    const activeSheet = $derived(sheetEntries.find(e => e.slot === activeSlot)?.sheet ?? null);
     const panelSlot = $derived(activeSlot ?? ownSlot);
     const showTabs = $derived(sheetEntries.length > 1);
 
@@ -74,11 +74,7 @@
             aria-labelledby={showTabs ? tabId(panelSlot) : undefined}
             class="tab-panel"
         >
-            <CharacterSheetView
-                sheet={activeSheet}
-                emphasized={panelSlot === ownSlot}
-                fixedWidth
-            />
+            <CharacterSheetView sheet={activeSheet} emphasized={panelSlot === ownSlot} fixedWidth />
         </div>
     </div>
 {/if}
@@ -112,7 +108,10 @@
         color: #64748b;
         background: transparent;
         cursor: pointer;
-        transition: border-color 0.15s, color 0.15s, background 0.15s;
+        transition:
+            border-color 0.15s,
+            color 0.15s,
+            background 0.15s;
     }
 
     .tab-btn:hover {

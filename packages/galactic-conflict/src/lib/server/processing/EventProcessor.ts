@@ -98,7 +98,14 @@ async function applySimulationAndBroadcast(
     stateBefore: GameStateSnapshot
 ): Promise<ReduceGalacticConflictResult> {
     const action: GalacticConflictAction = { type: 'advanceSimulation', atTime };
-    const result = await persistAndBroadcastAction(gameId, gameRecord, stateData, action, gameStorage, expectedLastUpdateAt);
+    const result = await persistAndBroadcastAction(
+        gameId,
+        gameRecord,
+        stateData,
+        action,
+        gameStorage,
+        expectedLastUpdateAt
+    );
 
     const gsAfter = GalacticGameState.fromJSON(stateData);
     const stateAfter = captureGameStateAfter(gsAfter);

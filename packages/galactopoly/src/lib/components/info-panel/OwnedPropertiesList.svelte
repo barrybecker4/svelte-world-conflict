@@ -3,14 +3,15 @@
     import { isPropertyMortgaged } from '$lib/game/mechanics/MortgageManager';
     import { getPropertyName, getPropertyColorHex } from '$lib/game/mechanics/propertyUtils';
 
-    let { gameState, playerSlotIndex }: {
+    let {
+        gameState,
+        playerSlotIndex
+    }: {
         gameState: GalactopolyGameStateData;
         playerSlotIndex: number;
     } = $props();
 
-    const sortedPropertyIds = $derived(
-        [...(gameState.playerProperties[playerSlotIndex] || [])].sort((a, b) => a - b)
-    );
+    const sortedPropertyIds = $derived([...(gameState.playerProperties[playerSlotIndex] || [])].sort((a, b) => a - b));
 </script>
 
 <div class="owned-properties">

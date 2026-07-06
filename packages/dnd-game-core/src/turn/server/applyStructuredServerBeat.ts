@@ -75,9 +75,7 @@ export async function applyStructuredServerBeat(
     });
 
     if (beat.partyResult.followUpTurns.length > 0) {
-        throw new Error(
-            'applyStructuredServerBeat does not handle party split follow-up turns; run beats per thread'
-        );
+        throw new Error('applyStructuredServerBeat does not handle party split follow-up turns; run beats per thread');
     }
 
     const movement = await applyStructuredMovementPhase({

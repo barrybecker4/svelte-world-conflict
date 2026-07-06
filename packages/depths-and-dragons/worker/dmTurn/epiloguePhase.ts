@@ -18,10 +18,7 @@ import { finalizeDmNarrative } from '../narrative/finalizeDmNarrative';
 import { dndLog } from '../dndLog';
 import type { DmTurnCtx, NarrativePhaseResult } from './types';
 
-export async function runEpiloguePhase(
-    ctx: DmTurnCtx,
-    narrativeResult: NarrativePhaseResult
-): Promise<void> {
+export async function runEpiloguePhase(ctx: DmTurnCtx, narrativeResult: NarrativePhaseResult): Promise<void> {
     const { gameId, host, game, threadId, provider, presentSlots, historyThreadIds } = ctx;
     const { narrative } = narrativeResult;
 
@@ -46,7 +43,7 @@ export async function runEpiloguePhase(
             {
                 firstTokenMs: DM_FIRST_TOKEN_TIMEOUT_MS,
                 totalMs: DM_TURN_TIMEOUT_MS,
-                onText: (text) => {
+                onText: text => {
                     for (const batched of batchNarrativeTokens(text, NARRATIVE_TOKEN_BATCH_WORDS)) {
                         host.broadcastToThread(
                             gameId,
@@ -74,12 +71,7 @@ export async function runEpiloguePhase(
             model: provider.narrativeModel
         };
         appendChatMessage(game.dnd, epilogueMsg);
-        host.broadcastToThread(
-            gameId,
-            threadId,
-            { type: 'dmNarrativeEnd', message: epilogueMsg },
-            game
-        );
+        host.broadcastToThread(gameId, threadId, { type: 'dmNarrativeEnd', message: epilogueMsg }, game);
     } else {
         dndLog(gameId, 'epilogue_reused_narrative', { outcome: epilogueOutcome, threadId });
     }

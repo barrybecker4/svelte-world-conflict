@@ -28,6 +28,8 @@ export async function generateSubSkillsFromWorker(
         body: JSON.stringify({ topic })
     });
     if (!res.ok) return null;
-    const data = (await res.json()) as { subSkills?: Array<{ id: string; name: string; description: string; order: number }> };
+    const data = (await res.json()) as {
+        subSkills?: Array<{ id: string; name: string; description: string; order: number }>;
+    };
     return data.subSkills ?? null;
 }

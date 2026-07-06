@@ -4,17 +4,12 @@ import { SESSION_WORKER_CONFIG, WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 describe('resolveNotifyWorkerUrl', () => {
     it('uses SESSION_WORKER_URL from platform env when set', () => {
-        expect(
-            resolveNotifyWorkerUrl(SESSION_WORKER_CONFIG, 'http://localhost:8788/')
-        ).toBe('http://localhost:8788');
+        expect(resolveNotifyWorkerUrl(SESSION_WORKER_CONFIG, 'http://localhost:8788/')).toBe('http://localhost:8788');
     });
 
     it('uses production session URL from bindings', () => {
         expect(
-            resolveNotifyWorkerUrl(
-                SESSION_WORKER_CONFIG,
-                'https://depths-and-dragons-session.example.workers.dev'
-            )
+            resolveNotifyWorkerUrl(SESSION_WORKER_CONFIG, 'https://depths-and-dragons-session.example.workers.dev')
         ).toBe('https://depths-and-dragons-session.example.workers.dev');
     });
 

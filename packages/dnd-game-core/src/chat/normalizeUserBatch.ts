@@ -4,17 +4,15 @@ import { isSlotConnected } from '../player/slotClaims';
 
 function presentSlotsForThread(game: GameRecord, threadId: string): number[] {
     ensurePartyLayout(game.dnd);
-    const group = game.dnd.party!.groups.find((g) => g.threadId === threadId);
+    const group = game.dnd.party!.groups.find(g => g.threadId === threadId);
     if (group) return group.memberSlots;
     return Object.keys(game.dnd.sheets)
-        .map((k) => parseInt(k, 10))
-        .filter((n) => !Number.isNaN(n));
+        .map(k => parseInt(k, 10))
+        .filter(n => !Number.isNaN(n));
 }
 
 function seatedHumanSlots(game: GameRecord): Set<number> {
-    return new Set(
-        game.players.filter((p) => p.name.trim() && !p.isAI).map((p) => p.slotIndex)
-    );
+    return new Set(game.players.filter(p => p.name.trim() && !p.isAI).map(p => p.slotIndex));
 }
 
 function messageScore(game: GameRecord, m: ChatMessage, slot: number): number {
@@ -37,13 +35,12 @@ export function normalizeUserBatchForDmTurn(
     const present = new Set(presentSlotsForThread(game, threadId));
     const seated = seatedHumanSlots(game);
 
-    const eligible = userBatch.filter((m) => {
+    const eligible = userBatch.filter(m => {
         if (typeof m.authorSlot !== 'number') return false;
         const slot = m.authorSlot;
         if (!seated.has(slot)) return false;
         if (!game.dnd.sheets[String(slot)]) return false;
         return present.has(slot);
-
     });
 
     const bySlot = new Map<number, ChatMessage>();

@@ -17,7 +17,12 @@
     const scores = $derived(game.boggle.scores);
     const allPuzzleWords = $derived(game.boggle.allPuzzleWords);
     const winners = $derived(
-        breakdown ? pickWinners(scores, players.filter(p => p.name).map(p => p.slotIndex)) : []
+        breakdown
+            ? pickWinners(
+                  scores,
+                  players.filter(p => p.name).map(p => p.slotIndex)
+              )
+            : []
     );
 
     const foundWords = $derived.by(() => {

@@ -9,13 +9,7 @@
         onpathchange?: (path: BoardCell[]) => void;
     }
 
-    let {
-        grid,
-        interactive = false,
-        disabled = false,
-        selectedPath = [],
-        onpathchange
-    }: Props = $props();
+    let { grid, interactive = false, disabled = false, selectedPath = [], onpathchange }: Props = $props();
 
     const size = $derived(grid.length);
 
@@ -36,7 +30,7 @@
                     class="cell interactive"
                     class:selected={isSelected}
                     class:last-selected={isSelected && pathIdx === selectedPath.length - 1}
-                    disabled={disabled}
+                    {disabled}
                     aria-label="{cell}{isSelected ? `, letter ${pathIdx + 1} in word` : ''}"
                     data-testid="boggle-cell-{r}-{c}"
                     onclick={() => handleCellClick(r, c)}

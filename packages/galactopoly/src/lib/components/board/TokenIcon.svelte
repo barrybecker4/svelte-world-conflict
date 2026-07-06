@@ -28,9 +28,7 @@
 
     // Replace colors in SVG content
     function replaceSvgColors(svgContent: string, fill: string, stroke: string): string {
-        return svgContent
-            .replace(/#FFD700/g, fill)
-            .replace(/#B8860B/g, stroke);
+        return svgContent.replace(/#FFD700/g, fill).replace(/#B8860B/g, stroke);
     }
 
     const crescentMoonContent = $derived(replaceSvgColors(extractSvgContent(CrescentMoonIcon), fillColor, strokeColor));
@@ -92,4 +90,3 @@
         filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
     }
 </style>
-

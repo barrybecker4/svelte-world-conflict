@@ -11,9 +11,8 @@
     export let x: number = 0;
     export let y: number = 0;
 
-    $: owner = planet.ownerId !== null
-        ? players.find(p => p.slotIndex === planet.ownerId)?.name || 'Unknown'
-        : 'Neutral';
+    $: owner =
+        planet.ownerId !== null ? players.find(p => p.slotIndex === planet.ownerId)?.name || 'Unknown' : 'Neutral';
 
     $: production = (getPlanetProduction(planet.volume) * productionRate).toFixed(1);
 </script>
@@ -47,7 +46,10 @@
         border: 1px solid rgba(75, 85, 99, 0.8);
         border-radius: 4px;
         padding: 6px 8px;
-        font-family: system-ui, -apple-system, sans-serif;
+        font-family:
+            system-ui,
+            -apple-system,
+            sans-serif;
         font-size: 11px;
         color: #e5e7eb;
         box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);

@@ -332,7 +332,9 @@ export class WebSocketClient<TGameState = unknown, TOutgoingMessage extends Base
 
         const delay = Math.min(2000 * Math.pow(2, this.reconnectAttempt), 30000);
         this.reconnectAttempt++;
-        logger.debug(`Scheduling reconnect attempt ${this.reconnectAttempt}/${this.maxReconnectAttempts} in ${delay}ms`);
+        logger.debug(
+            `Scheduling reconnect attempt ${this.reconnectAttempt}/${this.maxReconnectAttempts} in ${delay}ms`
+        );
 
         this.reconnectTimeout = setTimeout(() => {
             this.reconnectTimeout = null;

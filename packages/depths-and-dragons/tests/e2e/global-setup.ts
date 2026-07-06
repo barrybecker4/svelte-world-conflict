@@ -36,8 +36,7 @@ function removeDevVarsKeys(filePath: string, keys: string[]) {
 }
 
 export default async function globalSetup() {
-    const sessionSecret =
-        process.env.SESSION_SIGNING_SECRET || 'e2e-local-test-secret-at-least-32-characters';
+    const sessionSecret = process.env.SESSION_SIGNING_SECRET || 'e2e-local-test-secret-at-least-32-characters';
     const hostEmail = process.env.E2E_DND_HOST_EMAIL || 'e2e-host@test.local';
 
     mergeDevVarsFile(path.join(packageRoot, '.dev.vars'), {
@@ -53,10 +52,7 @@ export default async function globalSetup() {
         REQUIRE_PAID_SUBSCRIPTION: 'false'
     });
     // E2E stub LLM is passed via `dev:depths-session:e2e` (--var), not .dev.vars — avoids polluting normal dev.
-    removeDevVarsKeys(path.join(packageRoot, 'worker', '.dev.vars'), [
-        'E2E_STUB_LLM',
-        'DND_SKIP_BEAT_PLAN'
-    ]);
+    removeDevVarsKeys(path.join(packageRoot, 'worker', '.dev.vars'), ['E2E_STUB_LLM', 'DND_SKIP_BEAT_PLAN']);
 
     execSync('npm run build', { cwd: packageRoot, stdio: 'inherit' });
 }

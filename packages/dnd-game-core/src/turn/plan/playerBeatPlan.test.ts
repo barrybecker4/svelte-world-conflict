@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    beatPlanParseFailureReason,
-    emptyBeatPlan,
-    isMovementNone,
-    parsePlayerBeatPlan
-} from './playerBeatPlan';
+import { beatPlanParseFailureReason, emptyBeatPlan, isMovementNone, parsePlayerBeatPlan } from './playerBeatPlan';
 
 describe('parsePlayerBeatPlan', () => {
     it('parses movement none and rolls', () => {
@@ -34,7 +29,6 @@ describe('parsePlayerBeatPlan', () => {
         if (isMovementNone(plan!.movement)) throw new Error('expected intent');
         expect(plan!.movement.steps).toEqual(['e', 'n']);
     });
-
 });
 
 describe('emptyBeatPlan', () => {

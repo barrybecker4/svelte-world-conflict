@@ -55,11 +55,11 @@ export function resolveGameRoomFetch(platform?: App.Platform | null): (request: 
 
     if (useServiceBinding) {
         const service = env!.GAME_ROOM_SERVICE!;
-        return (request) =>
+        return request =>
             service.fetch(request as unknown as Parameters<Fetcher['fetch']>[0]) as unknown as Promise<Response>;
     }
 
-    return async (request) => {
+    return async request => {
         const url = new URL(request.url);
         return fetch(`${baseUrl}${url.pathname}${url.search}`, await roomRequestToHttpInit(request));
     };

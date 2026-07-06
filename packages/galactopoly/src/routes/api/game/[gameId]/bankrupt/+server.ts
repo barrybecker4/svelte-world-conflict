@@ -48,25 +48,17 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const gsAfterBankrupt = GalactopolyGameState.fromJSON(stateAfterBankrupt);
-        const { gameState: finalGameState, aiActions, presentation } = await processAiTurns(
-            gsAfterBankrupt,
-            gameId!,
-            gameStorage,
-            '[bankrupt]',
-            platform
-        );
+        const {
+            gameState: finalGameState,
+            aiActions,
+            presentation
+        } = await processAiTurns(gsAfterBankrupt, gameId!, gameStorage, '[bankrupt]', platform);
 
         TurnManager.checkAndEndGameIfNeeded(finalGameState);
 
         const updatedGame = await gameStorage.getGameStrong(gameId!);
         if (updatedGame) {
-            await persistAndBroadcastSnapshot(
-                gameId!,
-                updatedGame,
-                finalGameState,
-                gameStorage,
-                platform
-            );
+            await persistAndBroadcastSnapshot(gameId!, updatedGame, finalGameState, gameStorage, platform);
         }
 
         return json({

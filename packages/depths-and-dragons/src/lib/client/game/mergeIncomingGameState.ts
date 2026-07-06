@@ -118,14 +118,11 @@ export function mergeGameWhenIdle(prev: GameRecord | null, incoming: GameRecord,
                   explorationMap: incoming.dnd.explorationMap,
                   campaignLevels: incoming.dnd.campaignLevels
               };
-    const sheetMerge =
-        prev != null ? mergeSheetsAndPendingLevelUps(prev, incoming, incomingNewer) : null;
+    const sheetMerge = prev != null ? mergeSheetsAndPendingLevelUps(prev, incoming, incomingNewer) : null;
     const mergedIdle = {
         ...incoming,
         lastUpdateAt:
-            prev != null
-                ? Math.max(incoming.lastUpdateAt ?? 0, prev.lastUpdateAt ?? 0)
-                : incoming.lastUpdateAt,
+            prev != null ? Math.max(incoming.lastUpdateAt ?? 0, prev.lastUpdateAt ?? 0) : incoming.lastUpdateAt,
         dnd: {
             ...incoming.dnd,
             ...(sheetMerge ?? {}),

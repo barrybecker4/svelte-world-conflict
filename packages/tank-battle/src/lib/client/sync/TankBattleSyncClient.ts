@@ -35,10 +35,7 @@ export class TankBattleSyncClient {
             return;
         }
 
-        if (
-            this.syncState.state &&
-            !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)
-        ) {
+        if (this.syncState.state && !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)) {
             return;
         }
 

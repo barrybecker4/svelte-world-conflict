@@ -11,10 +11,7 @@ import {
 } from '@dnd/game-core/map/view/explorationMapFormat';
 import { formatObjectivesForPrompt } from '@dnd/game-core/scenario/objectiveProgress';
 import { getScenarioById } from '../scenarioData';
-import {
-    formatDifficultyBookkeepingBlock,
-    formatDifficultyBookkeepingSchemaHint
-} from './difficultyPrompts';
+import { formatDifficultyBookkeepingBlock, formatDifficultyBookkeepingSchemaHint } from './difficultyPrompts';
 import type { BookkeepingPromptContext } from './types';
 import { formatSheetSnapshot } from './formatSheetSnapshot';
 
@@ -25,8 +22,8 @@ export function buildBookkeepingSystem(ctx?: BookkeepingPromptContext): string {
     const objectiveRules = ctx?.oocKnowledgeBeat
         ? `- WWIK BEAT: Emit empty/minimal JSON only — no mapUpdate, no objectiveUpdate, no visualEntities, no events unless absolutely required. Knowledge answers live in narrative only.`
         : ctx?.oocOnlyBeat
-        ? `- OOC-ONLY BEAT: Sheet-sync handles character deltas; you emit map/objective/event JSON only. When the player asks to reveal or track objectives, set objectiveUpdate.objectiveRevealIds using ids from SCENARIO OBJECTIVES. When the player asks to check off, mark complete, or confirm an objective is done (or the narrative agrees it was satisfied), set objectiveUpdate.subquestComplete to the matching subquest id string or objectiveUpdate.primaryComplete true for the primary id—never set subquestComplete to true/false. Do NOT use objectiveRevealIds for completion. When the player asks about a prior defeat and the narrative agrees, emit mapUpdate.entityStates with state "defeated" for matching BLUEPRINT ENTITIES ids. When the player asks about a blocked exit or door and the narrative confirms it is open, emit mapUpdate.doorStates using the ROOM EXITS "to open" hint for the blocked exit whose compass bearing matches the direction named in player turns (south/southward → south exit, etc.); never open a different direction's door when the player named one bearing. When AUTHORITATIVE PLAYER BEAT PLAN lists doorStates, repeat those exactly. Do NOT emit visualEntities or travel/discovery mapUpdate on OOC-only beats.`
-        : `- objectiveUpdate REQUIRED when the narrative first introduces a quest hook to the party (NPC briefing, discovered clue, obvious goal): set objectiveReveal to one objective id (max one id per turn; use ids from SCENARIO OBJECTIVES in the user prompt). Set primaryComplete true only when the narrative unambiguously satisfies the PRIMARY objective AND the PRIMARY COMPLETION GATE in SCENARIO OBJECTIVES is met — never on partial progress (e.g. one fight won, goal mentioned, or still inside the dungeon when escape is required). Set subquestComplete to one subquest id string when that subquest is clearly completed (max one id per turn; use exact ids from SCENARIO OBJECTIVES). Never set subquestComplete to true or false — booleans are only for primaryComplete. When AUTHORITATIVE PLAYER BEAT PLAN lists objectivesComplete, repeat each id in objectiveUpdate (primaryComplete for the primary id; subquestComplete for the first subquest id; subquestCompleteIds for any additional subquest ids) unless the PRIMARY COMPLETION GATE blocks primary completion. Set scenarioFailed true and failureConditionId when a listed failure condition is clearly met (e.g. total party defeat, permanent abandonment). Never set objectiveUpdate on OOC-only beats.`;
+          ? `- OOC-ONLY BEAT: Sheet-sync handles character deltas; you emit map/objective/event JSON only. When the player asks to reveal or track objectives, set objectiveUpdate.objectiveRevealIds using ids from SCENARIO OBJECTIVES. When the player asks to check off, mark complete, or confirm an objective is done (or the narrative agrees it was satisfied), set objectiveUpdate.subquestComplete to the matching subquest id string or objectiveUpdate.primaryComplete true for the primary id—never set subquestComplete to true/false. Do NOT use objectiveRevealIds for completion. When the player asks about a prior defeat and the narrative agrees, emit mapUpdate.entityStates with state "defeated" for matching BLUEPRINT ENTITIES ids. When the player asks about a blocked exit or door and the narrative confirms it is open, emit mapUpdate.doorStates using the ROOM EXITS "to open" hint for the blocked exit whose compass bearing matches the direction named in player turns (south/southward → south exit, etc.); never open a different direction's door when the player named one bearing. When AUTHORITATIVE PLAYER BEAT PLAN lists doorStates, repeat those exactly. Do NOT emit visualEntities or travel/discovery mapUpdate on OOC-only beats.`
+          : `- objectiveUpdate REQUIRED when the narrative first introduces a quest hook to the party (NPC briefing, discovered clue, obvious goal): set objectiveReveal to one objective id (max one id per turn; use ids from SCENARIO OBJECTIVES in the user prompt). Set primaryComplete true only when the narrative unambiguously satisfies the PRIMARY objective AND the PRIMARY COMPLETION GATE in SCENARIO OBJECTIVES is met — never on partial progress (e.g. one fight won, goal mentioned, or still inside the dungeon when escape is required). Set subquestComplete to one subquest id string when that subquest is clearly completed (max one id per turn; use exact ids from SCENARIO OBJECTIVES). Never set subquestComplete to true or false — booleans are only for primaryComplete. When AUTHORITATIVE PLAYER BEAT PLAN lists objectivesComplete, repeat each id in objectiveUpdate (primaryComplete for the primary id; subquestComplete for the first subquest id; subquestCompleteIds for any additional subquest ids) unless the PRIMARY COMPLETION GATE blocks primary completion. Set scenarioFailed true and failureConditionId when a listed failure condition is clearly met (e.g. total party defeat, permanent abandonment). Never set objectiveUpdate on OOC-only beats.`;
 
     const mapRules = ctx?.blueprintMode
         ? `- BLUEPRINT MAP MODE: Party position was already applied from AUTHORITATIVE PLAYER BEAT PLAN—do NOT emit mapUpdate.move, mapUpdate.reveal, mapUpdate.discover, or mapUpdate.levelTransition. Use mapUpdate.doorStates when doors open or close. REQUIRED when prose describes a door or gated passage opening or closing: emit mapUpdate.doorStates with from/to room ids from ROOM EXITS "to open" hints or from AUTHORITATIVE PLAYER BEAT PLAN doorStates. REQUIRED when prose describes monsters killed, slain, or defeated: emit mapUpdate.entityStates with state "defeated" using entity ids from BLUEPRINT ENTITIES. Also use entityStates when traps are discovered/disarmed, treasure looted, puzzles solved, or secret doors opened. Use mapUpdate.present only for transient creatures not in the blueprint. Use mapUpdate.landmarks only for new fixed features tied to a known room id. Reuse ids from CURRENT EXPLORATION MAP only.`
@@ -67,12 +64,10 @@ export function buildBookkeepingUser(
         blueprintMode: game.dnd.campaignLevels?.mode === 'blueprint'
     });
     const entitiesBlock =
-        game.dnd.campaignLevels?.mode === 'blueprint'
-            ? formatBlueprintEntitiesForPrompt(game)
-            : undefined;
+        game.dnd.campaignLevels?.mode === 'blueprint' ? formatBlueprintEntitiesForPrompt(game) : undefined;
     const anchorSlot = Object.keys(game.dnd.sheets)
-        .map((k) => parseInt(k, 10))
-        .find((n) => !Number.isNaN(n));
+        .map(k => parseInt(k, 10))
+        .find(n => !Number.isNaN(n));
     const exitsBlock =
         anchorSlot != null && game.dnd.campaignLevels?.mode === 'blueprint'
             ? formatExitsForPrompt(game, anchorSlot)

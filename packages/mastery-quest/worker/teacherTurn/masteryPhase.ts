@@ -60,13 +60,13 @@ export async function runMasteryPhase(
 
     if (isSubSkillMastered(state, evalResult.subSkillId, threshold) && evalResult.nextSubSkillId) {
         subSkillMastered = true;
-        const newCurrent = game.mq.subSkills.find((s) => s.id === evalResult.nextSubSkillId);
+        const newCurrent = game.mq.subSkills.find(s => s.id === evalResult.nextSubSkillId);
         if (newCurrent) {
             state.currentSubSkillId = newCurrent.id;
             state.masteryLevel = 'recall';
             state.consecutiveMisses = 0;
         }
-        const skill = game.mq.subSkills.find((s) => s.id === evalResult.subSkillId);
+        const skill = game.mq.subSkills.find(s => s.id === evalResult.subSkillId);
         host.broadcastToGame(ctx.gameId, {
             type: 'subSkillMastered',
             slotIndex,
@@ -94,7 +94,7 @@ export async function runMasteryPhase(
         mqLog(ctx.gameId, 'student_mastered', { slotIndex, rank });
 
         const allStudents = Object.keys(game.mq.studentStates);
-        const allDone = allStudents.every((s) => game.mq.studentStates[s]?.masteredAt);
+        const allDone = allStudents.every(s => game.mq.studentStates[s]?.masteredAt);
         if (allDone) {
             game.status = 'COMPLETED';
             host.broadcastToGame(ctx.gameId, {

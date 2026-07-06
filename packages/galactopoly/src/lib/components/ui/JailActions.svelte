@@ -112,11 +112,14 @@
     }
 
     @keyframes action-pulse-glow {
-        0%, 100% {
+        0%,
+        100% {
             box-shadow: 0 4px 8px rgba(37, 99, 235, 0.4);
         }
         50% {
-            box-shadow: 0 0 20px rgba(37, 99, 235, 0.8), 0 0 30px rgba(37, 99, 235, 0.5);
+            box-shadow:
+                0 0 20px rgba(37, 99, 235, 0.8),
+                0 0 30px rgba(37, 99, 235, 0.5);
         }
     }
 </style>

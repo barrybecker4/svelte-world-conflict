@@ -18,23 +18,13 @@
         onToggleCollapsed: (collapsed: boolean) => void;
     }
 
-    let {
-        game,
-        playerSlot,
-        batches,
-        revealCount,
-        collapsed,
-        animating,
-        onToggleCollapsed
-    }: Props = $props();
+    let { game, playerSlot, batches, revealCount, collapsed, animating, onToggleCollapsed }: Props = $props();
 
     const latest = $derived(latestBatch(batches));
     const roundNumber = $derived(roundNumberForBatch(batches, latest, game, playerSlot));
     const hasRolls = $derived(latest != null && latest.entries.length > 0);
 
-    const visibleCount = $derived(
-        visibleEntryCountForBatch(latest, revealCount, animating)
-    );
+    const visibleCount = $derived(visibleEntryCountForBatch(latest, revealCount, animating));
 
     const columns = $derived.by(() => {
         const entries = latest?.entries.slice(0, visibleCount) ?? [];

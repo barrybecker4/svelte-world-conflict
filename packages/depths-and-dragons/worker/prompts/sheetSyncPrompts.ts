@@ -54,9 +54,9 @@ export function buildSheetSyncUser(
     const sheetsBlock = formatSheetSnapshot(game);
     const witness =
         presentSlots.length > 0
-            ? presentSlots.map((s) => `"${s}"`).join(', ')
+            ? presentSlots.map(s => `"${s}"`).join(', ')
             : Object.keys(game.dnd.sheets)
-                  .map((k) => `"${k}"`)
+                  .map(k => `"${k}"`)
                   .join(', ');
     const beatPlanBlock = beatPlan
         ? `\n\nAUTHORITATIVE PLAYER BEAT PLAN (match spellCasts with spellSlotUse on the caster's sheetId):\n${formatBeatPlanForPrompt(beatPlan)}`

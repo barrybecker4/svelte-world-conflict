@@ -1,9 +1,6 @@
 import type { MapUpdate } from '../bookkeeping/schema';
 import type { GameRecord } from '../types';
-import type {
-    PlayerMovementResolution,
-    PlayerMovementResolutionAccepted
-} from '../level/resolvePlayerMovement';
+import type { PlayerMovementResolution, PlayerMovementResolutionAccepted } from '../level/resolvePlayerMovement';
 import { hydrateCampaignLevels, isBlueprintMode } from '../level/levelState';
 import { getScenarioById } from '../scenario/scenarios';
 import { prepareExplorationMapForRender } from './explorationMap';

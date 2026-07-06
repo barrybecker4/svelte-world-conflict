@@ -68,8 +68,7 @@
         for (const row of rows) {
             const wrap = document.createElement('div');
             wrap.className =
-                'metric-tooltip-comparison-row' +
-                (row.isViewer ? ' metric-tooltip-comparison-row--viewer' : '');
+                'metric-tooltip-comparison-row' + (row.isViewer ? ' metric-tooltip-comparison-row--viewer' : '');
             const nameEl = document.createElement('span');
             nameEl.className = 'metric-tooltip-comparison-row-name';
             nameEl.textContent = row.companyName;

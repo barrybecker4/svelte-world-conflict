@@ -103,16 +103,15 @@
             }
 
             const pendingConfiguration = isRecord(data.pendingConfiguration) ? data.pendingConfiguration : null;
-            const playerSlots = pendingConfiguration && Array.isArray((pendingConfiguration as any).playerSlots)
-                ? ((pendingConfiguration as any).playerSlots as Array<{ slotIndex: number; type: string }>)
-                : [];
-            const players = Array.isArray(data.players)
-                ? (data.players as Array<{ slotIndex?: number }>)
-                : [];
+            const playerSlots =
+                pendingConfiguration && Array.isArray((pendingConfiguration as any).playerSlots)
+                    ? ((pendingConfiguration as any).playerSlots as Array<{ slotIndex: number; type: string }>)
+                    : [];
+            const players = Array.isArray(data.players) ? (data.players as Array<{ slotIndex?: number }>) : [];
 
-            const openSlots = playerSlots.filter((s) => {
+            const openSlots = playerSlots.filter(s => {
                 if (s?.type !== 'Open') return false;
-                return !players.some((p) => p?.slotIndex === s.slotIndex);
+                return !players.some(p => p?.slotIndex === s.slotIndex);
             });
 
             if (openSlots.length === 0) {
@@ -216,9 +215,7 @@
                 <div class="quick-join-title">
                     <h2>Quick Join</h2>
                 </div>
-                <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
-                    Historical stats
-                </Button>
+                <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
             </div>
 
             <div class="join-row">

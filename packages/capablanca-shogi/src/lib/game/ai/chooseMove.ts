@@ -11,9 +11,7 @@ import { PROMOTABLE_PIECES } from '$lib/game/constants';
 
 /** Pick the highest-value piece available for pawn promotion. */
 export function chooseAiPawnReplace(_state: CSCState): PieceType {
-    return [...PROMOTABLE_PIECES].reduce((best, t) =>
-        PIECE_VALUES[t] > PIECE_VALUES[best] ? t : best
-    );
+    return [...PROMOTABLE_PIECES].reduce((best, t) => (PIECE_VALUES[t] > PIECE_VALUES[best] ? t : best));
 }
 
 export type AnyMove = GameMove | DropMove;

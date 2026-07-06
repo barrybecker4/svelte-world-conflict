@@ -20,16 +20,16 @@ const storage = createClientStorage({ prefix: 'csc_' });
 function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
     const players = g.players;
     const hostIdx = g.hostSlotIndex ?? 0;
-    const hostPlayer = players?.find((p) => p.slotIndex === hostIdx);
+    const hostPlayer = players?.find(p => p.slotIndex === hostIdx);
     const creatorName =
         hostPlayer?.name && !hostPlayer.isAI
             ? hostPlayer.name
-            : (players?.find((p) => p.name && !p.isAI)?.name ?? players?.find((p) => p.name)?.name ?? '—');
+            : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: g.gameId,
         status: g.status,
         creator: creatorName,
-        playerCount: g.playerCount ?? players?.filter((p) => p.name).length ?? 0,
+        playerCount: g.playerCount ?? players?.filter(p => p.name).length ?? 0,
         maxPlayers: g.maxPlayers,
         createdAt: g.createdAt,
         players,
@@ -40,11 +40,11 @@ function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
 function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDisplay {
     const players = (summary.players as OpenGameDisplay['players']) ?? [];
     const hostIdx = ((summary as LobbyGameSummary & { hostSlotIndex?: 0 | 1 }).hostSlotIndex ?? 0) as 0 | 1;
-    const hostPlayer = players?.find((p) => p.slotIndex === hostIdx);
+    const hostPlayer = players?.find(p => p.slotIndex === hostIdx);
     const creatorName =
         hostPlayer?.name && !hostPlayer.isAI
             ? hostPlayer.name
-            : (players?.find((p) => p.name && !p.isAI)?.name ?? players?.find((p) => p.name)?.name ?? '—');
+            : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: summary.gameId,
         status: summary.status,

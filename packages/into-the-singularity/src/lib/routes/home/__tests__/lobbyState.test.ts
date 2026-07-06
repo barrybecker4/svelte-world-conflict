@@ -145,10 +145,15 @@ describe('submitJoinGame', () => {
             playerId: 'p1',
             playerSlotIndex: 1
         });
-        const result = await submitJoinGame('its-1', 'Alice', {
-            companyName: 'Acme',
-            difficulty: 'normal'
-        } as never, 1);
+        const result = await submitJoinGame(
+            'its-1',
+            'Alice',
+            {
+                companyName: 'Acme',
+                difficulty: 'normal'
+            } as never,
+            1
+        );
         expect(result.error).toBeNull();
         expect(mocks.saveGameCreator).toHaveBeenCalledWith('its-1', {
             playerId: 'p1',
@@ -161,10 +166,15 @@ describe('submitJoinGame', () => {
 
     it('returns error message on failure', async () => {
         mocks.joinGame.mockRejectedValue(new Error('Slot taken'));
-        const result = await submitJoinGame('its-1', 'Alice', {
-            companyName: 'Acme',
-            difficulty: 'normal'
-        } as never, 1);
+        const result = await submitJoinGame(
+            'its-1',
+            'Alice',
+            {
+                companyName: 'Acme',
+                difficulty: 'normal'
+            } as never,
+            1
+        );
         expect(result.error).toBe('Slot taken');
     });
 });

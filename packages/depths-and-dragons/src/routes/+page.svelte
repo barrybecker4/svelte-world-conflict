@@ -12,20 +12,10 @@
     import HostAuthStatus from '$lib/components/lobby/HostAuthStatus.svelte';
     import HomeNameScreen from '$lib/components/lobby/HomeNameScreen.svelte';
     import DndLobbyPage from '$lib/components/lobby/DndLobbyPage.svelte';
-    import {
-        resolveHomeNewGameNavigation,
-        resolveJoinByGameIdStatus
-    } from '$lib/client/homeNavigation';
-    import {
-        getClientErrorMessage,
-        persistSlotClaimAndNavigate
-    } from '$lib/client/game/slotClaimNavigation';
+    import { resolveHomeNewGameNavigation, resolveJoinByGameIdStatus } from '$lib/client/homeNavigation';
+    import { getClientErrorMessage, persistSlotClaimAndNavigate } from '$lib/client/game/slotClaimNavigation';
     import type { PlayerSetup } from '@dnd/game-core/types';
-    import {
-        GAME_HOME_TAGLINE,
-        GAME_IDENTIFIER,
-        GAME_TITLE
-    } from '$lib/config/gameBranding';
+    import { GAME_HOME_TAGLINE, GAME_IDENTIFIER, GAME_TITLE } from '$lib/config/gameBranding';
 
     const storage = createClientStorage({ prefix: 'dnd_' });
 
@@ -34,10 +24,12 @@
     type View = 'name' | 'home' | 'lobby';
 
     function goConfigureNewGame() {
-        void goto(resolveHomeNewGameNavigation({
-            emailVerified: !!data.user?.emailVerified,
-            isEntitled: data.isEntitled
-        }));
+        void goto(
+            resolveHomeNewGameNavigation({
+                emailVerified: !!data.user?.emailVerified,
+                isEntitled: data.isEntitled
+            })
+        );
     }
 
     let view = $state<View>('name');
@@ -59,9 +51,9 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: GAME_IDENTIFIER,
-        onUpdate: (message) => gamesManager?.handleLobbyUpdate(message),
+        onUpdate: message => gamesManager?.handleLobbyUpdate(message),
         enabled: () => view === 'lobby' && !!gamesManager,
-        onConnectionChange: (connected) => {
+        onConnectionChange: connected => {
             if (gamesManager) gamesManager.wsConnected.set(connected);
         }
     });
@@ -69,16 +61,16 @@
     function initGamesManager() {
         if (gamesManager) return;
         gamesManager = new OpenGamesManager();
-        gamesManager.onJoinRequested = (gameId) => {
+        gamesManager.onJoinRequested = gameId => {
             pendingJoinGameId = gameId;
             pendingJoinSlotIndex = null;
             showJoinDialog = true;
         };
         unsub = [
-            gamesManager.games.subscribe((v) => (games = v)),
-            gamesManager.loading.subscribe((v) => (loading = v)),
-            gamesManager.error.subscribe((v) => (error = v)),
-            gamesManager.wsConnected.subscribe((v) => (wsConnected = v))
+            gamesManager.games.subscribe(v => (games = v)),
+            gamesManager.loading.subscribe(v => (loading = v)),
+            gamesManager.error.subscribe(v => (error = v)),
+            gamesManager.wsConnected.subscribe(v => (wsConnected = v))
         ];
         gamesManager.loadOpenGames();
     }
@@ -93,7 +85,7 @@
     });
 
     onDestroy(() => {
-        unsub.forEach((f) => f());
+        unsub.forEach(f => f());
         gamesManager?.destroy();
     });
 
@@ -119,7 +111,7 @@
         error = null;
         try {
             const game = await GameApiClient.getGameState(gameId.trim());
-            const slot = game.players.findIndex((p) => !p.name.trim());
+            const slot = game.players.findIndex(p => !p.name.trim());
             const result = resolveJoinByGameIdStatus(game.status, slot);
             if (result.type === 'goToGame') {
                 await goto(`/game/${gameId.trim()}`);
@@ -153,12 +145,7 @@
             return;
         }
         try {
-            const result = await GameApiClient.joinGame(
-                gameId,
-                playerSetup,
-                slotIndex,
-                crypto.randomUUID()
-            );
+            const result = await GameApiClient.joinGame(gameId, playerSetup, slotIndex, crypto.randomUUID());
             await persistSlotClaimAndNavigate(gameId, result, playerSetup);
         } catch (e) {
             error = getClientErrorMessage(e, 'Failed to join game');
@@ -166,12 +153,7 @@
     }
 </script>
 
-<JoinGameDialog
-    isOpen={showJoinDialog}
-    {playerName}
-    onsubmit={handleJoinDialogSubmit}
-    onclose={clearPendingJoin}
-/>
+<JoinGameDialog isOpen={showJoinDialog} {playerName} onsubmit={handleJoinDialogSubmit} onclose={clearPendingJoin} />
 
 {#if showInstructionsModal}
     <DndInstructionsModal

@@ -19,11 +19,5 @@
         stroke-dasharray="8 4"
         opacity="0.8"
     />
-    <circle
-        cx={currentX}
-        cy={currentY}
-        r="8"
-        fill="#a78bfa"
-        opacity="0.6"
-    />
+    <circle cx={currentX} cy={currentY} r="8" fill="#a78bfa" opacity="0.6" />
 {/if}

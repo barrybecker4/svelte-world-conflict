@@ -199,4 +199,3 @@ export function formatFeedbackEmail(data: {
 
     return { subject, text, html };
 }
-

@@ -259,7 +259,7 @@
             gameTitle={GAME_TITLE}
             maxPlayers={MAX_PLAYERS}
             {playerName}
-            showNameInput={showNameInput}
+            {showNameInput}
             {games}
             {loading}
             {error}
@@ -285,8 +285,7 @@
         gap: 1rem;
         padding: 1rem;
         background-image:
-            linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48)),
-            url('/images/boggle-home-bg.png');
+            linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48)), url('/images/boggle-home-bg.png');
         background-size: cover;
         background-position: center;
     }

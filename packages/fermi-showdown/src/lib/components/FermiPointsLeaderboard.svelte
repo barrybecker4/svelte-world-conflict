@@ -10,11 +10,11 @@
     let { players, scores, mySlotIndex = null }: Props = $props();
 
     const rows = $derived.by(() => {
-        const seated = players.filter((p) => p.name);
-        const nums = seated.map((p) => scores[String(p.slotIndex)] ?? 0);
+        const seated = players.filter(p => p.name);
+        const nums = seated.map(p => scores[String(p.slotIndex)] ?? 0);
         const max = Math.max(1, ...nums, 0);
         return seated
-            .map((p) => {
+            .map(p => {
                 const points = scores[String(p.slotIndex)] ?? 0;
                 return {
                     slotIndex: p.slotIndex,

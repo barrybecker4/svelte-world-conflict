@@ -43,10 +43,7 @@ export type SingularitySimulationAction = {
     elapsedSeconds: number;
 };
 
-export type SingularityAction =
-    | SingularityPlayerAction
-    | SingularityProposalAction
-    | SingularitySimulationAction;
+export type SingularityAction = SingularityPlayerAction | SingularityProposalAction | SingularitySimulationAction;
 
 // ─── Presentation (wire-only, not persisted) ──────────────────────────────────
 

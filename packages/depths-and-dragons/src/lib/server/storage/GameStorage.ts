@@ -51,11 +51,7 @@ export class GameStorage {
         return normalized;
     }
 
-    async saveGameWithRetry(
-        gameId: string,
-        mutate: (game: GameRecord) => void,
-        maxAttempts = 5
-    ): Promise<GameRecord> {
+    async saveGameWithRetry(gameId: string, mutate: (game: GameRecord) => void, maxAttempts = 5): Promise<GameRecord> {
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
             const game = await this.getGame(gameId);
             if (!game) throw new Error(`Game not found: ${gameId}`);
@@ -88,14 +84,8 @@ export class GameStorage {
     }
 
     async deleteGame(gameId: string, existing?: GameRecord): Promise<boolean> {
-        return deleteGameRecord(
-            gameId,
-            this.platform,
-            this.kv,
-            this.remote,
-            this.openGames,
-            existing,
-            (id) => this.fetchGame(id)
+        return deleteGameRecord(gameId, this.platform, this.kv, this.remote, this.openGames, existing, id =>
+            this.fetchGame(id)
         );
     }
 
@@ -109,7 +99,7 @@ export class GameStorage {
     }
 
     async getOpenGames(): Promise<OpenGameInfo[]> {
-        void this.pruneExpiredGames().catch((error) => {
+        void this.pruneExpiredGames().catch(error => {
             logger.error('[GameStorage] background prune failed:', error);
         });
         return this.openGames.readOpenGames();

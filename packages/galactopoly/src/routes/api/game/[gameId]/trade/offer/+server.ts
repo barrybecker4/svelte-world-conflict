@@ -82,11 +82,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 });
             }
 
-            const rejectionReason = AiDecisionMaker.getTradeRejectionReason(
-                gameState,
-                body.recipientSlot,
-                tradeOffer
-            );
+            const rejectionReason = AiDecisionMaker.getTradeRejectionReason(gameState, body.recipientSlot, tradeOffer);
             logger.info(`[AI Trade Rejection] ${rejectionReason}`);
 
             const rejectResult = await executeGameAction({

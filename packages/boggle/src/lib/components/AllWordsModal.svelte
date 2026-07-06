@@ -30,7 +30,7 @@
     );
 </script>
 
-<Modal {isOpen} {title} width="min(520px, 92vw)" height="80vh" customClass="all-words-modal" onclose={onclose}>
+<Modal {isOpen} {title} width="min(520px, 92vw)" height="80vh" customClass="all-words-modal" {onclose}>
     <div class="modal-body" data-testid="all-words-modal">
         <p class="legend">Highlighted = found by someone</p>
         <div class="word-list" data-testid="all-words-list">

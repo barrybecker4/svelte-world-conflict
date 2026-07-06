@@ -9,18 +9,13 @@ import { adjustCountedMonsterDefeatsInDiff } from './combatPresenceSync';
 export type DefeatedEntityState = { entityId: string; state: 'defeated' };
 
 /** Keep only blueprint monster ids that exist on the active level. */
-export function normalizeBeatPlanDefeatedEntities(
-    game: GameRecord,
-    entityIds: string[] | undefined
-): string[] {
+export function normalizeBeatPlanDefeatedEntities(game: GameRecord, entityIds: string[] | undefined): string[] {
     if (!entityIds?.length || !isBlueprintMode(game)) return [];
 
     const levelState = getActiveLevelState(game);
     if (!levelState) return [];
 
-    const monsters = new Set(
-        levelState.blueprint.entities.filter((e) => e.kind === 'monster').map((e) => e.id)
-    );
+    const monsters = new Set(levelState.blueprint.entities.filter(e => e.kind === 'monster').map(e => e.id));
     const out: string[] = [];
     for (const raw of entityIds) {
         const id = raw.trim();
@@ -64,14 +59,12 @@ function pcAttackHitWithDamage(
     beatPlan: PlayerBeatPlan,
     resolvedRolls: ResolvedRoll[]
 ): { hit: boolean; damageCount: number } {
-    const plannedById = new Map(beatPlan.rolls.map((r) => [r.id, r]));
-    const pcAttackHit = resolvedRolls.some((r) => {
+    const plannedById = new Map(beatPlan.rolls.map(r => [r.id, r]));
+    const pcAttackHit = resolvedRolls.some(r => {
         if (r.kind !== 'attack' || !r.hit) return false;
         return plannedById.get(r.id)?.sheetId != null;
     });
-    const damageCount = resolvedRolls.filter(
-        (r) => r.kind === 'damage' && !r.skipped && r.total > 0
-    ).length;
+    const damageCount = resolvedRolls.filter(r => r.kind === 'damage' && !r.skipped && r.total > 0).length;
     return { hit: pcAttackHit, damageCount };
 }
 
@@ -145,10 +138,10 @@ export function inferPartialRoomDefeatsFromBookkeeping(
 
     const bookkeepingDefeated = new Set(
         (diff.mapUpdate?.entityStates ?? [])
-            .filter((entry) => entry.state === 'defeated')
-            .map((entry) => entry.entityId.trim())
+            .filter(entry => entry.state === 'defeated')
+            .map(entry => entry.entityId.trim())
     );
-    const hasPartial = activeInRooms.some((id) => bookkeepingDefeated.has(id));
+    const hasPartial = activeInRooms.some(id => bookkeepingDefeated.has(id));
     if (!hasPartial) return [];
 
     return activeInRooms;
@@ -168,26 +161,13 @@ export function mergeCombatDefeatsIntoBookkeepingDiff(
 
     const witnessingSlots = slotsWitnessingThread(game, threadId);
     const fromBeatPlan = normalizeBeatPlanDefeatedEntities(game, beatPlan.defeatedEntities);
-    const fromRolls = inferDefeatedEntitiesFromCombatRolls(
-        game,
-        beatPlan,
-        resolvedRolls,
-        witnessingSlots
-    );
-    const fromPartial = inferPartialRoomDefeatsFromBookkeeping(
-        game,
-        diff,
-        beatPlan,
-        resolvedRolls,
-        witnessingSlots
-    );
+    const fromRolls = inferDefeatedEntitiesFromCombatRolls(game, beatPlan, resolvedRolls, witnessingSlots);
+    const fromPartial = inferPartialRoomDefeatsFromBookkeeping(game, diff, beatPlan, resolvedRolls, witnessingSlots);
     const entityIds = [...new Set([...fromBeatPlan, ...fromRolls, ...fromPartial])];
     if (entityIds.length === 0) return { diff, entityIds: [] };
 
     const merged = mergeDefeatedEntityStates(
-        diff.mapUpdate?.entityStates?.filter(
-            (e): e is DefeatedEntityState => e.state === 'defeated'
-        ),
+        diff.mapUpdate?.entityStates?.filter((e): e is DefeatedEntityState => e.state === 'defeated'),
         entityIds
     );
     const withDefeats: BookkeepingDiff = {

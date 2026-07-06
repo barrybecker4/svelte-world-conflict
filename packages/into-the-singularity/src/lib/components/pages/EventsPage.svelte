@@ -76,7 +76,7 @@
     let filteredEvents = $derived.by(() => {
         const log = gameStateData?.eventLog || [];
         const current = gameStateData?.currentDate;
-        const currentDate = current instanceof Date ? current : (current ? new Date(current as string) : null);
+        const currentDate = current instanceof Date ? current : current ? new Date(current as string) : null;
         return log
             .slice()
             .sort((a: GameEvent, b: GameEvent) => {
@@ -95,8 +95,11 @@
                 }
                 const displayTitle = getGameEventLogTitle(event);
                 const displayDesc = getGameEventLogDescription(event);
-                if (searchQuery && !displayTitle.toLowerCase().includes(searchQuery.toLowerCase()) &&
-                    !displayDesc.toLowerCase().includes(searchQuery.toLowerCase())) {
+                if (
+                    searchQuery &&
+                    !displayTitle.toLowerCase().includes(searchQuery.toLowerCase()) &&
+                    !displayDesc.toLowerCase().includes(searchQuery.toLowerCase())
+                ) {
                     return false;
                 }
                 return true;
@@ -166,20 +169,17 @@
 
         <!-- Filters -->
         <div class="game-panel shrink-0 p-4">
-            <div class="flex gap-3 items-center">
+            <div class="flex items-center gap-3">
                 <div class="flex-1">
                     <input
                         type="text"
                         placeholder="Search events..."
                         bind:value={searchQuery}
-                        class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded"
+                        class="w-full rounded border border-gray-700 bg-gray-800 px-3 py-2"
                     />
                 </div>
                 <div>
-                    <select
-                        bind:value={filterType}
-                        class="px-3 py-2 bg-gray-800 border border-gray-700 rounded"
-                    >
+                    <select bind:value={filterType} class="rounded border border-gray-700 bg-gray-800 px-3 py-2">
                         <option value="">All Types</option>
                         <option value="black_swan">Black Swan</option>
                         <option value="tech_unlock">Tech Unlock</option>
@@ -202,48 +202,64 @@
                     {@const hoverImageSrc = getEventLogHoverImagePath(event)}
                     {@const aftermath = getEventLogAftermathCardFields(event)}
                     {@const systemTheme = getSystemThemeForEvent(event)}
-                    {@const isIndustryRivalEvent = !!(company && event.companyId && event.companyId !== company.id &&
+                    {@const isIndustryRivalEvent = !!(
+                        company &&
+                        event.companyId &&
+                        event.companyId !== company.id &&
                         findCompanyById(gameStateData?.companies, event.companyId)?.industry === company.industry
                     )}
                     <EventLogImageHover imageUrl={hoverImageSrc}>
-                        <div class="game-panel border-l-2 {systemTheme.accentClass} p-3 hover:bg-gray-800 transition-colors">
+                        <div
+                            class="game-panel border-l-2 {systemTheme.accentClass} p-3 transition-colors hover:bg-gray-800"
+                        >
                             <div class="flex items-start gap-3">
                                 <img
                                     src={getEventLogIconPath(event)}
                                     alt=""
-                                    class="w-12 h-12 object-contain flex-shrink-0"
+                                    class="h-12 w-12 flex-shrink-0 object-contain"
                                     width="48"
                                     height="48"
                                 />
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-center gap-2 mb-0.5 flex-wrap">
-                                        <h3 class="font-semibold text-base">{getGameEventLogTitle(event)}</h3>
-                                        <span class="inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] {systemTheme.badgeClass}">
+                                <div class="min-w-0 flex-1">
+                                    <div class="mb-0.5 flex flex-wrap items-center gap-2">
+                                        <h3 class="text-base font-semibold">{getGameEventLogTitle(event)}</h3>
+                                        <span
+                                            class="inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] {systemTheme.badgeClass}"
+                                        >
                                             {systemTheme.label}
                                         </span>
                                         {#if isIndustryRivalEvent}
-                                            <span class="inline-flex items-center rounded border border-amber-400/40 bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-100">
+                                            <span
+                                                class="inline-flex items-center rounded border border-amber-400/40 bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-100"
+                                            >
                                                 Industry rival
                                             </span>
                                         {/if}
                                         {#if event.severity}
-                                            <span class="text-yellow-400 text-xs">{getSeverityStars(event.severity)}</span>
+                                            <span class="text-xs text-yellow-400"
+                                                >{getSeverityStars(event.severity)}</span
+                                            >
                                         {/if}
                                     </div>
                                     {#if aftermath}
                                         {#if event.type === 'policy_resolved'}
-                                            <PolicyAftermathCard aftermath={aftermath} variant="events" />
+                                            <PolicyAftermathCard {aftermath} variant="events" />
                                         {:else}
-                                            <p class="text-gray-300 text-xs mb-1">{getGameEventLogBodyDescription(event)}</p>
-                                            <PolicyAftermathCard aftermath={aftermath} variant="events" />
+                                            <p class="mb-1 text-xs text-gray-300">
+                                                {getGameEventLogBodyDescription(event)}
+                                            </p>
+                                            <PolicyAftermathCard {aftermath} variant="events" />
                                         {/if}
                                     {:else}
                                         <p
-                                            class="text-gray-300 text-xs mb-1 {event.type === 'recurring_buy_year_summary' ||
+                                            class="mb-1 text-xs text-gray-300 {event.type ===
+                                                'recurring_buy_year_summary' ||
                                             event.type === 'recurring_buy_month_summary'
                                                 ? 'whitespace-pre-line'
                                                 : ''}"
-                                        >{getGameEventLogDescription(event)}</p>
+                                        >
+                                            {getGameEventLogDescription(event)}
+                                        </p>
                                     {/if}
                                     <div class="flex items-center gap-3 text-xs text-gray-500">
                                         <span>{formatGameDate(getEventDisplayTimestamp(event))}</span>
@@ -259,9 +275,7 @@
                 {/each}
             {/if}
             {#if filteredEvents.length === 0}
-                <div class="game-panel p-4 text-center text-gray-400 text-sm">
-                    No events found
-                </div>
+                <div class="game-panel p-4 text-center text-sm text-gray-400">No events found</div>
             {/if}
         </div>
     </div>
@@ -271,4 +285,3 @@
         <div class="text-center text-gray-400">Loading events...</div>
     </div>
 {/if}
-

@@ -18,7 +18,10 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
     const subSkills = await generateSubSkillsFromWorker(platform, topic);
     if (!subSkills) {
-        return json({ error: 'Sub-skill generation failed. Check that the session worker is running.' }, { status: 503 });
+        return json(
+            { error: 'Sub-skill generation failed. Check that the session worker is running.' },
+            { status: 503 }
+        );
     }
 
     return json({ subSkills, source: 'ai' });

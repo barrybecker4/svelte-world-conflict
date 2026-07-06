@@ -31,7 +31,7 @@ export const sheetDeltaSchema = z.object({
     spellSlotUse: z
         .object({ level: coerceNumber, count: coerceNumber.optional() })
         .nullish()
-        .transform((v) => v ?? undefined),
+        .transform(v => v ?? undefined),
     longRest: z.boolean().optional(),
     spellAdd: z.array(spellAddEntry).optional(),
     spellRemove: idListSchema.optional(),

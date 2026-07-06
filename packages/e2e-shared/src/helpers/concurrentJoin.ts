@@ -17,11 +17,11 @@ export async function withBrowserPages<T>(
     fn: (pages: Page[]) => Promise<T>
 ): Promise<T> {
     const contexts = await Promise.all(Array.from({ length: count }, () => browser.newContext()));
-    const pages = await Promise.all(contexts.map((context) => context.newPage()));
+    const pages = await Promise.all(contexts.map(context => context.newPage()));
     try {
         return await fn(pages);
     } finally {
-        await Promise.all(contexts.map((context) => context.close()));
+        await Promise.all(contexts.map(context => context.close()));
     }
 }
 
@@ -40,11 +40,9 @@ export async function runConcurrentJoins(
         joinerPages.map((page, index) => joinFn(page, gameId, playerNames[index]!))
     );
 
-    const failures = results.filter((result) => result.status === 'rejected');
+    const failures = results.filter(result => result.status === 'rejected');
     if (failures.length > 0) {
-        const messages = failures.map((result) =>
-            result.status === 'rejected' ? String(result.reason) : ''
-        );
+        const messages = failures.map(result => (result.status === 'rejected' ? String(result.reason) : ''));
         throw new Error(`Concurrent join failures:\n${messages.join('\n')}`);
     }
 }
@@ -60,7 +58,7 @@ export async function assertGameHasPlayerNames(
 
     const game = (await response.json()) as Record<string, unknown>;
     const names = extractNames(game)
-        .map((name) => name.trim())
+        .map(name => name.trim())
         .filter(Boolean);
 
     expect(names.sort()).toEqual([...expectedNames].sort());
@@ -74,11 +72,7 @@ export async function expectWaitingRoomOrGameInterface(page: Page, timeoutMs = 3
 }
 
 /** Assert a player name appears in the in-game waiting room UI (not just API state). */
-export async function expectWaitingRoomPlayerVisible(
-    page: Page,
-    playerName: string,
-    timeoutMs = 2000
-): Promise<void> {
+export async function expectWaitingRoomPlayerVisible(page: Page, playerName: string, timeoutMs = 2000): Promise<void> {
     const waitingRoom = page.getByTestId('waiting-room');
     await expect(waitingRoom).toBeVisible({ timeout: timeoutMs });
     await expect(waitingRoom.getByText(playerName, { exact: true })).toBeVisible({ timeout: timeoutMs });
@@ -88,7 +82,7 @@ export function namesFromPlayersField(game: Record<string, unknown>): string[] {
     const players = game.players;
     if (!Array.isArray(players)) return [];
     return players
-        .map((player) => {
+        .map(player => {
             if (typeof player !== 'object' || player === null) return '';
             const record = player as { name?: string };
             return record.name ?? '';

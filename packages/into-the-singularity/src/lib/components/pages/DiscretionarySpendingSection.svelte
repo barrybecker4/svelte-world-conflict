@@ -63,12 +63,7 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
 
     const impactsActive = $derived(
         impactCtx
-            ? computeCumulativeMarginalImpacts(
-                  impactCtx.company,
-                  impactCtx.macro,
-                  discretionaryBudget,
-                  budget
-              )
+            ? computeCumulativeMarginalImpacts(impactCtx.company, impactCtx.macro, discretionaryBudget, budget)
             : null
     );
 
@@ -79,11 +74,7 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     const reservePercent = $derived(
         Math.max(
             0,
-            100 -
-                (budget.rdPercent +
-                    budget.marketingPercent +
-                    budget.engineeringPercent +
-                    budget.manufacturingPercent)
+            100 - (budget.rdPercent + budget.marketingPercent + budget.engineeringPercent + budget.manufacturingPercent)
         )
     );
     const reserveAmount = $derived(discretionaryBudget * (reservePercent / 100));
@@ -97,8 +88,7 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
     }
 
     function sumOfFour(): number {
-        return budget.rdPercent + budget.marketingPercent +
-               budget.engineeringPercent + budget.manufacturingPercent;
+        return budget.rdPercent + budget.marketingPercent + budget.engineeringPercent + budget.manufacturingPercent;
     }
 
     function handleRdChange(newValue: number) {
@@ -135,7 +125,7 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
 </script>
 
 <div class="game-panel p-4">
-    <h3 class="text-lg font-semibold mb-3">Discretionary spending</h3>
+    <h3 class="mb-3 text-lg font-semibold">Discretionary spending</h3>
 
     <div class="space-y-3">
         <BudgetSlider
@@ -149,7 +139,7 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             recommendedRange={getRecommendedRange(prefs?.rdGuidance)}
             tooltip={TOOLTIP_RD}
         />
-        <div class="ml-4 pl-3 border-l border-gray-700/60">
+        <div class="ml-4 border-l border-gray-700/60 pl-3">
             <BudgetSlider
                 id="rd-safety-share"
                 label="↳ Safety share of R&D"
@@ -195,15 +185,15 @@ There is no penalty for holding a high reserve. A larger reserve gives you flexi
             recommendedRange={getRecommendedRange(prefs?.manufacturingGuidance)}
             tooltip={TOOLTIP_MANUFACTURING}
         />
-        <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
+        <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
             <MetricTooltip text={TOOLTIP_RESERVE}>
                 {#snippet children()}
-                    <span class="text-xs font-medium text-gray-400 cursor-help">
+                    <span class="cursor-help text-xs font-medium text-gray-400">
                         Reserve (unallocated): {reservePercent.toFixed(1)}%
                     </span>
                 {/snippet}
             </MetricTooltip>
-            <span class="text-xs text-gray-400 shrink-0">
+            <span class="shrink-0 text-xs text-gray-400">
                 <CurrencyAmount
                     value={formatCurrency(reserveAmount)}
                     scaleAmount={reserveAmount}

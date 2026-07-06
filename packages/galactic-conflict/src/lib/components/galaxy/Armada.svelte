@@ -12,16 +12,15 @@
     $: color = getPlayerColor(armada.ownerId);
 
     // Calculate angle for arrow direction
-    $: angle = Math.atan2(
-        destinationPlanet.position.y - sourcePlanet.position.y,
-        destinationPlanet.position.x - sourcePlanet.position.x
-    ) * (180 / Math.PI);
+    $: angle =
+        Math.atan2(
+            destinationPlanet.position.y - sourcePlanet.position.y,
+            destinationPlanet.position.x - sourcePlanet.position.x
+        ) *
+        (180 / Math.PI);
 </script>
 
-<g
-    class="armada"
-    transform="translate({position.x}, {position.y}) rotate({angle})"
->
+<g class="armada" transform="translate({position.x}, {position.y}) rotate({angle})">
     <!-- Travel path (faint line to destination) -->
     <line
         x1="0"
@@ -36,13 +35,7 @@
     />
 
     <!-- Armada ship icon (arrow/triangle) -->
-    <polygon
-        points="-8,-5 8,0 -8,5"
-        fill={color}
-        stroke="#ffffff"
-        stroke-width="1"
-        class="ship-icon"
-    />
+    <polygon points="-8,-5 8,0 -8,5" fill={color} stroke="#ffffff" stroke-width="1" class="ship-icon" />
 
     <!-- Ship count badge -->
     <g transform="translate(0, -14) rotate({-angle})">
@@ -57,13 +50,7 @@
             stroke-opacity="0.5"
             stroke-width="1"
         />
-        <text
-            text-anchor="middle"
-            fill="white"
-            font-size="10"
-            font-weight="bold"
-            y="3"
-        >
+        <text text-anchor="middle" fill="white" font-size="10" font-weight="bold" y="3">
             {armada.ships}
         </text>
     </g>
@@ -79,7 +66,8 @@
     }
 
     @keyframes glow {
-        0%, 100% {
+        0%,
+        100% {
             filter: drop-shadow(0 0 2px currentColor);
         }
         50% {

@@ -9,11 +9,7 @@ export interface GeneratedPuzzle {
     clueCount: number;
 }
 
-export function generatePuzzle(
-    gridSize: GridSize,
-    difficulty: Difficulty,
-    seed: number
-): GeneratedPuzzle {
+export function generatePuzzle(gridSize: GridSize, difficulty: Difficulty, seed: number): GeneratedPuzzle {
     const solution = generateFullSolution(gridSize, seed);
     const range = CLUE_COUNT_RANGES[gridSize][difficulty];
     const targetClues = range.min + (seed % (range.max - range.min + 1));
@@ -22,11 +18,7 @@ export function generatePuzzle(
     return { givens, solution, clueCount };
 }
 
-function createPuzzleFromSolution(
-    solution: number[][],
-    targetClues: number,
-    seed: number
-): number[][] {
+function createPuzzleFromSolution(solution: number[][], targetClues: number, seed: number): number[][] {
     const len = solution.length;
     const puzzle = cloneGrid(solution);
     const positions = shufflePositions(len, seed);

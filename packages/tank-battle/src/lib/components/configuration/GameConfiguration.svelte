@@ -60,14 +60,8 @@
             playerSlots = setSlot0Name(playerSlots, currentName);
         }
 
-        if (
-            playerSlots.length === 2 &&
-            playerSlots[0]?.type === 'Set' &&
-            playerSlots[1]?.type === 'AI'
-        ) {
-            playerSlots = playerSlots.map(slot =>
-                slot.slotIndex === 1 ? { slotIndex: 1, type: 'Open' } : slot
-            );
+        if (playerSlots.length === 2 && playerSlots[0]?.type === 'Set' && playerSlots[1]?.type === 'AI') {
+            playerSlots = playerSlots.map(slot => (slot.slotIndex === 1 ? { slotIndex: 1, type: 'Open' } : slot));
         }
 
         isInitialLoad = false;
@@ -128,22 +122,15 @@
                 {tankSpeed}
                 {bulletSpeed}
                 {enableRenderInterpolation}
-                onBulletDamageChange={(v) => (bulletDamage = v)}
-                onTankSpeedChange={(v) => (tankSpeed = v)}
-                onBulletSpeedChange={(v) => (bulletSpeed = v)}
-                onEnableRenderInterpolationChange={(v) => (enableRenderInterpolation = v)}
+                onBulletDamageChange={v => (bulletDamage = v)}
+                onTankSpeedChange={v => (tankSpeed = v)}
+                onBulletSpeedChange={v => (bulletSpeed = v)}
+                onEnableRenderInterpolationChange={v => (enableRenderInterpolation = v)}
             />
         </Section>
 
-        <Section
-            title="Players ({playerSlots.length}/{TANK_BATTLE_CONSTANTS.MAX_PLAYERS})"
-            borderBottom={true}
-        >
-            <PlayerSlotsManager
-                {playerSlots}
-                onRemove={handleRemoveSlot}
-                onDifficultyChange={handleDifficultyChange}
-            />
+        <Section title="Players ({playerSlots.length}/{TANK_BATTLE_CONSTANTS.MAX_PLAYERS})" borderBottom={true}>
+            <PlayerSlotsManager {playerSlots} onRemove={handleRemoveSlot} onDifficultyChange={handleDifficultyChange} />
             <div class="slot-actions">
                 <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
                 <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Tank</Button>
@@ -151,9 +138,7 @@
         </Section>
 
         <Section title="" borderBottom={false}>
-            <Button variant="primary" size="md" onclick={createGame} customClass="create-btn">
-                Launch Battle
-            </Button>
+            <Button variant="primary" size="md" onclick={createGame} customClass="create-btn">Launch Battle</Button>
         </Section>
     </Panel>
 </div>

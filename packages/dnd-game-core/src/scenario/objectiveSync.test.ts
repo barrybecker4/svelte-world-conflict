@@ -9,18 +9,16 @@ describe('objectiveSync', () => {
     const scenario = getScenarioById('sunless-citadel')!;
 
     it('merges beat plan subquest ids into bookkeeping objectiveUpdate', () => {
-        const diff = mergeObjectiveCompletionsIntoBookkeepingDiff(
-            { deltas: [], events: [] },
-            scenario,
-            { movement: { status: 'none' }, rolls: [], objectivesComplete: ['rescue-captives'] }
-        );
+        const diff = mergeObjectiveCompletionsIntoBookkeepingDiff({ deltas: [], events: [] }, scenario, {
+            movement: { status: 'none' },
+            rolls: [],
+            objectivesComplete: ['rescue-captives']
+        });
         expect(diff.objectiveUpdate?.subquestComplete).toBe('rescue-captives');
     });
 
     it('merges beat plan primary completion when completion gate is satisfied', () => {
-        const dnd = createInitialDndState('sunless-citadel', [
-            { slotIndex: 0, name: 'Hero', color: '#f00' }
-        ]);
+        const dnd = createInitialDndState('sunless-citadel', [{ slotIndex: 0, name: 'Hero', color: '#f00' }]);
         dnd.campaignLevels = {
             activeLevelId: 'ravine_approach',
             mode: 'blueprint',

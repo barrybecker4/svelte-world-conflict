@@ -7,579 +7,579 @@ import forge_l2Tiles from './tiles/variant-d/forge_l2.json';
 import forge_l3Tiles from './tiles/variant-d/forge_l3.json';
 
 export const FORGE_OF_FURY_VARIANT_D: Record<string, LevelBlueprint> = {
-    'dwarven_outpost': {
+    dwarven_outpost: {
         ...{
-            "levelId": "dwarven_outpost",
-            "generatedAt": 1,
-            "seed": "forge-of-fury:dwarven_outpost:d",
-            "variantId": "d",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'dwarven_outpost',
+            generatedAt: 1,
+            seed: 'forge-of-fury:dwarven_outpost:d',
+            variantId: 'd',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "outpost-yard",
-                    "label": "Outpost Yard",
-                    "appearance": "outdoor",
-                    "x": 0,
-                    "y": 2,
-                    "widthFt": 40,
-                    "heightFt": 30
+                    id: 'outpost-yard',
+                    label: 'Outpost Yard',
+                    appearance: 'outdoor',
+                    x: 0,
+                    y: 2,
+                    widthFt: 40,
+                    heightFt: 30
                 },
                 {
-                    "id": "supply-hall",
-                    "label": "Supply Hall",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": 3,
-                    "widthFt": 25,
-                    "heightFt": 20
+                    id: 'supply-hall',
+                    label: 'Supply Hall',
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: 3,
+                    widthFt: 25,
+                    heightFt: 20
                 },
                 {
-                    "id": "pass-gate",
-                    "label": "Pass Gate",
-                    "appearance": "outdoor",
-                    "x": 0,
-                    "y": 1,
-                    "widthFt": 20,
-                    "heightFt": 10
+                    id: 'pass-gate',
+                    label: 'Pass Gate',
+                    appearance: 'outdoor',
+                    x: 0,
+                    y: 1,
+                    widthFt: 20,
+                    heightFt: 10
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "outpost-yard",
-                    "to": "supply-hall",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "n"
+                    from: 'outpost-yard',
+                    to: 'supply-hall',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 'n'
                 },
                 {
-                    "from": "outpost-yard",
-                    "to": "pass-gate",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'outpost-yard',
+                    to: 'pass-gate',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "pass-gate-structure-pass-gate",
-                    "kind": "structure",
-                    "roomId": "pass-gate",
-                    "label": "Pass Gate"
+                    id: 'pass-gate-structure-pass-gate',
+                    kind: 'structure',
+                    roomId: 'pass-gate',
+                    label: 'Pass Gate'
                 }
             ]
         },
         authoredTileGrid: dwarven_outpostTiles as LevelBlueprint['authoredTileGrid']
     },
-    'stone_tooth_pass': {
+    stone_tooth_pass: {
         ...{
-            "levelId": "stone_tooth_pass",
-            "generatedAt": 1,
-            "seed": "forge-of-fury:stone_tooth_pass:d",
-            "variantId": "d",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'stone_tooth_pass',
+            generatedAt: 1,
+            seed: 'forge-of-fury:stone_tooth_pass:d',
+            variantId: 'd',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "stone-tooth-pass",
-                    "label": "Stone Tooth Pass",
-                    "appearance": "outdoor",
-                    "x": 0,
-                    "y": 2,
-                    "widthFt": 20,
-                    "heightFt": 60
+                    id: 'stone-tooth-pass',
+                    label: 'Stone Tooth Pass',
+                    appearance: 'outdoor',
+                    x: 0,
+                    y: 2,
+                    widthFt: 20,
+                    heightFt: 60
                 },
                 {
-                    "id": "glacier-arch",
-                    "label": "Glacier Arch",
-                    "appearance": "outdoor",
-                    "x": 0,
-                    "y": 1,
-                    "widthFt": 30,
-                    "heightFt": 20
+                    id: 'glacier-arch',
+                    label: 'Glacier Arch',
+                    appearance: 'outdoor',
+                    x: 0,
+                    y: 1,
+                    widthFt: 30,
+                    heightFt: 20
                 },
                 {
-                    "id": "frost-stairs",
-                    "label": "Frost-Crusted Stairs",
-                    "appearance": "outdoor",
-                    "x": 0,
-                    "y": 0,
-                    "widthFt": 10,
-                    "heightFt": 20
+                    id: 'frost-stairs',
+                    label: 'Frost-Crusted Stairs',
+                    appearance: 'outdoor',
+                    x: 0,
+                    y: 0,
+                    widthFt: 10,
+                    heightFt: 20
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "stone-tooth-pass",
-                    "to": "glacier-arch",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'stone-tooth-pass',
+                    to: 'glacier-arch',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 },
                 {
-                    "from": "glacier-arch",
-                    "to": "frost-stairs",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'glacier-arch',
+                    to: 'frost-stairs',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "frost-stairs-landmark-stairs",
-                    "kind": "landmark",
-                    "roomId": "frost-stairs",
-                    "label": "stairs"
+                    id: 'frost-stairs-landmark-stairs',
+                    kind: 'landmark',
+                    roomId: 'frost-stairs',
+                    label: 'stairs'
                 },
                 {
-                    "id": "glacier-arch-structure-glacier-arch",
-                    "kind": "structure",
-                    "roomId": "glacier-arch",
-                    "label": "Glacier Arch"
+                    id: 'glacier-arch-structure-glacier-arch',
+                    kind: 'structure',
+                    roomId: 'glacier-arch',
+                    label: 'Glacier Arch'
                 },
                 {
-                    "id": "frost-stairs-structure-frost-crusted-stairs",
-                    "kind": "structure",
-                    "roomId": "frost-stairs",
-                    "label": "Frost-Crusted Stairs"
+                    id: 'frost-stairs-structure-frost-crusted-stairs',
+                    kind: 'structure',
+                    roomId: 'frost-stairs',
+                    label: 'Frost-Crusted Stairs'
                 }
             ]
         },
         authoredTileGrid: stone_tooth_passTiles as LevelBlueprint['authoredTileGrid']
     },
-    'forge_l1': {
+    forge_l1: {
         ...{
-            "levelId": "forge_l1",
-            "generatedAt": 1,
-            "seed": "forge-of-fury:forge_l1:d",
-            "variantId": "d",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'forge_l1',
+            generatedAt: 1,
+            seed: 'forge-of-fury:forge_l1:d',
+            variantId: 'd',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "frost-arch",
-                    "label": "Blackened Arch",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": 2,
-                    "widthFt": 15,
-                    "heightFt": 10
+                    id: 'frost-arch',
+                    label: 'Blackened Arch',
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: 2,
+                    widthFt: 15,
+                    heightFt: 10
                 },
                 {
-                    "id": "orc-war-camp",
-                    "label": "Orc War Camp",
-                    "appearance": "cavern",
-                    "x": 0,
-                    "y": 0,
-                    "widthFt": 35,
-                    "heightFt": 25
+                    id: 'orc-war-camp',
+                    label: 'Orc War Camp',
+                    appearance: 'cavern',
+                    x: 0,
+                    y: 0,
+                    widthFt: 35,
+                    heightFt: 25
                 },
                 {
-                    "id": "upper-barracks",
-                    "label": "Upper Barracks",
-                    "appearance": "dungeon",
-                    "x": 2,
-                    "y": 0,
-                    "widthFt": 25,
-                    "heightFt": 20
+                    id: 'upper-barracks',
+                    label: 'Upper Barracks',
+                    appearance: 'dungeon',
+                    x: 2,
+                    y: 0,
+                    widthFt: 25,
+                    heightFt: 20
                 },
                 {
-                    "id": "chieftain-hall",
-                    "label": "Chieftain's Hall",
-                    "appearance": "dungeon",
-                    "x": -1,
-                    "y": 0,
-                    "widthFt": 20,
-                    "heightFt": 20
+                    id: 'chieftain-hall',
+                    label: "Chieftain's Hall",
+                    appearance: 'dungeon',
+                    x: -1,
+                    y: 0,
+                    widthFt: 20,
+                    heightFt: 20
                 },
                 {
-                    "id": "mine-stairs",
-                    "label": "Stairs to Mines",
-                    "appearance": "dungeon",
-                    "x": -1,
-                    "y": -1,
-                    "widthFt": 10,
-                    "heightFt": 15
+                    id: 'mine-stairs',
+                    label: 'Stairs to Mines',
+                    appearance: 'dungeon',
+                    x: -1,
+                    y: -1,
+                    widthFt: 10,
+                    heightFt: 15
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "frost-arch",
-                    "to": "orc-war-camp",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'frost-arch',
+                    to: 'orc-war-camp',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 },
                 {
-                    "from": "orc-war-camp",
-                    "to": "upper-barracks",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "w"
+                    from: 'orc-war-camp',
+                    to: 'upper-barracks',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 'w'
                 },
                 {
-                    "from": "orc-war-camp",
-                    "to": "chieftain-hall",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "e"
+                    from: 'orc-war-camp',
+                    to: 'chieftain-hall',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 'e'
                 },
                 {
-                    "from": "chieftain-hall",
-                    "to": "mine-stairs",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'chieftain-hall',
+                    to: 'mine-stairs',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "mine-stairs-landmark-stairs",
-                    "kind": "landmark",
-                    "roomId": "mine-stairs",
-                    "label": "stairs"
+                    id: 'mine-stairs-landmark-stairs',
+                    kind: 'landmark',
+                    roomId: 'mine-stairs',
+                    label: 'stairs'
                 },
                 {
-                    "id": "chieftain-hall-monster-0",
-                    "kind": "monster",
-                    "roomId": "chieftain-hall",
-                    "label": "Wolf",
-                    "count": 3,
-                    "entityId": "wolf"
+                    id: 'chieftain-hall-monster-0',
+                    kind: 'monster',
+                    roomId: 'chieftain-hall',
+                    label: 'Wolf',
+                    count: 3,
+                    entityId: 'wolf'
                 },
                 {
-                    "id": "orc-war-camp-monster-1",
-                    "kind": "monster",
-                    "roomId": "orc-war-camp",
-                    "label": "Wolf",
-                    "count": 1,
-                    "entityId": "wolf"
+                    id: 'orc-war-camp-monster-1',
+                    kind: 'monster',
+                    roomId: 'orc-war-camp',
+                    label: 'Wolf',
+                    count: 1,
+                    entityId: 'wolf'
                 },
                 {
-                    "id": "frost-arch-monster-2",
-                    "kind": "monster",
-                    "roomId": "frost-arch",
-                    "label": "Zombie",
-                    "count": 3,
-                    "entityId": "zombie"
+                    id: 'frost-arch-monster-2',
+                    kind: 'monster',
+                    roomId: 'frost-arch',
+                    label: 'Zombie',
+                    count: 3,
+                    entityId: 'zombie'
                 },
                 {
-                    "id": "mine-stairs-monster-3",
-                    "kind": "monster",
-                    "roomId": "mine-stairs",
-                    "label": "Skeleton",
-                    "count": 2,
-                    "entityId": "skeleton"
+                    id: 'mine-stairs-monster-3',
+                    kind: 'monster',
+                    roomId: 'mine-stairs',
+                    label: 'Skeleton',
+                    count: 2,
+                    entityId: 'skeleton'
                 },
                 {
-                    "id": "upper-barracks-monster-4",
-                    "kind": "monster",
-                    "roomId": "upper-barracks",
-                    "label": "Zombie",
-                    "count": 1,
-                    "entityId": "zombie"
+                    id: 'upper-barracks-monster-4',
+                    kind: 'monster',
+                    roomId: 'upper-barracks',
+                    label: 'Zombie',
+                    count: 1,
+                    entityId: 'zombie'
                 },
                 {
-                    "id": "chieftain-hall-treasure-hidden-cache",
-                    "kind": "treasure",
-                    "roomId": "chieftain-hall",
-                    "label": "Hidden Cache"
+                    id: 'chieftain-hall-treasure-hidden-cache',
+                    kind: 'treasure',
+                    roomId: 'chieftain-hall',
+                    label: 'Hidden Cache'
                 },
                 {
-                    "id": "orc-war-camp-treasure-hidden-cache",
-                    "kind": "treasure",
-                    "roomId": "orc-war-camp",
-                    "label": "Hidden Cache"
+                    id: 'orc-war-camp-treasure-hidden-cache',
+                    kind: 'treasure',
+                    roomId: 'orc-war-camp',
+                    label: 'Hidden Cache'
                 },
                 {
-                    "id": "frost-arch-treasure-locked-chest",
-                    "kind": "treasure",
-                    "roomId": "frost-arch",
-                    "label": "Locked Chest"
+                    id: 'frost-arch-treasure-locked-chest',
+                    kind: 'treasure',
+                    roomId: 'frost-arch',
+                    label: 'Locked Chest'
                 },
                 {
-                    "id": "frost-arch-structure-blackened-arch",
-                    "kind": "structure",
-                    "roomId": "frost-arch",
-                    "label": "Blackened Arch"
+                    id: 'frost-arch-structure-blackened-arch',
+                    kind: 'structure',
+                    roomId: 'frost-arch',
+                    label: 'Blackened Arch'
                 },
                 {
-                    "id": "mine-stairs-structure-stairs-to-mines",
-                    "kind": "structure",
-                    "roomId": "mine-stairs",
-                    "label": "Stairs to Mines"
+                    id: 'mine-stairs-structure-stairs-to-mines',
+                    kind: 'structure',
+                    roomId: 'mine-stairs',
+                    label: 'Stairs to Mines'
                 }
             ]
         },
         authoredTileGrid: forge_l1Tiles as LevelBlueprint['authoredTileGrid']
     },
-    'forge_l2': {
+    forge_l2: {
         ...{
-            "levelId": "forge_l2",
-            "generatedAt": 1,
-            "seed": "forge-of-fury:forge_l2:d",
-            "variantId": "d",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'forge_l2',
+            generatedAt: 1,
+            seed: 'forge-of-fury:forge_l2:d',
+            variantId: 'd',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "mine-landing",
-                    "label": "Mine Landing",
-                    "appearance": "cavern",
-                    "x": 0,
-                    "y": 2,
-                    "widthFt": 20,
-                    "heightFt": 20
+                    id: 'mine-landing',
+                    label: 'Mine Landing',
+                    appearance: 'cavern',
+                    x: 0,
+                    y: 2,
+                    widthFt: 20,
+                    heightFt: 20
                 },
                 {
-                    "id": "slave-pens",
-                    "label": "Slave Pens",
-                    "appearance": "dungeon",
-                    "x": 2,
-                    "y": 2,
-                    "widthFt": 30,
-                    "heightFt": 20
+                    id: 'slave-pens',
+                    label: 'Slave Pens',
+                    appearance: 'dungeon',
+                    x: 2,
+                    y: 2,
+                    widthFt: 30,
+                    heightFt: 20
                 },
                 {
-                    "id": "duergar-workshop",
-                    "label": "Duergar Workshop",
-                    "appearance": "dungeon",
-                    "x": -2,
-                    "y": 2,
-                    "widthFt": 25,
-                    "heightFt": 15
+                    id: 'duergar-workshop',
+                    label: 'Duergar Workshop',
+                    appearance: 'dungeon',
+                    x: -2,
+                    y: 2,
+                    widthFt: 25,
+                    heightFt: 15
                 },
                 {
-                    "id": "clan-seal-room",
-                    "label": "Clan Seal Room",
-                    "appearance": "dungeon",
-                    "x": -2,
-                    "y": 3,
-                    "widthFt": 15,
-                    "heightFt": 15
+                    id: 'clan-seal-room',
+                    label: 'Clan Seal Room',
+                    appearance: 'dungeon',
+                    x: -2,
+                    y: 3,
+                    widthFt: 15,
+                    heightFt: 15
                 },
                 {
-                    "id": "forge-stairs",
-                    "label": "Stairs to Great Forge",
-                    "appearance": "dungeon",
-                    "x": -2,
-                    "y": 1,
-                    "widthFt": 10,
-                    "heightFt": 15
+                    id: 'forge-stairs',
+                    label: 'Stairs to Great Forge',
+                    appearance: 'dungeon',
+                    x: -2,
+                    y: 1,
+                    widthFt: 10,
+                    heightFt: 15
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "mine-landing",
-                    "to": "slave-pens",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "w"
+                    from: 'mine-landing',
+                    to: 'slave-pens',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 'w'
                 },
                 {
-                    "from": "mine-landing",
-                    "to": "duergar-workshop",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "e"
+                    from: 'mine-landing',
+                    to: 'duergar-workshop',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 'e'
                 },
                 {
-                    "from": "duergar-workshop",
-                    "to": "clan-seal-room",
-                    "doorOpen": false,
-                    "secret": true,
-                    "direction": "n"
+                    from: 'duergar-workshop',
+                    to: 'clan-seal-room',
+                    doorOpen: false,
+                    secret: true,
+                    direction: 'n'
                 },
                 {
-                    "from": "duergar-workshop",
-                    "to": "forge-stairs",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'duergar-workshop',
+                    to: 'forge-stairs',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "forge-stairs-landmark-stairs",
-                    "kind": "landmark",
-                    "roomId": "forge-stairs",
-                    "label": "stairs"
+                    id: 'forge-stairs-landmark-stairs',
+                    kind: 'landmark',
+                    roomId: 'forge-stairs',
+                    label: 'stairs'
                 },
                 {
-                    "id": "duergar-workshop-monster-0",
-                    "kind": "monster",
-                    "roomId": "duergar-workshop",
-                    "label": "Zombie",
-                    "count": 3,
-                    "entityId": "zombie"
+                    id: 'duergar-workshop-monster-0',
+                    kind: 'monster',
+                    roomId: 'duergar-workshop',
+                    label: 'Zombie',
+                    count: 3,
+                    entityId: 'zombie'
                 },
                 {
-                    "id": "mine-landing-monster-1",
-                    "kind": "monster",
-                    "roomId": "mine-landing",
-                    "label": "Kobold",
-                    "count": 2,
-                    "entityId": "kobold"
+                    id: 'mine-landing-monster-1',
+                    kind: 'monster',
+                    roomId: 'mine-landing',
+                    label: 'Kobold',
+                    count: 2,
+                    entityId: 'kobold'
                 },
                 {
-                    "id": "forge-stairs-monster-2",
-                    "kind": "monster",
-                    "roomId": "forge-stairs",
-                    "label": "Zombie",
-                    "count": 3,
-                    "entityId": "zombie"
+                    id: 'forge-stairs-monster-2',
+                    kind: 'monster',
+                    roomId: 'forge-stairs',
+                    label: 'Zombie',
+                    count: 3,
+                    entityId: 'zombie'
                 },
                 {
-                    "id": "clan-seal-room-trap-pit-trap",
-                    "kind": "trap",
-                    "roomId": "clan-seal-room",
-                    "label": "Pit Trap"
+                    id: 'clan-seal-room-trap-pit-trap',
+                    kind: 'trap',
+                    roomId: 'clan-seal-room',
+                    label: 'Pit Trap'
                 },
                 {
-                    "id": "slave-pens-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "slave-pens",
-                    "label": "Coin Purse"
+                    id: 'slave-pens-treasure-coin-purse',
+                    kind: 'treasure',
+                    roomId: 'slave-pens',
+                    label: 'Coin Purse'
                 },
                 {
-                    "id": "duergar-workshop-treasure-relic-coffer",
-                    "kind": "treasure",
-                    "roomId": "duergar-workshop",
-                    "label": "Relic Coffer"
+                    id: 'duergar-workshop-treasure-relic-coffer',
+                    kind: 'treasure',
+                    roomId: 'duergar-workshop',
+                    label: 'Relic Coffer'
                 },
                 {
-                    "id": "mine-landing-treasure-hidden-cache",
-                    "kind": "treasure",
-                    "roomId": "mine-landing",
-                    "label": "Hidden Cache"
+                    id: 'mine-landing-treasure-hidden-cache',
+                    kind: 'treasure',
+                    roomId: 'mine-landing',
+                    label: 'Hidden Cache'
                 },
                 {
-                    "id": "forge-stairs-structure-stairs-to-great-forge",
-                    "kind": "structure",
-                    "roomId": "forge-stairs",
-                    "label": "Stairs to Great Forge"
+                    id: 'forge-stairs-structure-stairs-to-great-forge',
+                    kind: 'structure',
+                    roomId: 'forge-stairs',
+                    label: 'Stairs to Great Forge'
                 }
             ]
         },
         authoredTileGrid: forge_l2Tiles as LevelBlueprint['authoredTileGrid']
     },
-    'forge_l3': {
+    forge_l3: {
         ...{
-            "levelId": "forge_l3",
-            "generatedAt": 1,
-            "seed": "forge-of-fury:forge_l3:d",
-            "variantId": "d",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'forge_l3',
+            generatedAt: 1,
+            seed: 'forge-of-fury:forge_l3:d',
+            variantId: 'd',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "forge-approach",
-                    "label": "Forge Approach",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": 2,
-                    "widthFt": 15,
-                    "heightFt": 40
+                    id: 'forge-approach',
+                    label: 'Forge Approach',
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: 2,
+                    widthFt: 15,
+                    heightFt: 40
                 },
                 {
-                    "id": "great-forge",
-                    "label": "Great Forge",
-                    "appearance": "cavern",
-                    "x": 0,
-                    "y": 1,
-                    "widthFt": 40,
-                    "heightFt": 30
+                    id: 'great-forge',
+                    label: 'Great Forge',
+                    appearance: 'cavern',
+                    x: 0,
+                    y: 1,
+                    widthFt: 40,
+                    heightFt: 30
                 },
                 {
-                    "id": "dragon-lair",
-                    "label": "Dragon's Lair",
-                    "appearance": "cavern",
-                    "x": -1,
-                    "y": 1,
-                    "widthFt": 30,
-                    "heightFt": 25
+                    id: 'dragon-lair',
+                    label: "Dragon's Lair",
+                    appearance: 'cavern',
+                    x: -1,
+                    y: 1,
+                    widthFt: 30,
+                    heightFt: 25
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "forge-approach",
-                    "to": "great-forge",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'forge-approach',
+                    to: 'great-forge',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 's'
                 },
                 {
-                    "from": "great-forge",
-                    "to": "dragon-lair",
-                    "doorOpen": false,
-                    "secret": true,
-                    "direction": "e"
+                    from: 'great-forge',
+                    to: 'dragon-lair',
+                    doorOpen: false,
+                    secret: true,
+                    direction: 'e'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "great-forge-monster-0",
-                    "kind": "monster",
-                    "roomId": "great-forge",
-                    "label": "Kobold",
-                    "count": 4,
-                    "entityId": "kobold"
+                    id: 'great-forge-monster-0',
+                    kind: 'monster',
+                    roomId: 'great-forge',
+                    label: 'Kobold',
+                    count: 4,
+                    entityId: 'kobold'
                 },
                 {
-                    "id": "forge-approach-monster-1",
-                    "kind": "monster",
-                    "roomId": "forge-approach",
-                    "label": "Goblin",
-                    "count": 3,
-                    "entityId": "goblin"
+                    id: 'forge-approach-monster-1',
+                    kind: 'monster',
+                    roomId: 'forge-approach',
+                    label: 'Goblin',
+                    count: 3,
+                    entityId: 'goblin'
                 },
                 {
-                    "id": "dragon-lair-monster-2",
-                    "kind": "monster",
-                    "roomId": "dragon-lair",
-                    "label": "Skeleton",
-                    "count": 3,
-                    "entityId": "skeleton"
+                    id: 'dragon-lair-monster-2',
+                    kind: 'monster',
+                    roomId: 'dragon-lair',
+                    label: 'Skeleton',
+                    count: 3,
+                    entityId: 'skeleton'
                 },
                 {
-                    "id": "great-forge-trap-pit-trap",
-                    "kind": "trap",
-                    "roomId": "great-forge",
-                    "label": "Pit Trap"
+                    id: 'great-forge-trap-pit-trap',
+                    kind: 'trap',
+                    roomId: 'great-forge',
+                    label: 'Pit Trap'
                 },
                 {
-                    "id": "forge-approach-trap-fire-jet",
-                    "kind": "trap",
-                    "roomId": "forge-approach",
-                    "label": "Fire Jet"
+                    id: 'forge-approach-trap-fire-jet',
+                    kind: 'trap',
+                    roomId: 'forge-approach',
+                    label: 'Fire Jet'
                 },
                 {
-                    "id": "dragon-lair-treasure-relic-coffer",
-                    "kind": "treasure",
-                    "roomId": "dragon-lair",
-                    "label": "Relic Coffer"
+                    id: 'dragon-lair-treasure-relic-coffer',
+                    kind: 'treasure',
+                    roomId: 'dragon-lair',
+                    label: 'Relic Coffer'
                 },
                 {
-                    "id": "great-forge-treasure-relic-coffer",
-                    "kind": "treasure",
-                    "roomId": "great-forge",
-                    "label": "Relic Coffer"
+                    id: 'great-forge-treasure-relic-coffer',
+                    kind: 'treasure',
+                    roomId: 'great-forge',
+                    label: 'Relic Coffer'
                 },
                 {
-                    "id": "forge-approach-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "forge-approach",
-                    "label": "Coin Purse"
+                    id: 'forge-approach-treasure-coin-purse',
+                    kind: 'treasure',
+                    roomId: 'forge-approach',
+                    label: 'Coin Purse'
                 },
                 {
-                    "id": "forge-approach-structure-forge-approach",
-                    "kind": "structure",
-                    "roomId": "forge-approach",
-                    "label": "Forge Approach"
+                    id: 'forge-approach-structure-forge-approach',
+                    kind: 'structure',
+                    roomId: 'forge-approach',
+                    label: 'Forge Approach'
                 },
                 {
-                    "id": "great-forge-structure-great-forge",
-                    "kind": "structure",
-                    "roomId": "great-forge",
-                    "label": "Great Forge"
+                    id: 'great-forge-structure-great-forge',
+                    kind: 'structure',
+                    roomId: 'great-forge',
+                    label: 'Great Forge'
                 }
             ]
         },
         authoredTileGrid: forge_l3Tiles as LevelBlueprint['authoredTileGrid']
-    },
+    }
 };

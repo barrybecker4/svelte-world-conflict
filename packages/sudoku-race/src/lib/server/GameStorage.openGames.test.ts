@@ -67,9 +67,7 @@ describe('GameStorage.getOpenGames', () => {
                 remote: { deleteGame: (id: string) => Promise<void> };
             }
         ).kv;
-        const remote = (
-            storage as unknown as { remote: { deleteGame: (id: string) => Promise<void> } }
-        ).remote;
+        const remote = (storage as unknown as { remote: { deleteGame: (id: string) => Promise<void> } }).remote;
 
         vi.spyOn(kv, 'list').mockResolvedValue({
             keys: [{ name: `${GAME_PREFIX}sudoku-fresh` }, { name: `${GAME_PREFIX}sudoku-stale` }]

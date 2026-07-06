@@ -8,12 +8,7 @@ import {
     getGameIdFromUrl
 } from 'e2e-shared/helpers/navigation';
 
-export {
-    waitForWaitingRoomOrGameInterface,
-    startGameFromWaitingRoom,
-    waitForAllGamesToLoad,
-    getGameIdFromUrl
-};
+export { waitForWaitingRoomOrGameInterface, startGameFromWaitingRoom, waitForAllGamesToLoad, getGameIdFromUrl };
 
 const CREATOR_STORAGE_KEY = 'gc_creator';
 

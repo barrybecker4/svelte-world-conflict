@@ -13,7 +13,7 @@ export const ABILITY_LABELS: Record<AbilityKey, string> = {
 };
 
 export function abilityEntries(abilities: Abilities): { key: AbilityKey; label: string; score: number }[] {
-    return ABILITY_ORDER.map((key) => ({
+    return ABILITY_ORDER.map(key => ({
         key,
         label: ABILITY_LABELS[key],
         score: abilities[key]

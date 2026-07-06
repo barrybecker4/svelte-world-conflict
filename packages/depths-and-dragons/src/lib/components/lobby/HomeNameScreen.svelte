@@ -17,7 +17,7 @@
         <p class="tagline">{GAME_TAGLINE}</p>
         <form
             class="name-form"
-            onsubmit={(e) => {
+            onsubmit={e => {
                 e.preventDefault();
                 const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
                     | HTMLInputElement
@@ -35,8 +35,7 @@
     .home-screen-bg {
         min-height: 100vh;
         background-image:
-            linear-gradient(145deg, rgba(12, 10, 9, 0.53), rgba(28, 25, 23, 0.41)),
-            url('/images/home-bg.png');
+            linear-gradient(145deg, rgba(12, 10, 9, 0.53), rgba(28, 25, 23, 0.41)), url('/images/home-bg.png');
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;

@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { logWinklerLoss } from './logWinkler';
-import {
-    accuracyScore,
-    calibrationScore,
-    intervalScore,
-    pickRoundLeaderSlot,
-    totalScore
-} from './scoring';
+import { accuracyScore, calibrationScore, intervalScore, pickRoundLeaderSlot, totalScore } from './scoring';
 import {
     ACCURACY_LOG_PENALTY,
     ACCURACY_MAX,
@@ -68,9 +62,7 @@ describe('scoring', () => {
 
         it('calibrationScore alias matches intervalScore', () => {
             expect(calibrationScore(500, 2000, truth)).toBe(intervalScore(500, 2000, truth));
-            expect(calibrationScore(500, 2000, truth, 100, 1e6)).toBe(
-                intervalScore(500, 2000, truth, 100, 1e6)
-            );
+            expect(calibrationScore(500, 2000, truth, 100, 1e6)).toBe(intervalScore(500, 2000, truth, 100, 1e6));
         });
 
         it('is bounded 0–40', () => {

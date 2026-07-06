@@ -1,12 +1,14 @@
 import type { VisualEntity } from '../types';
 
 export function normalizeVisualEntityId(label: string): string {
-    return label
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 64) || 'entity';
+    return (
+        label
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 64) || 'entity'
+    );
 }
 
 export function formatVisualRegistryForPrompt(registry: Record<string, VisualEntity> | undefined): string {
@@ -14,7 +16,7 @@ export function formatVisualRegistryForPrompt(registry: Record<string, VisualEnt
         return '(none yet)';
     }
     return Object.values(registry)
-        .map((e) => `- ${e.id} (${e.label}): ${e.appearance}`)
+        .map(e => `- ${e.id} (${e.label}): ${e.appearance}`)
         .join('\n');
 }
 
@@ -37,8 +39,7 @@ export function mergeVisualEntities(
             continue;
         }
         const incomingAppearance = entry.appearance.trim();
-        const appearanceChanged =
-            incomingAppearance.length > 0 && incomingAppearance !== existing.appearance;
+        const appearanceChanged = incomingAppearance.length > 0 && incomingAppearance !== existing.appearance;
         next[id] = {
             ...existing,
             label: entry.label.trim() || existing.label,
@@ -55,6 +56,9 @@ export function entityMatchesPrompt(entity: VisualEntity, dmPrompt: string): boo
     if (hay.includes(entity.id.toLowerCase())) return true;
     const label = entity.label.trim();
     if (label.length >= 3 && hay.includes(label.toLowerCase())) return true;
-    const words = label.toLowerCase().split(/\s+/).filter((w) => w.length >= 4);
-    return words.some((w) => hay.includes(w));
+    const words = label
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(w => w.length >= 4);
+    return words.some(w => hay.includes(w));
 }

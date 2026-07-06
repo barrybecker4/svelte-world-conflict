@@ -12,16 +12,12 @@ export function isSpaceWarQuiescent(state: SpaceWarState): boolean {
 
     if (state.phase !== 'playing') return false;
 
-    const anyRespawning = Object.values(state.ships).some(
-        s => !s.alive && s.respawnTicksRemaining > 0
-    );
+    const anyRespawning = Object.values(state.ships).some(s => !s.alive && s.respawnTicksRemaining > 0);
     if (anyRespawning) return false;
 
     if (state.matchTicksRemaining > 0) return false;
 
-    const anyMoving = Object.values(state.ships).some(
-        s => s.alive && (Math.abs(s.vx) > 0.01 || Math.abs(s.vy) > 0.01)
-    );
+    const anyMoving = Object.values(state.ships).some(s => s.alive && (Math.abs(s.vx) > 0.01 || Math.abs(s.vy) > 0.01));
     if (anyMoving) return false;
     if (state.photons.length > 0) return false;
     if (state.explosions.length > 0) return false;

@@ -56,10 +56,7 @@ export class GalactopolySyncClient {
     ): void {
         if (!gameState) return;
 
-        if (
-            this.syncState.state &&
-            !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)
-        ) {
+        if (this.syncState.state && !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)) {
             return;
         }
 

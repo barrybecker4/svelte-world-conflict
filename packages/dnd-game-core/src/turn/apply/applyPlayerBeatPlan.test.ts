@@ -94,11 +94,7 @@ describe('validateAndResolveMovement', () => {
 
     it('returns none when movement status is none', () => {
         const game = ravineGame();
-        const { resolution } = validateAndResolveMovement(
-            game,
-            { movement: { status: 'none' }, rolls: [] },
-            [0]
-        );
+        const { resolution } = validateAndResolveMovement(game, { movement: { status: 'none' }, rolls: [] }, [0]);
         expect(resolution.status).toBe('none');
     });
 
@@ -169,11 +165,7 @@ describe('validateAndResolveMovement', () => {
 
     it('rejects invalid south step from ravine-stairs', () => {
         const game = ravineGame();
-        const { resolution } = validateAndResolveMovement(
-            game,
-            { movement: { steps: ['s'] }, rolls: [] },
-            [0]
-        );
+        const { resolution } = validateAndResolveMovement(game, { movement: { steps: ['s'] }, rolls: [] }, [0]);
         expect(resolution.status).toBe('rejected');
     });
 
@@ -457,9 +449,9 @@ describe('validateAndResolveMovement', () => {
         );
         expect(result.changed).toBe(true);
         expect(result.followUpTurns).toHaveLength(2);
-        expect(result.followUpTurns.every((t) => t.messages.every((m) => m.internal))).toBe(true);
+        expect(result.followUpTurns.every(t => t.messages.every(m => m.internal))).toBe(true);
         expect(game.dnd.chatTail.length).toBe(before + 2);
-        expect(game.dnd.chatTail.some((m) => m.kind === 'action' && !m.internal)).toBe(false);
+        expect(game.dnd.chatTail.some(m => m.kind === 'action' && !m.internal)).toBe(false);
     });
 
     it('ignores beat plan split when a group lacks actionText', () => {
@@ -485,10 +477,7 @@ describe('validateAndResolveMovement', () => {
                 rolls: [],
                 partyLayout: {
                     split: {
-                        groups: [
-                            { sheetIds: ['0'], actionText: 'kill the leader' },
-                            { sheetIds: ['1'] }
-                        ]
+                        groups: [{ sheetIds: ['0'], actionText: 'kill the leader' }, { sheetIds: ['1'] }]
                     }
                 }
             },
@@ -509,9 +498,7 @@ describe('validateAndResolveMovement', () => {
         };
         game.dnd.party = createUnifiedPartyLayout([0, 1]);
         const batch = [
-            actionMessage(
-                'Buy bread for each of us, then ask "Have you had any trouble around these parts?"'
-            )
+            actionMessage('Buy bread for each of us, then ask "Have you had any trouble around these parts?"')
         ];
         const result = applyPartyLayoutFromPlan(
             game,
@@ -523,8 +510,7 @@ describe('validateAndResolveMovement', () => {
                         groups: [
                             {
                                 sheetIds: ['0'],
-                                actionText:
-                                    'Buy bread for each of us, then ask about local trouble'
+                                actionText: 'Buy bread for each of us, then ask about local trouble'
                             },
                             { sheetIds: ['1'], actionText: 'wait at the stall' }
                         ]
@@ -548,9 +534,7 @@ describe('validateAndResolveMovement', () => {
         };
         game.dnd.party = createUnifiedPartyLayout([0, 1]);
         const batch = [
-            actionMessage(
-                'Buy bread for each of us, then ask "Have you had any trouble around these parts?"'
-            )
+            actionMessage('Buy bread for each of us, then ask "Have you had any trouble around these parts?"')
         ];
         const result = applyPartyLayoutFromPlan(
             game,
@@ -618,11 +602,7 @@ describe('validateAndResolveMovement', () => {
                 threadId: game.dnd.party!.groups[1]!.threadId
             }
         ];
-        const result = applyPartyLayoutFromPlan(
-            game,
-            { movement: { status: 'none' }, rolls: [] },
-            batch
-        );
+        const result = applyPartyLayoutFromPlan(game, { movement: { status: 'none' }, rolls: [] }, batch);
         expect(result.regrouped).toBe(false);
         expect(game.dnd.party!.groups).toHaveLength(2);
     });
@@ -668,11 +648,7 @@ describe('validateAndResolveMovement', () => {
         };
         game.dnd.party = layoutFromPartition([0, 1], [[0], [1]]);
         const batch = [actionMessage('Go east and rejoin Bar')];
-        const result = applyPartyLayoutFromPlan(
-            game,
-            { movement: { status: 'none' }, rolls: [] },
-            batch
-        );
+        const result = applyPartyLayoutFromPlan(game, { movement: { status: 'none' }, rolls: [] }, batch);
         expect(result.regrouped).toBe(false);
         expect(game.dnd.party!.groups).toHaveLength(2);
     });

@@ -10,14 +10,7 @@
         lastError?: string | null;
     }
 
-    let {
-        words,
-        draft = $bindable(''),
-        disabled = false,
-        onsubmit,
-        ondraftinput,
-        lastError = null
-    }: Props = $props();
+    let { words, draft = $bindable(''), disabled = false, onsubmit, ondraftinput, lastError = null }: Props = $props();
 
     async function handleSubmit(e: Event) {
         e.preventDefault();

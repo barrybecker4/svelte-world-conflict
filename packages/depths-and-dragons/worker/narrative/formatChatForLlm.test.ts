@@ -30,10 +30,7 @@ const sheets: Record<string, CharacterSheet> = {
 
 describe('formatChatForLlm', () => {
     it('uses character name in chat format', () => {
-        const line = formatChatMessageForLlm(
-            { authorSlot: 0, kind: 'action', text: 'Bonk the kobolds' },
-            sheets
-        );
+        const line = formatChatMessageForLlm({ authorSlot: 0, kind: 'action', text: 'Bonk the kobolds' }, sheets);
         expect(line).toContain('Barry');
         expect(line).toContain('Druid');
         expect(line).not.toContain('Player 0');

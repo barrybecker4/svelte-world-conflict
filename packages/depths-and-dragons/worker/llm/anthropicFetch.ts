@@ -3,7 +3,7 @@ const MAX_ATTEMPTS = 4;
 const MAX_DELAY_MS = 20_000;
 
 function sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+    return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 function retryDelayMs(res: Response, attempt: number): number {

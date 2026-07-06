@@ -28,8 +28,7 @@ export function getUpdateContext(
     const isNowMyTurn = cleanState.currentPlayerSlot === playerSlotIndex;
 
     const replayAfterOurEndTurn = previousPlayerSlot === playerSlotIndex && isNewTurn;
-    const willReplayTurn =
-        (isOtherPlayerMove || replayAfterOurEndTurn) && previousPlayerSlot !== undefined;
+    const willReplayTurn = (isOtherPlayerMove || replayAfterOurEndTurn) && previousPlayerSlot !== undefined;
 
     const eliminatedInNewState = PlayerEliminationService.checkForEliminations(cleanState);
     const eliminatedInOldState = new Set(

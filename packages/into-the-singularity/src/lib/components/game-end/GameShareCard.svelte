@@ -30,7 +30,7 @@
     data-testid="game-share-card"
     class="box-border w-[520px] rounded-lg border border-slate-600 bg-slate-900 p-6 text-left text-slate-100 shadow-xl"
 >
-    <div class="text-xs font-medium uppercase tracking-wide text-slate-500">{title}</div>
+    <div class="text-xs font-medium tracking-wide text-slate-500 uppercase">{title}</div>
     <h2 class="mt-1 text-xl font-bold text-white">{headline}</h2>
     {#if subline}
         <p class="mt-1 text-sm text-slate-400">{subline}</p>
@@ -41,13 +41,11 @@
 
     {#if standingsRows.length > 0}
         <div class="mt-4 border-t border-slate-700 pt-3">
-            <div class="text-xs font-semibold uppercase text-slate-500">Top companies</div>
+            <div class="text-xs font-semibold text-slate-500 uppercase">Top companies</div>
             <ul class="mt-2 space-y-1.5 text-sm">
                 {#each standingsRows as row (row.rank)}
                     <li class="flex justify-between gap-3">
-                        <span class="text-slate-300"
-                            >#{row.rank} {row.companyName}</span
-                        >
+                        <span class="text-slate-300">#{row.rank} {row.companyName}</span>
                         <span class="shrink-0 font-mono text-slate-400">{row.netWorthLabel}</span>
                     </li>
                 {/each}
@@ -57,7 +55,7 @@
 
     {#if macroBullets.length > 0}
         <div class="mt-4 border-t border-slate-700 pt-3">
-            <div class="text-xs font-semibold uppercase text-slate-500">Macro</div>
+            <div class="text-xs font-semibold text-slate-500 uppercase">Macro</div>
             <ul class="mt-2 list-inside list-disc space-y-1 text-xs text-slate-400">
                 {#each macroBullets as line, i (i)}
                     <li>{line}</li>
@@ -66,7 +64,7 @@
         </div>
     {/if}
 
-    <div class="mt-5 break-all border-t border-slate-700 pt-3 text-xs text-slate-500">
+    <div class="mt-5 border-t border-slate-700 pt-3 text-xs break-all text-slate-500">
         {gameUrl}
     </div>
 </div>

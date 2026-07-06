@@ -1,14 +1,20 @@
 <script lang="ts">
-import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType } from '$lib/game/entities/gameTypes';
-import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
-import { isPlayerAnimating, movementAnimations } from '$lib/client/stores/movementAnimationStore';
-import { get } from 'svelte/store';
-import { isCorner, getSpaceTypeColor, getSpaceportBannerColor, getPropertyColor, getPropertyPrice } from '$lib/utils/boardLayoutUtils';
-import { logger } from 'multiplayer-framework/shared';
-import BoardSpace from './BoardSpace.svelte';
-import BoardCenter from './BoardCenter.svelte';
-import DiagonalPrisonOverlay from './DiagonalPrisonOverlay.svelte';
-import TokenPointerArrow from './TokenPointerArrow.svelte';
+    import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType } from '$lib/game/entities/gameTypes';
+    import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
+    import { isPlayerAnimating, movementAnimations } from '$lib/client/stores/movementAnimationStore';
+    import { get } from 'svelte/store';
+    import {
+        isCorner,
+        getSpaceTypeColor,
+        getSpaceportBannerColor,
+        getPropertyColor,
+        getPropertyPrice
+    } from '$lib/utils/boardLayoutUtils';
+    import { logger } from 'multiplayer-framework/shared';
+    import BoardSpace from './BoardSpace.svelte';
+    import BoardCenter from './BoardCenter.svelte';
+    import DiagonalPrisonOverlay from './DiagonalPrisonOverlay.svelte';
+    import TokenPointerArrow from './TokenPointerArrow.svelte';
 
     let {
         gameState = $bindable(null),
@@ -52,64 +58,72 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
 
     // Create effective player positions that use animated positions when available
     // This reactive statement will update whenever animations or playerPositions change
-    const effectivePlayerPositions = $derived((() => {
-        const effective: Record<number, number> = {};
-        // Access animations to make this reactive to store updates
-        const currentAnimations = animationsStore;
+    const effectivePlayerPositions = $derived(
+        (() => {
+            const effective: Record<number, number> = {};
+            // Access animations to make this reactive to store updates
+            const currentAnimations = animationsStore;
 
-        for (const player of players) {
-            // Check for active animation for this player
-            let animatedPos: number | null = null;
-            let useAnimatedPosition = false;
+            for (const player of players) {
+                // Check for active animation for this player
+                let animatedPos: number | null = null;
+                let useAnimatedPosition = false;
 
-            for (const anim of currentAnimations.values()) {
-                if (anim.replay.playerSlotIndex === player.slotIndex && anim.phase !== 'done') {
-                    // If animation is in dice-rolling phase, use fromPosition to prevent jumping
-                    // If animation is in moving phase, use currentPosition for step-by-step movement
-                    if (anim.phase === 'dice-rolling') {
-                        // During dice rolling, keep piece at starting position
-                        animatedPos = anim.replay.fromPosition;
-                        useAnimatedPosition = true;
-                        logger.debug(`[GameBoard] Player ${player.slotIndex} animating (dice-rolling), using fromPosition: ${animatedPos}`);
-                    } else if (anim.phase === 'moving') {
-                        // During movement, use the current animated position
-                        animatedPos = anim.currentPosition;
-                        useAnimatedPosition = true;
-                        logger.debug(`[GameBoard] Player ${player.slotIndex} animating (moving), using currentPosition: ${animatedPos}`);
+                for (const anim of currentAnimations.values()) {
+                    if (anim.replay.playerSlotIndex === player.slotIndex && anim.phase !== 'done') {
+                        // If animation is in dice-rolling phase, use fromPosition to prevent jumping
+                        // If animation is in moving phase, use currentPosition for step-by-step movement
+                        if (anim.phase === 'dice-rolling') {
+                            // During dice rolling, keep piece at starting position
+                            animatedPos = anim.replay.fromPosition;
+                            useAnimatedPosition = true;
+                            logger.debug(
+                                `[GameBoard] Player ${player.slotIndex} animating (dice-rolling), using fromPosition: ${animatedPos}`
+                            );
+                        } else if (anim.phase === 'moving') {
+                            // During movement, use the current animated position
+                            animatedPos = anim.currentPosition;
+                            useAnimatedPosition = true;
+                            logger.debug(
+                                `[GameBoard] Player ${player.slotIndex} animating (moving), using currentPosition: ${animatedPos}`
+                            );
+                        }
+                        break;
                     }
-                    break;
                 }
+
+                // If we have an active animation, use the animated position
+                // Otherwise, use the game state position
+                const gameStatePos = playerPositions[player.slotIndex];
+                if (gameStatePos === undefined) {
+                    logger.warn(`[GameBoard] No position found for player ${player.slotIndex}, using default`);
+                    effective[player.slotIndex] = 10; // Default to Hyperwarp
+                    continue;
+                }
+
+                const finalPos = useAnimatedPosition && animatedPos !== null ? animatedPos : gameStatePos;
+
+                // Validate position is within board bounds (0-39)
+                if (finalPos < 0 || finalPos > 39) {
+                    logger.warn(
+                        `[GameBoard] Invalid position ${finalPos} for player ${player.slotIndex}, using gameState pos ${gameStatePos}`
+                    );
+                    effective[player.slotIndex] = gameStatePos;
+                    continue;
+                }
+
+                if (useAnimatedPosition && animatedPos !== null && finalPos !== gameStatePos) {
+                    logger.debug(
+                        `[GameBoard] Player ${player.slotIndex} using animated pos ${finalPos} instead of gameState pos ${gameStatePos}`
+                    );
+                }
+
+                effective[player.slotIndex] = finalPos;
             }
 
-            // If we have an active animation, use the animated position
-            // Otherwise, use the game state position
-            const gameStatePos = playerPositions[player.slotIndex];
-            if (gameStatePos === undefined) {
-                logger.warn(`[GameBoard] No position found for player ${player.slotIndex}, using default`);
-                effective[player.slotIndex] = 10; // Default to Hyperwarp
-                continue;
-            }
-
-            const finalPos = useAnimatedPosition && animatedPos !== null
-                ? animatedPos
-                : gameStatePos;
-
-            // Validate position is within board bounds (0-39)
-            if (finalPos < 0 || finalPos > 39) {
-                logger.warn(`[GameBoard] Invalid position ${finalPos} for player ${player.slotIndex}, using gameState pos ${gameStatePos}`);
-                effective[player.slotIndex] = gameStatePos;
-                continue;
-            }
-
-            if (useAnimatedPosition && animatedPos !== null && finalPos !== gameStatePos) {
-                logger.debug(`[GameBoard] Player ${player.slotIndex} using animated pos ${finalPos} instead of gameState pos ${gameStatePos}`);
-            }
-
-            effective[player.slotIndex] = finalPos;
-        }
-
-        return effective;
-    })());
+            return effective;
+        })()
+    );
 
     function isAnimating(slotIndex: number): boolean {
         return isPlayerAnimating(slotIndex);
@@ -165,10 +179,18 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
     // Top row: positions 20-30 (11 spaces, corners at 20 and 30)
     // Left column: positions 31-39 (9 spaces, between corners 30 and 0)
 
-    const topRow = $derived(board.filter(s => s.position >= 20 && s.position <= 30).sort((a, b) => a.position - b.position));
-    const rightColumn = $derived(board.filter(s => s.position >= 11 && s.position <= 19).sort((a, b) => a.position - b.position));
-    const bottomRow = $derived(board.filter(s => s.position >= 0 && s.position <= 10).sort((a, b) => a.position - b.position));
-    const leftColumn = $derived(board.filter(s => s.position >= 31 && s.position <= 39).sort((a, b) => b.position - a.position));
+    const topRow = $derived(
+        board.filter(s => s.position >= 20 && s.position <= 30).sort((a, b) => a.position - b.position)
+    );
+    const rightColumn = $derived(
+        board.filter(s => s.position >= 11 && s.position <= 19).sort((a, b) => a.position - b.position)
+    );
+    const bottomRow = $derived(
+        board.filter(s => s.position >= 0 && s.position <= 10).sort((a, b) => a.position - b.position)
+    );
+    const leftColumn = $derived(
+        board.filter(s => s.position >= 31 && s.position <= 39).sort((a, b) => b.position - a.position)
+    );
 
     // Check if player is the current player
     function isCurrentPlayer(slotIndex: number): boolean {
@@ -208,9 +230,7 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
             !gameState?.hasRolled &&
             !gameState?.eliminatedPlayers?.includes(playerSlotIndex)
     );
-    const tokenArrowPosition = $derived(
-        playerPositions[currentTurnSlotIndex] ?? 0
-    );
+    const tokenArrowPosition = $derived(playerPositions[currentTurnSlotIndex] ?? 0);
 </script>
 
 <div class="board-container" data-testid="game-board">
@@ -230,7 +250,7 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
                     {getPropertyColor}
                     {getPropertyPrice}
                     {getSpaceTypeColor}
-                    getSpaceportBannerColor={getSpaceportBannerColor}
+                    {getSpaceportBannerColor}
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === topRow.length - 1}
                     onPropertyClick={onPropertyClick ?? undefined}
@@ -256,7 +276,7 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
                         {getPropertyColor}
                         {getPropertyPrice}
                         {getSpaceTypeColor}
-                        getSpaceportBannerColor={getSpaceportBannerColor}
+                        {getSpaceportBannerColor}
                         {getPlayerColorBySlot}
                         onPropertyClick={onPropertyClick ?? undefined}
                         {playersInDiagonalOverlay}
@@ -268,7 +288,7 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
             <BoardCenter
                 {gameState}
                 {playerSlotIndex}
-                currentTurnSlotIndex={currentTurnSlotIndex}
+                {currentTurnSlotIndex}
                 {onRollDice}
                 {onEndTurn}
                 {onJailAction}
@@ -295,7 +315,7 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
                         {getPropertyColor}
                         {getPropertyPrice}
                         {getSpaceTypeColor}
-                        getSpaceportBannerColor={getSpaceportBannerColor}
+                        {getSpaceportBannerColor}
                         {getPlayerColorBySlot}
                         onPropertyClick={onPropertyClick ?? undefined}
                         {playersInDiagonalOverlay}
@@ -319,7 +339,7 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
                     {getPropertyColor}
                     {getPropertyPrice}
                     {getSpaceTypeColor}
-                    getSpaceportBannerColor={getSpaceportBannerColor}
+                    {getSpaceportBannerColor}
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === bottomRow.length - 1}
                     onPropertyClick={onPropertyClick ?? undefined}
@@ -328,11 +348,7 @@ import TokenPointerArrow from './TokenPointerArrow.svelte';
             {/each}
         </div>
         {#if showTokenArrow && boardWrapperRef}
-            <TokenPointerArrow
-                boardWrapperRef={boardWrapperRef}
-                currentPlayerPosition={tokenArrowPosition}
-                visible={showTokenArrow}
-            />
+            <TokenPointerArrow {boardWrapperRef} currentPlayerPosition={tokenArrowPosition} visible={showTokenArrow} />
         {/if}
         {#if diagonalOverlayAnimation && boardWrapperRef}
             <DiagonalPrisonOverlay

@@ -104,7 +104,7 @@ describe('GameStatsService', () => {
         const rows = await statsService.getStatsForLastNDays(2);
         expect(rows).toHaveLength(2);
         const todayKey = new Date().toISOString().split('T')[0];
-        const today = rows.find((r) => r.date === todayKey);
+        const today = rows.find(r => r.date === todayKey);
         expect(today?.errors).toHaveLength(1);
         expect(today?.errors[0]?.message).toBe('boom');
     });

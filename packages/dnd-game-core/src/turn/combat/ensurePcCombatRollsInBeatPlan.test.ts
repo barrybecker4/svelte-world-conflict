@@ -3,11 +3,7 @@ import { ensurePcCombatRollsInBeatPlan } from './ensurePcCombatRollsInBeatPlan';
 import { pcAttackRollCount } from './combatBeatPlanUtils';
 import type { GameRecord, Scenario } from '../../types';
 import { createStarterSheet } from '../../lifecycle/phases';
-import {
-    ensureCampaignLevelsState,
-    ensureLevelGenerated,
-    projectActiveBlueprintMap
-} from '../../level/levelState';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 
 function zombieRoomGame(): GameRecord {
     const game: GameRecord = {
@@ -70,10 +66,8 @@ describe('ensurePcCombatRollsInBeatPlan', () => {
         );
         expect(injectedPcAttacks).toBe(1);
         expect(pcAttackRollCount(plan)).toBe(1);
-        expect(plan.rolls.some((r) => r.id === 'srv-pc-0-atk' && r.sheetId === '0')).toBe(true);
-        expect(plan.rolls.some((r) => r.kind === 'damage' && r.onlyIfRollId === 'srv-pc-0-atk')).toBe(
-            true
-        );
+        expect(plan.rolls.some(r => r.id === 'srv-pc-0-atk' && r.sheetId === '0')).toBe(true);
+        expect(plan.rolls.some(r => r.kind === 'damage' && r.onlyIfRollId === 'srv-pc-0-atk')).toBe(true);
     });
 
     it('does not inject when beat plan already has PC attacks', () => {

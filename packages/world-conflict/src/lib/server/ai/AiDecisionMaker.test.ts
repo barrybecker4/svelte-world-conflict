@@ -22,9 +22,7 @@ import type { GameState, Player } from '$lib/game/state/GameState';
 vi.mock('./MiniMaxSearch', async importOriginal => {
     const actual = await importOriginal<typeof import('./MiniMaxSearch')>();
     return {
-        miniMaxSearch: vi.fn((...args: Parameters<typeof actual.miniMaxSearch>) =>
-            actual.miniMaxSearch(...args)
-        )
+        miniMaxSearch: vi.fn((...args: Parameters<typeof actual.miniMaxSearch>) => actual.miniMaxSearch(...args))
     };
 });
 

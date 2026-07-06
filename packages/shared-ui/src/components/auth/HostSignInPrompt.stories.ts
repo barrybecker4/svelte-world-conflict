@@ -17,7 +17,6 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
     args: {
         loginPath: '/login',
-        message:
-            'Sign in with your email to host a new adventure. Guests can join without an account.'
+        message: 'Sign in with your email to host a new adventure. Guests can join without an account.'
     }
 };

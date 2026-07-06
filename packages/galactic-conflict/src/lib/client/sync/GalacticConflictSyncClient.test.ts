@@ -73,10 +73,7 @@ describe('GalacticConflictSyncClient', () => {
         authoritative.actionSeq = 5;
         authoritative.resourcesByPlayer[0] = 42;
 
-        await client.resyncFromRoom(
-            async () => ({ gameState: authoritative, actionSeq: 5 }),
-            'gc-sync'
-        );
+        await client.resyncFromRoom(async () => ({ gameState: authoritative, actionSeq: 5 }), 'gc-sync');
 
         expect(client.getSnapshot().localSeq).toBe(5);
         expect(client.getSnapshot().state?.resourcesByPlayer[0]).toBe(42);

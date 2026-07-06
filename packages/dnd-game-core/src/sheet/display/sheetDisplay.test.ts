@@ -93,30 +93,21 @@ describe('sheetHpStatus', () => {
     });
 
     it('returns Dead when dead condition is present', () => {
-        expect(
-            sheetHpStatus(makeSheet({ hp: { current: 5, max: 10 }, conditions: ['Dead'] }))
-        ).toBe('Dead');
+        expect(sheetHpStatus(makeSheet({ hp: { current: 5, max: 10 }, conditions: ['Dead'] }))).toBe('Dead');
     });
 });
 
 describe('nonCommonLanguages', () => {
     it('filters out Common case-insensitively', () => {
-        expect(nonCommonLanguages(makeSheet({ languages: ['Common', 'Elvish', 'common'] }))).toEqual(
-            ['Elvish']
-        );
+        expect(nonCommonLanguages(makeSheet({ languages: ['Common', 'Elvish', 'common'] }))).toEqual(['Elvish']);
     });
 
     it('defaults to a list with only Common, returning an empty array', () => {
-        expect(nonCommonLanguages(makeSheet({ languages: undefined as unknown as string[] }))).toEqual(
-            []
-        );
+        expect(nonCommonLanguages(makeSheet({ languages: undefined as unknown as string[] }))).toEqual([]);
     });
 
     it('returns the list unchanged when Common is absent', () => {
-        expect(nonCommonLanguages(makeSheet({ languages: ['Elvish', 'Dwarvish'] }))).toEqual([
-            'Elvish',
-            'Dwarvish'
-        ]);
+        expect(nonCommonLanguages(makeSheet({ languages: ['Elvish', 'Dwarvish'] }))).toEqual(['Elvish', 'Dwarvish']);
     });
 });
 
@@ -130,8 +121,8 @@ describe('cantrips / leveledSpells', () => {
     });
 
     it('separates cantrips from leveled spells', () => {
-        expect(cantrips(sheet).map((s) => s.name)).toEqual(['Light', 'Guidance']);
-        expect(leveledSpells(sheet).map((s) => s.name)).toEqual(['Fireball']);
+        expect(cantrips(sheet).map(s => s.name)).toEqual(['Light', 'Guidance']);
+        expect(leveledSpells(sheet).map(s => s.name)).toEqual(['Fireball']);
     });
 });
 

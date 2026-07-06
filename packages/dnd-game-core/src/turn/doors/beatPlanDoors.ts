@@ -18,39 +18,29 @@ export interface BeatPlanDoorMovementResult {
     doorsApplied: boolean;
 }
 
-export function blockedClosedDoorExitsForSlot(
-    game: GameRecord,
-    anchorSlot: number
-): RoomExitView[] {
+export function blockedClosedDoorExitsForSlot(game: GameRecord, anchorSlot: number): RoomExitView[] {
     return listRoomExitsForSlot(game, anchorSlot).filter(
-        (e) => e.blocked && e.blockReason === 'closed_door' && e.direction
+        e => e.blocked && e.blockReason === 'closed_door' && e.direction
     );
 }
 
 export function beatPlanHasCheckRolls(plan: PlayerBeatPlan): boolean {
-    return plan.rolls.some((r) => r.kind === 'check');
+    return plan.rolls.some(r => r.kind === 'check');
 }
 
 /** Door apply waits for roll resolution when check rolls may gate passage changes. */
-export function shouldDeferBeatPlanDoorApply(
-    game: GameRecord,
-    plan: PlayerBeatPlan,
-    anchorSlot: number
-): boolean {
+export function shouldDeferBeatPlanDoorApply(game: GameRecord, plan: PlayerBeatPlan, anchorSlot: number): boolean {
     if (!beatPlanHasCheckRolls(plan)) return false;
     if (normalizeBeatPlanDoorStates(game, plan.doorStates).length > 0) return true;
     return blockedClosedDoorExitsForSlot(game, anchorSlot).length > 0;
 }
 
-export function checkRollsAllowDoorApply(
-    beatPlan: PlayerBeatPlan,
-    resolvedRolls: ResolvedRoll[]
-): boolean {
-    const plannedChecks = beatPlan.rolls.filter((r) => r.kind === 'check');
+export function checkRollsAllowDoorApply(beatPlan: PlayerBeatPlan, resolvedRolls: ResolvedRoll[]): boolean {
+    const plannedChecks = beatPlan.rolls.filter(r => r.kind === 'check');
     if (plannedChecks.length === 0) return true;
 
-    const resolvedById = new Map(resolvedRolls.map((r) => [r.id, r]));
-    return plannedChecks.some((planned) => {
+    const resolvedById = new Map(resolvedRolls.map(r => [r.id, r]));
+    return plannedChecks.some(planned => {
         const resolved = resolvedById.get(planned.id);
         if (!resolved || resolved.skipped) return false;
         return resolved.success !== false;
@@ -87,21 +77,13 @@ export function mergeBeatPlanDoorStatesIntoPlan(
     const fromMovement = inferDoorStatesForBeatPlanMovement(game, plan.movement, anchorSlot);
     const fromPlan = normalizeBeatPlanDoorStates(game, plan.doorStates);
     const fromChecks =
-        resolvedRolls != null
-            ? inferDoorStatesFromSuccessfulCheck(game, plan, resolvedRolls, anchorSlot)
-            : [];
+        resolvedRolls != null ? inferDoorStatesFromSuccessfulCheck(game, plan, resolvedRolls, anchorSlot) : [];
 
     const merged = mergeDoorStates(fromChecks, mergeDoorStates(fromMovement, fromPlan));
-    const priorKeys = new Set(
-        [...fromPlan, ...fromMovement].map((d) => connectionKey(d.from, d.to))
-    );
-    const injected = merged.filter((d) => !priorKeys.has(connectionKey(d.from, d.to)));
+    const priorKeys = new Set([...fromPlan, ...fromMovement].map(d => connectionKey(d.from, d.to)));
+    const injected = merged.filter(d => !priorKeys.has(connectionKey(d.from, d.to)));
 
-    if (
-        merged.length === (plan.doorStates?.length ?? 0) &&
-        injected.length === 0 &&
-        fromPlan.length > 0
-    ) {
+    if (merged.length === (plan.doorStates?.length ?? 0) && injected.length === 0 && fromPlan.length > 0) {
         return { plan, injected: [] };
     }
 
@@ -118,11 +100,7 @@ export function mergeBeatPlanDoorStatesFromResolvedChecks(
 }
 
 /** Infer door states from beat plan movement during prepare (before rolls). */
-export function enrichBeatPlanDoorStates(
-    game: GameRecord,
-    plan: PlayerBeatPlan,
-    anchorSlot: number
-): PlayerBeatPlan {
+export function enrichBeatPlanDoorStates(game: GameRecord, plan: PlayerBeatPlan, anchorSlot: number): PlayerBeatPlan {
     const inferred = inferDoorStatesForBeatPlanMovement(game, plan.movement, anchorSlot);
     if (inferred.length === 0) return plan;
     const planned = normalizeBeatPlanDoorStates(game, plan.doorStates);
@@ -152,12 +130,7 @@ export function applyBeatPlanDoorsAtMovement(
     presentSlots: number[],
     resolvedRolls: ResolvedRoll[]
 ): BeatPlanDoorMovementResult {
-    const mergeResult = mergeBeatPlanDoorStatesIntoPlan(
-        game,
-        beatPlan,
-        anchorSlot,
-        resolvedRolls
-    );
+    const mergeResult = mergeBeatPlanDoorStatesIntoPlan(game, beatPlan, anchorSlot, resolvedRolls);
     const plan = mergeResult.injected.length > 0 ? mergeResult.plan : beatPlan;
 
     const defer = shouldDeferBeatPlanDoorApply(game, plan, anchorSlot);

@@ -5,10 +5,7 @@ import { json } from '@sveltejs/kit';
 import { logger } from 'multiplayer-framework/shared';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import {
-    reduceGalactopoly,
-    type ReduceGalactopolyResult
-} from '$lib/game/actions/reduce';
+import { reduceGalactopoly, type ReduceGalactopolyResult } from '$lib/game/actions/reduce';
 import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
 import type { GalactopolyAction } from '$lib/game/actions/types';
 import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';

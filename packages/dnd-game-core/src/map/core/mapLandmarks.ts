@@ -4,7 +4,7 @@ import { TILE_FLOOR, TILE_VOID, getTile, setTile } from '../explorationMapGrid';
 export function mergeLandmarks(existing: MapLandmark[], add: MapLandmark[]): MapLandmark[] {
     const out = [...existing];
     for (const lm of add) {
-        const idx = out.findIndex((e) => e.kind === lm.kind);
+        const idx = out.findIndex(e => e.kind === lm.kind);
         if (idx >= 0) out[idx] = { ...out[idx]!, ...lm };
         else out.push(lm);
     }
@@ -40,10 +40,7 @@ function carveChasmTile(grid: MapGrid, x: number, y: number): void {
     }
 }
 
-export function landmarkMarkerPosition(
-    region: MapRegion,
-    kind: MapLandmarkKind
-): { x: number; y: number } {
+export function landmarkMarkerPosition(region: MapRegion, kind: MapLandmarkKind): { x: number; y: number } {
     const c = { x: region.x + region.w / 2, y: region.y + region.h / 2 };
     if (kind === 'tree') {
         return { x: c.x, y: c.y - 0.5 };

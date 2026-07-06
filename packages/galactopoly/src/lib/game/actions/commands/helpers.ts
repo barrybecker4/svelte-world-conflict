@@ -1,13 +1,13 @@
-import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
-import type {Player} from '$lib/game/entities/gameTypes';
-import {PropertyManager} from '$lib/game/mechanics/PropertyManager';
-import {AuctionManager} from '$lib/game/mechanics/AuctionManager';
-import {AiAuctionStrategy} from '$lib/game/ai/AiAuctionStrategy';
-import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/playerEventFactory';
-import {getPropertyName} from '$lib/game/mechanics/propertyUtils';
-import {formatCredits} from '$lib/utils/formatUtils';
-import {formatPlayerNameForLog, formatPropertyNameForLog} from '$lib/utils/logMessageUtils';
-import type {ApplyGalactopolyResult, GalactopolyActionPresentation} from '../types';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { Player } from '$lib/game/entities/gameTypes';
+import { PropertyManager } from '$lib/game/mechanics/PropertyManager';
+import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
+import { AiAuctionStrategy } from '$lib/game/ai/AiAuctionStrategy';
+import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
+import { formatCredits } from '$lib/utils/formatUtils';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
+import type { ApplyGalactopolyResult, GalactopolyActionPresentation } from '../types';
 
 export function emptyPresentation(): GalactopolyActionPresentation {
     return {};

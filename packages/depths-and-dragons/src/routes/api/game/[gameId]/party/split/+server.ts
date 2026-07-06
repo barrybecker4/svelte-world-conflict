@@ -9,7 +9,7 @@ type SplitBody = {
 
 export const POST = createPartyPostRoute<SplitBody>({
     errorContext: 'splitting party',
-    validateBody: (body) => {
+    validateBody: body => {
         if (body.playerSlot == null || !Array.isArray(body.takeSlots)) {
             return { ok: false, error: 'playerSlot and takeSlots required' };
         }

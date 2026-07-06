@@ -54,7 +54,13 @@ describe('mergeTpkObjectiveIfNeeded', () => {
         const game = twoPcGame(0, 0);
         game.dnd.difficulty = 'easy';
         const diff = mergeTpkObjectiveIfNeeded(
-            { deltas: [{ sheetId: '0', hp: { current: 0 } }, { sheetId: '1', hp: { current: 0 } }], events: [] },
+            {
+                deltas: [
+                    { sheetId: '0', hp: { current: 0 } },
+                    { sheetId: '1', hp: { current: 0 } }
+                ],
+                events: []
+            },
             game,
             scenario,
             { difficulty: 'easy' }
@@ -65,7 +71,13 @@ describe('mergeTpkObjectiveIfNeeded', () => {
     it('sets tpk when all PCs at 0 on hard', () => {
         const game = twoPcGame(5, 5);
         const diff = mergeTpkObjectiveIfNeeded(
-            { deltas: [{ sheetId: '0', hp: { current: 0 } }, { sheetId: '1', hp: { current: 0 } }], events: [] },
+            {
+                deltas: [
+                    { sheetId: '0', hp: { current: 0 } },
+                    { sheetId: '1', hp: { current: 0 } }
+                ],
+                events: []
+            },
             game,
             scenario,
             { difficulty: 'hard' }
@@ -77,7 +89,13 @@ describe('mergeTpkObjectiveIfNeeded', () => {
     it('does not set tpk when one PC remains up', () => {
         const game = twoPcGame(5, 5);
         const diff = mergeTpkObjectiveIfNeeded(
-            { deltas: [{ sheetId: '0', hp: { current: 0 } }, { sheetId: '1', hp: { current: 3 } }], events: [] },
+            {
+                deltas: [
+                    { sheetId: '0', hp: { current: 0 } },
+                    { sheetId: '1', hp: { current: 3 } }
+                ],
+                events: []
+            },
             game,
             scenario,
             { difficulty: 'medium' }

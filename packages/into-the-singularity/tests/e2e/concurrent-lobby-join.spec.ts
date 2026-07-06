@@ -7,11 +7,7 @@ import {
     runConcurrentJoins,
     withBrowserPages
 } from 'e2e-shared/helpers/concurrentJoin';
-import {
-    createSingularityGame,
-    joinSingularityGame,
-    navigateToGame
-} from './helpers/game-setup';
+import { createSingularityGame, joinSingularityGame, navigateToGame } from './helpers/game-setup';
 
 const JOINERS = [CONCURRENT_JOIN_PLAYERS.P2, CONCURRENT_JOIN_PLAYERS.P3, CONCURRENT_JOIN_PLAYERS.P4];
 
@@ -30,7 +26,7 @@ test.describe('Concurrent lobby join @concurrent-join', () => {
             await navigateToGame(hostPage, gameId);
             await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 60000 });
 
-            await withBrowserPages(browser, JOINERS.length, async (joinerPages) => {
+            await withBrowserPages(browser, JOINERS.length, async joinerPages => {
                 await runConcurrentJoins(joinerPages, gameId, JOINERS, joinSingularityGame);
 
                 for (const page of joinerPages) {

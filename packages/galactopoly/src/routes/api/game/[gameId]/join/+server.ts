@@ -56,10 +56,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             }
         }
 
-        const nameValidation = validatePlayerNameNotDuplicate(
-            playerName,
-            game.players as { name: string }[]
-        );
+        const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players as { name: string }[]);
         if (!nameValidation.valid) {
             return json({ error: nameValidation.error }, { status: 400 });
         }

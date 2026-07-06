@@ -32,7 +32,7 @@ export async function executePartyAction(
 
     try {
         let systemMessage!: ChatMessage;
-        const saved = await storage.saveGameWithRetry(game.gameId, (g) => {
+        const saved = await storage.saveGameWithRetry(game.gameId, g => {
             systemMessage = apply(g);
         });
         await WebSocketNotifications.gameUpdate(saved, notifyEnv);

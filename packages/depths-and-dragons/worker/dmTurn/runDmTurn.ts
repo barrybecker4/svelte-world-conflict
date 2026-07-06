@@ -57,7 +57,7 @@ export async function executeDmTurn(
 
     for (const m of userBatch) {
         if (!m.threadId) m.threadId = threadId;
-        if (!m.internal && !game.dnd.chatTail.some((c) => c.id === m.id)) {
+        if (!m.internal && !game.dnd.chatTail.some(c => c.id === m.id)) {
             appendChatMessage(game.dnd, m);
         }
     }
@@ -70,9 +70,8 @@ export async function executeDmTurn(
     const ragService = createRagService(host.env);
     const imageProvider = createImageProvider(host.env);
     const presentSlots = presentSlotsForThread(game, threadId);
-    const oocOnlyBeat = userBatch.every((m) => m.kind === 'ooc');
-    const oocKnowledgeBeat =
-        oocOnlyBeat && userBatch.every((m) => m.oocIntent?.type === 'wwik');
+    const oocOnlyBeat = userBatch.every(m => m.kind === 'ooc');
+    const oocKnowledgeBeat = oocOnlyBeat && userBatch.every(m => m.oocIntent?.type === 'wwik');
     const blueprintMode = isBlueprintMode(game);
 
     const ctx: DmTurnCtx = {
@@ -144,13 +143,6 @@ export async function executeDmTurn(
             promptChars: narrative.imagePrompt.length,
             threadId: ctxAfterBeat.threadId
         });
-        void generateSceneImage(
-            host,
-            gameId,
-            ctxAfterBeat.threadId,
-            narrative.imagePrompt,
-            game,
-            imageProvider
-        );
+        void generateSceneImage(host, gameId, ctxAfterBeat.threadId, narrative.imagePrompt, game, imageProvider);
     }
 }

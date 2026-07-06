@@ -12,10 +12,10 @@
         chartComponentProps?: Record<string, any>;
     }
 
-    let { 
-        isOpen = $bindable(), 
-        onclose, 
-        gameName = "Game",
+    let {
+        isOpen = $bindable(),
+        onclose,
+        gameName = 'Game',
         fetchUrl = '/api/admin/stats?days=14',
         chartComponent,
         chartComponentProps = {}
@@ -39,30 +39,32 @@
     async function fetchStats() {
         loading = true;
         error = null;
-        
+
         try {
             const response = await fetch(fetchUrl);
-            
+
             // Check if response is JSON before parsing
             const contentType = response.headers.get('content-type');
             if (!contentType || !contentType.includes('application/json')) {
                 const text = await response.clone().text();
                 if (text.trim().startsWith('<!')) {
-                    throw new Error(`Stats API endpoint not found. The backend stats service may need to be implemented for ${gameName}.`);
+                    throw new Error(
+                        `Stats API endpoint not found. The backend stats service may need to be implemented for ${gameName}.`
+                    );
                 }
                 throw new Error(`Unexpected response type: ${contentType}`);
             }
-            
+
             const data = (await response.json()) as { stats?: TStats[]; error?: string };
-            
+
             if (!response.ok) {
                 throw new Error(data.error || `Failed to fetch stats: ${response.status}`);
             }
-            
+
             if (data.error) {
                 throw new Error(data.error);
             }
-            
+
             stats = data.stats ?? [];
         } catch (e) {
             console.error('Error fetching stats:', e);
@@ -84,10 +86,12 @@
     }
 
     // Computed data for charts
-    const dateLabels = $derived(stats.map((s: any) => {
-        const date = new Date(s.date);
-        return `${date.getMonth() + 1}/${date.getDate()}`;
-    }));
+    const dateLabels = $derived(
+        stats.map((s: any) => {
+            const date = new Date(s.date);
+            return `${date.getMonth() + 1}/${date.getDate()}`;
+        })
+    );
 
     // Fetch when modal opens (only in browser, not during SSR)
     $effect(() => {
@@ -95,21 +99,13 @@
             fetchStats();
         }
     });
-
 </script>
 
 {#snippet footer()}
     <Button variant="secondary" onclick={handleClose}>Close</Button>
 {/snippet}
 
-<Modal
-    {isOpen}
-    title="Historical Statistics"
-    width="900px"
-    height="85vh"
-    onclose={handleClose}
-    footer={footer}
->
+<Modal {isOpen} title="Historical Statistics" width="900px" height="85vh" onclose={handleClose} {footer}>
     <div class="stats-container">
         {#if loading}
             <div class="loading-state">
@@ -126,21 +122,14 @@
                 <p>No statistics available yet.</p>
                 <p class="hint">Play some games to start collecting data!</p>
             </div>
+        {:else if chartComponent}
+            {@const Chart = chartComponent}
+            <Chart {stats} {dateLabels} {CHART_COLORS} {...chartComponentProps} />
         {:else}
-            {#if chartComponent}
-                {@const Chart = chartComponent}
-                <Chart 
-                    {stats}
-                    {dateLabels}
-                    {CHART_COLORS}
-                    {...chartComponentProps}
-                />
-            {:else}
-                <div class="no-chart-message">
-                    <p>Chart component not provided for {gameName}</p>
-                    <p class="hint">Configure chartComponent prop to display charts</p>
-                </div>
-            {/if}
+            <div class="no-chart-message">
+                <p>Chart component not provided for {gameName}</p>
+                <p class="hint">Configure chartComponent prop to display charts</p>
+            </div>
         {/if}
     </div>
 </Modal>

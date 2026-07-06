@@ -42,21 +42,17 @@
         getGameId: () => gameId,
         getTimePeriod: () => timePeriod,
         getMacroHistoryForCharts: () => macroHistoryForCharts,
-        setMacroHistoryForCharts: (v) => {
+        setMacroHistoryForCharts: v => {
             macroHistoryForCharts = v;
         },
         getRefreshIntervalId: () => refreshIntervalId,
-        setRefreshIntervalId: (id) => {
+        setRefreshIntervalId: id => {
             refreshIntervalId = id;
         }
     });
 
-    const chartMacroHistory = $derived(
-        getChartMacroHistory(macroHistoryForCharts, gameState?.macroHistory ?? [])
-    );
-    const chartCurrentDate = $derived(
-        getChartCurrentDate(macroHistoryForCharts, gameState?.currentDate)
-    );
+    const chartMacroHistory = $derived(getChartMacroHistory(macroHistoryForCharts, gameState?.macroHistory ?? []));
+    const chartCurrentDate = $derived(getChartCurrentDate(macroHistoryForCharts, gameState?.currentDate));
 
     const chartWindowEndDate = $derived(deserializeDate(gameState?.currentDate ?? chartCurrentDate));
 
@@ -73,9 +69,7 @@
     });
 
     const chartLabelsWithNow = $derived(getChartLabelsWithNow(chartHistoryData, !!macro));
-    const chartDatas = $derived(
-        buildAllMarketChartDatas(chartHistoryData, macro, chartLabelsWithNow)
-    );
+    const chartDatas = $derived(buildAllMarketChartDatas(chartHistoryData, macro, chartLabelsWithNow));
 
     const chartVerticalMarkers = $derived(
         buildChartVerticalMarkers({
@@ -96,8 +90,7 @@
     }
 
     onMount(() => {
-        if (!gameId || typeof fetch === 'undefined' || (typeof document !== 'undefined' && document.hidden))
-            return;
+        if (!gameId || typeof fetch === 'undefined' || (typeof document !== 'undefined' && document.hidden)) return;
         void macroHistorySync.refetchMacroHistory();
         macroHistorySync.setupRefreshInterval({ skipIfDocumentHidden: true });
         document.addEventListener('visibilitychange', macroHistorySync.onVisibilityChange);
@@ -135,13 +128,13 @@
     });
 </script>
 
-<div class="game-panel p-4 flex-1 flex flex-col min-h-0">
+<div class="game-panel flex min-h-0 flex-1 flex-col p-4">
     {#if chartHistoryData.length > 0}
-        <div class="flex items-center justify-between mb-2 flex-shrink-0">
+        <div class="mb-2 flex flex-shrink-0 items-center justify-between">
             <h3 class="text-lg font-semibold">Market Prices - Time Series</h3>
             <div class="flex gap-2">
                 <button
-                    class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month'
+                    class="rounded px-3 py-1 text-sm transition-colors {timePeriod === 'month'
                         ? 'bg-blue-600 text-white'
                         : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
                     onclick={() => (timePeriod = 'month')}
@@ -149,7 +142,7 @@
                     Last Month
                 </button>
                 <button
-                    class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year'
+                    class="rounded px-3 py-1 text-sm transition-colors {timePeriod === 'year'
                         ? 'bg-blue-600 text-white'
                         : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
                     onclick={() => (timePeriod = 'year')}
@@ -157,7 +150,7 @@
                     Last Year
                 </button>
                 <button
-                    class="px-3 py-1 rounded text-sm transition-colors {timePeriod === '5years'
+                    class="rounded px-3 py-1 text-sm transition-colors {timePeriod === '5years'
                         ? 'bg-blue-600 text-white'
                         : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
                     onclick={() => (timePeriod = '5years')}
@@ -167,7 +160,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-h-0 overflow-auto auto-rows-fr">
+        <div class="grid min-h-0 flex-1 auto-rows-fr grid-cols-1 gap-4 overflow-auto md:grid-cols-2">
             {#key chartMacroHistory?.length ?? 0}
                 <div class="flex flex-col" style="min-height: {MARKET_TIME_SERIES_CHART_HEIGHT_PX}px">
                     <LineChart
@@ -178,9 +171,7 @@
                         animate={false}
                         showLegend={chartDatas.stockIndex.datasets.length === 2}
                         yAxisFormat={marketChartLeftYFormat(chartDatas.stockIndex.datasets.length)}
-                        rightAxisFormat={chartDatas.stockIndex.datasets.length === 2
-                            ? formatChartBitcoin
-                            : undefined}
+                        rightAxisFormat={chartDatas.stockIndex.datasets.length === 2 ? formatChartBitcoin : undefined}
                         verticalMarkers={chartVerticalMarkers}
                     />
                 </div>
@@ -212,9 +203,7 @@
                         animate={false}
                         showLegend={chartDatas.gold.datasets.length === 2}
                         yAxisFormat={marketChartLeftYFormat(chartDatas.gold.datasets.length)}
-                        rightAxisFormat={chartDatas.gold.datasets.length === 2
-                            ? formatChartBitcoin
-                            : undefined}
+                        rightAxisFormat={chartDatas.gold.datasets.length === 2 ? formatChartBitcoin : undefined}
                         verticalMarkers={chartVerticalMarkers}
                     />
                 </div>
@@ -229,9 +218,7 @@
                             animate={false}
                             showLegend={chartDatas.bitcoin.datasets.length === 2}
                             yAxisFormat={marketChartLeftYFormat(chartDatas.bitcoin.datasets.length)}
-                            rightAxisFormat={chartDatas.bitcoin.datasets.length === 2
-                                ? formatChartBitcoin
-                                : undefined}
+                            rightAxisFormat={chartDatas.bitcoin.datasets.length === 2 ? formatChartBitcoin : undefined}
                             verticalMarkers={chartVerticalMarkers}
                         />
                     </div>
@@ -246,9 +233,7 @@
                         animate={false}
                         showLegend={chartDatas.realEstate.datasets.length === 2}
                         yAxisFormat={marketChartLeftYFormat(chartDatas.realEstate.datasets.length)}
-                        rightAxisFormat={chartDatas.realEstate.datasets.length === 2
-                            ? formatChartBitcoin
-                            : undefined}
+                        rightAxisFormat={chartDatas.realEstate.datasets.length === 2 ? formatChartBitcoin : undefined}
                         verticalMarkers={chartVerticalMarkers}
                     />
                 </div>

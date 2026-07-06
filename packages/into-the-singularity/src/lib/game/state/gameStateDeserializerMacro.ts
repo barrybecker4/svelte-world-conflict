@@ -18,10 +18,7 @@ import {
     DEFAULT_BITCOIN_VOLATILITY_ADOPTION_REDUCTION
 } from '$lib/game/constants/config/defaultGameConfig';
 import { deserializeMacroPolicyState } from '$lib/game/state/macroPolicyDeserializer';
-import {
-    mergePolicyOutcomeLedger,
-    migrateRenamedPolicyQuestionIds
-} from '$lib/game/policy/policyOutcomeLedger';
+import { mergePolicyOutcomeLedger, migrateRenamedPolicyQuestionIds } from '$lib/game/policy/policyOutcomeLedger';
 import { normalizeMacroWholeUnitFields } from '$lib/game/utils/moneyRounding';
 
 function normalizePostBtcDriftRegime(raw: unknown): MacroState['postBtcDriftRegime'] {

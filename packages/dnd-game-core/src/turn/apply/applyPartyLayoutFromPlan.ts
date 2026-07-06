@@ -40,21 +40,19 @@ function appendSystemLine(game: GameRecord, threadId: string, text: string): voi
 }
 
 function slotIdsToNumbers(sheetIds: string[]): number[] {
-    return sheetIds
-        .map((id) => Number.parseInt(id, 10))
-        .filter((n) => !Number.isNaN(n));
+    return sheetIds.map(id => Number.parseInt(id, 10)).filter(n => !Number.isNaN(n));
 }
 
 function splitPlanIsComplete(split: NonNullable<PartyLayoutIntent['split']>): boolean {
-    return split.groups.every((g) => Boolean(g.actionText?.trim()));
+    return split.groups.every(g => Boolean(g.actionText?.trim()));
 }
 
 function actionAuthorSlots(userBatch: ChatMessage[]): number[] {
     return [
         ...new Set(
             userBatch
-                .filter((m) => typeof m.authorSlot === 'number' && m.kind === 'action')
-                .map((m) => m.authorSlot as number)
+                .filter(m => typeof m.authorSlot === 'number' && m.kind === 'action')
+                .map(m => m.authorSlot as number)
         )
     ];
 }
@@ -67,10 +65,7 @@ function partySplitGuardReason(
 ): string | null {
     const authors = actionAuthorSlots(userBatch);
 
-    if (
-        authors.length >= 2 &&
-        splitPlanIsPerPcCooperativeCombat(split, game.dnd.sheets)
-    ) {
+    if (authors.length >= 2 && splitPlanIsPerPcCooperativeCombat(split, game.dnd.sheets)) {
         return 'cooperative_combat';
     }
 
@@ -93,13 +88,8 @@ function partySplitGuardReason(
     return null;
 }
 
-function splitPlanCoversGroup(
-    split: NonNullable<PartyLayoutIntent['split']>,
-    memberSlots: number[]
-): boolean {
-    const planned = split.groups
-        .flatMap((g) => slotIdsToNumbers(g.sheetIds))
-        .sort((a, b) => a - b);
+function splitPlanCoversGroup(split: NonNullable<PartyLayoutIntent['split']>, memberSlots: number[]): boolean {
+    const planned = split.groups.flatMap(g => slotIdsToNumbers(g.sheetIds)).sort((a, b) => a - b);
     const current = [...memberSlots].sort((a, b) => a - b);
     if (planned.length !== current.length) return false;
     return planned.every((slot, i) => slot === current[i]);
@@ -113,9 +103,9 @@ function buildSplitFollowUpTurns(
 ): BeatPlanPartyResult['followUpTurns'] {
     const followUpTurns: BeatPlanPartyResult['followUpTurns'] = [];
     const partyGroups = game.dnd.party!.groups;
-    const sizes = partyGroups.map((g) => g.memberSlots.length);
+    const sizes = partyGroups.map(g => g.memberSlots.length);
     const maxSize = Math.max(...sizes);
-    const allSameSize = sizes.every((s) => s === maxSize);
+    const allSameSize = sizes.every(s => s === maxSize);
 
     for (const g of partyGroups) {
         const label = groupLabel(g, game.dnd.sheets);
@@ -123,14 +113,8 @@ function buildSplitFollowUpTurns(
             appendSystemLine(game, g.threadId, `${label} split off to act separately.`);
         }
 
-        const clauseParts = [
-            ...new Set(
-                g.memberSlots
-                    .map((slot) => actionBySlot.get(slot))
-                    .filter(Boolean) as string[]
-            )
-        ];
-        const fallback = userBatch.map((m) => m.text).join(' ');
+        const clauseParts = [...new Set(g.memberSlots.map(slot => actionBySlot.get(slot)).filter(Boolean) as string[])];
+        const fallback = userBatch.map(m => m.text).join(' ');
         const actionText = clauseParts.length > 0 ? clauseParts.join(' ') : fallback;
 
         const synthetic: ChatMessage = {
@@ -181,17 +165,13 @@ export function applyPartyLayoutFromPlan(
 
     const beatPlanDoorSkill =
         isMovementNone(plan.movement) &&
-        ((plan.doorStates?.length ?? 0) > 0 ||
-            plan.rolls.some((r) => r.kind === 'check'));
+        ((plan.doorStates?.length ?? 0) > 0 || plan.rolls.some(r => r.kind === 'check'));
     if (beatPlanDoorSkill || splitPlanIsSoloTaskWithWaitingAllies(split, game.dnd.sheets)) {
         return emptyPartyResult();
     }
 
-    const authorSlot = userBatch.find((m) => typeof m.authorSlot === 'number')?.authorSlot as
-        | number
-        | undefined;
-    const initiatorSlot =
-        typeof authorSlot === 'number' ? authorSlot : userBatch[0]?.authorSlot;
+    const authorSlot = userBatch.find(m => typeof m.authorSlot === 'number')?.authorSlot as number | undefined;
+    const initiatorSlot = typeof authorSlot === 'number' ? authorSlot : userBatch[0]?.authorSlot;
     if (typeof initiatorSlot !== 'number') return emptyPartyResult();
 
     const group = getGroupForSlot(game.dnd.party!, initiatorSlot);
@@ -206,7 +186,7 @@ export function applyPartyLayoutFromPlan(
         return emptyPartyResult();
     }
 
-    const groups = split.groups.map((g) => slotIdsToNumbers(g.sheetIds)).filter((g) => g.length > 0);
+    const groups = split.groups.map(g => slotIdsToNumbers(g.sheetIds)).filter(g => g.length > 0);
     if (groups.length < 2) return emptyPartyResult();
 
     if (!partitionDiffersFromGroup(group.memberSlots, groups)) {

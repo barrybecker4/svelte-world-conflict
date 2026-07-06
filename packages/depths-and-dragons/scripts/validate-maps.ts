@@ -21,7 +21,7 @@ function main(): void {
     }
 
     if (errors.length > 0) {
-        console.error('Map validation failed:\n' + errors.map((e) => `  - ${e}`).join('\n'));
+        console.error('Map validation failed:\n' + errors.map(e => `  - ${e}`).join('\n'));
         process.exit(1);
     }
     console.log('All static maps and tile grids validated.');

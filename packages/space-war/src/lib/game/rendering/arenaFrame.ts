@@ -10,15 +10,8 @@ import {
     updateAndDrawExplosion,
     type ExplosionEffect
 } from '$lib/game/rendering/drawExplosion';
-import {
-    isPhotonImpactAlive,
-    updateAndDrawPhotonImpact,
-    type ImpactEffect
-} from '$lib/game/rendering/drawImpact';
-import {
-    drawHyperspaceEffect,
-    getHyperspaceShipAlpha
-} from '$lib/game/rendering/drawHyperspace';
+import { isPhotonImpactAlive, updateAndDrawPhotonImpact, type ImpactEffect } from '$lib/game/rendering/drawImpact';
+import { drawHyperspaceEffect, getHyperspaceShipAlpha } from '$lib/game/rendering/drawHyperspace';
 import { hyperspacePhaseProgress } from '$lib/game/simulation/hyperspace';
 import { collectDamagingPlanetContacts } from '$lib/game/simulation/collisions';
 import { drawPlanetContactSparks } from '$lib/game/rendering/drawPlanetContactSparks';
@@ -64,14 +57,7 @@ export function renderArenaFrame(
     const stars = getStarField(state.gameId, worldWidth, worldHeight);
 
     ctx.save();
-    ctx.setTransform(
-        zoom,
-        0,
-        0,
-        zoom,
-        -cameraX * zoom + shake.x,
-        -cameraY * zoom + shake.y
-    );
+    ctx.setTransform(zoom, 0, 0, zoom, -cameraX * zoom + shake.x, -cameraY * zoom + shake.y);
 
     drawStarField(
         ctx,
@@ -124,8 +110,7 @@ export function renderArenaFrame(
         if (ship.respawnTicksRemaining > 0) continue;
 
         const isLocal = ship.slotIndex === localSlotIndex;
-        const displayAngle =
-            isLocal && options.localPredictedAngle != null ? options.localPredictedAngle : ship.angle;
+        const displayAngle = isLocal && options.localPredictedAngle != null ? options.localPredictedAngle : ship.angle;
         if (ship.isCloaked && !isLocal && ship.hyperspacePhase === null) continue;
 
         if (ship.hyperspacePhase === 'out') {
@@ -178,18 +163,7 @@ export function renderArenaFrame(
         )) {
             if (ship.hyperspacePhase === 'in') {
                 const progress = hyperspacePhaseProgress(ship);
-                drawHyperspaceEffect(
-                    ctx,
-                    x,
-                    y,
-                    displayAngle,
-                    color,
-                    glow,
-                    'in',
-                    progress,
-                    ship.slotIndex,
-                    now
-                );
+                drawHyperspaceEffect(ctx, x, y, displayAngle, color, glow, 'in', progress, ship.slotIndex, now);
                 const shipAlpha = getHyperspaceShipAlpha('in', progress);
                 if (shipAlpha > 0.02) {
                     drawShip(ctx, { ...ship, x, y, angle: displayAngle }, color, glow, {
@@ -267,10 +241,7 @@ export function renderArenaFrame(
             if (!ship || !ship.alive || ship.respawnTicksRemaining > 0) continue;
 
             const isLocal = f.slotIndex === localSlotIndex;
-            const angle =
-                isLocal && options.localPredictedAngle != null
-                    ? options.localPredictedAngle
-                    : ship.angle;
+            const angle = isLocal && options.localPredictedAngle != null ? options.localPredictedAngle : ship.angle;
 
             const { originX, originY, endX, endY } = phaserBeamDisplayEndpoints(
                 { shipX: ship.x, shipY: ship.y, angle, beamLength: f.beamLength },

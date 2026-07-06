@@ -50,8 +50,6 @@ describe('appendChatMessage', () => {
         }
         expect(state.chatTail).toHaveLength(CHAT_TAIL_MAX);
         expect(state.chatTail[0]!.text).toBe('msg-5');
-        expect(state.chatTail[state.chatTail.length - 1]!.text).toBe(
-            `msg-${CHAT_TAIL_MAX + 4}`
-        );
+        expect(state.chatTail[state.chatTail.length - 1]!.text).toBe(`msg-${CHAT_TAIL_MAX + 4}`);
     });
 });

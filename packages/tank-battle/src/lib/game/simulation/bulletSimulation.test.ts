@@ -4,12 +4,7 @@ import type { BulletState, Player, WallSegment } from '$lib/game/entities/gameTy
 import { MAP_DEFINITIONS } from '$lib/game/maps';
 import type { MapDefinition } from '$lib/game/maps/types';
 import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
-import {
-    advanceBulletWithCollisions,
-    circleInsideArena,
-    sweptCircleRectCollision,
-    type Rect
-} from './collisions';
+import { advanceBulletWithCollisions, circleInsideArena, sweptCircleRectCollision, type Rect } from './collisions';
 
 function makePlayers(): Player[] {
     return [
@@ -35,13 +30,7 @@ function probePointsForMap(
     return points.filter(p => p.x > r && p.x < arenaWidth - r && p.y > r && p.y < arenaHeight - r);
 }
 
-function segmentTunnelledWall(
-    prevX: number,
-    prevY: number,
-    x: number,
-    y: number,
-    walls: WallSegment[]
-): boolean {
+function segmentTunnelledWall(prevX: number, prevY: number, x: number, y: number, walls: WallSegment[]): boolean {
     const r = TANK_BATTLE_CONSTANTS.BULLET_RADIUS;
     for (const wall of walls) {
         if (wall.destroyed) continue;
@@ -58,11 +47,7 @@ describe('bulletSimulation', () => {
         for (const map of MAP_DEFINITIONS) {
             it(`prevents wall tunneling on ${map.id}`, () => {
                 const sampleState = createInitialState('tb-sweep', map.id, makePlayers());
-                const probes = probePointsForMap(
-                    sampleState.arenaWidth,
-                    sampleState.arenaHeight,
-                    map.spawns
-                );
+                const probes = probePointsForMap(sampleState.arenaWidth, sampleState.arenaHeight, map.spawns);
 
                 for (const probe of probes) {
                     for (let deg = 0; deg < 360; deg += 5) {
@@ -97,9 +82,7 @@ describe('bulletSimulation', () => {
                             bullet.age += 1;
 
                             if (hitWall) {
-                                const wall = state.walls.find(
-                                    (segment: WallSegment) => segment.id === hitWall.id
-                                );
+                                const wall = state.walls.find((segment: WallSegment) => segment.id === hitWall.id);
                                 if (wall) {
                                     wall.health -= state.gameplaySettings.bulletDamage;
                                     if (wall.health <= 0) {
@@ -139,12 +122,7 @@ describe('bulletSimulation', () => {
                 age: 1
             };
 
-            const { hitWall } = advanceBulletWithCollisions(
-                bullet,
-                [],
-                state.arenaWidth,
-                state.arenaHeight
-            );
+            const { hitWall } = advanceBulletWithCollisions(bullet, [], state.arenaWidth, state.arenaHeight);
 
             expect(hitWall).toBeUndefined();
             expect(bullet.vx).toBeLessThan(0);
@@ -219,15 +197,7 @@ describe('bulletSimulation', () => {
 
             advanceBulletWithCollisions(bullet, [], state.arenaWidth, state.arenaHeight);
 
-            expect(
-                circleInsideArena(
-                    bullet.x,
-                    bullet.y,
-                    r,
-                    state.arenaWidth,
-                    state.arenaHeight
-                )
-            ).toBe(true);
+            expect(circleInsideArena(bullet.x, bullet.y, r, state.arenaWidth, state.arenaHeight)).toBe(true);
         });
     });
 });

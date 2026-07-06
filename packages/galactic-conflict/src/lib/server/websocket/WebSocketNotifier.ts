@@ -45,9 +45,7 @@ class WebSocketNotifier {
     }
 
     async gameUpdate(gameId: string, gameState: GalacticGameStateData): Promise<void> {
-        await this.withErrorHandling('gameUpdate', () =>
-            this.send(gameId, 'gameUpdate', { gameId, gameState })
-        );
+        await this.withErrorHandling('gameUpdate', () => this.send(gameId, 'gameUpdate', { gameId, gameState }));
     }
 
     async playerJoined(gameId: string, player: Player): Promise<void> {
@@ -88,10 +86,7 @@ class WebSocketNotifier {
         try {
             await fn();
         } catch (error) {
-            logger.error(
-                `[WebSocketNotifier] Failed to send ${type}:`,
-                error instanceof Error ? error.message : error
-            );
+            logger.error(`[WebSocketNotifier] Failed to send ${type}:`, error instanceof Error ? error.message : error);
             throw error;
         }
     }

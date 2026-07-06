@@ -12,10 +12,7 @@ import {
 import { getActiveLevelState } from '../levelState';
 import { routeHintBetweenRooms } from '../navigation/blueprintRouteHint';
 import { normalizeLabel, roomIdFromLabel } from './movementResolutionHelpers';
-import {
-    movementBlockMessage,
-    type PlayerMovementResolutionRejected
-} from './movementResolutionTypes';
+import { movementBlockMessage, type PlayerMovementResolutionRejected } from './movementResolutionTypes';
 
 export function rejectMovement(
     reason: PlayerMovementResolutionRejected['reason'],
@@ -41,7 +38,7 @@ export function resolveTargetRoomId(
     if (!levelState) return undefined;
 
     const trimmed = destinationLabel.trim();
-    let targetRoomId = levelState.blueprint.rooms.some((r) => r.id === trimmed)
+    let targetRoomId = levelState.blueprint.rooms.some(r => r.id === trimmed)
         ? trimmed
         : roomIdFromLabel(constraints, levelId, destinationLabel);
     let levelTransition: MapUpdate['levelTransition'];
@@ -86,22 +83,15 @@ export function validatePathUnblocked(
     if (!levelState) return rejectMovement('no_path');
 
     for (let i = 0; i < path.length - 1; i++) {
-        const block = pathMovementBlockReason(
-            game,
-            levelState,
-            constraints,
-            levelId,
-            path[i]!,
-            path[i + 1]!,
-            { allowTraversal: false }
-        );
+        const block = pathMovementBlockReason(game, levelState, constraints, levelId, path[i]!, path[i + 1]!, {
+            allowTraversal: false
+        });
         if (block) {
             const fromLoc = path[i]!;
             const toLoc = path[i + 1]!;
-            const from = levelState.blueprint.rooms.find((r) => r.id === fromLoc);
-            const to = levelState.blueprint.rooms.find((r) => r.id === toLoc);
-            const direction =
-                from && to ? inferConnectDirectionFromCoords(from, to) : undefined;
+            const from = levelState.blueprint.rooms.find(r => r.id === fromLoc);
+            const to = levelState.blueprint.rooms.find(r => r.id === toLoc);
+            const direction = from && to ? inferConnectDirectionFromCoords(from, to) : undefined;
             return rejectMovement(block, direction);
         }
     }

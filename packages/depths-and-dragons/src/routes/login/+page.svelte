@@ -21,7 +21,7 @@
     <LoginForm
         title="Sign in to host a game"
         subtitle="Enter your email and we will send a one-time link. Guests can join games without signing in."
-        nextPath={nextPath}
+        {nextPath}
     />
     <p class="legal-links">
         By signing in you agree to our

@@ -127,7 +127,9 @@ function execFailure(
     result: Extract<ExecuteActionResult, { ok: false }>
 ): MutationResult {
     if (result.status === 404) {
-        logger.warn(`[applyPlayerAction] ${actionType} rejected: ${result.message} gameId=${gameId} playerId=${playerId}`);
+        logger.warn(
+            `[applyPlayerAction] ${actionType} rejected: ${result.message} gameId=${gameId} playerId=${playerId}`
+        );
     }
     return { ok: false, status: result.status, body: { error: result.message } };
 }

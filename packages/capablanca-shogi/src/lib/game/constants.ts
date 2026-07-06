@@ -31,6 +31,4 @@ export const CASTLE_KING_KINGSIDE = 6; // g-file
 export const CASTLE_ROOK_KINGSIDE = 5; // f-file
 
 /** Pieces a pawn may promote to (standard chess rules — no king, no pawn). */
-export const PROMOTABLE_PIECES = [
-    'queen', 'chancellor', 'archbishop', 'rook', 'bishop', 'knight'
-] as const;
+export const PROMOTABLE_PIECES = ['queen', 'chancellor', 'archbishop', 'rook', 'bishop', 'knight'] as const;

@@ -120,7 +120,11 @@
         />
 
         <!-- Side highlight for 3D effect -->
-        <polygon points="{x - 5},{y + 6} {x - 3},{y - 4} {x - 1},{y - 2} {x - 3},{y + 6}" fill={lightColor} opacity="0.6" />
+        <polygon
+            points="{x - 5},{y + 6} {x - 3},{y - 4} {x - 1},{y - 2} {x - 3},{y + 6}"
+            fill={lightColor}
+            opacity="0.6"
+        />
 
         <!-- Upgrade level indicators (stacked disks) -->
         <!-- Show first disc when temple has an upgrade (level 0+) -->

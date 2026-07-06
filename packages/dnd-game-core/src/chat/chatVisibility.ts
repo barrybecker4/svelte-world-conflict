@@ -1,10 +1,7 @@
 import type { ChatMessage, GameRecord } from '../types';
 import { ensurePartyLayout } from '../party/partyMigration';
 import { activeThreadIdForSlot, visibleThreadIdsForSlot } from '../party/partyLayout';
-import {
-    pendingSceneImageForSlot,
-    visiblePendingImagesForSlot
-} from '../sceneImage/state';
+import { pendingSceneImageForSlot, visiblePendingImagesForSlot } from '../sceneImage/state';
 
 export function visibleThreadIdsForGame(game: GameRecord, slot: number): string[] {
     ensurePartyLayout(game.dnd);
@@ -13,7 +10,7 @@ export function visibleThreadIdsForGame(game: GameRecord, slot: number): string[
 
 export function filterChatTailForSlot(messages: ChatMessage[], threadIds: string[]): ChatMessage[] {
     const allowed = new Set(threadIds);
-    return messages.filter((m) => allowed.has(m.threadId ?? 'main'));
+    return messages.filter(m => allowed.has(m.threadId ?? 'main'));
 }
 
 export function visibleChatForSlot(game: GameRecord, slot: number): ChatMessage[] {
@@ -27,7 +24,7 @@ export function filterGameRecordForSlot(game: GameRecord, slot: number): GameRec
     const threadId = activeThreadIdForSlot(game.dnd.party!, slot);
     const rollTheater = game.dnd.rollTheater?.batches.length
         ? {
-              batches: game.dnd.rollTheater.batches.filter((b) => b.threadId === threadId)
+              batches: game.dnd.rollTheater.batches.filter(b => b.threadId === threadId)
           }
         : game.dnd.rollTheater;
     return {

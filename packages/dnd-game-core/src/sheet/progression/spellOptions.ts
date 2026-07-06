@@ -69,7 +69,7 @@ function classKey(charClass: string): string {
 
 export function spellOptionsForClass(charClass: string, maxSpellLevel = 1): Spell[] {
     const spells = SPELL_CATALOG[classKey(charClass)] ?? [];
-    return spells.filter((s) => s.level <= maxSpellLevel);
+    return spells.filter(s => s.level <= maxSpellLevel);
 }
 
 export function spellsKnownGainAtLevel(charClass: string, targetLevel: number): number {

@@ -62,8 +62,8 @@ describe('bookkeeping', () => {
         });
         applyBookkeepingDiff(game, diff!, Date.now(), 'main');
         const sheet = game.dnd.sheets['0']!;
-        expect(sheet.inventory.some((i) => i.id === 'potion')).toBe(true);
-        expect(sheet.inventory.some((i) => i.id === 'dagger')).toBe(false);
+        expect(sheet.inventory.some(i => i.id === 'potion')).toBe(true);
+        expect(sheet.inventory.some(i => i.id === 'dagger')).toBe(false);
     });
 
     it('coerces inventoryRemove objects to item ids', () => {

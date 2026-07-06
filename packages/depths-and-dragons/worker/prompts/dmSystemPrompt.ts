@@ -4,10 +4,7 @@ import { RECENT_EVENTS_PROMPT_MAX } from '@dnd/game-core/event/constants';
 import { getScenarioById } from '../scenarioData';
 import { ensurePartyLayout } from '@dnd/game-core/party/partyMigration';
 import { groupLabel } from '@dnd/game-core/party/partyLayout';
-import {
-    buildCompressedHistoryForPrompt,
-    selectEventsForPrompt
-} from '@dnd/game-core/event/eventLogVisibility';
+import { buildCompressedHistoryForPrompt, selectEventsForPrompt } from '@dnd/game-core/event/eventLogVisibility';
 import { formatBeatPlanForPrompt } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import { pcAttackRollCount, enemyAttackDamagePairs } from '@dnd/game-core/turn/combat/combatBeatPlanUtils';
 import { formatCombatSceneAuthorityForPrompt } from '@dnd/game-core/turn/combat/combatSceneAuthority';
@@ -53,16 +50,16 @@ function formatPlayerTurnParticipationForPrompt(
 ): string | undefined {
     if (recentPlayerSlots == null) return undefined;
     const acted = new Set(recentPlayerSlots);
-    const idleSlots = presentSlots.filter((slot) => !acted.has(slot));
+    const idleSlots = presentSlots.filter(slot => !acted.has(slot));
     if (idleSlots.length === 0) return undefined;
 
     const actedLines = presentSlots
-        .filter((slot) => acted.has(slot))
-        .map((slot) => {
+        .filter(slot => acted.has(slot))
+        .map(slot => {
             const name = sheets[String(slot)]?.name ?? `slot ${slot}`;
             return `- ${name} (submitted PLAYER TURN this beat)`;
         });
-    const idleLines = idleSlots.map((slot) => {
+    const idleLines = idleSlots.map(slot => {
         const name = sheets[String(slot)]?.name ?? `slot ${slot}`;
         return `- ${name} (present but did NOT submit a turn this beat)`;
     });
@@ -76,11 +73,7 @@ function formatPlayerTurnParticipationForPrompt(
     ].join('\n');
 }
 
-export function buildDmSystemPrompt(
-    game: GameRecord,
-    rules: RagSnippet[],
-    ctx?: DmPromptContext
-): string {
+export function buildDmSystemPrompt(game: GameRecord, rules: RagSnippet[], ctx?: DmPromptContext): string {
     ensurePartyLayout(game.dnd);
     const scenario = getScenarioById(game.dnd.scenarioId);
     const sheets = game.dnd.sheets;
@@ -90,56 +83,46 @@ export function buildDmSystemPrompt(
     let elsewhereBlock: string;
 
     if (ctx && game.dnd.party!.groups.length > 1) {
-        const presentSheets = ctx.presentSlots
-            .map((slot) => sheets[String(slot)])
-            .filter(Boolean);
+        const presentSheets = ctx.presentSlots.map(slot => sheets[String(slot)]).filter(Boolean);
         presentBlock = presentSheets.map(formatSheetLine).join('\n') || '(none)';
 
         const elsewhereGroups = game.dnd.party!.groups.filter(
-            (g) => !g.memberSlots.some((s) => ctx.presentSlots.includes(s))
+            g => !g.memberSlots.some(s => ctx.presentSlots.includes(s))
         );
         elsewhereBlock =
             elsewhereGroups
-                .map((g) => `- ${groupLabel(g, sheets)} (separate scene; no knowledge of their actions)`)
+                .map(g => `- ${groupLabel(g, sheets)} (separate scene; no knowledge of their actions)`)
                 .join('\n') || '(none)';
     } else {
         presentBlock = allSheets.map(formatSheetLine).join('\n') || '(forming party)';
         elsewhereBlock = '(everyone present)';
     }
 
-    const historyThreadIds =
-        ctx != null ? visibleThreadIdsForActiveThread(game, ctx.threadId) : undefined;
+    const historyThreadIds = ctx != null ? visibleThreadIdsForActiveThread(game, ctx.threadId) : undefined;
     const recentEvents =
         historyThreadIds != null
             ? selectEventsForPrompt(game.dnd.log, historyThreadIds)
             : game.dnd.log.recentEvents.slice(-RECENT_EVENTS_PROMPT_MAX);
-    const recent = recentEvents.map((e) => `- [${e.kind}] ${e.text}`).join('\n');
+    const recent = recentEvents.map(e => `- [${e.kind}] ${e.text}`).join('\n');
     const compressedHistory =
         historyThreadIds != null
             ? buildCompressedHistoryForPrompt(game.dnd.log, historyThreadIds)
             : game.dnd.log.compressedSummary || '(none yet)';
-    const ruleText = rules.map((r) => `[SRD §${r.section}]\n${r.text}`).join('\n\n');
-    const loreText = (ctx?.lore ?? []).map((r) => `[LORE ${r.section}]\n${r.text}`).join('\n\n');
+    const ruleText = rules.map(r => `[SRD §${r.section}]\n${r.text}`).join('\n\n');
+    const loreText = (ctx?.lore ?? []).map(r => `[LORE ${r.section}]\n${r.text}`).join('\n\n');
     const visualRegistryBlock = formatVisualRegistryForPrompt(game.dnd.visualRegistry);
     const blueprintMode = game.dnd.campaignLevels?.mode === 'blueprint';
     const map = game.dnd.explorationMap;
     const mapBlock = formatExplorationMapForPrompt(map, { blueprintMode });
     const anchorSlot = ctx?.presentSlots[0];
-    const partyRoomId =
-        anchorSlot != null ? map?.positions[String(anchorSlot)]?.trim() : undefined;
+    const partyRoomId = anchorSlot != null ? map?.positions[String(anchorSlot)]?.trim() : undefined;
     const mapCreatureTokensBlock = formatMapCreatureTokensForPrompt(map);
     const partyRoomCreatureTokensBlock = formatMapCreatureTokensAtRoom(map, partyRoomId);
-    const blueprintEntitiesBlock = blueprintMode
-        ? formatBlueprintEntitiesForPrompt(game)
-        : undefined;
-    const exitsBlock =
-        anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
-    const compassNavBlock =
-        anchorSlot != null ? formatCompassNavForPrompt(game, anchorSlot) : '(unknown)';
+    const blueprintEntitiesBlock = blueprintMode ? formatBlueprintEntitiesForPrompt(game) : undefined;
+    const exitsBlock = anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
+    const compassNavBlock = anchorSlot != null ? formatCompassNavForPrompt(game, anchorSlot) : '(unknown)';
     const partyRoomLabel =
-        partyRoomId && map?.locations[partyRoomId]?.label
-            ? map.locations[partyRoomId].label
-            : undefined;
+        partyRoomId && map?.locations[partyRoomId]?.label ? map.locations[partyRoomId].label : undefined;
     const movementBlock = ctx?.validatedMovement
         ? formatMovementResolutionForPrompt(ctx.validatedMovement, {
               clientIntentIgnored: ctx.movementClientIntentIgnored,
@@ -166,9 +149,8 @@ SOLO PLAY SCENE ART:
 `
             : '';
 
-    const oocBlock =
-        ctx?.oocKnowledgeBeat
-            ? `
+    const oocBlock = ctx?.oocKnowledgeBeat
+        ? `
 WWIK BEAT ("What would I know?" — out-of-character knowledge check):
 - Answer what the requesting PC would recall from training and experience. Use OOC table-talk tone (not in-fiction scene narration).
 - SERVER ROLLS in the user message are authoritative. State the skill check result clearly (pass when total >= DC, fail otherwise) and include the roll line.
@@ -177,8 +159,8 @@ WWIK BEAT ("What would I know?" — out-of-character knowledge check):
 - Never narrate movement, combat, enemy turns, new locations, or scene art (<IMAGE> tags).
 - One short beat only — answer the knowledge question and stop.
 `
-            : ctx?.oocOnlyBeat
-              ? `
+        : ctx?.oocOnlyBeat
+          ? `
 OOC BEAT (out-of-character — not an in-fiction action beat):
 - Answer the player's rules or table question directly in one short beat. Do not narrate combat, enemy turns, or new scene action.
 - Character sheets are updated by server bookkeeping only — never claim HP or XP on the sheet already match new totals, and never say "your sheet now shows N XP". For loot, coin, or inventory corrections: state what was found and the gp/sp to add (e.g. "the chest adds 40 gp and 10 sp") so bookkeeping can emit deltas this beat; do not tell players to check the sheet panel as if currency already updated when they reported it did not.
@@ -191,7 +173,7 @@ OOC BEAT (out-of-character — not an in-fiction action beat):
 - When players OOC ask why a compass/nav button is missing or why only some directions appear on the map (e.g. "why are there no West and North buttons?"), answer using COMPASS NAV: directions marked open have an active button; directions marked blocked show a disabled button (a door exists but is not passable); directions marked "no passage" have no button because there is no mapped connection from this room—this is correct, not a bug. Do not claim a passage exists for a direction COMPASS NAV marks "no passage".
 - Do not invent or repeat dice results; there are no SERVER ROLLS this beat. Never post a dice list.
 `
-              : '';
+          : '';
 
     const splitGroupWarning =
         ctx && game.dnd.party!.groups.length > 1
@@ -214,15 +196,11 @@ Characters listed in "ELSEWHERE" are in a completely different location — DO N
     const verbosityLeadLine = formatVerbosityLeadLine(verbosity);
     const verbosityStyleLine = formatVerbosityStyleLine(verbosity);
 
-    const combatSceneAuthorityBlock = formatCombatSceneAuthorityForPrompt(
-        game,
-        anchorSlot,
-        ctx?.resolvedRolls
-    );
+    const combatSceneAuthorityBlock = formatCombatSceneAuthorityForPrompt(game, anchorSlot, ctx?.resolvedRolls);
 
     const playerTurnParticipationBlock = formatPlayerTurnParticipationForPrompt(
         sheets,
-        ctx?.presentSlots ?? allSheets.map((s) => s.ownerSlot),
+        ctx?.presentSlots ?? allSheets.map(s => s.ownerSlot),
         ctx?.recentPlayerSlots
     );
 
@@ -238,9 +216,7 @@ COMBAT MANDATE (server-enforced this beat):
 - Do NOT invent dice, initiative, "Rolling for damage", or stat blocks in prose.
 - End the beat after narrating enemy actions and their results — the PC does not turn the fight around unless a future player turn requests an attack.
 `
-            : ctx?.beatPlan &&
-                !ctx.oocOnlyBeat &&
-                pcAttackRollCount(ctx.beatPlan) === 0
+            : ctx?.beatPlan && !ctx.oocOnlyBeat && pcAttackRollCount(ctx.beatPlan) === 0
               ? `
 COMBAT MANDATE:
 - Do NOT narrate PC attacks or monster defeats unless AUTHORITATIVE PLAYER BEAT PLAN lists PC attack rolls or defeatedEntities.
@@ -281,7 +257,7 @@ ${loreText || '(no lore snippets retrieved)'}
 
 VISUAL REGISTRY (reuse these exact appearances in narration and IMAGE prompts; do not contradict):
 ${visualRegistryBlock}
-- Player characters use locked ids ${ctx ? ctx.presentSlots.map((s) => pcVisualEntityId(s)).join(', ') || 'pc-{slot}' : 'pc-{slot}'} in the registry; keep their face, hair, build, and outfit consistent.
+- Player characters use locked ids ${ctx ? ctx.presentSlots.map(s => pcVisualEntityId(s)).join(', ') || 'pc-{slot}' : 'pc-{slot}'} in the registry; keep their face, hair, build, and outfit consistent.
 
 CURRENT EXPLORATION MAP (fixed level layout—discovered areas and party positions; do not invent rooms or exits):
 ${mapBlock}

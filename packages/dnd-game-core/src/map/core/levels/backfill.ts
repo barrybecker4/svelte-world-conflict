@@ -68,8 +68,7 @@ export function backfillExploredBacktrack(map: ExplorationMap): void {
 
         let changed = false;
         for (const conn of map.connections) {
-            const neighbor =
-                conn.from === currentId ? conn.to : conn.to === currentId ? conn.from : undefined;
+            const neighbor = conn.from === currentId ? conn.to : conn.to === currentId ? conn.from : undefined;
             if (!neighbor || explored.has(neighbor) || !map.locations[neighbor]) continue;
             if (!isIndoorDungeonLocation(map, currentId) || !isIndoorDungeonLocation(map, neighbor)) {
                 continue;

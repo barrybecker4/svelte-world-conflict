@@ -8,11 +8,7 @@ import {
 } from '../constraints/levelConstraints';
 import type { LevelBlueprintLlmOutput } from '../constraints/levelBlueprintSchema';
 import { resolveBlueprintForLevel } from './blueprintResolver';
-import {
-    createLevelStateFromBlueprint,
-    projectLevelStateToMap,
-    revealEntryRoomForSlots
-} from './levelStateFactory';
+import { createLevelStateFromBlueprint, projectLevelStateToMap, revealEntryRoomForSlots } from './levelStateFactory';
 
 export function scenarioUsesBlueprintLevels(scenario: Scenario | undefined): boolean {
     if (!scenario?.useBlueprintLevels) return false;
@@ -41,12 +37,7 @@ export function ensureCampaignLevelsState(
         undefined,
         preferredVariantId
     );
-    const levelState = createLevelStateFromBlueprint(
-        blueprint,
-        constraints,
-        memberSlots,
-        variantId
-    );
+    const levelState = createLevelStateFromBlueprint(blueprint, constraints, memberSlots, variantId);
     const campaignLevels: CampaignLevelsState = {
         activeLevelId: startingLevelId,
         mode: 'blueprint',
@@ -91,12 +82,7 @@ export function ensureLevelGenerated(
         prebuiltBlueprint,
         preferredVariantId
     );
-    const levelState = createLevelStateFromBlueprint(
-        blueprint,
-        constraints,
-        memberSlots,
-        variantId
-    );
+    const levelState = createLevelStateFromBlueprint(blueprint, constraints, memberSlots, variantId);
     levels.levelsById[levelId] = levelState;
     return levelState;
 }
@@ -118,10 +104,5 @@ export function switchActiveLevel(
     revealEntryRoomForSlots(levelState, targetRoom, memberSlots);
 
     game.dnd.campaignLevels!.activeLevelId = levelId;
-    game.dnd.explorationMap = projectLevelStateToMap(
-        levelState,
-        constraints,
-        memberSlots,
-        positions
-    );
+    game.dnd.explorationMap = projectLevelStateToMap(levelState, constraints, memberSlots, positions);
 }

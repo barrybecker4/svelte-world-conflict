@@ -1,12 +1,7 @@
 import { KVStorageAdapter } from 'multiplayer-framework/server';
 import { logger } from 'multiplayer-framework/shared';
 import { GAME_STATS_CONFIG, type GameStatsConfigEntry } from './gameStatsConfig';
-import type {
-    GameUsageSeries,
-    StoredDailyStats,
-    UsageStatsResponse,
-    UsageSummaryKpis
-} from '$lib/types';
+import type { GameUsageSeries, StoredDailyStats, UsageStatsResponse, UsageSummaryKpis } from '$lib/types';
 
 function getDateKeyNDaysAgo(daysAgo: number): string {
     const date = new Date();
@@ -27,10 +22,7 @@ function formatDateLabel(isoDate: string): string {
     return `${date.getMonth() + 1}/${date.getDate()}`;
 }
 
-function extractPlayerNames(
-    stats: StoredDailyStats | null,
-    mergeStartedNames: boolean
-): string[] {
+function extractPlayerNames(stats: StoredDailyStats | null, mergeStartedNames: boolean): string[] {
     if (!stats) {
         return [];
     }
@@ -38,9 +30,7 @@ function extractPlayerNames(
     if (mergeStartedNames) {
         const started = stats.startedPlayerNames ?? [];
         const fromSessions = stats.uniquePlayerNames ?? [];
-        return Array.from(new Set([...started, ...fromSessions])).sort((a, b) =>
-            a.localeCompare(b)
-        );
+        return Array.from(new Set([...started, ...fromSessions])).sort((a, b) => a.localeCompare(b));
     }
 
     return stats.uniquePlayerNames ?? [];
@@ -62,7 +52,7 @@ async function fetchGameSeries(
     const adapter = new KVStorageAdapter(kv, game.kvBinding);
 
     const dayStats = await Promise.all(
-        dates.map(async (date) => {
+        dates.map(async date => {
             const key = `${game.statsPrefix}${date}`;
             return adapter.get<StoredDailyStats>(key);
         })
@@ -80,8 +70,8 @@ async function fetchGameSeries(
         label: game.label,
         color: game.color,
         gamesPlayed: dayStats.map(gamesPlayedCount),
-        playerNames: dayStats.map((stats) => extractPlayerNames(stats, game.mergeStartedNames)),
-        errorCounts: dayStats.map((stats) => stats?.errors?.length ?? 0),
+        playerNames: dayStats.map(stats => extractPlayerNames(stats, game.mergeStartedNames)),
+        errorCounts: dayStats.map(stats => stats?.errors?.length ?? 0),
         totalGamesStarted,
         totalCompleted
     };
@@ -119,8 +109,7 @@ function computeSummary(
     return {
         totalGamesPlayed,
         totalGamesStarted,
-        completionRate:
-            totalGamesStarted > 0 ? Math.round((totalCompleted / totalGamesStarted) * 100) : 0,
+        completionRate: totalGamesStarted > 0 ? Math.round((totalCompleted / totalGamesStarted) * 100) : 0,
         uniquePlayerDays,
         totalErrors
     };
@@ -143,7 +132,7 @@ export class UsageStatsService {
 
         try {
             const gameResults = await Promise.all(
-                GAME_STATS_CONFIG.map((game) => fetchGameSeries(this.platform, game, dates))
+                GAME_STATS_CONFIG.map(game => fetchGameSeries(this.platform, game, dates))
             );
 
             const games: GameUsageSeries[] = gameResults.map(

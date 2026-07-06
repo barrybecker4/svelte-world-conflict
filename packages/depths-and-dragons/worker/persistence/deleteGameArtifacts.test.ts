@@ -16,10 +16,7 @@ describe('deleteGameArtifacts', () => {
                 truncated: false
             }
         ];
-        vi.stubGlobal(
-            'fetch',
-            vi.fn().mockResolvedValue(new Response(null, { status: 200 }))
-        );
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 200 })));
     });
 
     it('deletes KV key, R2 prefix objects, and shared state', async () => {

@@ -16,11 +16,7 @@ export function silhouetteNoise(seed: number, tx: number, ty: number): number {
     return ((Math.imul(n, 982451653) >>> 0) % 10000) / 10000;
 }
 
-function normalizedRegionCoords(
-    tx: number,
-    ty: number,
-    region: MapRegion
-): { nx: number; ny: number; angle: number } {
+function normalizedRegionCoords(tx: number, ty: number, region: MapRegion): { nx: number; ny: number; angle: number } {
     const lx = tx + 0.5 - (region.x + region.w / 2);
     const ly = ty + 0.5 - (region.y + region.h / 2);
     const rx = Math.max(region.w / 2 - 0.35, 0.5);
@@ -30,18 +26,10 @@ function normalizedRegionCoords(
     return { nx, ny, angle: Math.atan2(ny, nx) };
 }
 
-function edgeWobble(
-    appearance: MapRegionAppearance,
-    seed: number,
-    angle: number,
-    tx: number,
-    ty: number
-): number {
+function edgeWobble(appearance: MapRegionAppearance, seed: number, angle: number, tx: number, ty: number): number {
     const noise = silhouetteNoise(seed, tx, ty);
     if (appearance === 'circle') {
-        return (
-            Math.sin(angle * 2 + seed * 0.0001) * 0.04 + (noise - 0.5) * 0.04
-        );
+        return Math.sin(angle * 2 + seed * 0.0001) * 0.04 + (noise - 0.5) * 0.04;
     }
     if (appearance === 'outdoor') {
         return (
@@ -87,11 +75,7 @@ export function isInsideRegionSilhouette(
     return distSq <= threshold * threshold;
 }
 
-export function countSilhouetteTiles(
-    region: MapRegion,
-    appearance: MapRegionAppearance,
-    locationId: string
-): number {
+export function countSilhouetteTiles(region: MapRegion, appearance: MapRegionAppearance, locationId: string): number {
     let count = 0;
     for (let ty = region.y; ty < region.y + region.h; ty++) {
         for (let tx = region.x; tx < region.x + region.w; tx++) {
@@ -102,21 +86,13 @@ export function countSilhouetteTiles(
 }
 
 /** Floor bounds plus the carved wall ring around them. */
-export function tileInCarvedFootprint(
-    tx: number,
-    ty: number,
-    region: MapRegion,
-    grid: MapGrid
-): boolean {
+export function tileInCarvedFootprint(tx: number, ty: number, region: MapRegion, grid: MapGrid): boolean {
     const tile = getTile(grid, tx, ty);
     if (tile === TILE_VOID) return false;
     if (tileInRegionBounds(tx, ty, region)) return true;
     if (tile !== TILE_WALL) return false;
     const inWallRing =
-        tx >= region.x - 1 &&
-        tx <= region.x + region.w &&
-        ty >= region.y - 1 &&
-        ty <= region.y + region.h;
+        tx >= region.x - 1 && tx <= region.x + region.w && ty >= region.y - 1 && ty <= region.y + region.h;
     if (!inWallRing) return false;
     return tx < region.x || tx >= region.x + region.w || ty < region.y || ty >= region.y + region.h;
 }
@@ -164,8 +140,7 @@ export function shouldShowRegionTile(
     if (!tileInCarvedFootprint(tx, ty, region, grid)) return false;
 
     const insideSilhouette =
-        tileInRegionBounds(tx, ty, region) &&
-        isInsideRegionSilhouette(tx, ty, region, appearance, locationId);
+        tileInRegionBounds(tx, ty, region) && isInsideRegionSilhouette(tx, ty, region, appearance, locationId);
 
     if (tile === TILE_FLOOR) return insideSilhouette;
     if (tile === TILE_WALL) return isSilhouetteBoundaryWall(tx, ty, grid, region, appearance, locationId);
@@ -183,7 +158,5 @@ export function silhouetteExcludesRectangleCorners(
         [region.x, region.y + region.h - 1],
         [region.x + region.w - 1, region.y + region.h - 1]
     ];
-    return corners.some(
-        ([tx, ty]) => !isInsideRegionSilhouette(tx, ty, region, appearance, locationId)
-    );
+    return corners.some(([tx, ty]) => !isInsideRegionSilhouette(tx, ty, region, appearance, locationId));
 }

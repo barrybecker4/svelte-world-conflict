@@ -17,43 +17,43 @@
 
 {#if event && event.type === 'company_bankrupt'}
     <div
-        class="fixed inset-0 z-[2000] bg-black/45 backdrop-none-sm flex items-center justify-center"
+        class="backdrop-none-sm fixed inset-0 z-[2000] flex items-center justify-center bg-black/45"
         onclick={onClose}
-        onkeydown={(e) => e.key === 'Escape' && onClose()}
+        onkeydown={e => e.key === 'Escape' && onClose()}
         role="button"
         tabindex="0"
         aria-label="Close dialog"
     >
         <div
-            class="bg-gray-800 rounded-lg p-8 max-w-md w-full mx-4 border-4 border-red-600 shadow-2xl"
-            onclick={(e) => e.stopPropagation()}
-            onkeydown={(e) => e.stopPropagation()}
+            class="mx-4 w-full max-w-md rounded-lg border-4 border-red-600 bg-gray-800 p-8 shadow-2xl"
+            onclick={e => e.stopPropagation()}
+            onkeydown={e => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="other-bankruptcy-title"
             tabindex="0"
         >
-            <div class="flex items-center justify-between mb-6">
+            <div class="mb-6 flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="text-5xl">💀</div>
                     <h2 id="other-bankruptcy-title" class="text-2xl font-bold text-red-400">Company Bankrupt</h2>
                 </div>
                 <button
                     onclick={onClose}
-                    class="text-gray-400 hover:text-white text-3xl font-bold transition-colors"
+                    class="text-3xl font-bold text-gray-400 transition-colors hover:text-white"
                     aria-label="Close"
                 >
                     &times;
                 </button>
             </div>
-            <p class="text-gray-300 text-lg">
+            <p class="text-lg text-gray-300">
                 <span class="font-semibold text-white">{companyName}</span> has gone bankrupt and is out of the game.
             </p>
-            <p class="text-sm text-gray-400 mt-4">This event has been added to the Events log.</p>
+            <p class="mt-4 text-sm text-gray-400">This event has been added to the Events log.</p>
             <div class="mt-6 flex justify-end">
                 <button
                     type="button"
-                    class="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white font-medium rounded transition-colors"
+                    class="rounded bg-gray-700 px-4 py-2 font-medium text-white transition-colors hover:bg-gray-600"
                     onclick={onClose}
                 >
                     OK

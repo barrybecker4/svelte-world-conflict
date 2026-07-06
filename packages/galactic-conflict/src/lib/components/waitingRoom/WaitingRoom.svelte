@@ -3,7 +3,13 @@
     import { AdBanner, ConnectionStatus, InviteLinkButton, NameInput, useWaitingRoomSync } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { loadGameCreator, loadPlayerName, saveGameCreator, savePlayerName, clearGameCreator } from '$lib/client/stores/clientStorage';
+    import {
+        loadGameCreator,
+        loadPlayerName,
+        saveGameCreator,
+        savePlayerName,
+        clearGameCreator
+    } from '$lib/client/stores/clientStorage';
     import { clearGameStores } from '$lib/client/stores/gameStateStore';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -234,12 +240,7 @@
                 </div>
             {/if}
 
-            <PlayerSlotsList
-                {playerSlots}
-                {currentPlayerId}
-                currentPlayerName={playerName}
-                {filledSlots}
-            />
+            <PlayerSlotsList {playerSlots} {currentPlayerId} currentPlayerName={playerName} {filledSlots} />
 
             <GameSettingsDisplay
                 settings={game?.pendingConfiguration?.settings || {}}
@@ -264,27 +265,16 @@
 
         <footer>
             {#if isCreator && openSlots > 0}
-                <button
-                    class="start-btn"
-                    data-testid="start-game-btn"
-                    on:click={handleStartGame}
-                    disabled={loading}
-                >
+                <button class="start-btn" data-testid="start-game-btn" on:click={handleStartGame} disabled={loading}>
                     {loading ? 'Starting...' : 'Start Anyway'}
                 </button>
             {/if}
-            <button class="leave-btn" on:click={handleLeaveGame}>
-                Leave Game
-            </button>
+            <button class="leave-btn" on:click={handleLeaveGame}> Leave Game </button>
         </footer>
 
         {#if showAds}
             <div class="ad-container">
-                <AdBanner
-                    adUnitId={adUnitId}
-                    adFormat="rectangle"
-                    className="waiting-room-ad"
-                />
+                <AdBanner {adUnitId} adFormat="rectangle" className="waiting-room-ad" />
             </div>
         {/if}
     </div>
@@ -337,7 +327,6 @@
         color: #9ca3af;
     }
 
-
     .error {
         background: rgba(239, 68, 68, 0.1);
         border: 1px solid #ef4444;
@@ -359,7 +348,6 @@
         border-radius: 12px;
         background: rgba(2, 6, 23, 0.35);
     }
-
 
     .status-message {
         text-align: center;
@@ -441,5 +429,4 @@
         display: flex;
         justify-content: center;
     }
-
 </style>

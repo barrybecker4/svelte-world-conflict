@@ -43,19 +43,13 @@ describe('persistGameUpdate', () => {
 
         vi.stubGlobal(
             'fetch',
-            vi.fn(async () =>
-                Response.json({ lastUpdateAt: 99 }, { status: 200 })
-            )
+            vi.fn(async () => Response.json({ lastUpdateAt: 99 }, { status: 200 }))
         );
 
         await persistGameUpdate(host, 'g1', game);
 
         expect(rememberGame).toHaveBeenCalledWith(game);
-        expect(broadcastGameUpdate).toHaveBeenCalledWith(
-            'g1',
-            game,
-            expect.objectContaining({ type: 'gameUpdate' })
-        );
+        expect(broadcastGameUpdate).toHaveBeenCalledWith('g1', game, expect.objectContaining({ type: 'gameUpdate' }));
         vi.unstubAllGlobals();
     });
 });

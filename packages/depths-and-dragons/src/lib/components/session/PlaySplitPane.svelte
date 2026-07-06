@@ -1,10 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
-    import {
-        clampAsideWidth,
-        loadStoredAsideWidth,
-        saveAsideWidth
-    } from './playSplitPane';
+    import { clampAsideWidth, loadStoredAsideWidth, saveAsideWidth } from './playSplitPane';
 
     interface Props {
         left: Snippet;
@@ -100,7 +96,7 @@
     bind:this={containerEl}
     class="split-root flex min-h-0 min-w-0 flex-1 {isWide ? 'split-wide flex-row' : 'split-narrow flex-col'}"
 >
-    <div class="split-left flex min-h-0 min-w-0 flex-col flex-1">
+    <div class="split-left flex min-h-0 min-w-0 flex-1 flex-col">
         {@render left()}
     </div>
 
@@ -115,10 +111,7 @@
             onpointercancel={onDividerPointerUp}
             onkeydown={onDividerKeyDown}
         ></button>
-        <aside
-            class="split-right flex min-h-0 shrink-0 flex-col overflow-hidden"
-            style:width="{asideWidth}px"
-        >
+        <aside class="split-right flex min-h-0 shrink-0 flex-col overflow-hidden" style:width="{asideWidth}px">
             {@render right()}
         </aside>
     {:else}

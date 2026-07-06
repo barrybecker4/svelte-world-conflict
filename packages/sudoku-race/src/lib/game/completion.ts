@@ -1,8 +1,4 @@
-export function isCompleteAndCorrect(
-    board: number[][],
-    givens: number[][],
-    solution: number[][]
-): boolean {
+export function isCompleteAndCorrect(board: number[][], givens: number[][], solution: number[][]): boolean {
     const len = board.length;
     for (let r = 0; r < len; r++) {
         for (let c = 0; c < len; c++) {

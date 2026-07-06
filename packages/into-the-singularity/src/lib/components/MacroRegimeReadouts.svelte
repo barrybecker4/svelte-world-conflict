@@ -76,7 +76,7 @@
 </script>
 
 <div class="flex flex-wrap items-center gap-2">
-    <span class="text-xs text-gray-500 shrink-0">Regime</span>
+    <span class="shrink-0 text-xs text-gray-500">Regime</span>
     {#if displayedReadouts.length === 0}
         <span
             class="inline-flex items-center gap-1 rounded-md border border-gray-600/80 bg-gray-800/60 px-2 py-0.5 text-xs text-gray-400"

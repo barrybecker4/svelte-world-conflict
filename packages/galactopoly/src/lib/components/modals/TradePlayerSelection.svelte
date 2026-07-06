@@ -16,7 +16,7 @@
         {#each availablePlayers as player}
             <button
                 class="player-select-button"
-                onclick={(e) => {
+                onclick={e => {
                     e.stopPropagation();
                     onPlayerSelect(player.slotIndex);
                 }}

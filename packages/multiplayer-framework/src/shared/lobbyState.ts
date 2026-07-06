@@ -30,17 +30,11 @@ export type LobbyMergeOptions<T extends { gameId: string; status: string }> = {
 
 export type ReduceLobbyResult<T> = { type: 'games'; games: T[] } | { type: 'fallback' };
 
-function resolveGameId<T extends { gameId: string }>(
-    game: T,
-    getGameId?: (g: T) => string
-): string {
+function resolveGameId<T extends { gameId: string }>(game: T, getGameId?: (g: T) => string): string {
     return getGameId ? getGameId(game) : game.gameId;
 }
 
-export function defaultPreserveLobbySummaryFields<T extends LobbyGameSummary>(
-    prev: T,
-    updated: T
-): T {
+export function defaultPreserveLobbySummaryFields<T extends LobbyGameSummary>(prev: T, updated: T): T {
     const next = { ...prev, ...updated };
     if (updated.players === undefined) {
         next.players = prev.players;
@@ -53,9 +47,7 @@ export function defaultPreserveLobbySummaryFields<T extends LobbyGameSummary>(
         next.pendingConfiguration = {
             ...prevConfig,
             ...updatedConfig,
-            ...(updatedConfig.playerSlots === undefined
-                ? { playerSlots: prevConfig.playerSlots }
-                : {}),
+            ...(updatedConfig.playerSlots === undefined ? { playerSlots: prevConfig.playerSlots } : {}),
             ...(updatedConfig.settings === undefined ? { settings: prevConfig.settings } : {})
         };
     }
@@ -80,9 +72,7 @@ export function defaultIsPendingOrPausedLobby(status: string): boolean {
     return status === 'PENDING' || status === 'PAUSED';
 }
 
-export function getOptimisticGameFromMessage(
-    message?: LobbyUpdateMessage
-): LobbyGameSummary | undefined {
+export function getOptimisticGameFromMessage(message?: LobbyUpdateMessage): LobbyGameSummary | undefined {
     if (!message || message.event !== 'gameCreated' || !message.game) {
         return undefined;
     }
@@ -93,9 +83,7 @@ export function isGameCreatedMessage(message?: LobbyUpdateMessage | null): boole
     return getOptimisticGameFromMessage(message ?? undefined) !== undefined;
 }
 
-export function getGameUpdatedFromMessage(
-    message?: LobbyUpdateMessage
-): LobbyGameSummary | undefined {
+export function getGameUpdatedFromMessage(message?: LobbyUpdateMessage): LobbyGameSummary | undefined {
     if (!message || message.event !== 'gameUpdated' || !message.game) {
         return undefined;
     }
@@ -116,7 +104,7 @@ export function mergeOptimisticIntoGames<T extends { gameId: string; status: str
 ): T[] {
     const optimistic = options.summaryToGame(optimisticSummary);
     const id = resolveGameId(optimistic, options.getGameId);
-    if (currentGames.some((g) => resolveGameId(g, options.getGameId) === id)) {
+    if (currentGames.some(g => resolveGameId(g, options.getGameId) === id)) {
         return currentGames;
     }
     return options.sortGames([optimistic, ...currentGames]);
@@ -128,15 +116,11 @@ export function mergeGameUpdateIntoGames<T extends { gameId: string; status: str
     options: LobbyMergeOptions<T>
 ): T[] {
     if (!options.isStillInLobby(updatedSummary.status)) {
-        return currentGames.filter(
-            (g) => resolveGameId(g, options.getGameId) !== updatedSummary.gameId
-        );
+        return currentGames.filter(g => resolveGameId(g, options.getGameId) !== updatedSummary.gameId);
     }
 
     const updated = options.summaryToGame(updatedSummary);
-    const idx = currentGames.findIndex(
-        (g) => resolveGameId(g, options.getGameId) === updatedSummary.gameId
-    );
+    const idx = currentGames.findIndex(g => resolveGameId(g, options.getGameId) === updatedSummary.gameId);
     if (idx === -1) {
         return options.sortGames([updated, ...currentGames]);
     }
@@ -168,11 +152,9 @@ export function mergeFetchedWithExisting<T extends { gameId: string }>(
     if (!current.length) {
         return options.sortGames(fetched);
     }
-    const fetchedIds = new Set(fetched.map((g) => resolveGameId(g, options.getGameId)));
+    const fetchedIds = new Set(fetched.map(g => resolveGameId(g, options.getGameId)));
     const shouldKeep = options.shouldKeepFetchedExtra ?? (() => false);
-    const extra = current.filter(
-        (g) => !fetchedIds.has(resolveGameId(g, options.getGameId)) && shouldKeep(g)
-    );
+    const extra = current.filter(g => !fetchedIds.has(resolveGameId(g, options.getGameId)) && shouldKeep(g));
     return options.sortGames([...fetched, ...extra]);
 }
 
@@ -197,7 +179,7 @@ export function reduceLobbyGames<T extends { gameId: string; status: string }>(
     if (removedId) {
         return {
             type: 'games',
-            games: current.filter((g) => resolveGameId(g, options.getGameId) !== removedId)
+            games: current.filter(g => resolveGameId(g, options.getGameId) !== removedId)
         };
     }
 

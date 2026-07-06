@@ -10,14 +10,14 @@ export function validateAndBakeMapVariant(
 ): { ok: true; baked: AuthoredTileGrid } | { ok: false; error: string } {
     const bpValidation = validateBlueprintAgainstConstraints(blueprint, constraints);
     if (!bpValidation.ok) {
-        const detail = bpValidation.issues.map((i) => i.message).join('; ');
+        const detail = bpValidation.issues.map(i => i.message).join('; ');
         return { ok: false, error: context ? `${context}: ${detail}` : detail };
     }
 
     const baked = bakeAuthoredTileGrid(blueprint, constraints);
     const tileValidation = validateAuthoredTileGrid(blueprint, constraints, baked);
     if (!tileValidation.ok) {
-        const detail = tileValidation.issues.map((i) => i.message).join('; ');
+        const detail = tileValidation.issues.map(i => i.message).join('; ');
         return { ok: false, error: context ? `${context}: ${detail}` : detail };
     }
 

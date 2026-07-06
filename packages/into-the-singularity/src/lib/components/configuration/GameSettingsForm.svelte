@@ -59,7 +59,8 @@
     {/if}
     <div class="form-row form-row-slider">
         <label for="maxTimeRate">
-            <MetricTooltip text="Maximum game-days per real second that human players can request in the time rate slider. Initial time rate is set separately below."
+            <MetricTooltip
+                text="Maximum game-days per real second that human players can request in the time rate slider. Initial time rate is set separately below."
                 >Max Time Rate (game-days/sec)</MetricTooltip
             >
         </label>
@@ -71,7 +72,7 @@
                 max={MAX_MAX_TIME_RATE}
                 step={MAX_TIME_RATE_STEP}
                 value={maxTimeRate}
-                oninput={(e) => onMaxTimeRateChange(parseInt(e.currentTarget.value, 10))}
+                oninput={e => onMaxTimeRateChange(parseInt(e.currentTarget.value, 10))}
                 class="slider"
             />
             <span class="slider-value" aria-live="polite">{maxTimeRate}</span>
@@ -79,7 +80,8 @@
     </div>
     <div class="form-row form-row-slider">
         <label for="baseTimeRate">
-            <MetricTooltip text="The initial rate that time passes in the game. Players can adjust this by moving a time rate slider in the game. The actual rate will be an average of players' preferences."
+            <MetricTooltip
+                text="The initial rate that time passes in the game. Players can adjust this by moving a time rate slider in the game. The actual rate will be an average of players' preferences."
                 >Time Rate (game-days/sec)</MetricTooltip
             >
         </label>
@@ -91,7 +93,7 @@
                 max="10"
                 step="0.1"
                 value={baseTimeRate}
-                oninput={(e) => onBaseTimeRateChange(Math.round(parseFloat(e.currentTarget.value) * 10) / 10)}
+                oninput={e => onBaseTimeRateChange(Math.round(parseFloat(e.currentTarget.value) * 10) / 10)}
                 class="slider"
             />
             <span class="slider-value" aria-live="polite">{baseTimeRate.toFixed(1)}</span>
@@ -99,7 +101,8 @@
     </div>
     <div class="form-row form-row-slider">
         <label for="policyVoteTimeout">
-            <MetricTooltip text="Setting this to 0 means players will not have a chance to vote on policies; decisions are resolved immediately by random outcome."
+            <MetricTooltip
+                text="Setting this to 0 means players will not have a chance to vote on policies; decisions are resolved immediately by random outcome."
                 >Policy decision expiry</MetricTooltip
             >
         </label>
@@ -111,7 +114,7 @@
                 max={POLICY_VOTE_TIMEOUT_MS_MAX}
                 step={POLICY_VOTE_TIMEOUT_MS_STEP}
                 value={policyVoteTimeoutMs}
-                oninput={(e) => onPolicyVoteTimeoutMsChange(parseInt(e.currentTarget.value, 10))}
+                oninput={e => onPolicyVoteTimeoutMsChange(parseInt(e.currentTarget.value, 10))}
                 class="slider"
             />
             <span class="slider-value" aria-live="polite">{formatPolicyTimeout(policyVoteTimeoutMs)}</span>
@@ -119,7 +122,8 @@
     </div>
     <div class="form-row">
         <label for="policyScenario">
-            <MetricTooltip text="Preset policy world. None keeps normal player voting; preset scenarios auto-resolve questions where scenario axes are defined."
+            <MetricTooltip
+                text="Preset policy world. None keeps normal player voting; preset scenarios auto-resolve questions where scenario axes are defined."
                 >Policy Scenario</MetricTooltip
             >
         </label>
@@ -127,7 +131,7 @@
             id="policyScenario"
             class="input"
             value={policyScenario ?? ''}
-            onchange={(e) => {
+            onchange={e => {
                 const v = e.currentTarget.value;
                 onPolicyScenarioChange(v === '' ? undefined : (v as PolicyScenarioId));
             }}
@@ -140,7 +144,8 @@
     </div>
     <div class="form-row">
         <label for="endYear">
-            <MetricTooltip text="The game will end in the year specified or when the singularity is reached, whichever comes first."
+            <MetricTooltip
+                text="The game will end in the year specified or when the singularity is reached, whichever comes first."
                 >End Year</MetricTooltip
             >
         </label>
@@ -148,7 +153,7 @@
             id="endYear"
             class="input"
             value={endYear ?? ''}
-            onchange={(e) => {
+            onchange={e => {
                 const v = e.currentTarget.value;
                 onEndYearChange(v === '' ? null : parseInt(v, 10));
             }}

@@ -9,7 +9,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
             'Each side has the standard pieces plus two unique Capablanca pieces: the <strong>Archbishop</strong> and the <strong>Chancellor</strong>.',
             'The back row is <strong>randomised every game</strong>: bishops always land on opposite colours, and the king always starts between the two rooks.',
             'White plays from rank 1 (bottom), Black from rank 8 (top). Click a piece to see its legal moves highlighted, then click a destination to move. You can also <strong>drag and drop</strong> pieces.',
-            'Goal: <strong>capture the opponent\'s King</strong> (Shogi rule — no checkmate, the king must actually be taken).'
+            "Goal: <strong>capture the opponent's King</strong> (Shogi rule — no checkmate, the king must actually be taken)."
         ]
     },
     {
@@ -23,7 +23,8 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
             'Captured Archbishops go to your <em>hand</em> and can be dropped back onto the board (see Shogi Drops).'
         ],
         image: '/images/archbishop-moves.svg',
-        imageAlt: 'Archbishop move diagram: gold diagonals (bishop range) plus green L-shapes (knight leaps) from the centre square'
+        imageAlt:
+            'Archbishop move diagram: gold diagonals (bishop range) plus green L-shapes (knight leaps) from the centre square'
     },
     {
         title: 'The Chancellor  (C)',
@@ -32,17 +33,18 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
             'The Chancellor combines the <strong>Rook</strong> and the <strong>Knight</strong> in one piece.',
             '<strong>Gold squares</strong> show rook-range lines — any number of squares horizontally or vertically, blocked by pieces in the way.',
             '<strong>Green squares</strong> show the eight knight leaps, which jump over any pieces.',
-            'On the wide 10×8 board the Chancellor\'s long rook reach is especially powerful in open files.',
+            "On the wide 10×8 board the Chancellor's long rook reach is especially powerful in open files.",
             'Like all captured pieces in this game, a captured Chancellor can be dropped back as your own.'
         ],
         image: '/images/chancellor-moves.svg',
-        imageAlt: 'Chancellor move diagram: gold cross lines (rook range) plus green L-shapes (knight leaps) from the centre square'
+        imageAlt:
+            'Chancellor move diagram: gold cross lines (rook range) plus green L-shapes (knight leaps) from the centre square'
     },
     {
         title: 'Shogi Drops',
         icon: '✋',
         content: [
-            'When you capture an opponent\'s piece it goes into your <strong>hand</strong>, shown in the capture pool at the top or bottom of the screen.',
+            "When you capture an opponent's piece it goes into your <strong>hand</strong>, shown in the capture pool at the top or bottom of the screen.",
             'On your turn you may <strong>drop</strong> any piece from your hand onto any empty square instead of moving a piece on the board.',
             'Click a piece in your hand to select it (it highlights); legal drop squares glow on the board. Click a destination to drop.',
             '<strong>Drop restrictions:</strong> pawns may not be dropped onto a file that already has one of your pawns, and a pawn drop that immediately wins the game (pawn-drop checkmate) is forbidden.',

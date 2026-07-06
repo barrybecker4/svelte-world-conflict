@@ -10,17 +10,14 @@ export interface RoomCreatureForScene {
 }
 
 /** Structured occupants in the anchor PC's room (map presences, else active blueprint monsters). */
-export function roomCreaturesForScene(
-    game: GameRecord,
-    anchorSlot: number
-): RoomCreatureForScene[] {
+export function roomCreaturesForScene(game: GameRecord, anchorSlot: number): RoomCreatureForScene[] {
     const roomId = resolveAnchorRoomId(game, anchorSlot);
     const map = game.dnd.explorationMap;
     if (!roomId) return [];
 
     const fromPresences = map?.presences?.[roomId] ?? [];
     if (fromPresences.length > 0) {
-        return fromPresences.map((p) => ({
+        return fromPresences.map(p => ({
             entityId: p.entityId,
             label: p.label,
             count: Math.max(1, p.count ?? 1)
@@ -71,24 +68,19 @@ export function matchedNpcEntitiesForRoom(
     if (allowed.size === 0) return [];
 
     return Object.values(registry)
-        .filter((e) => !presentPcIds.has(e.id) && allowed.has(e.id))
+        .filter(e => !presentPcIds.has(e.id) && allowed.has(e.id))
         .sort((a, b) => (a.lastSeenAt ?? 0) - (b.lastSeenAt ?? 0));
 }
 
-export function formatRoomCreaturesForSceneImage(
-    game: GameRecord,
-    anchorSlot: number
-): string | undefined {
+export function formatRoomCreaturesForSceneImage(game: GameRecord, anchorSlot: number): string | undefined {
     const creatures = roomCreaturesForScene(game, anchorSlot);
     if (creatures.length === 0) return undefined;
 
     const registry = game.dnd.visualRegistry;
-    const parts = creatures.map((c) => {
+    const parts = creatures.map(c => {
         const count = Math.max(1, c.count);
         const countPhrase = count > 1 ? `${c.label} ×${count}` : `1 ${c.label}`;
-        const reg =
-            registry?.[c.entityId] ??
-            registry?.[normalizeVisualEntityId(c.label)];
+        const reg = registry?.[c.entityId] ?? registry?.[normalizeVisualEntityId(c.label)];
         const look = reg?.appearance?.trim();
         return look ? `${countPhrase} (${look})` : countPhrase;
     });
@@ -100,14 +92,11 @@ export function formatRoomCreaturesForSceneImage(
 }
 
 /** Flux often invents extra monsters; lock living enemy count like party headcount. */
-export function formatCreatureHeadcountConstraint(
-    game: GameRecord,
-    anchorSlot: number
-): string | undefined {
+export function formatCreatureHeadcountConstraint(game: GameRecord, anchorSlot: number): string | undefined {
     const creatures = roomCreaturesForScene(game, anchorSlot);
     if (creatures.length === 0) return undefined;
 
-    const parts = creatures.map((c) => {
+    const parts = creatures.map(c => {
         const n = Math.max(1, c.count);
         const label = c.label.trim() || c.entityId;
         if (n === 1) {

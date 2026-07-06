@@ -35,15 +35,12 @@ export interface RollTheaterState {
     roundByThread?: Record<string, number>;
 }
 
-export function theaterRoundForThread(
-    state: RollTheaterState | undefined,
-    threadId: string
-): number {
+export function theaterRoundForThread(state: RollTheaterState | undefined, threadId: string): number {
     return state?.roundByThread?.[threadId] ?? 0;
 }
 
 export function resolvedRollsIncludeCombat(resolved: Pick<ResolvedRoll, 'kind'>[]): boolean {
-    return resolved.some((r) => r.kind === 'attack' || r.kind === 'damage');
+    return resolved.some(r => r.kind === 'attack' || r.kind === 'damage');
 }
 
 export function bumpTheaterRoundForThread(
@@ -58,10 +55,7 @@ export function bumpTheaterRoundForThread(
 }
 
 /** Clear combat round counter when a beat has no attack/damage rolls (combat ended or between encounters). */
-export function resetTheaterRoundForThread(
-    state: RollTheaterState | undefined,
-    threadId: string
-): RollTheaterState {
+export function resetTheaterRoundForThread(state: RollTheaterState | undefined, threadId: string): RollTheaterState {
     const base = state ?? { batches: [] };
     if (!base.roundByThread?.[threadId]) return base;
     const roundByThread = { ...base.roundByThread };
@@ -129,13 +123,11 @@ export function buildTheaterRolls(
     resolved: ResolvedRoll[],
     sheets: Record<string, CharacterSheet>
 ): TheaterRollEntry[] {
-    const plannedById = new Map(planned.map((p) => [p.id, p]));
+    const plannedById = new Map(planned.map(p => [p.id, p]));
 
-    return resolved.map((r) => {
+    return resolved.map(r => {
         const plan = plannedById.get(r.id);
-        const actor = plan
-            ? actorFromPlanned(plan, sheets, plannedById)
-            : { actorName: stripNatSuffix(r.label) };
+        const actor = plan ? actorFromPlanned(plan, sheets, plannedById) : { actorName: stripNatSuffix(r.label) };
         const target = plan ? targetFromPlanned(plan, sheets) : {};
 
         return {
@@ -193,9 +185,7 @@ export function mergeRollTheaterState(
 ): RollTheaterState | undefined {
     if (!prev && !incoming) return undefined;
 
-    const batches = incoming?.batches?.length
-        ? incoming.batches
-        : (prev?.batches ?? incoming?.batches ?? []);
+    const batches = incoming?.batches?.length ? incoming.batches : (prev?.batches ?? incoming?.batches ?? []);
 
     const threadIds = new Set<string>([
         ...Object.keys(prev?.roundByThread ?? {}),

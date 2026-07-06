@@ -23,7 +23,11 @@ import type {
     PlayerActionServerResult,
     ProposalActionServerResult
 } from '$lib/game/actions/reduce';
-import type { SingularityPlayerAction, SingularityProposalAction, SingularityActionPresentation } from '$lib/game/actions/types';
+import type {
+    SingularityPlayerAction,
+    SingularityProposalAction,
+    SingularityActionPresentation
+} from '$lib/game/actions/types';
 import type { GameEvent, SerializedGameEvent } from '$lib/game/types/events/gameEvent';
 import { buildPolicySyncPresentation } from '$lib/game/state/policySyncPresentation';
 
@@ -51,22 +55,16 @@ function buildSimulationPresentation(
     policyResolved: boolean,
     gameCompleted: boolean
 ): SingularityActionPresentation {
-    const newEventLogEntries = (state.eventLog ?? [])
-        .slice(prevEventLogLen)
-        .map(serializeEventEntry);
+    const newEventLogEntries = (state.eventLog ?? []).slice(prevEventLogLen).map(serializeEventEntry);
 
-    const newMacroHistoryEntries = (state.macroHistory ?? [])
-        .slice(prevMacroHistoryLen)
-        .map(entry => ({
-            date: entry.date instanceof Date ? entry.date.toISOString() : String(entry.date),
-            indicators: entry.indicators
-        }));
+    const newMacroHistoryEntries = (state.macroHistory ?? []).slice(prevMacroHistoryLen).map(entry => ({
+        date: entry.date instanceof Date ? entry.date.toISOString() : String(entry.date),
+        indicators: entry.indicators
+    }));
 
     return {
         tickCount: state.tickCount,
-        currentDate: state.currentDate instanceof Date
-            ? state.currentDate.toISOString()
-            : String(state.currentDate),
+        currentDate: state.currentDate instanceof Date ? state.currentDate.toISOString() : String(state.currentDate),
         newEventLogEntries: newEventLogEntries.length > 0 ? newEventLogEntries : undefined,
         newMacroHistoryEntries: newMacroHistoryEntries.length > 0 ? newMacroHistoryEntries : undefined,
         daysProcessed,
@@ -78,10 +76,7 @@ function buildSimulationPresentation(
 
 export function createSingularityServerContext(active: ActiveLoopEntry): SingularityReducerServerContext {
     return {
-        executePlayerAction(
-            game: GameRecord,
-            action: SingularityPlayerAction
-        ): PlayerActionServerResult {
+        executePlayerAction(game: GameRecord, action: SingularityPlayerAction): PlayerActionServerResult {
             const result = executeAction({
                 game,
                 playerId: action.playerId,
@@ -94,11 +89,7 @@ export function createSingularityServerContext(active: ActiveLoopEntry): Singula
             return result.ok ? { ok: true, assetTrade: result.assetTrade } : { ok: true };
         },
 
-        executeAdvanceSimulation(
-            game: GameRecord,
-            now: number,
-            elapsedSeconds: number
-        ): AdvanceSimulationServerResult {
+        executeAdvanceSimulation(game: GameRecord, now: number, elapsedSeconds: number): AdvanceSimulationServerResult {
             const state = active.state;
             const prevEventLogLen = state.eventLog?.length ?? 0;
             const prevMacroHistoryLen = state.macroHistory?.length ?? 0;
@@ -138,10 +129,7 @@ export function createSingularityServerContext(active: ActiveLoopEntry): Singula
             };
         },
 
-        executeProposalAction(
-            game: GameRecord,
-            action: SingularityProposalAction
-        ): ProposalActionServerResult {
+        executeProposalAction(game: GameRecord, action: SingularityProposalAction): ProposalActionServerResult {
             if (!game.gameState) {
                 throw new Error('Game state not available for proposal action');
             }
@@ -187,17 +175,14 @@ export function createSingularityServerContext(active: ActiveLoopEntry): Singula
                     appendGameEndEvent(state, game);
                 }
 
-                logger.debug(`[serverContext] proposal_create id=${proposal.id} from=${action.fromCompanyId} to=${action.toCompanyId}`);
+                logger.debug(
+                    `[serverContext] proposal_create id=${proposal.id} from=${action.fromCompanyId} to=${action.toCompanyId}`
+                );
                 return { ok: true, presentation };
             }
 
             if (action.type === 'proposal_respond') {
-                const result = respondToProposal(
-                    action.proposalId,
-                    action.response,
-                    state,
-                    action.counterTerms
-                );
+                const result = respondToProposal(action.proposalId, action.response, state, action.counterTerms);
                 if (!result.success) {
                     throw new Error(result.error ?? 'Failed to respond to proposal');
                 }

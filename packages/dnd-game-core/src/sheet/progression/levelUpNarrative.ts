@@ -5,10 +5,7 @@ import type { PendingLevelUp } from './levelUpTypes';
 
 export function diffSpellSlotsSummary(before: SpellSlots, after: SpellSlots): string[] {
     const lines: string[] = [];
-    const levels = new Set([
-        ...Object.keys(before.byLevel),
-        ...Object.keys(after.byLevel)
-    ]);
+    const levels = new Set([...Object.keys(before.byLevel), ...Object.keys(after.byLevel)]);
 
     for (const lvl of [...levels].sort((a, b) => Number(a) - Number(b))) {
         const prev = before.byLevel[lvl]?.max ?? 0;
@@ -87,10 +84,6 @@ export function appendLevelUpCelebrationNarrative(
     return message;
 }
 
-export function pendingLevelUpEventPayload(
-    sheetId: string,
-    pending: PendingLevelUp,
-    preview: LevelUpChange
-) {
+export function pendingLevelUpEventPayload(sheetId: string, pending: PendingLevelUp, preview: LevelUpChange) {
     return { sheetId, pending, preview };
 }

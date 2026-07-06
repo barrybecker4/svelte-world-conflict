@@ -29,13 +29,7 @@ export async function ensureBlueprintLevelForEntry(
     }
 
     const constraints = requireLevelConstraints(scenario.id);
-    const blueprint = await generateLevelBlueprint(
-        provider,
-        constraints,
-        levelId,
-        game.gameId,
-        scenario.title
-    );
+    const blueprint = await generateLevelBlueprint(provider, constraints, levelId, game.gameId, scenario.title);
     ensureLevelGenerated(game, scenario, levelId, memberSlots, blueprint);
     hydrateCampaignLevels(game, scenario);
 }
@@ -54,7 +48,7 @@ export async function prepareBlueprintLevelTransitions(
     let toRoomId = transition.toRoomId;
     if (!toLevelId || !toRoomId) {
         const match = transitionsFromLevel(constraints, levels.activeLevelId).find(
-            (t) => t.fromRoomId === transition.fromRoomId
+            t => t.fromRoomId === transition.fromRoomId
         );
         if (!match) return;
         toLevelId = match.toLevelId;
@@ -67,6 +61,6 @@ export async function prepareBlueprintLevelTransitions(
 
 export function memberSlotsFromGame(game: GameRecord): number[] {
     return Object.keys(game.dnd.sheets)
-        .map((k) => parseInt(k, 10))
-        .filter((n) => !Number.isNaN(n));
+        .map(k => parseInt(k, 10))
+        .filter(n => !Number.isNaN(n));
 }

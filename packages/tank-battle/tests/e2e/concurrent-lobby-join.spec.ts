@@ -7,11 +7,7 @@ import {
     runConcurrentJoins,
     withBrowserPages
 } from 'e2e-shared/helpers/concurrentJoin';
-import {
-    createTankBattleGameViaApi,
-    joinTankBattleGame,
-    navigateToGame
-} from './helpers/game-setup';
+import { createTankBattleGameViaApi, joinTankBattleGame, navigateToGame } from './helpers/game-setup';
 
 const JOINERS = [
     CONCURRENT_JOIN_PLAYERS.P2,
@@ -32,7 +28,7 @@ test.describe('Concurrent lobby join @concurrent-join', () => {
             await navigateToGame(hostPage, gameId);
             await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
 
-            await withBrowserPages(browser, JOINERS.length, async (joinerPages) => {
+            await withBrowserPages(browser, JOINERS.length, async joinerPages => {
                 await runConcurrentJoins(joinerPages, gameId, JOINERS, joinTankBattleGame);
 
                 for (const page of joinerPages) {

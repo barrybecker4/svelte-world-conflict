@@ -22,7 +22,15 @@
     let imageGenerationEnabled = $state(true);
     let numStudents = $state(2);
     let numObservers = $state(0);
-    let hostName = $state((() => { try { return localStorage.getItem('mq_player_name') ?? ''; } catch { return ''; } })());
+    let hostName = $state(
+        (() => {
+            try {
+                return localStorage.getItem('mq_player_name') ?? '';
+            } catch {
+                return '';
+            }
+        })()
+    );
 
     let subSkills = $state<SubSkill[]>([]);
     let generatedForTopic = $state<string | null>(null);
@@ -30,18 +38,16 @@
     let generating = $state(false);
     let error = $state<string | null>(null);
 
-    const curatedTopicOptions = CURATED_TOPICS.map((t) => ({
+    const curatedTopicOptions = CURATED_TOPICS.map(t => ({
         value: t.id,
         label: `${t.label} (${t.category})`
     }));
 
     const effectiveTopic = $derived(
-        topic.trim() || (curatedId ? (CURATED_TOPICS.find((t) => t.id === curatedId)?.label ?? '') : '')
+        topic.trim() || (curatedId ? (CURATED_TOPICS.find(t => t.id === curatedId)?.label ?? '') : '')
     );
 
-    const subSkillsGenerated = $derived(
-        generatedForTopic !== null && generatedForTopic === effectiveTopic
-    );
+    const subSkillsGenerated = $derived(generatedForTopic !== null && generatedForTopic === effectiveTopic);
 
     const canGenerate = $derived(!generatingSubSkills && effectiveTopic.length > 0);
 
@@ -64,7 +70,7 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ topic: topicToUse, curatedId: curatedId || undefined })
             });
-            const json = await res.json() as { subSkills?: SubSkill[]; error?: string };
+            const json = (await res.json()) as { subSkills?: SubSkill[]; error?: string };
             if (!res.ok || !json.subSkills) {
                 error = json.error ?? 'Failed to generate sub-skills';
                 return;
@@ -73,7 +79,7 @@
             generatedForTopic = topicToUse;
             // Materialise the topic text so it travels with the game payload.
             if (!topic.trim() && curatedId) {
-                topic = CURATED_TOPICS.find((t) => t.id === curatedId)?.label ?? '';
+                topic = CURATED_TOPICS.find(t => t.id === curatedId)?.label ?? '';
             }
         } catch {
             error = 'Could not connect to session worker. Is it running?';
@@ -87,7 +93,9 @@
         error = null;
         try {
             const name = hostName.trim() || 'Host';
-            try { localStorage.setItem('mq_player_name', name); } catch {}
+            try {
+                localStorage.setItem('mq_player_name', name);
+            } catch {}
 
             // Slot 0 is the host (named). All other slots are empty — students/observers join via lobby.
             const players: Array<{ name: string; role: PlayerRole }> = [
@@ -113,7 +121,7 @@
                     claimId
                 })
             });
-            const result = await res.json() as { gameId?: string; error?: string };
+            const result = (await res.json()) as { gameId?: string; error?: string };
             if (!res.ok || !result.gameId) {
                 error = result.error ?? 'Failed to create game';
                 return;
@@ -139,7 +147,7 @@
         <p class="host-hint">Hosting as {data.hostEmail}</p>
     </header>
 
-    <form class="configure-form" onsubmit={(e) => e.preventDefault()}>
+    <form class="configure-form" onsubmit={e => e.preventDefault()}>
         <!-- Topic -->
         <Panel>
             <h2>Topic</h2>
@@ -163,11 +171,7 @@
                     />
                 </div>
             {/if}
-            <Button
-                variant="secondary"
-                onclick={generateSubSkills}
-                disabled={!canGenerate}
-            >
+            <Button variant="secondary" onclick={generateSubSkills} disabled={!canGenerate}>
                 {generatingSubSkills ? 'Generating sub-skills…' : 'Generate Sub-Skills'}
             </Button>
         </Panel>
@@ -187,12 +191,7 @@
             <h2>Participants</h2>
             <div class="field">
                 <label for="host-name">Your name</label>
-                <input
-                    id="host-name"
-                    bind:value={hostName}
-                    placeholder="Your name"
-                    class="text-input"
-                />
+                <input id="host-name" bind:value={hostName} placeholder="Your name" class="text-input" />
             </div>
             <div class="field-row">
                 <div class="field">
@@ -289,10 +288,22 @@
         color: oklch(0.55 0.02 240);
         text-decoration: none;
     }
-    .back-link:hover { color: oklch(0.72 0.18 210); }
-    h1 { font-size: 1.5rem; font-weight: 700; }
-    h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.75rem; }
-    .host-hint { font-size: 0.8rem; color: oklch(0.55 0.02 240); }
+    .back-link:hover {
+        color: oklch(0.72 0.18 210);
+    }
+    h1 {
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+    h2 {
+        font-size: 1rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+    }
+    .host-hint {
+        font-size: 0.8rem;
+        color: oklch(0.55 0.02 240);
+    }
     .configure-form {
         display: flex;
         flex-direction: column;
@@ -308,9 +319,16 @@
         display: flex;
         gap: 1rem;
     }
-    .field-row .field { flex: 1; }
-    label { font-size: 0.85rem; color: oklch(0.7 0.02 240); font-weight: 500; }
-    .text-input, select {
+    .field-row .field {
+        flex: 1;
+    }
+    label {
+        font-size: 0.85rem;
+        color: oklch(0.7 0.02 240);
+        font-weight: 500;
+    }
+    .text-input,
+    select {
         background: oklch(0.16 0.01 240);
         border: 1px solid oklch(0.3 0.02 240);
         border-radius: 0.375rem;
@@ -327,8 +345,13 @@
         color: oklch(0.9 0.02 240);
         width: 5rem;
     }
-    .range-input { width: 100%; }
-    .threshold-hint { font-size: 0.75rem; color: oklch(0.55 0.02 240); }
+    .range-input {
+        width: 100%;
+    }
+    .threshold-hint {
+        font-size: 0.75rem;
+        color: oklch(0.55 0.02 240);
+    }
     .toggle-row {
         display: flex;
         align-items: center;
@@ -336,8 +359,24 @@
         margin-bottom: 0.5rem;
         font-size: 0.875rem;
     }
-    .toggle-row label { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
-    .join-hint { font-size: 0.8rem; color: oklch(0.5 0.02 240); margin-top: 0.25rem; }
-    .error-msg { color: #f87171; font-size: 0.9rem; }
-    .generate-hint { font-size: 0.85rem; color: oklch(0.55 0.02 240); text-align: center; }
+    .toggle-row label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+    }
+    .join-hint {
+        font-size: 0.8rem;
+        color: oklch(0.5 0.02 240);
+        margin-top: 0.25rem;
+    }
+    .error-msg {
+        color: #f87171;
+        font-size: 0.9rem;
+    }
+    .generate-hint {
+        font-size: 0.85rem;
+        color: oklch(0.55 0.02 240);
+        text-align: center;
+    }
 </style>

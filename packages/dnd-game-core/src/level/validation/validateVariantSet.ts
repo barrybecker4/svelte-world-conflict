@@ -48,11 +48,9 @@ export function validateVariantSetForLevel(
     const variantIds = Object.keys(variants);
     if (variantIds.length === 0) return issues;
 
-    const requiredRoomIds = new Set(
-        roomsForLevel(constraints, levelId).map((r) => r.roomId)
-    );
+    const requiredRoomIds = new Set(roomsForLevel(constraints, levelId).map(r => r.roomId));
     const requiredPairs = new Set(
-        adjacenciesForLevel(constraints, levelId).map((a) => {
+        adjacenciesForLevel(constraints, levelId).map(a => {
             const x = a.from < a.to ? a.from : a.to;
             const y = a.from < a.to ? a.to : a.from;
             return `${x}|${y}`;
@@ -67,26 +65,22 @@ export function validateVariantSetForLevel(
         if (!bpValidation.ok) {
             issues.push({
                 levelId,
-                message: `${variantId}: ${bpValidation.issues.map((i) => i.message).join('; ')}`
+                message: `${variantId}: ${bpValidation.issues.map(i => i.message).join('; ')}`
             });
         }
         if (!blueprint.authoredTileGrid) {
             issues.push({ levelId, message: `${variantId}: missing authoredTileGrid` });
         } else {
-            const tileValidation = validateAuthoredTileGrid(
-                blueprint,
-                constraints,
-                blueprint.authoredTileGrid
-            );
+            const tileValidation = validateAuthoredTileGrid(blueprint, constraints, blueprint.authoredTileGrid);
             if (!tileValidation.ok) {
                 issues.push({
                     levelId,
-                    message: `${variantId} tiles: ${tileValidation.issues.map((i) => i.message).join('; ')}`
+                    message: `${variantId} tiles: ${tileValidation.issues.map(i => i.message).join('; ')}`
                 });
             }
         }
 
-        const roomIds = new Set(blueprint.rooms.map((r) => r.id));
+        const roomIds = new Set(blueprint.rooms.map(r => r.id));
         for (const id of requiredRoomIds) {
             if (!roomIds.has(id)) {
                 issues.push({ levelId, message: `${variantId}: missing room ${id}` });
@@ -138,9 +132,15 @@ export function validateVariantSetForLevel(
         }
     }
 
-    const layouts = variantIds.map((id) => {
+    const layouts = variantIds.map(id => {
         const bp = variants[id]!;
-        return id + bp.rooms.map((r) => `${r.id}@${r.x},${r.y}`).sort().join(';');
+        return (
+            id +
+            bp.rooms
+                .map(r => `${r.id}@${r.x},${r.y}`)
+                .sort()
+                .join(';')
+        );
     });
     const uniqueLayouts = new Set(layouts);
     if (uniqueLayouts.size < variantIds.length && variantIds.length > 1) {

@@ -41,8 +41,7 @@ export function blueprintGraphNeighbors(
         byRoom.set(n.roomId, n);
     }
     for (const conn of blueprint.connections) {
-        const other =
-            conn.from === fromRoomId ? conn.to : conn.to === fromRoomId ? conn.from : undefined;
+        const other = conn.from === fromRoomId ? conn.to : conn.to === fromRoomId ? conn.from : undefined;
         if (!other || byRoom.has(other)) continue;
         const adj = requiredAdjacency(constraints, levelId, fromRoomId, other);
         const direction =

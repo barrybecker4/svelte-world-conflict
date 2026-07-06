@@ -80,9 +80,7 @@ describe('persistPreparedGameForFetch', () => {
         expect(prepared.dirty).toBe(true);
 
         const fresh = { ...game, lastUpdateAt: 5000 };
-        const saveGame = vi
-            .fn()
-            .mockRejectedValue(new VersionConflictError('dnd-test', 'conflict'));
+        const saveGame = vi.fn().mockRejectedValue(new VersionConflictError('dnd-test', 'conflict'));
         const getGame = vi.fn().mockResolvedValue(fresh);
         const storage = { saveGame, getGame } as unknown as GameStorage;
 

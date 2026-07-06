@@ -87,8 +87,7 @@ export async function joinCapablancaGame(page: Page, gameId: string, playerName:
     await setCapablancaPlayerStorage(page, gameId, joinJson.player.slotIndex, joinJson.player.name);
     await navigateToGame(page, gameId);
 
-    const started =
-        joinJson.gameStarted === true || joinJson.game?.status === 'ACTIVE';
+    const started = joinJson.gameStarted === true || joinJson.game?.status === 'ACTIVE';
     if (started) {
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
     }

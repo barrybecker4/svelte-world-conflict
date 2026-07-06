@@ -37,7 +37,7 @@
             min={minBid}
             max={maxBid}
             value={bidAmount}
-            oninput={(e) => onBidAmountChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onBidAmountChange(Number((e.target as HTMLInputElement).value))}
             disabled={isSubmitting || isHighestBidder}
             class="bid-slider"
         />

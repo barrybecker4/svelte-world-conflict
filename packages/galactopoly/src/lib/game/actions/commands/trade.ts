@@ -1,12 +1,12 @@
-import type {Player} from '$lib/game/entities/gameTypes';
-import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
-import {TradeManager} from '$lib/game/mechanics/TradeManager';
-import {getPropertyName} from '$lib/game/mechanics/propertyUtils';
-import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/playerEventFactory';
-import {formatPlayerNameForLog} from '$lib/utils/logMessageUtils';
-import {formatCredits} from '$lib/utils/formatUtils';
-import type {ApplyGalactopolyResult} from '../types';
-import {emptyPresentation, formatTradeMessage, requireCurrentTurn, requirePlayer} from './helpers';
+import type { Player } from '$lib/game/entities/gameTypes';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { TradeManager } from '$lib/game/mechanics/TradeManager';
+import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
+import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import { formatCredits } from '$lib/utils/formatUtils';
+import type { ApplyGalactopolyResult } from '../types';
+import { emptyPresentation, formatTradeMessage, requireCurrentTurn, requirePlayer } from './helpers';
 
 export function applyTradeOffer(
     gs: GalactopolyGameState,
@@ -43,9 +43,7 @@ export function applyTradeOffer(
         initiatorMoney,
         recipientMoney
     );
-    const playerEvents = [
-        createPlayerEvent(playerSlot, initiator.name, initiator.token, 'trade-offer', message)
-    ];
+    const playerEvents = [createPlayerEvent(playerSlot, initiator.name, initiator.token, 'trade-offer', message)];
 
     return {
         presentation: { playerEvents, tradeOffer: result.tradeOffer },
@@ -62,7 +60,11 @@ function tradeAcceptEvent(acceptingPlayer: Player, otherPlayer: Player, playerSl
     return createPlayerEvent(playerSlot, acceptingPlayer.name, acceptingPlayer.token, 'trade-accept', message);
 }
 
-export function applyTradeAccept(gs: GalactopolyGameState, playerSlot: number, tradeId: string): ApplyGalactopolyResult {
+export function applyTradeAccept(
+    gs: GalactopolyGameState,
+    playerSlot: number,
+    tradeId: string
+): ApplyGalactopolyResult {
     const trade = findTrade(gs, tradeId);
     if (!trade) return { presentation: emptyPresentation() };
 
@@ -82,7 +84,11 @@ export function applyTradeAccept(gs: GalactopolyGameState, playerSlot: number, t
     };
 }
 
-export function applyTradeReject(gs: GalactopolyGameState, playerSlot: number, tradeId: string): ApplyGalactopolyResult {
+export function applyTradeReject(
+    gs: GalactopolyGameState,
+    playerSlot: number,
+    tradeId: string
+): ApplyGalactopolyResult {
     const trade = findTrade(gs, tradeId);
     if (!trade) return { presentation: emptyPresentation() };
 
@@ -110,10 +116,8 @@ function formatNegotiateMessage(
 ): string {
     const initiatorProps = tradeOffer.initiatorProperties.map(getPropertyName).join(', ') || 'nothing';
     const recipientProps = tradeOffer.recipientProperties.map(getPropertyName).join(', ') || 'nothing';
-    const initiatorMoney =
-        tradeOffer.initiatorMoney > 0 ? ` and ${formatCredits(tradeOffer.initiatorMoney)}` : '';
-    const recipientMoney =
-        tradeOffer.recipientMoney > 0 ? ` and ${formatCredits(tradeOffer.recipientMoney)}` : '';
+    const initiatorMoney = tradeOffer.initiatorMoney > 0 ? ` and ${formatCredits(tradeOffer.initiatorMoney)}` : '';
+    const recipientMoney = tradeOffer.recipientMoney > 0 ? ` and ${formatCredits(tradeOffer.recipientMoney)}` : '';
     return `${formatPlayerNameForLog(initiator.name, initiator.slotIndex)} negotiates: ${initiatorProps}${initiatorMoney} for ${formatPlayerNameForLog(recipient.name, recipient.slotIndex)}'s ${recipientProps}${recipientMoney}`;
 }
 
@@ -155,7 +159,10 @@ export function applyTradeNegotiate(
     }
 
     return {
-        presentation: { playerEvents: playerEvents.length > 0 ? playerEvents : undefined, tradeOffer: result.tradeOffer },
+        presentation: {
+            playerEvents: playerEvents.length > 0 ? playerEvents : undefined,
+            tradeOffer: result.tradeOffer
+        },
         extra: { tradeOffer: result.tradeOffer }
     };
 }

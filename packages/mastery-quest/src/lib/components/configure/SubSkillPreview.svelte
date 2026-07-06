@@ -56,7 +56,9 @@
             {loading ? 'Generating…' : 'Regenerate'}
         </button>
     </div>
-    <p class="preview-hint">Review and edit the sub-skills. Reorder by using the arrows. Click a skill name to edit it.</p>
+    <p class="preview-hint">
+        Review and edit the sub-skills. Reorder by using the arrows. Click a skill name to edit it.
+    </p>
 
     <ol class="skill-list">
         {#each subSkills as skill, idx (skill.id)}
@@ -68,23 +70,18 @@
                             bind:value={editName}
                             class="edit-input edit-name"
                             placeholder="Skill name"
-                            onkeydown={(e) => e.key === 'Enter' && saveEdit()}
+                            onkeydown={e => e.key === 'Enter' && saveEdit()}
                         />
                         <input
                             bind:value={editDesc}
                             class="edit-input edit-desc"
                             placeholder="Description"
-                            onkeydown={(e) => e.key === 'Enter' && saveEdit()}
+                            onkeydown={e => e.key === 'Enter' && saveEdit()}
                         />
                         <button class="icon-btn save" onclick={saveEdit} type="button">Save</button>
                     </div>
                 {:else}
-                    <button
-                        class="skill-name-btn"
-                        onclick={() => startEdit(idx)}
-                        type="button"
-                        title="Click to edit"
-                    >
+                    <button class="skill-name-btn" onclick={() => startEdit(idx)} type="button" title="Click to edit">
                         <span class="skill-name">{skill.name}</span>
                         <span class="skill-desc">{skill.description}</span>
                     </button>
@@ -95,31 +92,29 @@
                         onclick={() => moveUp(idx)}
                         disabled={idx === 0}
                         type="button"
-                        title="Move up"
-                    >↑</button>
+                        title="Move up">↑</button
+                    >
                     <button
                         class="icon-btn"
                         onclick={() => moveDown(idx)}
                         disabled={idx === subSkills.length - 1}
                         type="button"
-                        title="Move down"
-                    >↓</button>
+                        title="Move down">↓</button
+                    >
                     <button
                         class="icon-btn danger"
                         onclick={() => removeSkill(idx)}
                         disabled={subSkills.length <= 1}
                         type="button"
-                        title="Remove"
-                    >✕</button>
+                        title="Remove">✕</button
+                    >
                 </div>
             </li>
         {/each}
     </ol>
 
     <div class="confirm-section">
-        <Button variant="primary" onclick={() => onConfirm(subSkills)}>
-            Confirm Sub-Skills & Create Game
-        </Button>
+        <Button variant="primary" onclick={() => onConfirm(subSkills)}>Confirm Sub-Skills & Create Game</Button>
     </div>
 </div>
 
@@ -155,8 +150,13 @@
         color: oklch(0.8 0.08 270);
         cursor: pointer;
     }
-    .regen-btn:hover:not(:disabled) { background: oklch(0.28 0.04 270); }
-    .regen-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .regen-btn:hover:not(:disabled) {
+        background: oklch(0.28 0.04 270);
+    }
+    .regen-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
     .skill-list {
         list-style: none;
         padding: 0;
@@ -199,7 +199,9 @@
         font-size: 0.75rem;
         color: oklch(0.55 0.02 240);
     }
-    .skill-name-btn:hover .skill-name { color: oklch(0.72 0.18 210); }
+    .skill-name-btn:hover .skill-name {
+        color: oklch(0.72 0.18 210);
+    }
     .skill-edit {
         flex: 1;
         display: flex;
@@ -214,8 +216,14 @@
         font-size: 0.8rem;
         color: oklch(0.88 0.02 240);
     }
-    .edit-name { flex: 1; min-width: 8rem; }
-    .edit-desc { flex: 2; min-width: 12rem; }
+    .edit-name {
+        flex: 1;
+        min-width: 8rem;
+    }
+    .edit-desc {
+        flex: 2;
+        min-width: 12rem;
+    }
     .skill-actions {
         display: flex;
         gap: 0.25rem;
@@ -230,10 +238,21 @@
         cursor: pointer;
         line-height: 1;
     }
-    .icon-btn:hover:not(:disabled) { background: oklch(0.28 0.03 240); }
-    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .icon-btn.save { color: oklch(0.72 0.18 210); border-color: oklch(0.45 0.1 210); }
-    .icon-btn.danger:hover:not(:disabled) { background: oklch(0.22 0.1 20); color: #f87171; }
+    .icon-btn:hover:not(:disabled) {
+        background: oklch(0.28 0.03 240);
+    }
+    .icon-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+    .icon-btn.save {
+        color: oklch(0.72 0.18 210);
+        border-color: oklch(0.45 0.1 210);
+    }
+    .icon-btn.danger:hover:not(:disabled) {
+        background: oklch(0.22 0.1 20);
+        color: #f87171;
+    }
     .confirm-section {
         display: flex;
         justify-content: flex-end;

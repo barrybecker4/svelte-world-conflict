@@ -40,15 +40,15 @@
 </script>
 
 {#if company?.status === 'active' && company?.sharePrice > 0}
-    <div class="{embedded ? 'border-t border-gray-700/60 py-4' : 'game-panel p-4'}">
+    <div class={embedded ? 'border-t border-gray-700/60 py-4' : 'game-panel p-4'}>
         {#if embedded}
             <MetricTooltip text={TOOLTIP_BUYBACK}>
                 {#snippet children()}
-                    <h3 class="text-sm font-semibold mb-3 cursor-help">Stock buyback</h3>
+                    <h3 class="mb-3 cursor-help text-sm font-semibold">Stock buyback</h3>
                 {/snippet}
             </MetricTooltip>
         {:else}
-            <h3 class="text-lg font-semibold mb-2">Stock buyback</h3>
+            <h3 class="mb-2 text-lg font-semibold">Stock buyback</h3>
         {/if}
 
         <div class="buyback-slider {embedded ? 'buyback-slider-embedded' : ''}">
@@ -58,14 +58,14 @@
                 cashBalance={company.cash}
                 value={buybackAmount}
                 onValueChange={onBuybackAmountChange}
-                formatCurrency={formatCurrency}
+                {formatCurrency}
                 maxAmountOverride={maxBuybackAmount}
                 scaleTooltipMode={currencyScaleMode}
             />
         </div>
 
         {#if embedded}
-            <p class="text-xs text-gray-500 mt-1">
+            <p class="mt-1 text-xs text-gray-500">
                 0 to
                 <CurrencyAmount
                     value={formatCurrency(sliderMax)}
@@ -77,27 +77,24 @@
         {/if}
 
         {#if buybackPreview?.error}
-            <p class="text-amber-400 text-xs mt-2">{buybackPreview.error}</p>
+            <p class="mt-2 text-xs text-amber-400">{buybackPreview.error}</p>
         {/if}
         {#if buybackError}
-            <p class="text-red-400 text-xs mt-2">{buybackError}</p>
+            <p class="mt-2 text-xs text-red-400">{buybackError}</p>
         {/if}
 
         <button
-            class="mt-3 px-4 py-2 rounded font-medium disabled:opacity-50 disabled:cursor-not-allowed {embedded
-                ? 'bg-gray-700 hover:bg-gray-600 text-gray-200'
+            class="mt-3 rounded px-4 py-2 font-medium disabled:cursor-not-allowed disabled:opacity-50 {embedded
+                ? 'bg-gray-700 text-gray-200 hover:bg-gray-600'
                 : 'bg-amber-600 hover:bg-amber-700'}"
-            disabled={isBuybackSubmitting ||
-                buybackAmount <= 0 ||
-                !buybackPreview?.valid ||
-                !!buybackPreview?.error}
+            disabled={isBuybackSubmitting || buybackAmount <= 0 || !buybackPreview?.valid || !!buybackPreview?.error}
             onclick={onExecuteBuyback}
         >
             {isBuybackSubmitting ? 'Executing...' : 'Execute buyback'}
         </button>
 
         {#if !embedded}
-            <p class="text-xs text-gray-500 mt-1">
+            <p class="mt-1 text-xs text-gray-500">
                 Max:
                 <CurrencyAmount
                     value={formatCurrency(company.cash)}

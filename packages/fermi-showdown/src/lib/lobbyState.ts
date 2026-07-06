@@ -13,7 +13,7 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
         gameId: g.gameId,
         status: g.status,
         creator: g.players?.[0]?.name ?? '—',
-        playerCount: g.playerCount ?? g.players?.filter((p) => p.name).length ?? 0,
+        playerCount: g.playerCount ?? g.players?.filter(p => p.name).length ?? 0,
         maxPlayers: g.maxPlayers,
         createdAt: g.createdAt,
         players: g.players
@@ -36,9 +36,9 @@ export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDis
 export function createFermiLobbyMergeOptions(): LobbyMergeOptions<OpenGameDisplay> {
     return {
         isStillInLobby: defaultIsPendingLobby,
-        sortGames: (games) => [...games].sort((a, b) => b.createdAt - a.createdAt),
+        sortGames: games => [...games].sort((a, b) => b.createdAt - a.createdAt),
         summaryToGame: summaryToOpenGameDisplay,
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers,
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers,
         preserveOnUpdate: (prev, updated) =>
             defaultPreserveLobbySummaryFields(
                 prev as OpenGameDisplay & LobbyGameSummary,
@@ -52,7 +52,7 @@ export function mergeFetchedOpenGamesWithExisting(
     fetched: OpenGameDisplay[]
 ): OpenGameDisplay[] {
     return mergeFetchedWithExisting(current, fetched, {
-        sortGames: (games) => [...games].sort((a, b) => b.createdAt - a.createdAt),
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers
+        sortGames: games => [...games].sort((a, b) => b.createdAt - a.createdAt),
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers
     });
 }

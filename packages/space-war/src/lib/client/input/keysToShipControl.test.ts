@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    keysToShipControl,
-    keysFirePhaser,
-    keysFirePhoton,
-    keysHyperspace
-} from '$lib/client/input/keysToShipControl';
+import { keysToShipControl, keysFirePhaser, keysFirePhoton, keysHyperspace } from '$lib/client/input/keysToShipControl';
 
 describe('keysToShipControl', () => {
     it('maps QWERTY controls', () => {

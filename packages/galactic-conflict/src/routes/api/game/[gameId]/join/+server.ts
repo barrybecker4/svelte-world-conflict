@@ -52,21 +52,16 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     return { outcome: 'fail', error: nameValidation.error ?? 'Invalid name', statusCode: 400 };
                 }
 
-                const slotIndex = findFirstOpenConfiguredSlot(
-                    gameRecord.pendingConfiguration,
-                    gameRecord.players
-                );
+                const slotIndex = findFirstOpenConfiguredSlot(gameRecord.pendingConfiguration, gameRecord.players);
                 if (slotIndex < 0) {
                     return { outcome: 'fail', error: 'Game is full', statusCode: 400 };
                 }
 
-                const slot = gameRecord.pendingConfiguration?.playerSlots?.find(
-                    (s) => s.slotIndex === slotIndex
-                );
+                const slot = gameRecord.pendingConfiguration?.playerSlots?.find(s => s.slotIndex === slotIndex);
                 if (!slot || slot.type !== 'Open') {
                     return { outcome: 'retry', reason: 'slot_taken' };
                 }
-                if (gameRecord.players.some((p) => p.slotIndex === slotIndex)) {
+                if (gameRecord.players.some(p => p.slotIndex === slotIndex)) {
                     return { outcome: 'retry', reason: 'slot_taken' };
                 }
 
@@ -85,7 +80,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 }
 
                 const savedPlayer =
-                    gameRecord.players.find((p) => p.slotIndex === slotIndex && p.name === playerName) ?? player;
+                    gameRecord.players.find(p => p.slotIndex === slotIndex && p.name === playerName) ?? player;
 
                 const canStart = await gameStorage.canGameStart(gameId!);
                 await WebSocketNotifications.playerJoined(gameId!, savedPlayer);

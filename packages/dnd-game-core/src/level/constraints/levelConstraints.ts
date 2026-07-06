@@ -5,15 +5,13 @@ import { LEVEL_CONSTRAINTS_PACKS } from '../../scenario/scenarioRegistry.generat
 const validatedPacks: ScenarioLevelConstraints[] = LEVEL_CONSTRAINTS_PACKS.map((pack, index) => {
     const parsed = scenarioLevelConstraintsSchema.safeParse(pack);
     if (!parsed.success) {
-        throw new Error(
-            `Invalid level constraints pack at index ${index}: ${parsed.error.message}`
-        );
+        throw new Error(`Invalid level constraints pack at index ${index}: ${parsed.error.message}`);
     }
     return parsed.data;
 });
 
 const constraintsByScenarioId = new Map<string, ScenarioLevelConstraints>(
-    validatedPacks.map((pack) => [pack.scenarioId, pack])
+    validatedPacks.map(pack => [pack.scenarioId, pack])
 );
 
 export function getLevelConstraints(scenarioId: string): ScenarioLevelConstraints | undefined {
@@ -32,10 +30,8 @@ export function listLevelConstraintsPacks(): ScenarioLevelConstraints[] {
     return [...constraintsByScenarioId.values()];
 }
 
-export function validateAllScenarioConstraints(
-    scenarioIds: string[]
-): { ok: true } | { ok: false; missing: string[] } {
-    const missing = scenarioIds.filter((id) => !constraintsByScenarioId.has(id));
+export function validateAllScenarioConstraints(scenarioIds: string[]): { ok: true } | { ok: false; missing: string[] } {
+    const missing = scenarioIds.filter(id => !constraintsByScenarioId.has(id));
     if (missing.length > 0) {
         return { ok: false, missing };
     }
@@ -50,24 +46,18 @@ export function resolveStartingLevelId(
     if (explicitLevelId) return explicitLevelId;
     const pack = requireLevelConstraints(scenarioId);
     if (startingLocationId) {
-        const match = pack.requiredRooms.find((r) => r.roomId === startingLocationId);
+        const match = pack.requiredRooms.find(r => r.roomId === startingLocationId);
         if (match) return match.levelId;
     }
-    const outdoor = pack.levels.find((l) => l.kind === 'outdoor');
+    const outdoor = pack.levels.find(l => l.kind === 'outdoor');
     return outdoor?.id ?? pack.levels[0]!.id;
 }
 
-export function findLevelDefinition(
-    pack: ScenarioLevelConstraints,
-    levelId: string
-): LevelDefinition | undefined {
-    return pack.levels.find((l) => l.id === levelId);
+export function findLevelDefinition(pack: ScenarioLevelConstraints, levelId: string): LevelDefinition | undefined {
+    return pack.levels.find(l => l.id === levelId);
 }
 
-export function levelDefinitionFor(
-    pack: ScenarioLevelConstraints,
-    levelId: string
-): LevelDefinition {
+export function levelDefinitionFor(pack: ScenarioLevelConstraints, levelId: string): LevelDefinition {
     const def = findLevelDefinition(pack, levelId);
     if (!def) {
         throw new Error(`Unknown level "${levelId}" in scenario "${pack.scenarioId}"`);
@@ -76,15 +66,15 @@ export function levelDefinitionFor(
 }
 
 export function roomsForLevel(pack: ScenarioLevelConstraints, levelId: string) {
-    return pack.requiredRooms.filter((r) => r.levelId === levelId);
+    return pack.requiredRooms.filter(r => r.levelId === levelId);
 }
 
 export function roomLevelId(pack: ScenarioLevelConstraints, roomId: string): string | undefined {
-    return pack.requiredRooms.find((r) => r.roomId === roomId)?.levelId;
+    return pack.requiredRooms.find(r => r.roomId === roomId)?.levelId;
 }
 
 export function adjacenciesForLevel(pack: ScenarioLevelConstraints, levelId: string) {
-    return pack.requiredAdjacencies.filter((a) => a.levelId === levelId);
+    return pack.requiredAdjacencies.filter(a => a.levelId === levelId);
 }
 
 export function roomsOnShortestPath(
@@ -101,8 +91,7 @@ export function roomsOnShortestPath(
         const path = queue.shift()!;
         const current = path[path.length - 1]!;
         for (const edge of adjacencies) {
-            const next =
-                edge.from === current ? edge.to : edge.to === current ? edge.from : undefined;
+            const next = edge.from === current ? edge.to : edge.to === current ? edge.from : undefined;
             if (!next || visited.has(next)) continue;
             if (next === toRoomId) return [...path, next];
             visited.add(next);
@@ -113,12 +102,9 @@ export function roomsOnShortestPath(
 }
 
 export function landmarksForLevel(pack: ScenarioLevelConstraints, levelId: string) {
-    return (pack.requiredLandmarks ?? []).filter((l) => l.levelId === levelId);
+    return (pack.requiredLandmarks ?? []).filter(l => l.levelId === levelId);
 }
 
-export function transitionsFromLevel(
-    pack: ScenarioLevelConstraints,
-    levelId: string
-) {
-    return pack.levelTransitions.filter((t) => t.fromLevelId === levelId);
+export function transitionsFromLevel(pack: ScenarioLevelConstraints, levelId: string) {
+    return pack.levelTransitions.filter(t => t.fromLevelId === levelId);
 }

@@ -76,7 +76,9 @@ export function startGalacticEventKeepAlive(processEvents: () => Promise<void>):
         // Stop if inactive for too long
         const timeSinceActivity = Date.now() - lastActivityTime;
         if (timeSinceActivity > INACTIVITY_TIMEOUT_MS) {
-            logger.debug(`Inactive for ${Math.round(timeSinceActivity / 1000)}s - stopping event processing keep-alive`);
+            logger.debug(
+                `Inactive for ${Math.round(timeSinceActivity / 1000)}s - stopping event processing keep-alive`
+            );
             stopInterval();
             cleanupListeners();
             return;

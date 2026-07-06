@@ -1,124 +1,117 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import type { HTMLButtonAttributes } from 'svelte/elements';
+    import type { Snippet } from 'svelte';
+    import type { HTMLButtonAttributes } from 'svelte/elements';
 
-  interface Props extends HTMLButtonAttributes {
-    disabled?: boolean;
-    title?: string;
-    size?: 'sm' | 'md' | 'lg';
-    variant?: 'default' | 'primary' | 'danger';
-    onclick?: (event: MouseEvent) => void;
-    children?: Snippet;
-    'data-testid'?: string;
-  }
-
-  let {
-    disabled = false,
-    title = '',
-    size = 'md',
-    variant = 'default',
-    onclick,
-    children,
-    ...rest
-  }: Props = $props();
-
-  function handleClick(event: MouseEvent) {
-    if (!disabled && onclick) {
-      onclick(event);
+    interface Props extends HTMLButtonAttributes {
+        disabled?: boolean;
+        title?: string;
+        size?: 'sm' | 'md' | 'lg';
+        variant?: 'default' | 'primary' | 'danger';
+        onclick?: (event: MouseEvent) => void;
+        children?: Snippet;
+        'data-testid'?: string;
     }
-  }
 
-  let classes = $derived([
-    'icon-btn',
-    `icon-btn-${size}`,
-    `icon-btn-${variant}`,
-    disabled && 'icon-btn-disabled'
-  ].filter(Boolean).join(' '));
+    let {
+        disabled = false,
+        title = '',
+        size = 'md',
+        variant = 'default',
+        onclick,
+        children,
+        ...rest
+    }: Props = $props();
+
+    function handleClick(event: MouseEvent) {
+        if (!disabled && onclick) {
+            onclick(event);
+        }
+    }
+
+    let classes = $derived(
+        ['icon-btn', `icon-btn-${size}`, `icon-btn-${variant}`, disabled && 'icon-btn-disabled']
+            .filter(Boolean)
+            .join(' ')
+    );
 </script>
 
-<button
-  class={classes}
-  {disabled}
-  {title}
-  onclick={handleClick}
-  {...rest}
->
-  {@render children?.()}
+<button class={classes} {disabled} {title} onclick={handleClick} {...rest}>
+    {@render children?.()}
 </button>
 
 <style>
-  .icon-btn {
-    border: none;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: inherit;
-    touch-action: manipulation;
-  }
+    .icon-btn {
+        border: none;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: inherit;
+        touch-action: manipulation;
+    }
 
-  .icon-btn:hover:not(.icon-btn-disabled) {
-    transform: translateY(-1px);
-  }
+    .icon-btn:hover:not(.icon-btn-disabled) {
+        transform: translateY(-1px);
+    }
 
-  .icon-btn-disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none !important;
-  }
+    .icon-btn-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        transform: none !important;
+    }
 
-  /* Sizes */
-  .icon-btn-sm {
-    width: 32px;
-    height: 32px;
-    font-size: 1rem;
-  }
+    /* Sizes */
+    .icon-btn-sm {
+        width: 32px;
+        height: 32px;
+        font-size: 1rem;
+    }
 
-  .icon-btn-md {
-    width: 40px;
-    height: 40px;
-    font-size: 1.2rem;
-  }
+    .icon-btn-md {
+        width: 40px;
+        height: 40px;
+        font-size: 1.2rem;
+    }
 
-  .icon-btn-lg {
-    width: 48px;
-    height: 48px;
-    font-size: 1.4rem;
-  }
+    .icon-btn-lg {
+        width: 48px;
+        height: 48px;
+        font-size: 1.4rem;
+    }
 
-  /* Variants */
-  .icon-btn-default {
-    background: rgba(0, 0, 0, 0.3);
-    color: white;
-    border: 1px solid var(--border-light);
-  }
+    /* Variants */
+    .icon-btn-default {
+        background: rgba(0, 0, 0, 0.3);
+        color: white;
+        border: 1px solid var(--border-light);
+    }
 
-  .icon-btn-default:hover:not(.icon-btn-disabled) {
-    background: rgba(96, 165, 250, 0.2);
-    border-color: var(--game-accent-soft);
-  }
+    .icon-btn-default:hover:not(.icon-btn-disabled) {
+        background: rgba(96, 165, 250, 0.2);
+        border-color: var(--game-accent-soft);
+    }
 
-  .icon-btn-primary {
-    background: rgba(37, 99, 235, 0.3);
-    color: white;
-    border: 1px solid var(--game-accent-strong);
-  }
+    .icon-btn-primary {
+        background: rgba(37, 99, 235, 0.3);
+        color: white;
+        border: 1px solid var(--game-accent-strong);
+    }
 
-  .icon-btn-primary:hover:not(.icon-btn-disabled) {
-    background: rgba(37, 99, 235, 0.5);
-    border-color: var(--game-accent);
-  }
+    .icon-btn-primary:hover:not(.icon-btn-disabled) {
+        background: rgba(37, 99, 235, 0.5);
+        border-color: var(--game-accent);
+    }
 
-  .icon-btn-danger {
-    background: rgba(239, 68, 68, 0.3);
-    color: white;
-    border: 1px solid var(--color-error);
-  }
+    .icon-btn-danger {
+        background: rgba(239, 68, 68, 0.3);
+        color: white;
+        border: 1px solid var(--color-error);
+    }
 
-  .icon-btn-danger:hover:not(.icon-btn-disabled) {
-    background: rgba(239, 68, 68, 0.5);
-    border-color: var(--text-error);
-  }
+    .icon-btn-danger:hover:not(.icon-btn-disabled) {
+        background: rgba(239, 68, 68, 0.5);
+        border-color: var(--text-error);
+    }
 </style>

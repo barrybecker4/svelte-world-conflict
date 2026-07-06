@@ -1,38 +1,11 @@
 {
     "scenarioId": "sunless-citadel",
-    "preserveVariants": [
-        "a"
-    ],
+    "preserveVariants": ["a"],
     "levels": {
-        "town_oakhurst": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "ravine_approach": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "citadel_l1": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "citadel_l2": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "citadel_l3": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ]
+        "town_oakhurst": ["a", "b", "c", "d"],
+        "ravine_approach": ["a", "b", "c", "d"],
+        "citadel_l1": ["a", "b", "c", "d"],
+        "citadel_l2": ["a", "b", "c", "d"],
+        "citadel_l3": ["a", "b", "c", "d"]
     }
 }

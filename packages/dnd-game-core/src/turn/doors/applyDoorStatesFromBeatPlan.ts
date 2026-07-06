@@ -26,10 +26,7 @@ export function normalizeBeatPlanDoorStates(
         const from = door.from.trim();
         const to = door.to.trim();
         if (!from || !to || !map.locations[from] || !map.locations[to]) continue;
-        const hasEdge = map.connections.some(
-            (c) =>
-                (c.from === from && c.to === to) || (c.from === to && c.to === from)
-        );
+        const hasEdge = map.connections.some(c => (c.from === from && c.to === to) || (c.from === to && c.to === from));
         if (!hasEdge) continue;
         out.push({ from, to, open: door.open });
     }
@@ -55,10 +52,7 @@ export function mergeDoorStates(
 }
 
 /** Opening a secret edge also marks its secretDoor entities discovered for map nav. */
-export function revealSecretDoorsForDoorStates(
-    game: GameRecord,
-    doorStates: BeatPlanDoorState[] | undefined
-): boolean {
+export function revealSecretDoorsForDoorStates(game: GameRecord, doorStates: BeatPlanDoorState[] | undefined): boolean {
     const levelState = getActiveLevelState(game);
     if (!levelState || !doorStates?.length) return false;
 

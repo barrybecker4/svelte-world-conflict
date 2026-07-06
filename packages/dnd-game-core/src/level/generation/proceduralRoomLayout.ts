@@ -14,7 +14,7 @@ export function layoutRooms(
     rng: () => number,
     levelKind: LevelDefinition['kind']
 ): BlueprintRoom[] {
-    const levelAdj = adjacencies.filter((a) => a.levelId === levelId);
+    const levelAdj = adjacencies.filter(a => a.levelId === levelId);
     const positions = new Map<string, { x: number; y: number }>();
     const start = required[0]!;
     positions.set(start.roomId, { x: 0, y: 0 });
@@ -25,17 +25,15 @@ export function layoutRooms(
     while (queue.length > 0) {
         const currentId = queue.shift()!;
         const currentPos = positions.get(currentId)!;
-        const neighbors = levelAdj.filter((a) => a.from === currentId || a.to === currentId);
+        const neighbors = levelAdj.filter(a => a.from === currentId || a.to === currentId);
         for (const adj of neighbors) {
             const otherId = adj.from === currentId ? adj.to : adj.from;
             if (visited.has(otherId)) continue;
             visited.add(otherId);
-            const rawDir =
-                adj.direction ?? (['n', 's', 'e', 'w'] as const)[pickInt(rng, 0, 3)]!;
+            const rawDir = adj.direction ?? (['n', 's', 'e', 'w'] as const)[pickInt(rng, 0, 3)]!;
             const dir = adj.from === currentId ? rawDir : OPPOSITE[rawDir];
             const offset = DIR_VECTOR[dir];
-            const step =
-                levelKind === 'outdoor' || levelKind === 'town' ? 1 : 1 + pickInt(rng, 0, 1);
+            const step = levelKind === 'outdoor' || levelKind === 'town' ? 1 : 1 + pickInt(rng, 0, 1);
             positions.set(otherId, {
                 x: currentPos.x + offset.dx * step,
                 y: currentPos.y + offset.dy * step
@@ -53,7 +51,7 @@ export function layoutRooms(
         }
     }
 
-    return required.map((room) => {
+    return required.map(room => {
         const pos = positions.get(room.roomId)!;
         return {
             id: room.roomId,

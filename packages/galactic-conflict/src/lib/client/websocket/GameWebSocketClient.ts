@@ -83,9 +83,7 @@ export class GameWebSocketClient {
                 (this.gameId != null && msgGameId != null && msgGameId !== this.gameId);
 
             if (mismatch) {
-                logger.warn(
-                    `Blocked WS gameUpdate: client=${this.gameId} state=${stateGameId} msg=${msgGameId}`
-                );
+                logger.warn(`Blocked WS gameUpdate: client=${this.gameId} state=${stateGameId} msg=${msgGameId}`);
                 return;
             }
 

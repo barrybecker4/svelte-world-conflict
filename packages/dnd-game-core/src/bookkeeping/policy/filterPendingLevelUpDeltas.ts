@@ -44,9 +44,8 @@ export function filterPendingLevelUpDeltas(
     if (!pending || Object.keys(pending).length === 0) return { diff, stripped: 0 };
 
     let totalStripped = 0;
-    const deltas = diff.deltas.map((delta) => {
-        const sheetKey =
-            resolveSheetKey(game.dnd.sheets, delta.sheetId) ?? String(delta.sheetId);
+    const deltas = diff.deltas.map(delta => {
+        const sheetKey = resolveSheetKey(game.dnd.sheets, delta.sheetId) ?? String(delta.sheetId);
         if (!hasIncompletePendingLevelUp(game, sheetKey)) return delta;
 
         const { delta: cleaned, stripped } = stripPendingLevelUpFields(delta);

@@ -15,10 +15,7 @@ import { buildMovementRagQueryText, prefetchMovementRag } from './movementRagPre
 import { dndLog, dndWarn } from '../dndLog';
 import type { BeatPlanReady, DmTurnCtx, MovementPhaseResult } from './types';
 
-export async function runMovementPhase(
-    ctx: DmTurnCtx,
-    beat: BeatPlanReady
-): Promise<MovementPhaseResult> {
+export async function runMovementPhase(ctx: DmTurnCtx, beat: BeatPlanReady): Promise<MovementPhaseResult> {
     const {
         gameId,
         host,
@@ -43,7 +40,7 @@ export async function runMovementPhase(
         oocOnlyBeat,
         oocKnowledgeBeat,
         hpAtTurnStart,
-        beforeEarlyMovementApply: async (validatedMovement) => {
+        beforeEarlyMovementApply: async validatedMovement => {
             if (
                 scenario &&
                 isBlueprintMode(game) &&
@@ -86,8 +83,7 @@ export async function runMovementPhase(
         const combatRound = resolvedRollsIncludeCombat(resolvedRolls);
         const round = combatRound
             ? (game.dnd.rollTheater?.roundByThread?.[threadId] ??
-              (game.dnd.rollTheater?.batches.filter((b) => b.threadId === threadId).length ?? 0) +
-                  1)
+              (game.dnd.rollTheater?.batches.filter(b => b.threadId === threadId).length ?? 0) + 1)
             : undefined;
         const batch = buildTheaterRollBatch(
             beatPlan.rolls,
@@ -98,12 +94,7 @@ export async function runMovementPhase(
             round
         );
         game.dnd.rollTheater = appendTheaterBatch(game.dnd.rollTheater, batch);
-        host.broadcastToThread(
-            gameId,
-            threadId,
-            { type: 'rollsResolved', threadId, batch },
-            game
-        );
+        host.broadcastToThread(gameId, threadId, { type: 'rollsResolved', threadId, batch }, game);
         host.broadcastGameUpdate(gameId, game, {
             type: 'gameUpdate',
             gameState: game,
@@ -206,8 +197,8 @@ export async function runMovementPhase(
 
     if (validatedMovement.status === 'rejected') {
         const playerText = userBatch
-            .filter((m) => m.authorSlot !== 'DM')
-            .map((m) => m.text)
+            .filter(m => m.authorSlot !== 'DM')
+            .map(m => m.text)
             .join('\n');
         dndWarn(gameId, 'movement_blocked', {
             reason: validatedMovement.reason,
@@ -241,8 +232,7 @@ export async function runMovementPhase(
             timestamp: Date.now()
         });
         dndLog(gameId, 'movement_applied_early', {
-            toRoomId:
-                validatedMovement.status === 'accepted' ? validatedMovement.toRoomId : undefined,
+            toRoomId: validatedMovement.status === 'accepted' ? validatedMovement.toRoomId : undefined,
             levelTransition:
                 validatedMovement.status === 'accepted'
                     ? validatedMovement.mapUpdate.levelTransition?.toLevelId
@@ -251,12 +241,7 @@ export async function runMovementPhase(
         });
     }
 
-    const { rules, lore } = await prefetchMovementRag(
-        ragService,
-        queryText,
-        scenario,
-        oocKnowledgeBeat
-    );
+    const { rules, lore } = await prefetchMovementRag(ragService, queryText, scenario, oocKnowledgeBeat);
     dndLog(gameId, 'rag_query_done', {
         ms: Date.now() - ragStarted,
         ruleSnippets: rules.length,

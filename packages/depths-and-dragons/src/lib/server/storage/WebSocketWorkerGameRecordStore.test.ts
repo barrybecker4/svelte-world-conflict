@@ -48,9 +48,7 @@ describe('WebSocketWorkerGameRecordStore.loadGame', () => {
 
     it('returns gameRecord from ok response', async () => {
         const game = minimalGame();
-        vi.mocked(fetch).mockResolvedValue(
-            new Response(JSON.stringify({ gameRecord: game }), { status: 200 })
-        );
+        vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ gameRecord: game }), { status: 200 }));
         const store = new WebSocketWorkerGameRecordStore();
         await expect(store.loadGame('dnd-test')).resolves.toEqual(game);
     });
@@ -75,9 +73,7 @@ describe('WebSocketWorkerGameRecordStore.saveGame', () => {
     });
 
     it('updates lastUpdateAt from response', async () => {
-        vi.mocked(fetch).mockResolvedValue(
-            new Response(JSON.stringify({ lastUpdateAt: 5000 }), { status: 200 })
-        );
+        vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ lastUpdateAt: 5000 }), { status: 200 }));
         const store = new WebSocketWorkerGameRecordStore();
         const game = minimalGame();
         await store.saveGame('dnd-test', game, 1000);

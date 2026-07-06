@@ -2,7 +2,7 @@
 
 Replace natural-language interpretation in TypeScript with **LLM-produced, Zod-validated JSON**. The server applies mechanics deterministically (pathfinding, dice, spell-slot caps, XP policy) and does not “repair” DM prose with regex or other string heuristics.
 
-**Agent rule:** See [../AGENTS.md](../AGENTS.md) — bookkeeping JSON is the only source of truth for HP, inventory, map entity state, objectives, and XP triggers. TypeScript may *react* to structured fields (e.g. award XP when `entityStates` becomes `defeated`); it must not *derive* those fields from narration.
+**Agent rule:** See [../AGENTS.md](../AGENTS.md) — bookkeeping JSON is the only source of truth for HP, inventory, map entity state, objectives, and XP triggers. TypeScript may _react_ to structured fields (e.g. award XP when `entityStates` becomes `defeated`); it must not _derive_ those fields from narration.
 
 **Code:** `worker/DndSessionDO.ts`, `worker/dmTurn/runDmTurn.ts`, structured turn modules in `@dnd/game-core` (see Key modules; canonical imports in [`dnd-game-core/IMPORTS.md`](../../dnd-game-core/IMPORTS.md))
 
@@ -29,11 +29,11 @@ sequenceDiagram
     Note over DO: enforceBookkeepingPolicy, apply diff
 ```
 
-| Phase | Call | Output | Server apply |
-|-------|------|--------|--------------|
-| 1 | **PlayerBeatPlan** | `PlayerBeatPlan` | Door states (`applyDoorStatesFromBeatPlan`), movement (`validateAndResolveMovement`), rolls (`resolveRollsFromPlan`), party (`applyPartyLayoutFromPlan`) |
-| 2 | **Narrative** | Prose (+ optional `<IMAGE>`) | Chat tail; early map apply when movement accepted |
-| 3 | **Bookkeeping** | `BookkeepingDiff` | `enforceBookkeepingPolicy` → `applyBookkeepingDiff`; objectives via `objectiveUpdate` in diff |
+| Phase | Call               | Output                       | Server apply                                                                                                                                             |
+| ----- | ------------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | **PlayerBeatPlan** | `PlayerBeatPlan`             | Door states (`applyDoorStatesFromBeatPlan`), movement (`validateAndResolveMovement`), rolls (`resolveRollsFromPlan`), party (`applyPartyLayoutFromPlan`) |
+| 2     | **Narrative**      | Prose (+ optional `<IMAGE>`) | Chat tail; early map apply when movement accepted                                                                                                        |
+| 3     | **Bookkeeping**    | `BookkeepingDiff`            | `enforceBookkeepingPolicy` → `applyBookkeepingDiff`; objectives via `objectiveUpdate` in diff                                                            |
 
 **OOC-only beats** skip beat-plan and strip most on-map bookkeeping (`visualEntities` and travel/discovery `mapUpdate` fields). The bookkeeping LLM reads player turns and narrative from its user prompt and must emit explicit `deltas`, `mapUpdate.entityStates`, or `objectiveUpdate` — the server does not infer OOC intent from text.
 
@@ -83,42 +83,42 @@ Removed (among others): `inferMapUpdate.ts`, `deriveOnDemandRolls.ts`, `hpBookke
 
 Filter worker logs by `gameId` and `phase`. Warnings usually mean the LLM output was trimmed to match policy or beat plan.
 
-| Phase | Level | When |
-|-------|-------|------|
-| `beat_plan_done` | info | Beat plan finished; fields: `ms`, `rolls`, `skipped`, `threadId` |
-| `beat_plan_failed` | warn | Beat-plan LLM/parse failed; empty plan used |
-| `beat_plan_party_change` | info | Split or regroup from plan |
-| `movement_client_intent` | info | Map UI sent `movementIntent`; structured resolution applied |
-| `movement_client_intent_ignored` | warn | Client intent present but beat plan/resolution did not move |
-| `movement_beat_plan_missing` | info | No structured movement this beat (non-OOC) |
-| `movement_blocked` | warn | Validated movement rejected |
-| `movement_applied_early` | info | Map updated before narrative |
-| `rolls_resolved` | info | Server dice from `beatPlan.rolls` |
-| `spell_slot_use_stripped` | warn | Bookkeeping `spellSlotUse` not authorized by beat plan / slots |
-| `party_regroup_stripped` | warn | `partyRegroup` without `partyLayout.regroup` |
-| `blueprint_movement_stripped` | warn | Bookkeeping tried map movement in blueprint mode after beat plan moved party |
-| `bookkeeping_done` | info | Includes `policyStripped` when any policy strip ran |
-| `bookkeeping_validation` | warn | Beat-plan vs diff mismatch (also WS warning to clients) |
-| `beat_plan_validation` | warn | Beat-plan JSON incomplete after LLM retry (also `sessionWorkerWarning` to clients) |
-| `beat_plan_validation_final` | warn | Finalized beat plan still missing door/movement fields after enrichment |
-| `door_states_applied_from_beat_plan` | info | Door states applied from beat plan (beat-plan or movement phase) |
-| `door_states_merged_from_checks` | info | Server injected doorStates from successful check + single blocked exit |
-| `door_states_gated_on_roll` | info | Deferred doorStates applied after roll resolution |
+| Phase                                | Level | When                                                                               |
+| ------------------------------------ | ----- | ---------------------------------------------------------------------------------- |
+| `beat_plan_done`                     | info  | Beat plan finished; fields: `ms`, `rolls`, `skipped`, `threadId`                   |
+| `beat_plan_failed`                   | warn  | Beat-plan LLM/parse failed; empty plan used                                        |
+| `beat_plan_party_change`             | info  | Split or regroup from plan                                                         |
+| `movement_client_intent`             | info  | Map UI sent `movementIntent`; structured resolution applied                        |
+| `movement_client_intent_ignored`     | warn  | Client intent present but beat plan/resolution did not move                        |
+| `movement_beat_plan_missing`         | info  | No structured movement this beat (non-OOC)                                         |
+| `movement_blocked`                   | warn  | Validated movement rejected                                                        |
+| `movement_applied_early`             | info  | Map updated before narrative                                                       |
+| `rolls_resolved`                     | info  | Server dice from `beatPlan.rolls`                                                  |
+| `spell_slot_use_stripped`            | warn  | Bookkeeping `spellSlotUse` not authorized by beat plan / slots                     |
+| `party_regroup_stripped`             | warn  | `partyRegroup` without `partyLayout.regroup`                                       |
+| `blueprint_movement_stripped`        | warn  | Bookkeeping tried map movement in blueprint mode after beat plan moved party       |
+| `bookkeeping_done`                   | info  | Includes `policyStripped` when any policy strip ran                                |
+| `bookkeeping_validation`             | warn  | Beat-plan vs diff mismatch (also WS warning to clients)                            |
+| `beat_plan_validation`               | warn  | Beat-plan JSON incomplete after LLM retry (also `sessionWorkerWarning` to clients) |
+| `beat_plan_validation_final`         | warn  | Finalized beat plan still missing door/movement fields after enrichment            |
+| `door_states_applied_from_beat_plan` | info  | Door states applied from beat plan (beat-plan or movement phase)                   |
+| `door_states_merged_from_checks`     | info  | Server injected doorStates from successful check + single blocked exit             |
+| `door_states_gated_on_roll`          | info  | Deferred doorStates applied after roll resolution                                  |
 
 ---
 
 ## Key modules
 
-| Path | Role |
-|------|------|
-| `@dnd/game-core/turn/plan/playerBeatPlan` | Zod schema + parse |
-| `@dnd/game-core/turn/apply/applyPlayerBeatPlan` | Apply plan server-side |
-| `worker/playerBeatPlanPrompts.ts` | Beat-plan LLM prompts |
-| `@dnd/game-core/bookkeeping/policy/bookkeepingPolicy` | Post-bookkeeping enforcement |
-| `@dnd/game-core/level/resolvePlayerMovement` | Re-exports movement types + `resolveMovementFromBeatPlan` |
-| `@dnd/game-core/level/movement/beatPlanMovementResolver` | Structured beat-plan / client-intent movement |
-| `@dnd/game-core/map/view/mapClientMovement` | Build `movementIntent` from map buttons |
-| `@dnd/game-core/turn/plan/clientMovementIntent` | Parse batch intents for server + prompts |
+| Path                                                     | Role                                                      |
+| -------------------------------------------------------- | --------------------------------------------------------- |
+| `@dnd/game-core/turn/plan/playerBeatPlan`                | Zod schema + parse                                        |
+| `@dnd/game-core/turn/apply/applyPlayerBeatPlan`          | Apply plan server-side                                    |
+| `worker/playerBeatPlanPrompts.ts`                        | Beat-plan LLM prompts                                     |
+| `@dnd/game-core/bookkeeping/policy/bookkeepingPolicy`    | Post-bookkeeping enforcement                              |
+| `@dnd/game-core/level/resolvePlayerMovement`             | Re-exports movement types + `resolveMovementFromBeatPlan` |
+| `@dnd/game-core/level/movement/beatPlanMovementResolver` | Structured beat-plan / client-intent movement             |
+| `@dnd/game-core/map/view/mapClientMovement`              | Build `movementIntent` from map buttons                   |
+| `@dnd/game-core/turn/plan/clientMovementIntent`          | Parse batch intents for server + prompts                  |
 
 ---
 

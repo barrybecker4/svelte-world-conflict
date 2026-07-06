@@ -14,26 +14,17 @@
         highlightedTaxRow: string | null;
     }
 
-    let {
-        baseTax,
-        taxWithColonies,
-        taxWithCity,
-        colonyCost,
-        cityCost,
-        highlightedTaxRow
-    }: Props = $props();
+    let { baseTax, taxWithColonies, taxWithCity, colonyCost, cityCost, highlightedTaxRow }: Props = $props();
 
-    const taxScheduleIcon = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>';
-    const upgradeCostsIcon = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>';
+    const taxScheduleIcon =
+        '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>';
+    const upgradeCostsIcon =
+        '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>';
 </script>
 
 <TaxSchedule title="Tax Schedule" iconSvg={taxScheduleIcon}>
     {#snippet children()}
-        <TaxScheduleRow
-            label="Base"
-            value={formatCredits(baseTax)}
-            isHighlighted={highlightedTaxRow === 'base'}
-        />
+        <TaxScheduleRow label="Base" value={formatCredits(baseTax)} isHighlighted={highlightedTaxRow === 'base'} />
         {#each taxWithColonies as tax, index}
             <TaxScheduleRow
                 label="{index + 1} {index + 1 === 1 ? 'Colony' : 'Colonies'}"
@@ -41,11 +32,7 @@
                 isHighlighted={highlightedTaxRow === `colony-${index + 1}`}
             />
         {/each}
-        <TaxScheduleRow
-            label="City"
-            value={formatCredits(taxWithCity)}
-            isHighlighted={highlightedTaxRow === 'city'}
-        />
+        <TaxScheduleRow label="City" value={formatCredits(taxWithCity)} isHighlighted={highlightedTaxRow === 'city'} />
     {/snippet}
 </TaxSchedule>
 

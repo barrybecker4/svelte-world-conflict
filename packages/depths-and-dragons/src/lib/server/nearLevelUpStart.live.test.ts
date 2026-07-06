@@ -22,14 +22,9 @@ describe('near level-up start (live env)', () => {
         const nearLevelUpStart = await isNearLevelUpStartEnabled(undefined);
         expect(nearLevelUpStart).toBe(true);
 
-        const game = createNewGameRecord(
-            'dnd-near-xp-test',
-            'Hero',
-            1,
-            PLAYER_COLORS,
-            'sunless-citadel',
-            { nearLevelUpStart }
-        );
+        const game = createNewGameRecord('dnd-near-xp-test', 'Hero', 1, PLAYER_COLORS, 'sunless-citadel', {
+            nearLevelUpStart
+        });
         setPlayerSetup(game, 0, {
             characterName: 'Hero',
             race: 'Human',

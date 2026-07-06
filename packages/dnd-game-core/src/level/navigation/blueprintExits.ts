@@ -22,7 +22,7 @@ function abstractLayoutPoint(
 ): { x: number; y: number } | undefined {
     const loc = map?.locations[roomId];
     if (loc) return { x: loc.x, y: loc.y };
-    const room = rooms.find((r) => r.id === roomId);
+    const room = rooms.find(r => r.id === roomId);
     if (room) return { x: room.x, y: room.y };
     return undefined;
 }
@@ -80,24 +80,11 @@ export function listBlueprintExits(
     levelId: string,
     fromRoomId: string
 ): BlueprintExit[] {
-    const neighbors = blueprintGraphNeighbors(
-        levelState.blueprint,
-        constraints,
-        levelId,
-        fromRoomId
-    );
+    const neighbors = blueprintGraphNeighbors(levelState.blueprint, constraints, levelId, fromRoomId);
     const exits: BlueprintExit[] = [];
     for (const neighbor of neighbors) {
         if (!neighbor.direction) continue;
-        const block = pathMovementBlockReason(
-            game,
-            levelState,
-            constraints,
-            levelId,
-            fromRoomId,
-            neighbor.roomId,
-            {}
-        );
+        const block = pathMovementBlockReason(game, levelState, constraints, levelId, fromRoomId, neighbor.roomId, {});
         exits.push({
             roomId: neighbor.roomId,
             direction: neighbor.direction,
@@ -117,34 +104,15 @@ export function listBlueprintNavigationExits(
     fromRoomId: string
 ): BlueprintExit[] {
     const map = game.dnd.explorationMap;
-    const neighbors = blueprintGraphNeighbors(
-        levelState.blueprint,
-        constraints,
-        levelId,
-        fromRoomId
-    );
+    const neighbors = blueprintGraphNeighbors(levelState.blueprint, constraints, levelId, fromRoomId);
     const rooms = levelState.blueprint.rooms;
     const exits: BlueprintExit[] = [];
 
     for (const neighbor of neighbors) {
         if (!neighbor.direction) continue;
-        const displayDir = exitDisplayDirection(
-            map,
-            rooms,
-            fromRoomId,
-            neighbor.roomId,
-            neighbor.direction
-        );
+        const displayDir = exitDisplayDirection(map, rooms, fromRoomId, neighbor.roomId, neighbor.direction);
         if (!displayDir) continue;
-        const block = pathMovementBlockReason(
-            game,
-            levelState,
-            constraints,
-            levelId,
-            fromRoomId,
-            neighbor.roomId,
-            {}
-        );
+        const block = pathMovementBlockReason(game, levelState, constraints, levelId, fromRoomId, neighbor.roomId, {});
         exits.push({
             roomId: neighbor.roomId,
             direction: displayDir,

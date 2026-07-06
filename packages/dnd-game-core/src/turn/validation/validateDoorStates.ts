@@ -13,7 +13,7 @@ export function formatBlockedExitHints(game: GameRecord, anchorSlot: number): st
 
     return blockedClosedDoorExitsForSlot(game, anchorSlot)
         .map(
-            (e) =>
+            e =>
                 `doorStates [{ "from": "${roomId}", "to": "${e.roomId}", "open": true }] (${e.direction ?? '?'})` +
                 ` — after open: movement { "destinationRoomId": "${e.roomId}" }`
         )
@@ -39,11 +39,7 @@ export function doorStatesMissingWarning(
     };
 }
 
-export function beatPlanHasResolvedDoorStates(
-    game: GameRecord,
-    beatPlan: PlayerBeatPlan,
-    anchorSlot: number
-): boolean {
+export function beatPlanHasResolvedDoorStates(game: GameRecord, beatPlan: PlayerBeatPlan, anchorSlot: number): boolean {
     if (normalizeBeatPlanDoorStates(game, beatPlan.doorStates).length > 0) return true;
     return inferDoorStatesForBeatPlanMovement(game, beatPlan.movement, anchorSlot).length > 0;
 }
@@ -80,7 +76,7 @@ export function blockedExitDoorWarnings(
     const blocked = blockedClosedDoorExitsForSlot(game, anchorSlot);
     if (blocked.length === 0) return [];
 
-    const checkRolls = beatPlan.rolls.filter((r) => r.kind === 'check');
+    const checkRolls = beatPlan.rolls.filter(r => r.kind === 'check');
     if (checkRolls.length > 0) {
         const warning = doorStatesMissingWarning(
             game,

@@ -31,7 +31,9 @@
 </div>
 
 <style>
-    .leaderboard { margin-bottom: 1rem; }
+    .leaderboard {
+        margin-bottom: 1rem;
+    }
     h3 {
         font-size: 0.9rem;
         color: #9ca3af;
@@ -39,7 +41,11 @@
         text-transform: uppercase;
         letter-spacing: 0.05em;
     }
-    .player-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .player-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
     .player-row {
         display: flex;
         align-items: center;
@@ -53,8 +59,15 @@
         background: rgba(34, 211, 238, 0.15);
         border: 1px solid rgba(34, 211, 238, 0.4);
     }
-    .rank { color: #9ca3af; width: 24px; }
-    .player-color { width: 12px; height: 12px; border-radius: 50%; }
+    .rank {
+        color: #9ca3af;
+        width: 24px;
+    }
+    .player-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
     .player-info {
         flex: 1;
         min-width: 0;
@@ -69,7 +82,10 @@
         white-space: nowrap;
         min-width: 0;
     }
-    .ai-difficulty { color: #9ca3af; font-size: 0.8rem; }
+    .ai-difficulty {
+        color: #9ca3af;
+        font-size: 0.8rem;
+    }
     .score {
         color: #9ca3af;
         font-size: 0.75rem;

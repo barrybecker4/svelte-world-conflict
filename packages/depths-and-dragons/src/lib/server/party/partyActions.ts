@@ -16,8 +16,8 @@ import { shareExplorationOnPartyRegroup } from '@dnd/game-core/party/partyRegrou
 
 function occupiedSlots(game: GameRecord): number[] {
     return Object.keys(game.dnd.sheets)
-        .map((k) => parseInt(k, 10))
-        .filter((n) => !Number.isNaN(n));
+        .map(k => parseInt(k, 10))
+        .filter(n => !Number.isNaN(n));
 }
 
 function appendPartySystemMessage(game: GameRecord, threadId: string, text: string): ChatMessage {
@@ -41,19 +41,15 @@ function runPartyMutation(game: GameRecord, mutate: () => void): void {
 
 function splitMessageText(game: GameRecord, playerSlot: number, takeSlots: number[]): string {
     const initiator = characterLabelForSlot(game.dnd.sheets, playerSlot);
-    const others = takeSlots.filter((s) => s !== playerSlot);
+    const others = takeSlots.filter(s => s !== playerSlot);
     const names =
         others.length === 0
             ? initiator
-            : `${initiator} with ${others.map((s) => characterLabelForSlot(game.dnd.sheets, s)).join(', ')}`;
+            : `${initiator} with ${others.map(s => characterLabelForSlot(game.dnd.sheets, s)).join(', ')}`;
     return `${names} split off from the party.`;
 }
 
-export function applyPartySplit(
-    game: GameRecord,
-    playerSlot: number,
-    takeSlots: number[]
-): ChatMessage {
+export function applyPartySplit(game: GameRecord, playerSlot: number, takeSlots: number[]): ChatMessage {
     runPartyMutation(game, () => {
         game.dnd.party = splitGroup(game.dnd.party!, playerSlot, takeSlots);
     });
@@ -61,14 +57,10 @@ export function applyPartySplit(
     return appendPartySystemMessage(game, threadId, splitMessageText(game, playerSlot, takeSlots));
 }
 
-export function applyPartyMerge(
-    game: GameRecord,
-    playerSlot: number,
-    withGroupId: string
-): ChatMessage {
+export function applyPartyMerge(game: GameRecord, playerSlot: number, withGroupId: string): ChatMessage {
     const before = game.dnd.party!;
-    const target = before.groups.find((g) => g.id === withGroupId);
-    const source = before.groups.find((g) => g.memberSlots.includes(playerSlot));
+    const target = before.groups.find(g => g.id === withGroupId);
+    const source = before.groups.find(g => g.memberSlots.includes(playerSlot));
     if (!target || !source) throw new PartyLayoutError('Invalid merge groups');
 
     runPartyMutation(game, () => {

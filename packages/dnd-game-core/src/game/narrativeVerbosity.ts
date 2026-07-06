@@ -18,8 +18,11 @@ export function resolveNarrativeVerbosity(dnd: Pick<DndGameState, 'narrativeVerb
 
 export function narrativeVerbosityLabel(v: NarrativeVerbosity): string {
     switch (v) {
-        case 'terse': return 'Terse';
-        case 'normal': return 'Normal';
-        case 'expressive': return 'Expressive';
+        case 'terse':
+            return 'Terse';
+        case 'normal':
+            return 'Normal';
+        case 'expressive':
+            return 'Expressive';
     }
 }

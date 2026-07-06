@@ -13,10 +13,7 @@ export function countAliveTanks(players: Player[], tanks: Record<number, TankSta
     return players.filter(p => tanks[p.slotIndex]?.alive).length;
 }
 
-export function sortPlayersByHealth(
-    players: Player[],
-    tanks: Record<number, TankState>
-): LeaderboardPlayer[] {
+export function sortPlayersByHealth(players: Player[], tanks: Record<number, TankState>): LeaderboardPlayer[] {
     return [...players]
         .filter(p => tanks[p.slotIndex])
         .sort((a, b) => {

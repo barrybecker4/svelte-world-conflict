@@ -5,13 +5,7 @@ import type {
     BlueprintEntity,
     ScenarioLevelConstraints
 } from '../types';
-import type {
-    ExplorationMap,
-    MapLandmark,
-    MapLocation,
-    MapRegion,
-    MapRegionAppearance
-} from '../../map/types';
+import type { ExplorationMap, MapLandmark, MapLocation, MapRegion, MapRegionAppearance } from '../../map/types';
 import { levelDefinitionFor } from '../constraints/levelConstraints';
 import {
     GRID_WIDTH,
@@ -63,7 +57,10 @@ export function computeBlueprintGridLayout(
         return { width: GRID_WIDTH, height: GRID_HEIGHT, center: nominalCenter };
     }
 
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    let minX = Infinity,
+        minY = Infinity,
+        maxX = -Infinity,
+        maxY = -Infinity;
     for (const room of rooms) {
         const size = roomToGridSize(room.widthFt, room.heightFt, feetPerSquare);
         const rx = nominalCenter.x + Math.round(room.x * tileScale.x) - Math.floor(size.w / 2);
@@ -147,9 +144,7 @@ function carveBlueprintConnections(
         if (!parentRegion || !childRegion) continue;
         const openOutdoor =
             outdoorLevel ||
-            (regionAppearance[conn.from] === 'outdoor' &&
-                regionAppearance[conn.to] === 'outdoor' &&
-                conn.doorOpen);
+            (regionAppearance[conn.from] === 'outdoor' && regionAppearance[conn.to] === 'outdoor' && conn.doorOpen);
         const door = openOutdoor
             ? carveOpenOutdoorConnection(map.grid, parentRegion, childRegion, conn.direction)
             : carveDirectedConnection(map.grid, parentRegion, childRegion, conn.direction);
@@ -184,8 +179,11 @@ export function carveProceduralTileLayer(
     const levelDef = levelDefinitionFor(constraints, blueprint.levelId);
     const feetPerSquare = feetPerSquareForLevel(levelDef);
     const tileScale = BLUEPRINT_TILE_SCALE;
-    const { width: gridWidth, height: gridHeight, center: gridCenter } =
-        computeBlueprintGridLayout(blueprint.rooms, feetPerSquare, tileScale);
+    const {
+        width: gridWidth,
+        height: gridHeight,
+        center: gridCenter
+    } = computeBlueprintGridLayout(blueprint.rooms, feetPerSquare, tileScale);
 
     map.grid = {
         width: gridWidth,
@@ -200,9 +198,7 @@ export function carveProceduralTileLayer(
     applyBlueprintLandmarks(map, blueprint);
 }
 
-export function createBakeExplorationMapStub(
-    blueprint: LevelBlueprint,
-): ExplorationMap {
+export function createBakeExplorationMapStub(blueprint: LevelBlueprint): ExplorationMap {
     const locations: Record<string, MapLocation> = {};
     const regionAppearance: Record<string, MapRegionAppearance> = {};
     for (const room of blueprint.rooms) {
@@ -211,7 +207,7 @@ export function createBakeExplorationMapStub(
     }
     return {
         locations,
-        connections: blueprint.connections.map((c) => ({
+        connections: blueprint.connections.map(c => ({
             from: c.from,
             to: c.to,
             doorOpen: c.doorOpen

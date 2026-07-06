@@ -50,8 +50,10 @@ export function computeStateUpdateEffects(
     newState: SpaceWarState,
     localSlotIndex: number | null
 ): StateUpdateEffects {
-    const playPhaserSound = newState.tick > prevState.tick && countPendingFires(prevState, newState, 'firePhaserPending') > 0;
-    const playPhotonSound = newState.tick > prevState.tick && countPendingFires(prevState, newState, 'firePhotonPending') > 0;
+    const playPhaserSound =
+        newState.tick > prevState.tick && countPendingFires(prevState, newState, 'firePhaserPending') > 0;
+    const playPhotonSound =
+        newState.tick > prevState.tick && countPendingFires(prevState, newState, 'firePhotonPending') > 0;
 
     let playExplosionSound = false;
     if (newState.explosions.length > prevState.explosions.length) {

@@ -140,22 +140,22 @@
 </script>
 
 {#if company?.status === 'active'}
-    <div class="{embedded ? 'border-t border-gray-700/60 py-4' : 'game-panel p-4'}">
+    <div class={embedded ? 'border-t border-gray-700/60 py-4' : 'game-panel p-4'}>
         {#if embedded}
             <MetricTooltip text={TOOLTIP_DIVIDEND}>
                 {#snippet children()}
-                    <h3 class="text-sm font-semibold mb-3 cursor-help">Dividend rate</h3>
+                    <h3 class="mb-3 cursor-help text-sm font-semibold">Dividend rate</h3>
                 {/snippet}
             </MetricTooltip>
         {:else}
-            <h3 class="text-lg font-semibold mb-2">Dividend rate</h3>
+            <h3 class="mb-2 text-lg font-semibold">Dividend rate</h3>
         {/if}
 
-        <div class="flex justify-between items-baseline gap-2 mb-1 flex-wrap">
+        <div class="mb-1 flex flex-wrap items-baseline justify-between gap-2">
             <label for="dividend-rate" class="text-xs font-medium">
                 Weekly payout rate: {rate.toFixed(1)}%
             </label>
-            <span class="text-xs text-gray-400 shrink-0">
+            <span class="shrink-0 text-xs text-gray-400">
                 Last week would've paid
                 <CurrencyAmount
                     value={formatCurrency(projectedPayout)}
@@ -198,7 +198,7 @@
             {/if}
         </div>
 
-        <div class="text-xs text-gray-500 mt-1 space-y-0.5">
+        <div class="mt-1 space-y-0.5 text-xs text-gray-500">
             <p class={inDistress ? 'text-amber-400' : ''} id={inDistress ? 'dividend-rate-distress-desc' : undefined}>
                 {helperText}
             </p>

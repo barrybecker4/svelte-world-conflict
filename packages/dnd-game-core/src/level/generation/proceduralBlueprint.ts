@@ -8,24 +8,17 @@ import type {
     ScenarioLevelConstraints
 } from '../types';
 import type { GameDifficulty } from '../../game/types';
-import {
-    landmarksForLevel,
-    levelDefinitionFor,
-    roomsForLevel
-} from '../constraints/levelConstraints';
+import { landmarksForLevel, levelDefinitionFor, roomsForLevel } from '../constraints/levelConstraints';
 import { adjacencyToConnection } from '../shared/connectionUtils';
 import { campaignLevelSeed, createSeededRng, pickInt, shuffleWithRng } from './levelSeed';
 import { layoutRooms } from './proceduralRoomLayout';
-import {
-    proceduralMonsterTemplates,
-    type ProceduralMonsterTemplate
-} from '../../monsters/monsterCompendium';
+import { proceduralMonsterTemplates, type ProceduralMonsterTemplate } from '../../monsters/monsterCompendium';
 
 const PROCEDURAL_MONSTERS = proceduralMonsterTemplates();
 const MONSTERS_BY_TIER: Record<'weak' | 'medium' | 'tough', ProceduralMonsterTemplate[]> = {
-    weak: PROCEDURAL_MONSTERS.filter((m) => m.tier === 'weak'),
-    medium: PROCEDURAL_MONSTERS.filter((m) => m.tier === 'medium'),
-    tough: PROCEDURAL_MONSTERS.filter((m) => m.tier === 'tough')
+    weak: PROCEDURAL_MONSTERS.filter(m => m.tier === 'weak'),
+    medium: PROCEDURAL_MONSTERS.filter(m => m.tier === 'medium'),
+    tough: PROCEDURAL_MONSTERS.filter(m => m.tier === 'tough')
 };
 
 export function scaleContentBudget(
@@ -61,11 +54,7 @@ function pickMonsterTemplate(rng: () => number, difficulty: GameDifficulty): Pro
     return MONSTERS_BY_TIER.tough[pickInt(rng, 0, MONSTERS_BY_TIER.tough.length - 1)]!;
 }
 
-function monsterGroupCount(
-    template: ProceduralMonsterTemplate,
-    rng: () => number,
-    difficulty: GameDifficulty
-): number {
+function monsterGroupCount(template: ProceduralMonsterTemplate, rng: () => number, difficulty: GameDifficulty): number {
     const base = template.count + pickInt(rng, -1, 1);
     if (difficulty === 'hard') return Math.max(1, base + pickInt(rng, 1, 2));
     return Math.max(1, base);
@@ -79,9 +68,7 @@ function buildConnections(
     adjacencies: ScenarioLevelConstraints['requiredAdjacencies'],
     levelId: string
 ): BlueprintConnection[] {
-    return adjacencies
-        .filter((a) => a.levelId === levelId)
-        .map(adjacencyToConnection);
+    return adjacencies.filter(a => a.levelId === levelId).map(adjacencyToConnection);
 }
 
 function entityKindForRoom(roomId: string, kind: BlueprintEntityKind, label: string): BlueprintEntity {
@@ -116,7 +103,10 @@ function populateEntities(
     difficulty: GameDifficulty = 'easy'
 ): BlueprintEntity[] {
     const entities: BlueprintEntity[] = [];
-    const shuffledRooms = shuffleWithRng(rooms.filter((r) => r.appearance !== 'outdoor'), rng);
+    const shuffledRooms = shuffleWithRng(
+        rooms.filter(r => r.appearance !== 'outdoor'),
+        rng
+    );
 
     for (const lm of landmarks ?? []) {
         if (lm.levelId !== levelId) continue;
@@ -153,12 +143,7 @@ function populateEntities(
         rooms,
         roomIdx,
         pickInt(rng, budget?.minTraps ?? 0, Math.max(budget?.minTraps ?? 0, budget?.maxTraps ?? 0)),
-        (room) =>
-            entityKindForRoom(
-                room.id,
-                'trap',
-                DEFAULT_TRAPS[pickInt(rng, 0, DEFAULT_TRAPS.length - 1)]!
-            )
+        room => entityKindForRoom(room.id, 'trap', DEFAULT_TRAPS[pickInt(rng, 0, DEFAULT_TRAPS.length - 1)]!)
     );
     placeBudgetedEntities(
         entities,
@@ -166,12 +151,7 @@ function populateEntities(
         rooms,
         roomIdx,
         pickInt(rng, budget?.minTreasure ?? 0, Math.max(budget?.minTreasure ?? 0, budget?.maxTreasure ?? 0)),
-        (room) =>
-            entityKindForRoom(
-                room.id,
-                'treasure',
-                DEFAULT_TREASURE[pickInt(rng, 0, DEFAULT_TREASURE.length - 1)]!
-            )
+        room => entityKindForRoom(room.id, 'treasure', DEFAULT_TREASURE[pickInt(rng, 0, DEFAULT_TREASURE.length - 1)]!)
     );
     placeBudgetedEntities(
         entities,
@@ -179,12 +159,7 @@ function populateEntities(
         rooms,
         roomIdx,
         pickInt(rng, budget?.minPuzzles ?? 0, Math.max(budget?.minPuzzles ?? 0, budget?.maxPuzzles ?? 0)),
-        (room) =>
-            entityKindForRoom(
-                room.id,
-                'puzzle',
-                DEFAULT_PUZZLES[pickInt(rng, 0, DEFAULT_PUZZLES.length - 1)]!
-            )
+        room => entityKindForRoom(room.id, 'puzzle', DEFAULT_PUZZLES[pickInt(rng, 0, DEFAULT_PUZZLES.length - 1)]!)
     );
 
     for (const room of rooms) {
@@ -196,11 +171,7 @@ function populateEntities(
     return entities;
 }
 
-export function variantBlueprintSeed(
-    scenarioId: string,
-    levelId: string,
-    variantId: string
-): string {
+export function variantBlueprintSeed(scenarioId: string, levelId: string, variantId: string): string {
     return `${scenarioId}:${levelId}:${variantId}`;
 }
 
@@ -218,13 +189,7 @@ export function generateProceduralBlueprint(
             : campaignLevelSeed(gameId, levelId);
     const rng = createSeededRng(seed);
     const required = roomsForLevel(constraints, levelId);
-    const rooms = layoutRooms(
-        required,
-        constraints.requiredAdjacencies,
-        levelId,
-        rng,
-        levelDef.kind
-    );
+    const rooms = layoutRooms(required, constraints.requiredAdjacencies, levelId, rng, levelDef.kind);
     const connections = buildConnections(constraints.requiredAdjacencies, levelId);
     const difficulty = options?.difficulty ?? 'easy';
     const budget = scaleContentBudget(constraints.contentBudgets?.[levelId], difficulty);

@@ -21,10 +21,7 @@
     <div class="games-list">
         <h3>Open Games ({games.length})</h3>
         {#each games as game}
-            <GameCard
-                {game}
-                onjoin={(e) => onJoinGame(e.gameId, e.slotIndex)}
-            />
+            <GameCard {game} onjoin={e => onJoinGame(e.gameId, e.slotIndex)} />
         {/each}
     </div>
 {:else}

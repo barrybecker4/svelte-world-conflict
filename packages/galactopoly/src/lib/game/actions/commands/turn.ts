@@ -1,12 +1,21 @@
-import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
-import {TurnManager} from '$lib/game/mechanics/TurnManager';
-import {GALACTOPOLY_CONSTANTS} from '$lib/game/constants/gameConstants';
-import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/playerEventFactory';
-import {formatPlayerNameForLog} from '$lib/utils/logMessageUtils';
-import type {ApplyGalactopolyResult} from '../types';
-import {emptyPresentation, requireCurrentTurn, requireNotEliminated, requirePlayer, resultWithEvents} from './helpers';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { TurnManager } from '$lib/game/mechanics/TurnManager';
+import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import type { ApplyGalactopolyResult } from '../types';
+import {
+    emptyPresentation,
+    requireCurrentTurn,
+    requireNotEliminated,
+    requirePlayer,
+    resultWithEvents
+} from './helpers';
 
-function autoBankruptEvent(slot: number, player: NonNullable<ReturnType<GalactopolyGameState['getPlayerBySlot']>>): PlayerEventPayload {
+function autoBankruptEvent(
+    slot: number,
+    player: NonNullable<ReturnType<GalactopolyGameState['getPlayerBySlot']>>
+): PlayerEventPayload {
     return createPlayerEvent(
         slot,
         player.name,
@@ -43,10 +52,7 @@ export function applyEndTurn(gs: GalactopolyGameState, playerSlot: number): Appl
     requireCurrentTurn(gs, playerSlot);
     assertCanEndTurn(gs, playerSlot);
 
-    const bankruptedSlots = TurnManager.checkAndAutoBankrupt(
-        gs,
-        GALACTOPOLY_CONSTANTS.NEGATIVE_CREDITS_TIMEOUT_MS
-    );
+    const bankruptedSlots = TurnManager.checkAndAutoBankrupt(gs, GALACTOPOLY_CONSTANTS.NEGATIVE_CREDITS_TIMEOUT_MS);
     const playerEvents = collectAutoBankruptEvents(gs, bankruptedSlots);
 
     TurnManager.checkAndEndGameIfNeeded(gs);

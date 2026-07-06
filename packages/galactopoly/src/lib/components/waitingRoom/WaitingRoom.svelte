@@ -204,7 +204,12 @@
                 <h2>Players</h2>
                 <div class="player-list">
                     {#each allSlots as slot (slot.slotIndex)}
-                        <div class="player-item" class:open-slot={slot.type === 'open'} class:ai-slot={slot.type === 'ai'} class:creator-slot={slot.type === 'creator'}>
+                        <div
+                            class="player-item"
+                            class:open-slot={slot.type === 'open'}
+                            class:ai-slot={slot.type === 'ai'}
+                            class:creator-slot={slot.type === 'creator'}
+                        >
                             {#if slot.type === 'open'}
                                 <span class="slot-label">🔓</span>
                             {:else if slot.type === 'ai'}
@@ -237,7 +242,12 @@
 
         <footer>
             {#if isCreator}
-                <Button variant="primary" onclick={handleStartGame} disabled={!canStartGame} data-testid="start-game-btn">Start Anyway</Button>
+                <Button
+                    variant="primary"
+                    onclick={handleStartGame}
+                    disabled={!canStartGame}
+                    data-testid="start-game-btn">Start Anyway</Button
+                >
             {/if}
             <Button variant="ghost" onclick={handleLeaveGame}>Leave Game</Button>
         </footer>

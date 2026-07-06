@@ -1,8 +1,5 @@
 import type { GameRecord, VisualEntity } from '@dnd/game-core/types';
-import {
-    matchedNpcEntitiesForRoom,
-    roomHasStructuredCreatures
-} from '@dnd/game-core/sceneImage/roomCreatures';
+import { matchedNpcEntitiesForRoom, roomHasStructuredCreatures } from '@dnd/game-core/sceneImage/roomCreatures';
 import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 
 export function matchedNpcEntities(
@@ -17,6 +14,6 @@ export function matchedNpcEntities(
     const registry = game.dnd.visualRegistry;
     if (!registry) return [];
     return Object.values(registry)
-        .filter((e) => !presentPcIds.has(e.id) && entityMatchesPrompt(e, dmPrompt))
+        .filter(e => !presentPcIds.has(e.id) && entityMatchesPrompt(e, dmPrompt))
         .sort((a, b) => (a.lastSeenAt ?? 0) - (b.lastSeenAt ?? 0));
 }

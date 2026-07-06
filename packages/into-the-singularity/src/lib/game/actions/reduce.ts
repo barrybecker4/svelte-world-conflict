@@ -68,15 +68,8 @@ export interface ProposalActionServerResult {
 
 export interface SingularityReducerServerContext {
     executePlayerAction(game: GameRecord, action: SingularityPlayerAction): PlayerActionServerResult;
-    executeAdvanceSimulation(
-        game: GameRecord,
-        now: number,
-        elapsedSeconds: number
-    ): AdvanceSimulationServerResult;
-    executeProposalAction(
-        game: GameRecord,
-        action: SingularityProposalAction
-    ): ProposalActionServerResult;
+    executeAdvanceSimulation(game: GameRecord, now: number, elapsedSeconds: number): AdvanceSimulationServerResult;
+    executeProposalAction(game: GameRecord, action: SingularityProposalAction): ProposalActionServerResult;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -94,9 +87,10 @@ export function makeMinimalGameRecord(state: GameState, players: PlayerRecord[])
 
 function applySimulationDeltas(state: GameState, pres: SingularityActionPresentation): void {
     if (pres.newEventLogEntries?.length) {
-        const newEntries = pres.newEventLogEntries.map(
-            (e: SerializedGameEvent) => ({ ...e, timestamp: new Date(e.timestamp) })
-        );
+        const newEntries = pres.newEventLogEntries.map((e: SerializedGameEvent) => ({
+            ...e,
+            timestamp: new Date(e.timestamp)
+        }));
         state.eventLog = [...(state.eventLog ?? []), ...newEntries];
     }
     if (pres.newMacroHistoryEntries?.length) {
@@ -183,10 +177,7 @@ export function reduceSingularity(
 
 // ─── Wire action builder ──────────────────────────────────────────────────────
 
-export function toWireAction(
-    action: SingularityWireAction,
-    result?: ReduceSingularityResult
-): SingularityWireAction {
+export function toWireAction(action: SingularityWireAction, result?: ReduceSingularityResult): SingularityWireAction {
     const pres = result?.presentation;
     if (!pres) return action;
 

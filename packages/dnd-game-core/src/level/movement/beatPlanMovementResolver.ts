@@ -11,7 +11,7 @@ import { resolveFreeformMovementFromIntent } from './freeformMovementResolver';
 import type { PlayerMovementResolution } from './movementResolutionTypes';
 
 function slotIdsToNumbers(sheetIds: string[]): number[] {
-    return sheetIds.map((id) => Number.parseInt(id, 10)).filter((n) => !Number.isNaN(n));
+    return sheetIds.map(id => Number.parseInt(id, 10)).filter(n => !Number.isNaN(n));
 }
 
 function movingSlotsFromSplitPlan(
@@ -22,13 +22,13 @@ function movingSlotsFromSplitPlan(
     const split = plan?.partyLayout?.split;
     if (!split || split.groups.length < 2 || !playerMessages?.length) return undefined;
 
-    const authorSlot = playerMessages.find((m) => typeof m.authorSlot === 'number')?.authorSlot;
+    const authorSlot = playerMessages.find(m => typeof m.authorSlot === 'number')?.authorSlot;
     if (typeof authorSlot !== 'number') return undefined;
 
     for (const group of split.groups) {
         const slots = slotIdsToNumbers(group.sheetIds);
         if (slots.includes(authorSlot)) {
-            const filtered = slots.filter((s) => witnessingSlots.includes(s));
+            const filtered = slots.filter(s => witnessingSlots.includes(s));
             return filtered.length > 0 ? filtered : slots;
         }
     }
@@ -43,7 +43,7 @@ function movingSlotsFromBeatPlan(
 ): number[] {
     if (movement.slots?.length) {
         const want = new Set(movement.slots);
-        const filtered = witnessingSlots.filter((s) => want.has(String(s)));
+        const filtered = witnessingSlots.filter(s => want.has(String(s)));
         if (filtered.length > 0) return filtered;
     }
 

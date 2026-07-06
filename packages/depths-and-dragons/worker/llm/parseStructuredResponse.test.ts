@@ -13,10 +13,7 @@ describe('parseStructuredResponse', () => {
     });
 
     it('parses response string envelope', () => {
-        const result = parseStructuredResponse(
-            { response: '{"summary":"Compact recap."}' },
-            parseCompressedSummary
-        );
+        const result = parseStructuredResponse({ response: '{"summary":"Compact recap."}' }, parseCompressedSummary);
         expect(result).toEqual({ summary: 'Compact recap.' });
     });
 
@@ -39,10 +36,7 @@ describe('parseStructuredResponse', () => {
 
     it('rejects result envelope without response', () => {
         expect(() =>
-            parseStructuredResponse(
-                { result: { summary: 'Goblins cleared the cellar.' } },
-                parseCompressedSummary
-            )
+            parseStructuredResponse({ result: { summary: 'Goblins cleared the cellar.' } }, parseCompressedSummary)
         ).toThrow(StructuredLlmParseError);
     });
 

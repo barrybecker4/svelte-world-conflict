@@ -1,10 +1,6 @@
 import type { GameRecord } from '../../types';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
-import {
-    ensureCampaignLevelsState,
-    ensureLevelGenerated,
-    projectActiveBlueprintMap
-} from '../../level/levelState';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 import { createStarterSheet } from '../../lifecycle/phases';
 import { createNewGameRecord } from '../../lifecycle/initialState';
 import { PLAYER_COLORS } from '../../player/limits';

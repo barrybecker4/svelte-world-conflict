@@ -13,7 +13,6 @@ function isValidMovementIntent(intent: MovementIntent): boolean {
     if (intent.steps?.length) return true;
     if (intent.destinationRoomId?.trim()) return true;
     return !!intent.levelTransition?.toRoomId?.trim();
-
 }
 
 export function parseClientMovementIntent(raw: unknown): MovementIntent | undefined {
@@ -31,7 +30,7 @@ export function movementIntentFromTransitionActionText(
 ): MovementIntent | undefined {
     const text = actionText.trim();
     if (!text) return undefined;
-    const transition = listLevelTransitionExits(game, roomId).find((t) => t.actionText === text);
+    const transition = listLevelTransitionExits(game, roomId).find(t => t.actionText === text);
     if (!transition) return undefined;
     return movementIntentForLevelTransition(transition);
 }
@@ -106,18 +105,12 @@ export function formatClientMovementIntentsForPrompt(
     game?: GameRecord,
     anchorSlot?: number
 ): string | undefined {
-    if (
-        game != null &&
-        anchorSlot != null &&
-        hasBlockedMapUiMovementDuringCombat(messages, game, anchorSlot)
-    ) {
+    if (game != null && anchorSlot != null && hasBlockedMapUiMovementDuringCombat(messages, game, anchorSlot)) {
         return undefined;
     }
     const lines: string[] = [];
     for (const message of messages) {
-        const intent = message.movementIntent
-            ? parseClientMovementIntent(message.movementIntent)
-            : undefined;
+        const intent = message.movementIntent ? parseClientMovementIntent(message.movementIntent) : undefined;
         if (!intent) continue;
         lines.push(`- slot ${String(message.authorSlot)}: ${JSON.stringify(intent)}`);
     }

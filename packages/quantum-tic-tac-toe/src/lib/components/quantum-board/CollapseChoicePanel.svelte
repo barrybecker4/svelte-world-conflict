@@ -49,7 +49,9 @@
                         </div>
                     {/each}
                 </div>
-                <button type="button" class="collapse-btn" onclick={() => onCollapse(opt.index)}>Use this outcome</button>
+                <button type="button" class="collapse-btn" onclick={() => onCollapse(opt.index)}
+                    >Use this outcome</button
+                >
             </div>
         {/each}
     </div>

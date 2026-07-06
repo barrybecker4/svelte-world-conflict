@@ -24,17 +24,11 @@ export function buildNameSlots(sheets: Record<string, CharacterSheet>): NameSlot
     return out.sort((a, b) => b.name.length - a.name.length);
 }
 
-export function layoutFromPartition(
-    allSlots: number[],
-    groups: number[][]
-): PartyLayout {
+export function layoutFromPartition(allSlots: number[], groups: number[][]): PartyLayout {
     const cryptoRef = globalThis.crypto;
     return {
         groups: groups.map((memberSlots, i) => {
-            const threadId =
-                i === 0 && groups.length === 1
-                    ? 'main'
-                    : cryptoRef.randomUUID();
+            const threadId = i === 0 && groups.length === 1 ? 'main' : cryptoRef.randomUUID();
             return {
                 id: i === 0 && groups.length === 1 ? MAIN_PARTY_GROUP_ID : cryptoRef.randomUUID(),
                 memberSlots: [...memberSlots].sort((a, b) => a - b),
@@ -119,18 +113,13 @@ function singularizeToken(token: string): string {
 function combatTargetTokens(core: string): string[] {
     return core
         .split(' ')
-        .filter(
-            (w) =>
-                w.length > 2 &&
-                combatVerbStem(w) === undefined &&
-                !COMBAT_STOP_WORDS.has(w)
-        )
+        .filter(w => w.length > 2 && combatVerbStem(w) === undefined && !COMBAT_STOP_WORDS.has(w))
         .map(singularizeToken);
 }
 
 function sharedCombatTargets(a: string, b: string): string[] {
     const targetsB = new Set(combatTargetTokens(b));
-    return combatTargetTokens(a).filter((t) => targetsB.has(t));
+    return combatTargetTokens(a).filter(t => targetsB.has(t));
 }
 
 function combatVerbStem(token: string): string | undefined {
@@ -150,17 +139,17 @@ function combatVerbStem(token: string): string | undefined {
 const COMBAT_PRONOUN_TARGETS = new Set(['them', 'those', 'it', 'him', 'her']);
 
 export function hasCombatVerb(core: string): boolean {
-    return core.split(' ').some((t) => combatVerbStem(t) !== undefined);
+    return core.split(' ').some(t => combatVerbStem(t) !== undefined);
 }
 
 function coreUsesCombatPronounTarget(core: string): boolean {
-    return core.split(' ').some((t) => COMBAT_PRONOUN_TARGETS.has(t));
+    return core.split(' ').some(t => COMBAT_PRONOUN_TARGETS.has(t));
 }
 
 function coresShareCombatEncounterViaPronoun(cores: string[]): boolean {
-    if (cores.length < 2 || !cores.every((c) => hasCombatVerb(c))) return false;
+    if (cores.length < 2 || !cores.every(c => hasCombatVerb(c))) return false;
     const withPronoun = cores.filter(coreUsesCombatPronounTarget);
-    const withExplicit = cores.filter((c) => combatTargetTokens(c).length > 0);
+    const withExplicit = cores.filter(c => combatTargetTokens(c).length > 0);
     return withPronoun.length > 0 && withExplicit.length > 0;
 }
 
@@ -170,12 +159,12 @@ export function splitActionCoresEquivalent(a: string, b: string): boolean {
     if (!a || !b) return false;
     if (a.includes(b) || b.includes(a)) return true;
 
-    const tokensA = a.split(' ').filter((w) => w.length > 2);
-    const tokensB = b.split(' ').filter((w) => w.length > 2);
+    const tokensA = a.split(' ').filter(w => w.length > 2);
+    const tokensB = b.split(' ').filter(w => w.length > 2);
     const setB = new Set(tokensB);
-    const shared = tokensA.filter((t) => setB.has(t));
-    const hasCombatA = tokensA.some((t) => combatVerbStem(t) !== undefined);
-    const hasCombatB = tokensB.some((t) => combatVerbStem(t) !== undefined);
+    const shared = tokensA.filter(t => setB.has(t));
+    const hasCombatA = tokensA.some(t => combatVerbStem(t) !== undefined);
+    const hasCombatB = tokensB.some(t => combatVerbStem(t) !== undefined);
     if (hasCombatA && hasCombatB) {
         if (
             (coreUsesCombatPronounTarget(a) && combatTargetTokens(b).length > 0) ||
@@ -183,7 +172,7 @@ export function splitActionCoresEquivalent(a: string, b: string): boolean {
         ) {
             return true;
         }
-        const sharedTargets = shared.filter((t) => combatVerbStem(t) === undefined);
+        const sharedTargets = shared.filter(t => combatVerbStem(t) === undefined);
         if (sharedTargets.length >= 1) return true;
     }
     return (hasCombatA || hasCombatB) && sharedCombatTargets(a, b).length >= 1;
@@ -200,12 +189,12 @@ function allSplitActionCoresEquivalent(cores: string[]): boolean {
 
 function allGroupsShareCombatTarget(cores: string[]): boolean {
     if (cores.length < 2) return false;
-    if (!cores.every((c) => hasCombatVerb(c))) return false;
-    const targetSets = cores.map((c) => new Set(combatTargetTokens(c)));
+    if (!cores.every(c => hasCombatVerb(c))) return false;
+    const targetSets = cores.map(c => new Set(combatTargetTokens(c)));
     const [first, ...rest] = targetSets;
     if (!first || first.size === 0) return false;
     for (const token of first) {
-        if (rest.every((set) => set.has(token))) return true;
+        if (rest.every(set => set.has(token))) return true;
     }
     return false;
 }
@@ -216,8 +205,8 @@ export function splitPlanGroupActionCores(
 ): string[] {
     const nameSlots = buildNameSlots(sheets);
     return split.groups
-        .map((g) => stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots))
-        .filter((t) => t.length > 0);
+        .map(g => stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots))
+        .filter(t => t.length > 0);
 }
 
 /**
@@ -245,10 +234,9 @@ export function splitPlanIsPerPcCooperativeCombat(
 ): boolean {
     const cores = splitPlanGroupActionCores(split, sheets);
     if (cores.length < 2) return false;
-    if (split.groups.some((g) => g.sheetIds.length !== 1)) return false;
-    if (!cores.every((c) => hasCombatVerb(c))) return false;
+    if (split.groups.some(g => g.sheetIds.length !== 1)) return false;
+    if (!cores.every(c => hasCombatVerb(c))) return false;
     return !splitPlanHasGeographicDivergence(split, sheets);
-
 }
 
 const PASSIVE_SPLIT_ACTION_PREFIXES = [
@@ -270,7 +258,7 @@ const PASSIVE_SPLIT_ACTION_PREFIXES = [
 export function isPassiveSplitGroupAction(normalizedCore: string): boolean {
     if (!normalizedCore) return false;
     return PASSIVE_SPLIT_ACTION_PREFIXES.some(
-        (prefix) => normalizedCore === prefix || normalizedCore.startsWith(`${prefix} `)
+        prefix => normalizedCore === prefix || normalizedCore.startsWith(`${prefix} `)
     );
 }
 
@@ -284,18 +272,17 @@ export function splitPlanIsSoloTaskWithWaitingAllies(
 ): boolean {
     const nameSlots = buildNameSlots(sheets);
     const groupsWithCores = split.groups
-        .map((g) => ({
+        .map(g => ({
             core: stripCharacterNamesFromAction(g.actionText?.trim() ?? '', nameSlots)
         }))
-        .filter((g) => g.core.length > 0);
+        .filter(g => g.core.length > 0);
     if (groupsWithCores.length !== 2) return false;
-    const passive = groupsWithCores.filter((g) => isPassiveSplitGroupAction(g.core));
-    const active = groupsWithCores.filter((g) => !isPassiveSplitGroupAction(g.core));
+    const passive = groupsWithCores.filter(g => isPassiveSplitGroupAction(g.core));
+    const active = groupsWithCores.filter(g => !isPassiveSplitGroupAction(g.core));
     return passive.length === 1 && active.length === 1;
 }
 
-const GEO_DIRECTION_PATTERN =
-    /\b(?:north|south|east|west|northeast|northwest|southeast|southwest|up|down|stairs)\b/;
+const GEO_DIRECTION_PATTERN = /\b(?:north|south|east|west|northeast|northwest|southeast|southwest|up|down|stairs)\b/;
 const GEO_MOVE_PATTERN =
     /\b(?:go|goes|head|heads|walk|walks|travel|travels|enter|enters|leave|leaves|run|runs|move|moves)\w*\b/;
 
@@ -306,18 +293,13 @@ export function splitPlanHasGeographicDivergence(
 ): boolean {
     const cores = splitPlanGroupActionCores(split, sheets);
     if (cores.length < 2) return false;
-    const directed = cores.filter((c) => GEO_DIRECTION_PATTERN.test(c) && GEO_MOVE_PATTERN.test(c));
+    const directed = cores.filter(c => GEO_DIRECTION_PATTERN.test(c) && GEO_MOVE_PATTERN.test(c));
     if (directed.length < 2) return false;
-    const directions = directed
-        .map((c) => c.match(GEO_DIRECTION_PATTERN)?.[0])
-        .filter((d): d is string => Boolean(d));
+    const directions = directed.map(c => c.match(GEO_DIRECTION_PATTERN)?.[0]).filter((d): d is string => Boolean(d));
     return new Set(directions).size >= 2;
 }
 
-export function partitionDiffersFromGroup(
-    currentMemberSlots: number[],
-    groups: number[][]
-): boolean {
+export function partitionDiffersFromGroup(currentMemberSlots: number[], groups: number[][]): boolean {
     if (groups.length < 2) return false;
     const sortedCurrent = [...currentMemberSlots].sort((a, b) => a - b);
     const flat = groups.flat().sort((a, b) => a - b);

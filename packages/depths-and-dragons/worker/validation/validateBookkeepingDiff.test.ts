@@ -3,10 +3,7 @@ import { validateBookkeepingDiff } from './validateBookkeepingDiff';
 import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
 import { enforceBookkeepingPolicy } from '@dnd/game-core/bookkeeping/policy/bookkeepingPolicy';
 import { createStarterSheet } from '@dnd/game-core/lifecycle/phases';
-import {
-    ensureCampaignLevelsState,
-    switchActiveLevel
-} from '@dnd/game-core/level/levelState';
+import { ensureCampaignLevelsState, switchActiveLevel } from '@dnd/game-core/level/levelState';
 import type { GameRecord } from '@dnd/game-core/types';
 import type { PlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
 
@@ -19,7 +16,7 @@ describe('validateBookkeepingDiff', () => {
             spellCasts: [{ sheetId: '0', spellLevel: 1 }]
         };
         const warnings = validateBookkeepingDiff('', diff, { beatPlan });
-        expect(warnings.some((w) => w.code === 'spell_cast_planned_no_slot_delta')).toBe(true);
+        expect(warnings.some(w => w.code === 'spell_cast_planned_no_slot_delta')).toBe(true);
     });
 
     it('no warning when spellSlotUse matches beat plan', () => {
@@ -33,8 +30,8 @@ describe('validateBookkeepingDiff', () => {
             spellCasts: [{ sheetId: '0', spellLevel: 1 }]
         };
         const warnings = validateBookkeepingDiff('', diff, { beatPlan });
-        expect(warnings.some((w) => w.code === 'spell_cast_planned_no_slot_delta')).toBe(false);
-        expect(warnings.some((w) => w.code === 'spell_cast_plan_mismatch')).toBe(false);
+        expect(warnings.some(w => w.code === 'spell_cast_planned_no_slot_delta')).toBe(false);
+        expect(warnings.some(w => w.code === 'spell_cast_plan_mismatch')).toBe(false);
     });
 
     it('warns when beat plan requests regroup but diff omits partyRegroup and party is still split', () => {
@@ -48,7 +45,7 @@ describe('validateBookkeepingDiff', () => {
             beatPlan,
             partyGroupCount: 2
         });
-        expect(warnings.some((w) => w.code === 'regroup_planned_not_in_diff')).toBe(true);
+        expect(warnings.some(w => w.code === 'regroup_planned_not_in_diff')).toBe(true);
     });
 
     it('no regroup warning when beat plan regroup was already applied', () => {
@@ -63,7 +60,7 @@ describe('validateBookkeepingDiff', () => {
             regroupAlreadyApplied: true,
             partyGroupCount: 1
         });
-        expect(warnings.some((w) => w.code === 'regroup_planned_not_in_diff')).toBe(false);
+        expect(warnings.some(w => w.code === 'regroup_planned_not_in_diff')).toBe(false);
     });
 
     it('no regroup warning when party was never split', () => {
@@ -74,7 +71,7 @@ describe('validateBookkeepingDiff', () => {
             partyLayout: { regroup: true }
         };
         const warnings = validateBookkeepingDiff('', diff, { beatPlan, partyGroupCount: 1 });
-        expect(warnings.some((w) => w.code === 'regroup_planned_not_in_diff')).toBe(false);
+        expect(warnings.some(w => w.code === 'regroup_planned_not_in_diff')).toBe(false);
     });
 
     it('warns when client movementIntent present but beat plan movement is none', () => {
@@ -87,9 +84,7 @@ describe('validateBookkeepingDiff', () => {
             beatPlan,
             clientMovementIntent: { steps: ['w'] }
         });
-        expect(warnings.some((w) => w.code === 'client_movement_intent_beat_plan_mismatch')).toBe(
-            true
-        );
+        expect(warnings.some(w => w.code === 'client_movement_intent_beat_plan_mismatch')).toBe(true);
     });
 
     it('does not warn when movement was resolved from client map intent', () => {
@@ -103,9 +98,7 @@ describe('validateBookkeepingDiff', () => {
             clientMovementIntent: { steps: ['w'] },
             movementSource: 'clientMovementIntent'
         });
-        expect(warnings.some((w) => w.code === 'client_movement_intent_beat_plan_mismatch')).toBe(
-            false
-        );
+        expect(warnings.some(w => w.code === 'client_movement_intent_beat_plan_mismatch')).toBe(false);
     });
 
     it('no door warning after policy merges beat plan doorStates into empty bookkeeping', () => {
@@ -141,17 +134,15 @@ describe('validateBookkeepingDiff', () => {
             game,
             anchorSlot: 0
         });
-        expect(warningsRaw.some((w) => w.code === 'door_state_planned_not_in_diff')).toBe(true);
+        expect(warningsRaw.some(w => w.code === 'door_state_planned_not_in_diff')).toBe(true);
         const { diff } = enforceBookkeepingPolicy(raw, game, beatPlan, { anchorSlot: 0 });
         const warningsAfter = validateBookkeepingDiff('', diff, {
             beatPlan,
             game,
             anchorSlot: 0
         });
-        expect(warningsAfter.filter((w) => w.code.startsWith('door_state'))).toEqual([]);
-        expect(diff.mapUpdate?.doorStates).toEqual([
-            { from: 'town-gate', to: 'oakhurst-town-hall', open: true }
-        ]);
+        expect(warningsAfter.filter(w => w.code.startsWith('door_state'))).toEqual([]);
+        expect(diff.mapUpdate?.doorStates).toEqual([{ from: 'town-gate', to: 'oakhurst-town-hall', open: true }]);
     });
 
     it('no spell warning after policy merges beat plan spellCast into empty bookkeeping', () => {
@@ -181,7 +172,7 @@ describe('validateBookkeepingDiff', () => {
             beatPlan,
             sheets: game.dnd.sheets
         });
-        expect(warnings.filter((w) => w.code.startsWith('spell_cast'))).toEqual([]);
+        expect(warnings.filter(w => w.code.startsWith('spell_cast'))).toEqual([]);
         expect(diff.deltas[0]?.spellSlotUse).toEqual({ level: 1, count: 1 });
     });
 
@@ -198,40 +189,32 @@ describe('validateBookkeepingDiff', () => {
         const diff: BookkeepingDiff = { deltas: [], events: [] };
         const beatPlan: PlayerBeatPlan = {
             movement: { status: 'none' },
-            rolls: [
-                { id: 'd1', label: 'Bite', kind: 'damage', sheetId: '0', expression: '1d6' }
-            ]
+            rolls: [{ id: 'd1', label: 'Bite', kind: 'damage', sheetId: '0', expression: '1d6' }]
         };
         const sheet = createStarterSheet(0, 'Bar', 'Fighter');
         const warnings = validateBookkeepingDiff('', diff, {
             beatPlan,
             sheets: { '0': sheet },
             difficulty: 'easy',
-            resolvedRolls: [
-                { id: 'd1', label: 'Bite', kind: 'damage', modifier: 0, total: 4, expression: '1d6' }
-            ]
+            resolvedRolls: [{ id: 'd1', label: 'Bite', kind: 'damage', modifier: 0, total: 4, expression: '1d6' }]
         });
-        expect(warnings.some((w) => w.code === 'pc_damage_roll_no_hp_delta')).toBe(true);
+        expect(warnings.some(w => w.code === 'pc_damage_roll_no_hp_delta')).toBe(true);
     });
 
     it('warns when medium difficulty PC damage roll lacks hp delta', () => {
         const diff: BookkeepingDiff = { deltas: [], events: [] };
         const beatPlan: PlayerBeatPlan = {
             movement: { status: 'none' },
-            rolls: [
-                { id: 'd1', label: 'Fall', kind: 'damage', sheetId: '0', expression: '2d6' }
-            ]
+            rolls: [{ id: 'd1', label: 'Fall', kind: 'damage', sheetId: '0', expression: '2d6' }]
         };
         const sheet = createStarterSheet(0, 'Bari', 'Fighter');
         const warnings = validateBookkeepingDiff('', diff, {
             beatPlan,
             sheets: { '0': sheet },
             difficulty: 'medium',
-            resolvedRolls: [
-                { id: 'd1', label: 'Fall', kind: 'damage', modifier: 0, total: 8, expression: '2d6' }
-            ]
+            resolvedRolls: [{ id: 'd1', label: 'Fall', kind: 'damage', modifier: 0, total: 8, expression: '2d6' }]
         });
-        expect(warnings.some((w) => w.code === 'pc_damage_roll_no_hp_delta')).toBe(true);
+        expect(warnings.some(w => w.code === 'pc_damage_roll_no_hp_delta')).toBe(true);
     });
 
     it('warns when beat plan defeatedEntities missing from bookkeeping diff', () => {
@@ -242,10 +225,8 @@ describe('validateBookkeepingDiff', () => {
             defeatedEntities: ['vine-snake', 'root-creature']
         };
         const warnings = validateBookkeepingDiff('', diff, { beatPlan });
-        expect(warnings.some((w) => w.code === 'defeated_entities_planned_not_in_diff')).toBe(true);
-        expect(warnings.filter((w) => w.code === 'defeated_entities_planned_not_in_diff')).toHaveLength(
-            2
-        );
+        expect(warnings.some(w => w.code === 'defeated_entities_planned_not_in_diff')).toBe(true);
+        expect(warnings.filter(w => w.code === 'defeated_entities_planned_not_in_diff')).toHaveLength(2);
     });
 
     it('no defeat warning when bookkeeping matches beat plan defeatedEntities', () => {
@@ -262,7 +243,7 @@ describe('validateBookkeepingDiff', () => {
             defeatedEntities: ['vine-snake']
         };
         const warnings = validateBookkeepingDiff('', diff, { beatPlan });
-        expect(warnings.some((w) => w.code === 'defeated_entities_planned_not_in_diff')).toBe(false);
+        expect(warnings.some(w => w.code === 'defeated_entities_planned_not_in_diff')).toBe(false);
     });
 
     it('warns when combat rolls hit but bookkeeping omits defeated entityStates', () => {
@@ -289,7 +270,7 @@ describe('validateBookkeepingDiff', () => {
                 { id: 'd1', label: 'damage', kind: 'damage', modifier: 0, total: 7, expression: '1d8+3' }
             ]
         });
-        expect(warnings.some((w) => w.code === 'defeated_entities_missing_after_combat')).toBe(true);
+        expect(warnings.some(w => w.code === 'defeated_entities_missing_after_combat')).toBe(true);
     });
 
     it('warns when freeform discover from stairs landmark omits levelDelta', () => {
@@ -330,7 +311,7 @@ describe('validateBookkeepingDiff', () => {
         };
         const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
         const warnings = validateBookkeepingDiff('', diff, { beatPlan, game });
-        expect(warnings.some((w) => w.code === 'discover_missing_level_delta')).toBe(true);
+        expect(warnings.some(w => w.code === 'discover_missing_level_delta')).toBe(true);
     });
 
     it('warns when freeform discover uses levelDelta same from stairs landmark', () => {
@@ -372,7 +353,7 @@ describe('validateBookkeepingDiff', () => {
         };
         const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
         const warnings = validateBookkeepingDiff('', diff, { beatPlan, game });
-        expect(warnings.some((w) => w.code === 'discover_level_delta_same_with_stairs')).toBe(true);
+        expect(warnings.some(w => w.code === 'discover_level_delta_same_with_stairs')).toBe(true);
     });
 
     it('no levelDelta warning when discover includes levelDelta down from stairs', () => {
@@ -414,7 +395,7 @@ describe('validateBookkeepingDiff', () => {
         };
         const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
         const warnings = validateBookkeepingDiff('', diff, { beatPlan, game });
-        expect(warnings.some((w) => w.code === 'discover_missing_level_delta')).toBe(false);
-        expect(warnings.some((w) => w.code === 'discover_level_delta_same_with_stairs')).toBe(false);
+        expect(warnings.some(w => w.code === 'discover_missing_level_delta')).toBe(false);
+        expect(warnings.some(w => w.code === 'discover_level_delta_same_with_stairs')).toBe(false);
     });
 });

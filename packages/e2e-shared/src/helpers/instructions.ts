@@ -62,7 +62,13 @@ export async function skipInstructions(page: Page): Promise<void> {
 
 async function isPastInstructions(page: Page): Promise<boolean> {
     return (
-        (await page.getByTestId('player-name-input').isVisible({ timeout: 300 }).catch(() => false)) ||
-        (await page.getByTestId('home-screen').isVisible({ timeout: 300 }).catch(() => false))
+        (await page
+            .getByTestId('player-name-input')
+            .isVisible({ timeout: 300 })
+            .catch(() => false)) ||
+        (await page
+            .getByTestId('home-screen')
+            .isVisible({ timeout: 300 })
+            .catch(() => false))
     );
 }

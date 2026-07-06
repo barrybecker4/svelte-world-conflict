@@ -10,29 +10,19 @@ import { validateStaticMapBank } from './mapBank';
 import { generateProceduralBlueprint, scaleContentBudget } from './proceduralBlueprint';
 import { validateBlueprintAgainstConstraints } from '../validation/blueprintValidator';
 import { createExplorationMapFromBlueprint, createInitialRevealState } from '../blueprintToMap';
-import {
-    ensureCampaignLevelsState,
-    isBlueprintMode,
-    revealRoomInActiveLevel
-} from '../levelState';
+import { ensureCampaignLevelsState, isBlueprintMode, revealRoomInActiveLevel } from '../levelState';
 import type { GameRecord, Player } from '../../types';
 
 describe('levelConstraints', () => {
     it('loads packs for all scenarios', () => {
-        const result = validateAllScenarioConstraints([
-            'sunless-citadel',
-            'crypt-of-the-ember-king',
-            'forge-of-fury'
-        ]);
+        const result = validateAllScenarioConstraints(['sunless-citadel', 'crypt-of-the-ember-king', 'forge-of-fury']);
         expect(result.ok).toBe(true);
         expect(listLevelConstraintsPacks().length).toBe(3);
     });
 
     it('resolves starting level from starting location', () => {
         expect(resolveStartingLevelId('sunless-citadel', 'ravine-stairs')).toBe('ravine_approach');
-        expect(resolveStartingLevelId('crypt-of-the-ember-king', 'barrow-approach')).toBe(
-            'barrow_approach'
-        );
+        expect(resolveStartingLevelId('crypt-of-the-ember-king', 'barrow-approach')).toBe('barrow_approach');
     });
 });
 
@@ -49,7 +39,7 @@ describe('proceduralBlueprint', () => {
         for (const level of constraints.levels) {
             const blueprint = generateProceduralBlueprint(constraints, level.id, 'game-a', 1000);
             const validation = validateBlueprintAgainstConstraints(blueprint, constraints);
-            expect(validation.ok, validation.issues.map((i) => i.message).join('; ')).toBe(true);
+            expect(validation.ok, validation.issues.map(i => i.message).join('; ')).toBe(true);
             expect(blueprint.rooms.length).toBeGreaterThan(0);
         }
     });
@@ -70,11 +60,11 @@ describe('proceduralBlueprint', () => {
         const hard = generateProceduralBlueprint(constraints, 'citadel_l1', 'diff-hard', 1000, {
             difficulty: 'hard'
         });
-        const easyMonsters = easy.entities.filter((e) => e.kind === 'monster');
-        const hardMonsters = hard.entities.filter((e) => e.kind === 'monster');
+        const easyMonsters = easy.entities.filter(e => e.kind === 'monster');
+        const hardMonsters = hard.entities.filter(e => e.kind === 'monster');
         expect(hardMonsters.length).toBeGreaterThanOrEqual(easyMonsters.length);
-        const hardOrcs = hardMonsters.filter((m) => m.entityId === 'orc').length;
-        const easyOrcs = easyMonsters.filter((m) => m.entityId === 'orc').length;
+        const hardOrcs = hardMonsters.filter(m => m.entityId === 'orc').length;
+        const easyOrcs = easyMonsters.filter(m => m.entityId === 'orc').length;
         expect(hardOrcs).toBeGreaterThanOrEqual(easyOrcs);
         const scaled = scaleContentBudget(constraints.contentBudgets?.citadel_l1, 'hard');
         expect(scaled?.maxMonsters).toBeGreaterThan(constraints.contentBudgets!.citadel_l1!.maxMonsters!);
@@ -85,8 +75,8 @@ describe('proceduralBlueprint layout', () => {
     it('places collapsed-courtyard north of ravine-stairs', () => {
         const constraints = requireLevelConstraints('sunless-citadel');
         const blueprint = generateProceduralBlueprint(constraints, 'ravine_approach', 'layout-north', 42);
-        const stairs = blueprint.rooms.find((r) => r.id === 'ravine-stairs');
-        const collapsed = blueprint.rooms.find((r) => r.id === 'collapsed-courtyard');
+        const stairs = blueprint.rooms.find(r => r.id === 'ravine-stairs');
+        const collapsed = blueprint.rooms.find(r => r.id === 'collapsed-courtyard');
         expect(stairs).toBeDefined();
         expect(collapsed).toBeDefined();
         expect(collapsed!.y).toBeLessThan(stairs!.y);
@@ -95,8 +85,8 @@ describe('proceduralBlueprint layout', () => {
     it('places twisted-grove east of ravine-stairs', () => {
         const constraints = requireLevelConstraints('sunless-citadel');
         const blueprint = generateProceduralBlueprint(constraints, 'ravine_approach', 'layout-east', 42);
-        const stairs = blueprint.rooms.find((r) => r.id === 'ravine-stairs');
-        const grove = blueprint.rooms.find((r) => r.id === 'twisted-grove');
+        const stairs = blueprint.rooms.find(r => r.id === 'ravine-stairs');
+        const grove = blueprint.rooms.find(r => r.id === 'twisted-grove');
         expect(stairs).toBeDefined();
         expect(grove).toBeDefined();
         expect(grove!.x).toBeGreaterThan(stairs!.x);
@@ -105,8 +95,8 @@ describe('proceduralBlueprint layout', () => {
     it('keeps adjacent forge_l1 rooms close on the grid', () => {
         const constraints = requireLevelConstraints('forge-of-fury');
         const blueprint = generateProceduralBlueprint(constraints, 'forge_l1', 'compact-forge', 99);
-        const arch = blueprint.rooms.find((r) => r.id === 'frost-arch');
-        const camp = blueprint.rooms.find((r) => r.id === 'orc-war-camp');
+        const arch = blueprint.rooms.find(r => r.id === 'frost-arch');
+        const camp = blueprint.rooms.find(r => r.id === 'orc-war-camp');
         expect(arch).toBeDefined();
         expect(camp).toBeDefined();
         const graphDist = Math.abs(arch!.x - camp!.x) + Math.abs(arch!.y - camp!.y);
@@ -119,12 +109,7 @@ describe('blueprintToMap', () => {
         const constraints = requireLevelConstraints('sunless-citadel');
         const blueprint = generateProceduralBlueprint(constraints, 'ravine_approach', 'game-a', 1000);
         const revealState = createInitialRevealState('ravine-stairs', [0, 1], blueprint.entities);
-        const map = createExplorationMapFromBlueprint(
-            blueprint,
-            constraints,
-            revealState,
-            [0, 1]
-        );
+        const map = createExplorationMapFromBlueprint(blueprint, constraints, revealState, [0, 1]);
         expect(map.locations['ravine-stairs']).toBeDefined();
         expect(map.exploredBySlot['0']).toEqual(['ravine-stairs']);
         expect(Object.keys(map.locations).length).toBe(blueprint.rooms.length);
@@ -216,17 +201,17 @@ describe('levelState', () => {
 describe('town vs ravine separation', () => {
     it('town and ravine are separate levels', () => {
         const constraints = getLevelConstraints('sunless-citadel')!;
-        const townRooms = constraints.requiredRooms.filter((r) => r.levelId === 'town_oakhurst');
-        const ravineRooms = constraints.requiredRooms.filter((r) => r.levelId === 'ravine_approach');
-        expect(townRooms.some((r) => r.roomId === 'market-square')).toBe(true);
-        expect(townRooms.some((r) => r.roomId === 'oakhurst-church')).toBe(true);
-        expect(townRooms.some((r) => r.roomId === 'home-mill-1')).toBe(true);
-        expect(townRooms.some((r) => r.roomId === 'home-mill-5')).toBe(true);
+        const townRooms = constraints.requiredRooms.filter(r => r.levelId === 'town_oakhurst');
+        const ravineRooms = constraints.requiredRooms.filter(r => r.levelId === 'ravine_approach');
+        expect(townRooms.some(r => r.roomId === 'market-square')).toBe(true);
+        expect(townRooms.some(r => r.roomId === 'oakhurst-church')).toBe(true);
+        expect(townRooms.some(r => r.roomId === 'home-mill-1')).toBe(true);
+        expect(townRooms.some(r => r.roomId === 'home-mill-5')).toBe(true);
         expect(townRooms.length).toBe(14);
-        expect(ravineRooms.some((r) => r.roomId === 'ravine-stairs')).toBe(true);
+        expect(ravineRooms.some(r => r.roomId === 'ravine-stairs')).toBe(true);
         expect(
             constraints.levelTransitions.some(
-                (t) => t.fromLevelId === 'town_oakhurst' && t.toLevelId === 'ravine_approach'
+                t => t.fromLevelId === 'town_oakhurst' && t.toLevelId === 'ravine_approach'
             )
         ).toBe(true);
     });

@@ -16,7 +16,7 @@ export function normalizeBeatPlanObjectivesComplete(
         return { subquestIds: [] };
     }
 
-    const subquestIds = new Set(scenario.subquestObjectives.map((objective) => objective.id));
+    const subquestIds = new Set(scenario.subquestObjectives.map(objective => objective.id));
     const subquests: string[] = [];
     let primaryComplete = false;
 
@@ -51,9 +51,7 @@ export function mergeObjectiveCompletionsIntoBookkeepingDiff(
     if (!hasPrimary && subquestIds.length === 0) return diff;
 
     const existingSubquests = [
-        ...(diff.objectiveUpdate?.subquestComplete
-            ? [diff.objectiveUpdate.subquestComplete]
-            : []),
+        ...(diff.objectiveUpdate?.subquestComplete ? [diff.objectiveUpdate.subquestComplete] : []),
         ...(diff.objectiveUpdate?.subquestCompleteIds ?? [])
     ];
     const mergedSubquests = [...new Set([...existingSubquests, ...subquestIds])];
@@ -64,8 +62,7 @@ export function mergeObjectiveCompletionsIntoBookkeepingDiff(
             ...diff.objectiveUpdate,
             primaryComplete: diff.objectiveUpdate?.primaryComplete || hasPrimary || undefined,
             subquestComplete: mergedSubquests[0],
-            subquestCompleteIds:
-                mergedSubquests.length > 1 ? mergedSubquests.slice(1) : undefined
+            subquestCompleteIds: mergedSubquests.length > 1 ? mergedSubquests.slice(1) : undefined
         }
     };
 }

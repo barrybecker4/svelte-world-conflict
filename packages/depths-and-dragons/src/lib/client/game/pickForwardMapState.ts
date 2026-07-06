@@ -151,10 +151,7 @@ export function pickForwardMapState(
 
     if (levelIdChanged && incoming.dnd.campaignLevels?.activeLevelId && incoming.dnd.explorationMap) {
         const prevLevelIdx = campaignLevelProgressScore(prev.dnd.scenarioId, prev.dnd.campaignLevels);
-        const incomingLevelIdx = campaignLevelProgressScore(
-            incoming.dnd.scenarioId,
-            incoming.dnd.campaignLevels
-        );
+        const incomingLevelIdx = campaignLevelProgressScore(incoming.dnd.scenarioId, incoming.dnd.campaignLevels);
         if (incomingLevelIdx < prevLevelIdx) {
             return {
                 explorationMap: incoming.dnd.explorationMap,

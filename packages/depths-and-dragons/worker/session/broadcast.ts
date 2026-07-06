@@ -4,22 +4,14 @@ import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
 import { filterGameRecordForSlot } from '@dnd/game-core/chat/chatVisibility';
 import type { Session } from './types';
 
-export function sendToSession(
-    sessions: Map<string, Session>,
-    sessionId: string,
-    message: unknown
-): void {
+export function sendToSession(sessions: Map<string, Session>, sessionId: string, message: unknown): void {
     const session = sessions.get(sessionId);
     if (session?.ws.readyState === WebSocket.OPEN) {
         session.ws.send(JSON.stringify(message));
     }
 }
 
-export function broadcastToGame(
-    sessions: Map<string, Session>,
-    gameId: string,
-    message: unknown
-): void {
+export function broadcastToGame(sessions: Map<string, Session>, gameId: string, message: unknown): void {
     const payload = JSON.stringify(message);
     for (const [, session] of sessions) {
         if (session.gameId === gameId && session.ws.readyState === WebSocket.OPEN) {
@@ -76,7 +68,7 @@ export function broadcastToThread(
         deliver(game);
         return;
     }
-    void loadGameForSession(gameId).then((g) => {
+    void loadGameForSession(gameId).then(g => {
         if (g) deliver(g);
     });
 }

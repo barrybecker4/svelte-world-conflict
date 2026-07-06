@@ -2,10 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { createInitialDndState } from '../lifecycle/phases';
 import type { GameRecord } from '../types';
 import { getScenarioById } from './scenarios';
-import {
-    isPrimaryCompletionGateSatisfied,
-    stripUnmetPrimaryCompletion
-} from './primaryCompletionGate';
+import { isPrimaryCompletionGateSatisfied, stripUnmetPrimaryCompletion } from './primaryCompletionGate';
 import { mergeObjectiveCompletionsIntoBookkeepingDiff } from './objectiveSync';
 
 function citadelGame(activeLevelId: string, inventory: { id: string; name: string }[] = []): GameRecord {
@@ -16,13 +13,16 @@ function citadelGame(activeLevelId: string, inventory: { id: string; name: strin
         levelsById: {}
     };
     if (inventory.length > 0) {
-        dnd.sheets['0'].inventory = inventory.map((item) => ({
+        dnd.sheets['0'].inventory = inventory.map(item => ({
             ...item,
             quantity: 1
         }));
     }
     return {
-        createdAt: 0, hostSlotIndex: 0, maxPlayers: 0, players: [],
+        createdAt: 0,
+        hostSlotIndex: 0,
+        maxPlayers: 0,
+        players: [],
         gameId: 'test-game',
         status: 'ACTIVE',
         lastUpdateAt: Date.now(),
@@ -44,9 +44,7 @@ describe('primaryCompletionGate', () => {
     });
 
     it('allows primary completion on surface with sapling in inventory', () => {
-        const game = citadelGame('ravine_approach', [
-            { id: 'enchanted-sapling', name: 'Enchanted Sapling' }
-        ]);
+        const game = citadelGame('ravine_approach', [{ id: 'enchanted-sapling', name: 'Enchanted Sapling' }]);
         expect(isPrimaryCompletionGateSatisfied(game, scenario.primaryCompletionGate)).toBe(true);
     });
 

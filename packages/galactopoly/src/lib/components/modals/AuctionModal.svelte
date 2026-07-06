@@ -6,19 +6,19 @@
     import type { GalactopolyGameStateData, AuctionState } from '$lib/game/entities/gameTypes';
     import AuctionInfoDisplay from './AuctionInfoDisplay.svelte';
     import AuctionBidControls from './AuctionBidControls.svelte';
-    import { 
-        checkAuctionExpired, 
-        getTimeRemaining, 
-        updateTimerDisplay, 
-        playWarningSound, 
+    import {
+        checkAuctionExpired,
+        getTimeRemaining,
+        updateTimerDisplay,
+        playWarningSound,
         handleAuctionExpiration,
         shouldResumeAuctionAfterLocalExpiry
     } from '$lib/composables/useAuctionTimer';
 
-    let { 
-        isOpen = false, 
-        auction, 
-        gameState, 
+    let {
+        isOpen = false,
+        auction,
+        gameState,
         playerSlotIndex,
         onbid,
         onpass,
@@ -79,9 +79,7 @@
 
     // Check if player has passed
     const hasPassed = $derived(
-        auction && playerSlotIndex !== undefined
-            ? auction.passedPlayers.includes(playerSlotIndex)
-            : false
+        auction && playerSlotIndex !== undefined ? auction.passedPlayers.includes(playerSlotIndex) : false
     );
 
     // Calculate time remaining and update every second
@@ -90,29 +88,29 @@
         if (hasCalledEndAuction) {
             return;
         }
-        
+
         if (!auction || !gameState) {
             timeRemainingSeconds = 0;
             return;
         }
-        
+
         // Check if auction has expired
         const isExpired = checkAuctionExpired(gameState);
         const timeRemainingMs = getTimeRemaining(gameState);
         const newTimeRemainingSeconds = updateTimerDisplay(timeRemainingMs);
-        
+
         // If expired or time is 0, handle ending immediately
         if ((isExpired || newTimeRemainingSeconds === 0) && !hasCalledEndAuction) {
             hasCalledEndAuction = true;
-            
+
             // Stop the interval immediately
             if (countdownInterval) {
                 clearInterval(countdownInterval);
                 countdownInterval = null;
             }
-            
+
             timeRemainingSeconds = 0;
-            
+
             // Play sound and end auction (only once)
             if (!hasPlayedOutOfTimeSound) {
                 hasPlayedOutOfTimeSound = true;
@@ -125,18 +123,18 @@
                     }
                 }, 200);
             }
-            
+
             return;
         }
-        
+
         // Only update if the time actually changed to avoid unnecessary work
         if (newTimeRemainingSeconds === timeRemainingSeconds && timeRemainingSeconds > 0) {
             return;
         }
-        
+
         // Play warning sound for final seconds
         playWarningSound(newTimeRemainingSeconds, { value: lastSoundSecond }, { value: isPlayingSound });
-        
+
         timeRemainingSeconds = newTimeRemainingSeconds;
     }
 
@@ -157,7 +155,7 @@
 
         // Check if this is a new auction (different propertyId)
         const isNewAuction = currentAuctionId !== auction.propertyId;
-        
+
         if (isNewAuction) {
             // This is a new auction - reset ALL state
             currentAuctionId = auction.propertyId;
@@ -167,18 +165,18 @@
             hasPlayedOutOfTimeSound = false;
             timeRemainingSeconds = 0;
         }
-        
+
         // Clear any existing interval first
         if (countdownInterval) {
             clearInterval(countdownInterval);
             countdownInterval = null;
         }
-        
+
         // Initial update
         if (gameState) {
             updateTimeRemaining();
         }
-        
+
         // Set up interval
         countdownInterval = setInterval(() => {
             // Check if auction changed or ended
@@ -189,13 +187,13 @@
                 }
                 return;
             }
-            
+
             // Only update if we have gameState and haven't ended the auction
             if (gameState && !hasCalledEndAuction) {
                 updateTimeRemaining();
             }
         }, 1000);
-        
+
         // Cleanup function
         return () => {
             if (countdownInterval) {
@@ -239,9 +237,7 @@
     const canAffordBid = $derived(gameState ? playerCredits >= bidAmount : false);
 
     // Check if player is the highest bidder
-    const isHighestBidder = $derived(
-        auction?.highestBidderSlot === playerSlotIndex
-    );
+    const isHighestBidder = $derived(auction?.highestBidderSlot === playerSlotIndex);
 
     // Get remaining players count
     const remainingPlayersCount = $derived.by(() => {
@@ -255,7 +251,7 @@
 
     async function handleBid() {
         if (!auction || !onbid || hasPassed || !gameState) return;
-        
+
         if (bidAmount <= auction.currentBid) {
             error = `Bid must be greater than current bid of ${formatCredits(auction.currentBid)}`;
             return;
@@ -332,20 +328,19 @@
     {#snippet footer()}
         {#if auction && gameState}
             {#if !hasPassed}
-                <Button 
-                    variant="primary" 
+                <Button
+                    variant="primary"
                     onclick={handleBid}
-                    disabled={isSubmitting || !canAffordBid || isHighestBidder || bidAmount <= (auction?.currentBid ?? 0)}
+                    disabled={isSubmitting ||
+                        !canAffordBid ||
+                        isHighestBidder ||
+                        bidAmount <= (auction?.currentBid ?? 0)}
                 >
                     {isSubmitting ? 'Placing Bid...' : 'Place Bid'}
                 </Button>
-                <Button variant="ghost" onclick={handlePass} disabled={isSubmitting}>
-                    Pass
-                </Button>
+                <Button variant="ghost" onclick={handlePass} disabled={isSubmitting}>Pass</Button>
             {:else}
-                <Button variant="ghost" onclick={() => {}} disabled>
-                    You Passed
-                </Button>
+                <Button variant="ghost" onclick={() => {}} disabled>You Passed</Button>
             {/if}
         {/if}
     {/snippet}

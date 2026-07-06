@@ -13,14 +13,14 @@
         oncancel?: () => void;
     }
 
-    let { 
+    let {
         isOpen = false,
-        title = "Confirm Action",
-        message = "Are you sure you want to proceed?",
-        subMessage = "",
-        confirmText = "Confirm",
-        cancelText = "Cancel",
-        variant = "danger",
+        title = 'Confirm Action',
+        message = 'Are you sure you want to proceed?',
+        subMessage = '',
+        confirmText = 'Confirm',
+        cancelText = 'Cancel',
+        variant = 'danger',
         onconfirm,
         oncancel
     }: Props = $props();
@@ -50,8 +50,7 @@
 
     $effect(() => {
         if (isOpen) {
-            previouslyFocused =
-                document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             queueMicrotask(() => dialogElement?.focus());
         } else if (previouslyFocused) {
             previouslyFocused.focus();
@@ -66,7 +65,7 @@
         },
         warning: {
             titleColor: '#fbbf24',
-            confirmVariant: 'secondary' as const  
+            confirmVariant: 'secondary' as const
         },
         primary: {
             titleColor: '#60a5fa',
@@ -84,8 +83,8 @@
         <div
             bind:this={dialogElement}
             class="confirmation-modal"
-            onclick={(e) => e.stopPropagation()}
-            onkeydown={(e) => e.stopPropagation()}
+            onclick={e => e.stopPropagation()}
+            onkeydown={e => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirmation-modal-title"

@@ -27,11 +27,11 @@ function allPcsAtZeroHp(game: GameRecord, diff: BookkeepingDiff): boolean {
     const pcKeys = Object.keys(game.dnd.sheets);
     if (pcKeys.length === 0) return false;
     const projected = projectedHpAfterDeltas(game, diff);
-    return pcKeys.every((key) => (projected.get(key) ?? 1) <= 0);
+    return pcKeys.every(key => (projected.get(key) ?? 1) <= 0);
 }
 
 function scenarioHasTpkCondition(scenario: Scenario | undefined): boolean {
-    return scenario?.failureConditions?.some((c) => c.id === 'tpk') ?? false;
+    return scenario?.failureConditions?.some(c => c.id === 'tpk') ?? false;
 }
 
 /** Inject scenarioFailed/tpk when every PC is at 0 HP on medium/hard. */

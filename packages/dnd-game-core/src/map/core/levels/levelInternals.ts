@@ -10,7 +10,7 @@ import {
 } from '../../render/mapRegionAppearance';
 
 export function hasStairsLandmark(map: ExplorationMap, locationId: string): boolean {
-    return map.landmarks?.[locationId]?.some((lm) => lm.kind === 'stairs') ?? false;
+    return map.landmarks?.[locationId]?.some(lm => lm.kind === 'stairs') ?? false;
 }
 
 export function childAppearanceForLevel(
@@ -18,12 +18,8 @@ export function childAppearanceForLevel(
     entry: NonNullable<MapUpdate['discover']>[number]
 ): ReturnType<typeof regionAppearanceForDiscover> {
     const connectFrom = entry.connectFrom?.trim();
-    const parentOutdoor =
-        connectFrom && map.locations[connectFrom] ? isOutdoorLocation(map, connectFrom) : false;
-    return (
-        entry.appearance ??
-        regionAppearanceForDiscover(entry.label, '', undefined, { parentOutdoor })
-    );
+    const parentOutdoor = connectFrom && map.locations[connectFrom] ? isOutdoorLocation(map, connectFrom) : false;
+    return entry.appearance ?? regionAppearanceForDiscover(entry.label, '', undefined, { parentOutdoor });
 }
 
 export function indoorLevelBelowSurfaceParent(
@@ -38,8 +34,7 @@ export function indoorLevelBelowSurfaceParent(
 
 export function connectsViaStairsBetween(map: ExplorationMap, a: string, b: string): boolean {
     for (const conn of map.connections) {
-        const linked =
-            (conn.from === a && conn.to === b) || (conn.from === b && conn.to === a);
+        const linked = (conn.from === a && conn.to === b) || (conn.from === b && conn.to === a);
         if (!linked) continue;
         if (hasStairsLandmark(map, a) || hasStairsLandmark(map, b)) return true;
     }
@@ -48,8 +43,7 @@ export function connectsViaStairsBetween(map: ExplorationMap, a: string, b: stri
 
 export function connectsViaStairs(map: ExplorationMap, locationId: string): boolean {
     for (const conn of map.connections) {
-        const parentId =
-            conn.from === locationId ? conn.to : conn.to === locationId ? conn.from : undefined;
+        const parentId = conn.from === locationId ? conn.to : conn.to === locationId ? conn.from : undefined;
         if (!parentId) continue;
         if (hasStairsLandmark(map, parentId) || hasStairsLandmark(map, locationId)) return true;
     }
@@ -57,10 +51,7 @@ export function connectsViaStairs(map: ExplorationMap, locationId: string): bool
 }
 
 export function isIndoorDungeonLocation(map: ExplorationMap, locationId: string): boolean {
-    return (
-        isIndoorMapAppearance(locationAppearance(map, locationId)) ||
-        shouldTreatAsIndoorLocation(map, locationId)
-    );
+    return isIndoorMapAppearance(locationAppearance(map, locationId)) || shouldTreatAsIndoorLocation(map, locationId);
 }
 
 export function surfaceSeedLocationIds(
@@ -68,9 +59,7 @@ export function surfaceSeedLocationIds(
     locationMapLevel: (map: ExplorationMap, locationId: string) => number
 ): string[] {
     return Object.keys(map.locations).filter(
-        (id) =>
-            isSurfaceLocation(map, id) ||
-            (locationMapLevel(map, id) >= 0 && isOutdoorLocation(map, id))
+        id => isSurfaceLocation(map, id) || (locationMapLevel(map, id) >= 0 && isOutdoorLocation(map, id))
     );
 }
 
@@ -96,8 +85,7 @@ export function hopsFromSurface(
         const cur = queue.shift()!;
         const d = dist.get(cur)!;
         for (const conn of map.connections) {
-            const next =
-                conn.from === cur ? conn.to : conn.to === cur ? conn.from : undefined;
+            const next = conn.from === cur ? conn.to : conn.to === cur ? conn.from : undefined;
             if (!next || dist.has(next)) continue;
             dist.set(next, d + 1);
             queue.push(next);
@@ -105,4 +93,3 @@ export function hopsFromSurface(
     }
     return dist;
 }
-

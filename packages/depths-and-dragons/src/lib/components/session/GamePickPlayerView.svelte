@@ -14,11 +14,4 @@
     let { game, gameId, scenarioTitle, availableSlots, onSelect }: Props = $props();
 </script>
 
-<ReclaimPlayerScreen
-    {game}
-    {gameId}
-    {scenarioTitle}
-    {availableSlots}
-    onSelect={onSelect}
-    onLeave={() => goto('/')}
-/>
+<ReclaimPlayerScreen {game} {gameId} {scenarioTitle} {availableSlots} {onSelect} onLeave={() => goto('/')} />

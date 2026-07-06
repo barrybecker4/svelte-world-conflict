@@ -10,11 +10,7 @@ export type PhaseExpiryResult = PhaseExpiryFlags & {
     shouldReload: boolean;
 };
 
-export function stepPhaseExpiry(
-    game: GameRecord | null,
-    flags: PhaseExpiryFlags,
-    now = Date.now()
-): PhaseExpiryResult {
+export function stepPhaseExpiry(game: GameRecord | null, flags: PhaseExpiryFlags, now = Date.now()): PhaseExpiryResult {
     if (!game) {
         return { timerExpiredScheduled: false, resultsExpiredScheduled: false, shouldReload: false };
     }

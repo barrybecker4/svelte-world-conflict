@@ -8,19 +8,14 @@ const LEAKED_PROMPT_LINE = /^(PLAYER TURN\(S\):|RELEVANT RULES:|RECENT CHAT:)\s*
 const PROMPT_LEAK_MARKER = /RELEVANT RULES:|RECENT CHAT:|PLAYER TURN\(S\):/;
 const MIN_NARRATION_CHARS = 24;
 
-function echoLinesForBatch(
-    userBatch: ChatMessage[],
-    sheets: Record<string, CharacterSheet>
-): string[] {
-    return userBatch
-        .filter((m) => typeof m.authorSlot === 'number')
-        .map((m) => formatChatMessageForLlm(m, sheets).trim());
+function echoLinesForBatch(userBatch: ChatMessage[], sheets: Record<string, CharacterSheet>): string[] {
+    return userBatch.filter(m => typeof m.authorSlot === 'number').map(m => formatChatMessageForLlm(m, sheets).trim());
 }
 
 function removePromptHeaderLines(text: string): string {
     return text
         .split('\n')
-        .filter((line) => !LEAKED_PROMPT_LINE.test(line.trim()))
+        .filter(line => !LEAKED_PROMPT_LINE.test(line.trim()))
         .join('\n')
         .replace(TURN_PROMPT_LINE, '')
         .trimEnd();
@@ -29,35 +24,31 @@ function removePromptHeaderLines(text: string): string {
 function removeEchoLines(text: string, echoLines: string[], userBatch?: ChatMessage[]): string {
     const actionTexts =
         userBatch
-            ?.filter((m) => typeof m.authorSlot === 'number')
-            .map((m) => m.text.trim())
+            ?.filter(m => typeof m.authorSlot === 'number')
+            .map(m => m.text.trim())
             .filter(Boolean) ?? [];
 
     return text
         .split('\n')
-        .filter((line) => {
+        .filter(line => {
             const t = line.trim();
             if (!t) return true;
             if (LEAKED_PROMPT_LINE.test(t)) return false;
             if (echoLines.includes(t)) return false;
-            return !(isFormattedTurnLine(t) && actionTexts.some((a) => t.includes(a)));
+            return !(isFormattedTurnLine(t) && actionTexts.some(a => t.includes(a)));
         })
         .join('\n')
         .trimEnd();
 }
 
 /** Skip echoed turn lines at the start of a tail segment. */
-function skipLeadingEchoTurnLines(
-    text: string,
-    echoLines: string[],
-    userBatch?: ChatMessage[]
-): string {
+function skipLeadingEchoTurnLines(text: string, echoLines: string[], userBatch?: ChatMessage[]): string {
     const lines = text.split('\n');
     let start = 0;
     const actionTexts =
         userBatch
-            ?.filter((m) => typeof m.authorSlot === 'number')
-            .map((m) => m.text.trim())
+            ?.filter(m => typeof m.authorSlot === 'number')
+            .map(m => m.text.trim())
             .filter(Boolean) ?? [];
 
     while (start < lines.length) {
@@ -74,7 +65,7 @@ function skipLeadingEchoTurnLines(
             start++;
             continue;
         }
-        if (isFormattedTurnLine(t) && actionTexts.some((a) => t.includes(a))) {
+        if (isFormattedTurnLine(t) && actionTexts.some(a => t.includes(a))) {
             start++;
             continue;
         }
@@ -138,8 +129,7 @@ export function stripLeakedPlayerTurnBlock(
     sheets?: Record<string, CharacterSheet>
 ): string {
     const trimmed = narrative.trim();
-    const echoLines =
-        userBatch?.length && sheets ? echoLinesForBatch(userBatch, sheets) : [];
+    const echoLines = userBatch?.length && sheets ? echoLinesForBatch(userBatch, sheets) : [];
 
     if (PROMPT_LEAK_MARKER.test(trimmed)) {
         const tail = extractNarrationAfterPromptEcho(trimmed, userBatch, sheets);

@@ -2,12 +2,7 @@
  * KV-backed auth storage (auth:* key prefix)
  */
 
-import type {
-    AuthSessionRecord,
-    Entitlement,
-    MagicLinkRecord,
-    User
-} from '../../shared';
+import type { AuthSessionRecord, Entitlement, MagicLinkRecord, User } from '../../shared';
 import { normalizeEmail } from './crypto';
 
 export interface AuthKV {

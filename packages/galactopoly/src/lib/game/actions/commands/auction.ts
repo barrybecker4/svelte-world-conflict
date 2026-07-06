@@ -1,15 +1,10 @@
-import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
-import {AuctionManager} from '$lib/game/mechanics/AuctionManager';
-import {getPropertyName} from '$lib/game/mechanics/propertyUtils';
-import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/playerEventFactory';
-import {formatPlayerNameForLog, formatPropertyNameForLog} from '$lib/utils/logMessageUtils';
-import type {ApplyGalactopolyResult} from '../types';
-import {
-    emptyPresentation,
-    endAuctionWithWinnerEvents,
-    pushAiAuctionEvents,
-    requirePlayer
-} from './helpers';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
+import { getPropertyName } from '$lib/game/mechanics/propertyUtils';
+import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
+import type { ApplyGalactopolyResult } from '../types';
+import { emptyPresentation, endAuctionWithWinnerEvents, pushAiAuctionEvents, requirePlayer } from './helpers';
 
 function requireActiveAuction(gs: GalactopolyGameState): void {
     if (!gs.state.activeAuction) throw new Error('No active auction');
@@ -30,11 +25,7 @@ function auctionBidEvent(
     );
 }
 
-export function applyAuctionBid(
-    gs: GalactopolyGameState,
-    playerSlot: number,
-    amount: number
-): ApplyGalactopolyResult {
+export function applyAuctionBid(gs: GalactopolyGameState, playerSlot: number, amount: number): ApplyGalactopolyResult {
     requireActiveAuction(gs);
     const bidResult = AuctionManager.placeBid(gs, playerSlot, amount);
     if (!bidResult.success) throw new Error(bidResult.error || 'Failed to place bid');

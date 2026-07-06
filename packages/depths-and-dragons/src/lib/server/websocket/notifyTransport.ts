@@ -11,12 +11,7 @@ export function serviceAuthHeaders(env?: Record<string, unknown>): Record<string
     return headers;
 }
 
-async function logNotifyHttpFailure(
-    gameId: string,
-    label: string,
-    workerUrl: string,
-    res: Response
-): Promise<void> {
+async function logNotifyHttpFailure(gameId: string, label: string, workerUrl: string, res: Response): Promise<void> {
     const text = await res.text().catch(() => '');
     logger.warn(`WebSocket notify failed for ${gameId} (${label}, ${workerUrl}, ${res.status}): ${text}`);
 }

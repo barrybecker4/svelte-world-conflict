@@ -18,14 +18,14 @@ export function coerceSheetSyncLlmJson(raw: unknown, witnessSheetIds: string[]):
 
     if (!Array.isArray(o.deltas)) return raw;
 
-    const deltas = o.deltas.map((entry) => coerceSheetDeltaEntry(entry, soleSheetId));
+    const deltas = o.deltas.map(entry => coerceSheetDeltaEntry(entry, soleSheetId));
     return { ...o, deltas };
 }
 
 function looksLikeBareHp(o: Record<string, unknown>): boolean {
     const keys = Object.keys(o);
     if (keys.length === 0 || keys.length > 2) return false;
-    if (!keys.every((k) => k === 'current' || k === 'max')) return false;
+    if (!keys.every(k => k === 'current' || k === 'max')) return false;
     return typeof o.current === 'number' || typeof o.max === 'number';
 }
 
@@ -39,10 +39,7 @@ function pickHpFields(o: Record<string, unknown>): { current?: number; max?: num
 function coerceSheetDeltaEntry(entry: unknown, soleSheetId: string | undefined): unknown {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry;
     const d = entry as Record<string, unknown>;
-    const sheetId =
-        d.sheetId != null
-            ? String(d.sheetId)
-            : soleSheetId;
+    const sheetId = d.sheetId != null ? String(d.sheetId) : soleSheetId;
     if (!sheetId) return entry;
 
     if (d.hp && typeof d.hp === 'object' && !Array.isArray(d.hp)) {
@@ -77,7 +74,7 @@ const INVENTORY_ITEM_KEYS = new Set(['id', 'name', 'quantity']);
 
 function looksLikeBareInventoryItem(o: Record<string, unknown>): boolean {
     const keys = Object.keys(o);
-    if (keys.length === 0 || !keys.every((k) => INVENTORY_ITEM_KEYS.has(k))) return false;
+    if (keys.length === 0 || !keys.every(k => INVENTORY_ITEM_KEYS.has(k))) return false;
     return typeof o.id === 'string' && o.id.trim() !== '' && typeof o.name === 'string' && o.name.trim() !== '';
 }
 

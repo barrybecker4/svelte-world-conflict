@@ -10,13 +10,7 @@
         duration?: number;
     }
 
-    let {
-        player = null,
-        type = 'turn',
-        bannerText = undefined,
-        winner = null,
-        duration = 0
-    }: Props = $props();
+    let { player = null, type = 'turn', bannerText = undefined, winner = null, duration = 0 }: Props = $props();
 </script>
 
 <div class="demo-scene">
@@ -29,9 +23,7 @@
         position: relative;
         width: 100%;
         min-height: 100vh;
-        background:
-            radial-gradient(circle at 50% 40%, rgba(96, 165, 250, 0.08), transparent 55%),
-            #0f172a;
+        background: radial-gradient(circle at 50% 40%, rgba(96, 165, 250, 0.08), transparent 55%), #0f172a;
     }
 
     .demo-hint {

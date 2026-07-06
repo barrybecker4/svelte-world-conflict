@@ -234,9 +234,7 @@ describe('battleAnimationStore', () => {
             queueBattleReplay(replay2);
 
             await vi.advanceTimersByTimeAsync(
-                600 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED +
-                    100 +
-                    2500 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED
+                600 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED + 100 + 2500 / GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED
             );
 
             expect(get(battleAnimations).has('replay-1')).toBe(false);

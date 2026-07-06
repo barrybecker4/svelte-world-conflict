@@ -37,9 +37,9 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'fermi-showdown',
-        onUpdate: (message) => gamesManager?.handleLobbyUpdate(message),
+        onUpdate: message => gamesManager?.handleLobbyUpdate(message),
         enabled: () => view === 'lobby' && !!gamesManager,
-        onConnectionChange: (connected) => {
+        onConnectionChange: connected => {
             if (gamesManager) gamesManager.wsConnected.set(connected);
         }
     });
@@ -48,10 +48,10 @@
         if (gamesManager) return;
         gamesManager = new OpenGamesManager();
         unsub = [
-            gamesManager.games.subscribe((v) => (games = v)),
-            gamesManager.loading.subscribe((v) => (loading = v)),
-            gamesManager.error.subscribe((v) => (error = v)),
-            gamesManager.wsConnected.subscribe((v) => (wsConnected = v))
+            gamesManager.games.subscribe(v => (games = v)),
+            gamesManager.loading.subscribe(v => (loading = v)),
+            gamesManager.error.subscribe(v => (error = v)),
+            gamesManager.wsConnected.subscribe(v => (wsConnected = v))
         ];
         gamesManager.loadOpenGames();
     }
@@ -66,7 +66,7 @@
     });
 
     onDestroy(() => {
-        unsub.forEach((f) => f());
+        unsub.forEach(f => f());
         gamesManager?.destroy();
     });
 
@@ -148,7 +148,7 @@
         class="dialog-backdrop"
         role="presentation"
         onclick={() => (showNewGameDialog = false)}
-        onkeydown={(e) => {
+        onkeydown={e => {
             if (e.key === 'Escape') showNewGameDialog = false;
         }}
     >
@@ -158,12 +158,15 @@
             aria-modal="true"
             aria-labelledby="new-game-title"
             tabindex="-1"
-            onclick={(e) => e.stopPropagation()}
-            onkeydown={(e) => e.stopPropagation()}
+            onclick={e => e.stopPropagation()}
+            onkeydown={e => e.stopPropagation()}
         >
             <Panel variant="dark" size="md" customClass="new-game-panel">
                 <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
-                <p class="dialog-hint">Set how many humans can join this table (minimum one, including you). One seat starts a solo practice game immediately. There are no AI players.</p>
+                <p class="dialog-hint">
+                    Set how many humans can join this table (minimum one, including you). One seat starts a solo
+                    practice game immediately. There are no AI players.
+                </p>
                 <div class="dialog-fields">
                     <label>
                         Human player seats
@@ -200,7 +203,7 @@
         <p>Enter your name to continue</p>
         <form
             class="name-form"
-            onsubmit={(e) => {
+            onsubmit={e => {
                 e.preventDefault();
                 const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
                     | HTMLInputElement

@@ -20,14 +20,14 @@
     tabindex="0"
     aria-label="Dismiss result"
     onclick={ondismiss}
-    onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && ondismiss()}
+    onkeydown={e => (e.key === 'Enter' || e.key === ' ') && ondismiss()}
 >
     <div
         class="card"
         role="button"
         tabindex="-1"
-        onclick={(e) => e.stopPropagation()}
-        onkeydown={(e) => e.stopPropagation()}
+        onclick={e => e.stopPropagation()}
+        onkeydown={e => e.stopPropagation()}
     >
         <div class="crown">♛</div>
 
@@ -62,8 +62,12 @@
     }
 
     @keyframes fade-in {
-        from { opacity: 0; }
-        to   { opacity: 1; }
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
     }
 
     .card {
@@ -72,7 +76,9 @@
         border-radius: 16px;
         padding: 2.25rem 2.75rem;
         text-align: center;
-        box-shadow: 0 0 60px rgba(212, 168, 83, 0.35), 0 8px 32px rgba(0,0,0,0.6);
+        box-shadow:
+            0 0 60px rgba(212, 168, 83, 0.35),
+            0 8px 32px rgba(0, 0, 0, 0.6);
         cursor: default;
         animation: pop-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
         max-width: 360px;
@@ -80,8 +86,14 @@
     }
 
     @keyframes pop-in {
-        from { transform: scale(0.75); opacity: 0; }
-        to   { transform: scale(1);    opacity: 1; }
+        from {
+            transform: scale(0.75);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
     }
 
     .crown {
@@ -124,7 +136,9 @@
         transition: opacity 0.15s;
     }
 
-    .btn-primary:hover { opacity: 0.88; }
+    .btn-primary:hover {
+        opacity: 0.88;
+    }
 
     .btn-ghost {
         padding: 0.5rem 1.2rem;
@@ -134,8 +148,13 @@
         color: #94a3b8;
         font-size: 0.9rem;
         cursor: pointer;
-        transition: border-color 0.15s, color 0.15s;
+        transition:
+            border-color 0.15s,
+            color 0.15s;
     }
 
-    .btn-ghost:hover { border-color: #6b7280; color: #e2e8f0; }
+    .btn-ghost:hover {
+        border-color: #6b7280;
+        color: #e2e8f0;
+    }
 </style>

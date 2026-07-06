@@ -74,7 +74,7 @@ export function loadParchmentTileset(url = PARCHMENT_TILESET_PATH): Promise<Parc
         return Promise.resolve(null);
     }
     if (!loadPromise) {
-        loadPromise = new Promise((resolve) => {
+        loadPromise = new Promise(resolve => {
             const img = new Image();
             img.decoding = 'async';
             img.onload = () => {
@@ -104,11 +104,7 @@ export function pickDungeonFloorSprite(tx: number, ty: number): ParchmentSpriteI
     return (tx + ty) % 2 === 0 ? ParchmentSprite.FloorDungeon : ParchmentSprite.FloorDungeonAlt;
 }
 
-export function pickOutdoorFloorSprite(
-    seed: number,
-    tx: number,
-    ty: number
-): ParchmentSpriteId {
+export function pickOutdoorFloorSprite(seed: number, tx: number, ty: number): ParchmentSpriteId {
     const n = ((seed * 17 + tx * 31 + ty * 13) % 100) / 100;
     if (n > 0.72) return ParchmentSprite.FloorOutdoorScorched;
     if (n > 0.55) return ParchmentSprite.FloorOutdoorAlt;

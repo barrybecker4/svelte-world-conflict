@@ -8,11 +8,11 @@ type MergeAllBody = {
 
 export const POST = createPartyPostRoute<MergeAllBody>({
     errorContext: 'merging all party groups',
-    validateBody: (body) => {
+    validateBody: body => {
         if (body.playerSlot == null) {
             return { ok: false, error: 'playerSlot required' };
         }
         return { ok: true, playerSlot: body.playerSlot, claimId: body.claimId };
     },
-    apply: (game) => applyPartyMergeAll(game)
+    apply: game => applyPartyMergeAll(game)
 });

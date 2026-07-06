@@ -1,19 +1,12 @@
 import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 import { scenarioUsesBlueprintLevels } from '@dnd/game-core/level/levelState';
-import {
-    emptyBeatPlan,
-    parsePlayerBeatPlan
-} from '@dnd/game-core/turn/plan/playerBeatPlan';
+import { emptyBeatPlan, parsePlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import {
     applyStructuredBeatPlanPhase,
     prepareBeatPlanForServer
 } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
 import { tryInterimPersist } from './interimSave';
-import {
-    buildPlayerBeatPlanSystem,
-    buildPlayerBeatPlanUser,
-    PLAYER_BEAT_PLAN_SCHEMA_HINT
-} from '../prompts';
+import { buildPlayerBeatPlanSystem, buildPlayerBeatPlanUser, PLAYER_BEAT_PLAN_SCHEMA_HINT } from '../prompts';
 import {
     formatBeatPlanCorrectionBlock,
     formatBeatPlanWarningMessage,
@@ -30,15 +23,14 @@ import type { BeatPlanPhaseResult, DmTurnCtx } from './types';
 const BEAT_PLAN_CORRECTION_ATTEMPTS = 2;
 
 export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseResult> {
-    const { gameId, host, game, userBatch, provider, presentSlots, oocOnlyBeat, oocKnowledgeBeat, blueprintMode } =
-        ctx;
+    const { gameId, host, game, userBatch, provider, presentSlots, oocOnlyBeat, oocKnowledgeBeat, blueprintMode } = ctx;
     let { threadId } = ctx;
 
     if (ctx.scenario && scenarioUsesBlueprintLevels(ctx.scenario)) {
         const { ensureCampaignLevelsState } = await import('@dnd/game-core/level/levelState');
         const memberSlots = Object.keys(game.dnd.sheets)
-            .map((k) => parseInt(k, 10))
-            .filter((n) => !Number.isNaN(n));
+            .map(k => parseInt(k, 10))
+            .filter(n => !Number.isNaN(n));
         ensureCampaignLevelsState(game, ctx.scenario, memberSlots);
     }
 
@@ -47,11 +39,9 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
     const anchorSlot = presentSlots[0];
     ensureGameParty(game);
     const partySplit = (game.dnd.party?.groups.length ?? 1) > 1;
-    const hasBlockedDoorExits =
-        anchorSlot != null && blockedClosedDoorExitsForSlot(game, anchorSlot).length > 0;
+    const hasBlockedDoorExits = anchorSlot != null && blockedClosedDoorExitsForSlot(game, anchorSlot).length > 0;
     const skipBeatPlanLlm =
-        host.env.DND_SKIP_BEAT_PLAN === 'true' ||
-        (oocOnlyBeat && !partySplit && !hasBlockedDoorExits);
+        host.env.DND_SKIP_BEAT_PLAN === 'true' || (oocOnlyBeat && !partySplit && !hasBlockedDoorExits);
 
     function broadcastBeatPlanWarnings(warnings: BeatPlanValidationWarning[]): void {
         for (const w of warnings) {
@@ -85,7 +75,7 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
                     });
                     if (warnings.length === 0) break;
                     dndWarn(gameId, 'beat_plan_validation', {
-                        codes: warnings.map((w) => w.code),
+                        codes: warnings.map(w => w.code),
                         threadId,
                         attempt
                     });
@@ -117,7 +107,7 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
                 });
                 if (finalWarnings.length > 0) {
                     dndWarn(gameId, 'beat_plan_validation_final', {
-                        codes: finalWarnings.map((w) => w.code),
+                        codes: finalWarnings.map(w => w.code),
                         threadId
                     });
                     broadcastBeatPlanWarnings(finalWarnings);
@@ -153,11 +143,8 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
     } else if (oocKnowledgeBeat) {
         const difficulty = resolveDifficulty(game.dnd);
         const slot = wwikRequestingSlot(userBatch);
-        const sheet =
-            slot != null ? game.dnd.sheets[String(slot)] : game.dnd.sheets[String(presentSlots[0])];
-        beatPlan = sheet
-            ? buildWwikBeatPlan({ userBatch, sheet, difficulty })
-            : emptyBeatPlan();
+        const sheet = slot != null ? game.dnd.sheets[String(slot)] : game.dnd.sheets[String(presentSlots[0])];
+        beatPlan = sheet ? buildWwikBeatPlan({ userBatch, sheet, difficulty }) : emptyBeatPlan();
     } else if (!oocOnlyBeat) {
         beatPlan = prepareBeatPlanForServer(game, beatPlan, {
             userBatch,

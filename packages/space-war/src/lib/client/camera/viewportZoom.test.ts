@@ -34,13 +34,7 @@ describe('viewportZoom', () => {
         const oldZoom = 1;
         const newZoom = 1.25;
 
-        const recentered = recenterCameraForZoom(
-            camera,
-            screenWidth,
-            screenHeight,
-            oldZoom,
-            newZoom
-        );
+        const recentered = recenterCameraForZoom(camera, screenWidth, screenHeight, oldZoom, newZoom);
 
         const oldCenterX = camera.x + worldViewportSize(screenWidth, oldZoom) / 2;
         const newCenterX = recentered.x + worldViewportSize(screenWidth, newZoom) / 2;

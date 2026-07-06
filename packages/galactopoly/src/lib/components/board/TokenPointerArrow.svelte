@@ -41,28 +41,24 @@
             let t = (left - ax) / dx;
             if (t > 0 && t <= 1) {
                 const y = ay + t * dy;
-                if (y >= top && y <= bottom && (bestT === null || t < bestT))
-                    bestT = t;
+                if (y >= top && y <= bottom && (bestT === null || t < bestT)) bestT = t;
             }
             t = (right - ax) / dx;
             if (t > 0 && t <= 1) {
                 const y = ay + t * dy;
-                if (y >= top && y <= bottom && (bestT === null || t < bestT))
-                    bestT = t;
+                if (y >= top && y <= bottom && (bestT === null || t < bestT)) bestT = t;
             }
         }
         if (Math.abs(dy) > 1e-9) {
             let t = (top - ay) / dy;
             if (t > 0 && t <= 1) {
                 const x = ax + t * dx;
-                if (x >= left && x <= right && (bestT === null || t < bestT))
-                    bestT = t;
+                if (x >= left && x <= right && (bestT === null || t < bestT)) bestT = t;
             }
             t = (bottom - ay) / dy;
             if (t > 0 && t <= 1) {
                 const x = ax + t * dx;
-                if (x >= left && x <= right && (bestT === null || t < bestT))
-                    bestT = t;
+                if (x >= left && x <= right && (bestT === null || t < bestT)) bestT = t;
             }
         }
         return bestT;
@@ -84,10 +80,8 @@
         const spaceRect = spaceEl.getBoundingClientRect();
         const boardCenterX = wrapperRect.width / 2;
         const boardCenterY = wrapperRect.height / 2;
-        const spaceCenterX =
-            spaceRect.left - wrapperRect.left + spaceRect.width / 2;
-        const spaceCenterY =
-            spaceRect.top - wrapperRect.top + spaceRect.height / 2;
+        const spaceCenterX = spaceRect.left - wrapperRect.left + spaceRect.width / 2;
+        const spaceCenterY = spaceRect.top - wrapperRect.top + spaceRect.height / 2;
         const left = spaceRect.left - wrapperRect.left;
         const right = left + spaceRect.width;
         const top = spaceRect.top - wrapperRect.top;
@@ -146,26 +140,10 @@
 
 {#if visible && geometry}
     <div class="arrow-overlay" aria-hidden="true">
-        <svg
-            class="arrow-svg"
-            viewBox="0 0 {geometry.width} {geometry.height}"
-            preserveAspectRatio="none"
-        >
+        <svg class="arrow-svg" viewBox="0 0 {geometry.width} {geometry.height}" preserveAspectRatio="none">
             <defs>
-                <marker
-                    id="arrowhead"
-                    markerWidth="10"
-                    markerHeight="7"
-                    refX="9"
-                    refY="3.5"
-                    orient="auto"
-                >
-                    <polygon
-                        points="0 0, 10 3.5, 0 7"
-                        fill="white"
-                        stroke="white"
-                        stroke-width="0.5"
-                    />
+                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+                    <polygon points="0 0, 10 3.5, 0 7" fill="white" stroke="white" stroke-width="0.5" />
                 </marker>
             </defs>
             <line

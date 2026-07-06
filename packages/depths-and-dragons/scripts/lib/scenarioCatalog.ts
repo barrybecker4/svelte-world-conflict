@@ -25,7 +25,7 @@ export function loadScenarioCatalog(dataRoot: string): ScenarioCatalog {
 }
 
 export function scenarioIds(catalog: ScenarioCatalog): string[] {
-    return catalog.scenarios.map((s) => s.id);
+    return catalog.scenarios.map(s => s.id);
 }
 
 export function toCamelId(scenarioId: string): string {
@@ -33,10 +33,7 @@ export function toCamelId(scenarioId: string): string {
 }
 
 function loreSourceExists(loreRoot: string, id: string): boolean {
-    return (
-        existsSync(join(loreRoot, id, 'chunks.json')) ||
-        existsSync(join(loreRoot, id, 'raw', 'lore.md'))
-    );
+    return existsSync(join(loreRoot, id, 'chunks.json')) || existsSync(join(loreRoot, id, 'raw', 'lore.md'));
 }
 
 export function collectScenarioValidationErrors(dataRoot: string): string[] {
@@ -73,14 +70,10 @@ export function collectScenarioValidationErrors(dataRoot: string): string[] {
                 errors.push(`Scenario JSON id mismatch for ${entry.id}: got ${scenario.id}`);
             }
             if (scenario.lorePackId !== entry.id) {
-                errors.push(
-                    `Scenario ${entry.id}: lorePackId must match id (got ${scenario.lorePackId})`
-                );
+                errors.push(`Scenario ${entry.id}: lorePackId must match id (got ${scenario.lorePackId})`);
             }
             if ('initialSceneImageUrl' in scenario) {
-                errors.push(
-                    `Scenario ${entry.id}: remove initialSceneImageUrl (use scenarioCoverImageUrl)`
-                );
+                errors.push(`Scenario ${entry.id}: remove initialSceneImageUrl (use scenarioCoverImageUrl)`);
             }
         }
 
@@ -105,9 +98,7 @@ export function collectScenarioValidationErrors(dataRoot: string): string[] {
     }
 
     if (!catalogIds.has(catalog.defaultScenarioId)) {
-        errors.push(
-            `defaultScenarioId "${catalog.defaultScenarioId}" is not in catalog scenarios`
-        );
+        errors.push(`defaultScenarioId "${catalog.defaultScenarioId}" is not in catalog scenarios`);
     }
 
     for (const file of readdirSync(scenariosDir)) {

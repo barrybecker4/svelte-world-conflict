@@ -41,7 +41,7 @@ export function legalMovesFrom(state: CSCState, fromRow: number, fromCol: number
     const piece = state.board[fromRow][fromCol];
     if (!piece || piece.player !== state.currentPlayer) return [];
 
-    const moves: GameMove[] = pieceTargets(state.board, fromRow, fromCol).map((to) => ({
+    const moves: GameMove[] = pieceTargets(state.board, fromRow, fromCol).map(to => ({
         type: 'move' as const,
         from: [fromRow, fromCol] as [number, number],
         to
@@ -57,5 +57,5 @@ export function legalMovesFrom(state: CSCState, fromRow: number, fromCol: number
 
 /** Returns target squares only (for UI highlight) from a given square */
 export function targetSquaresFrom(state: CSCState, fromRow: number, fromCol: number): [number, number][] {
-    return legalMovesFrom(state, fromRow, fromCol).map((m) => m.to);
+    return legalMovesFrom(state, fromRow, fromCol).map(m => m.to);
 }

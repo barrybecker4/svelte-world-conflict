@@ -3,9 +3,7 @@ import type { AuthConfig } from 'multiplayer-framework/shared';
 import { GAME_TITLE } from '$lib/config/gameBranding';
 
 /** Merge platform bindings (KV) with secrets from .dev.vars when running Vite + wrangler proxy. */
-export async function getMergedServerEnv(
-    platform: App.Platform | undefined
-): Promise<Record<string, unknown>> {
+export async function getMergedServerEnv(platform: App.Platform | undefined): Promise<Record<string, unknown>> {
     const platformEnv = (platform?.env ?? {}) as Record<string, unknown>;
     const devVars = await getEnv(undefined);
     return { ...platformEnv, ...devVars };

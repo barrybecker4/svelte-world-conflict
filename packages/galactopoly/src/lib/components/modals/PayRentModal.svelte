@@ -6,7 +6,17 @@
     import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
     import TokenIcon from '../board/TokenIcon.svelte';
 
-    let { isOpen = false, propertyName = '', rent = 0, canAfford = true, ownerSlot, ownerName, gameState, propertyId, onpay }: {
+    let {
+        isOpen = false,
+        propertyName = '',
+        rent = 0,
+        canAfford = true,
+        ownerSlot,
+        ownerName,
+        gameState,
+        propertyId,
+        onpay
+    }: {
         isOpen?: boolean;
         propertyName?: string;
         rent?: number;
@@ -57,7 +67,7 @@
             <p>Tax: <strong>{formatCredits(rent)} credits</strong></p>
         {/if}
     </div>
-    
+
     {#snippet footer()}
         <Button variant="primary" onclick={handlePay}>
             {showMortgagedMessage ? 'OK' : 'Pay'}
@@ -93,4 +103,3 @@
         margin: 0 !important;
     }
 </style>
-

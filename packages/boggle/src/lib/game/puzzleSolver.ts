@@ -10,10 +10,7 @@ function createVisitedGrid(gridSize: number): boolean[][] {
     return Array.from({ length: gridSize }, () => Array(gridSize).fill(false));
 }
 
-function advanceThroughTrieForCell(
-    cell: string,
-    trieNode: TrieNode
-): { nextNode: TrieNode; letters: string } | null {
+function advanceThroughTrieForCell(cell: string, trieNode: TrieNode): { nextNode: TrieNode; letters: string } | null {
     const letters = cellLetters(cell);
     let currentNode = trieNode;
     for (const letter of letters) {

@@ -86,9 +86,7 @@
             {#if error}
                 <p class="login-error">{error}</p>
             {/if}
-            <Button type="submit" disabled={sending || !email.trim()} loading={sending}>
-                Send sign-in link
-            </Button>
+            <Button type="submit" disabled={sending || !email.trim()} loading={sending}>Send sign-in link</Button>
         </form>
     {/if}
 </div>

@@ -51,48 +51,32 @@
         return data?.status === 'PENDING';
     }
 
-    const waitingRoomGame = $derived(
-        isPendingGameData(gameData) ? gameData : null
-    );
-    const showGameView = $derived(
-        gameData &&
-            (gameData.status === 'ACTIVE' || gameData.status === 'COMPLETED')
-    );
+    const waitingRoomGame = $derived(isPendingGameData(gameData) ? gameData : null);
+    const showGameView = $derived(gameData && (gameData.status === 'ACTIVE' || gameData.status === 'COMPLETED'));
 </script>
 
 {#if loading}
-    <div class="h-screen flex items-center justify-center bg-gray-900 text-white">
+    <div class="flex h-screen items-center justify-center bg-gray-900 text-white">
         <div>Loading game...</div>
     </div>
 {:else if error}
-    <div class="h-screen flex items-center justify-center bg-gray-900 text-white">
+    <div class="flex h-screen items-center justify-center bg-gray-900 text-white">
         <div class="text-center">
-            <div class="text-red-400 mb-4">{error}</div>
-            <button
-                class="px-4 py-2 bg-blue-600 rounded-lg hover:bg-blue-700"
-                onclick={() => goto('/')}
-            >
+            <div class="mb-4 text-red-400">{error}</div>
+            <button class="rounded-lg bg-blue-600 px-4 py-2 hover:bg-blue-700" onclick={() => goto('/')}>
                 Back to lobby
             </button>
         </div>
     </div>
 {:else if waitingRoomGame && gameId}
-    <WaitingRoom
-        gameId={gameId}
-        initialGame={waitingRoomGame}
-        ongameStarted={handleGameStarted}
-        ongameLeft={handleGameLeft}
-    />
+    <WaitingRoom {gameId} initialGame={waitingRoomGame} ongameStarted={handleGameStarted} ongameLeft={handleGameLeft} />
 {:else if showGameView}
     <GameView />
 {:else}
-    <div class="h-screen flex items-center justify-center bg-gray-900 text-white">
+    <div class="flex h-screen items-center justify-center bg-gray-900 text-white">
         <div class="text-center">
-            <div class="text-red-400 mb-4">Game not found</div>
-            <button
-                class="px-4 py-2 bg-blue-600 rounded-lg hover:bg-blue-700"
-                onclick={() => goto('/')}
-            >
+            <div class="mb-4 text-red-400">Game not found</div>
+            <button class="rounded-lg bg-blue-600 px-4 py-2 hover:bg-blue-700" onclick={() => goto('/')}>
                 Return to Lobby
             </button>
         </div>

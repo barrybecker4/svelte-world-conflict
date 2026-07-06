@@ -11,12 +11,7 @@ export function generateGameId(): string {
     return generateShortGameId('sw');
 }
 
-export function createPlayer(
-    name: string,
-    slotIndex: number,
-    isAI: boolean,
-    difficulty?: AiDifficulty
-): Player {
+export function createPlayer(name: string, slotIndex: number, isAI: boolean, difficulty?: AiDifficulty): Player {
     return {
         slotIndex,
         name: name.trim() || getPlayerDefaultName(slotIndex),
@@ -78,14 +73,7 @@ function buildPlayersForStart(gameRecord: GameRecord): Player[] {
         if (players.some(player => player.slotIndex === slot.slotIndex)) continue;
 
         const difficulty: AiDifficulty = slot.type === 'Open' ? 'medium' : slot.difficulty || 'easy';
-        players.push(
-            createPlayer(
-                slot.name || getPlayerDefaultName(slot.slotIndex),
-                slot.slotIndex,
-                true,
-                difficulty
-            )
-        );
+        players.push(createPlayer(slot.name || getPlayerDefaultName(slot.slotIndex), slot.slotIndex, true, difficulty));
     }
 
     return players.sort((a, b) => a.slotIndex - b.slotIndex);

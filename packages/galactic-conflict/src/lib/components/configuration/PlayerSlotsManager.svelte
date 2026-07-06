@@ -44,7 +44,7 @@
                 isCurrent={slot.slotIndex === 0}
                 showRemoveButton={true}
                 onRemove={() => onRemoveSlot(slot.slotIndex)}
-                onDifficultyChange={(difficulty) => onUpdateDifficulty(slot.slotIndex, difficulty)}
+                onDifficultyChange={difficulty => onUpdateDifficulty(slot.slotIndex, difficulty)}
             />
         {/each}
     </div>

@@ -39,7 +39,7 @@ function candidateOnSide(
 }
 
 function fitsPlacementCandidate(candidate: MapRegion, existing: MapRegion[]): boolean {
-    return !existing.some((r) => regionsOverlap(candidate, r));
+    return !existing.some(r => regionsOverlap(candidate, r));
 }
 
 function pickPlacementNearParent(
@@ -56,13 +56,7 @@ function pickPlacementNearParent(
             for (let shift = 0; shift <= 16; shift++) {
                 const shifts = shift === 0 ? [0] : [shift, -shift];
                 for (const parallelShift of shifts) {
-                    const candidate = candidateOnSide(
-                        parent,
-                        size,
-                        preferred,
-                        gap,
-                        parallelShift
-                    );
+                    const candidate = candidateOnSide(parent, size, preferred, gap, parallelShift);
                     if (fitsPlacementCandidate(candidate, existing)) {
                         return candidate;
                     }
@@ -83,10 +77,7 @@ function pickPlacementNearParent(
     for (let ring = 1; ring <= 8; ring++) {
         const sides =
             preferredSide != null
-                ? [
-                      SIDE_OFFSETS[gridSideIndex(preferredSide)]!,
-                      ...SIDE_OFFSETS.filter((s) => s.side !== preferredSide)
-                  ]
+                ? [SIDE_OFFSETS[gridSideIndex(preferredSide)]!, ...SIDE_OFFSETS.filter(s => s.side !== preferredSide)]
                 : SIDE_OFFSETS;
         for (const s of sides) {
             const nx =
@@ -193,10 +184,7 @@ function ensureRegionFitsGrid(map: ExplorationMap, region: MapRegion): MapRegion
     return current;
 }
 
-export function inferDirectionBetweenRegions(
-    parent: MapRegion,
-    child: MapRegion
-): MapDirection {
+export function inferDirectionBetweenRegions(parent: MapRegion, child: MapRegion): MapDirection {
     const pc = regionCenter(parent);
     const cc = regionCenter(child);
     const dx = cc.x - pc.x;
@@ -206,16 +194,10 @@ export function inferDirectionBetweenRegions(
 }
 
 function countBranchesFrom(map: ExplorationMap, locationId: string): number {
-    return map.connections.filter((c) => c.from === locationId || c.to === locationId).length;
+    return map.connections.filter(c => c.from === locationId || c.to === locationId).length;
 }
 
-export function recordDoorTile(
-    map: ExplorationMap,
-    fromId: string,
-    toId: string,
-    x: number,
-    y: number
-): void {
+export function recordDoorTile(map: ExplorationMap, fromId: string, toId: string, x: number, y: number): void {
     if (!map.doorTiles) map.doorTiles = {};
     map.doorTiles[connectionKey(fromId, toId)] = { x, y };
 }
@@ -240,17 +222,9 @@ export function carveRegionForLocation(
     if (connectFrom && map.regions[connectFrom]) {
         const parent = map.regions[connectFrom]!;
         const branchIndex = countBranchesFrom(map, connectFrom);
-        region = pickPlacementNearParent(
-            parent,
-            size,
-            existing,
-            branchIndex,
-            map.grid,
-            connectDirection
-        );
+        region = pickPlacementNearParent(parent, size, existing, branchIndex, map.grid, connectDirection);
         region = ensureRegionFitsGrid(map, region);
-        const dir =
-            connectDirection ?? inferDirectionBetweenRegions(parent, region);
+        const dir = connectDirection ?? inferDirectionBetweenRegions(parent, region);
         const door = carveDirectedConnection(map.grid, parent, region, dir);
         recordDoorTile(map, connectFrom, locationId, door.x, door.y);
     } else if (existing.length === 0) {

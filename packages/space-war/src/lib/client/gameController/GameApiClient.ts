@@ -9,11 +9,15 @@ export class GameApiClient {
     }
 
     static async createGame(request: Record<string, unknown>): Promise<unknown> {
-        return this.makeApiRequest('/api/game/new', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(request)
-        }, 'Failed to create game');
+        return this.makeApiRequest(
+            '/api/game/new',
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(request)
+            },
+            'Failed to create game'
+        );
     }
 
     static async getGame(gameId: string): Promise<unknown> {
@@ -21,11 +25,15 @@ export class GameApiClient {
     }
 
     static async joinGame(gameId: string, playerName: string): Promise<unknown> {
-        return this.makeApiRequest(`/api/game/${gameId}/join`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName })
-        }, 'Failed to join game');
+        return this.makeApiRequest(
+            `/api/game/${gameId}/join`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerName })
+            },
+            'Failed to join game'
+        );
     }
 
     static async startGame(gameId: string): Promise<unknown> {
@@ -37,18 +45,26 @@ export class GameApiClient {
     }
 
     static async leaveGame(gameId: string, slotIndex: number): Promise<unknown> {
-        return this.makeApiRequest(`/api/game/${gameId}/leave`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slotIndex })
-        }, 'Failed to leave game');
+        return this.makeApiRequest(
+            `/api/game/${gameId}/leave`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slotIndex })
+            },
+            'Failed to leave game'
+        );
     }
 
     static async resign(gameId: string, slotIndex: number): Promise<unknown> {
-        return this.makeApiRequest(`/api/game/${gameId}/resign`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ slotIndex })
-        }, 'Failed to resign');
+        return this.makeApiRequest(
+            `/api/game/${gameId}/resign`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ slotIndex })
+            },
+            'Failed to resign'
+        );
     }
 }

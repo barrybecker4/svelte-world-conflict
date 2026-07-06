@@ -70,16 +70,12 @@ describe('extractStructuredJson', () => {
     });
 
     it('repairs missing comma between properties on separate lines', () => {
-        const raw = extractJsonFromText(
-            '{\n"deltas":[{"sheetId":"0"\n"hp":{"current":8,"max":12}}]\n}'
-        );
+        const raw = extractJsonFromText('{\n"deltas":[{"sheetId":"0"\n"hp":{"current":8,"max":12}}]\n}');
         expect(raw).toEqual({ deltas: [{ sheetId: '0', hp: { current: 8, max: 12 } }] });
     });
 
     it('repairs missing comma when number value is at end of line', () => {
-        const raw = extractJsonFromText(
-            '{\n"deltas":[{"sheetId":0\n"hp":{"current":8,"max":12}}]\n}'
-        );
+        const raw = extractJsonFromText('{\n"deltas":[{"sheetId":0\n"hp":{"current":8,"max":12}}]\n}');
         expect(raw).toEqual({ deltas: [{ sheetId: 0, hp: { current: 8, max: 12 } }] });
     });
 

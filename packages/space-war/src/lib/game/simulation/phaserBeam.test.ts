@@ -139,14 +139,7 @@ describe('phaserBeamDisplayEndpoints', () => {
             worldHeight
         );
 
-        const { x: unwrappedShipX } = unwrapNearReference(
-            shipX,
-            shipY,
-            refX,
-            refY,
-            worldWidth,
-            worldHeight
-        );
+        const { x: unwrappedShipX } = unwrapNearReference(shipX, shipY, refX, refY, worldWidth, worldHeight);
         const noseX = unwrappedShipX + SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET;
 
         expect(endpoints.originX).toBeCloseTo(noseX);

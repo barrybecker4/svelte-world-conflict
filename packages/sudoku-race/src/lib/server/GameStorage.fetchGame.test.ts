@@ -32,9 +32,8 @@ describe('GameStorage.fetchGame', () => {
     it('prefers DO ACTIVE over stale KV PENDING', async () => {
         const now = Date.now();
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
-        const remoteStore = (
-            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
-        ).remote;
+        const remoteStore = (storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } })
+            .remote;
         const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
 
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now));
@@ -48,9 +47,8 @@ describe('GameStorage.fetchGame', () => {
     it('prefers DO ACTIVE over KV ACTIVE with a newer stale timestamp', async () => {
         const now = Date.now();
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
-        const remoteStore = (
-            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
-        ).remote;
+        const remoteStore = (storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } })
+            .remote;
         const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
 
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now));
@@ -64,9 +62,8 @@ describe('GameStorage.fetchGame', () => {
     it('getLobbyGame keeps KV PENDING when DO ACTIVE is older', async () => {
         const now = Date.now();
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
-        const remoteStore = (
-            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
-        ).remote;
+        const remoteStore = (storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } })
+            .remote;
         const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
 
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now - 5000));
@@ -81,9 +78,8 @@ describe('GameStorage.fetchGame', () => {
         const now = Date.now();
         const pending = pendingGame(now);
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
-        const remoteStore = (
-            storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } }
-        ).remote;
+        const remoteStore = (storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } })
+            .remote;
         const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
 
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(null);

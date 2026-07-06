@@ -31,9 +31,7 @@ describe('extractRaceArg', () => {
     });
 
     it('prefers --race=<value> over a later positional --race', () => {
-        expect(
-            extractRaceArg(['node', 'script.ts', '--race=Human', '--race', 'Elf'])
-        ).toBe('Human');
+        expect(extractRaceArg(['node', 'script.ts', '--race=Human', '--race', 'Elf'])).toBe('Human');
     });
 });
 

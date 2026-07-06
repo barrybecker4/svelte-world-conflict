@@ -4,11 +4,11 @@
     import { DEFAULT_MAX_TIME_RATE, INDUSTRIES, AI_STANCE_LABELS, normalizeAiStance } from '$lib/game/constants';
     import { formatBitcoinAmountOrThrow } from '$lib/game/utils/currencyDisplay';
     import { getIndustryRaceRows, getNearestRivalSummary } from '$lib/client/industryCompetition';
-import {
-    NET_WORTH_MOMENTUM_DISPLAY_CAP,
-    clampNetWorthMomentumPercent,
-    formatSignedNetWorthMomentumPercent
-} from '$lib/game/utils/formatNetWorthMomentumPercent';
+    import {
+        NET_WORTH_MOMENTUM_DISPLAY_CAP,
+        clampNetWorthMomentumPercent,
+        formatSignedNetWorthMomentumPercent
+    } from '$lib/game/utils/formatNetWorthMomentumPercent';
     import { bumpEngagementMetric } from '$lib/client/engagementMetrics';
     import { findCompanyById, getCompanyList } from '$lib/game/utils/companyUtils';
 
@@ -70,7 +70,7 @@ import {
         const byNetWorth = getCompanyList(gameStateData.companies)
             .filter((c): c is Company => c != null && c.status === 'active')
             .sort((a, b) => (b.netWorth ?? 0) - (a.netWorth ?? 0));
-        const rank = byNetWorth.findIndex((c) => c.id === company.id) + 1;
+        const rank = byNetWorth.findIndex(c => c.id === company.id) + 1;
         if (rank <= 0) return null;
         if (rank === 1) return 'Leading';
         return `#${rank} by net worth`;
@@ -91,7 +91,7 @@ import {
                     rankOrdinal: formatOrdinal(i + 1),
                     companyId: row.companyId,
                     name: row.name,
-                    industry: source ? INDUSTRIES[source.industry]?.name ?? source.industry : '—',
+                    industry: source ? (INDUSTRIES[source.industry]?.name ?? source.industry) : '—',
                     stance: source?.isAI ? AI_STANCE_LABELS[stanceKey] : '—',
                     netWorthRaw,
                     netWorth:
@@ -128,7 +128,10 @@ import {
                 netWorth: nw,
                 isYou: company != null && c.id === company.id,
                 isBankrupt: c.status === 'bankrupt',
-                progressPct: sorted.length > 0 ? Math.max(8, (((c.netWorth ?? 0) / Math.max(1, sorted[0].netWorth ?? 1)) * 100)) : 0,
+                progressPct:
+                    sorted.length > 0
+                        ? Math.max(8, ((c.netWorth ?? 0) / Math.max(1, sorted[0].netWorth ?? 1)) * 100)
+                        : 0,
                 momentumDisplay: formatSignedNetWorthMomentumPercent(c.netWorth, c.valuationAtStartOfYear)
             };
         });
@@ -168,7 +171,7 @@ import {
             <div class="inline-grid grid-cols-[auto_auto] gap-x-6">
                 <div class="text-sm text-gray-400">Date</div>
                 <div class="text-sm text-gray-400">Time Rate</div>
-                <div class="text-lg font-semibold self-center">
+                <div class="self-center text-lg font-semibold">
                     {formatGameDate(gameStateData.currentDate)}
                 </div>
                 <div class="flex h-full min-h-0 items-center gap-2">
@@ -196,7 +199,9 @@ import {
                 <div class="text-sm text-gray-400">Cash</div>
                 <div class="text-lg font-semibold">
                     <CurrencyAmount
-                        value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.cash ?? 0, macro, 'Cash') : formatCurrency(company?.cash || 0)}
+                        value={macro?.monetaryStandard === 'bitcoin'
+                            ? formatBitcoinAmountOrThrow(company?.cash ?? 0, macro, 'Cash')
+                            : formatCurrency(company?.cash || 0)}
                         scaleAmount={company?.cash ?? 0}
                         scaleTooltipMode={macro?.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
                     />
@@ -206,7 +211,9 @@ import {
                 <div class="text-sm text-gray-400">Net Worth</div>
                 <div class="text-lg font-semibold">
                     <CurrencyAmount
-                        value={macro?.monetaryStandard === 'bitcoin' ? formatBitcoinAmountOrThrow(company?.netWorth ?? 0, macro, 'Net worth', 'none') : formatCurrency(company?.netWorth || 0)}
+                        value={macro?.monetaryStandard === 'bitcoin'
+                            ? formatBitcoinAmountOrThrow(company?.netWorth ?? 0, macro, 'Net worth', 'none')
+                            : formatCurrency(company?.netWorth || 0)}
                         scaleAmount={company?.netWorth ?? 0}
                         scaleTooltipMode={macro?.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
                     />
@@ -221,11 +228,7 @@ import {
                     aria-label="Net worth standings; hover for full leaderboard"
                 >
                     <div class="text-sm text-gray-400">Standing</div>
-                    <div
-                        class="text-base font-medium {rankLabel === 'Leading'
-                            ? 'text-emerald-400'
-                            : 'text-gray-300'}"
-                    >
+                    <div class="text-base font-medium {rankLabel === 'Leading' ? 'text-emerald-400' : 'text-gray-300'}">
                         {rankLabel}
                     </div>
                     <div class="text-[11px] text-gray-500">
@@ -235,7 +238,9 @@ import {
                         <div class="standing-board-panel" role="tooltip">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="standing-board-title">
-                                    {standingsMode === 'industry' ? 'Industry lane standings' : 'Global net worth standings'}
+                                    {standingsMode === 'industry'
+                                        ? 'Industry lane standings'
+                                        : 'Global net worth standings'}
                                 </div>
                                 <button
                                     type="button"
@@ -281,11 +286,13 @@ import {
                                                 <td class="min-w-28">
                                                     <div class="h-1.5 rounded bg-slate-700/70">
                                                         <div
-                                                            class="h-1.5 rounded {row.isYou ? 'bg-emerald-400' : 'bg-blue-400'}"
+                                                            class="h-1.5 rounded {row.isYou
+                                                                ? 'bg-emerald-400'
+                                                                : 'bg-blue-400'}"
                                                             style={`width:${row.progressPct.toFixed(1)}%`}
                                                         ></div>
                                                     </div>
-                                                    <div class="text-[10px] text-slate-400 mt-0.5">
+                                                    <div class="mt-0.5 text-[10px] text-slate-400">
                                                         {row.momentumDisplay}
                                                     </div>
                                                 </td>
@@ -299,9 +306,9 @@ import {
                 </div>
             {/if}
             {#if industryRival}
-                <div class="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 min-w-56">
-                    <div class="text-[11px] uppercase tracking-wide text-amber-200/90">Industry Rival</div>
-                    <div class="text-sm text-amber-100 font-medium">{industryRival.rival.name}</div>
+                <div class="min-w-56 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5">
+                    <div class="text-[11px] tracking-wide text-amber-200/90 uppercase">Industry Rival</div>
+                    <div class="text-sm font-medium text-amber-100">{industryRival.rival.name}</div>
                     <div class="text-xs text-amber-200/80">
                         Gap:
                         {industryRival.netWorthGap >= 0 ? '-' : '+'}
@@ -310,9 +317,11 @@ import {
                             scaleAmount={Math.abs(industryRival.netWorthGap)}
                             scaleTooltipMode={currencyScaleTooltipMode}
                         />
-                        | Momentum delta: {industryRival.momentumDeltaPct >= 0 ? '-' : '+'}{Math.abs(industryRival.momentumDeltaPct).toFixed(1)}%
+                        | Momentum delta: {industryRival.momentumDeltaPct >= 0 ? '-' : '+'}{Math.abs(
+                            industryRival.momentumDeltaPct
+                        ).toFixed(1)}%
                     </div>
-                    <div class="text-[11px] text-amber-100/80 mt-0.5">{industryRival.suggestion}</div>
+                    <div class="mt-0.5 text-[11px] text-amber-100/80">{industryRival.suggestion}</div>
                 </div>
             {/if}
             {#if macro?.monetaryStandard !== 'bitcoin'}
@@ -330,9 +339,7 @@ import {
                 </div>
             {/if}
             {#if macro?.monetaryStandard === 'bitcoin'}
-                <div class="px-3 py-1 text-sm text-gray-400" title="Bitcoin standard: all values in BTC">
-                    ₿
-                </div>
+                <div class="px-3 py-1 text-sm text-gray-400" title="Bitcoin standard: all values in BTC">₿</div>
             {/if}
         </div>
     </div>

@@ -45,24 +45,14 @@ export function createImpact(
         const seed = i + x * 0.1 + y * 0.1;
         particles.push({
             angle: (Math.PI * 2 * i) / count + seededRandom(seed) * 0.8,
-            speed:
-                kind === 'tank'
-                    ? 2 + seededRandom(seed + 1) * 4
-                    : 1.5 + seededRandom(seed + 1) * 2,
-            size:
-                kind === 'tank'
-                    ? 1.5 + seededRandom(seed + 2) * 2.5
-                    : 1 + seededRandom(seed + 2) * 1.5
+            speed: kind === 'tank' ? 2 + seededRandom(seed + 1) * 4 : 1.5 + seededRandom(seed + 1) * 2,
+            size: kind === 'tank' ? 1.5 + seededRandom(seed + 2) * 2.5 : 1 + seededRandom(seed + 2) * 1.5
         });
     }
     return { x, y, kind, color, startedAt: now, particles };
 }
 
-export function updateAndDrawImpact(
-    ctx: CanvasRenderingContext2D,
-    effect: ImpactEffect,
-    now: number
-): boolean {
+export function updateAndDrawImpact(ctx: CanvasRenderingContext2D, effect: ImpactEffect, now: number): boolean {
     const duration = effect.kind === 'tank' ? TANK_IMPACT_DURATION_MS : BLOCK_IMPACT_DURATION_MS;
     const age = now - effect.startedAt;
     if (age >= duration) return false;

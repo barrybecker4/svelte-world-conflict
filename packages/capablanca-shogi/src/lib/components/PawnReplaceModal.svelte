@@ -44,7 +44,7 @@
     .modal-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(0,0,0,0.65);
+        background: rgba(0, 0, 0, 0.65);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -93,7 +93,9 @@
         border-radius: 8px;
         padding: 0.75rem 0.9rem;
         cursor: pointer;
-        transition: border-color 0.12s, background 0.12s;
+        transition:
+            border-color 0.12s,
+            background 0.12s;
         min-width: 72px;
     }
 

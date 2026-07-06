@@ -27,11 +27,7 @@ export function shipNosePosition(ship: ShipState, angle = ship.angle): { x: numb
     };
 }
 
-export function computePhaserBeam(
-    state: SpaceWarState,
-    ship: ShipState,
-    angle = ship.angle
-): PhaserBeamResult {
+export function computePhaserBeam(state: SpaceWarState, ship: ShipState, angle = ship.angle): PhaserBeamResult {
     const range = state.gameplaySettings.phaserRange;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);

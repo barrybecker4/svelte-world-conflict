@@ -1,16 +1,8 @@
 <script lang="ts">
     import type { TankBattleState } from '$lib/game/entities/gameTypes';
     import type { RenderPositionsRef } from '$lib/client/interpolation/snapshotInterpolation';
-    import {
-        createExplosion,
-        type ExplosionEffect,
-        type ExplosionSpawn
-    } from '$lib/game/rendering/drawExplosion';
-    import {
-        createImpact,
-        type ImpactEffect,
-        type ImpactSpawn
-    } from '$lib/game/rendering/drawImpact';
+    import { createExplosion, type ExplosionEffect, type ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
+    import { createImpact, type ImpactEffect, type ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import { renderArenaFrame } from '$lib/game/rendering/arenaFrame';
 
     interface Props {
@@ -100,20 +92,13 @@
     });
 </script>
 
-<div
-    class="arena-wrapper"
-    style="--arena-w: {gameState.arenaWidth}; --arena-h: {gameState.arenaHeight}"
->
+<div class="arena-wrapper" style="--arena-w: {gameState.arenaWidth}; --arena-h: {gameState.arenaHeight}">
     <canvas bind:this={canvasEl} class="arena-canvas" aria-label="Tank battle arena"></canvas>
 </div>
 
 <style>
     .arena-wrapper {
-        width: min(
-            100%,
-            calc(100% * var(--arena-w) / var(--arena-h)),
-            calc(100dvh * var(--arena-w) / var(--arena-h))
-        );
+        width: min(100%, calc(100% * var(--arena-w) / var(--arena-h)), calc(100dvh * var(--arena-w) / var(--arena-h)));
         aspect-ratio: var(--arena-w) / var(--arena-h);
         max-height: 100%;
         display: flex;

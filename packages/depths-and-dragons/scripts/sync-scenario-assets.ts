@@ -21,9 +21,7 @@ const assetsDir = join(dataRoot, 'scenarios/assets');
 function main(): void {
     const errors = collectScenarioValidationErrors(dataRoot);
     if (errors.length > 0) {
-        console.error(
-            'Cannot sync scenario assets:\n' + errors.map((e) => `  - ${e}`).join('\n')
-        );
+        console.error('Cannot sync scenario assets:\n' + errors.map(e => `  - ${e}`).join('\n'));
         process.exit(1);
     }
 

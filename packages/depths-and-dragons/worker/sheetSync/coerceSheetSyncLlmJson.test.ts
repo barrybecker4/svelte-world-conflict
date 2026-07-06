@@ -17,9 +17,7 @@ describe('coerceSheetSyncLlmJson', () => {
     });
 
     it('moves hp fields from delta entry to hp sub-object', () => {
-        expect(
-            coerceSheetSyncLlmJson({ deltas: [{ sheetId: '0', current: 4, max: 12 }] }, ['0'])
-        ).toEqual({
+        expect(coerceSheetSyncLlmJson({ deltas: [{ sheetId: '0', current: 4, max: 12 }] }, ['0'])).toEqual({
             deltas: [{ sheetId: '0', hp: { current: 4, max: 12 } }]
         });
     });
@@ -49,9 +47,7 @@ describe('coerceSheetSyncLlmJson', () => {
     });
 
     it('wraps bare inventory item with quantity as inventoryAdd', () => {
-        expect(
-            coerceSheetSyncLlmJson({ id: 'potion', name: 'Healing potion', quantity: 2 }, ['0'])
-        ).toEqual({
+        expect(coerceSheetSyncLlmJson({ id: 'potion', name: 'Healing potion', quantity: 2 }, ['0'])).toEqual({
             deltas: [{ sheetId: '0', inventoryAdd: [{ id: 'potion', name: 'Healing potion', quantity: 2 }] }]
         });
     });
@@ -64,9 +60,7 @@ describe('coerceSheetSyncLlmJson', () => {
     });
 
     it('wraps bare inventory item inside deltas array', () => {
-        expect(
-            coerceSheetSyncLlmJson({ deltas: [{ id: 'javelins', name: 'Javelin' }] }, ['0'])
-        ).toEqual({
+        expect(coerceSheetSyncLlmJson({ deltas: [{ id: 'javelins', name: 'Javelin' }] }, ['0'])).toEqual({
             deltas: [{ sheetId: '0', inventoryRemove: ['javelins'] }]
         });
     });

@@ -50,7 +50,9 @@
     {/if}
     <div class="form-row form-row-slider">
         <label for="blackSwanMult">
-            <MetricTooltip text="Scales how often black swan events are rolled. 0 disables them; 1 is default; 2 doubles frequency.">
+            <MetricTooltip
+                text="Scales how often black swan events are rolled. 0 disables them; 1 is default; 2 doubles frequency."
+            >
                 Black swan frequency
             </MetricTooltip>
         </label>
@@ -62,8 +64,7 @@
                 max={BLACK_SWAN_MULTIPLIER_MAX}
                 step={BLACK_SWAN_MULTIPLIER_STEP}
                 value={blackSwanMultiplier}
-                oninput={(e) =>
-                    onBlackSwanMultiplierChange(parseFloat(e.currentTarget.value))}
+                oninput={e => onBlackSwanMultiplierChange(parseFloat(e.currentTarget.value))}
                 class="slider"
             />
             <span class="slider-value" aria-live="polite">{blackSwanMultiplier.toFixed(2)}×</span>
@@ -84,8 +85,7 @@
                 max={NEGATIVE_OUTCOME_BIAS_MAX}
                 step={NEGATIVE_OUTCOME_BIAS_STEP}
                 value={negativeOutcomeBias}
-                oninput={(e) =>
-                    onNegativeOutcomeBiasChange(Math.round(parseFloat(e.currentTarget.value) * 10) / 10)}
+                oninput={e => onNegativeOutcomeBiasChange(Math.round(parseFloat(e.currentTarget.value) * 10) / 10)}
                 class="slider"
             />
             <span class="slider-value" aria-live="polite">{negativeOutcomeBias.toFixed(1)}×</span>
@@ -93,7 +93,9 @@
     </div>
     <div class="form-row form-row-slider">
         <label for="inflationVol">
-            <MetricTooltip text="Scales random month-to-month noise in inflation targets under fiat and transitional money. Does not change inflation caps.">
+            <MetricTooltip
+                text="Scales random month-to-month noise in inflation targets under fiat and transitional money. Does not change inflation caps."
+            >
                 Inflation volatility
             </MetricTooltip>
         </label>
@@ -105,8 +107,7 @@
                 max={INFLATION_VOLATILITY_MULTIPLIER_MAX}
                 step={INFLATION_VOLATILITY_MULTIPLIER_STEP}
                 value={inflationVolatilityMultiplier}
-                oninput={(e) =>
-                    onInflationVolatilityMultiplierChange(parseFloat(e.currentTarget.value))}
+                oninput={e => onInflationVolatilityMultiplierChange(parseFloat(e.currentTarget.value))}
                 class="slider"
             />
             <span class="slider-value" aria-live="polite">{inflationVolatilityMultiplier.toFixed(2)}×</span>
@@ -114,7 +115,9 @@
     </div>
     <div class="form-row form-row-slider">
         <label for="btcAdoptK">
-            <MetricTooltip text="Baseline daily speed of passive Bitcoin adoption (logistic growth) when players are not driving demand. Higher means faster world adoption in the background.">
+            <MetricTooltip
+                text="Baseline daily speed of passive Bitcoin adoption (logistic growth) when players are not driving demand. Higher means faster world adoption in the background."
+            >
                 Passive BTC adoption
             </MetricTooltip>
         </label>
@@ -126,7 +129,7 @@
                 max={BTC_PASSIVE_ADOPTION_DAILY_K_MAX}
                 step={BTC_PASSIVE_ADOPTION_DAILY_K_STEP}
                 value={btcPassiveAdoptionDailyK}
-                oninput={(e) => onBtcPassiveAdoptionDailyKChange(roundK(parseFloat(e.currentTarget.value)))}
+                oninput={e => onBtcPassiveAdoptionDailyKChange(roundK(parseFloat(e.currentTarget.value)))}
                 class="slider"
             />
             <span class="slider-value" aria-live="polite">{btcPassiveAdoptionDailyK.toFixed(5)}</span>

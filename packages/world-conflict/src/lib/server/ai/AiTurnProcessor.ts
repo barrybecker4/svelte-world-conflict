@@ -73,7 +73,10 @@ function extractMoveMetadata(command: Command): MoveMetadata | undefined {
     return undefined;
 }
 
-async function executeAiMove(currentState: GameState, currentPlayer: Player): Promise<{
+async function executeAiMove(
+    currentState: GameState,
+    currentPlayer: Player
+): Promise<{
     success: boolean;
     newState: GameState;
     attackSequence?: unknown[];
@@ -106,7 +109,10 @@ async function executeAiMove(currentState: GameState, currentPlayer: Player): Pr
     }
 }
 
-function endPlayerTurn(currentState: GameState, currentPlayer: Player): {
+function endPlayerTurn(
+    currentState: GameState,
+    currentPlayer: Player
+): {
     success: boolean;
     newState: GameState;
     moveMetadata?: MoveMetadata;
@@ -140,11 +146,7 @@ async function notifyGameAction(
     });
 }
 
-async function saveFinalGameState(
-    gameStorage: GameStorage,
-    gameId: string,
-    currentState: GameState
-): Promise<void> {
+async function saveFinalGameState(gameStorage: GameStorage, gameId: string, currentState: GameState): Promise<void> {
     const finalGame = await gameStorage.getGame(gameId);
     if (!finalGame) return;
 
@@ -211,12 +213,7 @@ async function handleSuccessfulMove(
     };
 
     if (moveResult.action) {
-        await notifyGameAction(
-            ctx.gameId,
-            moveResult.newState,
-            moveResult.action,
-            moveResult.attackSequence
-        );
+        await notifyGameAction(ctx.gameId, moveResult.newState, moveResult.action, moveResult.attackSequence);
     }
 
     if (checkAndSetGameEnd(updatedContext.currentState)) {
@@ -300,11 +297,7 @@ export async function processAiTurns(
     // Safety: if the loop stopped while still on an AI player (e.g. safety limit), end their turn
     // so observers receive an endTurn gameAction and the snapshot advances to the next human.
     currentPlayer = ctx.currentState.getCurrentPlayer();
-    if (
-        currentPlayer?.isAI &&
-        !ctx.currentState.isGameComplete() &&
-        turnCount >= maxTurns
-    ) {
+    if (currentPlayer?.isAI && !ctx.currentState.isGameComplete() && turnCount >= maxTurns) {
         const result = await handleEndOfTurn(ctx, currentPlayer);
         ctx = result.updatedContext;
     }

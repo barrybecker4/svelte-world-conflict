@@ -161,8 +161,7 @@ describe('enforceBookkeepingPolicy', () => {
             startingLevelId: 'citadel_l1'
         } as import('../../types').Scenario;
         ensureCampaignLevelsState(game, scenario, [0]);
-        const levelState =
-            game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
+        const levelState = game.dnd.campaignLevels!.levelsById[game.dnd.campaignLevels!.activeLevelId]!;
         const monsterId = 'vine-snake';
         levelState.blueprint.entities.push({
             id: monsterId,

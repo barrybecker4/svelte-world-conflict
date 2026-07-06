@@ -1,11 +1,7 @@
 import { MAX_ROLLS_PER_TURN } from '../../dice/dice';
 import { abilityModifier, primaryAttackAbility } from '../../dice/dnd5eModifiers';
 import type { PlannedRoll } from '../../dice/resolveRolls';
-import {
-    normalizeMonsterEntityId,
-    resolveMonsterEntry,
-    type MonsterSpawnTier
-} from '../../monsters/monsterCompendium';
+import { normalizeMonsterEntityId, resolveMonsterEntry, type MonsterSpawnTier } from '../../monsters/monsterCompendium';
 import type { CharacterSheet, ChatMessage, GameRecord } from '../../types';
 import { roomHasStructuredCreatures } from '../../sceneImage/roomCreatures';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
@@ -60,11 +56,7 @@ function defaultMonsterAc(entityId: string, tier?: MonsterSpawnTier): number {
     return 13;
 }
 
-export function targetAcForHostiles(
-    game: GameRecord,
-    anchorSlot: number,
-    includeUnrevealed = false
-): number {
+export function targetAcForHostiles(game: GameRecord, anchorSlot: number, includeUnrevealed = false): number {
     const hostiles = combatHostilesForAnchorSlot(game, anchorSlot, { includeUnrevealed });
     if (hostiles.length === 0) return 13;
     const primary = hostiles[0]!;
@@ -81,7 +73,7 @@ function damageExpressionForSheet(sheet: CharacterSheet): string {
 }
 
 function attackLabelForSheet(sheet: CharacterSheet): string {
-    const weaponish = sheet.inventory?.find((item) =>
+    const weaponish = sheet.inventory?.find(item =>
         /\b(axe|sword|bow|dagger|mace|rapier|club|spear|hammer|staff|crossbow|javelin|scimitar|morningstar|pick|claw|bite|fist|unarmed)\b/i.test(
             item.name
         )
@@ -129,7 +121,7 @@ export function ensurePcCombatRollsInBeatPlan(
         const sheet = game.dnd.sheets[String(slot)];
         if (!sheet) continue;
         const attackId = `srv-pc-${slot}-atk`;
-        if (rolls.some((r) => r.id === attackId)) continue;
+        if (rolls.some(r => r.id === attackId)) continue;
         const weapon = attackLabelForSheet(sheet);
         rolls.push({
             id: attackId,

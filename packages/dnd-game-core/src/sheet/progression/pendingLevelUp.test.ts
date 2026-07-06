@@ -85,9 +85,7 @@ describe('applyLevelUpStepCommit', () => {
         enqueuePendingLevelUp(game, '0');
         const rollTotal = applyHpRollPreview(game, '0', () => 0.5);
 
-        expect(() => applyLevelUpStepCommit(game, '0', 'hp', { mode: 'average' })).toThrow(
-            LevelUpCommitError
-        );
+        expect(() => applyLevelUpStepCommit(game, '0', 'hp', { mode: 'average' })).toThrow(LevelUpCommitError);
         applyLevelUpStepCommit(game, '0', 'hp', { mode: 'roll', rollTotal });
         expect(game.dnd.sheets['0']!.level).toBe(2);
     });
@@ -138,7 +136,7 @@ describe('applyLevelUpStepCommit', () => {
             spells: [{ id: 'shield', name: 'Shield', level: 1 }]
         });
         expect(spellResult.completed).toBe(true);
-        expect(game.dnd.sheets['0']!.spells.some((s) => s.id === 'shield')).toBe(true);
+        expect(game.dnd.sheets['0']!.spells.some(s => s.id === 'shield')).toBe(true);
     });
 });
 

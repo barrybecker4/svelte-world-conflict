@@ -1,152 +1,152 @@
 {
-  "town_oakhurst": {
-    "market-square": {
-      "x": 0,
-      "y": 0
+    "town_oakhurst": {
+        "market-square": {
+            "x": 0,
+            "y": 0
+        },
+        "inn-common-room": {
+            "x": 0,
+            "y": -1
+        },
+        "town-gate": {
+            "x": 0,
+            "y": 1
+        },
+        "shrine": {
+            "x": 0,
+            "y": 2
+        },
+        "oakhurst-school": {
+            "x": 1,
+            "y": -1
+        },
+        "oakhurst-church": {
+            "x": 2,
+            "y": -1
+        },
+        "oakhurst-apothecary": {
+            "x": -2,
+            "y": 0
+        },
+        "oakhurst-barracks": {
+            "x": 2,
+            "y": 0
+        },
+        "oakhurst-town-hall": {
+            "x": 2,
+            "y": 1
+        },
+        "home-mill-1": {
+            "x": -1,
+            "y": 1
+        },
+        "home-mill-2": {
+            "x": -2,
+            "y": 1
+        },
+        "home-mill-3": {
+            "x": -3,
+            "y": 1
+        },
+        "home-mill-4": {
+            "x": -4,
+            "y": 1
+        },
+        "home-mill-5": {
+            "x": -5,
+            "y": 1
+        }
     },
-    "inn-common-room": {
-      "x": 0,
-      "y": -1
+    "ravine_approach": {
+        "ravine-stairs": {
+            "x": 0,
+            "y": 0
+        },
+        "twisted-grove": {
+            "x": 1,
+            "y": 0
+        },
+        "old-road": {
+            "x": -1,
+            "y": 0
+        },
+        "collapsed-courtyard": {
+            "x": 0,
+            "y": -1
+        }
     },
-    "town-gate": {
-      "x": 0,
-      "y": 1
+    "citadel_l1": {
+        "entry-chamber": {
+            "x": 0,
+            "y": 0
+        },
+        "kobold-lair": {
+            "x": 1,
+            "y": 0
+        },
+        "goblin-hall": {
+            "x": -1,
+            "y": -1
+        },
+        "trapped-corridor": {
+            "x": -1,
+            "y": 0
+        },
+        "armory": {
+            "x": 0,
+            "y": -1
+        },
+        "descent-stairs": {
+            "x": 0,
+            "y": 1
+        }
     },
-    "shrine": {
-      "x": 0,
-      "y": 2
+    "citadel_l2": {
+        "chasm-landing": {
+            "x": 0,
+            "y": 0
+        },
+        "rope-bridge": {
+            "x": 2,
+            "y": 0
+        },
+        "fungus-grove": {
+            "x": 2,
+            "y": -1
+        },
+        "beast-pens": {
+            "x": 1,
+            "y": -1
+        },
+        "workshop": {
+            "x": 1,
+            "y": 1
+        },
+        "lower-stairs": {
+            "x": 1,
+            "y": 3
+        }
     },
-    "oakhurst-school": {
-      "x": 1,
-      "y": -1
-    },
-    "oakhurst-church": {
-      "x": 2,
-      "y": -1
-    },
-    "oakhurst-apothecary": {
-      "x": -2,
-      "y": 0
-    },
-    "oakhurst-barracks": {
-      "x": 2,
-      "y": 0
-    },
-    "oakhurst-town-hall": {
-      "x": 2,
-      "y": 1
-    },
-    "home-mill-1": {
-      "x": -1,
-      "y": 1
-    },
-    "home-mill-2": {
-      "x": -2,
-      "y": 1
-    },
-    "home-mill-3": {
-      "x": -3,
-      "y": 1
-    },
-    "home-mill-4": {
-      "x": -4,
-      "y": 1
-    },
-    "home-mill-5": {
-      "x": -5,
-      "y": 1
+    "citadel_l3": {
+        "processional-hall": {
+            "x": 0,
+            "y": 0
+        },
+        "side-crypt": {
+            "x": -2,
+            "y": 0
+        },
+        "root-nave": {
+            "x": 0,
+            "y": 1
+        },
+        "gulthias-tree": {
+            "x": 0,
+            "y": 3
+        },
+        "altar-vault": {
+            "x": 2,
+            "y": 3
+        }
     }
-  },
-  "ravine_approach": {
-    "ravine-stairs": {
-      "x": 0,
-      "y": 0
-    },
-    "twisted-grove": {
-      "x": 1,
-      "y": 0
-    },
-    "old-road": {
-      "x": -1,
-      "y": 0
-    },
-    "collapsed-courtyard": {
-      "x": 0,
-      "y": -1
-    }
-  },
-  "citadel_l1": {
-    "entry-chamber": {
-      "x": 0,
-      "y": 0
-    },
-    "kobold-lair": {
-      "x": 1,
-      "y": 0
-    },
-    "goblin-hall": {
-      "x": -1,
-      "y": -1
-    },
-    "trapped-corridor": {
-      "x": -1,
-      "y": 0
-    },
-    "armory": {
-      "x": 0,
-      "y": -1
-    },
-    "descent-stairs": {
-      "x": 0,
-      "y": 1
-    }
-  },
-  "citadel_l2": {
-    "chasm-landing": {
-      "x": 0,
-      "y": 0
-    },
-    "rope-bridge": {
-      "x": 2,
-      "y": 0
-    },
-    "fungus-grove": {
-      "x": 2,
-      "y": -1
-    },
-    "beast-pens": {
-      "x": 1,
-      "y": -1
-    },
-    "workshop": {
-      "x": 1,
-      "y": 1
-    },
-    "lower-stairs": {
-      "x": 1,
-      "y": 3
-    }
-  },
-  "citadel_l3": {
-    "processional-hall": {
-      "x": 0,
-      "y": 0
-    },
-    "side-crypt": {
-      "x": -2,
-      "y": 0
-    },
-    "root-nave": {
-      "x": 0,
-      "y": 1
-    },
-    "gulthias-tree": {
-      "x": 0,
-      "y": 3
-    },
-    "altar-vault": {
-      "x": 2,
-      "y": 3
-    }
-  }
 }

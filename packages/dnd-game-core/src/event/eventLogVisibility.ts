@@ -8,7 +8,7 @@ export function eventThreadId(event: GameEvent): string {
 
 export function filterEventsForThreads(events: GameEvent[], threadIds: string[]): GameEvent[] {
     const allowed = new Set(threadIds);
-    return events.filter((e) => allowed.has(eventThreadId(e)));
+    return events.filter(e => allowed.has(eventThreadId(e)));
 }
 
 export function selectEventsForPrompt(log: EventLog, threadIds: string[]): GameEvent[] {
@@ -30,5 +30,5 @@ export function buildCompressedHistoryForPrompt(log: EventLog, threadIds: string
 }
 
 export function eventsForThread(log: EventLog, threadId: string): GameEvent[] {
-    return log.recentEvents.filter((e) => eventThreadId(e) === threadId);
+    return log.recentEvents.filter(e => eventThreadId(e) === threadId);
 }

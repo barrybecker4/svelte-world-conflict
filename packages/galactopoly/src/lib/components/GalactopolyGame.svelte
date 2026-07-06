@@ -37,7 +37,11 @@
     import type { AuctionState } from '$lib/game/entities/gameTypes';
     import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
 
-    let { gameId, playerId, playerSlotIndex }: {
+    let {
+        gameId,
+        playerId,
+        playerSlotIndex
+    }: {
         gameId: string;
         playerId: string;
         playerSlotIndex: number;
@@ -88,7 +92,7 @@
     let showInstructionsModal = $state(false);
     let showBankruptcyModal = $state(false);
     let showFeedbackDialog = $state(false);
-    
+
     // Elimination dialog state
     let showEliminationDialog = $state(false);
     let eliminatedPlayer = $state<{ slotIndex: number; name: string; token: string } | null>(null);
@@ -110,11 +114,7 @@
     const syncClient = new GalactopolySyncClient();
 
     function applyGameStateFromSync(next: GalactopolyGameStateData, prev: GalactopolyGameStateData | null) {
-        visibleEliminatedPlayers = mergeVisibleEliminatedPlayers(
-            visibleEliminatedPlayers,
-            prev ?? gameState,
-            next
-        );
+        visibleEliminatedPlayers = mergeVisibleEliminatedPlayers(visibleEliminatedPlayers, prev ?? gameState, next);
         if (next.status === 'COMPLETED' && next.eliminatedPlayers?.length) {
             visibleEliminatedPlayers = new Set([...visibleEliminatedPlayers, ...next.eliminatedPlayers]);
         }
@@ -153,7 +153,7 @@
     }
 
     const { loadGame, refreshIfOutOfDate } = useGameLoad(() => gameId, {
-        setGameState: (s) => {
+        setGameState: s => {
             if (s == null) {
                 gameState = s;
                 return;
@@ -161,8 +161,12 @@
             resetPresentationTracking();
             syncClient.reset(normalizeGameState(s), s.actionSeq ?? 0);
         },
-        setLoading: (l) => { loading = l; },
-        setError: (e) => { error = e; }
+        setLoading: l => {
+            loading = l;
+        },
+        setError: e => {
+            error = e;
+        }
     });
 
     // Audio system
@@ -180,15 +184,21 @@
         () => playerId,
         {
             onGameStateUpdate: applyFromApi,
-            onError: (err) => { error = err; },
-            onPropertySold: () => { propertyDialogState.isOpen = false; }
+            onError: err => {
+                error = err;
+            },
+            onPropertySold: () => {
+                propertyDialogState.isOpen = false;
+            }
         }
     );
 
     // Initialize composables - handle circular dependency
     // Note: gameId and playerId are props that don't change, so capturing them is safe
     const modalCallbacks = {
-        onError: (err: string) => { error = err; },
+        onError: (err: string) => {
+            error = err;
+        },
         onGameStateUpdate: applyFromApi,
         onLandingAction: async (action: LandingAction, passedHyperwarp?: boolean) => {
             await landingActions.handleLandingAction(action, passedHyperwarp);
@@ -203,8 +213,10 @@
     // Initialize landing actions first (will reference modals via closure)
     const landingActions = useLandingActions(
         landingActionsState,
-        () => { modalState.showBuyPropertyModal = true; },
-        () => { 
+        () => {
+            modalState.showBuyPropertyModal = true;
+        },
+        () => {
             // Store rent payment data when showing modal to avoid race conditions
             const action = landingActionsState.pendingLandingAction;
             if (action?.propertyId) {
@@ -213,9 +225,9 @@
                     diceRoll: action.diceRoll
                 };
             }
-            modalState.showPayRentModal = true; 
+            modalState.showPayRentModal = true;
         },
-        async (cardType) => {
+        async cardType => {
             await modals.drawAndShowCard(cardType);
         }
     );
@@ -238,7 +250,9 @@
         gameActionsState,
         {
             onGameStateUpdate: applyFromApi,
-            onError: (err) => { error = err; },
+            onError: err => {
+                error = err;
+            },
             onLandingAction: async (action: LandingAction, passedHyperwarp?: boolean) => {
                 await landingActions.handleLandingAction(action, passedHyperwarp);
             },
@@ -259,7 +273,9 @@
         tradeModalState,
         {
             onGameStateUpdate: applyFromApi,
-            onError: (err) => { error = err; },
+            onError: err => {
+                error = err;
+            },
             refreshIfOutOfDate
         }
     );
@@ -270,58 +286,67 @@
         () => playerId,
         {
             onGameStateUpdate: applyFromApi,
-            onError: (err) => { error = err; },
+            onError: err => {
+                error = err;
+            },
             refreshIfOutOfDate
         }
     );
 
     const onVictoryDetected = createVictoryHandler({
-        setShowVictoryModal: (v) => { showVictoryModal = v; },
-        setHasShownVictoryModal: (v) => { hasShownVictoryModal = v; },
+        setShowVictoryModal: v => {
+            showVictoryModal = v;
+        },
+        setHasShownVictoryModal: v => {
+            hasShownVictoryModal = v;
+        },
         waitForPlayerAnimations
     });
     const onEliminationDetected = createEliminationHandler({
         getPlayerEvents: () => get(playerEvents),
-        setEliminatedPlayer: (p) => { eliminatedPlayer = p; },
-        setBankruptcyMessage: (m) => { bankruptcyMessage = m; },
-        setShowEliminationDialog: (v) => { showEliminationDialog = v; },
-        addShownElimination: (slotIndex) => {
+        setEliminatedPlayer: p => {
+            eliminatedPlayer = p;
+        },
+        setBankruptcyMessage: m => {
+            bankruptcyMessage = m;
+        },
+        setShowEliminationDialog: v => {
+            showEliminationDialog = v;
+        },
+        addShownElimination: slotIndex => {
             shownEliminations = new Set([...shownEliminations, slotIndex]);
         },
         waitForPlayerAnimations
     });
 
     // Initialize game state effects composable
-    const gameStateEffects = useGameStateEffects(
-        () => gameId,
-        {
-            onTradeDetected: (trade: TradeOffer | null) => {
-                if (trade) {
-                    openIncomingTradeModal(trade);
-                    return;
-                }
-                if (tradeModalState.mode !== 'view' || !tradeModalState.tradeOffer) {
-                    return;
-                }
-                const stillPending = gameState?.pendingTrades?.some(
-                    t => t.id === tradeModalState.tradeOffer?.id && t.status === 'pending'
-                );
-                if (!stillPending) {
-                    closeTradeModal();
-                }
-            },
-            onVictoryDetected,
-            onAuctionDetected: (auction: AuctionState | null) => {
-                if (auction && !showAuctionModal) {
-                    showAuctionModal = true;
-                } else if (!auction && showAuctionModal) {
-                    showAuctionModal = false;
-                }
-            },
-            onEliminationDetected,
-            onGameStateUpdate: applyFromApi
-        }
-    );
+    const gameStateEffects = useGameStateEffects(() => gameId, {
+        onTradeDetected: (trade: TradeOffer | null) => {
+            if (trade) {
+                openIncomingTradeModal(trade);
+                return;
+            }
+            if (tradeModalState.mode !== 'view' || !tradeModalState.tradeOffer) {
+                return;
+            }
+            const stillPending = gameState?.pendingTrades?.some(
+                t => t.id === tradeModalState.tradeOffer?.id && t.status === 'pending'
+            );
+            if (!stillPending) {
+                closeTradeModal();
+            }
+        },
+        onVictoryDetected,
+        onAuctionDetected: (auction: AuctionState | null) => {
+            if (auction && !showAuctionModal) {
+                showAuctionModal = true;
+            } else if (!auction && showAuctionModal) {
+                showAuctionModal = false;
+            }
+        },
+        onEliminationDetected,
+        onGameStateUpdate: applyFromApi
+    });
 
     // Initialize websocket (needs gameId and playerId from props - these are stable)
     const websocket = useGameWebSocket(
@@ -377,7 +402,7 @@
                 .then(() => {
                     error = null;
                 })
-                .catch((e) => {
+                .catch(e => {
                     logger.warn('[GalactopolyGame] Failed to refresh on tab visible:', e);
                 });
         };
@@ -410,10 +435,7 @@
     });
 
     $effect(() => {
-        gameStateEffects.setupAuctionEffect(
-            () => gameState,
-            auctionActions.handleEndAuction
-        )();
+        gameStateEffects.setupAuctionEffect(() => gameState, auctionActions.handleEndAuction)();
     });
 
     $effect(() => {
@@ -426,18 +448,17 @@
     // Subscribe to playerEvents to update bankruptcy message when it arrives (handles async event processing)
     $effect(() => {
         if (!eliminatedPlayer) return;
-        
+
         const unsubscribe = playerEvents.subscribe(events => {
             // Look for bankruptcy event for the eliminated player
             const bankruptcyEvent = events.find(
-                e => e.playerSlotIndex === eliminatedPlayer?.slotIndex && 
-                     e.eventType === 'bankrupt'
+                e => e.playerSlotIndex === eliminatedPlayer?.slotIndex && e.eventType === 'bankrupt'
             );
             if (bankruptcyEvent && bankruptcyEvent.message && !bankruptcyMessage) {
                 bankruptcyMessage = bankruptcyEvent.message;
             }
         });
-        
+
         return unsubscribe;
     });
 
@@ -451,9 +472,7 @@
         if (currentTurnNumber > previousTurnNumber) {
             const keepSlot = showEliminationDialog && eliminatedPlayer ? eliminatedPlayer.slotIndex : undefined;
             const toKeep = new Set(
-                [...visibleEliminatedPlayers].filter(
-                    (slot) => slot === keepSlot || shownEliminations.has(slot)
-                )
+                [...visibleEliminatedPlayers].filter(slot => slot === keepSlot || shownEliminations.has(slot))
             );
             if (toKeep.size !== visibleEliminatedPlayers.size) {
                 visibleEliminatedPlayers = toKeep;
@@ -470,16 +489,14 @@
     let bannerCompleteForTurn = $state(false);
     let movementAnimationsMap = $state(get(movementAnimations));
     $effect(() => {
-        const unsubscribe = movementAnimations.subscribe((m) => {
+        const unsubscribe = movementAnimations.subscribe(m => {
             movementAnimationsMap = m;
         });
         return unsubscribe;
     });
     const hasActiveMovementAnimation = $derived(movementAnimationsMap.size > 0);
     const isMyTurn = $derived(gameState?.currentPlayerSlot === playerSlotIndex);
-    const currentPlayer = $derived(
-        gameState?.players.find((p) => p.slotIndex === playerSlotIndex) ?? null
-    );
+    const currentPlayer = $derived(gameState?.players.find(p => p.slotIndex === playerSlotIndex) ?? null);
     const showTurnBanner = $derived(
         !!gameState &&
             isMyTurn &&
@@ -527,10 +544,7 @@
         <div class="error">Error: {error}</div>
     {:else if gameState}
         {@const activeGameState = gameState}
-        <CollapsibleSidePanel
-            bind:open={sidePanelOpen}
-            panelWidth="{GALACTOPOLY_CONSTANTS.SIDE_PANEL_WIDTH}px"
-        >
+        <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="{GALACTOPOLY_CONSTANTS.SIDE_PANEL_WIDTH}px">
             {#snippet panel()}
                 <div class="left-nav">
                     <GameInfoPanel
@@ -559,7 +573,7 @@
                 <div class="board-section starry-field">
                     <GameBoard
                         gameState={activeGameState}
-                        visibleEliminatedPlayers={visibleEliminatedPlayers}
+                        {visibleEliminatedPlayers}
                         {playerSlotIndex}
                         onRollDice={gameActions.handleRollDice}
                         onEndTurn={gameActions.handleEndTurn}
@@ -593,7 +607,9 @@
         onDeclineBuy={modals.handleDeclineBuy}
         onPayRent={modals.handlePayRent}
         onCardAcknowledge={modals.handleCardAcknowledge}
-        onPropertyDialogClose={() => { propertyDialogState.isOpen = false; }}
+        onPropertyDialogClose={() => {
+            propertyDialogState.isOpen = false;
+        }}
         onPropertyMortgage={propertyActions.handleMortgage}
         onPropertyUnmortgage={propertyActions.handleUnmortgage}
         onPropertyBuildColony={propertyActions.handleBuildColony}
@@ -607,14 +623,16 @@
         onTradeAccept={tradeActions.handleTradeAccept}
         onTradeReject={tradeActions.handleTradeReject}
         onTradeNegotiate={tradeActions.handleTradeNegotiate}
-        onVictoryModalClose={() => { showVictoryModal = false; }}
+        onVictoryModalClose={() => {
+            showVictoryModal = false;
+        }}
         onAuctionBid={auctionActions.handleAuctionBid}
         onAuctionPass={auctionActions.handleAuctionPass}
         onAuctionEnd={auctionActions.handleEndAuction}
-        showEliminationDialog={showEliminationDialog}
-        eliminatedPlayer={eliminatedPlayer}
-        bankruptcyMessage={bankruptcyMessage}
-        onEliminationDialogClose={() => { 
+        {showEliminationDialog}
+        {eliminatedPlayer}
+        {bankruptcyMessage}
+        onEliminationDialogClose={() => {
             // Remove from visible eliminated players when dialog is dismissed
             const playerToRemove = eliminatedPlayer;
             showEliminationDialog = false;
@@ -622,7 +640,7 @@
             bankruptcyMessage = null;
             if (playerToRemove) {
                 visibleEliminatedPlayers = new Set(
-                    [...visibleEliminatedPlayers].filter((slot) => slot !== playerToRemove.slotIndex)
+                    [...visibleEliminatedPlayers].filter(slot => slot !== playerToRemove.slotIndex)
                 );
             }
         }}
@@ -634,7 +652,9 @@
             gameTitle="Galactopoly™"
             userName={gameState?.players.find(p => p.slotIndex === playerSlotIndex)?.name ?? ''}
             version={VERSION}
-            oncomplete={() => { showInstructionsModal = false; }}
+            oncomplete={() => {
+                showInstructionsModal = false;
+            }}
         />
     {/if}
 
@@ -644,7 +664,9 @@
             showBankruptcyModal = false;
             gameActions.handleBankrupt();
         }}
-        onCancel={() => { showBankruptcyModal = false; }}
+        onCancel={() => {
+            showBankruptcyModal = false;
+        }}
     />
 
     <FeedbackDialog
@@ -652,7 +674,9 @@
         gameName="Galactopoly™"
         gameVersion={VERSION}
         playerName={gameState?.players.find(p => p.slotIndex === playerSlotIndex)?.name}
-        onclose={() => { showFeedbackDialog = false; }}
+        onclose={() => {
+            showFeedbackDialog = false;
+        }}
     />
 </div>
 
@@ -663,7 +687,8 @@
         min-height: 100dvh;
         height: 100dvh;
         overflow: hidden;
-        padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
+        padding: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-right))
+            max(0.5rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
         display: flex;
         flex-direction: column;
         box-sizing: border-box;
@@ -680,7 +705,8 @@
         overflow: hidden;
     }
 
-    .loading, .error {
+    .loading,
+    .error {
         text-align: center;
         padding: 2rem;
         font-size: 1.25rem;

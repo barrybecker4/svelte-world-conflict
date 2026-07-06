@@ -1,9 +1,7 @@
 import type { ExplorationMap, MapRegionAppearance } from '../types';
 
-const CIRCLE_PATTERN =
-    /\b(?:circular|round|domed?|rotunda|amphitheater|amphitheatre|ring-shaped|spherical)\b/i;
-const CAVERN_PATTERN =
-    /\b(?:irregular|winding|natural\s+cave|grotto|rough-hewn|uneven\s+cavern|jagged\s+cave)\b/i;
+const CIRCLE_PATTERN = /\b(?:circular|round|domed?|rotunda|amphitheater|amphitheatre|ring-shaped|spherical)\b/i;
+const CAVERN_PATTERN = /\b(?:irregular|winding|natural\s+cave|grotto|rough-hewn|uneven\s+cavern|jagged\s+cave)\b/i;
 const OUTDOOR_PATTERN =
     /\b(?:field|meadow|glade|clearing|grove|ravine|thicket|brambles?|undergrowth|forest|woodland|woods|trees?|brush|scrub|canopy|sunlit|sunlight|open\s+sky|outdoors?|under\s+open\s+sky|grassy|pasture|heath|hills?|barren|scorched|bare|wind|ash|approach|foothills?|moor|wasteland|badlands?|underbrush|overgrowth|copse|breeze|birds?)\b/i;
 
@@ -18,8 +16,7 @@ const STRONG_INDOOR_CUE_PATTERN =
 const DESCEND_INTO_INDOOR_PATTERN =
     /\b(?:descend(?:s|ed|ing)?(?:\s+(?:to|into))?\s+(?:the\s+)?bottom|down\s+the\s+(?:worn\s+)?stair|into\s+the\s+(?:sunless\s+)?citadel|into\s+the\s+d(?:ark|epths)|down\s+the\s+stairs?)\b/i;
 
-const LATERAL_OUTDOOR_PASSAGE_PATTERN =
-    /\b(?:east|west|north|south)\s+passage\b|(?:^|\s)(?:\w+-)?[nesw]-passage\b/i;
+const LATERAL_OUTDOOR_PASSAGE_PATTERN = /\b(?:east|west|north|south)\s+passage\b|(?:^|\s)(?:\w+-)?[nesw]-passage\b/i;
 
 export function isLateralOutdoorPassage(label: string, locationId = ''): boolean {
     const combined = `${label} ${locationId}`.trim();
@@ -49,7 +46,6 @@ export function inferIndoorFromScene(text: string): boolean {
     if (OUTDOOR_PATTERN.test(combined) && !STRONG_INDOOR_CUE_PATTERN.test(combined)) return false;
     if (INDOOR_CUE_PATTERN.test(combined)) return true;
     return INDOOR_SCENE_PATTERN.test(combined);
-
 }
 
 export function regionAppearanceForDiscover(
@@ -59,11 +55,7 @@ export function regionAppearanceForDiscover(
     options?: DiscoverAppearanceOptions
 ): MapRegionAppearance {
     const combined = `${label}\n${text}`;
-    if (
-        explicit === 'outdoor' &&
-        sceneStronglyIndoor(combined) &&
-        !OUTDOOR_PATTERN.test(label)
-    ) {
+    if (explicit === 'outdoor' && sceneStronglyIndoor(combined) && !OUTDOOR_PATTERN.test(label)) {
         return 'dungeon';
     }
     if (explicit) return explicit;
@@ -106,18 +98,13 @@ export function shouldTreatAsIndoorLocation(map: ExplorationMap, locationId: str
     const stored = map.regionAppearance?.[locationId];
     if (stored && isIndoorMapAppearance(stored)) return true;
     const storedLevel = map.locationLevels?.[locationId];
-    if (
-        storedLevel !== undefined &&
-        storedLevel < 0 &&
-        !/\b(?:thicket|meadow|grove)\b/i.test(combined)
-    ) {
+    if (storedLevel !== undefined && storedLevel < 0 && !/\b(?:thicket|meadow|grove)\b/i.test(combined)) {
         return true;
     }
     for (const conn of map.connections) {
-        const parentId =
-            conn.from === locationId ? conn.to : conn.to === locationId ? conn.from : undefined;
+        const parentId = conn.from === locationId ? conn.to : conn.to === locationId ? conn.from : undefined;
         if (!parentId || !isSurfaceLocation(map, parentId)) continue;
-        if (!map.landmarks?.[parentId]?.some((lm) => lm.kind === 'stairs')) continue;
+        if (!map.landmarks?.[parentId]?.some(lm => lm.kind === 'stairs')) continue;
         if (stored === 'outdoor' && !/\b(?:thicket|meadow|grove)\b/i.test(combined)) {
             return true;
         }
@@ -158,24 +145,16 @@ export function isSurfaceLocation(map: ExplorationMap, locationId: string): bool
     const appearance = locationAppearance(map, locationId);
     if (isSurfaceMapAppearance(appearance)) return true;
     const label = map.locations[locationId]?.label ?? '';
-    return (
-        /\b(?:ravine|grove|surface|approach|thicket)\b/i.test(label) &&
-        !isIndoorMapAppearance(appearance)
-    );
+    return /\b(?:ravine|grove|surface|approach|thicket)\b/i.test(label) && !isIndoorMapAppearance(appearance);
 }
 
 export function hasOutdoorParentAtSameLevel(map: ExplorationMap, locationId: string): boolean {
     for (const conn of map.connections) {
-        const parentId =
-            conn.from === locationId ? conn.to : conn.to === locationId ? conn.from : undefined;
+        const parentId = conn.from === locationId ? conn.to : conn.to === locationId ? conn.from : undefined;
         if (!parentId) continue;
         const parentLevel = map.locationLevels?.[parentId];
         const childLevel = map.locationLevels?.[locationId];
-        if (
-            parentLevel !== undefined &&
-            childLevel !== undefined &&
-            parentLevel !== childLevel
-        ) {
+        if (parentLevel !== undefined && childLevel !== undefined && parentLevel !== childLevel) {
             continue;
         }
         if (isOutdoorLocation(map, parentId)) return true;
@@ -183,19 +162,13 @@ export function hasOutdoorParentAtSameLevel(map: ExplorationMap, locationId: str
     return false;
 }
 
-export function appearanceForLocation(
-    map: ExplorationMap,
-    locationId: string
-): MapRegionAppearance | undefined {
+export function appearanceForLocation(map: ExplorationMap, locationId: string): MapRegionAppearance | undefined {
     reconcileLocationAppearance(map);
     return readAppearanceForLocation(map, locationId);
 }
 
 /** Read-only appearance lookup for render paths — never mutates the map. */
-export function readAppearanceForLocation(
-    map: ExplorationMap,
-    locationId: string
-): MapRegionAppearance | undefined {
+export function readAppearanceForLocation(map: ExplorationMap, locationId: string): MapRegionAppearance | undefined {
     const stored = map.regionAppearance?.[locationId];
     if (stored && !(stored === 'outdoor' && shouldTreatAsIndoorLocation(map, locationId))) {
         return stored;

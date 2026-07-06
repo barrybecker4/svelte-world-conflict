@@ -1,7 +1,12 @@
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { applyGalactopolyAction } from './commands/index';
-import type { ApplyGalactopolyResult, GalactopolyAction, GalactopolyActionPresentation, GalactopolyWireAction } from './types';
+import type {
+    ApplyGalactopolyResult,
+    GalactopolyAction,
+    GalactopolyActionPresentation,
+    GalactopolyWireAction
+} from './types';
 import { stateForPersistence } from './stateForPersistence';
 
 export interface ReduceGalactopolyResult {
@@ -41,10 +46,7 @@ function mergePresentation(
 /**
  * Apply one authoritative action. Mutates `state` in place and increments `actionSeq`.
  */
-export function reduceGalactopoly(
-    state: GalactopolyGameStateData,
-    action: GalactopolyAction
-): ReduceGalactopolyResult {
+export function reduceGalactopoly(state: GalactopolyGameStateData, action: GalactopolyAction): ReduceGalactopolyResult {
     const gs = GalactopolyGameState.fromJSON(state);
     const result = applyGalactopolyAction(gs, action);
 
@@ -63,10 +65,7 @@ export function reduceGalactopoly(
 }
 
 /** Build a wire action from reducer output (attach presentation for animation/event metadata). */
-export function toWireAction(
-    action: GalactopolyAction,
-    result?: ReduceGalactopolyResult
-): GalactopolyWireAction {
+export function toWireAction(action: GalactopolyAction, result?: ReduceGalactopolyResult): GalactopolyWireAction {
     const presentation: GalactopolyActionPresentation | undefined = result?.presentation
         ? {
               ...result.presentation,

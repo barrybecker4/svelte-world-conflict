@@ -7,575 +7,575 @@ import crypt_l2Tiles from './tiles/variant-a/crypt_l2.json';
 import crypt_l3Tiles from './tiles/variant-a/crypt_l3.json';
 
 export const CRYPT_OF_THE_EMBER_KING_VARIANT_A: Record<string, LevelBlueprint> = {
-    'ember_hollow': {
+    ember_hollow: {
         ...{
-            "levelId": "ember_hollow",
-            "generatedAt": 1,
-            "seed": "crypt-of-the-ember-king:ember_hollow:a",
-            "variantId": "a",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'ember_hollow',
+            generatedAt: 1,
+            seed: 'crypt-of-the-ember-king:ember_hollow:a',
+            variantId: 'a',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "village-square",
-                    "label": "Village Square",
-                    "appearance": "outdoor",
-                    "x": 0,
-                    "y": 0,
-                    "widthFt": 40,
-                    "heightFt": 40
+                    id: 'village-square',
+                    label: 'Village Square',
+                    appearance: 'outdoor',
+                    x: 0,
+                    y: 0,
+                    widthFt: 40,
+                    heightFt: 40
                 },
                 {
-                    "id": "healer-tent",
-                    "label": "Healer's Tent",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": -1,
-                    "widthFt": 15,
-                    "heightFt": 15
+                    id: 'healer-tent',
+                    label: "Healer's Tent",
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: -1,
+                    widthFt: 15,
+                    heightFt: 15
                 },
                 {
-                    "id": "road-gate",
-                    "label": "Road Gate",
-                    "appearance": "outdoor",
-                    "x": 0,
-                    "y": 1,
-                    "widthFt": 20,
-                    "heightFt": 10
+                    id: 'road-gate',
+                    label: 'Road Gate',
+                    appearance: 'outdoor',
+                    x: 0,
+                    y: 1,
+                    widthFt: 20,
+                    heightFt: 10
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "village-square",
-                    "to": "healer-tent",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "n"
+                    from: 'village-square',
+                    to: 'healer-tent',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 'n'
                 },
                 {
-                    "from": "village-square",
-                    "to": "road-gate",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'village-square',
+                    to: 'road-gate',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "road-gate-structure-road-gate",
-                    "kind": "structure",
-                    "roomId": "road-gate",
-                    "label": "Road Gate"
+                    id: 'road-gate-structure-road-gate',
+                    kind: 'structure',
+                    roomId: 'road-gate',
+                    label: 'Road Gate'
                 }
             ]
         },
         authoredTileGrid: ember_hollowTiles as LevelBlueprint['authoredTileGrid']
     },
-    'barrow_approach': {
+    barrow_approach: {
         ...{
-            "levelId": "barrow_approach",
-            "generatedAt": 1,
-            "seed": "crypt-of-the-ember-king:barrow_approach:a",
-            "variantId": "a",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'barrow_approach',
+            generatedAt: 1,
+            seed: 'crypt-of-the-ember-king:barrow_approach:a',
+            variantId: 'a',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "barrow-approach",
-                    "label": "Barrow Approach",
-                    "appearance": "outdoor",
-                    "x": 0,
-                    "y": 0,
-                    "widthFt": 30,
-                    "heightFt": 20
+                    id: 'barrow-approach',
+                    label: 'Barrow Approach',
+                    appearance: 'outdoor',
+                    x: 0,
+                    y: 0,
+                    widthFt: 30,
+                    heightFt: 20
                 },
                 {
-                    "id": "scorched-hills",
-                    "label": "Scorched Hills",
-                    "appearance": "outdoor",
-                    "x": -1,
-                    "y": 0,
-                    "widthFt": 50,
-                    "heightFt": 40
+                    id: 'scorched-hills',
+                    label: 'Scorched Hills',
+                    appearance: 'outdoor',
+                    x: -1,
+                    y: 0,
+                    widthFt: 50,
+                    heightFt: 40
                 },
                 {
-                    "id": "sealed-stair",
-                    "label": "Sealed Stair",
-                    "appearance": "outdoor",
-                    "x": 0,
-                    "y": 1,
-                    "widthFt": 10,
-                    "heightFt": 20
+                    id: 'sealed-stair',
+                    label: 'Sealed Stair',
+                    appearance: 'outdoor',
+                    x: 0,
+                    y: 1,
+                    widthFt: 10,
+                    heightFt: 20
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "scorched-hills",
-                    "to": "barrow-approach",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "e"
+                    from: 'scorched-hills',
+                    to: 'barrow-approach',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 'e'
                 },
                 {
-                    "from": "barrow-approach",
-                    "to": "sealed-stair",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'barrow-approach',
+                    to: 'sealed-stair',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "sealed-stair-landmark-stairs",
-                    "kind": "landmark",
-                    "roomId": "sealed-stair",
-                    "label": "stairs"
+                    id: 'sealed-stair-landmark-stairs',
+                    kind: 'landmark',
+                    roomId: 'sealed-stair',
+                    label: 'stairs'
                 },
                 {
-                    "id": "sealed-stair-structure-sealed-stair",
-                    "kind": "structure",
-                    "roomId": "sealed-stair",
-                    "label": "Sealed Stair"
+                    id: 'sealed-stair-structure-sealed-stair',
+                    kind: 'structure',
+                    roomId: 'sealed-stair',
+                    label: 'Sealed Stair'
                 }
             ]
         },
         authoredTileGrid: barrow_approachTiles as LevelBlueprint['authoredTileGrid']
     },
-    'crypt_l1': {
+    crypt_l1: {
         ...{
-            "levelId": "crypt_l1",
-            "generatedAt": 1,
-            "seed": "crypt-of-the-ember-king:crypt_l1:a",
-            "variantId": "a",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'crypt_l1',
+            generatedAt: 1,
+            seed: 'crypt-of-the-ember-king:crypt_l1:a',
+            variantId: 'a',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "sealed-doors",
-                    "label": "Sealed Stone Doors",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": 0,
-                    "widthFt": 15,
-                    "heightFt": 10
+                    id: 'sealed-doors',
+                    label: 'Sealed Stone Doors',
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: 0,
+                    widthFt: 15,
+                    heightFt: 10
                 },
                 {
-                    "id": "guardian-hall",
-                    "label": "Guardian Hall",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": 2,
-                    "widthFt": 30,
-                    "heightFt": 20
+                    id: 'guardian-hall',
+                    label: 'Guardian Hall',
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: 2,
+                    widthFt: 30,
+                    heightFt: 20
                 },
                 {
-                    "id": "ash-antechamber",
-                    "label": "Ash Antechamber",
-                    "appearance": "dungeon",
-                    "x": -2,
-                    "y": 2,
-                    "widthFt": 20,
-                    "heightFt": 20
+                    id: 'ash-antechamber',
+                    label: 'Ash Antechamber',
+                    appearance: 'dungeon',
+                    x: -2,
+                    y: 2,
+                    widthFt: 20,
+                    heightFt: 20
                 },
                 {
-                    "id": "fire-trap-corridor",
-                    "label": "Fire Trap Corridor",
-                    "appearance": "dungeon",
-                    "x": 2,
-                    "y": 2,
-                    "widthFt": 10,
-                    "heightFt": 40
+                    id: 'fire-trap-corridor',
+                    label: 'Fire Trap Corridor',
+                    appearance: 'dungeon',
+                    x: 2,
+                    y: 2,
+                    widthFt: 10,
+                    heightFt: 40
                 },
                 {
-                    "id": "descent-stairs",
-                    "label": "Stairs Down",
-                    "appearance": "dungeon",
-                    "x": 2,
-                    "y": 4,
-                    "widthFt": 10,
-                    "heightFt": 15
+                    id: 'descent-stairs',
+                    label: 'Stairs Down',
+                    appearance: 'dungeon',
+                    x: 2,
+                    y: 4,
+                    widthFt: 10,
+                    heightFt: 15
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "sealed-doors",
-                    "to": "guardian-hall",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'sealed-doors',
+                    to: 'guardian-hall',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 's'
                 },
                 {
-                    "from": "guardian-hall",
-                    "to": "ash-antechamber",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "w"
+                    from: 'guardian-hall',
+                    to: 'ash-antechamber',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 'w'
                 },
                 {
-                    "from": "guardian-hall",
-                    "to": "fire-trap-corridor",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "e"
+                    from: 'guardian-hall',
+                    to: 'fire-trap-corridor',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 'e'
                 },
                 {
-                    "from": "fire-trap-corridor",
-                    "to": "descent-stairs",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'fire-trap-corridor',
+                    to: 'descent-stairs',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "descent-stairs-landmark-stairs",
-                    "kind": "landmark",
-                    "roomId": "descent-stairs",
-                    "label": "stairs"
+                    id: 'descent-stairs-landmark-stairs',
+                    kind: 'landmark',
+                    roomId: 'descent-stairs',
+                    label: 'stairs'
                 },
                 {
-                    "id": "fire-trap-corridor-monster-0",
-                    "kind": "monster",
-                    "roomId": "fire-trap-corridor",
-                    "label": "Kobold",
-                    "count": 2,
-                    "entityId": "kobold"
+                    id: 'fire-trap-corridor-monster-0',
+                    kind: 'monster',
+                    roomId: 'fire-trap-corridor',
+                    label: 'Kobold',
+                    count: 2,
+                    entityId: 'kobold'
                 },
                 {
-                    "id": "ash-antechamber-monster-1",
-                    "kind": "monster",
-                    "roomId": "ash-antechamber",
-                    "label": "Wolf",
-                    "count": 2,
-                    "entityId": "wolf"
+                    id: 'ash-antechamber-monster-1',
+                    kind: 'monster',
+                    roomId: 'ash-antechamber',
+                    label: 'Wolf',
+                    count: 2,
+                    entityId: 'wolf'
                 },
                 {
-                    "id": "descent-stairs-monster-2",
-                    "kind": "monster",
-                    "roomId": "descent-stairs",
-                    "label": "Goblin",
-                    "count": 3,
-                    "entityId": "goblin"
+                    id: 'descent-stairs-monster-2',
+                    kind: 'monster',
+                    roomId: 'descent-stairs',
+                    label: 'Goblin',
+                    count: 3,
+                    entityId: 'goblin'
                 },
                 {
-                    "id": "guardian-hall-monster-3",
-                    "kind": "monster",
-                    "roomId": "guardian-hall",
-                    "label": "Kobold",
-                    "count": 2,
-                    "entityId": "kobold"
+                    id: 'guardian-hall-monster-3',
+                    kind: 'monster',
+                    roomId: 'guardian-hall',
+                    label: 'Kobold',
+                    count: 2,
+                    entityId: 'kobold'
                 },
                 {
-                    "id": "sealed-doors-trap-collapsing-floor",
-                    "kind": "trap",
-                    "roomId": "sealed-doors",
-                    "label": "Collapsing Floor"
+                    id: 'sealed-doors-trap-collapsing-floor',
+                    kind: 'trap',
+                    roomId: 'sealed-doors',
+                    label: 'Collapsing Floor'
                 },
                 {
-                    "id": "fire-trap-corridor-trap-poison-needle",
-                    "kind": "trap",
-                    "roomId": "fire-trap-corridor",
-                    "label": "Poison Needle"
+                    id: 'fire-trap-corridor-trap-poison-needle',
+                    kind: 'trap',
+                    roomId: 'fire-trap-corridor',
+                    label: 'Poison Needle'
                 },
                 {
-                    "id": "ash-antechamber-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "ash-antechamber",
-                    "label": "Coin Purse"
+                    id: 'ash-antechamber-treasure-coin-purse',
+                    kind: 'treasure',
+                    roomId: 'ash-antechamber',
+                    label: 'Coin Purse'
                 },
                 {
-                    "id": "descent-stairs-treasure-relic-coffer",
-                    "kind": "treasure",
-                    "roomId": "descent-stairs",
-                    "label": "Relic Coffer"
+                    id: 'descent-stairs-treasure-relic-coffer',
+                    kind: 'treasure',
+                    roomId: 'descent-stairs',
+                    label: 'Relic Coffer'
                 },
                 {
-                    "id": "descent-stairs-structure-stairs-down",
-                    "kind": "structure",
-                    "roomId": "descent-stairs",
-                    "label": "Stairs Down"
+                    id: 'descent-stairs-structure-stairs-down',
+                    kind: 'structure',
+                    roomId: 'descent-stairs',
+                    label: 'Stairs Down'
                 }
             ]
         },
         authoredTileGrid: crypt_l1Tiles as LevelBlueprint['authoredTileGrid']
     },
-    'crypt_l2': {
+    crypt_l2: {
         ...{
-            "levelId": "crypt_l2",
-            "generatedAt": 1,
-            "seed": "crypt-of-the-ember-king:crypt_l2:a",
-            "variantId": "a",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'crypt_l2',
+            generatedAt: 1,
+            seed: 'crypt-of-the-ember-king:crypt_l2:a',
+            variantId: 'a',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "rune-antechamber",
-                    "label": "Rune Antechamber",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": 0,
-                    "widthFt": 25,
-                    "heightFt": 20
+                    id: 'rune-antechamber',
+                    label: 'Rune Antechamber',
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: 0,
+                    widthFt: 25,
+                    heightFt: 20
                 },
                 {
-                    "id": "cult-altar",
-                    "label": "Ember Cult Altar",
-                    "appearance": "circle",
-                    "x": 0,
-                    "y": 1,
-                    "widthFt": 20,
-                    "heightFt": 20
+                    id: 'cult-altar',
+                    label: 'Ember Cult Altar',
+                    appearance: 'circle',
+                    x: 0,
+                    y: 1,
+                    widthFt: 20,
+                    heightFt: 20
                 },
                 {
-                    "id": "undead-barracks",
-                    "label": "Undead Barracks",
-                    "appearance": "dungeon",
-                    "x": -1,
-                    "y": 0,
-                    "widthFt": 25,
-                    "heightFt": 20
+                    id: 'undead-barracks',
+                    label: 'Undead Barracks',
+                    appearance: 'dungeon',
+                    x: -1,
+                    y: 0,
+                    widthFt: 25,
+                    heightFt: 20
                 },
                 {
-                    "id": "relic-vault",
-                    "label": "Ash Relic Vault",
-                    "appearance": "dungeon",
-                    "x": -1,
-                    "y": -1,
-                    "widthFt": 15,
-                    "heightFt": 15
+                    id: 'relic-vault',
+                    label: 'Ash Relic Vault',
+                    appearance: 'dungeon',
+                    x: -1,
+                    y: -1,
+                    widthFt: 15,
+                    heightFt: 15
                 },
                 {
-                    "id": "vault-stairs",
-                    "label": "Stairs to Vault",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": 2,
-                    "widthFt": 10,
-                    "heightFt": 15
+                    id: 'vault-stairs',
+                    label: 'Stairs to Vault',
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: 2,
+                    widthFt: 10,
+                    heightFt: 15
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "rune-antechamber",
-                    "to": "cult-altar",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'rune-antechamber',
+                    to: 'cult-altar',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 's'
                 },
                 {
-                    "from": "rune-antechamber",
-                    "to": "undead-barracks",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "w"
+                    from: 'rune-antechamber',
+                    to: 'undead-barracks',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 'w'
                 },
                 {
-                    "from": "undead-barracks",
-                    "to": "relic-vault",
-                    "doorOpen": false,
-                    "secret": true,
-                    "direction": "n"
+                    from: 'undead-barracks',
+                    to: 'relic-vault',
+                    doorOpen: false,
+                    secret: true,
+                    direction: 'n'
                 },
                 {
-                    "from": "cult-altar",
-                    "to": "vault-stairs",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'cult-altar',
+                    to: 'vault-stairs',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "vault-stairs-landmark-stairs",
-                    "kind": "landmark",
-                    "roomId": "vault-stairs",
-                    "label": "stairs"
+                    id: 'vault-stairs-landmark-stairs',
+                    kind: 'landmark',
+                    roomId: 'vault-stairs',
+                    label: 'stairs'
                 },
                 {
-                    "id": "vault-stairs-monster-0",
-                    "kind": "monster",
-                    "roomId": "vault-stairs",
-                    "label": "Kobold",
-                    "count": 4,
-                    "entityId": "kobold"
+                    id: 'vault-stairs-monster-0',
+                    kind: 'monster',
+                    roomId: 'vault-stairs',
+                    label: 'Kobold',
+                    count: 4,
+                    entityId: 'kobold'
                 },
                 {
-                    "id": "relic-vault-monster-1",
-                    "kind": "monster",
-                    "roomId": "relic-vault",
-                    "label": "Skeleton",
-                    "count": 3,
-                    "entityId": "skeleton"
+                    id: 'relic-vault-monster-1',
+                    kind: 'monster',
+                    roomId: 'relic-vault',
+                    label: 'Skeleton',
+                    count: 3,
+                    entityId: 'skeleton'
                 },
                 {
-                    "id": "rune-antechamber-monster-2",
-                    "kind": "monster",
-                    "roomId": "rune-antechamber",
-                    "label": "Kobold",
-                    "count": 3,
-                    "entityId": "kobold"
+                    id: 'rune-antechamber-monster-2',
+                    kind: 'monster',
+                    roomId: 'rune-antechamber',
+                    label: 'Kobold',
+                    count: 3,
+                    entityId: 'kobold'
                 },
                 {
-                    "id": "undead-barracks-trap-spear-trap",
-                    "kind": "trap",
-                    "roomId": "undead-barracks",
-                    "label": "Spear Trap"
+                    id: 'undead-barracks-trap-spear-trap',
+                    kind: 'trap',
+                    roomId: 'undead-barracks',
+                    label: 'Spear Trap'
                 },
                 {
-                    "id": "cult-altar-treasure-locked-chest",
-                    "kind": "treasure",
-                    "roomId": "cult-altar",
-                    "label": "Locked Chest"
+                    id: 'cult-altar-treasure-locked-chest',
+                    kind: 'treasure',
+                    roomId: 'cult-altar',
+                    label: 'Locked Chest'
                 },
                 {
-                    "id": "vault-stairs-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "vault-stairs",
-                    "label": "Coin Purse"
+                    id: 'vault-stairs-treasure-coin-purse',
+                    kind: 'treasure',
+                    roomId: 'vault-stairs',
+                    label: 'Coin Purse'
                 },
                 {
-                    "id": "relic-vault-treasure-relic-coffer",
-                    "kind": "treasure",
-                    "roomId": "relic-vault",
-                    "label": "Relic Coffer"
+                    id: 'relic-vault-treasure-relic-coffer',
+                    kind: 'treasure',
+                    roomId: 'relic-vault',
+                    label: 'Relic Coffer'
                 },
                 {
-                    "id": "rune-antechamber-puzzle-stone-dial",
-                    "kind": "puzzle",
-                    "roomId": "rune-antechamber",
-                    "label": "Stone Dial"
+                    id: 'rune-antechamber-puzzle-stone-dial',
+                    kind: 'puzzle',
+                    roomId: 'rune-antechamber',
+                    label: 'Stone Dial'
                 },
                 {
-                    "id": "undead-barracks-puzzle-stone-dial",
-                    "kind": "puzzle",
-                    "roomId": "undead-barracks",
-                    "label": "Stone Dial"
+                    id: 'undead-barracks-puzzle-stone-dial',
+                    kind: 'puzzle',
+                    roomId: 'undead-barracks',
+                    label: 'Stone Dial'
                 },
                 {
-                    "id": "cult-altar-structure-ember-cult-altar",
-                    "kind": "structure",
-                    "roomId": "cult-altar",
-                    "label": "Ember Cult Altar"
+                    id: 'cult-altar-structure-ember-cult-altar',
+                    kind: 'structure',
+                    roomId: 'cult-altar',
+                    label: 'Ember Cult Altar'
                 },
                 {
-                    "id": "vault-stairs-structure-stairs-to-vault",
-                    "kind": "structure",
-                    "roomId": "vault-stairs",
-                    "label": "Stairs to Vault"
+                    id: 'vault-stairs-structure-stairs-to-vault',
+                    kind: 'structure',
+                    roomId: 'vault-stairs',
+                    label: 'Stairs to Vault'
                 }
             ]
         },
         authoredTileGrid: crypt_l2Tiles as LevelBlueprint['authoredTileGrid']
     },
-    'crypt_l3': {
+    crypt_l3: {
         ...{
-            "levelId": "crypt_l3",
-            "generatedAt": 1,
-            "seed": "crypt-of-the-ember-king:crypt_l3:a",
-            "variantId": "a",
-            "mapVersion": 1,
-            "rooms": [
+            levelId: 'crypt_l3',
+            generatedAt: 1,
+            seed: 'crypt-of-the-ember-king:crypt_l3:a',
+            variantId: 'a',
+            mapVersion: 1,
+            rooms: [
                 {
-                    "id": "throne-approach",
-                    "label": "Throne Approach",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": 0,
-                    "widthFt": 15,
-                    "heightFt": 40
+                    id: 'throne-approach',
+                    label: 'Throne Approach',
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: 0,
+                    widthFt: 15,
+                    heightFt: 40
                 },
                 {
-                    "id": "ember-heart-chamber",
-                    "label": "Ember Heart Chamber",
-                    "appearance": "cavern",
-                    "x": 0,
-                    "y": 1,
-                    "widthFt": 30,
-                    "heightFt": 30
+                    id: 'ember-heart-chamber',
+                    label: 'Ember Heart Chamber',
+                    appearance: 'cavern',
+                    x: 0,
+                    y: 1,
+                    widthFt: 30,
+                    heightFt: 30
                 },
                 {
-                    "id": "kings-throne",
-                    "label": "King's Throne",
-                    "appearance": "dungeon",
-                    "x": 0,
-                    "y": 3,
-                    "widthFt": 20,
-                    "heightFt": 20
+                    id: 'kings-throne',
+                    label: "King's Throne",
+                    appearance: 'dungeon',
+                    x: 0,
+                    y: 3,
+                    widthFt: 20,
+                    heightFt: 20
                 }
             ],
-            "connections": [
+            connections: [
                 {
-                    "from": "throne-approach",
-                    "to": "ember-heart-chamber",
-                    "doorOpen": false,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'throne-approach',
+                    to: 'ember-heart-chamber',
+                    doorOpen: false,
+                    secret: false,
+                    direction: 's'
                 },
                 {
-                    "from": "ember-heart-chamber",
-                    "to": "kings-throne",
-                    "doorOpen": true,
-                    "secret": false,
-                    "direction": "s"
+                    from: 'ember-heart-chamber',
+                    to: 'kings-throne',
+                    doorOpen: true,
+                    secret: false,
+                    direction: 's'
                 }
             ],
-            "entities": [
+            entities: [
                 {
-                    "id": "kings-throne-monster-0",
-                    "kind": "monster",
-                    "roomId": "kings-throne",
-                    "label": "Zombie",
-                    "count": 2,
-                    "entityId": "zombie"
+                    id: 'kings-throne-monster-0',
+                    kind: 'monster',
+                    roomId: 'kings-throne',
+                    label: 'Zombie',
+                    count: 2,
+                    entityId: 'zombie'
                 },
                 {
-                    "id": "ember-heart-chamber-monster-1",
-                    "kind": "monster",
-                    "roomId": "ember-heart-chamber",
-                    "label": "Wolf",
-                    "count": 2,
-                    "entityId": "wolf"
+                    id: 'ember-heart-chamber-monster-1',
+                    kind: 'monster',
+                    roomId: 'ember-heart-chamber',
+                    label: 'Wolf',
+                    count: 2,
+                    entityId: 'wolf'
                 },
                 {
-                    "id": "throne-approach-trap-pit-trap",
-                    "kind": "trap",
-                    "roomId": "throne-approach",
-                    "label": "Pit Trap"
+                    id: 'throne-approach-trap-pit-trap',
+                    kind: 'trap',
+                    roomId: 'throne-approach',
+                    label: 'Pit Trap'
                 },
                 {
-                    "id": "kings-throne-trap-collapsing-floor",
-                    "kind": "trap",
-                    "roomId": "kings-throne",
-                    "label": "Collapsing Floor"
+                    id: 'kings-throne-trap-collapsing-floor',
+                    kind: 'trap',
+                    roomId: 'kings-throne',
+                    label: 'Collapsing Floor'
                 },
                 {
-                    "id": "ember-heart-chamber-treasure-locked-chest",
-                    "kind": "treasure",
-                    "roomId": "ember-heart-chamber",
-                    "label": "Locked Chest"
+                    id: 'ember-heart-chamber-treasure-locked-chest',
+                    kind: 'treasure',
+                    roomId: 'ember-heart-chamber',
+                    label: 'Locked Chest'
                 },
                 {
-                    "id": "throne-approach-treasure-coin-purse",
-                    "kind": "treasure",
-                    "roomId": "throne-approach",
-                    "label": "Coin Purse"
+                    id: 'throne-approach-treasure-coin-purse',
+                    kind: 'treasure',
+                    roomId: 'throne-approach',
+                    label: 'Coin Purse'
                 },
                 {
-                    "id": "kings-throne-treasure-relic-coffer",
-                    "kind": "treasure",
-                    "roomId": "kings-throne",
-                    "label": "Relic Coffer"
+                    id: 'kings-throne-treasure-relic-coffer',
+                    kind: 'treasure',
+                    roomId: 'kings-throne',
+                    label: 'Relic Coffer'
                 },
                 {
-                    "id": "throne-approach-structure-throne-approach",
-                    "kind": "structure",
-                    "roomId": "throne-approach",
-                    "label": "Throne Approach"
+                    id: 'throne-approach-structure-throne-approach',
+                    kind: 'structure',
+                    roomId: 'throne-approach',
+                    label: 'Throne Approach'
                 },
                 {
-                    "id": "kings-throne-structure-king's-throne",
-                    "kind": "structure",
-                    "roomId": "kings-throne",
-                    "label": "King's Throne"
+                    id: "kings-throne-structure-king's-throne",
+                    kind: 'structure',
+                    roomId: 'kings-throne',
+                    label: "King's Throne"
                 }
             ]
         },
         authoredTileGrid: crypt_l3Tiles as LevelBlueprint['authoredTileGrid']
-    },
+    }
 };

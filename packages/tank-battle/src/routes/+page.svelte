@@ -159,7 +159,7 @@
                 {loading}
                 {error}
                 {wsConnected}
-                gamesManager={gamesManager}
+                {gamesManager}
                 joinMode="single"
                 joinPrompt="join an open game"
                 onNameSubmit={handleNameSubmit}

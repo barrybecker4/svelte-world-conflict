@@ -1,7 +1,11 @@
 <script lang="ts">
     import { MetricTooltip } from 'shared-ui';
     import { DEFAULT_GAME_DIFFICULTY, GAME_DIFFICULTIES, difficultyLabel } from '@dnd/game-core/game/difficulty';
-    import { DEFAULT_NARRATIVE_VERBOSITY, NARRATIVE_VERBOSITIES, narrativeVerbosityLabel } from '@dnd/game-core/game/narrativeVerbosity';
+    import {
+        DEFAULT_NARRATIVE_VERBOSITY,
+        NARRATIVE_VERBOSITIES,
+        narrativeVerbosityLabel
+    } from '@dnd/game-core/game/narrativeVerbosity';
     import type { GameDifficulty, NarrativeVerbosity } from '@dnd/game-core/types';
     import { CONFIGURABLE_NARRATIVE_MODELS } from '@dnd/game-core/display/chat/configureNarrativeModels';
 
@@ -76,8 +80,8 @@
         <div class="checkbox-field">
             <input id="dnd-consistent-scene-images" type="checkbox" bind:checked={consistentSceneImages} />
             <p class="checkbox-hint">
-                Flux 2 + dedicated reference sheets for stable PC and creature looks. First appearance of
-                each character or creature adds an extra image generation step (slower, higher cost).
+                Flux 2 + dedicated reference sheets for stable PC and creature looks. First appearance of each character
+                or creature adds an extra image generation step (slower, higher cost).
             </p>
         </div>
 

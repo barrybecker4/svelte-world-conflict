@@ -34,19 +34,23 @@
 
         <!-- Human Workforce -->
         <div class="game-panel p-4">
-            <h3 class="text-lg font-semibold mb-2">Human Employees</h3>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <h3 class="mb-2 text-lg font-semibold">Human Employees</h3>
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <div>
-                    <div class="text-xs text-gray-400 flex items-center">
+                    <div class="flex items-center text-xs text-gray-400">
                         Total Count
-                        <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries and benefits." />
+                        <MetricTooltip
+                            text="Total number of human employees working for the company. Human employees require salaries and benefits."
+                        />
                     </div>
                     <div class="text-base font-semibold">{formatEmployeeCount(company.humanEmployees)}</div>
                 </div>
                 <div>
-                    <div class="text-xs text-gray-400 flex items-center">
+                    <div class="flex items-center text-xs text-gray-400">
                         Average Salary
-                        <MetricTooltip text="The average annual salary paid to human employees. Higher salaries increase costs." />
+                        <MetricTooltip
+                            text="The average annual salary paid to human employees. Higher salaries increase costs."
+                        />
                     </div>
                     <div class="text-base font-semibold">
                         <CurrencyAmount
@@ -57,9 +61,11 @@
                     </div>
                 </div>
                 <div>
-                    <div class="text-xs text-gray-400 flex items-center">
+                    <div class="flex items-center text-xs text-gray-400">
                         Daily Payroll
-                        <MetricTooltip text="Total daily cost of human employee salaries. This is calculated from the number of employees and their average salary." />
+                        <MetricTooltip
+                            text="Total daily cost of human employee salaries. This is calculated from the number of employees and their average salary."
+                        />
                     </div>
                     <div class="text-base font-semibold">
                         <CurrencyAmount
@@ -70,9 +76,11 @@
                     </div>
                 </div>
                 <div>
-                    <div class="text-xs text-gray-400 flex items-center">
+                    <div class="flex items-center text-xs text-gray-400">
                         Annual Payroll
-                        <MetricTooltip text="Total annual cost of human employee salaries. Calculated as daily payroll multiplied by 365." />
+                        <MetricTooltip
+                            text="Total annual cost of human employee salaries. Calculated as daily payroll multiplied by 365."
+                        />
                     </div>
                     <div class="text-base font-semibold">
                         <CurrencyAmount
@@ -87,14 +95,14 @@
 
         <!-- AI Workforce -->
         <div class="game-panel p-4">
-            <h3 class="text-lg font-semibold mb-2">AI Employees</h3>
+            <h3 class="mb-2 text-lg font-semibold">AI Employees</h3>
             <div class="space-y-3">
                 {#each AI_WORKFORCE_TIERS as tier}
                     {@const annualCost = getAIAnnualCost(tier.tierKey, gameYear)}
                     {@const count = company.aiEmployees[tier.employeeKey]}
                     {@const isAvailable = gameYear >= tier.availableFrom}
-                    <div class="border border-gray-700 rounded p-3 {isAvailable ? '' : 'opacity-50'}">
-                        <div class="flex justify-between items-center mb-1">
+                    <div class="rounded border border-gray-700 p-3 {isAvailable ? '' : 'opacity-50'}">
+                        <div class="mb-1 flex items-center justify-between">
                             <div>
                                 <div class="text-sm font-semibold">{tier.label}</div>
                                 <div class="text-xs text-gray-400">
@@ -126,7 +134,7 @@
                     </div>
                 {/each}
             </div>
-            <div class="mt-3 pt-3 border-t border-gray-700">
+            <div class="mt-3 border-t border-gray-700 pt-3">
                 <div class="text-xs text-gray-400">Total Daily AI Costs</div>
                 <div class="text-base font-semibold">
                     <CurrencyAmount

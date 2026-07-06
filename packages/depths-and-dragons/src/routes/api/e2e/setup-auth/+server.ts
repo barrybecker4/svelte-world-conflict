@@ -15,8 +15,7 @@ export const POST: RequestHandler = async ({ platform }) => {
     }
 
     const email =
-        (typeof env.E2E_DND_HOST_EMAIL === 'string' && env.E2E_DND_HOST_EMAIL.trim()) ||
-        'e2e-host@test.local';
+        (typeof env.E2E_DND_HOST_EMAIL === 'string' && env.E2E_DND_HOST_EMAIL.trim()) || 'e2e-host@test.local';
 
     const storage = new AuthStorage(kv!);
     let user = await storage.findOrCreateUserByEmail(email);

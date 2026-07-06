@@ -443,20 +443,16 @@ describe('applyLevelUpDeltasToGame', () => {
                 spellSlots: { byLevel: {} }
             } as GameRecord['dnd']['sheets'][string]
         };
-        const merged = applyLevelUpDeltasToGame(
-            base,
-            [{ sheetId: '0', level: 2, hp: { current: 20, max: 20 } }],
-            {
-                sheetId: '0',
-                name: 'Bari',
-                fromLevel: 1,
-                toLevel: 2,
-                hpBefore: { current: 12, max: 12 },
-                hpAfter: { current: 20, max: 20 },
-                spellSlotsBefore: { byLevel: {} },
-                spellSlotsAfter: { byLevel: { '1': { max: 2, used: 0 } } }
-            }
-        );
+        const merged = applyLevelUpDeltasToGame(base, [{ sheetId: '0', level: 2, hp: { current: 20, max: 20 } }], {
+            sheetId: '0',
+            name: 'Bari',
+            fromLevel: 1,
+            toLevel: 2,
+            hpBefore: { current: 12, max: 12 },
+            hpAfter: { current: 20, max: 20 },
+            spellSlotsBefore: { byLevel: {} },
+            spellSlotsAfter: { byLevel: { '1': { max: 2, used: 0 } } }
+        });
         expect(merged.dnd.sheets['0']?.level).toBe(2);
         expect(merged.dnd.sheets['0']?.hp).toEqual({ current: 20, max: 20 });
         expect(merged.dnd.sheets['0']?.spellSlots?.byLevel['1']).toEqual({ max: 2, used: 0 });

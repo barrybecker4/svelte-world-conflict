@@ -51,7 +51,10 @@ export function isKnownWord(word: string): boolean {
 }
 
 export function normalizeWordInput(raw: string): string {
-    return raw.trim().toUpperCase().replace(/[^A-Z]/g, '');
+    return raw
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z]/g, '');
 }
 
 /** For tests: inject a small dictionary without loading the full word list. */

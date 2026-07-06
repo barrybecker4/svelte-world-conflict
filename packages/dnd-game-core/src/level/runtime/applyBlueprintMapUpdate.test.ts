@@ -4,7 +4,11 @@ import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDi
 import { applyBlueprintMapUpdate } from './applyBlueprintMapUpdate';
 import { ensureCampaignLevelsState, ensureLevelGenerated } from '../levelState';
 import { resolveMovementFromBeatPlan } from '../movement/beatPlanMovementResolver';
-import { buildMapViewForSlot, prepareExplorationMapForRender, visibleConnectionsForSlot } from '../../map/explorationMap';
+import {
+    buildMapViewForSlot,
+    prepareExplorationMapForRender,
+    visibleConnectionsForSlot
+} from '../../map/explorationMap';
 
 function citadelEntryGame(): GameRecord {
     const game: GameRecord = {
@@ -76,12 +80,12 @@ describe('applyBlueprintMapUpdate', () => {
 
         prepareExplorationMapForRender(game.dnd.explorationMap!);
         const view = buildMapViewForSlot(game.dnd.explorationMap!, 0, game.dnd.sheets, game.players);
-        expect(view.locations.some((l) => l.id === 'kobold-lair')).toBe(true);
-        expect(view.playerTilePositions.some((p) => p.slot === 0)).toBe(true);
+        expect(view.locations.some(l => l.id === 'kobold-lair')).toBe(true);
+        expect(view.playerTilePositions.some(p => p.slot === 0)).toBe(true);
         const visibleConns = visibleConnectionsForSlot(game.dnd.explorationMap!, 0);
         expect(
             visibleConns.some(
-                (c) =>
+                c =>
                     (c.from === 'entry-chamber' && c.to === 'kobold-lair') ||
                     (c.from === 'kobold-lair' && c.to === 'entry-chamber')
             )
@@ -112,22 +116,11 @@ describe('applyBlueprintMapUpdate', () => {
         expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
         expect(game.dnd.explorationMap?.positions['0']).toBe('ravine-stairs');
 
-        applyBookkeepingDiff(
-            game,
-            { deltas: [], events: [] },
-            Date.now(),
-            'thread-1',
-            {
-                narrative: 'You walk north toward the collapsed courtyard.',
-                playerTurns: '[Barry] go north',
-                validatedMovement: resolveMovementFromBeatPlan(
-                    game,
-                    { steps: ['n'] },
-                    [0],
-                    game.dnd.sheets
-                )
-            }
-        );
+        applyBookkeepingDiff(game, { deltas: [], events: [] }, Date.now(), 'thread-1', {
+            narrative: 'You walk north toward the collapsed courtyard.',
+            playerTurns: '[Barry] go north',
+            validatedMovement: resolveMovementFromBeatPlan(game, { steps: ['n'] }, [0], game.dnd.sheets)
+        });
 
         expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
         expect(game.dnd.explorationMap?.exploredBySlot['0']).toContain('collapsed-courtyard');

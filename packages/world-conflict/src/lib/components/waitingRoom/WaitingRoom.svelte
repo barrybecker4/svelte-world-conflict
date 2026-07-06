@@ -1,5 +1,17 @@
 <script lang="ts">
-    import { Button, LoadingState, AdBanner, PlayerSlotCard, WaitingRoomStatusMessage, GameInfoHeader, NameInput, countOpenSlots, countActivePlayers, countTotalActiveSlots, useWaitingRoomSync } from 'shared-ui';
+    import {
+        Button,
+        LoadingState,
+        AdBanner,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage,
+        GameInfoHeader,
+        NameInput,
+        countOpenSlots,
+        countActivePlayers,
+        countTotalActiveSlots,
+        useWaitingRoomSync
+    } from 'shared-ui';
     import { onMount, createEventDispatcher } from 'svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
     import { WaitingRoomManager } from './WaitingRoomManager';
@@ -79,7 +91,7 @@
         const unsubGame = manager.game.subscribe(value => {
             game = value;
             checkIfCreator();
-            
+
             // If we navigated here via Quick Join (no stored slot), claim an open slot.
             // Wait for game to load first so we can check for open slots
             if (currentPlayerId === null && playerName && value && !joinLoading) {
@@ -125,7 +137,7 @@
 
             const apiClient = new GameApiClient(currentGameId);
             const result = await apiClient.joinGame(name, openSlot.slotIndex);
-            
+
             if (!result.player) {
                 joinError = 'Failed to join game';
                 return;
@@ -137,7 +149,7 @@
 
             // Refresh game state - if game auto-started, WebSocket will notify us
             await manager.loadGameState({ showLoading: false });
-            
+
             // Check if game started (status changed to ACTIVE)
             const updatedGame = manager.game;
             let gameStatus: string | null = null;
@@ -145,7 +157,7 @@
                 if (value) gameStatus = value.status;
             });
             unsubscribe();
-            
+
             if (gameStatus === 'ACTIVE') {
                 dispatch('gameStarted', { gameId: currentGameId });
                 return;
@@ -384,12 +396,12 @@
     }
 
     /* Hide empty AdSense iframes that may be created */
-    .ad-container :global(div[id^="aswift_"][id$="_host"]) {
+    .ad-container :global(div[id^='aswift_'][id$='_host']) {
         min-height: 0 !important;
     }
 
-    .ad-container :global(div[id^="aswift_"][id$="_host"]:empty),
-    .ad-container :global(div[id^="aswift_"][id$="_host"]:not(:has(iframe))) {
+    .ad-container :global(div[id^='aswift_'][id$='_host']:empty),
+    .ad-container :global(div[id^='aswift_'][id$='_host']:not(:has(iframe))) {
         display: none !important;
         height: 0 !important;
         width: 0 !important;

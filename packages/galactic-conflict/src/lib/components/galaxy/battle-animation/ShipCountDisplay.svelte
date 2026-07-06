@@ -7,7 +7,7 @@
     <text x="45" y="24" text-anchor="middle" fill="white" font-size="14" font-weight="bold" class="ship-count">
         {shipCount}
     </text>
-    
+
     <!-- Casualties to the right of ship count -->
     {#if casualties !== undefined && casualties > 0}
         <text x="58" y="24" text-anchor="start" fill="#ef4444" font-size="10" font-weight="bold" class="casualty-text">
@@ -20,13 +20,14 @@
     .ship-count {
         text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
     }
-    
+
     .casualty-text {
         animation: shake-casualty 0.4s ease-out;
     }
-    
+
     @keyframes shake-casualty {
-        0%, 100% {
+        0%,
+        100% {
             transform: translateX(0);
         }
         15% {

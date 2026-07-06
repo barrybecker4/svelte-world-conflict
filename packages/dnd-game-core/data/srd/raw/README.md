@@ -4,11 +4,11 @@ Place the 5e System Reference Document (SRD) markdown export here for `npm run i
 
 ## Files
 
-| File | Committed | Purpose |
-|------|-----------|---------|
-| `sample.md` | Yes | Minimal dev stub (4 topics); updates committed `chunks.json` |
-| `srd-5.2.md` | **No** (gitignored) | Full SRD 5.2 markdown for production ingest |
-| `srd.md` | **No** (gitignored) | Alternate full-export filename |
+| File         | Committed           | Purpose                                                      |
+| ------------ | ------------------- | ------------------------------------------------------------ |
+| `sample.md`  | Yes                 | Minimal dev stub (4 topics); updates committed `chunks.json` |
+| `srd-5.2.md` | **No** (gitignored) | Full SRD 5.2 markdown for production ingest                  |
+| `srd.md`     | **No** (gitignored) | Alternate full-export filename                               |
 
 ## Obtaining `srd-5.2.md`
 

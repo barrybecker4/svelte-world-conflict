@@ -164,7 +164,15 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
     it('copies co-player votes from current when incoming snapshot omits them', () => {
         const p1 = { vote: 'yes' as const, lobbyDollars: 0 };
         const p2 = { vote: 'no' as const, lobbyDollars: 0 };
-        const current = minimalState([makePQ('q1', new Map([['p1', p1], ['p2', p2]]))]);
+        const current = minimalState([
+            makePQ(
+                'q1',
+                new Map([
+                    ['p1', p1],
+                    ['p2', p2]
+                ])
+            )
+        ]);
         const incoming = minimalState([makePQ('q1', new Map([['p1', p1]]))]);
 
         mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');

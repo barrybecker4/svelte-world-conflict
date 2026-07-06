@@ -11,16 +11,16 @@ import {
 export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
     const players = g.players;
     const hostIdx = g.hostSlotIndex ?? 0;
-    const hostPlayer = players?.find((p) => p.slotIndex === hostIdx);
+    const hostPlayer = players?.find(p => p.slotIndex === hostIdx);
     const creatorName =
         hostPlayer?.name && !hostPlayer.isAI
             ? hostPlayer.name
-            : (players?.find((p) => p.name && !p.isAI)?.name ?? players?.find((p) => p.name)?.name ?? '—');
+            : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: g.gameId,
         status: g.status,
         creator: creatorName,
-        playerCount: g.playerCount ?? players?.filter((p) => p.name).length ?? 0,
+        playerCount: g.playerCount ?? players?.filter(p => p.name).length ?? 0,
         maxPlayers: g.maxPlayers,
         createdAt: g.createdAt,
         players,
@@ -31,11 +31,11 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
 export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDisplay {
     const players = (summary.players as OpenGameDisplay['players']) ?? [];
     const hostIdx = (summary as LobbyGameSummary & { hostSlotIndex?: number }).hostSlotIndex ?? 0;
-    const hostPlayer = players?.find((p) => p.slotIndex === hostIdx);
+    const hostPlayer = players?.find(p => p.slotIndex === hostIdx);
     const creatorName =
         hostPlayer?.name && !hostPlayer.isAI
             ? hostPlayer.name
-            : (players?.find((p) => p.name && !p.isAI)?.name ?? players?.find((p) => p.name)?.name ?? '—');
+            : (players?.find(p => p.name && !p.isAI)?.name ?? players?.find(p => p.name)?.name ?? '—');
     return {
         gameId: summary.gameId,
         status: summary.status,
@@ -51,9 +51,9 @@ export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDis
 export function createQuantumTttLobbyMergeOptions(): LobbyMergeOptions<OpenGameDisplay> {
     return {
         isStillInLobby: defaultIsPendingLobby,
-        sortGames: (games) => [...games].sort((a, b) => b.createdAt - a.createdAt),
+        sortGames: games => [...games].sort((a, b) => b.createdAt - a.createdAt),
         summaryToGame: summaryToOpenGameDisplay,
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers,
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers,
         preserveOnUpdate: (prev, updated) => {
             const merged = defaultPreserveLobbySummaryFields(
                 prev as OpenGameDisplay & LobbyGameSummary,
@@ -73,7 +73,7 @@ export function mergeFetchedOpenGamesWithExisting(
     fetched: OpenGameDisplay[]
 ): OpenGameDisplay[] {
     return mergeFetchedWithExisting(current, fetched, {
-        sortGames: (games) => [...games].sort((a, b) => b.createdAt - a.createdAt),
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers
+        sortGames: games => [...games].sort((a, b) => b.createdAt - a.createdAt),
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers
     });
 }

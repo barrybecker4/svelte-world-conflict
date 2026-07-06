@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    buildLocationLabels,
-    buildOccupantsByLocation,
-    spreadPlayerMarkersByLocation
-} from './explorationMapView';
+import { buildLocationLabels, buildOccupantsByLocation, spreadPlayerMarkersByLocation } from './explorationMapView';
 
 describe('buildLocationLabels', () => {
     it('returns a map of location id to label', () => {
@@ -47,9 +43,7 @@ describe('spreadPlayerMarkersByLocation', () => {
             [{ slot: 0, x: 10, y: 5, name: 'Aldric', color: '#fff', isSelf: true }],
             [{ slot: 0, locationId: 'a', name: 'Aldric', color: '#fff' }]
         );
-        expect(out).toEqual([
-            { slot: 0, x: 10, y: 5, name: 'Aldric', color: '#fff', isSelf: true }
-        ]);
+        expect(out).toEqual([{ slot: 0, x: 10, y: 5, name: 'Aldric', color: '#fff', isSelf: true }]);
     });
 
     it('spreads two markers symmetrically around their original x', () => {
@@ -81,8 +75,8 @@ describe('spreadPlayerMarkersByLocation', () => {
                 { slot: 1, locationId: 'b', name: 'B', color: '#fff' }
             ]
         );
-        expect(out.find((p) => p.slot === 0)?.x).toBe(10);
-        expect(out.find((p) => p.slot === 1)?.x).toBe(20);
+        expect(out.find(p => p.slot === 0)?.x).toBe(10);
+        expect(out.find(p => p.slot === 1)?.x).toBe(20);
     });
 
     it('skips markers without a known position entry', () => {

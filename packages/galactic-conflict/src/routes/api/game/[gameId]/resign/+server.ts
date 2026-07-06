@@ -31,14 +31,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 slotIndex: playerId
             };
 
-            await persistAndBroadcastAction(
-                gameId,
-                gameRecord,
-                stateData,
-                action,
-                gameStorage,
-                expectedLastUpdateAt
-            );
+            await persistAndBroadcastAction(gameId, gameRecord, stateData, action, gameStorage, expectedLastUpdateAt);
 
             logger.debug(`Player ${player?.name} (slot ${playerId}) resigned from game ${gameId}`);
 

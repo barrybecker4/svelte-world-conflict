@@ -3,9 +3,4 @@ export { inferLevelForDiscover, ensureLocationLevel } from './inference';
 export { backfillLocationLevels, backfillExploredBacktrack } from './backfill';
 export { reconcileLocationLevels } from './reconcile';
 export { filterExploredByMapLevel } from './filter';
-export {
-    locationMapLevel,
-    currentMapLevelForSlot,
-    setLocationMapLevel,
-    ensureStartingMapLevel
-} from './levelStorage';
+export { locationMapLevel, currentMapLevelForSlot, setLocationMapLevel, ensureStartingMapLevel } from './levelStorage';

@@ -123,14 +123,7 @@ export function resolveShipPlanetContact(state: SpaceWarState, ship: ShipState):
     const drain = SPACE_WAR_CONSTANTS.PLANET_SHIELD_DRAIN_PER_SEC * DT;
 
     for (const planet of state.planets) {
-        const { dx, dy, dist } = wrappedDelta(
-            ship.x,
-            ship.y,
-            planet.x,
-            planet.y,
-            state.worldWidth,
-            state.worldHeight
-        );
+        const { dx, dy, dist } = wrappedDelta(ship.x, ship.y, planet.x, planet.y, state.worldWidth, state.worldHeight);
         const surfaceDist = minDist(planet.radius);
         if (dist >= surfaceDist) continue;
 

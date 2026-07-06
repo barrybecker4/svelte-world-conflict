@@ -66,9 +66,7 @@ export function buildQuestionDeck(
 
 export function listQuestionCountByDifficulty(): Record<Difficulty, number> {
     const countGroups = (difficulty: Difficulty) => {
-        const groups = new Set(
-            all.filter(q => q.difficulty === difficulty).map(getVariantGroup)
-        );
+        const groups = new Set(all.filter(q => q.difficulty === difficulty).map(getVariantGroup));
         return groups.size;
     };
     return {

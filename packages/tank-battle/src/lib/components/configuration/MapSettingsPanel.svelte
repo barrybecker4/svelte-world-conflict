@@ -12,12 +12,7 @@
 </script>
 
 <div class="map-settings">
-    <select
-        class="map-select"
-        aria-label="Arena map"
-        data-testid="map-select"
-        bind:value={mapId}
-    >
+    <select class="map-select" aria-label="Arena map" data-testid="map-select" bind:value={mapId}>
         {#each MAP_DEFINITIONS as map (map.id)}
             <option value={map.id}>{map.name}</option>
         {/each}

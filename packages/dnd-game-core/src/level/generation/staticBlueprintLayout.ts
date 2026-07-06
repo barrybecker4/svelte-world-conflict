@@ -14,7 +14,7 @@ export function roomsFromLayout(
     levelId: string,
     positions: Record<string, { x: number; y: number }>
 ): BlueprintRoom[] {
-    return roomsForLevel(constraints, levelId).map((req) => {
+    return roomsForLevel(constraints, levelId).map(req => {
         const pos = positions[req.roomId] ?? { x: 0, y: 0 };
         const heightFt = req.diameterFt ?? req.heightFt ?? req.widthFt;
         return {
@@ -29,11 +29,8 @@ export function roomsFromLayout(
     });
 }
 
-export function landmarkEntities(
-    constraints: ScenarioLevelConstraints,
-    levelId: string
-): BlueprintEntity[] {
-    return landmarksForLevel(constraints, levelId).map((lm) => ({
+export function landmarkEntities(constraints: ScenarioLevelConstraints, levelId: string): BlueprintEntity[] {
+    return landmarksForLevel(constraints, levelId).map(lm => ({
         id: `${lm.roomId}-landmark-${lm.kind}`,
         kind: 'landmark' as const,
         roomId: lm.roomId,

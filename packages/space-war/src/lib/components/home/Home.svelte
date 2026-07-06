@@ -10,13 +10,7 @@
         statsModal?: Snippet;
     }
 
-    let {
-        onPlayLobby,
-        onConfigureNewGame,
-        onHowToPlay,
-        statsButton,
-        statsModal
-    }: Props = $props();
+    let { onPlayLobby, onConfigureNewGame, onHowToPlay, statsButton, statsModal }: Props = $props();
 </script>
 
 <Home

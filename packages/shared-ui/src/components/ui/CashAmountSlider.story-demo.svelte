@@ -40,7 +40,7 @@
         {label}
         {cashBalance}
         {value}
-        onValueChange={(v) => (value = v)}
+        onValueChange={v => (value = v)}
         {formatCurrency}
         {maxAmountOverride}
         {extendMaxTo}

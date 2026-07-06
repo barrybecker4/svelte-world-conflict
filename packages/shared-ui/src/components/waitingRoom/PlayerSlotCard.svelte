@@ -12,11 +12,7 @@
         slotLabel?: (slotIndex: number) => string;
     }
 
-    let {
-        slotIndex,
-        slotInfo,
-        slotLabel = (i: number) => `Player ${i + 1}`
-    }: Props = $props();
+    let { slotIndex, slotInfo, slotLabel = (i: number) => `Player ${i + 1}` }: Props = $props();
 </script>
 
 <div
@@ -38,15 +34,30 @@
             style:border={slotInfo.type === 'open' ? '2px dashed var(--border-light)' : 'none'}
         >
             {#if slotInfo.type === 'open'}
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--border-light)" stroke-width="2">
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                    <circle cx="12" cy="7" r="4"/>
+                <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="var(--border-light)"
+                    stroke-width="2"
+                >
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
                 </svg>
             {:else if slotInfo.type === 'ai'}
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--game-accent-soft)">
-                    <rect x="3" y="11" width="18" height="11" rx="2"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                    <line x1="12" y1="11" x2="12" y2="15"/>
+                <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    style="color: var(--game-accent-soft)"
+                >
+                    <rect x="3" y="11" width="18" height="11" rx="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    <line x1="12" y1="11" x2="12" y2="15" />
                 </svg>
             {:else}
                 {slotInfo.name.charAt(0).toUpperCase()}
@@ -158,7 +169,12 @@
     }
 
     @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.35; }
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0.35;
+        }
     }
 </style>

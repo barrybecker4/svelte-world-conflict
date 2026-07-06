@@ -11,12 +11,7 @@ import { saveGame } from '$lib/server/storage/GameStorage';
 import { notifySessionWorker } from '$lib/server/notify';
 import type { PlayerRole, SubSkill, TeacherStyle } from '@mastery-quest/game-core/types';
 import { CURATED_TOPICS } from '@mastery-quest/game-core/topics';
-import {
-    MAX_STUDENTS,
-    MIN_STUDENTS,
-    MAX_OBSERVERS,
-    DEFAULT_MASTERY_THRESHOLD
-} from '$lib/config/gameBranding';
+import { MAX_STUDENTS, MIN_STUDENTS, MAX_OBSERVERS, DEFAULT_MASTERY_THRESHOLD } from '$lib/config/gameBranding';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     const hostAuth = await requireVerifiedHost(request, platform);

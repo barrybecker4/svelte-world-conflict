@@ -52,23 +52,23 @@
                 updatePosition();
             }
         };
-        
+
         // Try immediately
         update();
-        
+
         // Try after next frame
         requestAnimationFrame(() => {
             update();
             // Try again after another frame
             requestAnimationFrame(update);
         });
-        
+
         // Try after delays for Storybook's rendering
         setTimeout(update, 50);
         setTimeout(update, 200);
         setTimeout(update, 500);
         setTimeout(update, 1000);
-        
+
         // Use ResizeObserver to update when element size changes
         let observer: ResizeObserver | null = null;
         if (typeof ResizeObserver !== 'undefined' && wrapperElement) {
@@ -77,7 +77,7 @@
             });
             observer.observe(wrapperElement);
         }
-        
+
         return () => {
             if (observer) {
                 observer.disconnect();
@@ -99,18 +99,14 @@
         {@const finalX = absoluteX > 0 ? absoluteX : 400}
         {@const finalY = absoluteY > 0 ? absoluteY : 300}
         <!-- Debug output -->
-        <div style="position: absolute; bottom: 10px; left: 10px; color: white; font-size: 10px; z-index: 1000; background: rgba(0,0,0,0.7); padding: 5px;">
-            Rendering FloatingTextMessage at ({finalX}, {finalY})<br/>
-            Text: "{text}"<br/>
+        <div
+            style="position: absolute; bottom: 10px; left: 10px; color: white; font-size: 10px; z-index: 1000; background: rgba(0,0,0,0.7); padding: 5px;"
+        >
+            Rendering FloatingTextMessage at ({finalX}, {finalY})<br />
+            Text: "{text}"<br />
             Color: {color}
         </div>
-        <FloatingTextMessage 
-            x={finalX} 
-            y={finalY} 
-            {text} 
-            {color} 
-            {duration} 
-        />
+        <FloatingTextMessage x={finalX} y={finalY} {text} {color} {duration} />
     {/if}
 </div>
 
@@ -150,4 +146,3 @@
         pointer-events: none;
     }
 </style>
-

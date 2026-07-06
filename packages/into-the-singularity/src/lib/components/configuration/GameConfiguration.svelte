@@ -34,12 +34,7 @@
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import { getUniquePresetCompanyName } from './aiTypeSelection';
     import { PRESET_AI_COMPETITION } from './presetAiCompetition';
-    import {
-        applyScenarioPreset,
-        SCENARIO_OPTIONS,
-        type HumanPlayerCount,
-        type ScenarioId
-    } from './scenarioPresets';
+    import { applyScenarioPreset, SCENARIO_OPTIONS, type HumanPlayerCount, type ScenarioId } from './scenarioPresets';
     import PlayerSetupForm from './PlayerSetupForm.svelte';
     import GameSettingsForm from './GameSettingsForm.svelte';
     import ScenarioMutatorsForm from './ScenarioMutatorsForm.svelte';
@@ -59,7 +54,11 @@
 
     interface Props {
         onclose?: () => void;
-        ongameCreated?: (event: { playerSlots: PlayerSlot[]; config: GameConfiguration; playerSetup: PlayerSetup }) => void;
+        ongameCreated?: (event: {
+            playerSlots: PlayerSlot[];
+            config: GameConfiguration;
+            playerSetup: PlayerSetup;
+        }) => void;
     }
 
     let { onclose, ongameCreated }: Props = $props();
@@ -72,9 +71,9 @@
 
     const discordInviteUrl = getDiscordInviteUrl();
 
-    const policyIds = $derived(POLICY_QUESTIONS.map((q) => q.id));
-    const eventIds = $derived(BLACK_SWAN_EVENTS.map((e) => e.id));
-    const techMilestoneIds = $derived(TECH_MILESTONES.map((m) => m.id));
+    const policyIds = $derived(POLICY_QUESTIONS.map(q => q.id));
+    const eventIds = $derived(BLACK_SWAN_EVENTS.map(e => e.id));
+    const techMilestoneIds = $derived(TECH_MILESTONES.map(m => m.id));
 
     function formatSoundName(key: string): string {
         return key
@@ -84,7 +83,7 @@
     }
 
     const soundList = $derived(
-        Object.keys(SOUNDS).map((key) => ({
+        Object.keys(SOUNDS).map(key => ({
             key,
             name: formatSoundName(key),
             icon: SOUND_ICONS[key] || '\u266a'
@@ -131,9 +130,7 @@
 
     function setCompanyName(name: string) {
         companyName = name;
-        playerSlots = playerSlots.map((slot) =>
-            slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot
-        );
+        playerSlots = playerSlots.map(slot => (slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot));
     }
 
     function getNextSlotIndex(): number {
@@ -182,10 +179,13 @@
             return;
         }
         const slotIndex = getNextSlotIndex();
-        playerSlots = [...playerSlots, {
-            slotIndex,
-            type: 'Open',
-        }];
+        playerSlots = [
+            ...playerSlots,
+            {
+                slotIndex,
+                type: 'Open'
+            }
+        ];
     }
 
     function addAIPlayer() {
@@ -201,14 +201,17 @@
         const defaultName = lastAiPreset
             ? getUniquePresetCompanyName(lastAiPreset, playerSlots, slotIndex)
             : getDefaultPlayerName(slotIndex);
-        playerSlots = [...playerSlots, {
-            slotIndex,
-            type: 'AI',
-            name: defaultName,
-            difficulty: lastAiDifficulty,
-            stance: lastAiStance,
-            aiCompanyPreset: lastAiPreset,
-        }];
+        playerSlots = [
+            ...playerSlots,
+            {
+                slotIndex,
+                type: 'AI',
+                name: defaultName,
+                difficulty: lastAiDifficulty,
+                stance: lastAiStance,
+                aiCompanyPreset: lastAiPreset
+            }
+        ];
     }
 
     function addPresetAiCompetition() {
@@ -227,8 +230,8 @@
                         type: 'AI',
                         name: getDefaultPlayerName(slotIndex),
                         difficulty: entry.difficulty,
-                        stance: 'diversified' satisfies AiStance,
-                    },
+                        stance: 'diversified' satisfies AiStance
+                    }
                 ];
             } else {
                 slots = [
@@ -239,36 +242,28 @@
                         name: getUniquePresetCompanyName(entry.preset, slots, slotIndex),
                         difficulty: DEFAULT_AI_DIFFICULTY,
                         stance: AI_COMPANY_PRESET_STANCES[entry.preset],
-                        aiCompanyPreset: entry.preset,
-                    },
+                        aiCompanyPreset: entry.preset
+                    }
                 ];
             }
             added += 1;
         }
         playerSlots = slots;
         if (added < PRESET_AI_COMPETITION.length) {
-            alert(
-                `Only ${added} of ${PRESET_AI_COMPETITION.length} preset competitors fit (player limit reached).`
-            );
+            alert(`Only ${added} of ${PRESET_AI_COMPETITION.length} preset competitors fit (player limit reached).`);
         }
     }
 
     function updateDifficulty(slotIndex: number, difficulty: AiDifficulty) {
-        playerSlots = playerSlots.map(slot =>
-            slot.slotIndex === slotIndex
-                ? { ...slot, difficulty }
-                : slot
-        );
+        playerSlots = playerSlots.map(slot => (slot.slotIndex === slotIndex ? { ...slot, difficulty } : slot));
     }
 
     function updateStance(slotIndex: number, stance: AiStance) {
-        playerSlots = playerSlots.map(slot =>
-            slot.slotIndex === slotIndex ? { ...slot, stance } : slot
-        );
+        playerSlots = playerSlots.map(slot => (slot.slotIndex === slotIndex ? { ...slot, stance } : slot));
     }
 
     function updatePreset(slotIndex: number, preset?: AiCompanyPreset) {
-        playerSlots = playerSlots.map((slot) => {
+        playerSlots = playerSlots.map(slot => {
             if (slot.slotIndex !== slotIndex) return slot;
             if (!preset) return { ...slot, aiCompanyPreset: undefined };
             return {
@@ -316,7 +311,7 @@
                 bondIndex: DEFAULT_INITIAL_ASSET_PRICES.bondIndex,
                 goldPerOz: DEFAULT_INITIAL_ASSET_PRICES.goldPerOz,
                 bitcoinPrice: DEFAULT_INITIAL_ASSET_PRICES.bitcoinPrice,
-                realEstateIndex: DEFAULT_INITIAL_ASSET_PRICES.realEstateIndex,
+                realEstateIndex: DEFAULT_INITIAL_ASSET_PRICES.realEstateIndex
             },
             blackSwanMultiplier,
             inflationVolatilityMultiplier,
@@ -326,27 +321,25 @@
             negativeOutcomeBias,
             wealthWeight: DEFAULT_WEALTH_WEIGHT,
             humanityWeight: DEFAULT_HUMANITY_WEIGHT,
-            policyVoteTimeoutMs,
+            policyVoteTimeoutMs
         };
 
         const playerSetup: PlayerSetup = {
             companyName: companyName.trim(),
             industry: selectedIndustry,
             location: selectedLocation,
-            startingTier: selectedTier,
+            startingTier: selectedTier
         };
 
         // Update creator slot name
         const updatedSlots = playerSlots.map(slot =>
-            slot.slotIndex === 0
-                ? { ...slot, name: companyName.trim() }
-                : slot
+            slot.slotIndex === 0 ? { ...slot, name: companyName.trim() } : slot
         );
 
         ongameCreated?.({
             playerSlots: updatedSlots,
             config,
-            playerSetup,
+            playerSetup
         });
     }
 
@@ -401,7 +394,7 @@
                             id="scenarioCompanyName"
                             type="text"
                             value={companyName}
-                            oninput={(e) => setCompanyName(e.currentTarget.value)}
+                            oninput={e => setCompanyName(e.currentTarget.value)}
                             placeholder="Enter company name"
                             class="company-input"
                             required
@@ -415,9 +408,9 @@
                     {selectedLocation}
                     {selectedTier}
                     onCompanyNameChange={setCompanyName}
-                    onIndustryChange={(industry) => selectedIndustry = industry}
-                    onLocationChange={(location) => selectedLocation = location}
-                    onTierChange={(tier) => selectedTier = tier}
+                    onIndustryChange={industry => (selectedIndustry = industry)}
+                    onLocationChange={location => (selectedLocation = location)}
+                    onTierChange={tier => (selectedTier = tier)}
                 />
 
                 <details class="game-settings-details">
@@ -426,29 +419,29 @@
                         <GameSettingsForm
                             showHeading={false}
                             {maxTimeRate}
-                            onMaxTimeRateChange={(rate) => {
+                            onMaxTimeRateChange={rate => {
                                 maxTimeRate = rate;
                                 baseTimeRate = Math.min(baseTimeRate, rate);
                             }}
                             {baseTimeRate}
-                            onBaseTimeRateChange={(rate) => baseTimeRate = rate}
+                            onBaseTimeRateChange={rate => (baseTimeRate = rate)}
                             {endYear}
-                            onEndYearChange={(year) => endYear = year}
+                            onEndYearChange={year => (endYear = year)}
                             {policyScenario}
-                            onPolicyScenarioChange={(scenario) => (policyScenario = scenario)}
+                            onPolicyScenarioChange={scenario => (policyScenario = scenario)}
                             {policyVoteTimeoutMs}
-                            onPolicyVoteTimeoutMsChange={(ms) => policyVoteTimeoutMs = ms}
+                            onPolicyVoteTimeoutMsChange={ms => (policyVoteTimeoutMs = ms)}
                         />
                         <ScenarioMutatorsForm
                             showHeading={false}
                             {blackSwanMultiplier}
-                            onBlackSwanMultiplierChange={(v) => blackSwanMultiplier = v}
+                            onBlackSwanMultiplierChange={v => (blackSwanMultiplier = v)}
                             {inflationVolatilityMultiplier}
-                            onInflationVolatilityMultiplierChange={(v) => inflationVolatilityMultiplier = v}
+                            onInflationVolatilityMultiplierChange={v => (inflationVolatilityMultiplier = v)}
                             {btcPassiveAdoptionDailyK}
-                            onBtcPassiveAdoptionDailyKChange={(v) => btcPassiveAdoptionDailyK = v}
+                            onBtcPassiveAdoptionDailyKChange={v => (btcPassiveAdoptionDailyK = v)}
                             {negativeOutcomeBias}
-                            onNegativeOutcomeBiasChange={(v) => negativeOutcomeBias = v}
+                            onNegativeOutcomeBiasChange={v => (negativeOutcomeBias = v)}
                         />
                     </div>
                 </details>
@@ -466,51 +459,31 @@
                 <section class="media-section">
                     <h2>Media</h2>
                     <div class="media-buttons">
-                        <AudioButton audioSystem={audioSystem} />
+                        <AudioButton {audioSystem} />
                         {#if import.meta.env.DEV}
                             <MetricTooltip text="Test all game sounds">
-                                <button
-                                    type="button"
-                                    class="media-btn"
-                                    onclick={() => (showSoundTestModal = true)}
-                                >
+                                <button type="button" class="media-btn" onclick={() => (showSoundTestModal = true)}>
                                     Test Sounds
                                 </button>
                             </MetricTooltip>
                         {/if}
                         <MetricTooltip text="Try different voices and speak custom text">
-                            <button
-                                type="button"
-                                class="media-btn"
-                                onclick={() => (showVoiceTestModal = true)}
-                            >
+                            <button type="button" class="media-btn" onclick={() => (showVoiceTestModal = true)}>
                                 Test Voice
                             </button>
                         </MetricTooltip>
                         <MetricTooltip text="Preview all policy decision images at full resolution">
-                            <button
-                                type="button"
-                                class="media-btn"
-                                onclick={() => (showPolicyImagesModal = true)}
-                            >
+                            <button type="button" class="media-btn" onclick={() => (showPolicyImagesModal = true)}>
                                 Policy images
                             </button>
                         </MetricTooltip>
                         <MetricTooltip text="Preview all Black Swan event images at full resolution">
-                            <button
-                                type="button"
-                                class="media-btn"
-                                onclick={() => (showEventImagesModal = true)}
-                            >
+                            <button type="button" class="media-btn" onclick={() => (showEventImagesModal = true)}>
                                 Event images
                             </button>
                         </MetricTooltip>
                         <MetricTooltip text="Preview all tech milestone images at full resolution">
-                            <button
-                                type="button"
-                                class="media-btn"
-                                onclick={() => (showTechImagesModal = true)}
-                            >
+                            <button type="button" class="media-btn" onclick={() => (showTechImagesModal = true)}>
                                 Tech images
                             </button>
                         </MetricTooltip>
@@ -529,9 +502,7 @@
         </div>
 
         <footer>
-            <button class="back-btn" onclick={handleClose}>
-                Back
-            </button>
+            <button class="back-btn" onclick={handleClose}> Back </button>
             <button
                 class="create-btn"
                 onclick={handleCreateGame}
@@ -553,26 +524,15 @@
 {/if}
 
 {#if showVoiceTestModal}
-    <VoiceTestModal
-        isOpen={showVoiceTestModal}
-        onclose={() => (showVoiceTestModal = false)}
-    />
+    <VoiceTestModal isOpen={showVoiceTestModal} onclose={() => (showVoiceTestModal = false)} />
 {/if}
 
 {#if showPolicyImagesModal}
-    <PolicyImagesModal
-        isOpen={showPolicyImagesModal}
-        policyIds={policyIds}
-        onclose={() => (showPolicyImagesModal = false)}
-    />
+    <PolicyImagesModal isOpen={showPolicyImagesModal} {policyIds} onclose={() => (showPolicyImagesModal = false)} />
 {/if}
 
 {#if showEventImagesModal}
-    <EventImagesModal
-        isOpen={showEventImagesModal}
-        eventIds={eventIds}
-        onclose={() => (showEventImagesModal = false)}
-    />
+    <EventImagesModal isOpen={showEventImagesModal} {eventIds} onclose={() => (showEventImagesModal = false)} />
 {/if}
 
 {#if showTechImagesModal}
@@ -832,5 +792,4 @@
     .community-hint-rest {
         color: #9ca3af;
     }
-
 </style>

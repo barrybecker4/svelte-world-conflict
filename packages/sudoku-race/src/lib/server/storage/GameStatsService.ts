@@ -106,7 +106,11 @@ function humanPlayers(game: GameRecord) {
     return game.players.filter(p => p.name.trim() && !p.isAI);
 }
 
-function mergePlayerNames(stats: DailyGameStats, game: GameRecord, field: 'startedPlayerNames' | 'uniquePlayerNames'): void {
+function mergePlayerNames(
+    stats: DailyGameStats,
+    game: GameRecord,
+    field: 'startedPlayerNames' | 'uniquePlayerNames'
+): void {
     const namesSet = new Set(stats[field] ?? []);
     for (const player of humanPlayers(game)) {
         const name = player.name.trim();

@@ -25,10 +25,7 @@ export interface SceneImageReference {
     source: SceneReferenceSource;
 }
 
-export function resolvePcPortraitUrl(
-    env: DndWorkerEnv,
-    sheet: CharacterSheet
-): string | undefined {
+export function resolvePcPortraitUrl(env: DndWorkerEnv, sheet: CharacterSheet): string | undefined {
     const base = env.PAGES_APP_URL?.trim().replace(/\/$/, '');
     if (!base) return undefined;
     const slug = characterPortraitSlug(sheet.race, sheet.class, sheet.gender);
@@ -44,14 +41,9 @@ async function fetchImageBytes(url: string): Promise<ArrayBuffer> {
     return res.arrayBuffer();
 }
 
-async function fetchPortraitBytesFromAssets(
-    env: DndWorkerEnv,
-    slug: string
-): Promise<ArrayBuffer | null> {
+async function fetchPortraitBytesFromAssets(env: DndWorkerEnv, slug: string): Promise<ArrayBuffer | null> {
     if (!env.CHARACTER_PORTRAITS) return null;
-    const res = await env.CHARACTER_PORTRAITS.fetch(
-        new Request(`https://character-portraits/${slug}/full.webp`)
-    );
+    const res = await env.CHARACTER_PORTRAITS.fetch(new Request(`https://character-portraits/${slug}/full.webp`));
     if (!res.ok) return null;
     return res.arrayBuffer();
 }
@@ -68,10 +60,7 @@ async function fetchPortraitBytes(env: DndWorkerEnv, slug: string): Promise<Arra
 }
 
 function canResizeInWorker(): boolean {
-    return (
-        typeof createImageBitmap === 'function' &&
-        typeof OffscreenCanvas !== 'undefined'
-    );
+    return typeof createImageBitmap === 'function' && typeof OffscreenCanvas !== 'undefined';
 }
 
 async function resizeToMaxEdge(bytes: ArrayBuffer, maxEdge: number): Promise<Blob> {
@@ -118,7 +107,6 @@ export function presentSheets(game: GameRecord, presentSlots: number[]): Charact
     }
     return sheets;
 }
-
 
 export function pcPortraitSlug(sheet: CharacterSheet): string | undefined {
     return characterPortraitSlug(sheet.race, sheet.class, sheet.gender);
@@ -213,7 +201,7 @@ export async function collectSceneReferences(
 ): Promise<SceneImageReference[]> {
     const refs: SceneImageReference[] = [];
     const present = presentSheets(game, presentSlots);
-    const presentPcIds = new Set(present.map((s) => pcVisualEntityId(s.ownerSlot)));
+    const presentPcIds = new Set(present.map(s => pcVisualEntityId(s.ownerSlot)));
 
     for (const sheet of present) {
         if (refs.length >= MAX_REFERENCE_IMAGES) break;

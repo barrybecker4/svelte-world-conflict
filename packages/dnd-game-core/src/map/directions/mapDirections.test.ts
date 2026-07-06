@@ -11,7 +11,11 @@ import {
 
 describe('mapDirections', () => {
     it.each([
-        ['e', (a: { x: number; y: number }, b: { x: number; y: number }) => b.x > a.x, (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(b.y - a.y)],
+        [
+            'e',
+            (a: { x: number; y: number }, b: { x: number; y: number }) => b.x > a.x,
+            (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(b.y - a.y)
+        ],
         [
             'w',
             (a: { x: number; y: number }, b: { x: number; y: number }) => b.x < a.x,
@@ -77,11 +81,7 @@ describe('mapDirections', () => {
 
     it('places East Hall east of start when connectDirection omitted', () => {
         const map = createExplorationMap([0], { id: 'start', label: 'Start', x: 0, y: 0 })!;
-        applyMapUpdate(
-            map,
-            { discover: [{ id: 'east-hall', label: 'East Hall', connectFrom: 'start' }] },
-            [0]
-        );
+        applyMapUpdate(map, { discover: [{ id: 'east-hall', label: 'East Hall', connectFrom: 'start' }] }, [0]);
         const parent = map.locations.start!;
         const child = map.locations['east-hall']!;
         expect(inferConnectDirectionFromCoords(parent, child)).toBe('e');

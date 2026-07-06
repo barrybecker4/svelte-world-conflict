@@ -7,7 +7,7 @@ export function stripImageTagsForDisplay(text: string): string {
     clean = clean.replace(/<IMAGE>[\s\S]*?(?:<\/IMAGE>|$)/gi, '');
     clean = clean
         .split('\n')
-        .filter((line) => !/^\s*<IMAGE>/i.test(line) && !BARE_PROMPT_JSON_LINE.test(line))
+        .filter(line => !/^\s*<IMAGE>/i.test(line) && !BARE_PROMPT_JSON_LINE.test(line))
         .join('\n');
     return clean.replace(/\n{3,}/g, '\n\n').trimEnd();
 }

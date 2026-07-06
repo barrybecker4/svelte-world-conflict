@@ -68,7 +68,7 @@ export function findSlotForClaim(game: GameRecord, claimId: string): number | nu
 }
 
 export function availablePlayerSlots(game: GameRecord): number[] {
-    return claimablePlayerSlots(game).filter((slot) => !isSlotConnected(game, slot));
+    return claimablePlayerSlots(game).filter(slot => !isSlotConnected(game, slot));
 }
 
 export function assignSlotClaim(game: GameRecord, slotIndex: number, claimId: string): void {

@@ -56,9 +56,7 @@ describe('questionBank', () => {
             };
         })();
         const deck = buildQuestionDeck('easy', 500, rng);
-        const mcdIds = new Set(
-            deck.filter(id => getVariantGroup(getQuestionById(id)!) === 'mcd-revenue')
-        );
+        const mcdIds = new Set(deck.filter(id => getVariantGroup(getQuestionById(id)!) === 'mcd-revenue'));
         expect(mcdIds.size).toBeGreaterThan(1);
     });
 

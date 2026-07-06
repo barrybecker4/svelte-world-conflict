@@ -5,10 +5,7 @@ import { logger } from 'multiplayer-framework/shared';
 import type { MoveMetadata } from '$lib/server/storage/types';
 import { reduceWorldConflict } from '$lib/game/actions/reduce';
 import type { WorldConflictAction } from '$lib/game/actions/types';
-import {
-    broadcastGameAction,
-    broadcastGameSnapshot
-} from '$lib/server/websocket/gameBroadcast';
+import { broadcastGameAction, broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 
 export interface PendingMove {
     type: 'ARMY_MOVE' | 'BUILD';
@@ -60,10 +57,7 @@ export function validatePlayerTurn(game: GameRecord, gameState: GameState, playe
     return { game, player, playerSlotIndex };
 }
 
-function pendingMoveToAction(
-    move: PendingMove,
-    slotIndex: number
-): { action?: WorldConflictAction; error?: string } {
+function pendingMoveToAction(move: PendingMove, slotIndex: number): { action?: WorldConflictAction; error?: string } {
     if (move.type === 'ARMY_MOVE') {
         if (move.source === undefined || move.destination === undefined || move.count === undefined) {
             logger.error('Invalid ARMY_MOVE - missing parameters:', move);
@@ -158,11 +152,7 @@ function buildUpdatedGame(game: GameRecord, finalGameState: GameState): GameReco
     };
 }
 
-async function broadcastAndSave(
-    gameId: string,
-    updatedGame: GameRecord,
-    gameStorage: GameStorage
-): Promise<void> {
+async function broadcastAndSave(gameId: string, updatedGame: GameRecord, gameStorage: GameStorage): Promise<void> {
     await broadcastGameSnapshot(gameId, updatedGame.worldConflictState);
     await gameStorage.saveGame(updatedGame);
 }

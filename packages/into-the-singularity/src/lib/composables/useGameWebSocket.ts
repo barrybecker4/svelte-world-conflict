@@ -7,7 +7,10 @@
 import { WebSocketClient } from 'multiplayer-framework/client';
 import { logger } from 'multiplayer-framework/shared';
 import type { GameStateData } from '$lib/game/types';
-import type { SingularityGameActionMessage, SingularityGameSnapshotMessage } from '$lib/client/websocket/GameWebSocketClient';
+import type {
+    SingularityGameActionMessage,
+    SingularityGameSnapshotMessage
+} from '$lib/client/websocket/GameWebSocketClient';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
 import { processActionPresentation } from '$lib/client/sync/processActionPresentation';
@@ -65,7 +68,7 @@ export function useGameWebSocket(
             });
 
             // Ignore legacy gameUpdate for ACTIVE games; accept for PENDING/COMPLETED
-            wsClient.onGameUpdate((updatedState) => {
+            wsClient.onGameUpdate(updatedState => {
                 if (!updatedState) return;
                 if ((updatedState as { status?: string }).status === 'ACTIVE') {
                     logger.debug('[useGameWebSocket] Ignoring legacy gameUpdate for ACTIVE game');

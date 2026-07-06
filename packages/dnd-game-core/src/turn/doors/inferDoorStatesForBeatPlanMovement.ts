@@ -35,15 +35,9 @@ export function inferDoorStatesForBeatPlanMovement(
 
     let current = fromRoomId;
     for (const direction of movement.steps ?? []) {
-        const step = resolveConnectedRoomInDirection(
-            game,
-            levelState,
-            constraints,
-            levelId,
-            current,
-            direction,
-            { allowTraversal: false }
-        );
+        const step = resolveConnectedRoomInDirection(game, levelState, constraints, levelId, current, direction, {
+            allowTraversal: false
+        });
         if (!step.roomId) break;
         if (step.blocked === 'closed_door') {
             add(current, step.roomId);

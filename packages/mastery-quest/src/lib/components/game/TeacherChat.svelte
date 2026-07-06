@@ -99,21 +99,19 @@
             bind:value={input}
             placeholder="Type your answer or question…"
             class="chat-input"
-            onkeydown={(e) => e.key === 'Enter' && !e.shiftKey && submit()}
-            disabled={disabled}
+            onkeydown={e => e.key === 'Enter' && !e.shiftKey && submit()}
+            {disabled}
             data-testid="chat-input"
         />
-        <button class="send-btn" onclick={submit} disabled={disabled || !input.trim()} type="button">
-            Send
-        </button>
+        <button class="send-btn" onclick={submit} disabled={disabled || !input.trim()} type="button"> Send </button>
         <button
             class="hand-btn"
             onclick={onRaiseHand}
-            disabled={disabled}
+            {disabled}
             title="Raise hand — ask for help"
             type="button"
-            data-testid="raise-hand-btn"
-        >✋</button>
+            data-testid="raise-hand-btn">✋</button
+        >
     </div>
 </section>
 
@@ -137,9 +135,21 @@
         gap: 0.625rem;
         scroll-behavior: smooth;
     }
-    .chat-msg { display: flex; flex-direction: column; gap: 0.25rem; max-width: 90%; }
-    .chat-msg.student { align-self: flex-end; background: oklch(0.22 0.06 210); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
-    .chat-msg.teacher { align-self: flex-start; }
+    .chat-msg {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        max-width: 90%;
+    }
+    .chat-msg.student {
+        align-self: flex-end;
+        background: oklch(0.22 0.06 210);
+        border-radius: 0.5rem;
+        padding: 0.5rem 0.75rem;
+    }
+    .chat-msg.teacher {
+        align-self: flex-start;
+    }
     .msg-label {
         font-size: 0.65rem;
         font-weight: 700;
@@ -150,8 +160,16 @@
         display: inline-block;
         width: fit-content;
     }
-    .broadcast-label { background: oklch(0.28 0.08 270); color: oklch(0.82 0.12 270); border-left: 3px solid oklch(0.55 0.18 270); }
-    .individual-label { background: oklch(0.22 0.06 210); color: oklch(0.8 0.12 210); border-left: 3px solid oklch(0.55 0.18 210); }
+    .broadcast-label {
+        background: oklch(0.28 0.08 270);
+        color: oklch(0.82 0.12 270);
+        border-left: 3px solid oklch(0.55 0.18 270);
+    }
+    .individual-label {
+        background: oklch(0.22 0.06 210);
+        color: oklch(0.8 0.12 210);
+        border-left: 3px solid oklch(0.55 0.18 210);
+    }
     .msg-content {
         font-size: 0.875rem;
         color: oklch(0.88 0.02 240);
@@ -159,15 +177,27 @@
         white-space: pre-wrap;
         margin: 0;
     }
-    .chat-msg.student .msg-content { color: oklch(0.92 0.05 210); }
+    .chat-msg.student .msg-content {
+        color: oklch(0.92 0.05 210);
+    }
     .concept-image {
         max-width: 280px;
         border-radius: 0.375rem;
         margin-top: 0.375rem;
         border: 1px solid oklch(0.3 0.02 240);
     }
-    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
-    .cursor { animation: blink 1s infinite; }
+    @keyframes blink {
+        0%,
+        100% {
+            opacity: 1;
+        }
+        50% {
+            opacity: 0;
+        }
+    }
+    .cursor {
+        animation: blink 1s infinite;
+    }
     .chat-input-row {
         display: flex;
         gap: 0.375rem;
@@ -184,7 +214,9 @@
         font-size: 0.875rem;
         color: oklch(0.9 0.02 240);
     }
-    .chat-input:disabled { opacity: 0.5; }
+    .chat-input:disabled {
+        opacity: 0.5;
+    }
     .send-btn {
         padding: 0.5rem 1rem;
         background: oklch(0.55 0.18 210);
@@ -195,8 +227,13 @@
         font-weight: 600;
         cursor: pointer;
     }
-    .send-btn:hover:not(:disabled) { background: oklch(0.62 0.2 210); }
-    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .send-btn:hover:not(:disabled) {
+        background: oklch(0.62 0.2 210);
+    }
+    .send-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
     .hand-btn {
         padding: 0.4rem 0.6rem;
         background: oklch(0.22 0.06 60);
@@ -206,6 +243,11 @@
         cursor: pointer;
         line-height: 1;
     }
-    .hand-btn:hover:not(:disabled) { background: oklch(0.3 0.1 60); }
-    .hand-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .hand-btn:hover:not(:disabled) {
+        background: oklch(0.3 0.1 60);
+    }
+    .hand-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
 </style>

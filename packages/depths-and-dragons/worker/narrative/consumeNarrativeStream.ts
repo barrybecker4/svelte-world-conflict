@@ -1,10 +1,7 @@
 import type { NarrativeChunk } from '../llm/types';
 import { coerceToNarrativeText } from '../llm/coerceNarrativeText';
 import { dndLog } from '../dndLog';
-import {
-    narrativeHasRepeatedParagraph,
-    trimRepetitiveNarrative
-} from './trimRepetitiveNarrative';
+import { narrativeHasRepeatedParagraph, trimRepetitiveNarrative } from './trimRepetitiveNarrative';
 
 export interface ConsumeNarrativeOptions {
     firstTokenMs: number;
@@ -13,7 +10,7 @@ export interface ConsumeNarrativeOptions {
 }
 
 function delay(ms: number): Promise<{ timedOut: true }> {
-    return new Promise((resolve) => setTimeout(() => resolve({ timedOut: true }), ms));
+    return new Promise(resolve => setTimeout(() => resolve({ timedOut: true }), ms));
 }
 
 /**
@@ -39,9 +36,7 @@ export async function consumeNarrativeStream(
 
         const firstTokenBudget = options.firstTokenMs - elapsed;
         const waitMs =
-            !firstTokenLogged && firstTokenBudget > 0
-                ? Math.min(firstTokenBudget, remainingTotal)
-                : remainingTotal;
+            !firstTokenLogged && firstTokenBudget > 0 ? Math.min(firstTokenBudget, remainingTotal) : remainingTotal;
 
         const raced = await Promise.race([pending, delay(waitMs)]);
         if ('timedOut' in raced && raced.timedOut) {

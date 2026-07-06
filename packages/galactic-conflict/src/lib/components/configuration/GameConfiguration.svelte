@@ -3,7 +3,12 @@
     import type { PlayerSlot, GameSettings, AiDifficulty } from '$lib/game/entities/gameTypes';
     import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
-    import { loadPlayerName, savePlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
+    import {
+        loadPlayerName,
+        savePlayerName,
+        saveGameConfiguration,
+        loadGameConfiguration
+    } from '$lib/client/stores/clientStorage';
     import { AudioButton, NameInput, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import GalaxySettingsPanel from './GalaxySettingsPanel.svelte';
@@ -23,11 +28,13 @@
     }
 
     // Generate sound list from SOUNDS constant
-    const soundList = $derived(Object.keys(SOUNDS).map(key => ({
-        key,
-        name: formatSoundName(key),
-        icon: SOUND_ICONS[key] || '🔊'
-    })));
+    const soundList = $derived(
+        Object.keys(SOUNDS).map(key => ({
+            key,
+            name: formatSoundName(key),
+            icon: SOUND_ICONS[key] || '🔊'
+        }))
+    );
 
     async function handlePlaySound(soundKey: string) {
         const soundType = SOUNDS[soundKey as keyof typeof SOUNDS];
@@ -41,7 +48,7 @@
         armadaSpeed: GALACTIC_CONSTANTS.DEFAULT_ARMADA_SPEED,
         productionRate: GALACTIC_CONSTANTS.DEFAULT_PRODUCTION_RATE,
         neutralShipsMin: GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MIN,
-        neutralShipsMultiplierMax: GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MAX,
+        neutralShipsMultiplierMax: GALACTIC_CONSTANTS.NEUTRAL_SHIPS_MULTIPLIER_MAX
     };
 
     // Game settings - initialize with defaults, will be overridden by saved config if available
@@ -85,13 +92,13 @@
                     {
                         slotIndex: 0,
                         type: 'Set',
-                        name: currentName,
+                        name: currentName
                     },
                     {
                         slotIndex: 1,
                         type: 'AI',
                         name: getPlayerDefaultName(1),
-                        difficulty: 'easy',
+                        difficulty: 'easy'
                     }
                 ];
                 nextSlotIndex = 2;
@@ -102,13 +109,13 @@
                 {
                     slotIndex: 0,
                     type: 'Set',
-                    name: currentName,
+                    name: currentName
                 },
                 {
                     slotIndex: 1,
                     type: 'AI',
                     name: getPlayerDefaultName(1),
-                    difficulty: 'easy',
+                    difficulty: 'easy'
                 }
             ];
             nextSlotIndex = 2;
@@ -121,9 +128,7 @@
     function handleNameSubmit({ name: submittedName }: { name: string }) {
         const name = submittedName.trim();
         savePlayerName(name);
-        playerSlots = playerSlots.map(slot =>
-            slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot
-        );
+        playerSlots = playerSlots.map(slot => (slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot));
         showNamePrompt = false;
     }
 
@@ -131,7 +136,7 @@
     function getNextSlotIndex(): number {
         const maxSlotIndex = GALACTIC_CONSTANTS.MAX_PLAYERS - 1;
         const usedIndices = new Set(playerSlots.map(s => s.slotIndex));
-        
+
         // Find the first available slot index
         for (let i = 0; i <= maxSlotIndex; i++) {
             if (!usedIndices.has(i)) {
@@ -139,7 +144,7 @@
                 return i;
             }
         }
-        
+
         // If all slots are taken, return max (shouldn't happen due to length check)
         return maxSlotIndex;
     }
@@ -151,10 +156,13 @@
         }
 
         const slotIndex = getNextSlotIndex();
-        playerSlots = [...playerSlots, {
-            slotIndex,
-            type: 'Open',
-        }];
+        playerSlots = [
+            ...playerSlots,
+            {
+                slotIndex,
+                type: 'Open'
+            }
+        ];
     }
 
     // Add a new AI player with space-themed name (same difficulty as last AI)
@@ -167,21 +175,20 @@
         const lastAIDifficulty: AiDifficulty = lastAISlot?.difficulty ?? 'easy';
 
         const slotIndex = getNextSlotIndex();
-        playerSlots = [...playerSlots, {
-            slotIndex,
-            type: 'AI',
-            name: getPlayerDefaultName(slotIndex),
-            difficulty: lastAIDifficulty,
-        }];
+        playerSlots = [
+            ...playerSlots,
+            {
+                slotIndex,
+                type: 'AI',
+                name: getPlayerDefaultName(slotIndex),
+                difficulty: lastAIDifficulty
+            }
+        ];
     }
 
     // Update difficulty for an AI slot
     function updateDifficulty(slotIndex: number, difficulty: AiDifficulty) {
-        playerSlots = playerSlots.map(slot =>
-            slot.slotIndex === slotIndex
-                ? { ...slot, difficulty }
-                : slot
-        );
+        playerSlots = playerSlots.map(slot => (slot.slotIndex === slotIndex ? { ...slot, difficulty } : slot));
     }
 
     // Remove a player slot (cannot remove creator at index 0)
@@ -207,12 +214,12 @@
             stateBroadcastInterval: GALACTIC_CONSTANTS.DEFAULT_STATE_BROADCAST_INTERVAL_MS,
             neutralShipsMin,
             neutralShipsMultiplierMax,
-            productionRate,
+            productionRate
         };
 
         dispatch('gameCreated', {
             playerSlots,
-            settings,
+            settings
         });
     }
 
@@ -222,8 +229,15 @@
 
     // Save configuration whenever slider values change (but not during initial load)
     $effect(() => {
-        if (!isInitialLoad && neutralPlanetCount !== undefined && gameDuration !== undefined && armadaSpeed !== undefined &&
-            productionRate !== undefined && neutralShipsMin !== undefined && neutralShipsMultiplierMax !== undefined) {
+        if (
+            !isInitialLoad &&
+            neutralPlanetCount !== undefined &&
+            gameDuration !== undefined &&
+            armadaSpeed !== undefined &&
+            productionRate !== undefined &&
+            neutralShipsMin !== undefined &&
+            neutralShipsMultiplierMax !== undefined
+        ) {
             saveConfiguration();
         }
     });
@@ -236,7 +250,7 @@
             productionRate,
             neutralShipsMin,
             neutralShipsMultiplierMax,
-            playerSlots: playerSlots.length > 0 ? playerSlots : undefined,
+            playerSlots: playerSlots.length > 0 ? playerSlots : undefined
         };
         saveGameConfiguration(config);
     }
@@ -270,58 +284,59 @@
                 />
             </div>
             <footer>
-                <button class="back-btn" onclick={handleBackHome} type="button">
-                    Home
-                </button>
+                <button class="back-btn" onclick={handleBackHome} type="button"> Home </button>
             </footer>
         {:else}
-        <header>
-            <h1>🌌 New Game</h1>
-        </header>
+            <header>
+                <h1>🌌 New Game</h1>
+            </header>
 
-        <div class="content">
-            <GalaxySettingsPanel
-                bind:neutralPlanetCount
-                bind:gameDuration
-                bind:armadaSpeed
-                bind:productionRate
-                bind:neutralShipsMin
-                bind:neutralShipsMultiplierMax
-                playerCount={playerSlots.length}
-            />
+            <div class="content">
+                <GalaxySettingsPanel
+                    bind:neutralPlanetCount
+                    bind:gameDuration
+                    bind:armadaSpeed
+                    bind:productionRate
+                    bind:neutralShipsMin
+                    bind:neutralShipsMultiplierMax
+                    playerCount={playerSlots.length}
+                />
 
-            <PlayerSlotsManager
-                bind:playerSlots
-                {canAddMorePlayers}
-                onAddOpenSlot={addOpenSlot}
-                onAddAIPlayer={addAIPlayer}
-                onRemoveSlot={removeSlot}
-                onUpdateDifficulty={updateDifficulty}
-            />
+                <PlayerSlotsManager
+                    bind:playerSlots
+                    {canAddMorePlayers}
+                    onAddOpenSlot={addOpenSlot}
+                    onAddAIPlayer={addAIPlayer}
+                    onRemoveSlot={removeSlot}
+                    onUpdateDifficulty={updateDifficulty}
+                />
 
-            <section class="audio-section">
-                <h2>Audio</h2>
-                <div class="audio-controls">
-                    <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
-                    {#if import.meta.env.DEV}
-                        <button
-                            class="test-sounds-btn"
-                            onclick={() => showSoundTestModal = true}
-                            title="Test all game sounds"
-                        >
-                            🎵 Test Sounds
-                        </button>
-                    {/if}
-                </div>
-            </section>
-        </div>
+                <section class="audio-section">
+                    <h2>Audio</h2>
+                    <div class="audio-controls">
+                        <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+                        {#if import.meta.env.DEV}
+                            <button
+                                class="test-sounds-btn"
+                                onclick={() => (showSoundTestModal = true)}
+                                title="Test all game sounds"
+                            >
+                                🎵 Test Sounds
+                            </button>
+                        {/if}
+                    </div>
+                </section>
+            </div>
 
-        <footer>
-                <button class="back-btn" onclick={handleBackHome} type="button">
-                    Home
-                </button>
+            <footer>
+                <button class="back-btn" onclick={handleBackHome} type="button"> Home </button>
                 <div class="footer-right">
-                    <button class="reset-btn" onclick={resetToDefaults} title="Reset all settings to defaults" type="button">
+                    <button
+                        class="reset-btn"
+                        onclick={resetToDefaults}
+                        title="Reset all settings to defaults"
+                        type="button"
+                    >
                         Reset
                     </button>
                     <button
@@ -341,7 +356,7 @@
 {#if import.meta.env.DEV && showSoundTestModal}
     <SoundTestModal
         isOpen={showSoundTestModal}
-        onclose={() => showSoundTestModal = false}
+        onclose={() => (showSoundTestModal = false)}
         {soundList}
         onPlaySound={handlePlaySound}
     />

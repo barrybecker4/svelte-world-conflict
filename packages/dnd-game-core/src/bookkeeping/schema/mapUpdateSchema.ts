@@ -3,9 +3,9 @@ import { optionalObject } from './zodHelpers';
 
 const mapDirectionSchema = z
     .string()
-    .transform((s) => s.toLowerCase().trim())
+    .transform(s => s.toLowerCase().trim())
     .pipe(z.enum(['n', 's', 'e', 'w', 'north', 'south', 'east', 'west']))
-    .transform((s) => {
+    .transform(s => {
         if (s === 'north') return 'n';
         if (s === 'south') return 's';
         if (s === 'east') return 'e';

@@ -30,7 +30,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Reco
                 const { games } = await GameApiClient.listOpenGames();
                 return (games as Array<Record<string, unknown>>) ?? [];
             },
-            toDisplay: (g) => toOpenGameDisplay(g),
+            toDisplay: g => toOpenGameDisplay(g),
             mergeFetchedWithExisting: mergeFetchedOpenGamesWithExisting,
             mergeOptions: createDndLobbyMergeOptions(),
             getSlotInfo: (game, slotIndex) => getLobbySlotInfo(game as OpenGameDisplay, slotIndex),
@@ -45,7 +45,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, Reco
     }
 
     async completeJoin(gameId: string, playerSetup: PlayerSetup | null): Promise<void> {
-        await this.completeJoinWith(gameId, playerSetup, (message) => this.error.set(message));
+        await this.completeJoinWith(gameId, playerSetup, message => this.error.set(message));
     }
 
     private async completeJoinWith(

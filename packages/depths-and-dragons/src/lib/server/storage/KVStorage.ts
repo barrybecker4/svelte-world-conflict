@@ -42,7 +42,7 @@ export class KVStorage {
     async listAllKeys(prefix: string): Promise<string[]> {
         if (!this.kv) {
             const page = await this.adapter.list(prefix);
-            return page.keys.map((k) => k.name);
+            return page.keys.map(k => k.name);
         }
 
         const names: string[] = [];

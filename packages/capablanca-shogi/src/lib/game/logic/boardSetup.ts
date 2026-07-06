@@ -25,21 +25,21 @@ export function randomBackRow(rng: () => number = Math.random): {
     const cols = Array.from({ length: BOARD_COLS }, (_, i) => i);
 
     // Place bishops: one on even column, one on odd
-    const evenCols = cols.filter((c) => c % 2 === 0);
-    const oddCols = cols.filter((c) => c % 2 === 1);
+    const evenCols = cols.filter(c => c % 2 === 0);
+    const oddCols = cols.filter(c => c % 2 === 1);
     const bishop1Col = evenCols[Math.floor(rng() * evenCols.length)];
     const bishop2Col = oddCols[Math.floor(rng() * oddCols.length)];
 
-    let remaining = cols.filter((c) => c !== bishop1Col && c !== bishop2Col);
+    let remaining = cols.filter(c => c !== bishop1Col && c !== bishop2Col);
 
     // Choose 3 positions from remaining for [Rook, King, Rook] such that King is between
     // the two Rooks. Pick 3 at random then sort.
-    const rkPositions = shuffle(remaining, rng).slice(0, 3).sort((a, b) => a - b);
+    const rkPositions = shuffle(remaining, rng)
+        .slice(0, 3)
+        .sort((a, b) => a - b);
     const [queensideRookCol, kingCol, kingsideRookCol] = rkPositions;
 
-    remaining = remaining.filter(
-        (c) => c !== queensideRookCol && c !== kingCol && c !== kingsideRookCol
-    );
+    remaining = remaining.filter(c => c !== queensideRookCol && c !== kingCol && c !== kingsideRookCol);
 
     // Fill remaining 5 positions with Q, N, N, A, C randomly
     const rest = shuffle(['queen', 'knight', 'knight', 'archbishop', 'chancellor'] as PieceType[], rng);

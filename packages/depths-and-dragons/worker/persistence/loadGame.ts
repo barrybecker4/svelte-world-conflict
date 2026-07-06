@@ -29,12 +29,7 @@ function pickNewerRecord(shared: GameRecord | null, kv: GameRecord | null): Game
     return shared ?? kv;
 }
 
-function logLoadOk(
-    gameId: string,
-    game: GameRecord,
-    source: 'shared' | 'kv' | 'merged',
-    started: number
-): GameRecord {
+function logLoadOk(gameId: string, game: GameRecord, source: 'shared' | 'kv' | 'merged', started: number): GameRecord {
     dndLog(gameId, 'loadGame_ok', {
         ms: Date.now() - started,
         status: game.status,

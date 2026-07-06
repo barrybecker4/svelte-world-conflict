@@ -26,7 +26,9 @@
             max={GALACTIC_CONSTANTS.MAX_NEUTRAL_PLANETS}
             step="1"
         />
-        <span class="tooltip">Number of neutral planets to conquer. Total planets = players ({playerCount}) + neutral planets ({neutralPlanetCount}).</span>
+        <span class="tooltip"
+            >Number of neutral planets to conquer. Total planets = players ({playerCount}) + neutral planets ({neutralPlanetCount}).</span
+        >
     </div>
 
     <div class="setting-row">
@@ -82,14 +84,7 @@
             <span class="label-text">Neutral Min</span>
             <span class="label-value">{neutralShipsMin}</span>
         </label>
-        <input
-            type="range"
-            id="neutral-ships-min"
-            bind:value={neutralShipsMin}
-            min={0}
-            max={50}
-            step="1"
-        />
+        <input type="range" id="neutral-ships-min" bind:value={neutralShipsMin} min={0} max={50} step="1" />
         <span class="tooltip">Minimum defenders on neutral planets. Higher = harder early expansion.</span>
     </div>
 
@@ -153,7 +148,7 @@
         text-align: right;
     }
 
-    .setting-row input[type="range"] {
+    .setting-row input[type='range'] {
         flex: 1;
         accent-color: #a78bfa;
         height: 0.375em;
@@ -174,7 +169,9 @@
         z-index: 100;
         opacity: 0;
         visibility: hidden;
-        transition: opacity 0.2s, visibility 0.2s;
+        transition:
+            opacity 0.2s,
+            visibility 0.2s;
         border: 1px solid #374151;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
         line-height: 1.3;

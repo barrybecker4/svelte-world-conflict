@@ -19,7 +19,7 @@ export function chatKindLabel(kind: ChatMessage['kind'], message?: ChatMessage):
  * resolved name (e.g. empty player or unknown slot).
  */
 export function playerNameForSlot(slot: number, players: Player[]): string {
-    const name = players.find((p) => p.slotIndex === slot)?.name.trim();
+    const name = players.find(p => p.slotIndex === slot)?.name.trim();
     return name || `Player ${slot}`;
 }
 
@@ -36,10 +36,7 @@ export function chatAuthorLabel(message: ChatMessage, players: Player[]): string
  * - Player non-speech: human label for the kind.
  * - All speech: no suffix (returns null).
  */
-export function chatAuthorSuffix(
-    message: ChatMessage,
-    fallbackDmModel: string
-): string | null {
+export function chatAuthorSuffix(message: ChatMessage, fallbackDmModel: string): string | null {
     if (message.authorSlot === 'DM') {
         if (message.kind === 'system') {
             const model = message.model ?? fallbackDmModel;
@@ -63,9 +60,5 @@ export function displayMessageText(message: ChatMessage): string {
  * Player messages are always shown.
  */
 export function visibleChatMessages(messages: ChatMessage[]): ChatMessage[] {
-    return messages.filter(
-        (m) =>
-            !m.internal &&
-            (m.authorSlot !== 'DM' || displayMessageText(m).trim().length > 0)
-    );
+    return messages.filter(m => !m.internal && (m.authorSlot !== 'DM' || displayMessageText(m).trim().length > 0));
 }

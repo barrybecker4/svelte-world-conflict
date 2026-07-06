@@ -82,7 +82,7 @@ describe('normalizeUserBatchForDmTurn', () => {
             msg(0, 'What do you do next?', 5)
         ];
         const normalized = normalizeUserBatchForDmTurn(game, batch, MAIN_THREAD_ID);
-        expect(normalized.map((m) => m.authorSlot).sort()).toEqual([0, 1, 2]);
+        expect(normalized.map(m => m.authorSlot).sort()).toEqual([0, 1, 2]);
     });
 
     it('prefers the connected slot when the same character appears twice', () => {
@@ -118,6 +118,6 @@ describe('normalizeUserBatchForDmTurn', () => {
         const game = threePlayerGame();
         const batch = [msg(3, 'ghost', 1), msg(1, 'real', 2)];
         const normalized = normalizeUserBatchForDmTurn(game, batch, MAIN_THREAD_ID);
-        expect(normalized.map((m) => m.authorSlot)).toEqual([1]);
+        expect(normalized.map(m => m.authorSlot)).toEqual([1]);
     });
 });

@@ -58,10 +58,6 @@ export function placeTooltipAboveOrBelow(
 /**
  * Constrain a tooltip's max-width to the viewport, leaving margin on each side.
  */
-export function tooltipMaxWidthPx(
-    desiredMaxPx: number,
-    viewportWidth: number,
-    marginPx: number
-): number {
+export function tooltipMaxWidthPx(desiredMaxPx: number, viewportWidth: number, marginPx: number): number {
     return Math.min(desiredMaxPx, viewportWidth - 2 * marginPx);
 }

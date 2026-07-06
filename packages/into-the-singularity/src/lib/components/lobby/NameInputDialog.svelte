@@ -1,15 +1,15 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    
+
     interface Props {
         playerName: string;
         onSubmit: (name: string) => void;
     }
 
     let { playerName = $bindable(), onSubmit }: Props = $props();
-    
+
     let nameInput: HTMLInputElement;
-    
+
     onMount(() => {
         if (nameInput) {
             nameInput.focus();
@@ -21,7 +21,7 @@
     <div class="name-input-container">
         <h2>Enter Your Name</h2>
         <form
-            onsubmit={(e) => {
+            onsubmit={e => {
                 e.preventDefault();
                 onSubmit(playerName);
             }}

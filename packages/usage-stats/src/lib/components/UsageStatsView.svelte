@@ -18,7 +18,7 @@
     let resizeStartWidth = 0;
 
     const chartDatasets = $derived(
-        data.games.map((game) => ({
+        data.games.map(game => ({
             label: game.label,
             data: game.gamesPlayed,
             color: game.color
@@ -26,7 +26,7 @@
     );
 
     const errorDatasets = $derived(
-        data.games.map((game) => ({
+        data.games.map(game => ({
             label: game.label,
             data: game.errorCounts,
             color: game.color
@@ -64,10 +64,7 @@
     $effect(() => {
         const expected = data.games.length + 1;
         if (columnWidths.length !== expected) {
-            columnWidths = [
-                DEFAULT_DATE_WIDTH,
-                ...data.games.map(() => DEFAULT_GAME_WIDTH)
-            ];
+            columnWidths = [DEFAULT_DATE_WIDTH, ...data.games.map(() => DEFAULT_GAME_WIDTH)];
         }
     });
 
@@ -79,9 +76,7 @@
     }
 
     function setColumnWidth(colIndex: number, width: number) {
-        columnWidths = columnWidths.map((w, i) =>
-            i === colIndex ? Math.max(MIN_COL_WIDTH, width) : w
-        );
+        columnWidths = columnWidths.map((w, i) => (i === colIndex ? Math.max(MIN_COL_WIDTH, width) : w));
     }
 
     function onResizeStart(colIndex: number, e: PointerEvent) {
@@ -126,7 +121,7 @@
             labels={data.dateLabels}
             datasets={chartDatasets}
             height="320px"
-            yAxisFormat={(v) => String(Math.round(v))}
+            yAxisFormat={v => String(Math.round(v))}
         />
     </div>
 
@@ -137,7 +132,7 @@
             labels={data.dateLabels}
             datasets={errorDatasets}
             height="260px"
-            yAxisFormat={(v) => String(Math.round(v))}
+            yAxisFormat={v => String(Math.round(v))}
         />
     </div>
 
@@ -161,7 +156,7 @@
                                     role="separator"
                                     aria-orientation="vertical"
                                     aria-label="Resize Date column"
-                                    onpointerdown={(e) => onResizeStart(0, e)}
+                                    onpointerdown={e => onResizeStart(0, e)}
                                 ></span>
                             </div>
                         </th>
@@ -175,7 +170,7 @@
                                         role="separator"
                                         aria-orientation="vertical"
                                         aria-label="Resize {game.label} column"
-                                        onpointerdown={(e) => onResizeStart(colIndex + 1, e)}
+                                        onpointerdown={e => onResizeStart(colIndex + 1, e)}
                                     ></span>
                                 </div>
                             </th>

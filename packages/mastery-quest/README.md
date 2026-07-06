@@ -72,19 +72,19 @@ Eight curated topics are pre-defined in `mastery-quest-core/src/topics.ts` and s
 
 Old game data is removed from `MQ_KV` on expiry:
 
-| Status | Retention |
-|--------|-----------|
-| `PENDING` (lobby, never started) | 24 hours from `createdAt` |
-| `ACTIVE` | 24 hours since `lastUpdateAt` |
-| `COMPLETED` | 1 hour (best-effort cleanup) |
+| Status                           | Retention                     |
+| -------------------------------- | ----------------------------- |
+| `PENDING` (lobby, never started) | 24 hours from `createdAt`     |
+| `ACTIVE`                         | 24 hours since `lastUpdateAt` |
+| `COMPLETED`                      | 1 hour (best-effort cleanup)  |
 
 ## Deployment
 
 Mastery Quest is **two production deployables**:
 
-| Deployable | Cloudflare product | What it runs |
-|------------|--------------------|--------------|
-| **Pages client** | `mastery-quest` (Pages) | SvelteKit app: auth, lobby, configure, game UI |
+| Deployable         | Cloudflare product               | What it runs                                             |
+| ------------------ | -------------------------------- | -------------------------------------------------------- |
+| **Pages client**   | `mastery-quest` (Pages)          | SvelteKit app: auth, lobby, configure, game UI           |
 | **Session worker** | `mastery-quest-session` (Worker) | LLM teacher turns, per-student WebSocket, concept images |
 
 A **git push only updates the Pages client**. The session worker must be deployed separately when its code changes.
@@ -101,12 +101,12 @@ npm run deploy:mastery-quest-session
 
 ### What to deploy when
 
-| You changed… | Deploy |
-|--------------|--------|
-| Svelte UI, routes, client-only code | **Pages** only |
-| `worker/` (DO, prompts, image generation) | **Session worker** |
+| You changed…                                          | Deploy                                               |
+| ----------------------------------------------------- | ---------------------------------------------------- |
+| Svelte UI, routes, client-only code                   | **Pages** only                                       |
+| `worker/` (DO, prompts, image generation)             | **Session worker**                                   |
 | `packages/mastery-quest-core/` (types, mastery logic) | **Both** — session worker imports game-core directly |
-| `packages/multiplayer-framework` worker | **`npm run deploy:worker`** from repo root |
+| `packages/multiplayer-framework` worker               | **`npm run deploy:worker`** from repo root           |
 
 ### Production URLs
 
@@ -115,24 +115,24 @@ npm run deploy:mastery-quest-session
 
 ## Configuration
 
-| Env / binding | Where | Purpose |
-|---------------|-------|---------|
-| `MQ_KV` | Pages + session worker | Game state, open games list |
-| `AUTH_KV` | Pages + session worker | Shared accounts (magic-link auth); same namespace id as other games that share login |
-| `SESSION_SIGNING_SECRET` | Pages | Signs session cookies (required for host auth) |
-| `RESEND_API_KEY` / `AUTH_FROM_EMAIL` | Pages | Magic-link email (Resend); without it, link appears on-page |
-| `AUTH_APP_BASE_URL` | Pages | Optional canonical origin for verify links (custom domain) |
-| `REQUIRE_PAID_SUBSCRIPTION` | Pages | `true` when billing is required; `false` = verified email can host (Phase 1 default) |
-| `SESSION_WORKER_URL` | Pages | URL of the session worker (`http://127.0.0.1:8790` locally) |
-| `SHARED_STATE_WORKER_URL` | Session worker | Framework worker for `/state` |
-| `AI` | Session worker | Workers AI binding (evaluation + response models + image generation) |
-| `CONCEPT_IMAGES` | Session worker | R2 bucket for generated concept diagrams |
-| `SESSION_PUBLIC_URL` | Session worker | Public HTTP origin for concept image URLs |
-| `LLM_PROVIDER` | Session worker | `workers-ai` (default) |
-| `WORKERS_AI_MAIN_MODEL` | Session worker | Teacher response model (default: `llama-3.3-70b-instruct-fp8-fast`) |
-| `WORKERS_AI_EVAL_MODEL` | Session worker | Evaluation JSON model (default: `llama-3.1-8b-instruct-fast`) |
-| `WORKERS_AI_MAIN_MAX_TOKENS` | Session worker | Max tokens for teacher response (default: `1024`; production: `2048`) |
-| `ANTHROPIC_API_KEY` | Session worker | When using Claude instead of Workers AI |
+| Env / binding                        | Where                  | Purpose                                                                              |
+| ------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------ |
+| `MQ_KV`                              | Pages + session worker | Game state, open games list                                                          |
+| `AUTH_KV`                            | Pages + session worker | Shared accounts (magic-link auth); same namespace id as other games that share login |
+| `SESSION_SIGNING_SECRET`             | Pages                  | Signs session cookies (required for host auth)                                       |
+| `RESEND_API_KEY` / `AUTH_FROM_EMAIL` | Pages                  | Magic-link email (Resend); without it, link appears on-page                          |
+| `AUTH_APP_BASE_URL`                  | Pages                  | Optional canonical origin for verify links (custom domain)                           |
+| `REQUIRE_PAID_SUBSCRIPTION`          | Pages                  | `true` when billing is required; `false` = verified email can host (Phase 1 default) |
+| `SESSION_WORKER_URL`                 | Pages                  | URL of the session worker (`http://127.0.0.1:8790` locally)                          |
+| `SHARED_STATE_WORKER_URL`            | Session worker         | Framework worker for `/state`                                                        |
+| `AI`                                 | Session worker         | Workers AI binding (evaluation + response models + image generation)                 |
+| `CONCEPT_IMAGES`                     | Session worker         | R2 bucket for generated concept diagrams                                             |
+| `SESSION_PUBLIC_URL`                 | Session worker         | Public HTTP origin for concept image URLs                                            |
+| `LLM_PROVIDER`                       | Session worker         | `workers-ai` (default)                                                               |
+| `WORKERS_AI_MAIN_MODEL`              | Session worker         | Teacher response model (default: `llama-3.3-70b-instruct-fp8-fast`)                  |
+| `WORKERS_AI_EVAL_MODEL`              | Session worker         | Evaluation JSON model (default: `llama-3.1-8b-instruct-fast`)                        |
+| `WORKERS_AI_MAIN_MAX_TOKENS`         | Session worker         | Max tokens for teacher response (default: `1024`; production: `2048`)                |
+| `ANTHROPIC_API_KEY`                  | Session worker         | When using Claude instead of Workers AI                                              |
 
 Workers AI uses the `[ai]` binding in `worker/wrangler.toml` (remote inference in local dev). No separate API key is needed on your Cloudflare account beyond normal Workers AI limits.
 

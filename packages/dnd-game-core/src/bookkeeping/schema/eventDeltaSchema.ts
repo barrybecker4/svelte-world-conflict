@@ -26,19 +26,15 @@ export function normalizeEventList(raw: unknown): unknown[] {
 export const eventDeltaSchema = z.object({
     kind: z
         .string()
-        .transform((s) => {
+        .transform(s => {
             const k = s.toLowerCase().trim();
             return (EVENT_KINDS as readonly string[]).includes(k) ? k : 'combat';
         })
         .pipe(z.enum(EVENT_KINDS)),
     text: z.string(),
-    actors: z
-        .union([z.array(z.unknown()), z.string(), z.null()])
-        .transform((a) => {
-            if (a == null) return [];
-            if (typeof a === 'string') return a.trim() ? [a.trim()] : [];
-            return a
-                .map((x) => (typeof x === 'string' ? x.trim() : ''))
-                .filter((s) => s.length > 0);
-        })
+    actors: z.union([z.array(z.unknown()), z.string(), z.null()]).transform(a => {
+        if (a == null) return [];
+        if (typeof a === 'string') return a.trim() ? [a.trim()] : [];
+        return a.map(x => (typeof x === 'string' ? x.trim() : '')).filter(s => s.length > 0);
+    })
 });

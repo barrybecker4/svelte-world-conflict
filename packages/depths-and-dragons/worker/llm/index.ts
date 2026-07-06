@@ -11,10 +11,7 @@ export type LlmProviderOverrides = {
     narrativeModel?: string;
 };
 
-function claudeWithStructuredFallback(
-    env: DndWorkerEnv,
-    narrativeModel?: string
-): LLMProvider {
+function claudeWithStructuredFallback(env: DndWorkerEnv, narrativeModel?: string): LLMProvider {
     if (!env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY required for Claude narrative model');
     const claude = new ClaudeProvider(env.ANTHROPIC_API_KEY, narrativeModel);
     if (env.AI) {
@@ -23,10 +20,7 @@ function claudeWithStructuredFallback(
     return claude;
 }
 
-export function createLLMProvider(
-    env: DndWorkerEnv,
-    overrides: LlmProviderOverrides = {}
-): LLMProvider {
+export function createLLMProvider(env: DndWorkerEnv, overrides: LlmProviderOverrides = {}): LLMProvider {
     if (env.E2E_STUB_LLM === 'true') {
         return new E2eStubLlmProvider();
     }

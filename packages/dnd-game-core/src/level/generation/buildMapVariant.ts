@@ -27,13 +27,7 @@ export function buildMapVariantFromSeed(
     variantId: string,
     options?: BuildMapVariantOptions
 ): BuiltMapVariant {
-    return buildMapVariantFromSeedWithMeta(
-        constraints,
-        scenarioId,
-        levelId,
-        variantId,
-        options
-    );
+    return buildMapVariantFromSeedWithMeta(constraints, scenarioId, levelId, variantId, options);
 }
 
 /** Like buildMapVariantFromSeed but returns attempt count (for tests and diagnostics). */
@@ -48,32 +42,18 @@ export function buildMapVariantFromSeedWithMeta(
     let lastError = 'unknown';
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const seedVariant =
-            attempt === 0 ? variantId : `${variantId}-retry-${attempt}`;
-        const blueprint = generateProceduralBlueprint(
-            constraints,
-            levelId,
-            `${scenarioId}:variant-gen`,
-            1,
-            { scenarioId, variantId: seedVariant }
-        );
-        const bakedResult = validateAndBakeMapVariant(
-            blueprint,
-            constraints,
-            `${scenarioId}/${levelId}/${variantId}`
-        );
+        const seedVariant = attempt === 0 ? variantId : `${variantId}-retry-${attempt}`;
+        const blueprint = generateProceduralBlueprint(constraints, levelId, `${scenarioId}:variant-gen`, 1, {
+            scenarioId,
+            variantId: seedVariant
+        });
+        const bakedResult = validateAndBakeMapVariant(blueprint, constraints, `${scenarioId}/${levelId}/${variantId}`);
         if (!bakedResult.ok) {
             lastError = bakedResult.error;
             continue;
         }
 
-        const withTiles = finalizeBuiltMapVariant(
-            blueprint,
-            bakedResult.baked,
-            scenarioId,
-            levelId,
-            variantId
-        );
+        const withTiles = finalizeBuiltMapVariant(blueprint, bakedResult.baked, scenarioId, levelId, variantId);
         return {
             blueprint: withTiles,
             baked: bakedResult.baked,
@@ -81,7 +61,5 @@ export function buildMapVariantFromSeedWithMeta(
         };
     }
 
-    throw new Error(
-        `${scenarioId}/${levelId}/${variantId} failed after ${maxAttempts} layout attempts: ${lastError}`
-    );
+    throw new Error(`${scenarioId}/${levelId}/${variantId} failed after ${maxAttempts} layout attempts: ${lastError}`);
 }

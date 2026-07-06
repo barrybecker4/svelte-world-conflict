@@ -31,9 +31,7 @@
     let fadingOut = $state(false);
 
     const hasContent = $derived(
-        (type === 'turn' && player) ||
-            (type === 'elimination' && player) ||
-            type === 'victory'
+        (type === 'turn' && player) || (type === 'elimination' && player) || type === 'victory'
     );
 
     $effect(() => {
@@ -73,9 +71,7 @@
     });
 
     const playerColor = $derived(
-        player?.color ??
-            (winner && winner !== 'DRAWN_GAME' ? winner.color : undefined) ??
-            '#60a5fa'
+        player?.color ?? (winner && winner !== 'DRAWN_GAME' ? winner.color : undefined) ?? '#60a5fa'
     );
     const isElimination = $derived(type === 'elimination');
     const isVictory = $derived(type === 'victory');
@@ -88,8 +84,7 @@
                 if (winner) return `${winner.name} Won!`;
                 return 'Game Over';
             }
-            if (type === 'elimination' && player)
-                return `${player.name} has been eliminated!`;
+            if (type === 'elimination' && player) return `${player.name} has been eliminated!`;
             if (player) return `${player.name}'s turn`;
             return '';
         })()
@@ -106,7 +101,7 @@
     <div
         class="banner-container"
         onclick={skipBanner}
-        onkeydown={(e) => e.key === 'Enter' && skipBanner()}
+        onkeydown={e => e.key === 'Enter' && skipBanner()}
         role="button"
         tabindex="0"
     >

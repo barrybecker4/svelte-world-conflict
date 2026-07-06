@@ -84,18 +84,12 @@ function buildAiTurnPresentation(
     };
 }
 
-function mergePresentation(
-    accumulated: GalactopolyActionPresentation,
-    next: ReduceGalactopolyResult
-): void {
+function mergePresentation(accumulated: GalactopolyActionPresentation, next: ReduceGalactopolyResult): void {
     if (next.presentation?.playerEvents?.length) {
         accumulated.playerEvents = [...(accumulated.playerEvents ?? []), ...next.presentation.playerEvents];
     }
     if (next.presentation?.movementReplays?.length) {
-        accumulated.movementReplays = [
-            ...(accumulated.movementReplays ?? []),
-            ...next.presentation.movementReplays
-        ];
+        accumulated.movementReplays = [...(accumulated.movementReplays ?? []), ...next.presentation.movementReplays];
     }
 }
 
@@ -160,8 +154,7 @@ export async function processAiTurns(
 
             const allReplays = currentGameState.state.recentMovementReplays || [];
             const currentPlayerReplays = allReplays.filter(
-                replay =>
-                    replay.playerSlotIndex === currentPlayer.slotIndex && replay.timestamp >= turnStartTimestamp
+                replay => replay.playerSlotIndex === currentPlayer.slotIndex && replay.timestamp >= turnStartTimestamp
             );
             const animationDelay = calculateExpectedAnimationDuration(currentPlayerReplays);
 

@@ -5,9 +5,9 @@ export function formatSheetSnapshot(game: GameRecord): string {
     const lines: string[] = [];
     for (const [slotKey, sheet] of Object.entries(game.dnd.sheets)) {
         const inv = sheet.inventory
-            .map((i) => `${i.id}:${i.name}${(i.quantity ?? 1) > 1 ? `×${i.quantity}` : ''}`)
+            .map(i => `${i.id}:${i.name}${(i.quantity ?? 1) > 1 ? `×${i.quantity}` : ''}`)
             .join(', ');
-        const spells = sheet.spells.map((s) => `${s.id}:${s.name}(L${s.level})`).join(', ');
+        const spells = sheet.spells.map(s => `${s.id}:${s.name}(L${s.level})`).join(', ');
         const slots = Object.entries(sheet.spellSlots?.byLevel ?? {})
             .map(([lvl, s]) => formatSpellSlotForPrompt(lvl, s))
             .join(', ');

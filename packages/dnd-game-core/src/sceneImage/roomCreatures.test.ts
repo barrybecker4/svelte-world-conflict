@@ -63,7 +63,7 @@ describe('sceneImage roomCreatures', () => {
 
     it('matches only registry entries for room creatures', () => {
         const npcs = matchedNpcEntitiesForRoom(gameWithOrcCamp(), 0, new Set(['pc-0']));
-        expect(npcs.map((e) => e.id)).toEqual(['wolf']);
+        expect(npcs.map(e => e.id)).toEqual(['wolf']);
     });
 
     it('formats mandatory living headcount for scene images', () => {

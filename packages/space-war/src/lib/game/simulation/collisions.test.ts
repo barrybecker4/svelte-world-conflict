@@ -103,8 +103,7 @@ describe('checkPhotonCollisions', () => {
                 age: 10
             }
         ];
-        const photonDamage =
-            SPACE_WAR_CONSTANTS.BASE_PHASER_DAMAGE * SPACE_WAR_CONSTANTS.PHOTON_DAMAGE_MULTIPLIER;
+        const photonDamage = SPACE_WAR_CONSTANTS.BASE_PHASER_DAMAGE * SPACE_WAR_CONSTANTS.PHOTON_DAMAGE_MULTIPLIER;
 
         checkPhotonCollisions(state);
 

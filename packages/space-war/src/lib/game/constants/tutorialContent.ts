@@ -12,10 +12,7 @@ export const TUTORIAL_CARDS = [
     },
     {
         title: 'Weapons',
-        content: [
-            'Phasers are short-range hitscan beams.',
-            'Photons are slow projectiles affected by gravity.'
-        ]
+        content: ['Phasers are short-range hitscan beams.', 'Photons are slow projectiles affected by gravity.']
     },
     {
         title: 'Energy',

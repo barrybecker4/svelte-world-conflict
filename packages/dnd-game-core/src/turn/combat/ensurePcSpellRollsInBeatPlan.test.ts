@@ -87,11 +87,7 @@ describe('ensurePcSpellRollsInBeatPlan', () => {
             [{ id: 'm1', t: 1, authorSlot: 2, kind: 'action', text: 'cast fire bolt' }]
         );
         expect(injectedSpellAttacks).toBe(1);
-        expect(plan.rolls.some((r) => r.id === 'srv-pc-2-spell-atk')).toBe(true);
-        expect(
-            plan.rolls.some(
-                (r) => r.id === 'srv-pc-2-spell-atk-dmg' && r.expression === '1d10'
-            )
-        ).toBe(true);
+        expect(plan.rolls.some(r => r.id === 'srv-pc-2-spell-atk')).toBe(true);
+        expect(plan.rolls.some(r => r.id === 'srv-pc-2-spell-atk-dmg' && r.expression === '1d10')).toBe(true);
     });
 });

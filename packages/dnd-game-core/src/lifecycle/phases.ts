@@ -18,10 +18,7 @@ import {
 import { startingAc, startingMaxHp } from '../character/creation/starterCombatStats';
 import { createExplorationMap } from '../map/explorationMap';
 import { ensureCampaignLevelsState, scenarioUsesBlueprintLevels } from '../level/levelState';
-import {
-    appearanceForSheet,
-    pcVisualEntityId
-} from '../character/visuals/characterPortraitAppearance';
+import { appearanceForSheet, pcVisualEntityId } from '../character/visuals/characterPortraitAppearance';
 import { mergeVisualEntities } from '../visual/visualRegistry';
 import { createInitialObjectiveProgress } from '../scenario/objectiveProgress';
 import { setPendingSceneImage } from '../sceneImage/state';
@@ -31,7 +28,12 @@ export { appendChatMessage };
 
 export type InitialDndStateOptions = Pick<
     DndGameState,
-    'consistentSceneImages' | 'sceneImageSize' | 'difficulty' | 'narrativeModel' | 'narrativeVerbosity' | 'nearLevelUpStart'
+    | 'consistentSceneImages'
+    | 'sceneImageSize'
+    | 'difficulty'
+    | 'narrativeModel'
+    | 'narrativeVerbosity'
+    | 'nearLevelUpStart'
 >;
 
 function applyNearLevelUpStartingXpToSheets(state: DndGameState): void {
@@ -108,9 +110,9 @@ export function createInitialDndState(
     }
 
     const opening = scenario?.openingNarration ?? 'Your adventure begins.';
-    const memberSlots = players.filter((p) => p.name.trim()).map((p) => p.slotIndex);
+    const memberSlots = players.filter(p => p.name.trim()).map(p => p.slotIndex);
 
-    const pcVisualEntries = Object.values(sheets).map((sheet) => ({
+    const pcVisualEntries = Object.values(sheets).map(sheet => ({
         id: pcVisualEntityId(sheet.ownerSlot),
         label: sheet.name,
         appearance: appearanceForSheet(sheet.race, sheet.class, sheet.gender)
@@ -120,20 +122,14 @@ export function createInitialDndState(
     const state: DndGameState = {
         scenarioId,
         ...(sceneImageOptions?.difficulty ? { difficulty: sceneImageOptions.difficulty } : {}),
-        ...(sceneImageOptions?.narrativeModel
-            ? { narrativeModel: sceneImageOptions.narrativeModel }
-            : {}),
-        ...(sceneImageOptions?.narrativeVerbosity
-            ? { narrativeVerbosity: sceneImageOptions.narrativeVerbosity }
-            : {}),
+        ...(sceneImageOptions?.narrativeModel ? { narrativeModel: sceneImageOptions.narrativeModel } : {}),
+        ...(sceneImageOptions?.narrativeVerbosity ? { narrativeVerbosity: sceneImageOptions.narrativeVerbosity } : {}),
         objectiveProgress: createInitialObjectiveProgress(),
         sheets,
         log: { compressedSummary: '', recentEvents: [] },
         party: createUnifiedPartyLayout(memberSlots),
         visualRegistry,
-        ...(sceneImageOptions?.consistentSceneImages
-            ? { consistentSceneImages: true }
-            : {}),
+        ...(sceneImageOptions?.consistentSceneImages ? { consistentSceneImages: true } : {}),
         ...(sceneImageOptions?.nearLevelUpStart ? { nearLevelUpStart: true } : {}),
         sceneImageSize: sceneImageOptions?.sceneImageSize,
         chatTail: [
@@ -164,11 +160,7 @@ export function createInitialDndState(
             memberSlots
         );
     } else {
-        const explorationMap = createExplorationMap(
-            memberSlots,
-            scenario?.startingLocation,
-            opening
-        );
+        const explorationMap = createExplorationMap(memberSlots, scenario?.startingLocation, opening);
         if (explorationMap) state.explorationMap = explorationMap;
     }
 
@@ -188,30 +180,21 @@ export function createInitialDndState(
 export function isLobbyReadyToStart(game: GameRecord): boolean {
     if (game.status !== 'PENDING') return false;
     if (game.players.length === 0) return false;
-    return game.players.every((p) => !p.isAI && p.name.trim().length > 0);
+    return game.players.every(p => !p.isAI && p.name.trim().length > 0);
 }
 
-export function createLobbyDndState(
-    scenarioId: string,
-    sceneImageOptions?: InitialDndStateOptions
-): DndGameState {
+export function createLobbyDndState(scenarioId: string, sceneImageOptions?: InitialDndStateOptions): DndGameState {
     return {
         scenarioId,
         ...(sceneImageOptions?.difficulty ? { difficulty: sceneImageOptions.difficulty } : {}),
-        ...(sceneImageOptions?.narrativeModel
-            ? { narrativeModel: sceneImageOptions.narrativeModel }
-            : {}),
-        ...(sceneImageOptions?.narrativeVerbosity
-            ? { narrativeVerbosity: sceneImageOptions.narrativeVerbosity }
-            : {}),
+        ...(sceneImageOptions?.narrativeModel ? { narrativeModel: sceneImageOptions.narrativeModel } : {}),
+        ...(sceneImageOptions?.narrativeVerbosity ? { narrativeVerbosity: sceneImageOptions.narrativeVerbosity } : {}),
         ...(sceneImageOptions?.nearLevelUpStart ? { nearLevelUpStart: true } : {}),
         objectiveProgress: createInitialObjectiveProgress(),
         sheets: {},
         log: { compressedSummary: '', recentEvents: [] },
         chatTail: [],
-        ...(sceneImageOptions?.consistentSceneImages
-            ? { consistentSceneImages: true }
-            : {}),
+        ...(sceneImageOptions?.consistentSceneImages ? { consistentSceneImages: true } : {}),
         sceneImageSize: sceneImageOptions?.sceneImageSize
     };
 }
@@ -220,14 +203,20 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     game.status = 'ACTIVE';
     game.lastUpdateAt = now;
     if (!game.dnd.sheets || Object.keys(game.dnd.sheets).length === 0) {
-        game.dnd = createInitialDndState(game.dnd.scenarioId, game.players, game.playerSetups, {
-            consistentSceneImages: game.dnd.consistentSceneImages,
-            sceneImageSize: game.dnd.sceneImageSize,
-            difficulty: game.dnd.difficulty,
-            narrativeModel: game.dnd.narrativeModel,
-            narrativeVerbosity: game.dnd.narrativeVerbosity,
-            nearLevelUpStart: game.dnd.nearLevelUpStart
-        }, game.gameId);
+        game.dnd = createInitialDndState(
+            game.dnd.scenarioId,
+            game.players,
+            game.playerSetups,
+            {
+                consistentSceneImages: game.dnd.consistentSceneImages,
+                sceneImageSize: game.dnd.sceneImageSize,
+                difficulty: game.dnd.difficulty,
+                narrativeModel: game.dnd.narrativeModel,
+                narrativeVerbosity: game.dnd.narrativeVerbosity,
+                nearLevelUpStart: game.dnd.nearLevelUpStart
+            },
+            game.gameId
+        );
         applyNearLevelUpStartingXpToSheets(game.dnd);
         delete game.playerSetups;
     } else {

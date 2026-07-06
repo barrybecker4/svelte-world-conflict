@@ -31,16 +31,11 @@
 
     const sortedPlayers = $derived(sortPlayersByCaptured(players, gameState));
 
-    const localPlayer = $derived(
-        mySlotIndex !== null ? players.find(p => p.slotIndex === mySlotIndex) : undefined
-    );
+    const localPlayer = $derived(mySlotIndex !== null ? players.find(p => p.slotIndex === mySlotIndex) : undefined);
 </script>
 
 <div class="panel">
-    <PlayerLeaderboard
-        {sortedPlayers}
-        currentPlayer={gameState.phase === 'playing' ? gameState.currentPlayer : null}
-    />
+    <PlayerLeaderboard {sortedPlayers} currentPlayer={gameState.phase === 'playing' ? gameState.currentPlayer : null} />
 
     {#if isFinished && onLeave}
         <div class="action-section">

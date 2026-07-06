@@ -35,13 +35,8 @@ function colsKingCrosses(kingCol: number, kingDest: number): number[] {
     return result;
 }
 
-function squaresBetweenKingAndRookEmpty(
-    board: Board,
-    row: number,
-    kingCol: number,
-    rookCol: number
-): boolean {
-    return colsStrictlyBetween(kingCol, rookCol).every((c) => board[row][c] === null);
+function squaresBetweenKingAndRookEmpty(board: Board, row: number, kingCol: number, rookCol: number): boolean {
+    return colsStrictlyBetween(kingCol, rookCol).every(c => board[row][c] === null);
 }
 
 function castlingDestinationsAvailable(
@@ -63,13 +58,8 @@ function castlingDestinationsAvailable(
     return true;
 }
 
-function kingCastlePathSafe(
-    attacked: Set<string>,
-    row: number,
-    kingCol: number,
-    kingDest: number
-): boolean {
-    return colsKingCrosses(kingCol, kingDest).every((c) => !attacked.has(`${row},${c}`));
+function kingCastlePathSafe(attacked: Set<string>, row: number, kingCol: number, kingDest: number): boolean {
+    return colsKingCrosses(kingCol, kingDest).every(c => !attacked.has(`${row},${c}`));
 }
 
 /**

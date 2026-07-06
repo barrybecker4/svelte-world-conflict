@@ -59,19 +59,12 @@ function forgeGameAt(roomId: string): GameRecord {
 }
 
 function applyMove(game: GameRecord, movement: PlayerBeatPlanMovement) {
-    const validatedMovement = resolveMovementFromBeatPlan(
-        game,
-        movement,
-        [0],
-        game.dnd.sheets
-    );
-    applyBookkeepingDiff(
-        game,
-        { deltas: [], events: [] },
-        Date.now(),
-        'main',
-        { narrative: 'GM prose', playerTurns: '[Bar / action] (structured movement)', validatedMovement }
-    );
+    const validatedMovement = resolveMovementFromBeatPlan(game, movement, [0], game.dnd.sheets);
+    applyBookkeepingDiff(game, { deltas: [], events: [] }, Date.now(), 'main', {
+        narrative: 'GM prose',
+        playerTurns: '[Bar / action] (structured movement)',
+        validatedMovement
+    });
     return validatedMovement;
 }
 

@@ -6,12 +6,7 @@
         maxlength?: number;
     }
 
-    let {
-        playerName,
-        onNameChange,
-        placeholder = 'Enter your name',
-        maxlength = 30
-    }: Props = $props();
+    let { playerName, onNameChange, placeholder = 'Enter your name', maxlength = 30 }: Props = $props();
 
     let isEditing = $state(false);
     let editingName = $state('');
@@ -63,7 +58,7 @@
     <span
         class="player-name-display"
         onclick={startEditing}
-        onkeydown={(e) => e.key === 'Enter' && startEditing()}
+        onkeydown={e => e.key === 'Enter' && startEditing()}
         role="button"
         tabindex="0"
         title="Click to edit your name"

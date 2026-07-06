@@ -5,8 +5,7 @@ export const GAME_INSTRUCTIONS_SUBTITLE = 'Multiplayer sudoku';
 
 export const GAME_IDENTIFIER = 'sudoku-race';
 
-export const INSPIRED_BY_NOTICE =
-    'Sudoku Race uses classic sudoku rules with Norvig-style constraint propagation.';
+export const INSPIRED_BY_NOTICE = 'Sudoku Race uses classic sudoku rules with Norvig-style constraint propagation.';
 
 export const TRADEMARK_NOTICE = '';
 

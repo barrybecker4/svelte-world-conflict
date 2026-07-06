@@ -26,10 +26,7 @@ export function getStarField(gameId: string, worldWidth: number, worldHeight: nu
 }
 
 export function generateStarField(gameId: string, worldWidth: number, worldHeight: number): Star[] {
-    const count = Math.min(
-        MAX_STARS,
-        Math.max(MIN_STARS, Math.floor((worldWidth * worldHeight) / STAR_AREA_DIVISOR))
-    );
+    const count = Math.min(MAX_STARS, Math.max(MIN_STARS, Math.floor((worldWidth * worldHeight) / STAR_AREA_DIVISOR)));
     const rng = new RandomNumberGenerator(`sw-stars-${gameId}`);
     const margin = 40;
     const stars: Star[] = [];

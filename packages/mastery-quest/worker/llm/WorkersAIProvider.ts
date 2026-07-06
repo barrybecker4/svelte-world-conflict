@@ -33,7 +33,7 @@ export class WorkersAIProvider implements LLMProvider {
         this.mainModel = env.WORKERS_AI_MAIN_MODEL ?? DEFAULT_MAIN_MODEL;
         this.evalModel = env.WORKERS_AI_EVAL_MODEL ?? DEFAULT_EVAL_MODEL;
         const rawMax = env.WORKERS_AI_MAIN_MAX_TOKENS?.trim();
-        this.maxTokens = rawMax ? (Number.parseInt(rawMax, 10) || DEFAULT_MAX_TOKENS) : DEFAULT_MAX_TOKENS;
+        this.maxTokens = rawMax ? Number.parseInt(rawMax, 10) || DEFAULT_MAX_TOKENS : DEFAULT_MAX_TOKENS;
     }
 
     async *streamResponse(req: TeacherRequest): AsyncIterable<ResponseChunk> {

@@ -19,7 +19,7 @@
     class:current={isCurrent}
 >
     <div class="slot-color" style="background-color: {slotColor}"></div>
-    
+
     <div class="slot-info">
         <span class="slot-name">
             <span class="slot-icon">
@@ -39,12 +39,12 @@
                 <span class="open-text">&lt;Open&gt;</span>
             {/if}
         </span>
-        
+
         {#if slot.type === 'AI' && onDifficultyChange}
             <select
                 class="difficulty-select"
                 value={slot.difficulty || 'easy'}
-                on:change={(e) => onDifficultyChange?.(e.currentTarget.value as AiDifficulty)}
+                on:change={e => onDifficultyChange?.(e.currentTarget.value as AiDifficulty)}
                 on:click|stopPropagation
             >
                 <option value="easy">Easy</option>
@@ -53,19 +53,13 @@
             </select>
         {/if}
     </div>
-    
+
     {#if isCurrent}
         <span class="you-badge">YOU</span>
     {/if}
-    
+
     {#if showRemoveButton && onRemove && slot.slotIndex !== 0}
-        <button
-            class="remove-btn"
-            on:click={onRemove}
-            title="Remove player"
-        >
-            ×
-        </button>
+        <button class="remove-btn" on:click={onRemove} title="Remove player"> × </button>
     {/if}
 </div>
 

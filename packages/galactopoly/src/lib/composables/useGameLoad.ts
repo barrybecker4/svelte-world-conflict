@@ -65,11 +65,7 @@ export function useGameLoad(getGameId: () => string, callbacks: UseGameLoadCallb
     async function refreshIfOutOfDate(err: unknown): Promise<boolean> {
         const message = err instanceof Error ? err.message : '';
         const unreachable = message === 'Could not reach game server. Please check your connection and try again.';
-        if (
-            message === 'Not your turn' ||
-            message === 'Version conflict' ||
-            message === 'No active auction'
-        ) {
+        if (message === 'Not your turn' || message === 'Version conflict' || message === 'No active auction') {
             try {
                 await loadGame();
                 setError(null);

@@ -6,12 +6,7 @@ import type {
     LevelRevealState,
     ScenarioLevelConstraints
 } from '../types';
-import type {
-    ExplorationMap,
-    MapConnection,
-    MapLocation,
-    MapRegionAppearance
-} from '../../map/types';
+import type { ExplorationMap, MapConnection, MapLocation, MapRegionAppearance } from '../../map/types';
 import { levelDefinitionFor } from '../constraints/levelConstraints';
 import { createEmptyGrid } from '../../map/grid/gridCore';
 import { carveLandmarksIntoRegion } from '../../map/core/mapLandmarks';
@@ -75,7 +70,7 @@ export function createExplorationMapFromBlueprint(
         locationLevels[room.id] = depth;
     }
 
-    const connections: MapConnection[] = blueprint.connections.map((c) => ({
+    const connections: MapConnection[] = blueprint.connections.map(c => ({
         from: c.from,
         to: c.to,
         doorOpen: c.doorOpen
@@ -162,9 +157,7 @@ export function projectLevelToExplorationMap(
                 map.positions[slot] = locId;
                 continue;
             }
-            const revealedOnLevel = (levelState.revealState.revealedBySlot[slot] ?? []).filter(
-                (id) => map.locations[id]
-            );
+            const revealedOnLevel = (levelState.revealState.revealedBySlot[slot] ?? []).filter(id => map.locations[id]);
             const fallback = revealedOnLevel[revealedOnLevel.length - 1];
             if (fallback) {
                 map.positions[slot] = fallback;

@@ -33,13 +33,9 @@
     // Count each piece type
     const counts = $derived(computeCounts(captures));
 
-    const pieceOrder: PieceType[] = [
-        'queen', 'chancellor', 'archbishop', 'rook', 'bishop', 'knight', 'pawn'
-    ];
+    const pieceOrder: PieceType[] = ['queen', 'chancellor', 'archbishop', 'rook', 'bishop', 'knight', 'pawn'];
 
-    const displayPieces = $derived(
-        pieceOrder.filter((t) => (counts.get(t) ?? 0) > 0)
-    );
+    const displayPieces = $derived(pieceOrder.filter(t => (counts.get(t) ?? 0) > 0));
 
     function handleClick(type: PieceType) {
         if (!isMyPool || !myTurn) return;
@@ -47,7 +43,10 @@
     }
 
     function handleDragStart(type: PieceType, e: DragEvent) {
-        if (!isMyPool || !myTurn) { e.preventDefault(); return; }
+        if (!isMyPool || !myTurn) {
+            e.preventDefault();
+            return;
+        }
         e.dataTransfer?.setData('text/plain', `hand:${type}`);
         onSelectPiece?.(type);
     }
@@ -76,7 +75,7 @@
                     type="button"
                     draggable={isMyPool && myTurn}
                     onclick={() => handleClick(type)}
-                    ondragstart={(e) => handleDragStart(type, e)}
+                    ondragstart={e => handleDragStart(type, e)}
                     ondragend={handleDragEnd}
                     title="{type}{count > 1 ? ` ×${count}` : ''}"
                     aria-label="Drop {type}"
@@ -139,7 +138,9 @@
         background: rgba(51, 65, 85, 0.5);
         cursor: default;
         padding: 0;
-        transition: border-color 0.1s, background 0.1s;
+        transition:
+            border-color 0.1s,
+            background 0.1s;
     }
 
     .piece-btn.clickable {

@@ -31,11 +31,7 @@ export function computeMapViewportTransform(
  * minAspectRatio = 1 means "never taller than wide" (square cap).
  * minAspectRatio = 4/3 means "never taller than 75% of the width".
  */
-export function displayedMapAspectRatio(
-    contentW: number,
-    contentH: number,
-    minAspectRatio = 1
-): number {
+export function displayedMapAspectRatio(contentW: number, contentH: number, minAspectRatio = 1): number {
     if (contentW <= 0 || contentH <= 0) return minAspectRatio;
     return Math.max(minAspectRatio, contentW / contentH);
 }
@@ -45,12 +41,7 @@ export function displayedMapAspectRatio(
  * When content is smaller than the viewport, returns the scale that fills it.
  * Returns 1 when either side has zero size (no fitting possible).
  */
-export function computeFitScale(
-    cssW: number,
-    cssH: number,
-    contentW: number,
-    contentH: number
-): number {
+export function computeFitScale(cssW: number, cssH: number, contentW: number, contentH: number): number {
     if (cssW <= 0 || cssH <= 0 || contentW <= 0 || contentH <= 0) return 1;
     return Math.min(cssW / contentW, cssH / contentH);
 }

@@ -27,10 +27,6 @@ export {
     createSignedSession
 } from './auth/sessionHandler';
 export { type AuthPlatform } from './auth/authPlatform';
-export {
-    handleRequestMagicLink,
-    handleVerifyMagicLink,
-    resolveAppBaseUrl
-} from './auth/magicLinkHandler';
+export { handleRequestMagicLink, handleVerifyMagicLink, resolveAppBaseUrl } from './auth/magicLinkHandler';
 export { parseAuthConfigFromEnv, isAuthDevBypass } from './auth/authEnv';
 export { handleCheckout, handleStripeWebhook, handleBillingPortal } from './billing/stripeHandlers';

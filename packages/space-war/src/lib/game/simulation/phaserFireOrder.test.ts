@@ -85,13 +85,11 @@ describe('phaser fire order', () => {
         const expectedAngle = SPACE_WAR_CONSTANTS.SHIP_ROTATION_SPEED;
         expect(state.ships[0]!.angle).toBeCloseTo(expectedAngle);
         expect(beam.endX).toBeCloseTo(
-            SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET * Math.cos(expectedAngle) +
-                300 * Math.cos(expectedAngle),
+            SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET * Math.cos(expectedAngle) + 300 * Math.cos(expectedAngle),
             5
         );
         expect(beam.endY).toBeCloseTo(
-            SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET * Math.sin(expectedAngle) +
-                300 * Math.sin(expectedAngle),
+            SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET * Math.sin(expectedAngle) + 300 * Math.sin(expectedAngle),
             5
         );
     });

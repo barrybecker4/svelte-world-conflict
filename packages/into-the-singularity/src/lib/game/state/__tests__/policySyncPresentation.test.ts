@@ -1,8 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    buildPolicySyncPresentation,
-    applyPolicySyncPresentationToData
-} from '../policySyncPresentation';
+import { buildPolicySyncPresentation, applyPolicySyncPresentationToData } from '../policySyncPresentation';
 import { minimalGameState, minimalMacro, minimalCompany } from '$lib/game/fixtures/minimalGameStateFixture';
 import type { GameStateData, PendingPolicyQuestion, PlayerRecord } from '$lib/game/types';
 

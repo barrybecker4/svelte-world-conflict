@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ExplorationMap, GameRecord } from '@dnd/game-core/types';
 import { pcVisualEntityId } from '@dnd/game-core/character/visuals/characterPortraitAppearance';
-import {
-    buildSceneImagePrompt,
-    FLUX_PROMPT_MAX,
-    softenSceneImagePrompt
-} from './buildSceneImagePrompt';
+import { buildSceneImagePrompt, FLUX_PROMPT_MAX, softenSceneImagePrompt } from './buildSceneImagePrompt';
 
 function minimalGame(): GameRecord {
     return {
@@ -90,11 +86,7 @@ describe('buildSceneImagePrompt', () => {
     });
 
     it('injects matching registry entities only', () => {
-        const prompt = buildSceneImagePrompt(
-            minimalGame(),
-            'Goblin scouts ambush the party on the bridge',
-            [0]
-        );
+        const prompt = buildSceneImagePrompt(minimalGame(), 'Goblin scouts ambush the party on the bridge', [0]);
         expect(prompt).toContain('Small green humanoid in rusted leather armor');
         expect(prompt).not.toContain('Massive crimson wyrm');
     });
@@ -166,11 +158,7 @@ describe('buildSceneImagePrompt', () => {
                 appearance: 'Large green orc.'
             }
         };
-        const prompt = buildSceneImagePrompt(
-            game,
-            'Bar enters Orc War Camp with clashing steel',
-            [0]
-        );
+        const prompt = buildSceneImagePrompt(game, 'Bar enters Orc War Camp with clashing steel', [0]);
         expect(prompt).toContain('Wolf ×2');
         expect(prompt).toContain('authoritative');
         expect(prompt).toContain('Enemy headcount');

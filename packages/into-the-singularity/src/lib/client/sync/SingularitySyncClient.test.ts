@@ -61,7 +61,15 @@ describe('SingularitySyncClient', () => {
 
             const pending = [
                 {
-                    question: { id: 'q1', milestoneId: 'm', questionText: 'Q?', baseProbability: 0.5, requirements: [], effectsYes: [], effectsNo: [] },
+                    question: {
+                        id: 'q1',
+                        milestoneId: 'm',
+                        questionText: 'Q?',
+                        baseProbability: 0.5,
+                        requirements: [],
+                        effectsYes: [],
+                        effectsNo: []
+                    },
                     votes: {},
                     resolved: false,
                     deadline: new Date(Date.now() + 60_000).toISOString(),
@@ -69,11 +77,14 @@ describe('SingularitySyncClient', () => {
                 }
             ] as unknown as import('$lib/game/types').GameStateData['macro']['pendingPolicyQuestions'];
 
-            const result = client.applyAction(1, advanceAction({
-                tickCount: 1,
-                policyPauseForHumanVotes: true,
-                pendingPolicyQuestions: pending
-            }));
+            const result = client.applyAction(
+                1,
+                advanceAction({
+                    tickCount: 1,
+                    policyPauseForHumanVotes: true,
+                    pendingPolicyQuestions: pending
+                })
+            );
 
             expect(result).toBe('ok');
             expect(client.getSnapshot().state?.macro?.policyPauseForHumanVotes).toBe(true);
@@ -84,11 +95,22 @@ describe('SingularitySyncClient', () => {
             const client = new SingularitySyncClient();
             client.applySnapshot(makeGameState({ tickCount: 0 }), 0);
 
-            const result = client.applyAction(1, advanceAction({
-                tickCount: 1,
-                currentDate: '2025-01-02T00:00:00.000Z',
-                newEventLogEntries: [{ id: 'e1', type: 'world_event', title: 'T', description: 'D', timestamp: '2025-01-02T00:00:00.000Z' }]
-            }));
+            const result = client.applyAction(
+                1,
+                advanceAction({
+                    tickCount: 1,
+                    currentDate: '2025-01-02T00:00:00.000Z',
+                    newEventLogEntries: [
+                        {
+                            id: 'e1',
+                            type: 'world_event',
+                            title: 'T',
+                            description: 'D',
+                            timestamp: '2025-01-02T00:00:00.000Z'
+                        }
+                    ]
+                })
+            );
 
             expect(result).toBe('ok');
             expect(client.getSnapshot().state?.tickCount).toBe(1);

@@ -18,10 +18,7 @@ export interface SingularitySyncState {
     prevState: GameStateData | null;
 }
 
-function applySimulationPresentationToData(
-    state: GameStateData,
-    presentation: SingularityActionPresentation
-): void {
+function applySimulationPresentationToData(state: GameStateData, presentation: SingularityActionPresentation): void {
     if (presentation.newEventLogEntries?.length) {
         state.eventLog = [...(state.eventLog ?? []), ...presentation.newEventLogEntries];
     }
@@ -61,11 +58,7 @@ export class SingularitySyncClient {
     };
 
     private onChange:
-        | ((
-              state: GameStateData,
-              prev: GameStateData | null,
-              action?: SingularityWireAction
-          ) => void)
+        | ((state: GameStateData, prev: GameStateData | null, action?: SingularityWireAction) => void)
         | null = null;
 
     getSnapshot(): SingularitySyncState {
@@ -73,11 +66,7 @@ export class SingularitySyncClient {
     }
 
     onStateChange(
-        callback: (
-            state: GameStateData,
-            prev: GameStateData | null,
-            action?: SingularityWireAction
-        ) => void
+        callback: (state: GameStateData, prev: GameStateData | null, action?: SingularityWireAction) => void
     ): void {
         this.onChange = callback;
     }
@@ -85,10 +74,7 @@ export class SingularitySyncClient {
     applySnapshot(gameState: GameStateData, seq: number, lastUpdateAt?: number): void {
         if (!gameState) return;
 
-        if (
-            this.syncState.state &&
-            !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)
-        ) {
+        if (this.syncState.state && !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)) {
             return;
         }
 

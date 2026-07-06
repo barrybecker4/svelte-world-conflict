@@ -7,13 +7,13 @@ import { combatHostilesForAnchorSlot } from './combatHostiles';
 function enemyAttackLabels(resolvedRolls: ResolvedRoll[] | undefined): string[] {
     if (!resolvedRolls?.length) return [];
     return resolvedRolls
-        .filter((r) => r.kind === 'attack' && /^srv-en-/i.test(r.id))
-        .map((r) => r.label.trim())
+        .filter(r => r.kind === 'attack' && /^srv-en-/i.test(r.id))
+        .map(r => r.label.trim())
         .filter(Boolean);
 }
 
 function hasCombatRolls(resolvedRolls: ResolvedRoll[] | undefined): boolean {
-    return resolvedRolls?.some((r) => r.kind === 'attack' || r.kind === 'damage') === true;
+    return resolvedRolls?.some(r => r.kind === 'attack' || r.kind === 'damage') === true;
 }
 
 function defeatedEntitiesInPartyRoom(game: GameRecord, roomId: string): string[] {

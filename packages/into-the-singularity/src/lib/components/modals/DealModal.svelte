@@ -26,11 +26,7 @@
     import DealTermsStep from './deal/DealTermsStep.svelte';
     import AcquisitionImpactModal from './AcquisitionImpactModal.svelte';
 
-    function onToggleLicenseList(
-        key: 'licensesFromInitiator' | 'licensesFromRecipient',
-        id: string,
-        checked: boolean
-    ) {
+    function onToggleLicenseList(key: 'licensesFromInitiator' | 'licensesFromRecipient', id: string, checked: boolean) {
         terms = toggleLicenseList(terms, key, id, checked);
     }
 
@@ -79,49 +75,35 @@
     let pendingCounterProposal = $state<Proposal | null>(null);
     let pendingAcquisitionImpact = $state<AcquisitionImpactReport | null>(null);
 
-    const companiesArray = $derived(
-        gameState ? Array.from(gameState.companies.values()) : []
-    );
-    const otherCompanies = $derived(
-        companiesArray.filter(
-            (c) => c.id !== company?.id && c.status === 'active'
-        )
-    );
+    const companiesArray = $derived(gameState ? Array.from(gameState.companies.values()) : []);
+    const otherCompanies = $derived(companiesArray.filter(c => c.id !== company?.id && c.status === 'active'));
     const pendingToMe = $derived(
         gameState && company
             ? Array.from(gameState.proposals.values()).filter(
-                  (p) =>
-                      p.status === 'pending' &&
-                      p.toCompanyId === company.id
+                  p => p.status === 'pending' && p.toCompanyId === company.id
               )
             : []
     );
     const pendingFromMe = $derived(
         gameState && company
             ? Array.from(gameState.proposals.values()).filter(
-                  (p) =>
-                      p.status === 'pending' &&
-                      p.fromCompanyId === company.id
+                  p => p.status === 'pending' && p.fromCompanyId === company.id
               )
             : []
     );
 
     const targetValuation = $derived(
-        selectedTargetCompany && macro
-            ? calculateValuation(selectedTargetCompany, macro)
-            : 0
+        selectedTargetCompany && macro ? calculateValuation(selectedTargetCompany, macro) : 0
     );
     const suggestedStakeValue = $derived(
         selectedTargetCompany && terms.sharesRequested
             ? (terms.sharesRequested / (selectedTargetCompany.sharesOutstanding || SHARES_OUTSTANDING)) *
-              (selectedTargetCompany.valuation || 0)
+                  (selectedTargetCompany.valuation || 0)
             : 0
     );
     const modalWidth = $derived(
-        (
-            (step === 'terms' && selectedType === 'cross_license') ||
+        (step === 'terms' && selectedType === 'cross_license') ||
             (step === 'view' && viewProposal?.type === 'cross_license')
-        )
             ? '960px'
             : '600px'
     );
@@ -190,7 +172,7 @@
             if (step !== 'view') handleClose();
             return;
         }
-        const counter = pendingCounterProposal ?? pendingToMe.find((p) => p.fromCompanyId === selectedTargetCompany?.id);
+        const counter = pendingCounterProposal ?? pendingToMe.find(p => p.fromCompanyId === selectedTargetCompany?.id);
         if (counter) {
             viewProposal = counter;
             step = 'view';
@@ -234,11 +216,7 @@
                 handleClose();
                 return;
             }
-            if (
-                response === 'accept' &&
-                selectedType === 'acquisition' &&
-                result.acquisitionImpact
-            ) {
+            if (response === 'accept' && selectedType === 'acquisition' && result.acquisitionImpact) {
                 if (result.playerDealEventId) {
                     onAcquisitionImpactShown?.(result.playerDealEventId);
                 }
@@ -292,33 +270,19 @@
     onclose={handleClose}
 >
     {#if step === 'aiOutcome' && aiOutcome}
-        <DealStepAiOutcome
-            aiOutcome={aiOutcome}
-            aiOutcomeTargetName={aiOutcomeTargetName}
-            error={error}
-            onDismiss={dismissAiOutcome}
-        />
+        <DealStepAiOutcome {aiOutcome} {aiOutcomeTargetName} {error} onDismiss={dismissAiOutcome} />
     {:else if step === 'list' && (pendingToMe.length > 0 || pendingFromMe.length > 0)}
-        <DealStepList
-            pendingToMe={pendingToMe}
-            pendingFromMe={pendingFromMe}
-            gameState={gameState}
-            onOpenView={openView}
-            onStartNewDeal={startNewDeal}
-        />
+        <DealStepList {pendingToMe} {pendingFromMe} {gameState} onOpenView={openView} onStartNewDeal={startNewDeal} />
     {:else if step === 'select' || step === 'list'}
         <DealStepSelect
-            otherCompanies={otherCompanies}
-            formatCurrency={formatCurrency}
+            {otherCompanies}
+            {formatCurrency}
             onSelectTarget={selectTarget}
             onBack={() => (step === 'list' ? handleClose() : (step = 'list'))}
             isListStep={step === 'list'}
         />
     {:else if step === 'type'}
-        <DealStepType
-            onSelectType={selectType}
-            onBack={() => (step = 'select')}
-        />
+        <DealStepType onSelectType={selectType} onBack={() => (step = 'select')} />
     {:else if step === 'terms'}
         <DealTermsStep
             bind:terms
@@ -330,8 +294,8 @@
             {error}
             {isCountering}
             {isSubmitting}
-            suggestedStakeValue={suggestedStakeValue}
-            onToggleLicenseList={onToggleLicenseList}
+            {suggestedStakeValue}
+            {onToggleLicenseList}
             onBack={() => {
                 if (isCountering) {
                     step = 'view';
@@ -348,52 +312,96 @@
         {@const toCompany = gameState?.companies.get(viewProposal.toCompanyId)}
         {@const t = viewProposal.terms}
         <div class="deal-step">
-            <p class="text-gray-400 mb-2">{fromCompany?.name ?? viewProposal.fromCompanyId} proposes: {PROPOSAL_TYPE_LABELS[viewProposal.type]}</p>
+            <p class="mb-2 text-gray-400">
+                {fromCompany?.name ?? viewProposal.fromCompanyId} proposes: {PROPOSAL_TYPE_LABELS[viewProposal.type]}
+            </p>
             <div class="terms-display mb-4">
                 {#if viewProposal.type === 'acquisition'}
-                    <div class="terms-row"><span class="terms-label">Price</span><span class="terms-value">{formatCurrency(t.acquisitionPrice ?? 0)}</span></div>
-                    <div class="terms-row"><span class="terms-label">Stock vs cash</span><span class="terms-value">{(t.stockVsCash ?? 0) * 100}% stock</span></div>
+                    <div class="terms-row">
+                        <span class="terms-label">Price</span><span class="terms-value"
+                            >{formatCurrency(t.acquisitionPrice ?? 0)}</span
+                        >
+                    </div>
+                    <div class="terms-row">
+                        <span class="terms-label">Stock vs cash</span><span class="terms-value"
+                            >{(t.stockVsCash ?? 0) * 100}% stock</span
+                        >
+                    </div>
                 {:else if viewProposal.type === 'stake_purchase'}
-                    <div class="terms-row"><span class="terms-label">Shares</span><span class="terms-value">{t.sharesRequested ?? 0}</span></div>
-                    <div class="terms-row"><span class="terms-label">Price per share</span><span class="terms-value">{formatCurrency(t.pricePerShare ?? 0)}</span></div>
+                    <div class="terms-row">
+                        <span class="terms-label">Shares</span><span class="terms-value">{t.sharesRequested ?? 0}</span>
+                    </div>
+                    <div class="terms-row">
+                        <span class="terms-label">Price per share</span><span class="terms-value"
+                            >{formatCurrency(t.pricePerShare ?? 0)}</span
+                        >
+                    </div>
                 {:else if viewProposal.type === 'alliance'}
-                    <div class="terms-row"><span class="terms-label">Duration</span><span class="terms-value">{t.allianceDuration ?? 0} days</span></div>
-                    <div class="terms-row"><span class="terms-label">Shared research</span><span class="terms-value">{t.sharedResearch ? 'Yes' : 'No'}</span></div>
-                    <div class="terms-row"><span class="terms-label">Non-aggression</span><span class="terms-value">{t.nonAggression ? 'Yes' : 'No'}</span></div>
-                    <div class="terms-row"><span class="terms-label">Trade benefits</span><span class="terms-value">{t.tradeBenefits ? 'Yes' : 'No'}</span></div>
+                    <div class="terms-row">
+                        <span class="terms-label">Duration</span><span class="terms-value"
+                            >{t.allianceDuration ?? 0} days</span
+                        >
+                    </div>
+                    <div class="terms-row">
+                        <span class="terms-label">Shared research</span><span class="terms-value"
+                            >{t.sharedResearch ? 'Yes' : 'No'}</span
+                        >
+                    </div>
+                    <div class="terms-row">
+                        <span class="terms-label">Non-aggression</span><span class="terms-value"
+                            >{t.nonAggression ? 'Yes' : 'No'}</span
+                        >
+                    </div>
+                    <div class="terms-row">
+                        <span class="terms-label">Trade benefits</span><span class="terms-value"
+                            >{t.tradeBenefits ? 'Yes' : 'No'}</span
+                        >
+                    </div>
                 {:else if viewProposal.type === 'patent_license'}
                     {#if (t.licensesFromInitiator?.length ?? 0) > 0}
                         <div class="terms-row"><span class="terms-label">Patents and milestones licensed</span></div>
                         <ul class="terms-list mb-2">
-                            {#each (t.licensesFromInitiator ?? []) as id}
+                            {#each t.licensesFromInitiator ?? [] as id}
                                 <li class="terms-list-item">{licensableName(id)}</li>
                             {/each}
                         </ul>
                     {/if}
-                    <div class="terms-row"><span class="terms-label">License fee</span><span class="terms-value">{formatCurrency(t.licenseFee ?? 0)}</span></div>
+                    <div class="terms-row">
+                        <span class="terms-label">License fee</span><span class="terms-value"
+                            >{formatCurrency(t.licenseFee ?? 0)}</span
+                        >
+                    </div>
                 {:else if viewProposal.type === 'cross_license'}
                     {#if (t.licensesFromInitiator?.length ?? 0) > 0}
                         <div class="terms-row">
-                            <span class="terms-label">{fromCompany?.name ?? viewProposal.fromCompanyId} licenses to {toCompany?.name ?? viewProposal.toCompanyId}</span>
+                            <span class="terms-label"
+                                >{fromCompany?.name ?? viewProposal.fromCompanyId} licenses to {toCompany?.name ??
+                                    viewProposal.toCompanyId}</span
+                            >
                         </div>
                         <ul class="terms-list mb-2">
-                            {#each (t.licensesFromInitiator ?? []) as id}
+                            {#each t.licensesFromInitiator ?? [] as id}
                                 <li class="terms-list-item">{licensableName(id)}</li>
                             {/each}
                         </ul>
                     {/if}
                     {#if (t.licensesFromRecipient?.length ?? 0) > 0}
                         <div class="terms-row">
-                            <span class="terms-label">{toCompany?.name ?? viewProposal.toCompanyId} licenses to {fromCompany?.name ?? viewProposal.fromCompanyId}</span>
+                            <span class="terms-label"
+                                >{toCompany?.name ?? viewProposal.toCompanyId} licenses to {fromCompany?.name ??
+                                    viewProposal.fromCompanyId}</span
+                            >
                         </div>
                         <ul class="terms-list mb-2">
-                            {#each (t.licensesFromRecipient ?? []) as id}
+                            {#each t.licensesFromRecipient ?? [] as id}
                                 <li class="terms-list-item">{licensableName(id)}</li>
                             {/each}
                         </ul>
                     {/if}
                     <div class="terms-row">
-                        <span class="terms-label">{fromCompany?.name ?? viewProposal.fromCompanyId} cash contribution</span>
+                        <span class="terms-label"
+                            >{fromCompany?.name ?? viewProposal.fromCompanyId} cash contribution</span
+                        >
                         <span class="terms-value">{formatCurrency(getCrossLicenseFeeFromInitiator(t))}</span>
                     </div>
                     <div class="terms-row">
@@ -401,31 +409,47 @@
                         <span class="terms-value">{formatCurrency(getCrossLicenseFeeFromRecipient(t))}</span>
                     </div>
                 {:else if viewProposal.type === 'business_unit_sale'}
-                    <div class="terms-row"><span class="terms-label">Revenue share</span><span class="terms-value">{t.revenueSharePercent ?? 0}%</span></div>
-                    <div class="terms-row"><span class="terms-label">Workforce share</span><span class="terms-value">{t.workforceSharePercent ?? 0}%</span></div>
-                    <div class="terms-row"><span class="terms-label">Price</span><span class="terms-value">{formatCurrency(t.businessUnitPrice ?? 0)}</span></div>
+                    <div class="terms-row">
+                        <span class="terms-label">Revenue share</span><span class="terms-value"
+                            >{t.revenueSharePercent ?? 0}%</span
+                        >
+                    </div>
+                    <div class="terms-row">
+                        <span class="terms-label">Workforce share</span><span class="terms-value"
+                            >{t.workforceSharePercent ?? 0}%</span
+                        >
+                    </div>
+                    <div class="terms-row">
+                        <span class="terms-label">Price</span><span class="terms-value"
+                            >{formatCurrency(t.businessUnitPrice ?? 0)}</span
+                        >
+                    </div>
                 {:else}
-                    <p class="text-gray-500 text-sm">Trade terms</p>
+                    <p class="text-sm text-gray-500">Trade terms</p>
                     {#if (t.offering?.length ?? 0) > 0}
                         <div class="terms-row"><span class="terms-label">Offering</span></div>
                         <ul class="terms-list mb-2">
-                            {#each (t.offering ?? []) as item}
-                                <li class="terms-list-item">{item.type}: {item.amount}{item.assetName ? ` (${item.assetName})` : ''}</li>
+                            {#each t.offering ?? [] as item}
+                                <li class="terms-list-item">
+                                    {item.type}: {item.amount}{item.assetName ? ` (${item.assetName})` : ''}
+                                </li>
                             {/each}
                         </ul>
                     {/if}
                     {#if (t.requesting?.length ?? 0) > 0}
                         <div class="terms-row"><span class="terms-label">Requesting</span></div>
                         <ul class="terms-list mb-2">
-                            {#each (t.requesting ?? []) as item}
-                                <li class="terms-list-item">{item.type}: {item.amount}{item.assetName ? ` (${item.assetName})` : ''}</li>
+                            {#each t.requesting ?? [] as item}
+                                <li class="terms-list-item">
+                                    {item.type}: {item.amount}{item.assetName ? ` (${item.assetName})` : ''}
+                                </li>
                             {/each}
                         </ul>
                     {/if}
                 {/if}
             </div>
             {#if error}
-                <p class="text-red-400 text-sm mb-2">{error}</p>
+                <p class="mb-2 text-sm text-red-400">{error}</p>
             {/if}
             <div class="flex gap-2">
                 <Button onclick={() => respond('accept')} disabled={isSubmitting}>Accept</Button>
@@ -439,8 +463,8 @@
 <AcquisitionImpactModal
     isOpen={isOpen && step === 'acquisitionImpact' && pendingAcquisitionImpact !== null}
     report={pendingAcquisitionImpact}
-    macro={macro}
-    currencyMode={currencyMode}
+    {macro}
+    {currencyMode}
     onclose={dismissAcquisitionImpact}
 />
 

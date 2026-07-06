@@ -45,7 +45,7 @@ export function slotsWithSpellIntent(
         let damageExpression = '1d8';
         for (const [key, expr] of Object.entries(SPELL_DAMAGE_BY_KEY)) {
             if (lower.includes(key)) {
-                spellLabel = key.replace(/\b\w/g, (c) => c.toUpperCase());
+                spellLabel = key.replace(/\b\w/g, c => c.toUpperCase());
                 damageExpression = expr;
                 break;
             }
@@ -65,12 +65,7 @@ export function slotsWithSpellIntent(
 function spellRollExists(rolls: PlannedRoll[], slot: number, spellLabel: string): boolean {
     const sheetId = String(slot);
     const needle = spellLabel.toLowerCase();
-    return rolls.some(
-        (r) =>
-            r.sheetId === sheetId &&
-            r.kind === 'attack' &&
-            r.label.toLowerCase().includes(needle)
-    );
+    return rolls.some(r => r.sheetId === sheetId && r.kind === 'attack' && r.label.toLowerCase().includes(needle));
 }
 
 export interface EnsurePcSpellRollsResult {
@@ -103,7 +98,7 @@ export function ensurePcSpellRollsInBeatPlan(
         if (spellRollExists(rolls, slot, spellLabel)) continue;
 
         const attackId = `srv-pc-${slot}-spell-atk`;
-        if (rolls.some((r) => r.id === attackId)) continue;
+        if (rolls.some(r => r.id === attackId)) continue;
 
         rolls.push({
             id: attackId,

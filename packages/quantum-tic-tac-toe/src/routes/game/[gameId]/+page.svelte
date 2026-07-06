@@ -2,7 +2,15 @@
     import { onMount, tick } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage, useWaitingRoomSync } from 'shared-ui';
+    import {
+        LoadingState,
+        Button,
+        GameInfoHeader,
+        NameInput,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage,
+        useWaitingRoomSync
+    } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -46,8 +54,7 @@
                 phase = 'completed';
                 if (game) game = { ...game, status: 'COMPLETED', quantumState: newState };
                 if (newState.winner !== 'draw') {
-                    const sound =
-                        mySlotIndex === newState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
+                    const sound = mySlotIndex === newState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
                     audioSystem.playSound(sound).catch(() => {});
                 }
             }
@@ -71,7 +78,7 @@
 
     function getSlotInfo(slotIndex: number) {
         if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
-        const p = game.players.find((x) => x.slotIndex === slotIndex);
+        const p = game.players.find(x => x.slotIndex === slotIndex);
         const host = game.hostSlotIndex ?? 0;
         if (!p?.name)
             return {
@@ -119,8 +126,7 @@
             mySlotIndex !== null &&
             typeof window !== 'undefined'
         ) {
-            const sound =
-                mySlotIndex === res.gameState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
+            const sound = mySlotIndex === res.gameState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
             audioSystem.playSound(sound).catch(() => {});
         }
     }
@@ -206,7 +212,7 @@
                   : null;
         if (actor !== 0 && actor !== 1) return;
 
-        const pl = g.players.find((p) => p.slotIndex === actor);
+        const pl = g.players.find(p => p.slotIndex === actor);
         if (!pl?.isAI || !pl.aiDifficulty) return;
         if (aiBusy) return;
 
@@ -216,7 +222,7 @@
 
         void (async () => {
             try {
-                await new Promise((r) => setTimeout(r, 320));
+                await new Promise(r => setTimeout(r, 320));
                 const q2 = quantumState;
                 const g2 = game;
                 if (!q2 || !g2 || g2.status !== 'ACTIVE' || phase !== 'playing') return;
@@ -229,12 +235,12 @@
                           : null;
                 if (actor2 !== slot) return;
 
-                const pl2 = g2.players.find((p) => p.slotIndex === slot);
+                const pl2 = g2.players.find(p => p.slotIndex === slot);
                 if (!pl2?.isAI || !pl2.aiDifficulty) return;
 
                 if (pl2.aiDifficulty === 'very_hard') {
                     await tick();
-                    await new Promise<void>((resolve) => {
+                    await new Promise<void>(resolve => {
                         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
                     });
                 }
@@ -295,17 +301,17 @@
 {:else if phase === 'waiting' && game}
     <div class="game-page" data-testid="waiting-room">
         <GameInfoHeader
-            gameId={gameId}
-            playerCount={game.players.filter((p) => p.name).length}
+            {gameId}
+            playerCount={game.players.filter(p => p.name).length}
             maxPlayers={2}
             isConnected={wsConnected}
         />
         <WaitingRoomStatusMessage
-            openSlotsCount={2 - game.players.filter((p) => p.name).length}
-            gameId={gameId}
+            openSlotsCount={2 - game.players.filter(p => p.name).length}
+            {gameId}
             waitingText="Waiting for the other player to join..."
         />
-        {#if mySlotIndex === null && game.players.some((p) => !p.name)}
+        {#if mySlotIndex === null && game.players.some(p => !p.name)}
             <NameInput
                 title="Join this game"
                 buttonText="Join game"
@@ -317,11 +323,7 @@
         {/if}
         <div class="slots">
             {#each [0, 1] as slotIndex}
-                <PlayerSlotCard
-                    slotIndex={slotIndex}
-                    slotInfo={getSlotInfo(slotIndex)}
-                    {slotLabel}
-                />
+                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} {slotLabel} />
             {/each}
         </div>
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
@@ -332,11 +334,11 @@
             <p class="error-banner">{error}</p>
         {/if}
         <QuantumBoard
-            quantumState={quantumState}
+            {quantumState}
             mySlotIndex={mySlotIndex ?? -1}
             players={game.players}
             disabled={phase === 'completed'}
-            aiVeryHardThinking={aiVeryHardThinking}
+            {aiVeryHardThinking}
             onSpooky={handleSpooky}
             onCollapse={handleCollapse}
         >

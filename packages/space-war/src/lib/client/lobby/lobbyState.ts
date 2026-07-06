@@ -32,10 +32,7 @@ function parseLobbyParticipants(
     };
 }
 
-export function maxPlayersFromSlots(
-    playerSlots: SpaceWarLobbyGame['playerSlots'],
-    playerCount: number
-): number {
+export function maxPlayersFromSlots(playerSlots: SpaceWarLobbyGame['playerSlots'], playerCount: number): number {
     if (!playerSlots.length) return playerCount;
     const enabled = playerSlots.filter(s => s.type !== 'Disabled');
     if (enabled.length === 0) return playerCount;

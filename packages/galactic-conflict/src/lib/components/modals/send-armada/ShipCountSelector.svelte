@@ -11,20 +11,8 @@
         <div class="no-ships-warning">No ships available to send!</div>
     {:else}
         <div class="ship-input">
-            <input
-                type="range"
-                id="ship-count"
-                bind:value={shipCount}
-                min={sliderMin}
-                max={sliderMax}
-            />
-            <input
-                type="number"
-                bind:value={shipCount}
-                min={sliderMin}
-                max={sliderMax}
-                class="number-input"
-            />
+            <input type="range" id="ship-count" bind:value={shipCount} min={sliderMin} max={sliderMax} />
+            <input type="number" bind:value={shipCount} min={sliderMin} max={sliderMax} class="number-input" />
         </div>
     {/if}
 </div>
@@ -56,7 +44,7 @@
         align-items: center;
     }
 
-    .ship-input input[type="range"] {
+    .ship-input input[type='range'] {
         flex: 1;
         accent-color: #a78bfa;
     }

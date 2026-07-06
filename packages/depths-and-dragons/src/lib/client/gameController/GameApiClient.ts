@@ -26,12 +26,7 @@ async function handleResponse<T>(res: Response, operation: string): Promise<T> {
     return parseJson<T>(res);
 }
 
-async function postJson<T>(
-    url: string,
-    body: unknown,
-    operation: string,
-    init?: RequestInit
-): Promise<T> {
+async function postJson<T>(url: string, body: unknown, operation: string, init?: RequestInit): Promise<T> {
     const res = await fetch(url, {
         method: 'POST',
         headers: JSON_HEADERS,
@@ -54,11 +49,7 @@ async function postJsonForGame(url: string, body: unknown, operation: string): P
 
 type ClaimSlotResponse = { game: GameRecord; playerSlotIndex: number; claimId: string };
 
-async function postJsonRetry409(
-    url: string,
-    body: unknown,
-    operation: string
-): Promise<ClaimSlotResponse> {
+async function postJsonRetry409(url: string, body: unknown, operation: string): Promise<ClaimSlotResponse> {
     const maxAttempts = 4;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         const res = await fetch(url, {
@@ -78,7 +69,7 @@ async function postJsonRetry409(
             return data as ClaimSlotResponse;
         }
         if (res.status === 409 && data.retryable && attempt < maxAttempts - 1) {
-            await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
+            await new Promise(r => setTimeout(r, 50 * (attempt + 1)));
             continue;
         }
         throw new Error(data.error ?? `Failed to ${operation}`);
@@ -124,16 +115,8 @@ export class GameApiClient {
         return postJson(`/api/game/${gameId}/join`, { playerSetup, slotIndex, claimId }, 'join');
     }
 
-    static async startGame(
-        gameId: string,
-        hostSlotIndex: number,
-        claimId: string
-    ): Promise<GameRecord> {
-        return postJsonForGame(
-            `/api/game/${gameId}/start`,
-            { hostSlotIndex, claimId },
-            'start'
-        );
+    static async startGame(gameId: string, hostSlotIndex: number, claimId: string): Promise<GameRecord> {
+        return postJsonForGame(`/api/game/${gameId}/start`, { hostSlotIndex, claimId }, 'start');
     }
 
     static async pauseGame(gameId: string, playerSlot: number, claimId: string): Promise<void> {
@@ -150,11 +133,7 @@ export class GameApiClient {
         takeSlots: number[],
         claimId: string
     ): Promise<GameRecord> {
-        return postJsonForGame(
-            `/api/game/${gameId}/party/split`,
-            { playerSlot, takeSlots, claimId },
-            'split party'
-        );
+        return postJsonForGame(`/api/game/${gameId}/party/split`, { playerSlot, takeSlots, claimId }, 'split party');
     }
 
     static async mergeParty(
@@ -163,35 +142,15 @@ export class GameApiClient {
         withGroupId: string,
         claimId: string
     ): Promise<GameRecord> {
-        return postJsonForGame(
-            `/api/game/${gameId}/party/merge`,
-            { playerSlot, withGroupId, claimId },
-            'merge groups'
-        );
+        return postJsonForGame(`/api/game/${gameId}/party/merge`, { playerSlot, withGroupId, claimId }, 'merge groups');
     }
 
-    static async mergeAllParty(
-        gameId: string,
-        playerSlot: number,
-        claimId: string
-    ): Promise<GameRecord> {
-        return postJsonForGame(
-            `/api/game/${gameId}/party/merge-all`,
-            { playerSlot, claimId },
-            'regroup party'
-        );
+    static async mergeAllParty(gameId: string, playerSlot: number, claimId: string): Promise<GameRecord> {
+        return postJsonForGame(`/api/game/${gameId}/party/merge-all`, { playerSlot, claimId }, 'regroup party');
     }
 
-    static async claimPlayerSlot(
-        gameId: string,
-        slotIndex: number,
-        claimId: string
-    ): Promise<ClaimSlotResponse> {
-        return postJsonRetry409(
-            `/api/game/${gameId}/claim-slot`,
-            { slotIndex, claimId },
-            'claim adventurer'
-        );
+    static async claimPlayerSlot(gameId: string, slotIndex: number, claimId: string): Promise<ClaimSlotResponse> {
+        return postJsonRetry409(`/api/game/${gameId}/claim-slot`, { slotIndex, claimId }, 'claim adventurer');
     }
 
     static async listOpenGames(): Promise<{ games: unknown[] }> {

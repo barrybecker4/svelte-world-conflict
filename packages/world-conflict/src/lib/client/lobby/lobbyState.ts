@@ -10,7 +10,7 @@ import {
 
 export function summaryToOpenGame(summary: LobbyGameSummary & { gameType?: string }): OpenGame {
     const players = (summary.players as OpenGame['players']) ?? [];
-    const human = players.find((p) => !(p as { isAI?: boolean }).isAI);
+    const human = players.find(p => !(p as { isAI?: boolean }).isAI);
     const now = Date.now();
     return {
         gameId: summary.gameId,
@@ -53,7 +53,7 @@ export function createWorldConflictLobbyMergeOptions(): LobbyMergeOptions<OpenGa
         isStillInLobby: defaultIsPendingLobby,
         sortGames: sortOpenGames,
         summaryToGame: summaryToOpenGame,
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers,
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers,
         preserveOnUpdate: preserveOpenGame
     };
 }
@@ -61,6 +61,6 @@ export function createWorldConflictLobbyMergeOptions(): LobbyMergeOptions<OpenGa
 export function mergeFetchedOpenGamesWithExisting(current: OpenGame[], fetched: OpenGame[]): OpenGame[] {
     return mergeFetchedWithExisting(current, fetched, {
         sortGames: sortOpenGames,
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers
     });
 }

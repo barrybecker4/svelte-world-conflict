@@ -7,11 +7,13 @@ import type { AuthConfig } from '../../shared';
 export function parseAuthConfigFromEnv(env: Record<string, unknown>, defaults: Partial<AuthConfig>): AuthConfig {
     const allowlistRaw = env.ENTITLEMENT_ALLOWLIST_EMAILS as string | undefined;
     const allowlist = allowlistRaw
-        ? allowlistRaw.split(',').map((e) => e.trim()).filter(Boolean)
+        ? allowlistRaw
+              .split(',')
+              .map(e => e.trim())
+              .filter(Boolean)
         : defaults.entitlementAllowlistEmails;
 
-    const requirePaid =
-        env.REQUIRE_PAID_SUBSCRIPTION === 'true' || env.REQUIRE_PAID_SUBSCRIPTION === true;
+    const requirePaid = env.REQUIRE_PAID_SUBSCRIPTION === 'true' || env.REQUIRE_PAID_SUBSCRIPTION === true;
 
     return {
         cookieName: (env.AUTH_COOKIE_NAME as string) ?? defaults.cookieName ?? 'auth_session',

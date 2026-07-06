@@ -7,7 +7,12 @@
     import { useAnimationTime } from '$lib/client/hooks/useAnimationTime';
     import { useDragAndDrop } from '$lib/client/interactions/useDragAndDrop';
     import { useBattleCoordinator } from '$lib/client/hooks/useBattleCoordinator';
-    import { getAdjustedTooltipPosition, calculatePlanetTooltipPosition, screenToSVGCoordinates, findPlanetAtPosition } from '$lib/client/utils/svgCoordinates';
+    import {
+        getAdjustedTooltipPosition,
+        calculatePlanetTooltipPosition,
+        screenToSVGCoordinates,
+        findPlanetAtPosition
+    } from '$lib/client/utils/svgCoordinates';
     import { computeBattleOverlayPositions } from '$lib/client/utils/battleOverlayLayout';
     import Planet from './Planet.svelte';
     import Armada from './Armada.svelte';
@@ -62,13 +67,8 @@
     });
 
     // Use battle coordinator hook (doesn't need a reactive gameState parameter)
-    const {
-        battleAnimations,
-        hasAnimationAtPlanet,
-        getDisplayPlanet,
-        processReplays,
-        pendingEliminationTexts
-    } = useBattleCoordinator();
+    const { battleAnimations, hasAnimationAtPlanet, getDisplayPlanet, processReplays, pendingEliminationTexts } =
+        useBattleCoordinator();
 
     onMount(() => {
         // Process any existing battle replays when component mounts
@@ -115,13 +115,13 @@
 
     function handleSvgPointerDown(event: PointerEvent) {
         if (!svgElement) return;
-        
+
         // Skip if the click target is within a planet element (let planet handler process it)
         const target = event.target as Element;
         if (target && (target.closest('.planet') || target.classList.contains('planet'))) {
             return;
         }
-        
+
         // Check if player can interact
         if (!canPlayerInteract(gameState, currentPlayerId, hasResigned)) {
             return;
@@ -138,7 +138,7 @@
         // Check for double-click timing (within 300ms) - same logic as useDragAndDrop
         const now = Date.now();
         const timeSinceLastClick = now - lastSvgPointerDownTime;
-        
+
         if (lastSvgPointerDownPlanetId === planet.id && timeSinceLastClick < 300 && timeSinceLastClick > 0) {
             // Double-click detected (zoom disabled via touch-action on galaxy map)
             lastSvgPointerDownTime = 0;
@@ -180,12 +180,7 @@
             {@const sourcePlanet = getPlanetById(armada.sourcePlanetId)}
             {@const destPlanet = getPlanetById(armada.destinationPlanetId)}
             {#if sourcePlanet && destPlanet}
-                <Armada
-                    {armada}
-                    {sourcePlanet}
-                    destinationPlanet={destPlanet}
-                    currentTime={$currentTime}
-                />
+                <Armada {armada} {sourcePlanet} destinationPlanet={destPlanet} currentTime={$currentTime} />
             {/if}
         {/each}
 
@@ -204,10 +199,10 @@
                     canMove={canMovePlanet}
                     hasBattle={hasAnimationAtPlanet(planet.id, $battleAnimations)}
                     on:click={() => handlePlanetClick(planet)}
-                    on:pointerdown={(e) => handlePlanetPointerDown(planet, e)}
+                    on:pointerdown={e => handlePlanetPointerDown(planet, e)}
                     on:dblclick={() => handlePlanetDoubleClick(planet)}
-                    on:hoverstart={(e) => hoveredPlanetId = e.detail.planetId}
-                    on:hoverend={() => hoveredPlanetId = null}
+                    on:hoverstart={e => (hoveredPlanetId = e.detail.planetId)}
+                    on:hoverend={() => (hoveredPlanetId = null)}
                 />
             {/key}
         {/each}
@@ -217,11 +212,7 @@
             {@const battlePlanet = gameState.planets.find(p => p.id === animationState.replay.planetId)}
             {@const position = battleOverlayPositions.get(animationState.replay.id)}
             {#if battlePlanet && position}
-                <BattleAnimationOverlay
-                    {animationState}
-                    planet={battlePlanet}
-                    {position}
-                />
+                <BattleAnimationOverlay {animationState} planet={battlePlanet} {position} />
             {/if}
         {/each}
 

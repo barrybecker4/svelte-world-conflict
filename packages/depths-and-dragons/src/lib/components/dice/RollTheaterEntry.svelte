@@ -14,7 +14,7 @@
         if (entry.actorSheetId) {
             const sheet = game.dnd.sheets[entry.actorSheetId];
             if (sheet) {
-                const player = game.players.find((p) => p.slotIndex === sheet.ownerSlot);
+                const player = game.players.find(p => p.slotIndex === sheet.ownerSlot);
                 if (player?.color) return player.color;
             }
         }
@@ -41,14 +41,10 @@
             return { text: `${entry.total} dmg`, tone: 'bad' };
         }
         if (entry.hit !== undefined) {
-            return entry.hit
-                ? { text: 'Hit', tone: 'good' }
-                : { text: 'Miss', tone: 'bad' };
+            return entry.hit ? { text: 'Hit', tone: 'good' } : { text: 'Miss', tone: 'bad' };
         }
         if (entry.success !== undefined) {
-            return entry.success
-                ? { text: 'Success', tone: 'good' }
-                : { text: 'Fail', tone: 'bad' };
+            return entry.success ? { text: 'Success', tone: 'good' } : { text: 'Fail', tone: 'bad' };
         }
         return null;
     });

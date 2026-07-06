@@ -32,10 +32,7 @@ function parseLobbyParticipants(
     };
 }
 
-export function maxPlayersFromSlots(
-    playerSlots: TankLobbyGame['playerSlots'],
-    playerCount: number
-): number {
+export function maxPlayersFromSlots(playerSlots: TankLobbyGame['playerSlots'], playerCount: number): number {
     if (!playerSlots.length) return playerCount;
     const enabled = playerSlots.filter(s => s.type !== 'Disabled');
     if (enabled.length === 0) return playerCount;
@@ -77,10 +74,7 @@ export function createTankLobbyMergeOptions(): LobbyMergeOptions<TankLobbyGame> 
     };
 }
 
-export function mergeFetchedTankGamesWithExisting(
-    current: TankLobbyGame[],
-    fetched: TankLobbyGame[]
-): TankLobbyGame[] {
+export function mergeFetchedTankGamesWithExisting(current: TankLobbyGame[], fetched: TankLobbyGame[]): TankLobbyGame[] {
     return mergeFetchedWithExisting(current, fetched, createTankLobbyMergeOptions());
 }
 

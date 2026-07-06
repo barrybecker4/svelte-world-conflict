@@ -7,11 +7,7 @@ export const STALE_GAME_TIMEOUT_MS = ABANDONED_RETENTION_MS;
 /** Explicitly paused games (status PAUSED) held for 2 weeks */
 export const PAUSED_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 
-export type RetentionReason =
-    | 'completed'
-    | 'paused_expired'
-    | 'pending_expired'
-    | 'active_expired';
+export type RetentionReason = 'completed' | 'paused_expired' | 'pending_expired' | 'active_expired';
 
 function activityAnchor(game: GameRecord): number {
     return game.lastUpdateAt ?? game.createdAt;

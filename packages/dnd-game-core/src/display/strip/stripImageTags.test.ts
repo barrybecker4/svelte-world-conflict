@@ -13,8 +13,7 @@ describe('stripImageTagsForDisplay', () => {
     });
 
     it('removes bare prompt JSON lines without IMAGE tags', () => {
-        const text =
-            'The door opens.\n{"prompt:A throne room with flickering torches."}\nThey step inside.';
+        const text = 'The door opens.\n{"prompt:A throne room with flickering torches."}\nThey step inside.';
         expect(stripImageTagsForDisplay(text)).toBe('The door opens.\nThey step inside.');
     });
 });

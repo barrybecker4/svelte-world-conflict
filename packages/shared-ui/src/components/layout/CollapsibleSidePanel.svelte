@@ -67,11 +67,7 @@
             ></div>
         {/if}
 
-        <aside
-            class="collapsible-panel {panelClass}"
-            class:open
-            class:expand-small-mobile={expandPanelOnSmallMobile}
-        >
+        <aside class="collapsible-panel {panelClass}" class:open class:expand-small-mobile={expandPanelOnSmallMobile}>
             {@render panel()}
         </aside>
 

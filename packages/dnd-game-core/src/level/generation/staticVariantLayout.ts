@@ -1,8 +1,6 @@
 import type { LevelBlueprint } from '../types';
 
-export function positionsFromBlueprint(
-    blueprint: LevelBlueprint
-): Record<string, { x: number; y: number }> {
+export function positionsFromBlueprint(blueprint: LevelBlueprint): Record<string, { x: number; y: number }> {
     const positions: Record<string, { x: number; y: number }> = {};
     for (const room of blueprint.rooms) {
         positions[room.id] = { x: room.x, y: room.y };

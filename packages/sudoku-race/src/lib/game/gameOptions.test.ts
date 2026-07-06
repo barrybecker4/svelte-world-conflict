@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    clampMaxPlayers,
-    resolveCreateGameOptions
-} from './gameOptions';
+import { clampMaxPlayers, resolveCreateGameOptions } from './gameOptions';
 
 describe('gameOptions', () => {
     it('clamps max players', () => {

@@ -2,10 +2,7 @@ import type { GameRecord } from '../../../types';
 import type { MapDirection } from '../../directions/mapDirections';
 import { inferConnectDirectionFromCoords } from '../../directions/mapDirections';
 import { listBlueprintNavigationExits } from '../../../level/blueprintMovement';
-import {
-    getActiveLevelState,
-    isBlueprintMode
-} from '../../../level/levelState';
+import { getActiveLevelState, isBlueprintMode } from '../../../level/levelState';
 import type { CampaignLevelState } from '../../../types';
 import { requireLevelConstraints } from '../../../level/constraints/levelConstraints';
 
@@ -36,7 +33,7 @@ export interface RoomExitView {
 /** Map nav button text; disambiguate when multiple exits share a compass bearing. */
 export function exitButtonLabel(exit: RoomExitView, exits: RoomExitView[]): string {
     if (!exit.direction) return exit.label;
-    const sameDir = exits.filter((e) => e.direction === exit.direction);
+    const sameDir = exits.filter(e => e.direction === exit.direction);
     if (sameDir.length > 1) {
         return `${DIR_BUTTON_LABEL[exit.direction]} (${exit.label})`;
     }
@@ -50,7 +47,7 @@ function exitLabelForRoom(
 ): string {
     const fromMap = map?.locations[roomId]?.label;
     if (fromMap) return fromMap;
-    const fromBlueprint = levelState?.blueprint.rooms.find((r) => r.id === roomId)?.label;
+    const fromBlueprint = levelState?.blueprint.rooms.find(r => r.id === roomId)?.label;
     return fromBlueprint ?? roomId;
 }
 
@@ -72,15 +69,9 @@ export function listRoomExitsForRoom(game: GameRecord, roomId: string): RoomExit
         const levels = game.dnd.campaignLevels;
         if (!levelState || !levels) return [];
         const constraints = requireLevelConstraints(game.dnd.scenarioId);
-        const exits = listBlueprintNavigationExits(
-            game,
-            levelState,
-            constraints,
-            levels.activeLevelId,
-            roomId
-        );
+        const exits = listBlueprintNavigationExits(game, levelState, constraints, levels.activeLevelId, roomId);
         return sortExitsByDirection(
-            exits.map((e) => ({
+            exits.map(e => ({
                 direction: e.direction,
                 roomId: e.roomId,
                 label: exitLabelForRoom(map, levelState, e.roomId),
@@ -129,14 +120,10 @@ export interface CompassNavSlot {
 }
 
 function compassNavSlotsFromExits(exits: RoomExitView[]): CompassNavSlot[] {
-    return ALL_DIRECTIONS.map((direction) => {
-        const dirExits = exits.filter((e) => e.direction === direction);
+    return ALL_DIRECTIONS.map(direction => {
+        const dirExits = exits.filter(e => e.direction === direction);
         const status: CompassNavStatus =
-            dirExits.length === 0
-                ? 'no_passage'
-                : dirExits.some((e) => !e.blocked)
-                  ? 'open'
-                  : 'blocked';
+            dirExits.length === 0 ? 'no_passage' : dirExits.some(e => !e.blocked) ? 'open' : 'blocked';
         return { direction, status, exits: dirExits };
     });
 }
@@ -160,12 +147,10 @@ export function hintForBlockedDirectionFromRoom(
     if (!map) return undefined;
     const dirLabel = DIR_LABEL[direction];
     const here = map.locations[fromRoomId]?.label ?? fromRoomId;
-    const passableHere = listRoomExitsForRoom(game, fromRoomId).filter((e) => !e.blocked && e.direction);
+    const passableHere = listRoomExitsForRoom(game, fromRoomId).filter(e => !e.blocked && e.direction);
 
     for (const step of passableHere) {
-        const nextExits = listRoomExitsForRoom(game, step.roomId).filter(
-            (e) => !e.blocked && e.direction === direction
-        );
+        const nextExits = listRoomExitsForRoom(game, step.roomId).filter(e => !e.blocked && e.direction === direction);
         if (nextExits.length > 0) {
             const via = step.label;
             const dest = nextExits[0]!.label;
@@ -178,9 +163,7 @@ export function hintForBlockedDirectionFromRoom(
         return `There is no passage ${dirLabel} from ${here}. The open exit is ${DIR_LABEL[only.direction!]} to ${only.label}.`;
     }
     if (passableHere.length > 1) {
-        const opts = passableHere
-            .map((e) => `${DIR_LABEL[e.direction!]} (${e.label})`)
-            .join(', ');
+        const opts = passableHere.map(e => `${DIR_LABEL[e.direction!]} (${e.label})`).join(', ');
         return `There is no passage ${dirLabel} from ${here}. Open exits: ${opts}.`;
     }
     return undefined;

@@ -5,12 +5,7 @@ import { TIMEOUTS } from '../fixtures/test-data';
 
 const GAME_PREFIX = 'ttt_game_';
 
-async function setTttPlayerStorage(
-    page: Page,
-    gameId: string,
-    slotIndex: number,
-    playerName: string
-): Promise<void> {
+async function setTttPlayerStorage(page: Page, gameId: string, slotIndex: number, playerName: string): Promise<void> {
     await page.evaluate(
         ({ key, slotIndex, playerName }) => {
             localStorage.setItem(

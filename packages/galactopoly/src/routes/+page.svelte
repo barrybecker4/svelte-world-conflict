@@ -60,11 +60,11 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'galactopoly',
-        onUpdate: (message) => {
+        onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
         enabled: () => currentView === 'lobby' && !showNameInput,
-        onConnectionChange: (connected) => {
+        onConnectionChange: connected => {
             if (gamesManager) {
                 gamesManager.wsConnected.set(connected);
             }
@@ -184,7 +184,7 @@
                 {loading}
                 {error}
                 {wsConnected}
-                gamesManager={gamesManager}
+                {gamesManager}
                 onNameSubmit={handleNameSubmit}
                 onNameChange={handleNameChange}
                 onRetry={handleRetry}
@@ -207,7 +207,7 @@
                 {adUnitId}
                 adFormat="horizontal"
                 className="mobile-ad"
-                onVisibilityChange={(visible) => {
+                onVisibilityChange={visible => {
                     mobileAdVisible = visible;
                 }}
             />
@@ -263,4 +263,3 @@
         }
     }
 </style>
-

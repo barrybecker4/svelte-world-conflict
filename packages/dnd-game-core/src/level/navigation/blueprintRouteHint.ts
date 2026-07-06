@@ -22,7 +22,7 @@ interface RouteStep {
 }
 
 function roomLabel(constraints: ScenarioLevelConstraints, roomId: string): string {
-    const room = constraints.requiredRooms.find((r) => r.roomId === roomId);
+    const room = constraints.requiredRooms.find(r => r.roomId === roomId);
     return room?.label ?? roomId;
 }
 
@@ -45,10 +45,7 @@ function compassVerb(direction: MapDirection | undefined): string {
     return direction ? `go ${DIR_LABEL[direction]}` : 'go';
 }
 
-function expandNeighbors(
-    constraints: ScenarioLevelConstraints,
-    node: RouteNode
-): RouteStep[] {
+function expandNeighbors(constraints: ScenarioLevelConstraints, node: RouteNode): RouteStep[] {
     const steps: RouteStep[] = [];
     for (const adj of adjacenciesForLevel(constraints, node.levelId)) {
         let toRoomId: string | undefined;
@@ -116,11 +113,7 @@ function findRouteSteps(
     return undefined;
 }
 
-export function routeHintBetweenRooms(
-    game: GameRecord,
-    fromRoomId: string,
-    targetRoomId: string
-): string | undefined {
+export function routeHintBetweenRooms(game: GameRecord, fromRoomId: string, targetRoomId: string): string | undefined {
     const map = game.dnd.explorationMap;
     const levels = game.dnd.campaignLevels;
     if (!map || !levels) return undefined;
@@ -129,16 +122,12 @@ export function routeHintBetweenRooms(
     const fromLevel = roomLevelId(constraints, fromRoomId);
     if (!fromLevel) return undefined;
 
-    const steps = findRouteSteps(
-        constraints,
-        { levelId: fromLevel, roomId: fromRoomId },
-        targetRoomId
-    );
+    const steps = findRouteSteps(constraints, { levelId: fromLevel, roomId: fromRoomId }, targetRoomId);
     if (!steps?.length) return undefined;
 
     const here = map.locations[fromRoomId]?.label ?? fromRoomId;
     const target = roomLabel(constraints, targetRoomId);
-    const parts = steps.map((s) => {
+    const parts = steps.map(s => {
         if (s.verb === 'descend' || s.verb === 'climb up') {
             return `${s.verb} to ${s.toLabel}`;
         }

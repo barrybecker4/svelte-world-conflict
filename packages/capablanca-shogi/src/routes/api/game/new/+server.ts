@@ -56,7 +56,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const players: Player_[] = [seatToPlayer(seat0, 0), seatToPlayer(seat1, 1)];
         const hostSlotIndex = (seat0.kind === 'human' ? 0 : 1) as 0 | 1;
         const hostPlayer = players[hostSlotIndex];
-        const allFilled = players.every((p) => p.name.length > 0);
+        const allFilled = players.every(p => p.name.length > 0);
         const status = allFilled ? ('ACTIVE' as const) : ('PENDING' as const);
         const now = Date.now();
 

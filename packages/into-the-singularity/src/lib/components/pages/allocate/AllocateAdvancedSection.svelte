@@ -54,9 +54,9 @@
 <div class="game-panel overflow-hidden">
     <div class="flex items-center justify-between gap-3 px-4 py-3">
         <div class="flex min-w-0 items-center gap-2">
-            <span class="text-gray-500 text-sm w-4 shrink-0" aria-hidden="true">{open ? '▼' : '▶'}</span>
-            <span class="font-semibold shrink-0">Advanced</span>
-            <span class="text-xs text-gray-500 truncate">Loans · buybacks · dividends</span>
+            <span class="w-4 shrink-0 text-sm text-gray-500" aria-hidden="true">{open ? '▼' : '▶'}</span>
+            <span class="shrink-0 font-semibold">Advanced</span>
+            <span class="truncate text-xs text-gray-500">Loans · buybacks · dividends</span>
         </div>
         <button
             type="button"
@@ -70,25 +70,18 @@
 
     {#if open}
         <div class="border-t border-gray-700/60 px-4 pb-4">
-            <AllocateLoanSection
-                {gameId}
-                {playerId}
-                {company}
-                {macro}
-                {formatCurrency}
-                embedded
-            />
+            <AllocateLoanSection {gameId} {playerId} {company} {macro} {formatCurrency} embedded />
             <AllocateBuybackSection
                 {company}
                 {macro}
                 {formatCurrency}
                 {buybackAmount}
-                onBuybackAmountChange={onBuybackAmountChange}
+                {onBuybackAmountChange}
                 {maxBuybackAmount}
                 {buybackPreview}
                 {buybackError}
                 {isBuybackSubmitting}
-                onExecuteBuyback={onExecuteBuyback}
+                {onExecuteBuyback}
                 embedded
             />
             <AllocateDividendSection

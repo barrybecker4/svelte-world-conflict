@@ -42,7 +42,7 @@ export async function runEvaluationPhase(ctx: TeacherTurnCtx): Promise<Evaluatio
 
     const system = buildEvaluationSystem(game, slotIndex);
     const user = buildEvaluationUser(
-        messageBatch.map((m) => ({ kind: m.kind, text: m.text })),
+        messageBatch.map(m => ({ kind: m.kind, text: m.text })),
         state ?? {
             subSkillMastery: {},
             overallMastery: 0,

@@ -87,7 +87,7 @@ export class MasteryQuestSessionDO {
         server.accept();
         this.sessions.set(sessionId, { ws: server, gameId, lastActivity: Date.now() });
 
-        server.addEventListener('message', async (evt) => {
+        server.addEventListener('message', async evt => {
             try {
                 const data = JSON.parse(String(evt.data)) as Record<string, unknown>;
                 const session = this.sessions.get(sessionId);
@@ -113,11 +113,9 @@ export class MasteryQuestSessionDO {
             turnDebounce: this.turnDebounce,
             sessions: this.sessions,
             sendToSession: (id, msg) => sendToSession(this.sessions, id, msg),
-            broadcastGameUpdate: (gameId, game, envelope) =>
-                this.broadcastGameUpdate(gameId, game, envelope),
+            broadcastGameUpdate: (gameId, game, envelope) => this.broadcastGameUpdate(gameId, game, envelope),
             markPlayerPresent: (gameId, slot) => this.markPlayerPresent(gameId, slot),
-            flushTeacherTurn: (gameId, slotIndex, msgs) =>
-                this.flushTeacherTurn(gameId, slotIndex, msgs)
+            flushTeacherTurn: (gameId, slotIndex, msgs) => this.flushTeacherTurn(gameId, slotIndex, msgs)
         };
     }
 
@@ -126,26 +124,16 @@ export class MasteryQuestSessionDO {
             env: this.env,
             broadcastToSlotAndObservers: (gameId, targetSlot, message, game) =>
                 broadcastToSlotAndObserversFn(this.sessions, gameId, targetSlot, message, game),
-            broadcastToGame: (gameId, message) =>
-                broadcastToGameFn(this.sessions, gameId, message),
-            broadcastGameUpdate: (gameId, game, envelope) =>
-                this.broadcastGameUpdate(gameId, game, envelope),
-            rememberGame: (game) => this.gameCache.rememberGame(game)
+            broadcastToGame: (gameId, message) => broadcastToGameFn(this.sessions, gameId, message),
+            broadcastGameUpdate: (gameId, game, envelope) => this.broadcastGameUpdate(gameId, game, envelope),
+            rememberGame: game => this.gameCache.rememberGame(game)
         };
     }
 
-    private async flushTeacherTurn(
-        gameId: string,
-        slotIndex: number,
-        msgs: QueuedMessage[]
-    ): Promise<void> {
+    private async flushTeacherTurn(gameId: string, slotIndex: number, msgs: QueuedMessage[]): Promise<void> {
         try {
-            await executeTeacherTurn(
-                this.turnHost(),
-                gameId,
-                slotIndex,
-                msgs,
-                (id) => this.gameCache.loadGameForSession(id)
+            await executeTeacherTurn(this.turnHost(), gameId, slotIndex, msgs, id =>
+                this.gameCache.loadGameForSession(id)
             );
         } catch (e) {
             const raw = e instanceof Error ? e.message : 'Teacher turn failed';
@@ -176,11 +164,7 @@ export class MasteryQuestSessionDO {
         broadcastToGameFn(this.sessions, gameId, message);
     }
 
-    private broadcastGameUpdate(
-        gameId: string,
-        game: MasteryQuestGameRecord,
-        envelope: Record<string, unknown>
-    ): void {
+    private broadcastGameUpdate(gameId: string, game: MasteryQuestGameRecord, envelope: Record<string, unknown>): void {
         broadcastGameUpdateFn(this.sessions, gameId, game, envelope);
     }
 }

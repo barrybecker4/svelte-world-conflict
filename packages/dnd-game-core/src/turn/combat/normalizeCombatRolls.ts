@@ -4,16 +4,12 @@ import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 
 /** Drop LLM placeholder PC attacks (no sheetId) that would duplicate server-injected rolls. */
 export function stripUnanchoredPcAttackRolls(beatPlan: PlayerBeatPlan): PlayerBeatPlan {
-    const stripAttackIds = new Set(
-        beatPlan.rolls.filter((r) => r.kind === 'attack' && !r.sheetId).map((r) => r.id)
-    );
+    const stripAttackIds = new Set(beatPlan.rolls.filter(r => r.kind === 'attack' && !r.sheetId).map(r => r.id));
     if (stripAttackIds.size === 0) return beatPlan;
     return {
         ...beatPlan,
         rolls: beatPlan.rolls.filter(
-            (r) =>
-                !stripAttackIds.has(r.id) &&
-                !(r.onlyIfRollId && stripAttackIds.has(r.onlyIfRollId))
+            r => !stripAttackIds.has(r.id) && !(r.onlyIfRollId && stripAttackIds.has(r.onlyIfRollId))
         )
     };
 }
@@ -44,35 +40,26 @@ export function reserveRollCapacity(
 }
 
 /** Trim lowest-priority LLM rolls so server combat pairs fit within the cap. */
-export function trimRollsToCap(
-    rolls: PlannedRoll[],
-    max = MAX_ROLLS_PER_TURN
-): PlannedRoll[] {
+export function trimRollsToCap(rolls: PlannedRoll[], max = MAX_ROLLS_PER_TURN): PlannedRoll[] {
     if (rolls.length <= max) return rolls;
 
     let trimmed = [...rolls];
     while (trimmed.length > max) {
-        const dropIndex = trimmed.findIndex((r) => !isProtectedRoll(r));
+        const dropIndex = trimmed.findIndex(r => !isProtectedRoll(r));
         if (dropIndex < 0) break;
         const dropped = trimmed[dropIndex]!;
-        trimmed = trimmed.filter(
-            (r, i) => i !== dropIndex && r.onlyIfRollId !== dropped.id
-        );
+        trimmed = trimmed.filter((r, i) => i !== dropIndex && r.onlyIfRollId !== dropped.id);
     }
 
     if (trimmed.length <= max) return trimmed;
 
-    const sorted = [...trimmed].sort(
-        (a, b) => rollKeepPriority(a) - rollKeepPriority(b) || 0
-    );
+    const sorted = [...trimmed].sort((a, b) => rollKeepPriority(a) - rollKeepPriority(b) || 0);
     const keptIds = new Set<string>();
     for (const roll of sorted) {
         if (keptIds.size >= max) break;
         keptIds.add(roll.id);
     }
-    return rolls.filter(
-        (r) => keptIds.has(r.id) || (r.onlyIfRollId != null && keptIds.has(r.onlyIfRollId))
-    );
+    return rolls.filter(r => keptIds.has(r.id) || (r.onlyIfRollId != null && keptIds.has(r.onlyIfRollId)));
 }
 
 /** Server and spell rolls first so resolveRolls slice keeps authoritative pairs. */
@@ -80,10 +67,6 @@ export function orderRollsForResolution(rolls: PlannedRoll[]): PlannedRoll[] {
     return [...rolls].sort((a, b) => rollKeepPriority(a) - rollKeepPriority(b));
 }
 
-export function estimateReservedRollSlots(
-    enemyPairs: number,
-    spellCasters: number,
-    pcAttackers: number
-): number {
+export function estimateReservedRollSlots(enemyPairs: number, spellCasters: number, pcAttackers: number): number {
     return (enemyPairs + spellCasters + pcAttackers) * 2;
 }

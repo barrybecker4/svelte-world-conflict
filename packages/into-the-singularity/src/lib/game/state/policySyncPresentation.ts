@@ -97,13 +97,13 @@ export function applyPolicySyncPresentationToData(
         macro.policyPauseForHumanVotes = presentation.policyPauseForHumanVotes;
     }
     if (presentation.pendingPolicyQuestions !== undefined) {
-        macro.pendingPolicyQuestions =
-            presentation.pendingPolicyQuestions as unknown as NonNullable<
-                GameStateData['macro']
-            >['pendingPolicyQuestions'];
+        macro.pendingPolicyQuestions = presentation.pendingPolicyQuestions as unknown as NonNullable<
+            GameStateData['macro']
+        >['pendingPolicyQuestions'];
     }
     if (presentation.policyDecisions !== undefined) {
-        macro.policyDecisions =
-            presentation.policyDecisions as unknown as NonNullable<GameStateData['macro']>['policyDecisions'];
+        macro.policyDecisions = presentation.policyDecisions as unknown as NonNullable<
+            GameStateData['macro']
+        >['policyDecisions'];
     }
 }

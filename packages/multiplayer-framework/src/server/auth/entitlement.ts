@@ -8,7 +8,7 @@ import { AuthStorage } from './AuthStorage';
 
 export function parseAllowlistEmails(config: AuthConfig): Set<string> {
     const list = config.entitlementAllowlistEmails ?? [];
-    return new Set(list.map((e) => e.trim().toLowerCase()).filter(Boolean));
+    return new Set(list.map(e => e.trim().toLowerCase()).filter(Boolean));
 }
 
 export function isEmailAllowlisted(email: string, config: AuthConfig): boolean {
@@ -19,11 +19,7 @@ export function isEmailAllowlisted(email: string, config: AuthConfig): boolean {
 /**
  * Whether the user has an active entitlement for hosting / LLM use.
  */
-export function isEntitlementActive(
-    user: User | null,
-    entitlement: Entitlement | null,
-    config: AuthConfig
-): boolean {
+export function isEntitlementActive(user: User | null, entitlement: Entitlement | null, config: AuthConfig): boolean {
     if (!user) return false;
 
     if (!user.emailVerifiedAt) {

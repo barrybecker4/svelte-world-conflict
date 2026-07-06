@@ -7,7 +7,7 @@ function normalizeParagraph(text: string): string {
 function splitParagraphs(narrative: string): string[] {
     return narrative
         .split(/\n{2,}/)
-        .map((p) => p.trim())
+        .map(p => p.trim())
         .filter(Boolean);
 }
 

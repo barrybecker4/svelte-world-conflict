@@ -54,9 +54,7 @@
 
     const openSlotsCount = $derived(game ? countOpenSlots(game) : 0);
     const activePlayersCount = $derived(game ? countActivePlayers(game) : 0);
-    const totalActiveSlots = $derived(
-        game ? countTotalActiveSlots(game) : SPACE_WAR_CONSTANTS.MAX_PLAYERS
-    );
+    const totalActiveSlots = $derived(game ? countTotalActiveSlots(game) : SPACE_WAR_CONSTANTS.MAX_PLAYERS);
 
     const configuredSlots = $derived(
         [...(game?.pendingConfiguration?.playerSlots ?? [])].sort((a, b) => a.slotIndex - b.slotIndex)
@@ -140,12 +138,7 @@
                 <p class="load-error" role="alert">{loadError}</p>
             {/if}
             {#if game}
-                <GameInfoHeader
-                    {gameId}
-                    playerCount={activePlayersCount}
-                    maxPlayers={totalActiveSlots}
-                    {isConnected}
-                />
+                <GameInfoHeader {gameId} playerCount={activePlayersCount} maxPlayers={totalActiveSlots} {isConnected} />
 
                 <p class="map-info">World: {settingsSummary()}</p>
 
@@ -162,13 +155,7 @@
 
                 <div class="action-buttons">
                     {#if isCreator && openSlotsCount === 0}
-                        <Button
-                            variant="primary"
-                            size="lg"
-                            disabled={starting}
-                            loading={starting}
-                            onclick={startGame}
-                        >
+                        <Button variant="primary" size="lg" disabled={starting} loading={starting} onclick={startGame}>
                             Start Battle
                         </Button>
                     {/if}

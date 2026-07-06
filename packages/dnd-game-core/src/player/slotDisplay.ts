@@ -9,15 +9,11 @@ export type SlotDisplayInfo = {
     isCurrentPlayer?: boolean;
 };
 
-export function getSlotDisplayInfo(
-    game: GameRecord | null,
-    slotIndex: number,
-    playerSlot: number
-): SlotDisplayInfo {
+export function getSlotDisplayInfo(game: GameRecord | null, slotIndex: number, playerSlot: number): SlotDisplayInfo {
     if (!game) {
         return { type: 'disabled', name: '', canJoin: false, color: '#6b7280' };
     }
-    const p = game.players.find((x) => x.slotIndex === slotIndex);
+    const p = game.players.find(x => x.slotIndex === slotIndex);
     if (!p?.name.trim()) {
         return {
             type: 'open',

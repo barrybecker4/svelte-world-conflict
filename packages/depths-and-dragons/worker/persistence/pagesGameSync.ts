@@ -10,10 +10,7 @@ import { dndWarn } from '../dndLog';
  * service-auth route so this works even before a fresh SvelteKit route table
  * has been picked up by the dev server.
  */
-export async function pullGameFromPagesApp(
-    env: DndWorkerEnv,
-    gameId: string
-): Promise<GameRecord | null> {
+export async function pullGameFromPagesApp(env: DndWorkerEnv, gameId: string): Promise<GameRecord | null> {
     const base = env.PAGES_APP_URL?.trim();
     if (!base) return null;
     const headers: Record<string, string> = { Accept: 'application/json' };

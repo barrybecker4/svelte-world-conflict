@@ -23,12 +23,7 @@ const TEXT_FILL = '#f5f5f4';
 const BORDER_STROKE = '#44403c';
 const FONT_FAMILY = 'system-ui,sans-serif';
 
-function textElements(
-    lines: readonly string[],
-    width: number,
-    height: number,
-    fontSize: number
-): string {
+function textElements(lines: readonly string[], width: number, height: number, fontSize: number): string {
     const lineHeight = fontSize * LINE_HEIGHT_FACTOR;
     const startY = (height - lines.length * lineHeight) / 2 + fontSize;
     return lines
@@ -39,13 +34,7 @@ function textElements(
         .join('');
 }
 
-export function placeholderSvg({
-    width,
-    height,
-    background,
-    lines,
-    fontSize
-}: PlaceholderSvgOptions): string {
+export function placeholderSvg({ width, height, background, lines, fontSize }: PlaceholderSvgOptions): string {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <rect width="100%" height="100%" fill="${background}"/>
   <rect x="1" y="1" width="${width - 2}" height="${height - 2}" fill="none" stroke="${BORDER_STROKE}" stroke-width="1"/>

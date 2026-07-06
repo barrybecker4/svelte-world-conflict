@@ -48,7 +48,14 @@ async function processAndPersistIfNeeded(
 
     const action: GalacticConflictAction = { type: 'advanceSimulation', atTime };
     try {
-        const result = await persistAndBroadcastAction(gameId, gameRecord, stateData, action, gameStorage, expectedLastUpdateAt);
+        const result = await persistAndBroadcastAction(
+            gameId,
+            gameRecord,
+            stateData,
+            action,
+            gameStorage,
+            expectedLastUpdateAt
+        );
         return { state: stateData, presentation: result.presentation };
     } catch (error) {
         if (error instanceof VersionConflictError) {

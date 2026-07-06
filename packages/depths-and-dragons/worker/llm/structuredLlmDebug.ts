@@ -17,8 +17,7 @@ const RESPONSE_ENVELOPE_KEY = 'response';
 export function describeStructuredLlmResponse(response: unknown): Record<string, unknown> {
     const coerced = coerceToNarrativeText(response).trim();
     const out: Record<string, unknown> = {
-        responseType:
-            response === null ? 'null' : Array.isArray(response) ? 'array' : typeof response,
+        responseType: response === null ? 'null' : Array.isArray(response) ? 'array' : typeof response,
         coercedChars: coerced.length
     };
     if (coerced) out.coercedPreview = coerced.slice(0, 240);

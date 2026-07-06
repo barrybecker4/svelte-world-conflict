@@ -9,11 +9,7 @@ import { applyStructuredBookkeepingPhase } from '@dnd/game-core/turn/server/appl
 import { StructuredLlmParseError, structuredParseErrorDetail } from '../../llm/structuredLlmDebug';
 import type { BeatPlanReady, DmTurnCtx, MovementPhaseResult, NarrativePhaseResult } from '../types';
 import { generateAndValidateBookkeepingDiff } from './generateAndValidateDiff';
-import {
-    applyBookkeepingResult,
-    deleteInvalidatedRefs,
-    logBookkeepingDone
-} from './applyBookkeepingResult';
+import { applyBookkeepingResult, deleteInvalidatedRefs, logBookkeepingDone } from './applyBookkeepingResult';
 
 export async function runBookkeepingPhase(
     ctx: DmTurnCtx,
@@ -52,15 +48,12 @@ export async function runBookkeepingPhase(
 
         let diff = rawDiff;
         try {
-            const sheetSync = await extractSheetSync(
-                gameId,
-                provider,
-                narrative,
-                userBatch,
-                game,
-                presentSlots,
-                { oocOnlyBeat, oocKnowledgeBeat, beatPlan, threadId }
-            );
+            const sheetSync = await extractSheetSync(gameId, provider, narrative, userBatch, game, presentSlots, {
+                oocOnlyBeat,
+                oocKnowledgeBeat,
+                beatPlan,
+                threadId
+            });
             diff = applySheetSyncToBookkeepingDiff(diff, sheetSync);
         } catch (e) {
             const message = e instanceof Error ? e.message : String(e);
@@ -96,7 +89,7 @@ export async function runBookkeepingPhase(
             partyRegrouped: partyResult.regrouped,
             hpAtTurnStart: ctx.hpAtTurnStart,
             scenario,
-            beforeApply: async (appliedDiff) => {
+            beforeApply: async appliedDiff => {
                 const bookkeepingLevelTransition = appliedDiff.mapUpdate?.levelTransition;
                 const levelTransitionForPrep = validatedLevelTransition ?? bookkeepingLevelTransition;
                 if (scenario && isBlueprintMode(game) && levelTransitionForPrep) {
@@ -147,8 +140,7 @@ export async function runBookkeepingPhase(
             host.broadcastToThread(gameId, threadId, { type: 'dmNarrativeError', message }, game);
             throw e;
         }
-        const message =
-            e instanceof Error ? e.message : 'Bookkeeping failed — character sheet was not updated';
+        const message = e instanceof Error ? e.message : 'Bookkeeping failed — character sheet was not updated';
         dndError(gameId, 'bookkeeping_failed', {
             ms: Date.now() - bookkeepingStarted,
             error: message,

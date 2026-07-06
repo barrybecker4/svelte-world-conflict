@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    CLAUDE_HAIKU_MODEL,
-    CLAUDE_SONNET_MODEL
-} from './claudeModels';
+import { CLAUDE_HAIKU_MODEL, CLAUDE_SONNET_MODEL } from './claudeModels';
 import {
     CONFIGURABLE_NARRATIVE_MODELS,
     DEFAULT_CONFIGURABLE_NARRATIVE_MODEL,
@@ -12,9 +9,7 @@ import { DEFAULT_NARRATIVE_MODEL } from './modelLabel';
 
 describe('parseConfigurableNarrativeModel', () => {
     it('returns allowlisted model id', () => {
-        expect(parseConfigurableNarrativeModel(DEFAULT_NARRATIVE_MODEL)).toBe(
-            DEFAULT_NARRATIVE_MODEL
-        );
+        expect(parseConfigurableNarrativeModel(DEFAULT_NARRATIVE_MODEL)).toBe(DEFAULT_NARRATIVE_MODEL);
     });
 
     it('returns allowlisted Claude model ids', () => {
@@ -23,9 +18,7 @@ describe('parseConfigurableNarrativeModel', () => {
     });
 
     it('returns undefined for unknown model', () => {
-        expect(parseConfigurableNarrativeModel('@cf/meta/llama-3.3-70b-instruct-fp8-fast')).toBe(
-            undefined
-        );
+        expect(parseConfigurableNarrativeModel('@cf/meta/llama-3.3-70b-instruct-fp8-fast')).toBe(undefined);
     });
 
     it('returns undefined for empty or non-string input', () => {

@@ -1,13 +1,6 @@
 /** Barrel re-export — prefer domain modules (`character/types`, `map/types`, …) for new code. */
 
-export type {
-    PlayerSetup,
-    Abilities,
-    Item,
-    Spell,
-    SpellSlots,
-    CharacterSheet
-} from './character/types';
+export type { PlayerSetup, Abilities, Item, Spell, SpellSlots, CharacterSheet } from './character/types';
 
 export type { EventKind, GameEvent, EventLog } from './event/types';
 

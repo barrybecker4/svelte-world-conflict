@@ -1,15 +1,10 @@
 import type { GameRecord } from '../types';
-import {
-    availablePlayerSlots,
-    findSlotForClaim,
-    getSlotClaim,
-    isSlotConnected
-} from './slotClaims';
+import { availablePlayerSlots, findSlotForClaim, getSlotClaim, isSlotConnected } from './slotClaims';
 
 export function claimablePlayerSlots(game: GameRecord): number[] {
     return game.players
-        .filter((p) => p.name.trim() && !p.isAI)
-        .map((p) => p.slotIndex)
+        .filter(p => p.name.trim() && !p.isAI)
+        .map(p => p.slotIndex)
         .sort((a, b) => a - b);
 }
 
@@ -49,7 +44,7 @@ export function resolveRejoinSession(
 }
 
 export function characterLabelForSlot(game: GameRecord, slotIndex: number): string {
-    const p = game.players.find((x) => x.slotIndex === slotIndex);
+    const p = game.players.find(x => x.slotIndex === slotIndex);
     if (!p?.name.trim()) return 'Empty';
     const setup = game.playerSetups?.[String(slotIndex)];
     if (setup) {

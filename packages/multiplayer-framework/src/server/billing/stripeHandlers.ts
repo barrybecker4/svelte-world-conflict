@@ -9,11 +9,7 @@ import { AuthStorage } from '../auth/AuthStorage';
 import { requireAuthUser } from '../auth/sessionHandler';
 import { type AuthPlatform, getAuthKv } from '../auth/authPlatform';
 
-async function stripeRequest(
-    secretKey: string,
-    path: string,
-    body: Record<string, string>
-): Promise<Response> {
+async function stripeRequest(secretKey: string, path: string, body: Record<string, string>): Promise<Response> {
     const params = new URLSearchParams(body);
     return fetch(`https://api.stripe.com/v1${path}`, {
         method: 'POST',
@@ -54,9 +50,7 @@ export async function handleCheckout(
         }
 
         const priceId =
-            plan === 'lifetime'
-                ? (env.STRIPE_PRICE_LIFETIME as string)
-                : (env.STRIPE_PRICE_MONTHLY as string);
+            plan === 'lifetime' ? (env.STRIPE_PRICE_LIFETIME as string) : (env.STRIPE_PRICE_MONTHLY as string);
         if (!priceId) {
             return { status: 503, body: { error: `Stripe price not configured for ${plan}` } };
         }
@@ -117,7 +111,7 @@ async function verifyStripeSignature(
 ): Promise<boolean> {
     if (!signatureHeader) return false;
     const parts = Object.fromEntries(
-        signatureHeader.split(',').map((p) => {
+        signatureHeader.split(',').map(p => {
             const [k, v] = p.split('=');
             return [k, v];
         })
@@ -140,7 +134,7 @@ async function verifyStripeSignature(
         ['sign']
     );
     const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(signedPayload));
-    const expected = Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, '0')).join('');
+    const expected = Array.from(new Uint8Array(sig), b => b.toString(16).padStart(2, '0')).join('');
 
     if (expected.length !== v1.length) return false;
     let diff = 0;
@@ -201,8 +195,7 @@ async function processStripeEvent(
 
     if (event.type === 'checkout.session.completed') {
         const userId =
-            (obj.client_reference_id as string) ||
-            ((obj.metadata as Record<string, string> | undefined)?.userId ?? '');
+            (obj.client_reference_id as string) || ((obj.metadata as Record<string, string> | undefined)?.userId ?? '');
         const plan = (obj.metadata as Record<string, string> | undefined)?.plan as PaywallPlan | undefined;
         const customerId = obj.customer as string | undefined;
         const subscriptionId = obj.subscription as string | undefined;

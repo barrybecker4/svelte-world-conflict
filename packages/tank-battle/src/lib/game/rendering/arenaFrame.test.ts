@@ -84,16 +84,7 @@ describe('renderArenaFrame', () => {
         const ctx = makeCtx();
         renderArenaFrame(ctx, minimalGameState(), [], [], '', 0, null);
 
-        expect(drawTank).toHaveBeenCalledWith(
-            ctx,
-            10,
-            20,
-            0.25,
-            '#f00',
-            expect.any(String),
-            expect.any(String),
-            0
-        );
+        expect(drawTank).toHaveBeenCalledWith(ctx, 10, 20, 0.25, '#f00', expect.any(String), expect.any(String), 0);
         expect(ctx.arc).toHaveBeenCalledWith(1, 1, expect.any(Number), 0, Math.PI * 2);
     });
 
@@ -102,30 +93,13 @@ describe('renderArenaFrame', () => {
         vi.mocked(drawTank).mockClear();
         vi.mocked(ctx.arc).mockClear();
 
-        renderArenaFrame(
-            ctx,
-            minimalGameState(),
-            [],
-            [],
-            '',
-            0,
-            {
-                tick: 2,
-                tanks: { 0: { x: 50, y: 60, angle: 1.5, vx: 0, vy: 0 } },
-                bullets: [{ id: 'b1', x: 70, y: 80 }]
-            }
-        );
+        renderArenaFrame(ctx, minimalGameState(), [], [], '', 0, {
+            tick: 2,
+            tanks: { 0: { x: 50, y: 60, angle: 1.5, vx: 0, vy: 0 } },
+            bullets: [{ id: 'b1', x: 70, y: 80 }]
+        });
 
-        expect(drawTank).toHaveBeenCalledWith(
-            ctx,
-            50,
-            60,
-            1.5,
-            '#f00',
-            expect.any(String),
-            expect.any(String),
-            0
-        );
+        expect(drawTank).toHaveBeenCalledWith(ctx, 50, 60, 1.5, '#f00', expect.any(String), expect.any(String), 0);
         expect(ctx.arc).toHaveBeenCalledWith(70, 80, expect.any(Number), 0, Math.PI * 2);
     });
 
@@ -134,19 +108,11 @@ describe('renderArenaFrame', () => {
         const state = minimalGameState();
         state.tanks[0]!.health = 42;
 
-        renderArenaFrame(
-            ctx,
-            state,
-            [],
-            [],
-            '',
-            0,
-            {
-                tick: 2,
-                tanks: { 0: { x: 50, y: 60, angle: 0, vx: 0, vy: 0 } },
-                bullets: []
-            }
-        );
+        renderArenaFrame(ctx, state, [], [], '', 0, {
+            tick: 2,
+            tanks: { 0: { x: 50, y: 60, angle: 0, vx: 0, vy: 0 } },
+            bullets: []
+        });
 
         expect(drawTank).toHaveBeenCalled();
     });

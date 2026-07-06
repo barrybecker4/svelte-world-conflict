@@ -69,8 +69,8 @@ export function collectPcDamageBySheet(
     }
 
     const sheets = game.dnd.sheets;
-    const plannedById = new Map(beatPlan.rolls.map((r) => [r.id, r]));
-    const resolvedById = new Map(resolvedRolls.map((r) => [r.id, r]));
+    const plannedById = new Map(beatPlan.rolls.map(r => [r.id, r]));
+    const resolvedById = new Map(resolvedRolls.map(r => [r.id, r]));
 
     const damageBySheet = new Map<string, number>();
     for (const resolved of resolvedRolls) {
@@ -93,7 +93,7 @@ function mergeHpDelta(
     newCurrent: number
 ): BookkeepingDiff {
     const deltas = [...(diff.deltas ?? [])];
-    const idx = deltas.findIndex((d) => resolveSheetKey(sheets, d.sheetId) === sheetKey);
+    const idx = deltas.findIndex(d => resolveSheetKey(sheets, d.sheetId) === sheetKey);
     if (idx >= 0) {
         const existing = deltas[idx]!;
         deltas[idx] = {

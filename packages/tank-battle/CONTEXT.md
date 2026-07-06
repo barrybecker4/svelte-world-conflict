@@ -4,13 +4,13 @@ Real-time multiplayer tank arena inspired by classic arcade combat. Up to six pl
 
 ## Core terms
 
-| Term | Meaning |
-| --- | --- |
-| **Game** | A lobby or active match identified by `gameId` (`tb-` prefix). |
-| **Arena** | The map: destructible internal walls plus an indestructible outer boundary. |
-| **Tank** | A player's vehicle with HP, classic rotate/thrust controls, and one active bullet. |
-| **Elimination** | Dead tanks are out; last alive wins. Eliminated humans spectate. |
-| **Slot** | Pre-game player position (`Set`, `AI`, `Open`, `Disabled`) — same model as Galactic Conflict. |
+| Term               | Meaning                                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Game**           | A lobby or active match identified by `gameId` (`tb-` prefix).                                                                                   |
+| **Arena**          | The map: destructible internal walls plus an indestructible outer boundary.                                                                      |
+| **Tank**           | A player's vehicle with HP, classic rotate/thrust controls, and one active bullet.                                                               |
+| **Elimination**    | Dead tanks are out; last alive wins. Eliminated humans spectate.                                                                                 |
+| **Slot**           | Pre-game player position (`Set`, `AI`, `Open`, `Disabled`) — same model as Galactic Conflict.                                                    |
 | **TankBattleRoom** | Durable Object (room worker) that owns ACTIVE match state, runs 20 Hz authoritative ticks, accepts WebSocket input, and broadcasts `gameUpdate`. |
 
 ## Rules (v1)

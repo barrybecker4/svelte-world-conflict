@@ -49,7 +49,7 @@ function estimateServerRollReserve(
     );
     const spellCasters = slotsWithSpellIntent(userBatch, presentSlots).length;
     const pcAttackers =
-        plan.rolls.filter((r) => r.kind === 'attack' && r.sheetId).length === 0
+        plan.rolls.filter(r => r.kind === 'attack' && r.sheetId).length === 0
             ? slotsWithAttackIntent(userBatch, presentSlots).length
             : 0;
 
@@ -91,27 +91,8 @@ export function prepareBeatPlanForServer(
             )
         )
     };
-    plan = ensureCombatMechanicsInBeatPlan(
-        game,
-        plan,
-        anchorSlot,
-        difficulty,
-        presentSlots,
-        includeUnrevealed
-    ).plan;
-    plan = ensurePcSpellRollsInBeatPlan(
-        game,
-        plan,
-        anchorSlot,
-        presentSlots,
-        userBatch ?? []
-    ).plan;
-    plan = ensurePcCombatRollsInBeatPlan(
-        game,
-        plan,
-        anchorSlot,
-        presentSlots,
-        userBatch ?? []
-    ).plan;
+    plan = ensureCombatMechanicsInBeatPlan(game, plan, anchorSlot, difficulty, presentSlots, includeUnrevealed).plan;
+    plan = ensurePcSpellRollsInBeatPlan(game, plan, anchorSlot, presentSlots, userBatch ?? []).plan;
+    plan = ensurePcCombatRollsInBeatPlan(game, plan, anchorSlot, presentSlots, userBatch ?? []).plan;
     return { ...plan, rolls: trimRollsToCap(orderRollsForResolution(plan.rolls)) };
 }

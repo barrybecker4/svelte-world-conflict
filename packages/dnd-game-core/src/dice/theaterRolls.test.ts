@@ -43,9 +43,7 @@ describe('buildTheaterRolls', () => {
     const sheets = { '0': stubSheet(), '1': stubSheet({ id: '1', ownerSlot: 1, name: 'Karlach' }) };
 
     it('enriches PC attack with actor name and strips nat suffix from label', () => {
-        const planned: PlannedRoll[] = [
-            { id: 'r1', label: 'Briana attack', kind: 'attack', sheetId: '0', vsAc: 10 }
-        ];
+        const planned: PlannedRoll[] = [{ id: 'r1', label: 'Briana attack', kind: 'attack', sheetId: '0', vsAc: 10 }];
         const resolved: ResolvedRoll[] = [
             {
                 id: 'r1',
@@ -163,9 +161,7 @@ describe('buildTheaterRolls', () => {
     });
 
     it('enriches check with success and fumble flair', () => {
-        const planned: PlannedRoll[] = [
-            { id: 'c1', label: 'Perception check', kind: 'check', sheetId: '1', dc: 12 }
-        ];
+        const planned: PlannedRoll[] = [{ id: 'c1', label: 'Perception check', kind: 'check', sheetId: '1', dc: 12 }];
         const resolved: ResolvedRoll[] = [
             {
                 id: 'c1',

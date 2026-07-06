@@ -239,7 +239,7 @@
     }
 
     .sudoku-cell-notes--compact .sudoku-cell-note {
-        font-size: clamp(0.5rem, 12cqw, 2.0rem);
+        font-size: clamp(0.5rem, 12cqw, 2rem);
     }
 
     .sudoku-cell--compact .sudoku-cell-value {

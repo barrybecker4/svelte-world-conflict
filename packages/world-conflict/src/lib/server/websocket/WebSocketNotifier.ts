@@ -85,8 +85,7 @@ class WebSocketNotifier {
             gameIdentifier: 'world-conflict',
             config: WEBSOCKET_CONFIG,
             toSummary: game => gameRecordToLobbySummary(game as GameRecord),
-            sendLobbyMessage: message =>
-                gameNotifier.notify(getLobbyGameId('world-conflict'), message as BaseMessage)
+            sendLobbyMessage: message => gameNotifier.notify(getLobbyGameId('world-conflict'), message as BaseMessage)
         });
     }
 
@@ -94,10 +93,7 @@ class WebSocketNotifier {
         try {
             await fn();
         } catch (error) {
-            logger.error(
-                `[WebSocketNotifier] Failed to send ${type}:`,
-                error instanceof Error ? error.message : error
-            );
+            logger.error(`[WebSocketNotifier] Failed to send ${type}:`, error instanceof Error ? error.message : error);
         }
     }
 
@@ -148,8 +144,7 @@ class WebSocketNotifier {
 const notifier = new WebSocketNotifier();
 
 export const WebSocketNotifications = {
-    gameAction: (gameId: string, seq: number, action: WorldConflictAction) =>
-        notifier.gameAction(gameId, seq, action),
+    gameAction: (gameId: string, seq: number, action: WorldConflictAction) => notifier.gameAction(gameId, seq, action),
     gameSnapshot: (gameId: string, gameState: GameStateData, seq: number) =>
         notifier.gameSnapshot(gameId, gameState, seq),
     playerJoined: (gameId: string, player: Player, game: GameRecord) => notifier.playerJoined(gameId, player, game),

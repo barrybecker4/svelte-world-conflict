@@ -100,25 +100,18 @@ function entryByLabelSubstring(label: string): MonsterCompendiumEntry | undefine
     return undefined;
 }
 
-export function resolveMonsterEntry(
-    entityId: string | undefined,
-    label: string
-): MonsterCompendiumEntry | undefined {
-    return (
-        entryByEntityId(entityId) ??
-        entryByLabelWordBoundary(label) ??
-        entryByLabelSubstring(label)
-    );
+export function resolveMonsterEntry(entityId: string | undefined, label: string): MonsterCompendiumEntry | undefined {
+    return entryByEntityId(entityId) ?? entryByLabelWordBoundary(label) ?? entryByLabelSubstring(label);
 }
 
 export function listCompendiumEntityIds(): string[] {
-    return ENTRIES.map((entry) => entry.entityId);
+    return ENTRIES.map(entry => entry.entityId);
 }
 
 export function proceduralMonsterTemplates(): ProceduralMonsterTemplate[] {
-    return ENTRIES.filter((entry): entry is MonsterCompendiumEntry & { tier: MonsterSpawnTier } =>
-        entry.tier != null
-    ).map((entry) => ({
+    return ENTRIES.filter(
+        (entry): entry is MonsterCompendiumEntry & { tier: MonsterSpawnTier } => entry.tier != null
+    ).map(entry => ({
         entityId: entry.entityId,
         label: entry.label,
         count: entry.spawnCount ?? 1,
@@ -172,9 +165,7 @@ export function validateAllStaticBlueprintMonsters(): { ok: true } | { ok: false
                     if (entity.kind !== 'monster') continue;
                     const key = entity.entityId?.trim() || entity.label.trim();
                     if (!resolveMonsterEntry(entity.entityId, entity.label)) {
-                        errors.push(
-                            `${manifest.scenarioId}/${levelId}/${variantId}: unknown monster "${key}"`
-                        );
+                        errors.push(`${manifest.scenarioId}/${levelId}/${variantId}: unknown monster "${key}"`);
                     }
                 }
             }

@@ -32,9 +32,7 @@ function buildExpectedRegistry(): string {
     for (const id of ids) {
         const camel = toCamelId(id);
         lines.push(`import ${camel}Scenario from '../../data/scenarios/${id}.json';`);
-        lines.push(
-            `import ${camel}Constraints from '../../data/scenarios/${id}.level-constraints.json';`
-        );
+        lines.push(`import ${camel}Constraints from '../../data/scenarios/${id}.level-constraints.json';`);
         lines.push(`import ${camel}Lore from '../../data/lore/${id}/chunks.json';`);
     }
 
@@ -83,7 +81,7 @@ function main(): void {
     }
 
     if (errors.length > 0) {
-        console.error('Scenario validation failed:\n' + errors.map((e) => `  - ${e}`).join('\n'));
+        console.error('Scenario validation failed:\n' + errors.map(e => `  - ${e}`).join('\n'));
         process.exit(1);
     }
     console.log('All scenario catalog artifacts validated.');

@@ -42,20 +42,14 @@ describe('explorationMapGrid', () => {
         expect(map.regions!['east-hall']).toBeDefined();
         expect(map.positions['0']).toBe('east-hall');
         const hallCenter = regionCenter(map.regions!['east-hall']!);
-        expect(getTile(map.grid!, Math.floor(hallCenter.x), Math.floor(hallCenter.y))).toBe(
-            TILE_FLOOR
-        );
+        expect(getTile(map.grid!, Math.floor(hallCenter.x), Math.floor(hallCenter.y))).toBe(TILE_FLOOR);
     });
 
     it('derives grid for legacy graph-only map', () => {
         const map = createExplorationMap([0], { id: 'start', label: 'Start', x: 0, y: 0 })!;
         delete map.grid;
         delete map.regions;
-        applyMapUpdate(
-            map,
-            { discover: [{ id: 'b', label: 'Room B', connectFrom: 'start' }] },
-            [0]
-        );
+        applyMapUpdate(map, { discover: [{ id: 'b', label: 'Room B', connectFrom: 'start' }] }, [0]);
         map.grid = undefined;
         map.regions = undefined;
         ensureMapHasGrid(map);
@@ -170,9 +164,7 @@ describe('explorationMapGrid', () => {
         expect(door!.y).toBeGreaterThanOrEqual(child.y + child.h - 1);
         expect(door!.y).toBeLessThanOrEqual(parent.y);
 
-        expect(map.exploredBySlot['0']).toEqual(
-            expect.arrayContaining(['base-corridor', 'north-chamber'])
-        );
+        expect(map.exploredBySlot['0']).toEqual(expect.arrayContaining(['base-corridor', 'north-chamber']));
         const visible = visibleTileIndicesForSlot(map, 0);
         const parentTiles = (parent.w + 2) * (parent.h + 2);
         const childTiles = (child.w + 2) * (child.h + 2);

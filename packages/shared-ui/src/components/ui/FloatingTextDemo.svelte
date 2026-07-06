@@ -20,9 +20,7 @@
         color: string;
     }
 
-    let {
-        messages = []
-    }: Props = $props();
+    let { messages = [] }: Props = $props();
 
     let containerElement: HTMLDivElement;
     let activeMessages = $state<ActiveMessage[]>([]);
@@ -38,18 +36,21 @@
         { text: 'Retreat!', color: '#ff6b6b' },
         { text: 'Victory!', color: '#00ff88' },
         { text: 'Critical Hit!', color: '#ff4444' },
-        { text: '+25 Resources', color: '#44ff44' },
+        { text: '+25 Resources', color: '#44ff44' }
     ];
 
     function addMessage(x: number, y: number, text: string, color: string) {
         const id = `msg-${messageIdCounter++}`;
-        activeMessages = [...activeMessages, {
-            id,
-            x,
-            y,
-            text,
-            color,
-        }];
+        activeMessages = [
+            ...activeMessages,
+            {
+                id,
+                x,
+                y,
+                text,
+                color
+            }
+        ];
         // Force reactivity update
         activeMessages = activeMessages;
     }
@@ -58,10 +59,10 @@
         if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ') {
             return;
         }
-        
+
         event.preventDefault();
         event.stopPropagation();
-        
+
         let x: number, y: number;
         if (event instanceof MouseEvent) {
             x = event.clientX;
@@ -77,7 +78,7 @@
                 return;
             }
         }
-        
+
         clickCount++;
         const template = messageTemplates[Math.floor(Math.random() * messageTemplates.length)];
         addMessage(x, y, template.text, template.color);
@@ -90,12 +91,7 @@
                 const timeout = setTimeout(() => {
                     if (containerElement) {
                         const rect = containerElement.getBoundingClientRect();
-                        addMessage(
-                            rect.left + message.x,
-                            rect.top + message.y,
-                            message.text,
-                            message.color
-                        );
+                        addMessage(rect.left + message.x, rect.top + message.y, message.text, message.color);
                     }
                 }, message.delay || 0);
                 timeouts.push(timeout);
@@ -130,10 +126,10 @@
         <h3>Floating Text Messages Demo</h3>
         <p><strong>Click anywhere in the grid area below</strong> to trigger floating text messages!</p>
         <p>Messages will automatically fade out after 2.5 seconds.</p>
-        
-        <div 
-            class="demo-grid" 
-            role="button" 
+
+        <div
+            class="demo-grid"
+            role="button"
             tabindex="0"
             onclick={handleInteraction}
             onkeydown={handleInteraction}
@@ -144,21 +140,18 @@
             </div>
         </div>
     </div>
-    
+
     <!-- Floating messages rendered outside container for fixed positioning -->
     {#each activeMessages as message (message.id)}
-        <FloatingTextMessage
-            x={message.x}
-            y={message.y}
-            text={message.text}
-            color={message.color}
-            duration={5000}
-        />
+        <FloatingTextMessage x={message.x} y={message.y} text={message.text} color={message.color} duration={5000} />
     {/each}
-    
+
     <!-- Debug: Show message count -->
-    <div class="debug-info" style="position: fixed; top: 10px; right: 10px; background: rgba(0,0,0,0.8); color: white; padding: 10px; z-index: 100000; font-size: 12px;">
-        Messages: {activeMessages.length}<br/>
+    <div
+        class="debug-info"
+        style="position: fixed; top: 10px; right: 10px; background: rgba(0,0,0,0.8); color: white; padding: 10px; z-index: 100000; font-size: 12px;"
+    >
+        Messages: {activeMessages.length}<br />
         Clicks: {clickCount}
     </div>
 </div>
@@ -224,4 +217,3 @@
         cursor: crosshair;
     }
 </style>
-

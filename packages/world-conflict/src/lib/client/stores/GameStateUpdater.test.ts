@@ -240,9 +240,7 @@ describe('GameStateUpdater', () => {
                 showEliminationBanner,
                 turnManager
             );
-            observerUpdater.initializeWithState(
-                createGameState({ currentPlayerSlot: 1, turnNumber: 1, players })
-            );
+            observerUpdater.initializeWithState(createGameState({ currentPlayerSlot: 1, turnNumber: 1, players }));
 
             const beforeEndTurn = createGameState({ currentPlayerSlot: 2, turnNumber: 1, players });
             const afterEndTurn = createGameState({ currentPlayerSlot: 0, turnNumber: 2, players });
@@ -274,9 +272,7 @@ describe('GameStateUpdater', () => {
                 showEliminationBanner,
                 turnManager
             );
-            observerUpdater.initializeWithState(
-                createGameState({ currentPlayerSlot: 0, turnNumber: 1, players })
-            );
+            observerUpdater.initializeWithState(createGameState({ currentPlayerSlot: 0, turnNumber: 1, players }));
 
             const beforeMove = createGameState({ currentPlayerSlot: 0, turnNumber: 1, players });
             const afterMove = {

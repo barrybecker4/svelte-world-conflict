@@ -28,8 +28,7 @@ export function parseJoinResponse(data: unknown, slotIndex?: number): JoinGameRe
     } else {
         playerId = '';
     }
-    const playerSlotIndex =
-        typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : (slotIndex ?? 0);
+    const playerSlotIndex = typeof data.playerSlotIndex === 'number' ? data.playerSlotIndex : (slotIndex ?? 0);
     return { playerId, playerSlotIndex };
 }
 

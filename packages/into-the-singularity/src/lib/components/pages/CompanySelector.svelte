@@ -16,12 +16,13 @@
 </script>
 
 {#if allCompanies.length > 1}
-    <div class="game-panel p-4 shrink-0">
-        <div class="flex flex-wrap gap-1 sm:gap-2 border-b border-gray-700 pb-2">
+    <div class="game-panel shrink-0 p-4">
+        <div class="flex flex-wrap gap-1 border-b border-gray-700 pb-2 sm:gap-2">
             {#each allCompanies as comp}
                 <button
                     type="button"
-                    class="cursor-pointer px-2 py-1 sm:px-4 sm:py-2 text-xs sm:text-sm font-medium border-b-2 transition-colors text-left max-w-full {selectedCompanyId === comp.id
+                    class="max-w-full cursor-pointer border-b-2 px-2 py-1 text-left text-xs font-medium transition-colors sm:px-4 sm:py-2 sm:text-sm {selectedCompanyId ===
+                    comp.id
                         ? 'border-blue-500 text-blue-400'
                         : 'border-transparent text-gray-400 hover:text-gray-300'}"
                     onclick={() => onSelect(comp.id)}
@@ -35,13 +36,22 @@
                         {:else}
                             <span class="mr-1 hidden sm:inline">👤</span>
                         {/if}
-                        <span class="truncate max-w-[8rem] sm:max-w-none {comp.status === 'bankrupt' ? 'line-through' : ''}">{comp.name}</span>
+                        <span
+                            class="max-w-[8rem] truncate sm:max-w-none {comp.status === 'bankrupt'
+                                ? 'line-through'
+                                : ''}">{comp.name}</span
+                        >
                         {#if comp.founderId === playerId}
-                            <span class="ml-1 sm:ml-2 text-[10px] sm:text-xs text-gray-500">(You)</span>
+                            <span class="ml-1 text-[10px] text-gray-500 sm:ml-2 sm:text-xs">(You)</span>
                         {/if}
                     </span>
                     {#if comp.isAI}
-                        <span class="mt-0.5 hidden sm:block text-[10px] font-normal leading-tight text-gray-500 {selectedCompanyId === comp.id ? 'max-sm:block' : ''}">
+                        <span
+                            class="mt-0.5 hidden text-[10px] leading-tight font-normal text-gray-500 sm:block {selectedCompanyId ===
+                            comp.id
+                                ? 'max-sm:block'
+                                : ''}"
+                        >
                             {AI_STANCE_LABELS[normalizeAiStance(comp.aiStance)]}
                             {#if comp.aiDifficulty}
                                 <span class="text-gray-600"> · {getAiDifficultyDisplayValue(comp)}</span>
@@ -63,7 +73,9 @@
             {:else}
                 <span class="mr-1 hidden sm:inline">👤</span>
             {/if}
-            <span class="text-white font-medium {allCompanies[0].status === 'bankrupt' ? 'line-through' : ''}">{allCompanies[0].name}</span>
+            <span class="font-medium text-white {allCompanies[0].status === 'bankrupt' ? 'line-through' : ''}"
+                >{allCompanies[0].name}</span
+            >
             {#if allCompanies[0].isAI}
                 <span class="ml-2 text-xs text-gray-500">
                     {AI_STANCE_LABELS[normalizeAiStance(allCompanies[0].aiStance)]}

@@ -11,7 +11,8 @@
 
     let { spaceportTaxSchedule, highlightedTaxRow }: Props = $props();
 
-    const spaceportIcon = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3 9-3 3-3-3 3-9Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M7 14l-3 8 8-3 8 3-3-8" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>';
+    const spaceportIcon =
+        '<svg viewBox="0 0 24 24" fill="none"><path d="M12 2l3 9-3 3-3-3 3-9Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M7 14l-3 8 8-3 8 3-3-8" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>';
 </script>
 
 <TaxSchedule title="Spaceport Tax" iconSvg={spaceportIcon}>
@@ -25,8 +26,6 @@
         {/each}
     {/snippet}
     {#snippet hint()}
-        <TaxScheduleHint>
-            Tax increases with the number of spaceports owned (non-mortgaged).
-        </TaxScheduleHint>
+        <TaxScheduleHint>Tax increases with the number of spaceports owned (non-mortgaged).</TaxScheduleHint>
     {/snippet}
 </TaxSchedule>

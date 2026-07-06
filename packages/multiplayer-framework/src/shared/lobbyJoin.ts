@@ -48,7 +48,7 @@ export function findPlayerSlotByName(
     if (!trimmed) {
         return null;
     }
-    const match = players.find((p) => p.name?.trim() === trimmed);
+    const match = players.find(p => p.name?.trim() === trimmed);
     return match?.slotIndex ?? null;
 }
 
@@ -82,7 +82,7 @@ export interface PendingConfigurationLike {
 }
 
 export function findFirstEmptyNamedSeat(players: NamedSeatPlayer[]): number {
-    return players.findIndex((p) => !p.name?.trim());
+    return players.findIndex(p => !p.name?.trim());
 }
 
 export function findFirstOpenConfiguredSlot(
@@ -92,12 +92,10 @@ export function findFirstOpenConfiguredSlot(
     if (!pendingConfiguration?.playerSlots) return -1;
 
     const openSlots = pendingConfiguration.playerSlots
-        .filter((slot) => slot.type === 'Open')
+        .filter(slot => slot.type === 'Open')
         .sort((a, b) => a.slotIndex - b.slotIndex);
 
-    const available = openSlots.find(
-        (slot) => !players.some((player) => player.slotIndex === slot.slotIndex)
-    );
+    const available = openSlots.find(slot => !players.some(player => player.slotIndex === slot.slotIndex));
 
     return available?.slotIndex ?? -1;
 }
@@ -112,11 +110,11 @@ export function findFirstUnclaimedStudentSlot(game: {
         .map(([slot]) => Number(slot))
         .sort((a, b) => a - b);
 
-    return studentSlots.find((slot) => !game.slotClaims?.[String(slot)]) ?? -1;
+    return studentSlots.find(slot => !game.slotClaims?.[String(slot)]) ?? -1;
 }
 
 export function isNamedSeatAvailable(players: NamedSeatPlayer[], slotIndex: number): boolean {
-    const player = players.find((p) => p.slotIndex === slotIndex);
+    const player = players.find(p => p.slotIndex === slotIndex);
     return !player?.name?.trim();
 }
 
@@ -133,10 +131,7 @@ export async function joinPendingGameWithRetry<TResult>(options: {
     gameId: string;
     maxAttempts?: number;
     attempt: (attemptNumber: number) => Promise<JoinAttemptResult<TResult>>;
-}): Promise<
-    | { ok: true; result: TResult; attemptsUsed: number }
-    | { ok: false; error: string; statusCode: number }
-> {
+}): Promise<{ ok: true; result: TResult; attemptsUsed: number } | { ok: false; error: string; statusCode: number }> {
     const maxAttempts = options.maxAttempts ?? 8;
     let lastRetryReason: JoinRetryReason | null = null;
 
@@ -165,7 +160,7 @@ export async function joinPendingGameWithRetry<TResult>(options: {
         });
 
         if (attempt < maxAttempts) {
-            await new Promise((resolve) => setTimeout(resolve, retryBackoffMs(attempt)));
+            await new Promise(resolve => setTimeout(resolve, retryBackoffMs(attempt)));
         }
     }
 

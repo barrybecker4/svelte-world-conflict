@@ -47,7 +47,9 @@
                     size="sm"
                     onclick={onUnmortgage}
                     disabled={!canUnmortgage}
-                    title={!canUnmortgage ? `Insufficient credits to unmortgage (need ${formatCredits(unmortgageCost)})` : `Unmortgage (${formatCredits(unmortgageCost)})`}
+                    title={!canUnmortgage
+                        ? `Insufficient credits to unmortgage (need ${formatCredits(unmortgageCost)})`
+                        : `Unmortgage (${formatCredits(unmortgageCost)})`}
                 >
                     $
                 </IconButton>
@@ -57,7 +59,9 @@
                     size="sm"
                     onclick={onMortgage}
                     disabled={!canMortgage}
-                    title={!canMortgage ? 'Cannot mortgage property with buildings' : `Mortgage for ${formatCredits(mortgageValue)}`}
+                    title={!canMortgage
+                        ? 'Cannot mortgage property with buildings'
+                        : `Mortgage for ${formatCredits(mortgageValue)}`}
                 >
                     $
                 </IconButton>
@@ -68,7 +72,14 @@
                         onclick={onSellProperty}
                         title="Sell property back to bank for original price"
                     >
-                        <svg viewBox="20 20 60 60" width="1em" height="1em" fill="none" xmlns="http://www.w3.org/2000/svg" style="display: block;">
+                        <svg
+                            viewBox="20 20 60 60"
+                            width="1em"
+                            height="1em"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                            style="display: block;"
+                        >
                             {@html trashIconContent}
                         </svg>
                     </IconButton>

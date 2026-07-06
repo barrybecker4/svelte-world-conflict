@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TradeOffer } from '$lib/game/entities/gameTypes';
 import type { GalactopolyWireAction } from '$lib/game/actions/types';
-import {
-    findIncomingTrade,
-    syncTradeModalFromAction,
-    syncTradeModalFromState
-} from './tradeModalSync';
+import { findIncomingTrade, syncTradeModalFromAction, syncTradeModalFromState } from './tradeModalSync';
 
 const sampleTrade: TradeOffer = {
     id: 'trade-1',
@@ -56,12 +52,10 @@ describe('tradeModalSync', () => {
             recipientMoney: 100
         };
 
-        syncTradeModalFromAction(
-            { pendingTrades: [sampleTrade] } as any,
-            action,
-            1,
-            { openIncomingTrade, closeTradeModal: vi.fn() }
-        );
+        syncTradeModalFromAction({ pendingTrades: [sampleTrade] } as any, action, 1, {
+            openIncomingTrade,
+            closeTradeModal: vi.fn()
+        });
 
         expect(openIncomingTrade).toHaveBeenCalledWith(sampleTrade);
     });
@@ -85,7 +79,10 @@ describe('tradeModalSync', () => {
     });
 
     it('findIncomingTrade coerces slot types', () => {
-        const trade = findIncomingTrade({ pendingTrades: [{ ...sampleTrade, recipientSlot: '1' as unknown as number }] } as any, 1);
+        const trade = findIncomingTrade(
+            { pendingTrades: [{ ...sampleTrade, recipientSlot: '1' as unknown as number }] } as any,
+            1
+        );
         expect(trade?.id).toBe('trade-1');
     });
 

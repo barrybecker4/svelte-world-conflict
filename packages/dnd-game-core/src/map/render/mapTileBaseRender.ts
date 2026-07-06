@@ -1,12 +1,5 @@
 import type { MapGrid, MapRegion, MapRegionAppearance } from '../types';
-import {
-    TILE_DOOR,
-    TILE_FLOOR,
-    TILE_VOID,
-    TILE_WALL,
-    getTile,
-    type TileMapBounds
-} from '../explorationMapGrid';
+import { TILE_DOOR, TILE_FLOOR, TILE_VOID, TILE_WALL, getTile, type TileMapBounds } from '../explorationMapGrid';
 import {
     blitParchmentSprite,
     pickDungeonFloorSprite,
@@ -89,21 +82,13 @@ export function paintTileMap(
             }
 
             if (tile === TILE_FLOOR) {
-                blitOrFill(
-                    ctx,
-                    tileset,
-                    pickDungeonFloorSprite(tx, ty),
-                    px,
-                    py,
-                    tilePx,
-                    () => {
-                        ctx.fillStyle = FLOOR_FILL;
-                        ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
-                        ctx.strokeStyle = FLOOR_STROKE;
-                        ctx.lineWidth = 1;
-                        ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
-                    }
-                );
+                blitOrFill(ctx, tileset, pickDungeonFloorSprite(tx, ty), px, py, tilePx, () => {
+                    ctx.fillStyle = FLOOR_FILL;
+                    ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);
+                    ctx.strokeStyle = FLOOR_STROKE;
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(px + 0.5, py + 0.5, tilePx - 1, tilePx - 1);
+                });
             } else if (tile === TILE_WALL) {
                 blitOrFill(ctx, tileset, ParchmentSprite.WallDungeon, px, py, tilePx, () => {
                     ctx.fillStyle = WALL_FILL;
@@ -134,7 +119,7 @@ export function paintOutdoorCorridorTiles(
     offsetY: number,
     tileset?: ParchmentTileset | null
 ): void {
-    const hasOutdoor = Object.values(regionAppearance).some((a) => a === 'outdoor');
+    const hasOutdoor = Object.values(regionAppearance).some(a => a === 'outdoor');
     if (!hasOutdoor) return;
 
     const roomFloorSet = new Set<number>();

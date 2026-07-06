@@ -25,65 +25,68 @@
 </script>
 
 <div class="end-game-summary {variant === 'victory' ? 'victory' : 'defeat'}">
-{#if myStats}
-    <div class="stats-block text-left">
-        <div class="stats-label">Your stats</div>
-        <div class="stats-row">
-            Net worth:
-            <CurrencyAmount
-                value={formatCurrency(myStats.netWorth)}
-                scaleAmount={myStats.netWorth}
-                scaleTooltipMode={currencyScaleTooltipMode}
-            />
+    {#if myStats}
+        <div class="stats-block text-left">
+            <div class="stats-label">Your stats</div>
+            <div class="stats-row">
+                Net worth:
+                <CurrencyAmount
+                    value={formatCurrency(myStats.netWorth)}
+                    scaleAmount={myStats.netWorth}
+                    scaleTooltipMode={currencyScaleTooltipMode}
+                />
+            </div>
+            <div class="stats-row">Patents: {myStats.patentsCount}</div>
+            {#if myStats.milestonesReached.length > 0}
+                <div class="stats-row">Milestones: {myStats.milestonesReached.length}</div>
+            {/if}
         </div>
-        <div class="stats-row">Patents: {myStats.patentsCount}</div>
-        {#if myStats.milestonesReached.length > 0}
-            <div class="stats-row">Milestones: {myStats.milestonesReached.length}</div>
-        {/if}
-    </div>
-{/if}
+    {/if}
 
-{#if standings.length > 0}
-    <div class="standings-block text-left">
-        <div class="standings-label">Final standings</div>
-        <div class="standings-scroll" class:standings-scroll-wide={standingsColumns === 'full'}>
-            <table class="standings-table" role="grid">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Company</th>
-                        {#if standingsColumns === 'full'}
-                            <th>Industry</th>
-                            <th>Stance</th>
-                            <th>Difficulty</th>
-                        {/if}
-                        <th>Net Worth</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {#each standings as row (row.rank)}
-                        <tr class:you-win={variant === 'victory' && row.isYou} class:you-lose={variant === 'defeat' && row.isYou}>
-                            <td>{row.rank}</td>
-                            <td>{row.companyName}{row.isYou ? ' (You)' : ''}</td>
+    {#if standings.length > 0}
+        <div class="standings-block text-left">
+            <div class="standings-label">Final standings</div>
+            <div class="standings-scroll" class:standings-scroll-wide={standingsColumns === 'full'}>
+                <table class="standings-table" role="grid">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Company</th>
                             {#if standingsColumns === 'full'}
-                                <td>{row.industry}</td>
-                                <td>{row.stance}</td>
-                                <td>{row.difficulty}</td>
+                                <th>Industry</th>
+                                <th>Stance</th>
+                                <th>Difficulty</th>
                             {/if}
-                            <td class="whitespace-nowrap">
-                                <CurrencyAmount
-                                    value={formatCurrency(row.netWorth)}
-                                    scaleAmount={row.netWorth}
-                                    scaleTooltipMode={currencyScaleTooltipMode}
-                                />
-                            </td>
+                            <th>Net Worth</th>
                         </tr>
-                    {/each}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {#each standings as row (row.rank)}
+                            <tr
+                                class:you-win={variant === 'victory' && row.isYou}
+                                class:you-lose={variant === 'defeat' && row.isYou}
+                            >
+                                <td>{row.rank}</td>
+                                <td>{row.companyName}{row.isYou ? ' (You)' : ''}</td>
+                                {#if standingsColumns === 'full'}
+                                    <td>{row.industry}</td>
+                                    <td>{row.stance}</td>
+                                    <td>{row.difficulty}</td>
+                                {/if}
+                                <td class="whitespace-nowrap">
+                                    <CurrencyAmount
+                                        value={formatCurrency(row.netWorth)}
+                                        scaleAmount={row.netWorth}
+                                        scaleTooltipMode={currencyScaleTooltipMode}
+                                    />
+                                </td>
+                            </tr>
+                        {/each}
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
-{/if}
+    {/if}
 </div>
 
 <style>

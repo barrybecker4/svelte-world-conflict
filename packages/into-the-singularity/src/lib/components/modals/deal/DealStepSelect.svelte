@@ -15,20 +15,15 @@
 </script>
 
 <div class="deal-step">
-    <p class="text-gray-400 mb-3">Select a company to deal with</p>
+    <p class="mb-3 text-gray-400">Select a company to deal with</p>
     <div class="company-list-scroll">
         {#each otherCompanies as company}
-            <button
-                type="button"
-                class="company-select-btn"
-                onclick={() => onSelectTarget(company)}
-            >
-                <span class="company-select-name">{INDUSTRIES[company.industry]?.name ?? company.industry} – {company.name}</span>
+            <button type="button" class="company-select-btn" onclick={() => onSelectTarget(company)}>
+                <span class="company-select-name"
+                    >{INDUSTRIES[company.industry]?.name ?? company.industry} – {company.name}</span
+                >
                 <span class="company-select-valuation">
-                    <CurrencyAmount
-                        value={formatCurrency(company.valuation)}
-                        scaleAmount={company.valuation}
-                    />
+                    <CurrencyAmount value={formatCurrency(company.valuation)} scaleAmount={company.valuation} />
                 </span>
             </button>
         {/each}

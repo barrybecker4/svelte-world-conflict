@@ -105,16 +105,13 @@ async function handleDurableObjectRequest(request: Request, env: WorkerEnv): Pro
     try {
         const gameId = await getGameIdFromRequest(request);
         if (!gameId) {
-            return new Response(
-                JSON.stringify({ error: 'Missing gameId query parameter or request body field' }),
-                {
-                    status: 400,
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...CORS_HEADERS
-                    }
+            return new Response(JSON.stringify({ error: 'Missing gameId query parameter or request body field' }), {
+                status: 400,
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...CORS_HEADERS
                 }
-            );
+            });
         }
         const url = new URL(request.url);
 

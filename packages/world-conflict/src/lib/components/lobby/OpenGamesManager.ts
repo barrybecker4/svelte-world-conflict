@@ -5,10 +5,7 @@ import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
 import { goto } from '$app/navigation';
 import { logger } from 'multiplayer-framework/shared';
 import { GameApiClient, type OpenGame } from '$lib/client/gameController/GameApiClient';
-import {
-    createWorldConflictLobbyMergeOptions,
-    mergeFetchedOpenGamesWithExisting
-} from '$lib/client/lobby/lobbyState';
+import { createWorldConflictLobbyMergeOptions, mergeFetchedOpenGamesWithExisting } from '$lib/client/lobby/lobbyState';
 
 function setTemporaryError(setError: (message: string | null) => void, message: string): void {
     setError(message);
@@ -22,7 +19,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
     constructor() {
         super({
             fetchGames: () => GameApiClient.listOpenGames(),
-            toDisplay: (game) => game,
+            toDisplay: game => game,
             mergeFetchedWithExisting: mergeFetchedOpenGamesWithExisting,
             mergeOptions: createWorldConflictLobbyMergeOptions(),
             getSlotInfo: (game, slotIndex) => {

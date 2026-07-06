@@ -3,8 +3,8 @@ import { createUnifiedPartyLayout, MAIN_THREAD_ID } from './partyLayout';
 
 export function ensurePartyLayout(state: DndGameState): void {
     const slots = Object.keys(state.sheets)
-        .map((k) => parseInt(k, 10))
-        .filter((n) => !Number.isNaN(n));
+        .map(k => parseInt(k, 10))
+        .filter(n => !Number.isNaN(n));
 
     if (!state.party) {
         state.party = createUnifiedPartyLayout(slots);

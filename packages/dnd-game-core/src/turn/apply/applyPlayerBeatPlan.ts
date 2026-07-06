@@ -1,19 +1,13 @@
 import type { ChatMessage, GameRecord } from '../../types';
 import { resolveRolls, type ResolvedRoll, type ResolveRollsContext } from '../../dice/resolveRolls';
-import {
-    resolveMovementFromBeatPlan,
-    type PlayerMovementResolution
-} from '../../level/resolvePlayerMovement';
+import { resolveMovementFromBeatPlan, type PlayerMovementResolution } from '../../level/resolvePlayerMovement';
 import {
     hasBlockedMapUiMovementDuringCombat,
     movementIntentFromBatch,
     mergeClientMovementIntoBeatPlan
 } from '../plan/clientMovementIntent';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
-import {
-    applyPartyLayoutFromPlan,
-    type BeatPlanPartyResult
-} from './applyPartyLayoutFromPlan';
+import { applyPartyLayoutFromPlan, type BeatPlanPartyResult } from './applyPartyLayoutFromPlan';
 
 export type { BeatPlanPartyResult };
 export { applyPartyLayoutFromPlan };
@@ -39,8 +33,7 @@ export function validateAndResolveMovement(
     const effectivePlan = mergeClientMovementIntoBeatPlan(plan, playerMessages, game, anchorSlot);
 
     const mapMovementBlockedByCombat =
-        anchorSlot != null &&
-        hasBlockedMapUiMovementDuringCombat(playerMessages, game, anchorSlot);
+        anchorSlot != null && hasBlockedMapUiMovementDuringCombat(playerMessages, game, anchorSlot);
 
     const clientIntent = movementIntentFromBatch(playerMessages, game, anchorSlot);
     if (clientIntent) {
@@ -77,10 +70,7 @@ export function validateAndResolveMovement(
     };
 }
 
-export function resolveRollsFromPlan(
-    plan: PlayerBeatPlan,
-    ctx: ResolveRollsContext
-): ResolvedRoll[] {
+export function resolveRollsFromPlan(plan: PlayerBeatPlan, ctx: ResolveRollsContext): ResolvedRoll[] {
     if (plan.rolls.length === 0) return [];
     return resolveRolls({ rolls: plan.rolls }, ctx);
 }

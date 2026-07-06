@@ -1,8 +1,4 @@
-export function normalizeVerifyRedirectLocation(
-    path: string,
-    origin: string,
-    appBaseUrl: string
-): string {
+export function normalizeVerifyRedirectLocation(path: string, origin: string, appBaseUrl: string): string {
     try {
         const loc = new URL(path, origin);
         if (loc.origin === origin) {

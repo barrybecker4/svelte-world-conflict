@@ -4,22 +4,11 @@ import type { ChatMessage, GameRecord, Scenario } from '../../types';
 import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import type { PlayerMovementResolution } from '../../level/resolvePlayerMovement';
 import { applySheetDeltasFromBookkeeping } from '../../sheet/apply/applySheetDeltasFromBookkeeping';
-import {
-    applyPartyRegroup,
-    regroupIfAllPartySlotsCoLocated
-} from '../../party/partyRegroup';
+import { applyPartyRegroup, regroupIfAllPartySlotsCoLocated } from '../../party/partyRegroup';
 import { mergeVisualEntities } from '../../visual/visualRegistry';
-import {
-    ensureExplorationMap,
-    prepareExplorationMapForRender,
-    slotsWitnessingThread
-} from '../../map/explorationMap';
+import { ensureExplorationMap, prepareExplorationMapForRender, slotsWitnessingThread } from '../../map/explorationMap';
 import { hydrateCampaignLevels, scenarioUsesBlueprintLevels } from '../../level/levelState';
-import {
-    applyGameMapUpdate,
-    applyValidatedPlayerMovement,
-    resolveGameMapUpdate
-} from '../../map/applyGameMapUpdate';
+import { applyGameMapUpdate, applyValidatedPlayerMovement, resolveGameMapUpdate } from '../../map/applyGameMapUpdate';
 import { applyObjectiveUpdate, ensureObjectiveProgress } from '../../scenario/objectiveProgress';
 
 export interface ApplyBookkeepingOptions {
@@ -63,17 +52,10 @@ export function applyBookkeepingVisualEntities(
     oocOnlyBeat?: boolean
 ): void {
     if (!diff.visualEntities?.length || oocOnlyBeat) return;
-    game.dnd.visualRegistry = mergeVisualEntities(
-        game.dnd.visualRegistry,
-        diff.visualEntities,
-        now
-    );
+    game.dnd.visualRegistry = mergeVisualEntities(game.dnd.visualRegistry, diff.visualEntities, now);
 }
 
-export function ensureBookkeepingExplorationMap(
-    game: GameRecord,
-    scenario: Scenario | undefined
-): void {
+export function ensureBookkeepingExplorationMap(game: GameRecord, scenario: Scenario | undefined): void {
     if (!scenario || !scenarioUsesBlueprintLevels(scenario) || !game.dnd.campaignLevels) {
         ensureExplorationMap(game, scenario?.startingLocation);
     }
@@ -88,10 +70,7 @@ export function applyBookkeepingMapChanges(
     if (!game.dnd.explorationMap) return;
 
     const witnessingSlots = slotsWitnessingThread(game, threadId);
-    if (
-        options?.validatedMovement?.status === 'accepted' &&
-        !options?.movementAlreadyApplied
-    ) {
+    if (options?.validatedMovement?.status === 'accepted' && !options?.movementAlreadyApplied) {
         applyValidatedPlayerMovement(game, options.validatedMovement, witnessingSlots);
     }
 
@@ -107,10 +86,7 @@ export function applyBookkeepingMapChanges(
     });
 }
 
-export function finalizeBookkeepingCampaignMap(
-    game: GameRecord,
-    scenario: Scenario | undefined
-): void {
+export function finalizeBookkeepingCampaignMap(game: GameRecord, scenario: Scenario | undefined): void {
     if (!scenario) return;
     hydrateCampaignLevels(game, scenario);
     if (game.dnd.explorationMap) {
@@ -140,9 +116,5 @@ export function applyBookkeepingObjectiveProgress(
 ): void {
     if (!diff.objectiveUpdate) return;
     const progress = ensureObjectiveProgress(game.dnd, scenario);
-    game.dnd.objectiveProgress = applyObjectiveUpdate(
-        progress,
-        scenario,
-        diff.objectiveUpdate
-    );
+    game.dnd.objectiveProgress = applyObjectiveUpdate(progress, scenario, diff.objectiveUpdate);
 }

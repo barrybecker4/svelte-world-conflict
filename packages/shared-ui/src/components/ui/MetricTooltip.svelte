@@ -57,10 +57,7 @@
         const tipH = tooltipElement.offsetHeight;
 
         let left = rect.left + rect.width / 2 - tipW / 2;
-        left = Math.max(
-            VIEWPORT_MARGIN_PX,
-            Math.min(left, window.innerWidth - VIEWPORT_MARGIN_PX - tipW)
-        );
+        left = Math.max(VIEWPORT_MARGIN_PX, Math.min(left, window.innerWidth - VIEWPORT_MARGIN_PX - tipW));
 
         let top: number;
         if (placement === 'bottom') {
@@ -74,10 +71,7 @@
                 top = rect.bottom + GAP_PX;
             }
         }
-        top = Math.max(
-            VIEWPORT_MARGIN_PX,
-            Math.min(top, window.innerHeight - VIEWPORT_MARGIN_PX - tipH)
-        );
+        top = Math.max(VIEWPORT_MARGIN_PX, Math.min(top, window.innerHeight - VIEWPORT_MARGIN_PX - tipH));
 
         tooltipElement.style.left = `${left}px`;
         tooltipElement.style.top = `${top}px`;
@@ -169,7 +163,7 @@
             aria-label="Show metric information"
         >
             <svg
-                class="w-4 h-4 text-gray-500 hover:text-gray-400"
+                class="h-4 w-4 text-gray-500 hover:text-gray-400"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"

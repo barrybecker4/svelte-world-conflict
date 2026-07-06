@@ -68,13 +68,7 @@
             onfocus={onMouseEnter}
             onblur={onMouseLeave}
         >
-            <img
-                bind:this={imgEl}
-                src={url}
-                {alt}
-                class="scene-image w-full cursor-zoom-in"
-                onload={onLoad}
-            />
+            <img bind:this={imgEl} src={url} {alt} class="scene-image w-full cursor-zoom-in" onload={onLoad} />
             {#if locationName}
                 <div class="location-overlay">
                     <span class="location-label">Current Location</span>
@@ -84,13 +78,7 @@
         </button>
     {:else}
         <div class="scene-image-wrap shrink-0">
-            <img
-                bind:this={imgEl}
-                src={url}
-                {alt}
-                class="scene-image w-full"
-                onload={onLoad}
-            />
+            <img bind:this={imgEl} src={url} {alt} class="scene-image w-full" onload={onLoad} />
             {#if locationName}
                 <div class="location-overlay">
                     <span class="location-label">Current Location</span>

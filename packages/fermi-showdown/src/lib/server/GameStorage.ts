@@ -188,10 +188,7 @@ export class GameStorage {
             try {
                 await this.remote.deleteGame(game.gameId);
             } catch (error) {
-                logger.warn(
-                    `[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`,
-                    error
-                );
+                logger.warn(`[GameStorage] Could not clear DO before lobby activation for ${game.gameId}:`, error);
             }
         }
 

@@ -21,7 +21,7 @@ export function hpDisplay(sheet: CharacterSheet): string {
 export type SheetHpStatus = 'Wounded' | 'Critically Wounded' | 'Unconscious' | 'Dead';
 
 function hasDeadCondition(sheet: CharacterSheet): boolean {
-    return sheet.conditions.some((c) => c.toLowerCase() === 'dead');
+    return sheet.conditions.some(c => c.toLowerCase() === 'dead');
 }
 
 /** Player-facing HP status for sheet headers; null when at full HP. */
@@ -37,17 +37,17 @@ export function sheetHpStatus(sheet: CharacterSheet): SheetHpStatus | null {
 /** Languages other than Common; "Common" is implicit and filtered out. */
 export function nonCommonLanguages(sheet: CharacterSheet): string[] {
     const langs = sheet.languages ?? ['Common'];
-    return langs.filter((l) => l.toLowerCase() !== 'common');
+    return langs.filter(l => l.toLowerCase() !== 'common');
 }
 
 /** Cantrips on this sheet (level === 0). */
 export function cantrips(sheet: CharacterSheet): Spell[] {
-    return sheet.spells.filter((s) => s.level === 0);
+    return sheet.spells.filter(s => s.level === 0);
 }
 
 /** Leveled spells on this sheet (level >= 1). */
 export function leveledSpells(sheet: CharacterSheet): Spell[] {
-    return sheet.spells.filter((s) => s.level > 0);
+    return sheet.spells.filter(s => s.level > 0);
 }
 
 /** Whether the features collapsible should be shown at all. */

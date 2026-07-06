@@ -90,13 +90,7 @@ export async function joinDepthsGame(page: Page, gameId: string, playerName: str
         throw new Error(`Depths join failed: ${JSON.stringify(joinJson)}`);
     }
 
-    await setDndPlayerStorage(
-        page,
-        gameId,
-        joinJson.player.slotIndex,
-        joinJson.player.name,
-        joinJson.claimId
-    );
+    await setDndPlayerStorage(page, gameId, joinJson.player.slotIndex, joinJson.player.name, joinJson.claimId);
 
     await navigateToGame(page, gameId);
 

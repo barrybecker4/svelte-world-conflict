@@ -42,9 +42,7 @@ vi.mock('./KVStorage', () => ({
             mockKV.delete(key);
         });
         list = vi.fn(async () => ({ keys: [] }));
-        listAllKeys = vi.fn(async (prefix: string) =>
-            [...mockKV.keys()].filter((k) => k.startsWith(prefix))
-        );
+        listAllKeys = vi.fn(async (prefix: string) => [...mockKV.keys()].filter(k => k.startsWith(prefix)));
     }
 }));
 
@@ -100,11 +98,7 @@ describe('GameStorage retention', () => {
 
     it('getGame returns null and deletes expired ACTIVE game', async () => {
         const now = Date.now();
-        const game = minimalGame(
-            'dnd-deadbeef',
-            { status: 'ACTIVE' },
-            now - 2 * ABANDONED_RETENTION_MS
-        );
+        const game = minimalGame('dnd-deadbeef', { status: 'ACTIVE' }, now - 2 * ABANDONED_RETENTION_MS);
         game.createdAt = now - 2 * ABANDONED_RETENTION_MS;
         mockKV.set(`${GAME_PREFIX}${game.gameId}`, game);
 
@@ -117,11 +111,7 @@ describe('GameStorage retention', () => {
 
     it('pruneExpiredGames dryRun does not delete', async () => {
         const now = Date.now();
-        const game = minimalGame(
-            'dnd-deadbeef',
-            { status: 'PAUSED' },
-            now - 20 * 24 * 60 * 60 * 1000
-        );
+        const game = minimalGame('dnd-deadbeef', { status: 'PAUSED' }, now - 20 * 24 * 60 * 60 * 1000);
         game.createdAt = now - 20 * 24 * 60 * 60 * 1000;
         mockKV.set(`${GAME_PREFIX}${game.gameId}`, game);
 
@@ -136,11 +126,7 @@ describe('GameStorage retention', () => {
 
     it('pruneExpiredGames deletes expired PAUSED after 14 days', async () => {
         const now = Date.now();
-        const game = minimalGame(
-            'dnd-deadbeef',
-            { status: 'PAUSED' },
-            now - PAUSED_RETENTION_MS - 1000
-        );
+        const game = minimalGame('dnd-deadbeef', { status: 'PAUSED' }, now - PAUSED_RETENTION_MS - 1000);
         game.createdAt = now - PAUSED_RETENTION_MS - 1000;
         mockKV.set(`${GAME_PREFIX}${game.gameId}`, game);
 

@@ -29,13 +29,13 @@ export function hasBlueprintMapUpdateContent(update: MapUpdate | undefined): boo
     if (!update) return false;
     return Boolean(
         update.reveal?.length ||
-            update.move?.length ||
-            update.doorStates?.length ||
-            update.present?.length ||
-            update.clearPresent?.length ||
-            update.landmarks?.length ||
-            update.entityStates?.length ||
-            update.levelTransition
+        update.move?.length ||
+        update.doorStates?.length ||
+        update.present?.length ||
+        update.clearPresent?.length ||
+        update.landmarks?.length ||
+        update.entityStates?.length ||
+        update.levelTransition
     );
 }
 
@@ -43,18 +43,14 @@ export function hasBlueprintNonMovementMapContent(update: MapUpdate | undefined)
     if (!update) return false;
     return Boolean(
         update.doorStates?.length ||
-            update.present?.length ||
-            update.clearPresent?.length ||
-            update.landmarks?.length ||
-            update.entityStates?.length
+        update.present?.length ||
+        update.clearPresent?.length ||
+        update.landmarks?.length ||
+        update.entityStates?.length
     );
 }
 
-export function applyBlueprintMapUpdate(
-    game: GameRecord,
-    update: MapUpdate,
-    witnessingSlots: string[]
-): void {
+export function applyBlueprintMapUpdate(game: GameRecord, update: MapUpdate, witnessingSlots: string[]): void {
     const memberSlots = parseMemberSlots(witnessingSlots);
     const scenario = {
         id: game.dnd.scenarioId,
@@ -65,11 +61,11 @@ export function applyBlueprintMapUpdate(
     const { levelState, activeLevelId: activeLevelIdBefore } = getActiveLevelContext(game);
     const constraints = levelState ? requireLevelConstraints(scenario.id) : undefined;
 
-    let transition = update.levelTransition ?? (
-        constraints && activeLevelIdBefore
+    let transition =
+        update.levelTransition ??
+        (constraints && activeLevelIdBefore
             ? inferTransitionFromMoves(update.move, constraints, activeLevelIdBefore)
-            : undefined
-    );
+            : undefined);
     let moves = update.move;
 
     applyLevelTransitionIfNeeded(game, scenario, transition, memberSlots);
@@ -80,14 +76,7 @@ export function applyBlueprintMapUpdate(
     const { levelState: activeAfterTransition } = getActiveLevelContext(game);
     const activeLevelId = game.dnd.campaignLevels?.activeLevelId;
     if (activeAfterTransition && constraints && activeLevelId) {
-        const roomsToReveal = collectRoomsToReveal(
-            update,
-            moves,
-            constraints,
-            activeLevelId,
-            game,
-            previousPositions
-        );
+        const roomsToReveal = collectRoomsToReveal(update, moves, constraints, activeLevelId, game, previousPositions);
         if (roomsToReveal.length > 0) {
             addRoomsToRevealState(activeAfterTransition, roomsToReveal, witnessingSlots);
         }
@@ -137,10 +126,10 @@ export function rejectUnknownDiscoverInBlueprintMode(
 ): MapUpdate | undefined {
     if (!update || !isBlueprintMode(game)) return update;
     const known = allKnownRoomIds(game);
-    const discover = (update.discover ?? []).filter((d) => known.has(d.id.trim()));
+    const discover = (update.discover ?? []).filter(d => known.has(d.id.trim()));
     const revealFromDiscover = (update.discover ?? [])
-        .filter((d) => known.has(d.id.trim()))
-        .map((d) => ({ roomId: d.id.trim() }));
+        .filter(d => known.has(d.id.trim()))
+        .map(d => ({ roomId: d.id.trim() }));
     return {
         ...update,
         discover: discover.length > 0 ? discover : undefined,

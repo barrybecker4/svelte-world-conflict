@@ -39,17 +39,12 @@ describe('validateJoinGameRequest', () => {
 describe('applyJoinGameRequest', () => {
     it('assigns player and claim to slot', () => {
         const game = createNewGameRecord('dnd-join', 'Host', 2, PLAYER_COLORS);
-        const { started, slot, claimId } = applyJoinGameRequest(
-            game,
-            1,
-            'claim-guest',
-            {
-                characterName: 'Guest',
-                race: 'Human',
-                charClass: 'Fighter',
-                gender: 'Male'
-            }
-        );
+        const { started, slot, claimId } = applyJoinGameRequest(game, 1, 'claim-guest', {
+            characterName: 'Guest',
+            race: 'Human',
+            charClass: 'Fighter',
+            gender: 'Male'
+        });
         expect(started).toBe(true);
         expect(slot).toBe(1);
         expect(claimId).toBe('claim-guest');

@@ -3,10 +3,13 @@ import { isStruggling } from '@mastery-quest/game-core/mastery';
 import type { EvaluationResult } from '../teacherTurn/types';
 
 const STYLE_INSTRUCTIONS: Record<TeacherStyle, string> = {
-    encouraging: 'Be warm and supportive, but skip empty praise. No "Great job!", "Excellent!", "Great try!", "Amazing!", or "You\'re getting closer!". Acknowledge correctness directly ("Right." or "Correct."). Offer support through clear, patient explanations.',
+    encouraging:
+        'Be warm and supportive, but skip empty praise. No "Great job!", "Excellent!", "Great try!", "Amazing!", or "You\'re getting closer!". Acknowledge correctness directly ("Right." or "Correct."). Offer support through clear, patient explanations.',
     neutral: 'Be clear, direct, and factual. No filler, no praise, no criticism beyond what is instructionally useful.',
-    socratic: 'Ask probing questions to guide the student to discover the answer themselves. Do not give answers directly — lead with questions.',
-    gameshow: 'Be energetic and game-show-like! Use dramatic pauses, point tallies, and exciting commentary. Keep it fun and competitive.'
+    socratic:
+        'Ask probing questions to guide the student to discover the answer themselves. Do not give answers directly — lead with questions.',
+    gameshow:
+        'Be energetic and game-show-like! Use dramatic pauses, point tallies, and exciting commentary. Keep it fun and competitive.'
 };
 
 export function buildResponseSystem(
@@ -17,9 +20,9 @@ export function buildResponseSystem(
     const state = game.mq.studentStates[String(slotIndex)];
     const studentName = game.players[slotIndex]?.name ?? `Student ${slotIndex + 1}`;
     const style = game.mq.teacherStyle;
-    const currentSkill = game.mq.subSkills.find((s) => s.id === evalResult.subSkillId);
+    const currentSkill = game.mq.subSkills.find(s => s.id === evalResult.subSkillId);
     const nextSkill = evalResult.nextSubSkillId
-        ? game.mq.subSkills.find((s) => s.id === evalResult.nextSubSkillId)
+        ? game.mq.subSkills.find(s => s.id === evalResult.nextSubSkillId)
         : null;
     const struggling = state ? isStruggling(state) : false;
 
@@ -51,16 +54,12 @@ Instructions:
 ${game.mq.imageGenerationEnabled && evalResult.shouldGenerateImage ? '- An image has been generated to help illustrate this concept — refer to it directly in your explanation' : ''}`;
 }
 
-export function buildResponseUser(
-    evalResult: EvaluationResult,
-    state: StudentState,
-    subSkills: SubSkill[]
-): string {
-    const currentSkill = subSkills.find((s) => s.id === evalResult.subSkillId);
+export function buildResponseUser(evalResult: EvaluationResult, state: StudentState, subSkills: SubSkill[]): string {
+    const currentSkill = subSkills.find(s => s.id === evalResult.subSkillId);
     const recentHistory = state.chatHistory.slice(-4);
     const historyText = recentHistory
-        .filter((m) => !m.broadcast)
-        .map((m) => `${m.role === 'teacher' ? 'Teacher' : 'Student'}: ${m.content}`)
+        .filter(m => !m.broadcast)
+        .map(m => `${m.role === 'teacher' ? 'Teacher' : 'Student'}: ${m.content}`)
         .join('\n');
 
     return `Recent exchange:
@@ -72,10 +71,7 @@ ${evalResult.misconception ? `They showed this misconception: ${evalResult.misco
 Write your teaching response now:`;
 }
 
-export function buildBroadcastSystem(
-    game: MasteryQuestGameRecord,
-    broadcastTopic: string
-): string {
+export function buildBroadcastSystem(game: MasteryQuestGameRecord, broadcastTopic: string): string {
     return `You are an AI teacher addressing ALL students in Mastery Quest.
 Topic: "${game.mq.topic}"
 Teaching style: ${game.mq.teacherStyle}
@@ -102,7 +98,7 @@ export function buildOpeningBroadcastSystem(game: MasteryQuestGameRecord): strin
 Topic: "${game.mq.topic}"
 Teaching style: ${game.mq.teacherStyle} — ${styleInstruction}
 Students: ${studentNames || 'the class'}
-Sub-skills to master in order: ${game.mq.subSkills.map((s) => s.name).join(' → ')}
+Sub-skills to master in order: ${game.mq.subSkills.map(s => s.name).join(' → ')}
 
 Your task: Write an opening message to start the session.
 - One sentence to introduce the topic — no excessive greetings or hype

@@ -8,10 +8,7 @@ import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
-import {
-    getLotteryLandingPayout,
-    shouldResetLotteryPoolAfterPayout
-} from '$lib/game/utils/lotteryPoolUtils';
+import { getLotteryLandingPayout, shouldResetLotteryPoolAfterPayout } from '$lib/game/utils/lotteryPoolUtils';
 
 export { getLotteryLandingPayout } from '$lib/game/utils/lotteryPoolUtils';
 
@@ -77,10 +74,7 @@ export function processLotteryLanding(
         return null;
     }
 
-    const payout = getLotteryLandingPayout(
-        gameState.state.settings,
-        gameState.state.lotteryPool
-    );
+    const payout = getLotteryLandingPayout(gameState.state.settings, gameState.state.lotteryPool);
 
     if (payout > 0) {
         gameState.addCredits(playerSlot, payout);

@@ -11,7 +11,7 @@ import {
 import { applyMapUpdate } from '../../map/explorationMap';
 
 export function parseMemberSlots(witnessingSlots: string[]): number[] {
-    return witnessingSlots.map((s) => parseInt(s, 10)).filter((n) => !Number.isNaN(n));
+    return witnessingSlots.map(s => parseInt(s, 10)).filter(n => !Number.isNaN(n));
 }
 
 export function inferTransitionFromMoves(
@@ -24,9 +24,7 @@ export function inferTransitionFromMoves(
         const toRoomId = move.locationId.trim();
         const toLevelId = roomLevelId(constraints, toRoomId);
         if (!toLevelId || toLevelId === activeLevelId) continue;
-        const match = constraints.levelTransitions.find(
-            (t) => t.toLevelId === toLevelId && t.toRoomId === toRoomId
-        );
+        const match = constraints.levelTransitions.find(t => t.toLevelId === toLevelId && t.toRoomId === toRoomId);
         if (match) {
             return {
                 fromRoomId: match.fromRoomId,
@@ -64,12 +62,7 @@ export function collectRoomsToReveal(
         if (!fromRoomId) continue;
         const fromLevelId = roomLevelId(constraints, fromRoomId);
         if (fromLevelId === activeLevelId) {
-            for (const roomId of roomsOnShortestPath(
-                constraints,
-                activeLevelId,
-                fromRoomId,
-                toRoomId
-            )) {
+            for (const roomId of roomsOnShortestPath(constraints, activeLevelId, fromRoomId, toRoomId)) {
                 roomsToReveal.add(roomId);
             }
         }
@@ -77,11 +70,7 @@ export function collectRoomsToReveal(
     return [...roomsToReveal];
 }
 
-export function applyBlueprintPositionUpdates(
-    game: GameRecord,
-    moves: MapUpdate['move'],
-    memberSlots: number[]
-): void {
+export function applyBlueprintPositionUpdates(game: GameRecord, moves: MapUpdate['move'], memberSlots: number[]): void {
     const nextPositions: Record<string, string> = {};
     for (const [slot, roomId] of Object.entries(game.dnd.explorationMap?.positions ?? {})) {
         if (roomId && game.dnd.explorationMap?.locations[roomId]) {
@@ -122,30 +111,18 @@ export function filterMovesForTransitionLevel(
     transition: MapUpdate['levelTransition'] | undefined
 ): MapUpdate['move'] {
     if (!moves?.length || !transition?.toLevelId || !constraints) return moves;
-    return moves.filter(
-        (m) => roomLevelId(constraints, m.locationId.trim()) === transition.toLevelId
-    );
+    return moves.filter(m => roomLevelId(constraints, m.locationId.trim()) === transition.toLevelId);
 }
 
-export function applyBlueprintMapMoves(
-    game: GameRecord,
-    moves: MapUpdate['move'],
-    memberSlots: number[]
-): void {
+export function applyBlueprintMapMoves(game: GameRecord, moves: MapUpdate['move'], memberSlots: number[]): void {
     if (!game.dnd.explorationMap || !moves?.length) return;
-    const validMoves = moves.filter((m) =>
-        Boolean(game.dnd.explorationMap!.locations[m.locationId.trim()])
-    );
+    const validMoves = moves.filter(m => Boolean(game.dnd.explorationMap!.locations[m.locationId.trim()]));
     if (validMoves.length > 0) {
         applyMapUpdate(game.dnd.explorationMap, { move: validMoves }, memberSlots);
     }
 }
 
-export function applyBlueprintDoorAndPresence(
-    game: GameRecord,
-    update: MapUpdate,
-    memberSlots: number[]
-): void {
+export function applyBlueprintDoorAndPresence(game: GameRecord, update: MapUpdate, memberSlots: number[]): void {
     if (!game.dnd.explorationMap) return;
     const doorAndPresence: MapUpdate = {
         doorStates: update.doorStates,

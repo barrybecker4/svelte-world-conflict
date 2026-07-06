@@ -20,7 +20,6 @@ function isWarlock(charClass: string): boolean {
 function gainsSpellPick(charClass: string, targetLevel: number): boolean {
     if (targetLevel <= 1) return false;
     return isFullCaster(charClass) || isWarlock(charClass);
-
 }
 
 export function buildLevelUpSteps(charClass: string, targetLevel: number): LevelUpStep[] {
@@ -47,9 +46,7 @@ export function computePendingLevelUp(sheet: CharacterSheet): PendingLevelUp | n
 
 export function pendingLevelUpPreview(sheet: CharacterSheet, pending: PendingLevelUp): LevelUpChange {
     const spellSlotsBefore = {
-        byLevel: Object.fromEntries(
-            Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }])
-        )
+        byLevel: Object.fromEntries(Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }]))
     };
     const newSlots = spellSlotsForClassLevel(sheet.class, pending.targetLevel);
 

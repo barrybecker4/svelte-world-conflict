@@ -26,12 +26,7 @@ describe('addPlayerToGame', () => {
         const game = makePendingGame();
         const saveGame = vi.fn(async () => {});
 
-        const result = await addPlayerToGame(
-            game,
-            createPlayer('Guest', 1, false),
-            1,
-            saveGame
-        );
+        const result = await addPlayerToGame(game, createPlayer('Guest', 1, false), 1, saveGame);
 
         expect(result).toEqual({ ok: true });
         expect(game.players).toHaveLength(2);

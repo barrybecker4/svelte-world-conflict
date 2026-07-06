@@ -9,11 +9,7 @@ import { dndLog, dndWarn } from '../dndLog';
 import type { ImageProvider } from './types';
 import { matchedNpcEntities } from './npcMatching';
 import { entityReferenceSeed } from './sceneImageSeed';
-import {
-    portraitReferenceBlob,
-    pcPortraitSlug,
-    presentSheets
-} from './sceneImageReferences';
+import { portraitReferenceBlob, pcPortraitSlug, presentSheets } from './sceneImageReferences';
 
 const ENTITY_REF_SIZE = 512;
 
@@ -44,7 +40,7 @@ export async function deleteEntityReferenceImages(
     entityIds: string[]
 ): Promise<void> {
     if (!env.SCENE_IMAGES || entityIds.length === 0) return;
-    await Promise.all(entityIds.map((id) => env.SCENE_IMAGES!.delete(entityReferenceR2Key(gameId, id))));
+    await Promise.all(entityIds.map(id => env.SCENE_IMAGES!.delete(entityReferenceR2Key(gameId, id))));
 }
 
 export interface EntityNeedingReference {
@@ -65,7 +61,6 @@ export function buildEntityReferencePrompt(entity: VisualEntity, isPc: boolean):
     ].join('. ');
 }
 
-
 export function listEntitiesNeedingReference(
     game: GameRecord,
     dmPrompt: string,
@@ -75,7 +70,7 @@ export function listEntitiesNeedingReference(
     if (!registry) return [];
 
     const present = presentSheets(game, presentSlots);
-    const presentPcIds = new Set(present.map((s) => pcVisualEntityId(s.ownerSlot)));
+    const presentPcIds = new Set(present.map(s => pcVisualEntityId(s.ownerSlot)));
     const needing: EntityNeedingReference[] = [];
 
     for (const sheet of present) {
@@ -129,9 +124,7 @@ export async function ensureEntityReferenceImages(
 
         const prompt = buildEntityReferencePrompt(item.entity, item.isPc);
         const seed = entityReferenceSeed(gameId, item.entityId);
-        const references = item.isPc && item.sheet
-            ? await pcBootstrapReference(env, item.sheet)
-            : undefined;
+        const references = item.isPc && item.sheet ? await pcBootstrapReference(env, item.sheet) : undefined;
 
         try {
             const url = await images.generateEntityReference(prompt, gameId, item.entityId, {
@@ -165,10 +158,7 @@ export async function ensureEntityReferenceImages(
     return changed;
 }
 
-export function entityReferenceDescription(
-    entity: VisualEntity,
-    sheet?: CharacterSheet
-): string {
+export function entityReferenceDescription(entity: VisualEntity, sheet?: CharacterSheet): string {
     if (sheet) {
         return appearanceLabelForSheet(sheet.race, sheet.class, sheet.gender);
     }

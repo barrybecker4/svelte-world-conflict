@@ -4,11 +4,7 @@ import type { SheetDelta } from '../../bookkeeping/schema';
 import type { CharacterSheet, GameRecord } from '../../types';
 import { classHitDie } from '../../character/creation/starterCombatStats';
 import { applySheetDelta } from '../apply/applySheetDelta';
-import {
-    mergeSpellSlotsOnLevelUp,
-    spellSlotsForClassLevel,
-    type LevelUpChange
-} from './levelAdvancement';
+import { mergeSpellSlotsOnLevelUp, spellSlotsForClassLevel, type LevelUpChange } from './levelAdvancement';
 import type {
     AbilityKey,
     LevelUpAsiChoices,
@@ -18,11 +14,7 @@ import type {
     LevelUpStepChoices,
     PendingLevelUp
 } from './levelUpTypes';
-import {
-    currentPendingStep,
-    enqueueNextPendingLevelUpIfNeeded,
-    hasIncompletePendingLevelUp
-} from './pendingLevelUp';
+import { currentPendingStep, enqueueNextPendingLevelUpIfNeeded, hasIncompletePendingLevelUp } from './pendingLevelUp';
 
 const ABILITY_KEYS: AbilityKey[] = ['STR', 'DEX', 'CON', 'INT', 'WIS', 'CHA'];
 
@@ -47,7 +39,7 @@ function rolledHpGain(charClass: string, abilities: CharacterSheet['abilities'],
 
 function validateAsiChoices(choices: LevelUpAsiChoices, sheet: CharacterSheet): void {
     const adds = choices.abilityAdd;
-    const entries = ABILITY_KEYS.filter((k) => adds[k] !== undefined && adds[k]! > 0);
+    const entries = ABILITY_KEYS.filter(k => adds[k] !== undefined && adds[k]! > 0);
     if (entries.length === 0) throw new LevelUpCommitError('Choose at least one ability score increase.');
 
     let total = 0;
@@ -130,7 +122,7 @@ function buildSpellDelta(sheet: CharacterSheet, choices: LevelUpSpellChoices): S
     validateSpellChoices(choices);
     return {
         sheetId: String(sheet.ownerSlot),
-        spellAdd: choices.spells.map((s) => ({
+        spellAdd: choices.spells.map(s => ({
             id: s.id,
             name: s.name,
             level: s.level,
@@ -141,9 +133,7 @@ function buildSpellDelta(sheet: CharacterSheet, choices: LevelUpSpellChoices): S
 
 function applySpellSlotLevelUp(sheet: CharacterSheet, targetLevel: number): void {
     const spellSlotsBefore = {
-        byLevel: Object.fromEntries(
-            Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }])
-        )
+        byLevel: Object.fromEntries(Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }]))
     };
     const newSlots = spellSlotsForClassLevel(sheet.class, targetLevel);
     sheet.spellSlots = mergeSpellSlotsOnLevelUp(spellSlotsBefore, newSlots);
@@ -178,9 +168,7 @@ export function applyLevelUpStepCommit(
 
     const hpBefore = { ...sheet.hp };
     const spellSlotsBefore = {
-        byLevel: Object.fromEntries(
-            Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }])
-        )
+        byLevel: Object.fromEntries(Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }]))
     };
 
     let delta: SheetDelta;
@@ -244,18 +232,11 @@ export function applyLevelUpStepCommit(
     };
 }
 
-export function rollHpForPreview(
-    sheet: CharacterSheet,
-    rng: () => number = Math.random
-): number {
+export function rollHpForPreview(sheet: CharacterSheet, rng: () => number = Math.random): number {
     return rolledHpGain(sheet.class, sheet.abilities, rng);
 }
 
-export function applyHpRollPreview(
-    game: GameRecord,
-    sheetId: string,
-    rng: () => number = Math.random
-): number {
+export function applyHpRollPreview(game: GameRecord, sheetId: string, rng: () => number = Math.random): number {
     const pending = game.dnd.pendingLevelUps?.[sheetId];
     if (!pending || !hasIncompletePendingLevelUp(game, sheetId)) {
         throw new LevelUpCommitError('No level-up ceremony in progress.');

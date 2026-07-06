@@ -1,10 +1,4 @@
-import {
-    cellKey,
-    getComponentsForGridSize,
-    parseCellKey,
-    type GridSize,
-    valuesMapFromGrid
-} from './units';
+import { cellKey, getComponentsForGridSize, parseCellKey, type GridSize, valuesMapFromGrid } from './units';
 
 export type CandidatesByCell = Record<string, number[]>;
 

@@ -68,20 +68,16 @@
     const inputHandler = new InputHandler();
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.ships));
-    const countdownText = $derived(
-        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining)
-    );
+    const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
     const canControl = $derived(
         latestState.phase === 'playing' &&
-        localSlotIndex !== null &&
-        latestState.ships[localSlotIndex]?.alive &&
-        (latestState.ships[localSlotIndex]?.respawnTicksRemaining ?? 0) <= 0 &&
-        !hasResigned
+            localSlotIndex !== null &&
+            latestState.ships[localSlotIndex]?.alive &&
+            (latestState.ships[localSlotIndex]?.respawnTicksRemaining ?? 0) <= 0 &&
+            !hasResigned
     );
     const myPlayerName = $derived(
-        localSlotIndex !== null
-            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
-            : undefined
+        localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
 
     const localPredictedAngle = $derived.by(() => {
@@ -113,10 +109,7 @@
         lastSentControl = { ...control };
     }
 
-    function showPhaserFlashes(
-        flashes: Omit<PhaserFlashDisplay, 'alpha'>[],
-        impacts: ImpactSpawn[]
-    ) {
+    function showPhaserFlashes(flashes: Omit<PhaserFlashDisplay, 'alpha'>[], impacts: ImpactSpawn[]) {
         if (flashes.length === 0) return;
         phaserFlashes = flashes.map(f => ({ ...f, alpha: 1 }));
         if (impacts.length > 0) {
@@ -217,7 +210,11 @@
             const applied = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
             if (!applied) {
                 await syncClient.resyncFromRoom(
-                    id => GameApiClient.getGame(id) as Promise<{ gameState?: SpaceWarState; lastUpdateAt?: number } | null>,
+                    id =>
+                        GameApiClient.getGame(id) as Promise<{
+                            gameState?: SpaceWarState;
+                            lastUpdateAt?: number;
+                        } | null>,
                     gameId
                 );
             }
@@ -320,7 +317,7 @@
                     <ArenaCanvas
                         gameState={latestState}
                         {localSlotIndex}
-                        localPredictedAngle={localPredictedAngle}
+                        {localPredictedAngle}
                         {phaserFlashes}
                         {explosionSpawns}
                         {impactSpawns}
@@ -337,8 +334,12 @@
                         onZoomOut={() => stepViewportZoom('out')}
                         onControl={submitControl}
                         onFirePhaser={firePhaserWithVisual}
-                        onFirePhoton={() => localSlotIndex !== null && roomClient.submitAction({ type: 'firePhoton', slotIndex: localSlotIndex })}
-                        onHyperspace={() => localSlotIndex !== null && roomClient.submitAction({ type: 'hyperspace', slotIndex: localSlotIndex })}
+                        onFirePhoton={() =>
+                            localSlotIndex !== null &&
+                            roomClient.submitAction({ type: 'firePhoton', slotIndex: localSlotIndex })}
+                        onHyperspace={() =>
+                            localSlotIndex !== null &&
+                            roomClient.submitAction({ type: 'hyperspace', slotIndex: localSlotIndex })}
                     />
                 </div>
             {/snippet}

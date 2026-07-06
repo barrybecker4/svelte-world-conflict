@@ -40,9 +40,7 @@ export async function handleChatMessage(
     }
     if (game.status !== 'ACTIVE') {
         const ended =
-            game.status === 'COMPLETED'
-                ? 'This adventure has ended.'
-                : `Game is not active (status=${game.status}).`;
+            game.status === 'COMPLETED' ? 'This adventure has ended.' : `Game is not active (status=${game.status}).`;
         return { kind: 'rejected', message: ended, text };
     }
     ensurePartyLayout(game.dnd);

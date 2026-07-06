@@ -8,10 +8,7 @@ async function mirrorGameToKv(env: MqWorkerEnv, game: MasteryQuestGameRecord): P
     await env.MQ_KV.put(gameKvKey(game.gameId), JSON.stringify(game), { expirationTtl: ttl });
 }
 
-async function tryMirrorGameToShared(
-    env: MqWorkerEnv,
-    game: MasteryQuestGameRecord
-): Promise<void> {
+async function tryMirrorGameToShared(env: MqWorkerEnv, game: MasteryQuestGameRecord): Promise<void> {
     try {
         await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
             method: 'PUT',
@@ -23,10 +20,7 @@ async function tryMirrorGameToShared(
     }
 }
 
-export async function loadGame(
-    env: MqWorkerEnv,
-    gameId: string
-): Promise<MasteryQuestGameRecord | null> {
+export async function loadGame(env: MqWorkerEnv, gameId: string): Promise<MasteryQuestGameRecord | null> {
     const started = Date.now();
     let shared: MasteryQuestGameRecord | null = null;
     try {

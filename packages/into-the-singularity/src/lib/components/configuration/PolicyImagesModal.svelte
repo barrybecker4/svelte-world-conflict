@@ -11,32 +11,20 @@
     let { isOpen, policyIds, onclose }: Props = $props();
 </script>
 
-<Modal
-    isOpen={isOpen}
-    title="Policy decision images"
-    width="min(90vw, 800px)"
-    height="90vh"
-    onclose={onclose}
->
+<Modal {isOpen} title="Policy decision images" width="min(90vw, 800px)" height="90vh" {onclose}>
     <div class="policy-images-container">
         <p class="description">Policy decision images shown at full resolution in the game.</p>
         <div class="image-list">
             {#each policyIds as policyId}
                 <div class="image-card">
                     <span class="image-id">{policyId}</span>
-                    <img
-                        src={getPolicyImagePath(policyId)}
-                        alt="Policy: {policyId}"
-                        class="policy-image"
-                    />
+                    <img src={getPolicyImagePath(policyId)} alt="Policy: {policyId}" class="policy-image" />
                 </div>
             {/each}
         </div>
     </div>
     {#snippet footer()}
-        <Button variant="primary" onclick={onclose}>
-            Close
-        </Button>
+        <Button variant="primary" onclick={onclose}>Close</Button>
     {/snippet}
 </Modal>
 

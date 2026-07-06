@@ -61,8 +61,8 @@ describe('allCharacterPortraitSlugs', () => {
 
     it('includes allowed halfling combos only', () => {
         const combos = allCharacterPortraitCombos();
-        const halfling = combos.filter((c) => c.race === 'Halfling');
+        const halfling = combos.filter(c => c.race === 'Halfling');
         expect(halfling).toHaveLength(4);
-        expect(halfling.every((c) => c.charClass === 'Fighter' || c.charClass === 'Rogue')).toBe(true);
+        expect(halfling.every(c => c.charClass === 'Fighter' || c.charClass === 'Rogue')).toBe(true);
     });
 });

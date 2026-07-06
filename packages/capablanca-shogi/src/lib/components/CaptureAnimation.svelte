@@ -41,7 +41,8 @@
 
 <div
     class="capture-fly"
-    style="left: {startX - size / 2}px; top: {startY - size / 2}px; width: {size}px; height: {size}px; transform: translate({dx}px, {dy}px); opacity: {opacity};"
+    style="left: {startX - size / 2}px; top: {startY -
+        size / 2}px; width: {size}px; height: {size}px; transform: translate({dx}px, {dy}px); opacity: {opacity};"
 >
     <PieceIcon type={piece.type} player={piece.player} {size} />
 </div>

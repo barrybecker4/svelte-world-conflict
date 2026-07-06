@@ -1,18 +1,9 @@
 import type { GameRecord } from '../../types';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 import { validateCombatRolls } from './validateCombatRolls';
-import {
-    blockedExitDoorWarnings,
-    validateDoorStatesWithMovement
-} from './validateDoorStates';
-import {
-    validateMovementAndParty,
-    validatePartySplit
-} from './validatePartyAndMovement';
-import type {
-    BeatPlanValidationOptions,
-    BeatPlanValidationWarning
-} from './validationTypes';
+import { blockedExitDoorWarnings, validateDoorStatesWithMovement } from './validateDoorStates';
+import { validateMovementAndParty, validatePartySplit } from './validatePartyAndMovement';
+import type { BeatPlanValidationOptions, BeatPlanValidationWarning } from './validationTypes';
 
 export type { BeatPlanValidationOptions, BeatPlanValidationWarning };
 
@@ -41,7 +32,7 @@ export function formatBeatPlanCorrectionBlock(warnings: BeatPlanValidationWarnin
     if (warnings.length === 0) return '';
     return (
         '\n\nCORRECTION REQUIRED (fix your JSON; output only valid JSON):\n' +
-        warnings.map((w) => `- ${w.message}`).join('\n')
+        warnings.map(w => `- ${w.message}`).join('\n')
     );
 }
 

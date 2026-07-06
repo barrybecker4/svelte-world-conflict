@@ -3,10 +3,7 @@ import type { PlayerBeatPlan } from '../../turn/plan/playerBeatPlan';
 import type { GameRecord } from '../../types';
 import { ensureGameParty } from '../../party/partyMigration';
 
-export function isPartyRegroupAuthorized(
-    beatPlan: PlayerBeatPlan | undefined,
-    _game: GameRecord
-): boolean {
+export function isPartyRegroupAuthorized(beatPlan: PlayerBeatPlan | undefined, _game: GameRecord): boolean {
     return beatPlan?.partyLayout?.regroup === true;
 }
 

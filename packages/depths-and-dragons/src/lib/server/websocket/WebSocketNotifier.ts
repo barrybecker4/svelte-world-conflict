@@ -22,7 +22,7 @@ function gameRecordToLobbySummary(
     return {
         gameId: game.gameId,
         status: game.status,
-        playerCount: game.players.filter((p) => p.name.trim()).length,
+        playerCount: game.players.filter(p => p.name.trim()).length,
         maxPlayers: game.maxPlayers,
         createdAt: game.createdAt,
         players: game.players,
@@ -35,8 +35,8 @@ function createDndLobbyNotifier(env?: NotifyEnv) {
     return createLobbyNotifier({
         gameIdentifier: GAME_IDENTIFIER,
         config: WEBSOCKET_CONFIG,
-        toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
-        sendLobbyMessage: async (message) => {
+        toSummary: game => gameRecordToLobbySummary(game as GameRecord),
+        sendLobbyMessage: async message => {
             const lobbyGameId = getLobbyGameId(GAME_IDENTIFIER);
             await postNotify(getMultiplayerWorkerUrl(env), lobbyGameId, message, 'lobby', env);
         }
@@ -57,25 +57,11 @@ export const WebSocketNotifications = {
     },
 
     async gameUpdate(game: GameRecord, env?: NotifyEnv): Promise<void> {
-        await notifyGameEvent(
-            'gameUpdate',
-            game,
-            game,
-            env,
-            getSessionWorkerUrl(env),
-            getMultiplayerWorkerUrl(env)
-        );
+        await notifyGameEvent('gameUpdate', game, game, env, getSessionWorkerUrl(env), getMultiplayerWorkerUrl(env));
     },
 
     async gameStarted(game: GameRecord, env?: NotifyEnv): Promise<void> {
-        await notifyGameEvent(
-            'gameStarted',
-            game,
-            game,
-            env,
-            getSessionWorkerUrl(env),
-            getMultiplayerWorkerUrl(env)
-        );
+        await notifyGameEvent('gameStarted', game, game, env, getSessionWorkerUrl(env), getMultiplayerWorkerUrl(env));
     },
 
     async resumeSession(gameId: string, env?: NotifyEnv): Promise<void> {

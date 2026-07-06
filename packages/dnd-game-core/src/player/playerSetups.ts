@@ -4,4 +4,3 @@ export function setPlayerSetup(game: GameRecord, slotIndex: number, setup: Playe
     if (!game.playerSetups) game.playerSetups = {};
     game.playerSetups[String(slotIndex)] = setup;
 }
-

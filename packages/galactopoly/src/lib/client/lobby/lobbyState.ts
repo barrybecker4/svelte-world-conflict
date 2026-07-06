@@ -7,19 +7,17 @@ import {
     type LobbyMergeOptions
 } from 'multiplayer-framework/shared';
 
-export function apiRowToOpenGame(
-    row: {
-        gameId: string;
-        status: string;
-        creator: string;
-        playerCount: number;
-        maxPlayers: number;
-        createdAt: number;
-        gameType: string;
-        pendingConfiguration?: OpenGame['pendingConfiguration'];
-        players: OpenGame['players'];
-    }
-): OpenGame {
+export function apiRowToOpenGame(row: {
+    gameId: string;
+    status: string;
+    creator: string;
+    playerCount: number;
+    maxPlayers: number;
+    createdAt: number;
+    gameType: string;
+    pendingConfiguration?: OpenGame['pendingConfiguration'];
+    players: OpenGame['players'];
+}): OpenGame {
     return {
         gameId: row.gameId,
         status: row.status,
@@ -35,7 +33,7 @@ export function apiRowToOpenGame(
 
 export function summaryToOpenGame(summary: LobbyGameSummary & { gameType?: string }): OpenGame {
     const players = (summary.players as OpenGame['players']) ?? [];
-    const human = players.find((p) => p.isAI !== true);
+    const human = players.find(p => p.isAI !== true);
     return {
         gameId: summary.gameId,
         status: summary.status,
@@ -75,7 +73,7 @@ export function createGalactopolyLobbyMergeOptions(): LobbyMergeOptions<OpenGame
         isStillInLobby: defaultIsPendingLobby,
         sortGames: sortOpenGames,
         summaryToGame: summaryToOpenGame,
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers,
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers,
         preserveOnUpdate: preserveOpenGame
     };
 }
@@ -83,6 +81,6 @@ export function createGalactopolyLobbyMergeOptions(): LobbyMergeOptions<OpenGame
 export function mergeFetchedOpenGamesWithExisting(current: OpenGame[], fetched: OpenGame[]): OpenGame[] {
     return mergeFetchedWithExisting(current, fetched, {
         sortGames: sortOpenGames,
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers
     });
 }

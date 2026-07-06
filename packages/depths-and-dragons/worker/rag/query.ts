@@ -14,7 +14,7 @@ interface SrdChunk {
     text: string;
 }
 
-const chunkMap = new Map((chunks as SrdChunk[]).map((c) => [c.id, c]));
+const chunkMap = new Map((chunks as SrdChunk[]).map(c => [c.id, c]));
 const allChunks = chunks as SrdChunk[];
 
 export async function queryRules(env: DndWorkerEnv, queryText: string, topK = 5): Promise<RagSnippet[]> {
@@ -36,13 +36,13 @@ export async function queryRules(env: DndWorkerEnv, queryText: string, topK = 5)
         try {
             const results = await env.RULES_INDEX!.query(vector, { topK, returnMetadata: true });
             const snippets = (results.matches ?? [])
-                .map((m) => {
+                .map(m => {
                     const id = String(m.id);
                     const stored = chunkMap.get(id);
                     const meta = m.metadata as VectorizeChunkMetadata | undefined;
                     return hydrateRagSnippet(id, stored, meta, 'SRD');
                 })
-                .filter((s) => s.text.length > 0);
+                .filter(s => s.text.length > 0);
             if (snippets.length > 0) return snippets;
         } catch {
             /* fall through to keyword */

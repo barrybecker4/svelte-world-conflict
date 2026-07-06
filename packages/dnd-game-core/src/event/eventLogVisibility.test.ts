@@ -26,9 +26,7 @@ describe('eventLogVisibility', () => {
     });
 
     it('filters events by thread', () => {
-        expect(filterEventsForThreads(log.recentEvents, ['thread-a']).map((e) => e.text)).toEqual([
-            'east fight'
-        ]);
+        expect(filterEventsForThreads(log.recentEvents, ['thread-a']).map(e => e.text)).toEqual(['east fight']);
     });
 
     it('builds compressed history from global and per-thread summaries', () => {

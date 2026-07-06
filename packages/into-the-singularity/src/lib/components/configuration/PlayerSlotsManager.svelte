@@ -7,11 +7,7 @@
         MAX_CONFIGURATION_PLAYER_SLOTS,
         normalizeAiStance
     } from '$lib/game/constants';
-    import {
-        getAiTypeSelectionValue,
-        parseAiTypeSelectionValue,
-        shouldHideStanceForSlot
-    } from './aiTypeSelection';
+    import { getAiTypeSelectionValue, parseAiTypeSelectionValue, shouldHideStanceForSlot } from './aiTypeSelection';
     import { MetricTooltip } from 'shared-ui';
 
     interface Props {
@@ -56,11 +52,7 @@
     <div class="add-player-buttons">
         <span class="add-btn-wrap">
             <MetricTooltip text="Add an open slot that other human players can join">
-                <button
-                    class="add-btn add-open"
-                    onclick={onAddOpenSlot}
-                    disabled={!canAddMorePlayers}
-                >
+                <button class="add-btn add-open" onclick={onAddOpenSlot} disabled={!canAddMorePlayers}>
                     <span class="add-icon">+</span>
                     <span class="add-label">Add Open Slot</span>
                 </button>
@@ -68,11 +60,7 @@
         </span>
         <span class="add-btn-wrap">
             <MetricTooltip text="Add a computer-controlled player">
-                <button
-                    class="add-btn add-ai"
-                    onclick={onAddAIPlayer}
-                    disabled={!canAddMorePlayers}
-                >
+                <button class="add-btn add-ai" onclick={onAddAIPlayer} disabled={!canAddMorePlayers}>
                     <span class="add-icon">+</span>
                     <span class="add-label">Add AI Player</span>
                 </button>
@@ -131,8 +119,8 @@
                             class="ai-config-select"
                             aria-label="AI type"
                             value={getAiTypeSelectionValue(slot)}
-                            onchange={(e) => handleAiTypeChange(slot, e.currentTarget.value)}
-                            onclick={(e) => e.stopPropagation()}
+                            onchange={e => handleAiTypeChange(slot, e.currentTarget.value)}
+                            onclick={e => e.stopPropagation()}
                         >
                             <option value="standard:easy">Standard (Easy)</option>
                             <option value="standard:medium">Standard (Medium)</option>
@@ -148,8 +136,8 @@
                                 class="ai-config-select"
                                 aria-label="AI stance"
                                 value={normalizeAiStance(slot.stance ?? DEFAULT_AI_STANCE)}
-                                onchange={(e) => onUpdateStance(slot.slotIndex, e.currentTarget.value as AiStance)}
-                                onclick={(e) => e.stopPropagation()}
+                                onchange={e => onUpdateStance(slot.slotIndex, e.currentTarget.value as AiStance)}
+                                onclick={e => e.stopPropagation()}
                             >
                                 {#each Object.entries(AI_STANCE_LABELS) as [value, label] (value)}
                                     <option {value}>{label}</option>

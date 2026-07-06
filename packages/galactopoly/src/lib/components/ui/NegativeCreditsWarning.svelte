@@ -9,9 +9,7 @@
 
 {#if hasNegativeCredits}
     <div class="negative-credits-warning">
-        <p class="warning-text">
-            ⚠️ You have negative credits! You must recover or go bankrupt.
-        </p>
+        <p class="warning-text">⚠️ You have negative credits! You must recover or go bankrupt.</p>
         {#if timeRemainingFormatted !== null}
             <p class="timer-text">
                 Time remaining: <strong>{timeRemainingFormatted}</strong>

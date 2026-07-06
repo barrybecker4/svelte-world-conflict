@@ -22,18 +22,9 @@ const VARIANT_ID = 'a';
 function main(): void {
     const constraints = requireLevelConstraints(SCENARIO_ID);
 
-    const manifestLevels = [
-        'town_oakhurst',
-        'ravine_approach',
-        'citadel_l1',
-        'citadel_l2',
-        'citadel_l3'
-    ];
+    const manifestLevels = ['town_oakhurst', 'ravine_approach', 'citadel_l1', 'citadel_l2', 'citadel_l3'];
 
-    const outDir = join(
-        packageRoot,
-        '../dnd-game-core/data/maps/sunless-citadel/tiles/variant-a'
-    );
+    const outDir = join(packageRoot, '../dnd-game-core/data/maps/sunless-citadel/tiles/variant-a');
     mkdirSync(outDir, { recursive: true });
 
     const layoutPositions: Record<string, Record<string, { x: number; y: number }>> = {};
@@ -48,19 +39,15 @@ function main(): void {
         const baked = bakeAuthoredTileGrid(blueprint, constraints);
         const tileValidation = validateAuthoredTileGrid(blueprint, constraints, baked);
 
-        layoutPositions[levelId] = Object.fromEntries(
-            blueprint.rooms.map((r) => [r.id, { x: r.x, y: r.y }])
-        );
+        layoutPositions[levelId] = Object.fromEntries(blueprint.rooms.map(r => [r.id, { x: r.x, y: r.y }]));
 
         const bpValidation = validateBlueprintAgainstConstraints(blueprint, constraints);
         if (!bpValidation.ok) {
-            throw new Error(
-                `${levelId} blueprint invalid: ${bpValidation.issues.map((i) => i.message).join('; ')}`
-            );
+            throw new Error(`${levelId} blueprint invalid: ${bpValidation.issues.map(i => i.message).join('; ')}`);
         }
         if (!tileValidation.ok) {
             throw new Error(
-                `${levelId} tiles invalid (fix room positions in variant-a.ts, do not auto-fallback): ${tileValidation.issues.map((i) => i.message).join('; ')}`
+                `${levelId} tiles invalid (fix room positions in variant-a.ts, do not auto-fallback): ${tileValidation.issues.map(i => i.message).join('; ')}`
             );
         }
         const path = join(outDir, `${levelId}.json`);

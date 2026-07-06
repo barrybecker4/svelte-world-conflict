@@ -82,7 +82,8 @@ export function drawHyperspaceEffect(
 
     const scale = scatterScale(phase, progress);
     const particles = getParticles(slotIndex);
-    const hullAlpha = phase === 'out' ? Math.max(0, 1 - progress * 1.8) : getHyperspaceShipAlpha(phase, progress) * 0.35;
+    const hullAlpha =
+        phase === 'out' ? Math.max(0, 1 - progress * 1.8) : getHyperspaceShipAlpha(phase, progress) * 0.35;
 
     ctx.save();
     ctx.translate(x, y);
@@ -110,10 +111,7 @@ export function drawHyperspaceEffect(
         const px = particle.localX + Math.cos(particle.scatterAngle) * spread;
         const py = particle.localY + Math.sin(particle.scatterAngle) * spread;
         const twinkle = 0.65 + 0.35 * Math.sin(now / 35 + i * 1.7);
-        const alpha =
-            phase === 'out'
-                ? (1 - progress * 0.35) * twinkle
-                : (0.35 + progress * 0.65) * twinkle;
+        const alpha = phase === 'out' ? (1 - progress * 0.35) * twinkle : (0.35 + progress * 0.65) * twinkle;
 
         ctx.globalAlpha = alpha;
         ctx.fillStyle = particle.spark ? '#fef9c3' : color;

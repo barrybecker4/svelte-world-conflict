@@ -20,15 +20,13 @@
               : `${aiOutcomeTargetName} sent a counter-proposal.`
     );
     const messageClass = $derived(aiOutcome === 'accept' ? 'text-green-400' : 'text-amber-400');
-    const buttonLabel = $derived(
-        aiOutcome === 'counter' ? (error ? 'Close' : 'View counter-proposal') : 'OK'
-    );
+    const buttonLabel = $derived(aiOutcome === 'counter' ? (error ? 'Close' : 'View counter-proposal') : 'OK');
 </script>
 
 <div class="deal-step">
     <p class="{messageClass} mb-4">{message}</p>
     {#if error}
-        <p class="text-red-400 text-sm mb-2">{error}</p>
+        <p class="mb-2 text-sm text-red-400">{error}</p>
     {/if}
     <Button onclick={onDismiss}>{buttonLabel}</Button>
 </div>

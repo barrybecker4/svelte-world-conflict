@@ -1,35 +1,10 @@
 {
     "scenarioId": "forge-of-fury",
     "levels": {
-        "dwarven_outpost": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "stone_tooth_pass": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "forge_l1": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "forge_l2": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "forge_l3": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ]
+        "dwarven_outpost": ["a", "b", "c", "d"],
+        "stone_tooth_pass": ["a", "b", "c", "d"],
+        "forge_l1": ["a", "b", "c", "d"],
+        "forge_l2": ["a", "b", "c", "d"],
+        "forge_l3": ["a", "b", "c", "d"]
     }
 }

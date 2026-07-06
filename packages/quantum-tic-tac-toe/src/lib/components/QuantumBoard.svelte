@@ -2,7 +2,12 @@
     import type { Snippet } from 'svelte';
     import { onDestroy } from 'svelte';
     import { Spinner } from 'shared-ui';
-    import { activeMoveEndpoints, listLoopClosingSecondCells, collapseCycleMoveIds, listLegalSpookyMoves } from '$lib/game/logic';
+    import {
+        activeMoveEndpoints,
+        listLoopClosingSecondCells,
+        collapseCycleMoveIds,
+        listLegalSpookyMoves
+    } from '$lib/game/logic';
     import { slotToMark } from '$lib/game/logic/cellState';
     import type { CellState, QuantumTTTState } from '$lib/game/types';
     import { computeCollapseMarkMotion, type CollapseMarkMotion } from '$lib/game/collapseAnimDiff';
@@ -91,7 +96,7 @@
             if (motion.size > 0 && !reduceMotion) {
                 const loopIds = p.collapsePendingCycleMoveIds ?? [];
                 collapseAnim = {
-                    before: p.cells.map((c) => ({
+                    before: p.cells.map(c => ({
                         classical: c.classical,
                         spooky: [...c.spooky]
                     })),
@@ -179,11 +184,7 @@
                 if (a === sel) legalPartners.add(b);
                 else if (b === sel) legalPartners.add(a);
             }
-            const candidates = listLoopClosingSecondCells(
-                quantumState.cells,
-                quantumState.nextMoveId,
-                sel
-            );
+            const candidates = listLoopClosingSecondCells(quantumState.cells, quantumState.nextMoveId, sel);
             const loopClosingSecondCells = candidates.filter(j => legalPartners.has(j));
             const legalSecondCells = [...legalPartners].sort((x, y) => x - y);
             return { legalSecondCells, loopClosingSecondCells };
@@ -196,9 +197,7 @@
     const loopClosingSecondCells = $derived(spookyPickHighlight.loopClosingSecondCells);
     const legalSecondFromFirstCount = $derived(legalSecondCells.length);
 
-    const isChooser = $derived(
-        quantumState.phase === 'collapse_choice' && quantumState.chooserSlot === mySlotIndex
-    );
+    const isChooser = $derived(quantumState.phase === 'collapse_choice' && quantumState.chooserSlot === mySlotIndex);
 
     function handleCellClick(i: number) {
         if (!canPickSpooky) return;
@@ -228,29 +227,19 @@
         selectedCell = null;
     }
 
-    const showBoardHelp = $derived(
-        quantumState.phase === 'playing' && quantumState.winner === null
-    );
+    const showBoardHelp = $derived(quantumState.phase === 'playing' && quantumState.winner === null);
     const showCollapsePick = $derived(
         quantumState.phase === 'collapse_choice' && quantumState.collapseOptions && isChooser
     );
     /** Observers lose `showBoardHelp` while phase is collapse_choice — still reserve the rail so the board grid width never jumps to solo mid-game. */
     const collapseRailPlaceholder = $derived(
-        quantumState.phase === 'collapse_choice' &&
-            quantumState.winner === null &&
-            !showCollapsePick
+        quantumState.phase === 'collapse_choice' && quantumState.winner === null && !showCollapsePick
     );
 
     /** Once help, collapse UI, or settle motion used the rail, keep a spacer when the game ends so the board grid does not jump to solo width. */
     let hadSubstantiveRail = $state(false);
     $effect(() => {
-        if (
-            showBoardHelp ||
-            showCollapsePick ||
-            collapseRailPlaceholder ||
-            chooserRailLatch ||
-            collapseAnim !== null
-        ) {
+        if (showBoardHelp || showCollapsePick || collapseRailPlaceholder || chooserRailLatch || collapseAnim !== null) {
             hadSubstantiveRail = true;
         }
     });
@@ -267,18 +256,8 @@
 </script>
 
 <div class="wrap" data-testid="quantum-board">
-    <div
-        class="layout-main"
-        class:layout-main--solo={layoutSolo}
-        class:layout-main--has-footer={footer !== undefined}
-    >
-        <QuantumBoardStatus
-            {quantumState}
-            {mySlotIndex}
-            {players}
-            {canPickSpooky}
-            {isChooser}
-        />
+    <div class="layout-main" class:layout-main--solo={layoutSolo} class:layout-main--has-footer={footer !== undefined}>
+        <QuantumBoardStatus {quantumState} {mySlotIndex} {players} {canPickSpooky} {isChooser} />
 
         {#if showRail}
             <aside class="g-rail" aria-label="Rules and loop resolution">
@@ -333,22 +312,22 @@
                     {canPickSpooky}
                     {selectedCell}
                     {loopClosingSecondCells}
-                    legalSecondCells={legalSecondCells}
+                    {legalSecondCells}
                 />
                 <QuantumBoardGrid
                     cells={displayCells}
                     {links}
                     {canPickSpooky}
                     {selectedCell}
-                    highlightedMoveIds={highlightedMoveIds}
+                    {highlightedMoveIds}
                     {highlightedSet}
                     {loopClosingSecondCells}
-                    legalSecondCells={legalSecondCells}
+                    {legalSecondCells}
                     {reduceMotion}
                     collapseMarkMotion={collapseAnim?.motion ?? null}
                     {suppressClassicalPopIn}
                     onCellClick={handleCellClick}
-                    onHighlightEnter={(ids) => {
+                    onHighlightEnter={ids => {
                         highlightedMoveIds = ids;
                     }}
                     onHighlightLeave={() => {

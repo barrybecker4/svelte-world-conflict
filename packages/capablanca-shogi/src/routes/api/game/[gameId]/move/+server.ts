@@ -36,7 +36,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             // Castling move
             const { legalCastleMoves } = await import('$lib/game/logic/castling');
             const castleMoves = legalCastleMoves(state);
-            const found = castleMoves.find((m) => m.side === body.castle!.side);
+            const found = castleMoves.find(m => m.side === body.castle!.side);
             if (!found) return json({ error: 'That castling move is not legal' }, { status: 400 });
             move = found;
         } else {
@@ -47,7 +47,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             const [tr, tc] = body.to;
             const legalMoves = legalMovesForPlayer(state);
             const found = legalMoves.find(
-                (m) => m.type === 'move' && m.from[0] === fr && m.from[1] === fc && m.to[0] === tr && m.to[1] === tc
+                m => m.type === 'move' && m.from[0] === fr && m.from[1] === fc && m.to[0] === tr && m.to[1] === tc
             );
             if (!found) return json({ error: 'That move is not legal' }, { status: 400 });
             move = found as NormalMove;

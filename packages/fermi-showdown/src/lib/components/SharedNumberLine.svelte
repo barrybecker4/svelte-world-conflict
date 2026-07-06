@@ -65,8 +65,8 @@
         return undefined;
     }
 
-    const named = $derived(players.filter((p) => p.name));
-    const playersWithSubs = $derived(named.filter((p) => subFor(p.slotIndex)));
+    const named = $derived(players.filter(p => p.name));
+    const playersWithSubs = $derived(named.filter(p => subFor(p.slotIndex)));
 
     const hasRevealScores = $derived(showTruth && roundBreakdown != null);
 
@@ -87,7 +87,7 @@
     const roundLeaderSlot = $derived.by(() => {
         if (!roundBreakdown) return null;
         const entries = playersWithSubs
-            .map((p) => {
+            .map(p => {
                 const row = roundBreakdown[String(p.slotIndex)];
                 return row ? { slotIndex: p.slotIndex, row } : null;
             })
@@ -112,16 +112,17 @@
             {#if hasRevealScores}
                 <p>
                     <strong>Reveal.</strong>
-                    Each card shows <strong>accuracy</strong> (point estimate) and <strong>interval</strong> points (log-Winkler
-                    score at α = {INTERVAL_ALPHA} for your 90% band). Lower Winkler loss S (orders of magnitude on the log scale) → more interval
-                    points (up to {INTERVAL_MAX}). The <strong>gold beam</strong> is the true answer — narrower bands that
-                    still contain it score higher; very wide bands have high loss and few interval points.
+                    Each card shows <strong>accuracy</strong> (point estimate) and <strong>interval</strong> points
+                    (log-Winkler score at α = {INTERVAL_ALPHA} for your 90% band). Lower Winkler loss S (orders of magnitude
+                    on the log scale) → more interval points (up to {INTERVAL_MAX}). The <strong>gold beam</strong> is the
+                    true answer — narrower bands that still contain it score higher; very wide bands have high loss and few
+                    interval points.
                 </p>
             {:else}
                 <p>
                     <strong>Reveal.</strong>
-                    Each card is one player. The <em>tinted bar</em> is their <strong>90% confidence range</strong> (low–high on
-                    the estimate slider). The colored <em>dot</em> is their <strong>estimate</strong>. The
+                    Each card is one player. The <em>tinted bar</em> is their <strong>90% confidence range</strong>
+                    (low–high on the estimate slider). The colored <em>dot</em> is their <strong>estimate</strong>. The
                     <strong>vertical gold line</strong> on each bar marks the <strong>correct answer</strong> at that position
                     on the same log scale from the question minimum (left) to maximum (right).
                 </p>
@@ -148,13 +149,10 @@
                     {@const g = pct(s.guess)}
                     {@const brk = roundBreakdown?.[String(p.slotIndex)]}
                     {@const cum = cumulativeScores?.[String(p.slotIndex)]}
-                    {@const tIn = showTruth && truth != null && truth > 0 ? truthInsideRange(s.low, s.high, truth) : false}
+                    {@const tIn =
+                        showTruth && truth != null && truth > 0 ? truthInsideRange(s.low, s.high, truth) : false}
                     {@const isRoundTop = hasRevealScores && roundLeaderSlot === p.slotIndex}
-                    <li
-                        class="summary-item"
-                        class:summary-item--round-top={isRoundTop}
-                        style:--accent={p.color}
-                    >
+                    <li class="summary-item" class:summary-item--round-top={isRoundTop} style:--accent={p.color}>
                         <div class="summary-top">
                             <span class="summary-name-row">
                                 <span class="summary-name">{p.name}</span>
@@ -171,7 +169,10 @@
                             </span>
                             {#if hasRevealScores && brk}
                                 <div class="score-strip" aria-label="{p.name} scores this round">
-                                    <span class="score-pill" title="How close the dot is to the true answer on a log scale">
+                                    <span
+                                        class="score-pill"
+                                        title="How close the dot is to the true answer on a log scale"
+                                    >
                                         <span class="score-pill-k">Accuracy</span>
                                         <span class="score-pill-v">{brk.accuracy}</span>
                                     </span>
@@ -182,7 +183,10 @@
                                         <span class="score-pill-k">Interval</span>
                                         <span class="score-pill-v">{brk.calibration}</span>
                                     </span>
-                                    <span class="score-pill score-pill--emph" title="Sum of accuracy and interval points this round">
+                                    <span
+                                        class="score-pill score-pill--emph"
+                                        title="Sum of accuracy and interval points this round"
+                                    >
                                         <span class="score-pill-k">Round</span>
                                         <span class="score-pill-v">{brk.total}</span>
                                     </span>
@@ -200,7 +204,8 @@
                                 <p class="verdict">
                                     {#if brk.intervalWinklerLoss != null}
                                         <span class="verdict-metric">
-                                            Winkler loss S = {formatWinklerLoss(brk.intervalWinklerLoss)} (orders of mag.) →
+                                            Winkler loss S = {formatWinklerLoss(brk.intervalWinklerLoss)} (orders of mag.)
+                                            →
                                             {brk.calibration} interval pts
                                         </span>
                                         —

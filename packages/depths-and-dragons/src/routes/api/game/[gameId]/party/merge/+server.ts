@@ -9,7 +9,7 @@ type MergeBody = {
 
 export const POST = createPartyPostRoute<MergeBody>({
     errorContext: 'merging party groups',
-    validateBody: (body) => {
+    validateBody: body => {
         if (body.playerSlot == null || !body.withGroupId) {
             return { ok: false, error: 'playerSlot and withGroupId required' };
         }

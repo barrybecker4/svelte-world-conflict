@@ -236,11 +236,14 @@ describe('TankBattleSyncClient', () => {
         authoritative.actionSeq = 5;
         authoritative.countdownTicksRemaining = 10;
 
-        await client.resyncFromRoom(async () => ({
-            status: 'ACTIVE',
-            gameId: 'test-game',
-            gameState: authoritative
-        }), 'test-game');
+        await client.resyncFromRoom(
+            async () => ({
+                status: 'ACTIVE',
+                gameId: 'test-game',
+                gameState: authoritative
+            }),
+            'test-game'
+        );
 
         expect(client.getSnapshot().localSeq).toBe(5);
         expect(client.getSnapshot().state?.countdownTicksRemaining).toBe(10);

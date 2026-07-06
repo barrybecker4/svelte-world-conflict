@@ -34,7 +34,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
     constructor() {
         super({
             fetchGames: async () => (await GameApiClient.getOpenGames()).map(apiRowToOpenGame),
-            toDisplay: (game) => game,
+            toDisplay: game => game,
             mergeFetchedWithExisting: mergeFetchedOpenGamesWithExisting,
             mergeOptions: createGalactopolyLobbyMergeOptions(),
             getSlotInfo: (game, slotIndex) => {

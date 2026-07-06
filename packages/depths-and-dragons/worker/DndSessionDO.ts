@@ -73,7 +73,7 @@ export class DndSessionDO {
         server.accept();
         this.sessions.set(sessionId, { ws: server, gameId, lastActivity: Date.now() });
 
-        server.addEventListener('message', async (evt) => {
+        server.addEventListener('message', async evt => {
             try {
                 const data = JSON.parse(String(evt.data)) as Record<string, unknown>;
                 await this.handleClientMessage(sessionId, data);
@@ -103,31 +103,19 @@ export class DndSessionDO {
             turnDebounce: this.turnDebounce,
             pauseVotes: this.pauseVotes,
             sendToSession: (id: string, message: unknown) => this.sendToSession(id, message),
-            broadcastToThread: (
-                gameId: string,
-                threadId: string,
-                message: unknown,
-                game?: GameRecord
-            ) => this.broadcastToThread(gameId, threadId, message, game),
-            broadcastGameUpdate: (
-                gameId: string,
-                game: GameRecord,
-                envelope: Record<string, unknown>
-            ) => this.broadcastGameUpdate(gameId, game, envelope),
+            broadcastToThread: (gameId: string, threadId: string, message: unknown, game?: GameRecord) =>
+                this.broadcastToThread(gameId, threadId, message, game),
+            broadcastGameUpdate: (gameId: string, game: GameRecord, envelope: Record<string, unknown>) =>
+                this.broadcastGameUpdate(gameId, game, envelope),
             markPlayerPresent: (gameId: string, slot: number) => this.markPlayerPresent(gameId, slot),
-            handlePauseRequest: (gameId: string, playerId: string) =>
-                this.handlePauseRequest(gameId, playerId),
+            handlePauseRequest: (gameId: string, playerId: string) => this.handlePauseRequest(gameId, playerId),
             tryCompletePause: (gameId: string) => this.tryCompletePause(gameId),
             flushDmTurn: (gameId: string, threadId: string, msgs: ChatMessage[]) =>
                 this.flushDmTurn(gameId, threadId, msgs)
         };
     }
 
-    private async flushDmTurn(
-        gameId: string,
-        threadId: string,
-        userBatch: ChatMessage[]
-    ): Promise<void> {
+    private async flushDmTurn(gameId: string, threadId: string, userBatch: ChatMessage[]): Promise<void> {
         try {
             await this.runDmTurnWithImplicitParty(gameId, threadId, userBatch);
         } catch (e) {
@@ -145,12 +133,10 @@ export class DndSessionDO {
             env: this.env,
             broadcastToThread: (gameId, threadId, message, game) =>
                 this.broadcastToThread(gameId, threadId, message, game),
-            broadcastGameUpdate: (gameId, game, envelope) =>
-                this.broadcastGameUpdate(gameId, game, envelope),
+            broadcastGameUpdate: (gameId, game, envelope) => this.broadcastGameUpdate(gameId, game, envelope),
             broadcastToGame: (gameId, message) => this.broadcastToGame(gameId, message),
-            rememberGame: (game) => this.gameCache.rememberGame(game),
-            runDmTurn: (gameId, threadId, batch, preloaded) =>
-                this.runDmTurn(gameId, threadId, batch, preloaded)
+            rememberGame: game => this.gameCache.rememberGame(game),
+            runDmTurn: (gameId, threadId, batch, preloaded) => this.runDmTurn(gameId, threadId, batch, preloaded)
         };
     }
 
@@ -165,9 +151,8 @@ export class DndSessionDO {
             gameId,
             threadId,
             userBatch,
-            (id) => this.gameCache.loadGameForSession(id),
-            (gid, tid, message, game) =>
-                this.broadcastToThread(gid, tid, { type: 'dmNarrativeError', message }, game)
+            id => this.gameCache.loadGameForSession(id),
+            (gid, tid, message, game) => this.broadcastToThread(gid, tid, { type: 'dmNarrativeError', message }, game)
         );
     }
 
@@ -182,7 +167,7 @@ export class DndSessionDO {
             gameId,
             threadId,
             userBatch,
-            (id) => this.gameCache.loadGameForSession(id),
+            id => this.gameCache.loadGameForSession(id),
             preloaded
         );
     }
@@ -215,8 +200,8 @@ export class DndSessionDO {
     private async tryCompletePause(gameId: string): Promise<void> {
         const game = await this.gameCache.loadGameForSession(gameId);
         if (!game) return;
-        const activePlayers = game.players.filter((p) => p.name.trim() && !p.isAI).length;
-        const votesForGame = [...this.pauseVotes].filter((k) => k.startsWith(`${gameId}:`)).length;
+        const activePlayers = game.players.filter(p => p.name.trim() && !p.isAI).length;
+        const votesForGame = [...this.pauseVotes].filter(k => k.startsWith(`${gameId}:`)).length;
         if (votesForGame < Math.max(1, activePlayers - 1)) return;
         game.status = 'PAUSED';
         await saveGame(this.env, game, bumpLastUpdateAt(game));
@@ -235,15 +220,10 @@ export class DndSessionDO {
         this.broadcastGameUpdate(gameId, game, { type: 'gameResumed', game });
     }
 
-    private broadcastToThread(
-        gameId: string,
-        threadId: string,
-        message: unknown,
-        game?: GameRecord
-    ): void {
+    private broadcastToThread(gameId: string, threadId: string, message: unknown, game?: GameRecord): void {
         broadcastToThreadFn(
             this.sessions,
-            (id) => this.gameCache.loadGameForSession(id),
+            id => this.gameCache.loadGameForSession(id),
             gameId,
             threadId,
             message,
@@ -251,11 +231,7 @@ export class DndSessionDO {
         );
     }
 
-    private broadcastGameUpdate(
-        gameId: string,
-        game: GameRecord,
-        envelope: Record<string, unknown>
-    ): void {
+    private broadcastGameUpdate(gameId: string, game: GameRecord, envelope: Record<string, unknown>): void {
         broadcastGameUpdateFn(this.sessions, gameId, game, envelope);
     }
 

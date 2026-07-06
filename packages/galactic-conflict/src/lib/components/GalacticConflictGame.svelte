@@ -25,7 +25,7 @@
         isConnected,
         updateGameState,
         clearGameStores,
-        currentPlayer,
+        currentPlayer
     } from '$lib/client/stores/gameStateStore';
     import { logger } from 'multiplayer-framework/shared';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
@@ -191,9 +191,10 @@
         if ($gameState?.status === 'COMPLETED' && !gameEndSoundPlayed && $battleAnimations.size === 0) {
             gameEndSoundPlayed = true;
             const myPlayerId = $currentPlayerId;
-            const winnerId = typeof $gameState.endResult === 'object' && $gameState.endResult
-                ? $gameState.endResult.slotIndex
-                : undefined;
+            const winnerId =
+                typeof $gameState.endResult === 'object' && $gameState.endResult
+                    ? $gameState.endResult.slotIndex
+                    : undefined;
 
             if (winnerId !== undefined && winnerId === myPlayerId) {
                 audioSystem.playSound(SOUNDS.GAME_WON);
@@ -275,7 +276,8 @@
 
             await wsClient.connect(gameId);
         } catch (error) {
-            const errorMsg = 'WebSocket connection failed. Make sure the WebSocket worker is running: npm run dev:websocket';
+            const errorMsg =
+                'WebSocket connection failed. Make sure the WebSocket worker is running: npm run dev:websocket';
             logger.error(errorMsg, error);
             connectionError = errorMsg;
             // Fail fast - don't continue without websocket connection
@@ -400,13 +402,7 @@
 
             // Throttle the request to prevent hitting rate limits
             await requestThrottler.throttle(() =>
-                GameApiClient.sendArmada(
-                    gameId,
-                    currentPlayer,
-                    sourcePlanetId,
-                    destinationPlanetId,
-                    shipCount
-                )
+                GameApiClient.sendArmada(gameId, currentPlayer, sourcePlanetId, destinationPlanetId, shipCount)
             );
 
             await refetchGameState();
@@ -448,12 +444,7 @@
         if (!sourcePlanet || currentPlayer === null) return;
 
         try {
-            await GameApiClient.buildShips(
-                gameId,
-                currentPlayer,
-                sourcePlanet.id,
-                shipCount
-            );
+            await GameApiClient.buildShips(gameId, currentPlayer, sourcePlanet.id, shipCount);
 
             await refetchGameState();
 
@@ -543,7 +534,7 @@
                         currentPlayerId={$currentPlayerId}
                         selectedPlanetId={$selectedPlanetId}
                         {hasResigned}
-                        tutorialTooltips={tutorialTooltips}
+                        {tutorialTooltips}
                         onPlanetClick={handlePlanetClick}
                         on:dragSend={handleDragSend}
                         on:doubleClick={handlePlanetDoubleClick}
@@ -606,12 +597,12 @@
         subtitle="A Real-Time Space Strategy Game"
         userName={$currentPlayer?.name}
         version={VERSION}
-        onclose={() => showInstructionsModal = false}
+        onclose={() => (showInstructionsModal = false)}
     />
 {/if}
 
 {#if actionError}
-    <ActionErrorToast message={actionError} onDismiss={() => actionError = null} />
+    <ActionErrorToast message={actionError} onDismiss={() => (actionError = null)} />
 {/if}
 
 {#if isThrottling}

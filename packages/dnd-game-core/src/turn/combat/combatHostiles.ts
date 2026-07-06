@@ -13,11 +13,7 @@ export interface CombatHostilesOptions {
     includeUnrevealed?: boolean;
 }
 
-function blueprintMonsterIdsInRoom(
-    game: GameRecord,
-    roomId: string,
-    includeUnrevealed: boolean
-): string[] {
+function blueprintMonsterIdsInRoom(game: GameRecord, roomId: string, includeUnrevealed: boolean): string[] {
     const levelState = getActiveLevelState(game);
     if (!levelState) return [];
 
@@ -54,7 +50,7 @@ export function combatHostilesForAnchorSlot(
         : activeMonsterIdsForAnchorSlot(game, anchorSlot);
 
     for (const instanceId of monsterIds) {
-        const entity = levelState?.blueprint.entities.find((e) => e.id === instanceId);
+        const entity = levelState?.blueprint.entities.find(e => e.id === instanceId);
         const refId = instanceId;
         if (seen.has(refId)) continue;
         seen.add(refId);
@@ -85,7 +81,7 @@ export function combatHostilesForAnchorSlot(
         if (blueprintState === 'defeated') continue;
         if (!includeUnrevealed && blueprintState === 'hidden') continue;
         seen.add(refId);
-        const entity = levelState?.blueprint.entities.find((e) => e.id === refId);
+        const entity = levelState?.blueprint.entities.find(e => e.id === refId);
         out.push({
             refId,
             entityId: entity?.entityId ?? refId,

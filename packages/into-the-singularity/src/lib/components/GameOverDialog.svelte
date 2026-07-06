@@ -79,14 +79,7 @@
     );
 </script>
 
-<Modal
-    isOpen={isOpen}
-    title="Game Over"
-    showHeader={true}
-    showCloseButton={true}
-    width="420px"
-    onclose={onClose}
->
+<Modal {isOpen} title="Game Over" showHeader={true} showCloseButton={true} width="420px" onclose={onClose}>
     <div class="game-over-content" data-testid="game-over-result">
         <p class="result-text">{message}</p>
         {#if humanityWipeoutNarrative}
@@ -111,7 +104,12 @@
 
         <div class="cta-row">
             {#if onViewRecap}
-                <button type="button" class="cta-btn secondary" data-testid="game-over-view-recap" onclick={onViewRecap}>
+                <button
+                    type="button"
+                    class="cta-btn secondary"
+                    data-testid="game-over-view-recap"
+                    onclick={onViewRecap}
+                >
                     View full recap
                 </button>
             {/if}

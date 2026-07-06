@@ -17,9 +17,7 @@ Fifi's keen senses pick up on the subtle vibrations in the water, hinting at the
 
     it('strips standalone SERVER ROLL lines', () => {
         const text = `The blade bites deep.\nSERVER ROLL: 18 (hit)\nBlood wells along the wound.`;
-        expect(stripDmInternalMarkers(text)).toBe(
-            'The blade bites deep.\n\nBlood wells along the wound.'
-        );
+        expect(stripDmInternalMarkers(text)).toBe('The blade bites deep.\n\nBlood wells along the wound.');
     });
 
     it('strips bare BEGIN without a payload', () => {

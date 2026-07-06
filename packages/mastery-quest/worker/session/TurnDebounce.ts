@@ -12,9 +12,7 @@ export class TurnDebounce {
     }
 
     queuedCount(gameId: string, slotIndex: number): number {
-        return this.pendingQueue.filter(
-            (q) => q.gameId === gameId && q.slotIndex === slotIndex
-        ).length;
+        return this.pendingQueue.filter(q => q.gameId === gameId && q.slotIndex === slotIndex).length;
     }
 
     enqueue(item: QueuedMessage): void {
@@ -47,13 +45,9 @@ export class TurnDebounce {
             mqWarn(gameId, 'flush_skipped_llm_in_flight', { slotIndex });
             return;
         }
-        const batch = this.pendingQueue.filter(
-            (q) => q.gameId === gameId && q.slotIndex === slotIndex
-        );
+        const batch = this.pendingQueue.filter(q => q.gameId === gameId && q.slotIndex === slotIndex);
         if (!batch.length) return;
-        this.pendingQueue = this.pendingQueue.filter(
-            (q) => !(q.gameId === gameId && q.slotIndex === slotIndex)
-        );
+        this.pendingQueue = this.pendingQueue.filter(q => !(q.gameId === gameId && q.slotIndex === slotIndex));
         this.llmInFlight.set(key, true);
         mqLog(gameId, 'teacher_turn_start', { messages: batch.length, slotIndex });
         try {
@@ -61,9 +55,7 @@ export class TurnDebounce {
         } finally {
             this.llmInFlight.delete(key);
             mqLog(gameId, 'teacher_turn_end', { slotIndex });
-            const more = this.pendingQueue.filter(
-                (q) => q.gameId === gameId && q.slotIndex === slotIndex
-            );
+            const more = this.pendingQueue.filter(q => q.gameId === gameId && q.slotIndex === slotIndex);
             if (more.length) this.schedule(gameId, slotIndex, onBatch);
         }
     }

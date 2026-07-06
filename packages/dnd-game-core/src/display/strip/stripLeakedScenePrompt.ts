@@ -1,11 +1,9 @@
-const SCENE_PROMPT_DESCRIPTOR_LINE =
-    /^(?:pc-\d+|[a-z0-9][a-z0-9-]{1,40})\s*\([^)\n]{1,120}\):\s+.{12,}$/i;
+const SCENE_PROMPT_DESCRIPTOR_LINE = /^(?:pc-\d+|[a-z0-9][a-z0-9-]{1,40})\s*\([^)\n]{1,120}\):\s+.{12,}$/i;
 
 const SCENE_PROMPT_LEAK_MARKER =
     /\b(?:locked appearance|fixed face|fixed skin tone|full-body outfit|never change clothing|silhouette|iconic\s+\w+\s+gear|preserve\s+their\s+exact)\b/i;
 
-const EXPLORATION_MAP_HEADER =
-    /^\s*(?:the\s+)?(?:current\s+)?exploration\s+map\b/i;
+const EXPLORATION_MAP_HEADER = /^\s*(?:the\s+)?(?:current\s+)?exploration\s+map\b/i;
 const EXPLORATION_MAP_EXPOSITION = /^\s*(?:the\s+)?(?:current\s+)?exposition\s+map\b/i;
 const MAP_CREATURE_TOKENS_HEADER = /^\s*MAP CREATURE TOKENS(?:\s+AT\s+PARTY\s+ROOM)?\b/i;
 const VISUAL_REGISTRY_HEADER = /^\s*CURRENT VISUAL REGISTRY\s*:?\s*$/i;
@@ -18,12 +16,9 @@ const COMPASS_NAV_HEADER = /^\s*(?:the\s+)?compass\s+nav\b/i;
 const BEAT_PLAN_JSON_LINE =
     /^\s*["']?(?:movement|rolls|doorStates|spellCasts|partyLayout|defeatedEntities|attacks|damage|status)["']?\s*:/i;
 const LEAKED_KIND_LABEL_LINE = /^(?:Action|Speech|Ooc)\s*$/i;
-const COMPASS_EXIT_LINE =
-    /^\s*(?:north|south|east|west)\s*(?:->|→)\s*[\w-]+\s*\([^)]+\)\s*\[(?:open|blocked[^\]]*)]/i;
-const COMPASS_NAV_STATUS_LINE =
-    /^\s*(?:north|south|east|west)\s*:\s*(?:no passage|open|blocked)\b/i;
-const TRAILING_DM_PROMPT_LINE =
-    /^(?:please proceed\.?|what do you do next\??|how do you proceed\??)\s*$/i;
+const COMPASS_EXIT_LINE = /^\s*(?:north|south|east|west)\s*(?:->|→)\s*[\w-]+\s*\([^)]+\)\s*\[(?:open|blocked[^\]]*)]/i;
+const COMPASS_NAV_STATUS_LINE = /^\s*(?:north|south|east|west)\s*:\s*(?:no passage|open|blocked)\b/i;
+const TRAILING_DM_PROMPT_LINE = /^(?:please proceed\.?|what do you do next\??|how do you proceed\??)\s*$/i;
 const PC_JSON_STAT_LINE = /^pc-\d+\s*:\s*\{/i;
 const MAP_DUMP_LINE =
     /^-\s+(?:slot \d+ at |[a-z0-9][a-z0-9-]*(?:\s*<->\s*[a-z0-9][a-z0-9-]*)?(?:\s*:|\s*$)|\w[\w-]*\s*->\s*\w)/i;
@@ -66,7 +61,6 @@ function isInternalLeakLine(trimmed: string): boolean {
     if (MAP_ENTITY_TOKEN_LINE.test(trimmed)) return true;
     if (BEAT_PLAN_JSON_LINE.test(trimmed)) return true;
     return /^[\s{}[\],":]*$/.test(trimmed) && /["']?(?:movement|rolls|status)["']?/.test(trimmed);
-
 }
 
 function stripTrailingLeakedLabels(lines: string[]): string[] {
@@ -104,12 +98,12 @@ function isDescriptorLine(trimmed: string): boolean {
 }
 
 function truncateAtInternalSection(lines: string[]): string[] {
-    const idx = lines.findIndex((line) => isInternalSectionHeader(line));
+    const idx = lines.findIndex(line => isInternalSectionHeader(line));
     return idx >= 0 ? lines.slice(0, idx) : lines;
 }
 
 function stripDescriptorLines(lines: string[]): string[] {
-    return lines.filter((line) => {
+    return lines.filter(line => {
         const trimmed = line.trim();
         return !isDescriptorLine(trimmed) && !isInternalLeakLine(trimmed);
     });

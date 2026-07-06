@@ -16,7 +16,7 @@ export function formatPlayerTurnsForBookkeeping(
     sheets: Record<string, CharacterSheet>
 ): string {
     return messages
-        .map((m) => {
+        .map(m => {
             if (m.authorSlot === 'DM') return `[DM] ${m.text}`;
             return formatChatMessageForLlm(m, sheets);
         })

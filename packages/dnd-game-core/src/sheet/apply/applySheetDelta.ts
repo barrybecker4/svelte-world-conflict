@@ -13,9 +13,7 @@ function cloneSheetForDelta(sheet: CharacterSheet): CharacterSheet {
         languages: [...(sheet.languages ?? ['Common'])],
         features: [...(sheet.features ?? [])],
         spellSlots: {
-            byLevel: Object.fromEntries(
-                Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }])
-            )
+            byLevel: Object.fromEntries(Object.entries(sheet.spellSlots?.byLevel ?? {}).map(([k, v]) => [k, { ...v }]))
         }
     });
 }
@@ -31,7 +29,7 @@ function applyHpDelta(sheet: CharacterSheet, delta: SheetDelta): void {
 function applyInventoryDelta(sheet: CharacterSheet, delta: SheetDelta): void {
     if (delta.inventoryAdd) {
         for (const item of delta.inventoryAdd) {
-            const existing = sheet.inventory.find((i) => i.id === item.id);
+            const existing = sheet.inventory.find(i => i.id === item.id);
             if (existing) {
                 existing.quantity = (existing.quantity ?? 1) + (item.quantity ?? 1);
             } else {
@@ -40,7 +38,7 @@ function applyInventoryDelta(sheet: CharacterSheet, delta: SheetDelta): void {
         }
     }
     if (delta.inventoryRemove) {
-        sheet.inventory = sheet.inventory.filter((i) => !delta.inventoryRemove!.includes(i.id));
+        sheet.inventory = sheet.inventory.filter(i => !delta.inventoryRemove!.includes(i.id));
     }
 }
 
@@ -51,20 +49,20 @@ function applyConditionDelta(sheet: CharacterSheet, delta: SheetDelta): void {
         }
     }
     if (delta.conditionRemove) {
-        sheet.conditions = sheet.conditions.filter((c) => !delta.conditionRemove!.includes(c));
+        sheet.conditions = sheet.conditions.filter(c => !delta.conditionRemove!.includes(c));
     }
 }
 
 function applySpellAndSlotDelta(sheet: CharacterSheet, delta: SheetDelta): void {
     if (delta.spellAdd) {
         for (const spell of delta.spellAdd) {
-            if (!sheet.spells.some((s) => s.id === spell.id)) {
+            if (!sheet.spells.some(s => s.id === spell.id)) {
                 sheet.spells.push(spell);
             }
         }
     }
     if (delta.spellRemove) {
-        sheet.spells = sheet.spells.filter((s) => !delta.spellRemove!.includes(s.id));
+        sheet.spells = sheet.spells.filter(s => !delta.spellRemove!.includes(s.id));
     }
     if (delta.languageAdd) {
         for (const lang of delta.languageAdd) {
@@ -72,7 +70,7 @@ function applySpellAndSlotDelta(sheet: CharacterSheet, delta: SheetDelta): void 
         }
     }
     if (delta.languageRemove) {
-        sheet.languages = sheet.languages.filter((l) => !delta.languageRemove!.includes(l));
+        sheet.languages = sheet.languages.filter(l => !delta.languageRemove!.includes(l));
     }
     if (delta.featureAdd) {
         for (const feat of delta.featureAdd) {
@@ -80,7 +78,7 @@ function applySpellAndSlotDelta(sheet: CharacterSheet, delta: SheetDelta): void 
         }
     }
     if (delta.featureRemove) {
-        sheet.features = sheet.features.filter((f) => !delta.featureRemove!.includes(f));
+        sheet.features = sheet.features.filter(f => !delta.featureRemove!.includes(f));
     }
     if (delta.spellSlotUse) {
         const key = slotLevelKey(delta.spellSlotUse.level);

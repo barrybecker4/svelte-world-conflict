@@ -1,12 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-    getAuthKv,
-    getDepthsAuthConfig,
-    getMergedServerEnv,
-    isHostAuthReady
-} from './authConfig';
+import { getAuthKv, getDepthsAuthConfig, getMergedServerEnv, isHostAuthReady } from './authConfig';
 
-vi.mock('multiplayer-framework/server', async (importOriginal) => {
+vi.mock('multiplayer-framework/server', async importOriginal => {
     const actual = await importOriginal<typeof import('multiplayer-framework/server')>();
     return {
         ...actual,

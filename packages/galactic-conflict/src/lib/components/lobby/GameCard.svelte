@@ -10,10 +10,11 @@
     $: playerCount = game.players?.length || game.playerSlots?.length || 0;
     $: neutralPlanets = game.settings?.neutralPlanetCount ?? 8;
     $: totalPlanets = playerCount + neutralPlanets;
-    $: openSlots = game.playerSlots?.filter((s: any) => {
-        if (s.type !== 'Open') return false;
-        return !game.players?.some((p: any) => p.slotIndex === s.slotIndex);
-    }) || [];
+    $: openSlots =
+        game.playerSlots?.filter((s: any) => {
+            if (s.type !== 'Open') return false;
+            return !game.players?.some((p: any) => p.slotIndex === s.slotIndex);
+        }) || [];
     $: timeAgo = game.createdAt ? formatTimeAgo(game.createdAt) : '';
 
     function handleJoin() {
@@ -49,14 +50,7 @@
             </span>
         </div>
         {#if openSlots.length > 0}
-            <button
-                type="button"
-                class="join-btn"
-                data-testid="lobby-join-button"
-                on:click={handleJoin}
-            >
-                Join
-            </button>
+            <button type="button" class="join-btn" data-testid="lobby-join-button" on:click={handleJoin}> Join </button>
         {/if}
     </div>
     <div class="settings-preview">
@@ -69,7 +63,12 @@
     {#if game.playerSlots?.length}
         <div class="roster">
             {#each game.playerSlots as slot}
-                <span class="roster-slot {slot.type === 'Open' && !game.players?.some((p: any) => p.slotIndex === slot.slotIndex) ? 'empty' : 'filled'}">
+                <span
+                    class="roster-slot {slot.type === 'Open' &&
+                    !game.players?.some((p: any) => p.slotIndex === slot.slotIndex)
+                        ? 'empty'
+                        : 'filled'}"
+                >
                     {rosterLabel(slot)}
                 </span>
             {/each}

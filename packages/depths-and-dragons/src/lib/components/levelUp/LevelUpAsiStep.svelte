@@ -37,12 +37,8 @@
     <p class="mt-2 text-sm text-stone-300">Increase one ability by 2, or two abilities by 1 each (max 20).</p>
 
     <div class="mt-4 flex gap-2">
-        <Button variant={mode === 'plus2' ? 'primary' : 'ghost'} onclick={() => (mode = 'plus2')}>
-            +2 to one
-        </Button>
-        <Button variant={mode === 'plus1' ? 'primary' : 'ghost'} onclick={() => (mode = 'plus1')}>
-            +1 to two
-        </Button>
+        <Button variant={mode === 'plus2' ? 'primary' : 'ghost'} onclick={() => (mode = 'plus2')}>+2 to one</Button>
+        <Button variant={mode === 'plus1' ? 'primary' : 'ghost'} onclick={() => (mode = 'plus1')}>+1 to two</Button>
     </div>
 
     {#if mode === 'plus2'}

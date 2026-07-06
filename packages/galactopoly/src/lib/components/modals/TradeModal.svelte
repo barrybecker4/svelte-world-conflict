@@ -28,12 +28,15 @@
         }) => void;
         onaccept?: (tradeId: string) => void | Promise<void>;
         onreject?: (tradeId: string) => void | Promise<void>;
-        onnegotiate?: (tradeId: string, offer: {
-            newInitiatorProperties: number[];
-            newRecipientProperties: number[];
-            newInitiatorMoney: number;
-            newRecipientMoney: number;
-        }) => void;
+        onnegotiate?: (
+            tradeId: string,
+            offer: {
+                newInitiatorProperties: number[];
+                newRecipientProperties: number[];
+                newInitiatorMoney: number;
+                newRecipientMoney: number;
+            }
+        ) => void;
     }
 
     let {
@@ -67,8 +70,7 @@
     const availablePlayers = $derived.by(() => {
         if (!gameState) return [];
         return gameState.players.filter(
-            p => p.slotIndex !== playerSlotIndex && 
-            !(gameState.eliminatedPlayers || []).includes(p.slotIndex)
+            p => p.slotIndex !== playerSlotIndex && !(gameState.eliminatedPlayers || []).includes(p.slotIndex)
         );
     });
 
@@ -126,24 +128,24 @@
     // In create mode or negotiate mode: show all tradable properties
     const initiatorProperties = $derived.by(() => {
         if (!gameState || leftPanelSlot === null) return [];
-        
+
         // In view mode (not negotiating), only show the properties that are part of the trade
         if ((mode === 'view' || mode === 'view-initiator') && !isNegotiating) {
             return sortPropertiesByPosition(selectedInitiatorProperties);
         }
-        
+
         // In create mode or negotiate mode, show all tradable properties
         return sortPropertiesByPosition(getTradableProperties(gameState, leftPanelSlot));
     });
 
     const recipientProperties = $derived.by(() => {
         if (!gameState || rightPanelSlot === null) return [];
-        
+
         // In view mode (not negotiating), only show the properties that are part of the trade
         if ((mode === 'view' || mode === 'view-initiator') && !isNegotiating) {
             return sortPropertiesByPosition(selectedRecipientProperties);
         }
-        
+
         // In create mode or negotiate mode, show all tradable properties
         return sortPropertiesByPosition(getTradableProperties(gameState, rightPanelSlot));
     });
@@ -210,7 +212,7 @@
 
         const currentTradeOfferId = tradeOffer?.id ?? null;
         const modalJustOpened = !previouslyOpen && isOpen;
-        
+
         // Reset if this is a new trade offer or modal just opened
         if (currentTradeOfferId !== lastTradeOfferId || modalJustOpened) {
             lastTradeOfferId = currentTradeOfferId;
@@ -240,8 +242,12 @@
     });
 
     // Get max money for each player
-    const maxInitiatorMoney = $derived(leftPanelSlot !== null && gameState ? (gameState.playerCredits[leftPanelSlot] || 0) : 0);
-    const maxRecipientMoney = $derived(rightPanelSlot !== null && gameState ? (gameState.playerCredits[rightPanelSlot] || 0) : 0);
+    const maxInitiatorMoney = $derived(
+        leftPanelSlot !== null && gameState ? gameState.playerCredits[leftPanelSlot] || 0 : 0
+    );
+    const maxRecipientMoney = $derived(
+        rightPanelSlot !== null && gameState ? gameState.playerCredits[rightPanelSlot] || 0 : 0
+    );
 
     function handleClose() {
         if (onclose) {
@@ -292,7 +298,7 @@
                 isNegotiating = true;
                 return;
             }
-            
+
             // When actually submitting the negotiation, roles swap:
             // - Old recipient becomes new initiator
             // - Old initiator becomes new recipient
@@ -328,8 +334,10 @@
         if (mode !== 'create') return false;
         if (selectedRecipient === null) return false;
         // Must have at least one property or money from each side
-        return (selectedInitiatorProperties.length > 0 || initiatorMoney > 0) &&
-               (selectedRecipientProperties.length > 0 || recipientMoney > 0);
+        return (
+            (selectedInitiatorProperties.length > 0 || initiatorMoney > 0) &&
+            (selectedRecipientProperties.length > 0 || recipientMoney > 0)
+        );
     });
 
     const title = $derived.by(() => {
@@ -342,10 +350,7 @@
 <GameModal {isOpen} {title} onclose={handleClose} width="800px" customClass="trade-modal">
     <div class="trade-content">
         {#if mode === 'create' && selectedRecipient === null}
-            <TradePlayerSelection
-                {availablePlayers}
-                onPlayerSelect={handlePlayerSelect}
-            />
+            <TradePlayerSelection {availablePlayers} onPlayerSelect={handlePlayerSelect} />
         {:else}
             <!-- Two-panel trade view -->
             <div class="trade-panels">
@@ -360,12 +365,21 @@
                     {getPropertyName}
                     {getPropertyColor}
                     onToggleProperty={toggleInitiatorProperty}
-                    onMoneyChange={(money) => { initiatorMoney = money; }}
+                    onMoneyChange={money => {
+                        initiatorMoney = money;
+                    }}
                 />
 
                 <!-- Middle: Bidirectional Arrow -->
                 <div class="trade-arrow">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
                         <!-- Horizontal line -->
                         <line x1="4" y1="12" x2="20" y2="12" />
                         <!-- Right arrow (top) -->
@@ -386,7 +400,9 @@
                     {getPropertyName}
                     {getPropertyColor}
                     onToggleProperty={toggleRecipientProperty}
-                    onMoneyChange={(money) => { recipientMoney = money; }}
+                    onMoneyChange={money => {
+                        recipientMoney = money;
+                    }}
                 />
             </div>
         {/if}
@@ -394,35 +410,21 @@
 
     {#snippet footer()}
         {#if mode === 'create' && selectedRecipient !== null}
-            <Button variant="primary" onclick={handleOffer} disabled={!canOffer}>
-                Offer
-            </Button>
-            <Button variant="ghost" onclick={handleClose}>
-                Cancel
-            </Button>
+            <Button variant="primary" onclick={handleOffer} disabled={!canOffer}>Offer</Button>
+            <Button variant="ghost" onclick={handleClose}>Cancel</Button>
         {:else if mode === 'view'}
             {#if isNegotiating}
-                <Button variant="primary" onclick={handleNegotiate}>
-                    Send Counter-Offer
-                </Button>
-                <Button variant="ghost" onclick={() => isNegotiating = false}>
-                    Cancel
-                </Button>
+                <Button variant="primary" onclick={handleNegotiate}>Send Counter-Offer</Button>
+                <Button variant="ghost" onclick={() => (isNegotiating = false)}>Cancel</Button>
             {:else}
                 <Button variant="primary" onclick={handleAccept} disabled={isSubmitting}>
                     {isSubmitting ? 'Accepting...' : 'Accept'}
                 </Button>
-                <Button variant="secondary" onclick={handleNegotiate} disabled={isSubmitting}>
-                    Negotiate
-                </Button>
-                <Button variant="ghost" onclick={handleReject} disabled={isSubmitting}>
-                    Reject
-                </Button>
+                <Button variant="secondary" onclick={handleNegotiate} disabled={isSubmitting}>Negotiate</Button>
+                <Button variant="ghost" onclick={handleReject} disabled={isSubmitting}>Reject</Button>
             {/if}
         {:else if mode === 'view-initiator'}
-            <Button variant="ghost" onclick={handleClose}>
-                Close
-            </Button>
+            <Button variant="ghost" onclick={handleClose}>Close</Button>
         {/if}
     {/snippet}
 </GameModal>
@@ -453,4 +455,3 @@
         height: 100%;
     }
 </style>
-

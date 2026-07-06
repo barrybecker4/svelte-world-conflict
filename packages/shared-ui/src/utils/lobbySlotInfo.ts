@@ -20,7 +20,7 @@ export function getLobbySlotInfo(
         return { ...base, canJoin: base.type === 'open' && base.canJoin !== false };
     }
 
-    const player = game.players?.find((p) => p.slotIndex === slotIndex);
+    const player = game.players?.find(p => p.slotIndex === slotIndex);
     if (treatSlot0AsCreator && slotIndex === 0 && player?.name) {
         return { ...base, type: 'creator', name: player.name, canJoin: false };
     }

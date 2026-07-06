@@ -24,7 +24,12 @@ test.describe('Smoke @smoke', () => {
 
         await navigateToGame(page, gameResult.gameId);
 
-        if (await page.getByTestId('waiting-room').isVisible().catch(() => false)) {
+        if (
+            await page
+                .getByTestId('waiting-room')
+                .isVisible()
+                .catch(() => false)
+        ) {
             await startGameFromWaitingRoom(page);
         }
 

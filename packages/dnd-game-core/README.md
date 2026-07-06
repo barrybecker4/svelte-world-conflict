@@ -12,14 +12,14 @@ There is no `dist` build step; bundlers resolve this package directly.
 
 ## Layout
 
-| Path | Contents |
-|------|----------|
-| `src/` | Game logic (dice, sheets, turns, maps, scenarios, bookkeeping, …) |
-| `data/scenarios/` | Scenario JSON + level-constraint files |
-| `data/monsters/` | Monster compendium (`compendium.json`) — combat, XP, spawn tier by `entityId` |
-| `data/maps/` | Authored blueprint variants (`variant-a`–`d`) and baked tile JSON |
-| `data/srd/` | SRD RAG chunks + `raw/` sources for ingest |
-| `data/lore/{packId}/` | Scenario lore chunks + `raw/lore.md` (matches `lorePackId` in scenario JSON) |
+| Path                  | Contents                                                                      |
+| --------------------- | ----------------------------------------------------------------------------- |
+| `src/`                | Game logic (dice, sheets, turns, maps, scenarios, bookkeeping, …)             |
+| `data/scenarios/`     | Scenario JSON + level-constraint files                                        |
+| `data/monsters/`      | Monster compendium (`compendium.json`) — combat, XP, spawn tier by `entityId` |
+| `data/maps/`          | Authored blueprint variants (`variant-a`–`d`) and baked tile JSON             |
+| `data/srd/`           | SRD RAG chunks + `raw/` sources for ingest                                    |
+| `data/lore/{packId}/` | Scenario lore chunks + `raw/lore.md` (matches `lorePackId` in scenario JSON)  |
 
 Ingest/embed/upload scripts live in `depths-and-dragons` (`npm run ingest:srd`, `ingest:lore`, …).
 
@@ -60,4 +60,3 @@ npx tsc --noEmit
 ## Boundaries
 
 Do not import `$lib`, Svelte, `multiplayer-framework`, or `shared-ui` from this package. Root `eslint.config.js` enforces that on `packages/dnd-game-core/src/**`.
-

@@ -74,11 +74,7 @@ export function createPhaserImpact(x: number, y: number, now = performance.now()
     };
 }
 
-export function updateAndDrawPhotonImpact(
-    ctx: CanvasRenderingContext2D,
-    effect: ImpactEffect,
-    now: number
-): boolean {
+export function updateAndDrawPhotonImpact(ctx: CanvasRenderingContext2D, effect: ImpactEffect, now: number): boolean {
     const duration = effect.variant === 'phaser' ? PHASER_IMPACT_DURATION_MS : PHOTON_IMPACT_DURATION_MS;
     const age = now - effect.startedAt;
     if (age >= duration) return false;

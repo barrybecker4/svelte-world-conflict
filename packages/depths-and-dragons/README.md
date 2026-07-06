@@ -42,12 +42,12 @@ A new game starts automatically when **every** player slot is filled (e.g. 2/2 i
 
 Old game data is removed from `DND_KV`, the shared game-state worker, and R2 scene images (`SCENE_IMAGES` on the session worker):
 
-| Status | Retention |
-|--------|-----------|
-| `PENDING` (lobby never started) | 24 hours from `createdAt` |
+| Status                           | Retention                     |
+| -------------------------------- | ----------------------------- |
+| `PENDING` (lobby never started)  | 24 hours from `createdAt`     |
 | `ACTIVE` (not explicitly paused) | 24 hours since `lastUpdateAt` |
-| `PAUSED` (explicit pause) | 14 days since `lastUpdateAt` |
-| `COMPLETED` | removed immediately |
+| `PAUSED` (explicit pause)        | 14 days since `lastUpdateAt`  |
+| `COMPLETED`                      | removed immediately           |
 
 Pruning runs in the background when listing open games (`GET /api/games/open` returns immediately; expired games are deleted asynchronously), when loading a game (`GET /api/game/:id`), and via `POST /api/admin/cleanup?dryRun=true`. In production, set `SERVICE_AUTH_SECRET` and send `X-Service-Auth` on admin and internal routes; without the secret, those routes are denied outside local dev. Per-game session Durable Objects may remain until Cloudflare evicts idle instances; they hold no persistent game blobs.
 
@@ -55,9 +55,9 @@ Pruning runs in the background when listing open games (`GET /api/games/open` re
 
 Depths & Dragons is **two production deployables**, unlike most monorepo games (which are only a Pages app plus the shared multiplayer worker).
 
-| Deployable | Cloudflare product | What it runs |
-|------------|-------------------|--------------|
-| **Pages client** | `depths-and-dragons` (Pages) | SvelteKit app: auth, lobby, game UI |
+| Deployable         | Cloudflare product                    | What it runs                                        |
+| ------------------ | ------------------------------------- | --------------------------------------------------- |
+| **Pages client**   | `depths-and-dragons` (Pages)          | SvelteKit app: auth, lobby, game UI                 |
 | **Session worker** | `depths-and-dragons-session` (Worker) | LLM DM turns, per-game WebSocket, scene images, RAG |
 
 If your Pages project is connected to Git (like World Conflict), a **git push only updates the client**. The session worker is **never** deployed by the Pages build — you must deploy it separately when its code changes.
@@ -81,12 +81,12 @@ npm run deploy:depths-session
 
 ### What to deploy when
 
-| You changed… | Deploy |
-|--------------|--------|
-| Svelte UI, routes, client-only code | **Pages** only (or git push if Pages CI is connected) |
-| `worker/` (`DndSessionDO`, prompts, RAG, images) | **Session worker** |
+| You changed…                                        | Deploy                                                                 |
+| --------------------------------------------------- | ---------------------------------------------------------------------- |
+| Svelte UI, routes, client-only code                 | **Pages** only (or git push if Pages CI is connected)                  |
+| `worker/` (`DndSessionDO`, prompts, RAG, images)    | **Session worker**                                                     |
 | `src/lib/game/` (map, movement, bookkeeping, types) | **Both** — the session worker imports shared game logic from `src/lib` |
-| `packages/multiplayer-framework` worker | **`npm run deploy:worker`** from repo root (shared by all games; rare) |
+| `packages/multiplayer-framework` worker             | **`npm run deploy:worker`** from repo root (shared by all games; rare) |
 
 ### Production URLs
 
@@ -97,30 +97,30 @@ After deploy, hard-refresh the browser so the new client bundle loads.
 
 ## Configuration
 
-| Env / binding | Purpose |
-|---------------|---------|
-| `DND_KV` | Lobby, paused games, stats |
-| `AUTH_KV` | Shared accounts (magic-link auth, entitlements); same namespace id across games that share login |
-| `SESSION_SIGNING_SECRET` | Signs session cookies (required for auth) |
-| `RESEND_API_KEY` / `AUTH_FROM_EMAIL` | Magic-link email (Resend) |
-| `AUTH_APP_BASE_URL` | Optional canonical origin for verify links (custom domain). If unset, links use the request host; local default in code is `http://localhost:5177` only for localhost requests. |
-| `REQUIRE_PAID_SUBSCRIPTION` | `true` when Stripe billing is enabled; `false` = verified email can host (Phase 1) |
-| `STRIPE_*` | Checkout + webhook when billing is enabled |
-| `SERVICE_AUTH_SECRET` | Optional HMAC header for session worker `/notify` and `/resume` |
-| `ENTITLEMENT_ALLOWLIST_EMAILS` | Comma-separated emails with full access (founder bypass) |
-| `RAG_MODE` | `keyword` (local default; no embed) or `vectorize` (embed + Vectorize when bound) |
-| `RULES_INDEX` | Vectorize index for SRD RAG (required for semantic rules RAG when `RAG_MODE=vectorize`) |
-| `LORE_INDEX` | Vectorize index for scenario lore RAG (filtered by `lorePackId` metadata) |
-| `LLM_PROVIDER` | `workers-ai` (default), `claude`, `openai`, `gemini` |
-| `DND_SKIP_BEAT_PLAN` | Session worker only: set to `true` to skip the pre-turn **PlayerBeatPlan** LLM (empty plan). Use for debugging only; movement/dice/party then rely on fallbacks or bookkeeping. |
-| `WORKERS_AI_NARRATIVE_MODEL` | Local/default: `@cf/meta/llama-3.1-8b-instruct-fast`; production deploy: `llama-3.3-70b-instruct-fp8-fast` ([catalog](https://developers.cloudflare.com/workers-ai/models/)) |
-| `WORKERS_AI_NARRATIVE_MAX_TOKENS` | Local/default: `1024`; production: `2048` |
-| `WORKERS_AI_STRUCTURED_MODEL` | `@cf/meta/llama-3.1-8b-instruct-fast` (PlayerBeatPlan + bookkeeping JSON) |
-| `PAGES_APP_URL` | Session worker: Pages origin for PC portrait fetches (consistent scene art) |
-| `WORKERS_AI_SCENE_IMAGE_MODEL` | Session worker: Flux 2 model for consistent scene art (default `flux-2-klein-4b`) |
-| `WORKERS_AI_SCENE_IMAGE_GUIDANCE` | Session worker: Flux Klein guidance scale (default `3.5`) |
-| `SHARED_STATE_WORKER_URL` | Framework worker for `/state` |
-| `ANTHROPIC_API_KEY` etc. | When using non-Workers-AI providers |
+| Env / binding                        | Purpose                                                                                                                                                                         |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DND_KV`                             | Lobby, paused games, stats                                                                                                                                                      |
+| `AUTH_KV`                            | Shared accounts (magic-link auth, entitlements); same namespace id across games that share login                                                                                |
+| `SESSION_SIGNING_SECRET`             | Signs session cookies (required for auth)                                                                                                                                       |
+| `RESEND_API_KEY` / `AUTH_FROM_EMAIL` | Magic-link email (Resend)                                                                                                                                                       |
+| `AUTH_APP_BASE_URL`                  | Optional canonical origin for verify links (custom domain). If unset, links use the request host; local default in code is `http://localhost:5177` only for localhost requests. |
+| `REQUIRE_PAID_SUBSCRIPTION`          | `true` when Stripe billing is enabled; `false` = verified email can host (Phase 1)                                                                                              |
+| `STRIPE_*`                           | Checkout + webhook when billing is enabled                                                                                                                                      |
+| `SERVICE_AUTH_SECRET`                | Optional HMAC header for session worker `/notify` and `/resume`                                                                                                                 |
+| `ENTITLEMENT_ALLOWLIST_EMAILS`       | Comma-separated emails with full access (founder bypass)                                                                                                                        |
+| `RAG_MODE`                           | `keyword` (local default; no embed) or `vectorize` (embed + Vectorize when bound)                                                                                               |
+| `RULES_INDEX`                        | Vectorize index for SRD RAG (required for semantic rules RAG when `RAG_MODE=vectorize`)                                                                                         |
+| `LORE_INDEX`                         | Vectorize index for scenario lore RAG (filtered by `lorePackId` metadata)                                                                                                       |
+| `LLM_PROVIDER`                       | `workers-ai` (default), `claude`, `openai`, `gemini`                                                                                                                            |
+| `DND_SKIP_BEAT_PLAN`                 | Session worker only: set to `true` to skip the pre-turn **PlayerBeatPlan** LLM (empty plan). Use for debugging only; movement/dice/party then rely on fallbacks or bookkeeping. |
+| `WORKERS_AI_NARRATIVE_MODEL`         | Local/default: `@cf/meta/llama-3.1-8b-instruct-fast`; production deploy: `llama-3.3-70b-instruct-fp8-fast` ([catalog](https://developers.cloudflare.com/workers-ai/models/))    |
+| `WORKERS_AI_NARRATIVE_MAX_TOKENS`    | Local/default: `1024`; production: `2048`                                                                                                                                       |
+| `WORKERS_AI_STRUCTURED_MODEL`        | `@cf/meta/llama-3.1-8b-instruct-fast` (PlayerBeatPlan + bookkeeping JSON)                                                                                                       |
+| `PAGES_APP_URL`                      | Session worker: Pages origin for PC portrait fetches (consistent scene art)                                                                                                     |
+| `WORKERS_AI_SCENE_IMAGE_MODEL`       | Session worker: Flux 2 model for consistent scene art (default `flux-2-klein-4b`)                                                                                               |
+| `WORKERS_AI_SCENE_IMAGE_GUIDANCE`    | Session worker: Flux Klein guidance scale (default `3.5`)                                                                                                                       |
+| `SHARED_STATE_WORKER_URL`            | Framework worker for `/state`                                                                                                                                                   |
+| `ANTHROPIC_API_KEY` etc.             | When using non-Workers-AI providers                                                                                                                                             |
 
 Workers AI uses the `[ai]` binding in `worker/wrangler.toml` (remote inference in local dev). No separate API key is required on your Cloudflare account beyond normal Workers AI billing/limits.
 
@@ -146,10 +146,10 @@ When the game master emits an `<IMAGE>` tag, the session worker builds a prompt 
 
 **Host options** (configure page, fixed at game creation on `game.dnd`):
 
-| Option | Default | Behavior |
-|--------|---------|----------|
-| Consistent character art | off | **On:** `@cf/black-forest-labs/flux-2-klein-4b` with up to 4 reference images. Each PC and creature gets a dedicated reference sheet on first `<IMAGE>` appearance (stored in R2 at `images/{gameId}/refs/{entityId}.jpeg`), then reused for later scenes. PCs fall back to static `full.webp` only until their reference sheet exists. **Off:** `@cf/black-forest-labs/flux-1-schnell` (text + `visualRegistry` only). |
-| Large scene images (1024×1024) | off (512×512) | Output size for the Flux 2 path only; Schnell does not expose width/height in the Workers AI API today. |
+| Option                         | Default       | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Consistent character art       | off           | **On:** `@cf/black-forest-labs/flux-2-klein-4b` with up to 4 reference images. Each PC and creature gets a dedicated reference sheet on first `<IMAGE>` appearance (stored in R2 at `images/{gameId}/refs/{entityId}.jpeg`), then reused for later scenes. PCs fall back to static `full.webp` only until their reference sheet exists. **Off:** `@cf/black-forest-labs/flux-1-schnell` (text + `visualRegistry` only). |
+| Large scene images (1024×1024) | off (512×512) | Output size for the Flux 2 path only; Schnell does not expose width/height in the Workers AI API today.                                                                                                                                                                                                                                                                                                                 |
 
 Session worker env: optional `WORKERS_AI_SCENE_IMAGE_MODEL` (default `flux-2-klein-4b`), optional `WORKERS_AI_SCENE_IMAGE_GUIDANCE` (default `3.5`). Klein calls pass deterministic `seed` values for reproducibility. PC portraits for consistent art load from the **`CHARACTER_PORTRAITS` assets binding** (`static/characters` in the session worker) so local dev works without HTTP to the Pages app—Wrangler cannot reach `127.0.0.1:5177` from inside the worker. `PAGES_APP_URL` is a fallback for production. Restart `npm run dev:depths-session` after changing worker config.
 
@@ -217,12 +217,12 @@ Wire `LORE_INDEX` in `worker/wrangler.toml` (production). Lore chunks use metada
 
 Blueprint scenarios load pre-authored maps from `packages/dnd-game-core/data/maps/<scenario-id>/`. Each level has variants `a`–`d` listed in **`manifest.json`** (source of truth for which variants exist). Runtime code imports tile blueprints from `variant-{a-d}.ts` via `mapVariantRegistry.ts` in game-core.
 
-| Command | Purpose |
-|---------|---------|
-| `npm run validate:maps -w depths-and-dragons` | CI check: constraints, variant pools, tile grids (also runs before `npm test`) |
-| `npm run generate:map-variants -w depths-and-dragons` | Regenerate procedural/derived variants and refresh the registry |
-| `npm run export:maps -w depths-and-dragons` | Re-bake **Sunless Citadel variant-a** tiles after editing hand-authored `variant-a.ts` (fails fast on layout errors) |
-| `npm run generate:map-tileset -w depths-and-dragons` | Regenerate parchment WebP tile sprites |
+| Command                                               | Purpose                                                                                                              |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `npm run validate:maps -w depths-and-dragons`         | CI check: constraints, variant pools, tile grids (also runs before `npm test`)                                       |
+| `npm run generate:map-variants -w depths-and-dragons` | Regenerate procedural/derived variants and refresh the registry                                                      |
+| `npm run export:maps -w depths-and-dragons`           | Re-bake **Sunless Citadel variant-a** tiles after editing hand-authored `variant-a.ts` (fails fast on layout errors) |
+| `npm run generate:map-tileset -w depths-and-dragons`  | Regenerate parchment WebP tile sprites                                                                               |
 
 **Sunless Citadel** variant-a is hand-curated (`variant-a.ts` + `export:maps`). Variants b–d reuse variant-a room geometry and entities with mirrored layouts, then bake tiles. **Forge** and **Crypt** variant-a are generated once; b–d derive from that layout the same way.
 

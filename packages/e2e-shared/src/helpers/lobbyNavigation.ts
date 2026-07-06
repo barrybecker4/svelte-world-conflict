@@ -44,12 +44,22 @@ async function submitLegacyNameGateIfVisible(page: Page, playerName: string): Pr
 }
 
 async function ensureHomeScreen(page: Page, playerName: string): Promise<void> {
-    if (await page.getByTestId('home-screen').isVisible({ timeout: 2000 }).catch(() => false)) {
+    if (
+        await page
+            .getByTestId('home-screen')
+            .isVisible({ timeout: 2000 })
+            .catch(() => false)
+    ) {
         return;
     }
 
     await submitPlayerNameIfVisible(page, playerName);
-    if (await page.getByTestId('home-screen').isVisible({ timeout: 2000 }).catch(() => false)) {
+    if (
+        await page
+            .getByTestId('home-screen')
+            .isVisible({ timeout: 2000 })
+            .catch(() => false)
+    ) {
         return;
     }
 
@@ -86,9 +96,9 @@ export async function enterLobbyWithName(page: Page, playerName: string): Promis
 
     await page.getByTestId('browse-open-games-btn').click();
 
-    await expect(
-        page.getByTestId('player-name-input').or(page.getByTestId('lobby-screen'))
-    ).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
+    await expect(page.getByTestId('player-name-input').or(page.getByTestId('lobby-screen'))).toBeVisible({
+        timeout: TIMEOUTS.ELEMENT_LOAD
+    });
 
     await submitPlayerNameIfVisible(page, playerName);
 
@@ -104,7 +114,8 @@ export async function waitForLobbySubscriptionReady(page: Page): Promise<void> {
     await expect(page.getByTestId('lobby-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
     await page
         .waitForResponse(
-            (response) => response.url().includes('/api/games/open') && response.request().method() === 'GET' && response.ok(),
+            response =>
+                response.url().includes('/api/games/open') && response.request().method() === 'GET' && response.ok(),
             { timeout: 15000 }
         )
         .catch(() => {});
@@ -150,9 +161,9 @@ export async function joinGameViaLobby(page: Page, gameId: string, playerName: s
     const card = gameCardLocator(page, gameId);
     await clickJoinOnGameCard(card);
 
-    await expect(
-        page.getByTestId('waiting-room').or(page.getByTestId('game-interface'))
-    ).toBeVisible({ timeout: 30000 });
+    await expect(page.getByTestId('waiting-room').or(page.getByTestId('game-interface'))).toBeVisible({
+        timeout: 30000
+    });
 }
 
 export async function expectLobbyRosterIncludes(

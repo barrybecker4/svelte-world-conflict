@@ -4,10 +4,7 @@ import { ensureObjectiveProgress, pendingOutcome } from '@dnd/game-core/scenario
 
 export function buildEpilogueSystemPrompt(game: GameRecord, outcome: 'success' | 'failure'): string {
     const scenario = getScenarioById(game.dnd.scenarioId);
-    const guidance =
-        outcome === 'success'
-            ? scenario?.outcomes.success
-            : scenario?.outcomes.failure;
+    const guidance = outcome === 'success' ? scenario?.outcomes.success : scenario?.outcomes.failure;
 
     return `You are the game master delivering the FINAL EPILOGUE for this adventure.
 Outcome: ${outcome === 'success' ? 'SUCCESS' : 'FAILURE'}.

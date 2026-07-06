@@ -1,8 +1,5 @@
 import type { ExplorationMap, MapConnection, MapLocation, MapRegion } from '../types';
-import {
-    entityMarkerPosition,
-    visibleEntityMarkersForRoom
-} from '../../level/blueprintToMap';
+import { entityMarkerPosition, visibleEntityMarkersForRoom } from '../../level/blueprintToMap';
 import { regionCenter } from '../grid/gridCore';
 import { connectionKey } from '../directions/mapDirections';
 import { landmarkMarkerPosition } from '../core/mapLandmarks';
@@ -55,10 +52,7 @@ export function buildCreatureMarkers(
     return out;
 }
 
-export function buildDoorMarkers(
-    map: ExplorationMap,
-    visibleConns: MapConnection[]
-): MapViewForSlot['doorMarkers'] {
+export function buildDoorMarkers(map: ExplorationMap, visibleConns: MapConnection[]): MapViewForSlot['doorMarkers'] {
     const out: MapViewForSlot['doorMarkers'] = [];
     for (const conn of visibleConns) {
         const key = connectionKey(conn.from, conn.to);

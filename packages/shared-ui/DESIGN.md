@@ -7,12 +7,12 @@ design-system extraction tools (e.g. Claude Design) and for anyone implementing 
 
 ## Source of truth
 
-| Layer | File | Notes |
-|-------|------|-------|
-| Tokens | [src/styles/tokens.css](src/styles/tokens.css) | Colors, spacing, type scale, radii, shadows, z-index, `--game-accent-*` slots |
-| Shared globals | [src/styles/base.css](src/styles/base.css) | Body, scrollbars, selection, focus ring, tooltips, button glow — all accent-token driven |
-| Components | `src/components/` | ~40 Svelte 5 components, exported from [src/index.ts](src/index.ts) |
-| Component catalog | Storybook (`npm run storybook -w shared-ui`, port 6006) | One `*.stories.ts` per component |
+| Layer             | File                                                    | Notes                                                                                    |
+| ----------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Tokens            | [src/styles/tokens.css](src/styles/tokens.css)          | Colors, spacing, type scale, radii, shadows, z-index, `--game-accent-*` slots            |
+| Shared globals    | [src/styles/base.css](src/styles/base.css)              | Body, scrollbars, selection, focus ring, tooltips, button glow — all accent-token driven |
+| Components        | `src/components/`                                       | ~40 Svelte 5 components, exported from [src/index.ts](src/index.ts)                      |
+| Component catalog | Storybook (`npm run storybook -w shared-ui`, port 6006) | One `*.stories.ts` per component                                                         |
 
 Each game imports tokens + base in its `src/app.css` and keeps only game-specific styles there
 (accent overrides, board/map styles, player colors, animations).
@@ -21,15 +21,15 @@ Each game imports tokens + base in its `src/app.css` and keeps only game-specifi
 
 A game rethemes the shared globals by overriding the `--game-accent-*` tokens in its `app.css`:
 
-| Game | Accent | Where |
-|------|--------|-------|
-| world-conflict | blue (default) | `packages/world-conflict/src/app.css` |
-| galactic-conflict | purple `#a855f7` | `packages/galactic-conflict/src/app.css` |
-| galactopoly | blue (default) | `packages/galactopoly/src/app.css` |
-| into-the-singularity | blue (default) | `packages/into-the-singularity/src/app.css` |
-| fermi-showdown | cyan `#22d3ee` on zinc `#09090b` | `packages/fermi-showdown/src/app.css` |
-| depths-and-dragons | default (amber branding via Home gradients) | `packages/depths-and-dragons/src/app.css` |
-| quantum-tic-tac-toe / tic-tac-toe / usage-stats | blue (default) | respective `app.css` |
+| Game                                            | Accent                                      | Where                                       |
+| ----------------------------------------------- | ------------------------------------------- | ------------------------------------------- |
+| world-conflict                                  | blue (default)                              | `packages/world-conflict/src/app.css`       |
+| galactic-conflict                               | purple `#a855f7`                            | `packages/galactic-conflict/src/app.css`    |
+| galactopoly                                     | blue (default)                              | `packages/galactopoly/src/app.css`          |
+| into-the-singularity                            | blue (default)                              | `packages/into-the-singularity/src/app.css` |
+| fermi-showdown                                  | cyan `#22d3ee` on zinc `#09090b`            | `packages/fermi-showdown/src/app.css`       |
+| depths-and-dragons                              | default (amber branding via Home gradients) | `packages/depths-and-dragons/src/app.css`   |
+| quantum-tic-tac-toe / tic-tac-toe / usage-stats | blue (default)                              | respective `app.css`                        |
 
 Player colors and board/map palettes are game-specific and stay in each game package.
 

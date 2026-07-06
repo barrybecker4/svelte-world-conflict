@@ -67,7 +67,10 @@ function mutationContext(playerId: string): MutationLoopContext {
     };
 }
 
-const storage = { saveGame: vi.fn(), getGame: vi.fn() } as unknown as import('$lib/server/storage/GameStorage').GameStorage;
+const storage = {
+    saveGame: vi.fn(),
+    getGame: vi.fn()
+} as unknown as import('$lib/server/storage/GameStorage').GameStorage;
 
 describe('applyPlayerAction', () => {
     beforeEach(() => {

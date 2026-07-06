@@ -17,22 +17,15 @@
         { label: '5', value: 5 }
     ];
 
-    let {
-        humanPlayerCount,
-        selectedScenarioId,
-        scenarios,
-        onHumanPlayerCountChange,
-        onScenarioChange
-    }: Props = $props();
+    let { humanPlayerCount, selectedScenarioId, scenarios, onHumanPlayerCountChange, onScenarioChange }: Props =
+        $props();
 
     let isScenarioMenuOpen = $state(false);
     let hoveredScenarioId = $state<ScenarioId | null>(null);
 
-    const selectedScenario = $derived(
-        scenarios.find((scenario) => scenario.id === selectedScenarioId) ?? scenarios[0]
-    );
+    const selectedScenario = $derived(scenarios.find(scenario => scenario.id === selectedScenarioId) ?? scenarios[0]);
     const previewScenario = $derived(
-        scenarios.find((scenario) => scenario.id === (hoveredScenarioId ?? selectedScenarioId)) ?? selectedScenario
+        scenarios.find(scenario => scenario.id === (hoveredScenarioId ?? selectedScenarioId)) ?? selectedScenario
     );
 
     function handleScenarioSelect(scenarioId: ScenarioId): void {
@@ -50,7 +43,7 @@
             id="humanPlayers"
             class="select"
             value={humanPlayerCount}
-            onchange={(e) => onHumanPlayerCountChange(Number(e.currentTarget.value) as HumanPlayerCount)}
+            onchange={e => onHumanPlayerCountChange(Number(e.currentTarget.value) as HumanPlayerCount)}
         >
             {#each humanPlayerOptions as option}
                 <option value={option.value}>{option.label}</option>
@@ -61,7 +54,7 @@
         <label for="scenarioTrigger">Scenarios</label>
         <div
             class="scenario-picker"
-            onfocusout={(e) => {
+            onfocusout={e => {
                 const nextTarget = e.relatedTarget as Node | null;
                 if (!nextTarget || !e.currentTarget.contains(nextTarget)) {
                     isScenarioMenuOpen = false;

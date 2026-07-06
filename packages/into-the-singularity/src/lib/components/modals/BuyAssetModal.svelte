@@ -3,27 +3,25 @@
     import type { Company, MacroState } from '$lib/game/types';
     import type { TradableAsset } from '$lib/game/types/events';
     import { getAssetName } from '$lib/game/market/MarketUpdater';
-    import { applyBtcScarcityPricing, getBtcEffectiveBasePriceForBuy, getBtcSupplyInfo } from '$lib/game/market/bitcoin';
+    import {
+        applyBtcScarcityPricing,
+        getBtcEffectiveBasePriceForBuy,
+        getBtcSupplyInfo
+    } from '$lib/game/market/bitcoin';
     import { BTC_TRADE_FEE_RATE } from '$lib/game/constants/gameConstants';
     import { formatBitcoinAmount } from '$lib/game/utils/currencyDisplay';
     import CompactNumber from '$lib/components/CompactNumber.svelte';
     import { logger } from 'multiplayer-framework/shared';
     import { setOnboardingProgress } from '$lib/client/feedback/onboardingProgress';
 
-    const ALL_TRADABLE_ASSETS: TradableAsset[] = [
-        'stock_index',
-        'bond_index',
-        'gold',
-        'bitcoin',
-        'real_estate',
-    ];
+    const ALL_TRADABLE_ASSETS: TradableAsset[] = ['stock_index', 'bond_index', 'gold', 'bitcoin', 'real_estate'];
 
     const ASSET_PRICE_KEYS: Record<TradableAsset, keyof MacroState['assetPrices']> = {
         stock_index: 'stockIndex',
         bond_index: 'bondIndex',
         gold: 'gold',
         bitcoin: 'bitcoin',
-        real_estate: 'realEstate',
+        real_estate: 'realEstate'
     };
 
     function getPrice(asset: TradableAsset, macro: MacroState): number {
@@ -41,20 +39,11 @@
         onclose: () => void;
     }
 
-    let {
-        isOpen,
-        gameId,
-        playerId,
-        company,
-        macro,
-        companies,
-        formatCurrency,
-        onclose,
-    }: Props = $props();
+    let { isOpen, gameId, playerId, company, macro, companies, formatCurrency, onclose }: Props = $props();
 
     const tradableAssets = $derived(
         macro?.monetaryStandard === 'bitcoin'
-            ? (ALL_TRADABLE_ASSETS.filter((a) => a !== 'bitcoin' && a !== 'bond_index') as TradableAsset[])
+            ? (ALL_TRADABLE_ASSETS.filter(a => a !== 'bitcoin' && a !== 'bond_index') as TradableAsset[])
             : ALL_TRADABLE_ASSETS
     );
 
@@ -75,9 +64,7 @@
     const isBitcoinStandard = $derived(macro?.monetaryStandard === 'bitcoin');
     const btcPrice = $derived(macro?.assetPrices?.bitcoin ?? 1);
     const priceInSpendCurrency = $derived(
-        isBitcoinStandard && price > 0 && btcPrice > 0 && selectedAsset !== 'bitcoin'
-            ? price / btcPrice
-            : price
+        isBitcoinStandard && price > 0 && btcPrice > 0 && selectedAsset !== 'bitcoin' ? price / btcPrice : price
     );
     const cashAfterFee = $derived(
         selectedAsset === 'bitcoin' && cashAmount > 0 ? cashAmount * (1 - BTC_TRADE_FEE_RATE) : cashAmount
@@ -105,11 +92,7 @@
             : 0
     );
     const naiveQuantity = $derived(
-        price > 0 && cashAmount > 0
-            ? selectedAsset === 'bitcoin'
-                ? cashAfterFee / price
-                : cashAmount / price
-            : 0
+        price > 0 && cashAmount > 0 ? (selectedAsset === 'bitcoin' ? cashAfterFee / price : cashAmount / price) : 0
     );
     const btcUtilization = $derived.by(() => {
         if (selectedAsset !== 'bitcoin' || !macro) return 0;
@@ -125,25 +108,21 @@
     );
     const canSubmit = $derived(
         company &&
-        macro &&
-        gameId &&
-        playerId &&
-        cashAmount > 0 &&
-        cashAmount <= company.cash &&
-        price > 0 &&
-        !isSubmitting
+            macro &&
+            gameId &&
+            playerId &&
+            cashAmount > 0 &&
+            cashAmount <= company.cash &&
+            price > 0 &&
+            !isSubmitting
     );
 
     const cashFormatter = $derived(
-        isBitcoinStandard
-            ? (amount: number | null | undefined) => formatBitcoinAmount(amount ?? 0)
-            : formatCurrency
+        isBitcoinStandard ? (amount: number | null | undefined) => formatBitcoinAmount(amount ?? 0) : formatCurrency
     );
 
     const activeRecurringList = $derived(
-        company && !company.isAI && company.recurringAssetBuys?.length
-            ? company.recurringAssetBuys
-            : []
+        company && !company.isAI && company.recurringAssetBuys?.length ? company.recurringAssetBuys : []
     );
 
     function handleClose() {
@@ -167,8 +146,8 @@
                 body: JSON.stringify({
                     action: 'recurring_asset_buy_cancel',
                     playerId,
-                    data: {},
-                }),
+                    data: {}
+                })
             });
             const data = (await response.json().catch(() => ({}))) as { error?: string };
             if (!response.ok) {
@@ -194,8 +173,8 @@
                 body: JSON.stringify({
                     action: 'recurring_asset_buy_cancel',
                     playerId,
-                    data: { asset },
-                }),
+                    data: { asset }
+                })
             });
             const data = (await response.json().catch(() => ({}))) as { error?: string };
             if (!response.ok) {
@@ -225,9 +204,9 @@
                         side: 'buy',
                         asset: selectedAsset,
                         amount: cashAmount,
-                        ...(recurringBuy ? { recurring: true } : {}),
-                    },
-                }),
+                        ...(recurringBuy ? { recurring: true } : {})
+                    }
+                })
             });
             const jsonPromise = response.json();
             const data = (await jsonPromise.catch(() => ({}))) as {
@@ -254,12 +233,7 @@
     }
 </script>
 
-<Modal
-    isOpen={isOpen}
-    title="Buy asset"
-    width="480px"
-    onclose={handleClose}
->
+<Modal {isOpen} title="Buy asset" width="480px" onclose={handleClose}>
     {#if company && macro}
         <div class="space-y-4">
             <p class="text-sm text-gray-400">
@@ -271,9 +245,10 @@
             </p>
 
             {#if activeRecurringList.length > 0}
-                <div class="rounded-md border border-gray-600 bg-gray-800/50 p-3 text-sm space-y-2">
+                <div class="space-y-2 rounded-md border border-gray-600 bg-gray-800/50 p-3 text-sm">
                     <p class="text-xs text-gray-500">
-                        One summary per simulated year covers all auto-buys below. Each line runs weekly; skipped if cash is below that line&apos;s full amount.
+                        One summary per simulated year covers all auto-buys below. Each line runs weekly; skipped if
+                        cash is below that line&apos;s full amount.
                     </p>
                     <ul class="space-y-2">
                         {#each activeRecurringList as row (row.asset)}
@@ -296,33 +271,31 @@
                             </li>
                         {/each}
                     </ul>
-                    <Button
-                        variant="secondary"
-                        customClass="mt-1"
-                        disabled={isSubmitting}
-                        onclick={cancelAllRecurring}
-                    >
+                    <Button variant="secondary" customClass="mt-1" disabled={isSubmitting} onclick={cancelAllRecurring}>
                         Cancel all auto-buys
                     </Button>
                 </div>
             {/if}
 
             <div>
-                <p class="text-sm text-gray-400 block mb-2">Asset</p>
+                <p class="mb-2 block text-sm text-gray-400">Asset</p>
                 <div class="flex flex-wrap gap-2">
                     {#each tradableAssets as asset}
                         <button
                             type="button"
-                            class="px-3 py-2 rounded text-sm transition-colors {selectedAsset === asset
+                            class="rounded px-3 py-2 text-sm transition-colors {selectedAsset === asset
                                 ? 'bg-blue-600 text-white'
                                 : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
-                            onclick={() => { selectedAsset = asset; error = null; }}
+                            onclick={() => {
+                                selectedAsset = asset;
+                                error = null;
+                            }}
                         >
                             {getAssetName(asset)}
                         </button>
                     {/each}
                 </div>
-                <p class="text-xs text-gray-500 mt-1">
+                <p class="mt-1 text-xs text-gray-500">
                     Price: <CurrencyAmount
                         value={formatCurrency(priceInSpendCurrency)}
                         scaleAmount={priceInSpendCurrency}
@@ -337,7 +310,10 @@
                     label="Amount to spend"
                     cashBalance={company.cash}
                     value={cashAmount}
-                    onValueChange={(v) => { cashAmount = v; error = null; }}
+                    onValueChange={v => {
+                        cashAmount = v;
+                        error = null;
+                    }}
                     formatCurrency={cashFormatter}
                     scaleTooltipMode={isBitcoinStandard ? 'compact' : 'usdFiat'}
                 />
@@ -371,12 +347,16 @@
                                 scaleTooltipMode="compact"
                             />
                         {:else}
-                            <CompactNumber value={quantityPreview} /> {selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
+                            <CompactNumber value={quantityPreview} />
+                            {selectedAsset === 'gold' ? 'oz' : selectedAsset === 'real_estate' ? 'units' : 'shares'}
                         {/if}
                     {/if}
                 </p>
                 {#if selectedAsset === 'bitcoin' && cashAmount > 0}
-                    <p class="text-xs text-gray-500">0.5% fee applies to Bitcoin trades. Actual amount may be less when supply is limited or other players trade.</p>
+                    <p class="text-xs text-gray-500">
+                        0.5% fee applies to Bitcoin trades. Actual amount may be less when supply is limited or other
+                        players trade.
+                    </p>
                 {/if}
             {/if}
 
@@ -409,7 +389,7 @@
                 </p>
             {/if}
             {#if error}
-                <p class="text-amber-400 text-sm">{error}</p>
+                <p class="text-sm text-amber-400">{error}</p>
             {/if}
         </div>
     {:else}

@@ -34,9 +34,7 @@ export function isFiniteProjectedWorkforce(w: ProjectedWorkforce): boolean {
 
 export function companyHasRevenueSignal(company: Company): boolean {
     return (
-        (company.trailingAnnualRevenue ?? 0) > 0 ||
-        (company.dailyRevenue ?? 0) > 0 ||
-        (company.weeklyRevenue ?? 0) > 0
+        (company.trailingAnnualRevenue ?? 0) > 0 || (company.dailyRevenue ?? 0) > 0 || (company.weeklyRevenue ?? 0) > 0
     );
 }
 
@@ -69,8 +67,7 @@ export function computeProjectedWorkforce(
 
     const effectiveAnnualSalary = getEffectiveHumanSalary(company, macro);
     const weeklySalary = effectiveAnnualSalary > 0 ? effectiveAnnualSalary / WEEKS_PER_YEAR : 0;
-    const humanCount =
-        humanPayroll > 0 && weeklySalary > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
+    const humanCount = humanPayroll > 0 && weeklySalary > 0 ? Math.floor(humanPayroll / weeklySalary) : 0;
 
     const maxHumanForCompany = getMaxHumanEmployeesPerCompany(macro.globalPopulation);
     const cappedHumanCount = Math.min(humanCount, maxHumanForCompany);

@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameRecord } from '@dnd/game-core/types';
-import {
-    handlePlayerSlotEvent,
-    parsePlayerSlotEventRequest,
-    shouldProcessPlayerSlotEvent
-} from './playerSlotEvents';
+import { handlePlayerSlotEvent, parsePlayerSlotEventRequest, shouldProcessPlayerSlotEvent } from './playerSlotEvents';
 import { VersionConflictError } from '../storage/GameStorage';
 import type { GameStorage } from '../storage/GameStorage';
 

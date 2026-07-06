@@ -41,7 +41,7 @@
             <span class="player-name">{player.name}</span>
         {/if}
     </div>
-    
+
     <div class="panel-content">
         <!-- Money -->
         <div class="section">
@@ -57,7 +57,7 @@
                         min="0"
                         max={maxMoney}
                         value={money}
-                        oninput={(e) => onMoneyChange(Number((e.target as HTMLInputElement).value))}
+                        oninput={e => onMoneyChange(Number((e.target as HTMLInputElement).value))}
                         class="money-slider"
                     />
                 </div>
@@ -83,7 +83,12 @@
                                 onchange={() => onToggleProperty(propId)}
                                 disabled={isReadOnly}
                             />
-                            <div class="property-icon-wrapper" style="background: {colorStyles['--property-bg-start']}; border-color: {colorStyles.borderColor};">
+                            <div
+                                class="property-icon-wrapper"
+                                style="background: {colorStyles[
+                                    '--property-bg-start'
+                                ]}; border-color: {colorStyles.borderColor};"
+                            >
                                 <PropertyIcon propertyId={propId} />
                             </div>
                             <span>{getPropertyName(propId)}</span>
@@ -205,7 +210,7 @@
         border-color: rgba(37, 99, 235, 0.5);
     }
 
-    .property-item input[type="checkbox"] {
+    .property-item input[type='checkbox'] {
         cursor: pointer;
     }
 

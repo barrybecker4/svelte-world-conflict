@@ -21,7 +21,7 @@ async function deleteR2SceneImages(env: DndWorkerEnv, gameId: string): Promise<n
 
     do {
         const page = await bucket.list({ prefix, cursor });
-        await Promise.all(page.objects.map((obj) => bucket.delete(obj.key)));
+        await Promise.all(page.objects.map(obj => bucket.delete(obj.key)));
         deleted += page.objects.length;
         cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
@@ -35,10 +35,7 @@ export interface DeleteGameArtifactsResult {
 }
 
 /** Remove session-worker-owned artifacts for a game (KV mirror, R2 scenes, shared state). */
-export async function deleteGameArtifacts(
-    env: DndWorkerEnv,
-    gameId: string
-): Promise<DeleteGameArtifactsResult> {
+export async function deleteGameArtifacts(env: DndWorkerEnv, gameId: string): Promise<DeleteGameArtifactsResult> {
     await env.DND_KV.delete(gameKvKey(gameId));
     const r2ObjectsDeleted = await deleteR2SceneImages(env, gameId);
     await deleteSharedGameState(env, gameId);

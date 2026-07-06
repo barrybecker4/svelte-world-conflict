@@ -17,7 +17,7 @@ describe('structured doors integration', () => {
         expect(result.bookkeeping.policyStats.mergedBeatPlanDoorStates).toBeGreaterThan(0);
         const map = game.dnd.explorationMap!;
         const conn = map.connections.find(
-            (c) =>
+            c =>
                 (c.from === 'entry-chamber' && c.to === 'trapped-corridor') ||
                 (c.from === 'trapped-corridor' && c.to === 'entry-chamber')
         );

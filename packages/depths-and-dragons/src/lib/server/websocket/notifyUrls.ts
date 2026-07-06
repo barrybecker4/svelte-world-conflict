@@ -19,8 +19,7 @@ export function resolveNotifyWorkerUrl(config: WebSocketConfig, platformUrl: str
     const bound = platformUrl?.trim();
     if (bound) return bound.replace(/\/$/, '');
     const inBrowser = typeof window !== 'undefined';
-    const inDevServer =
-        !inBrowser && typeof process !== 'undefined' && process.env?.NODE_ENV === 'development';
+    const inDevServer = !inBrowser && typeof process !== 'undefined' && process.env?.NODE_ENV === 'development';
     const useLocal = !!config.localHost && (isLocalDevelopment() || inDevServer);
     return getWorkerHttpUrl(config, useLocal);
 }

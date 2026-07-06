@@ -56,7 +56,7 @@ async function sendLobbyMessage(message: LobbyUpdateMessage): Promise<void> {
 const lobbyNotifier = createLobbyNotifier({
     gameIdentifier: GAME_IDENTIFIER,
     config: WEBSOCKET_CONFIG,
-    toSummary: (game) => gameRecordToLobbySummary(game as GameRecord),
+    toSummary: game => gameRecordToLobbySummary(game as GameRecord),
     sendLobbyMessage
 });
 

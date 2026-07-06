@@ -94,10 +94,7 @@ export interface TileMapBounds {
     maxY: number;
 }
 
-export function computeTileBounds(
-    map: ExplorationMap,
-    visible: Set<number>
-): TileMapBounds {
+export function computeTileBounds(map: ExplorationMap, visible: Set<number>): TileMapBounds {
     if (!map.grid || visible.size === 0) {
         return { minX: 0, maxX: map.grid?.width ?? GRID_WIDTH, minY: 0, maxY: map.grid?.height ?? GRID_HEIGHT };
     }

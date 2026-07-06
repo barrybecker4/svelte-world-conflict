@@ -54,11 +54,7 @@ export { default as ConfirmationModal } from './components/modals/ConfirmationMo
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
 export { useLobbyPolling } from './composables/useLobbyPolling';
 export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
-export {
-    useWaitingRoomSync,
-    WAITING_ROOM_POLL_MS,
-    PLAYING_POLL_MS
-} from './composables/useWaitingRoomSync';
+export { useWaitingRoomSync, WAITING_ROOM_POLL_MS, PLAYING_POLL_MS } from './composables/useWaitingRoomSync';
 export type { WaitingRoomPollMode, UseWaitingRoomSyncOptions } from './composables/useWaitingRoomSync';
 export { applyLobbyUpdate, applyLobbyUpdateToStore } from './lobby/applyLobbyUpdate';
 export type { ApplyLobbyUpdateContext } from './lobby/applyLobbyUpdate';

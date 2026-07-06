@@ -4,11 +4,7 @@ import { ravineGame } from '../helpers/gameFixtures';
 import { emptyBeatPlan, emptyBookkeepingDiff } from '../helpers/structuredInputs';
 import { applyStructuredBookkeepingPhase } from '../../turn/server/applyStructuredServerBeat';
 import { applyStructuredServerBeat } from '../../turn/server/applyStructuredServerBeat';
-import {
-    ensureCampaignLevelsState,
-    ensureLevelGenerated,
-    projectActiveBlueprintMap
-} from '../../level/levelState';
+import { ensureCampaignLevelsState, ensureLevelGenerated, projectActiveBlueprintMap } from '../../level/levelState';
 
 const sunlessScenario = {
     id: 'sunless-citadel',
@@ -43,7 +39,7 @@ describe('OOC bookkeeping integration', () => {
             presentSlots: [0],
             threadId: 'main',
             oocOnlyBeat: true,
-            narrative: 'OOC: Find Belak\'s journal is now marked complete on the tracker.',
+            narrative: "OOC: Find Belak's journal is now marked complete on the tracker.",
             playerTurns: '[Bar / ooc] Can we check off the find belaks journal objective?'
         });
         expect(game.dnd.objectiveProgress?.subquestsComplete).toContain('belaks-journal');
@@ -69,13 +65,12 @@ describe('OOC bookkeeping integration', () => {
         });
         const map = game.dnd.explorationMap!;
         const southGate = map.connections.find(
-            (c) =>
-                (c.from === 'armory' && c.to === 'descent-stairs') ||
-                (c.from === 'descent-stairs' && c.to === 'armory')
+            c =>
+                (c.from === 'armory' && c.to === 'descent-stairs') || (c.from === 'descent-stairs' && c.to === 'armory')
         );
         expect(southGate?.doorOpen).toBe(true);
         const westDoor = map.connections.find(
-            (c) =>
+            c =>
                 (c.from === 'entry-chamber' && c.to === 'trapped-corridor') ||
                 (c.from === 'trapped-corridor' && c.to === 'entry-chamber')
         );

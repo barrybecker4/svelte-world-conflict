@@ -4,7 +4,10 @@
 import { WebSocketClient } from 'multiplayer-framework/client';
 import { logger } from 'multiplayer-framework/shared';
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
-import type { GalactopolyGameActionMessage, GalactopolyGameSnapshotMessage } from '$lib/client/websocket/GameWebSocketClient';
+import type {
+    GalactopolyGameActionMessage,
+    GalactopolyGameSnapshotMessage
+} from '$lib/client/websocket/GameWebSocketClient';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { normalizeGameState } from '$lib/client/gameController/GameApiClient';
 import { GalactopolySyncClient } from '$lib/client/sync/GalactopolySyncClient';
@@ -74,12 +77,7 @@ export function useGameWebSocket(
             wsClient.on('gameSnapshot', async (msg: GalactopolyGameSnapshotMessage) => {
                 if (!msg.gameState) return;
                 const normalized = normalizeGameState(msg.gameState);
-                syncClient.applySnapshot(
-                    normalized,
-                    msg.seq,
-                    msg.lastUpdateAt,
-                    msg.presentation?.presentation
-                );
+                syncClient.applySnapshot(normalized, msg.seq, msg.lastUpdateAt, msg.presentation?.presentation);
             });
 
             wsClient.onGameUpdate((updatedState, message) => {

@@ -73,11 +73,11 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'world-conflict',
-        onUpdate: (message) => {
+        onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
         enabled: () => currentView === 'lobby' && !showNameInput,
-        onConnectionChange: (connected) => {
+        onConnectionChange: connected => {
             if (gamesManager) {
                 gamesManager.wsConnected.set(connected);
             }
@@ -121,8 +121,7 @@
     async function handleGameCreated(event: CustomEvent) {
         const gameConfig = event.detail;
         const humanPlayer = extractHumanPlayer(gameConfig);
-        const creatorName =
-            gameConfig.playerName?.trim() || humanPlayer.name?.trim() || playerName?.trim();
+        const creatorName = gameConfig.playerName?.trim() || humanPlayer.name?.trim() || playerName?.trim();
         if (!creatorName) {
             throw new Error('Player name is required');
         }
@@ -199,7 +198,7 @@
                 {loading}
                 {error}
                 {wsConnected}
-                gamesManager={gamesManager}
+                {gamesManager}
                 onNameSubmit={handleNameSubmit}
                 onNameChange={handleNameChange}
                 onRetry={handleRetry}
@@ -209,10 +208,7 @@
         {/if}
 
         {#if currentView === 'configure'}
-            <GameConfiguration
-                on:backHome={goHome}
-                on:gameCreated={handleGameCreated}
-            />
+            <GameConfiguration on:backHome={goHome} on:gameCreated={handleGameCreated} />
         {/if}
     </div>
 
@@ -222,7 +218,7 @@
                 {adUnitId}
                 adFormat="horizontal"
                 className="mobile-ad"
-                onVisibilityChange={(visible) => {
+                onVisibilityChange={visible => {
                     mobileAdVisible = visible;
                 }}
             />

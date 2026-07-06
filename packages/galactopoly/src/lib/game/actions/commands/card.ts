@@ -1,13 +1,13 @@
-import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
-import type {Card} from '$lib/game/entities/gameTypes';
-import {CardManager} from '$lib/game/mechanics/CardManager';
-import {type LandingAction, LandingHandler} from '$lib/game/mechanics/LandingHandler';
-import {calculateSpacesBetween, wouldPassHyperwarp} from '$lib/game/constants/movementOrder';
-import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/playerEventFactory';
-import {formatPlayerNameForLog} from '$lib/utils/logMessageUtils';
-import {addReplayToState, createMovementReplay} from '$lib/game/utils/movementReplayUtils';
-import type {ApplyGalactopolyResult} from '../types';
-import {createJailSentEvent, requirePlayer, syncNegativeCreditsTimer} from './helpers';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { Card } from '$lib/game/entities/gameTypes';
+import { CardManager } from '$lib/game/mechanics/CardManager';
+import { type LandingAction, LandingHandler } from '$lib/game/mechanics/LandingHandler';
+import { calculateSpacesBetween, wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
+import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import { addReplayToState, createMovementReplay } from '$lib/game/utils/movementReplayUtils';
+import type { ApplyGalactopolyResult } from '../types';
+import { createJailSentEvent, requirePlayer, syncNegativeCreditsTimer } from './helpers';
 
 function isDeferredCardAction(card: Card): boolean {
     return card.action.type === 'move' || card.action.type === 'money' || card.action.type === 'jail';
@@ -94,7 +94,11 @@ function moveCardLanding(
     };
 }
 
-function jailCardLanding(gs: GalactopolyGameState): { landingAction: LandingAction; newPosition: number; isDiagonal: boolean } {
+function jailCardLanding(gs: GalactopolyGameState): {
+    landingAction: LandingAction;
+    newPosition: number;
+    isDiagonal: boolean;
+} {
     gs.state.hasRolled = true;
     gs.state.doublesCount = 0;
     return {

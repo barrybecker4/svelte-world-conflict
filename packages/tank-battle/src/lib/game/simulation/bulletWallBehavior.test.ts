@@ -3,11 +3,7 @@ import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { BulletState, WallSegment } from '$lib/game/entities/gameTypes';
 import { MAP_DEFINITIONS } from '$lib/game/maps';
 import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
-import {
-    advanceBulletWithCollisions,
-    bulletCircleRectCollision,
-    circleInsideArena
-} from './collisions';
+import { advanceBulletWithCollisions, bulletCircleRectCollision, circleInsideArena } from './collisions';
 import { simulateTick } from './tick';
 
 const speed = TANK_BATTLE_CONSTANTS.GAMEPLAY_SETTINGS.BULLET_SPEED.default;
@@ -47,12 +43,7 @@ function hasNeighborWall(
 }
 
 function velocityFlipped(prevVx: number, prevVy: number, vx: number, vy: number): boolean {
-    return (
-        (prevVx > 0 && vx < 0) ||
-        (prevVx < 0 && vx > 0) ||
-        (prevVy > 0 && vy < 0) ||
-        (prevVy < 0 && vy > 0)
-    );
+    return (prevVx > 0 && vx < 0) || (prevVx < 0 && vx > 0) || (prevVy > 0 && vy < 0) || (prevVy < 0 && vy > 0);
 }
 
 function rayFirstWallId(
@@ -66,12 +57,7 @@ function rayFirstWallId(
 ): string | null {
     const bullet = makeBullet({ x, y, vx, vy });
     for (let t = 0; t < 80; t++) {
-        const { hitWall } = advanceBulletWithCollisions(
-            bullet,
-            walls,
-            arenaWidth,
-            arenaHeight
-        );
+        const { hitWall } = advanceBulletWithCollisions(bullet, walls, arenaWidth, arenaHeight);
         if (hitWall) return hitWall.id;
         if (bullet.vx === 0 && bullet.vy === 0) return null;
     }
@@ -92,12 +78,7 @@ describe('bullet wall behavior', () => {
             vy: 0
         });
 
-        const { hitWall } = advanceBulletWithCollisions(
-            bullet,
-            walls,
-            state.arenaWidth,
-            state.arenaHeight
-        );
+        const { hitWall } = advanceBulletWithCollisions(bullet, walls, state.arenaWidth, state.arenaHeight);
 
         expect(hitWall?.id).toBe(target.id);
         expect(bullet.vx).toBe(0);
@@ -180,12 +161,7 @@ describe('bullet wall behavior', () => {
                 const bullet = makeBullet(shot);
                 let hitWall: WallSegment | undefined;
                 for (let tick = 0; tick < 15; tick++) {
-                    const result = advanceBulletWithCollisions(
-                        bullet,
-                        walls,
-                        state.arenaWidth,
-                        state.arenaHeight
-                    );
+                    const result = advanceBulletWithCollisions(bullet, walls, state.arenaWidth, state.arenaHeight);
                     if (result.hitWall) {
                         hitWall = result.hitWall;
                         break;
@@ -225,12 +201,7 @@ describe('bullet wall behavior', () => {
             for (let tick = 0; tick < 20; tick++) {
                 const prevVx = bullet.vx;
                 const prevVy = bullet.vy;
-                const { hitWall } = advanceBulletWithCollisions(
-                    bullet,
-                    walls,
-                    state.arenaWidth,
-                    state.arenaHeight
-                );
+                const { hitWall } = advanceBulletWithCollisions(bullet, walls, state.arenaWidth, state.arenaHeight);
                 if (velocityFlipped(prevVx, prevVy, bullet.vx, bullet.vy)) {
                     failures.push(`${target.id} flipped at tick ${tick}`);
                     break;
@@ -267,12 +238,7 @@ describe('bullet wall behavior', () => {
             });
 
             for (let tick = 0; tick < 40; tick++) {
-                const { hitWall } = advanceBulletWithCollisions(
-                    bullet,
-                    walls,
-                    state.arenaWidth,
-                    state.arenaHeight
-                );
+                const { hitWall } = advanceBulletWithCollisions(bullet, walls, state.arenaWidth, state.arenaHeight);
                 if (hitWall) break;
 
                 for (const wall of walls) {
@@ -293,9 +259,7 @@ describe('bullet wall behavior', () => {
         const failures: string[] = [];
 
         for (const map of MAP_DEFINITIONS) {
-            const state = createInitialState('t', map.id, [
-                { slotIndex: 0, name: 'A', color: '#fff', isAI: false }
-            ]);
+            const state = createInitialState('t', map.id, [{ slotIndex: 0, name: 'A', color: '#fff', isAI: false }]);
             const walls = state.walls.filter(w => !w.destroyed);
 
             for (const target of walls.slice(0, 40)) {
@@ -304,15 +268,7 @@ describe('bullet wall behavior', () => {
                 const y = cy;
                 if (!circleInsideArena(x, y, r, state.arenaWidth, state.arenaHeight)) continue;
 
-                const hitId = rayFirstWallId(
-                    x,
-                    y,
-                    speed,
-                    0,
-                    walls,
-                    state.arenaWidth,
-                    state.arenaHeight
-                );
+                const hitId = rayFirstWallId(x, y, speed, 0, walls, state.arenaWidth, state.arenaHeight);
                 if (!hitId) {
                     failures.push(`${map.id} ${target.id} never hit a wall`);
                     continue;
@@ -320,9 +276,7 @@ describe('bullet wall behavior', () => {
 
                 const hitWall = walls.find(w => w.id === hitId)!;
                 if (hitWall.x > target.x + 0.1) {
-                    failures.push(
-                        `${map.id} ${target.id} first hit ${hitId} beyond target face`
-                    );
+                    failures.push(`${map.id} ${target.id} first hit ${hitId} beyond target face`);
                 }
             }
         }

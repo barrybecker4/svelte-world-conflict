@@ -53,31 +53,23 @@
     /** Whether it's currently my turn */
     const myTurn = $derived(
         !disabled &&
-        mySlot !== null &&
-        cscState.currentPlayer === mySlot &&
-        (cscState.phase === 'playing' || cscState.phase === 'pawn_replace')
+            mySlot !== null &&
+            cscState.currentPlayer === mySlot &&
+            (cscState.phase === 'playing' || cscState.phase === 'pawn_replace')
     );
 
-    function computeTargetSet(
-        sq: [number, number] | null,
-        turn: boolean,
-        gs: CSCState
-    ): Set<string> {
+    function computeTargetSet(sq: [number, number] | null, turn: boolean, gs: CSCState): Set<string> {
         if (!sq || !turn || gs.phase !== 'playing') return new Set<string>();
         const [r, c] = sq;
         const targets = targetSquaresFrom(gs, r, c);
         const piece = gs.board[r][c];
         if (piece?.type === 'king') {
-            legalCastleMoves(gs).forEach((m) => targets.push(m.to));
+            legalCastleMoves(gs).forEach(m => targets.push(m.to));
         }
         return new Set(targets.map(([tr, tc]) => `${tr},${tc}`));
     }
 
-    function computeDropTargetSet(
-        dropPiece: PieceType | null,
-        turn: boolean,
-        gs: CSCState
-    ): Set<string> {
+    function computeDropTargetSet(dropPiece: PieceType | null, turn: boolean, gs: CSCState): Set<string> {
         if (!dropPiece || !turn || gs.phase !== 'playing') return new Set<string>();
         return new Set(legalDropSquares(gs, dropPiece).map(([r, c]) => `${r},${c}`));
     }
@@ -96,16 +88,16 @@
         // Prefer the board's actual container width (accounts for sidebars etc); fall back to
         // the full window width if the caller hasn't measured a container yet.
         const widthBasis =
-            availableWidth && availableWidth > 0
-                ? availableWidth - RANK_LABELS_WIDTH - 4
-                : window.innerWidth - 32;
+            availableWidth && availableWidth > 0 ? availableWidth - RANK_LABELS_WIDTH - 4 : window.innerWidth - 32;
         const available = Math.min(widthBasis, window.innerHeight - 120);
         return Math.floor(available / BOARD_COLS);
     }
 
     $effect(() => {
         sqSize = squareSize();
-        const handler = () => { sqSize = squareSize(); };
+        const handler = () => {
+            sqSize = squareSize();
+        };
         window.addEventListener('resize', handler);
         return () => window.removeEventListener('resize', handler);
     });
@@ -119,9 +111,15 @@
     }
 
     function handleDragStart(row: number, col: number, e: DragEvent) {
-        if (!myTurn) { e.preventDefault(); return; }
+        if (!myTurn) {
+            e.preventDefault();
+            return;
+        }
         const piece = cscState.board[row][col];
-        if (!piece || piece.player !== cscState.currentPlayer) { e.preventDefault(); return; }
+        if (!piece || piece.player !== cscState.currentPlayer) {
+            e.preventDefault();
+            return;
+        }
         e.dataTransfer?.setData('text/plain', `${row},${col}`);
         dragSource = [row, col];
         selectedSq = [row, col];
@@ -150,12 +148,15 @@
         const [sr, sc] = dragSource;
         dragSource = null;
 
-        if (!targetSet.has(sqKey)) { selectedSq = null; return; }
+        if (!targetSet.has(sqKey)) {
+            selectedSq = null;
+            return;
+        }
 
         const piece = cscState.board[sr][sc];
         if (piece?.type === 'king') {
             const castles = legalCastleMoves(cscState);
-            const castleMove = castles.find((m) => m.to[0] === row && m.to[1] === col);
+            const castleMove = castles.find(m => m.to[0] === row && m.to[1] === col);
             if (castleMove) {
                 onCastle?.(castleMove.side);
                 selectedSq = null;
@@ -196,7 +197,7 @@
             if (targetSet.has(sqKey)) {
                 if (piece?.type === 'king') {
                     const castles = legalCastleMoves(cscState);
-                    const castleMove = castles.find((m) => m.to[0] === row && m.to[1] === col);
+                    const castleMove = castles.find(m => m.to[0] === row && m.to[1] === col);
                     if (castleMove) {
                         onCastle?.(castleMove.side);
                         selectedSq = null;
@@ -234,17 +235,18 @@
     }
 
     const boardWidth = $derived(sqSize * BOARD_COLS);
-    const rankLabel = (row: number) => flipBoard ? RANK_LABELS[row] : RANK_LABELS[row];
+    const rankLabel = (row: number) => (flipBoard ? RANK_LABELS[row] : RANK_LABELS[row]);
     const fileLabel = (col: number) => FILE_LABELS[col];
 
     // Flying piece animation
-    const flyingPiece = $derived(
-        pendingAiAnim ? cscState.board[pendingAiAnim.from[0]][pendingAiAnim.from[1]] : null
-    );
+    const flyingPiece = $derived(pendingAiAnim ? cscState.board[pendingAiAnim.from[0]][pendingAiAnim.from[1]] : null);
     let animAtDest = $state(false);
 
     $effect(() => {
-        if (!pendingAiAnim) { animAtDest = false; return; }
+        if (!pendingAiAnim) {
+            animAtDest = false;
+            return;
+        }
         animAtDest = false;
         let cancelled = false;
         const id = requestAnimationFrame(() => {
@@ -254,7 +256,10 @@
                 animAtDest = true;
             });
         });
-        return () => { cancelled = true; cancelAnimationFrame(id); };
+        return () => {
+            cancelled = true;
+            cancelAnimationFrame(id);
+        };
     });
 
     function squarePixelPos(row: number, col: number): { x: number; y: number } {
@@ -288,13 +293,15 @@
                             isDropTarget={dropTargetSet.has(sqKey)}
                             isLastMove={isLastMoveSq(row, col)}
                             {isPendingPawn}
-                            isPendingAiFrom={pendingAiFrom ? pendingAiFrom[0] === row && pendingAiFrom[1] === col : false}
+                            isPendingAiFrom={pendingAiFrom
+                                ? pendingAiFrom[0] === row && pendingAiFrom[1] === col
+                                : false}
                             squareSize={sqSize}
                             draggable={myTurn && !!piece && piece.player === cscState.currentPlayer}
                             onclick={() => handleSquareClick(row, col)}
-                            ondragstart={(e) => handleDragStart(row, col, e)}
-                            ondragover={(e) => handleDragOver(row, col, e)}
-                            ondrop={(e) => handleDragDrop(row, col, e)}
+                            ondragstart={e => handleDragStart(row, col, e)}
+                            ondragover={e => handleDragOver(row, col, e)}
+                            ondrop={e => handleDragDrop(row, col, e)}
                             ondragend={handleDragEnd}
                         />
                     {/each}
@@ -352,7 +359,7 @@
     .board {
         display: grid;
         border: 2px solid #475569;
-        box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
     }
 
     .flying-piece {

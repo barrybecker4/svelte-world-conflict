@@ -48,30 +48,26 @@ import type { Dataset, AudioSystem, SoundItem } from 'shared-ui';
 
 ```svelte
 <script>
-  import { Button } from 'shared-ui';
+    import { Button } from 'shared-ui';
 </script>
 
-<Button variant="primary" size="md" onclick={() => console.log('Clicked!')}>
-  Click Me
-</Button>
+<Button variant="primary" size="md" onclick={() => console.log('Clicked!')}>Click Me</Button>
 ```
 
 ### Example: Modal
 
 ```svelte
 <script>
-  import { Modal, Button } from 'shared-ui';
-  let isOpen = $state(false);
+    import { Modal, Button } from 'shared-ui';
+    let isOpen = $state(false);
 </script>
 
 <Modal {isOpen} title="My Modal" onclose={() => (isOpen = false)}>
-  <p>Modal content here</p>
+    <p>Modal content here</p>
 
-  {#snippet footer()}
-    <Button variant="primary" onclick={() => (isOpen = false)}>
-      Close
-    </Button>
-  {/snippet}
+    {#snippet footer()}
+        <Button variant="primary" onclick={() => (isOpen = false)}>Close</Button>
+    {/snippet}
 </Modal>
 ```
 
@@ -79,30 +75,25 @@ import type { Dataset, AudioSystem, SoundItem } from 'shared-ui';
 
 ```svelte
 <script>
-  import { LineChart } from 'shared-ui';
-  import type { Dataset } from 'shared-ui';
+    import { LineChart } from 'shared-ui';
+    import type { Dataset } from 'shared-ui';
 
-  const datasets: Dataset[] = [
-    { label: 'Series 1', data: [1, 2, 3, 4], color: '#3b82f6' },
-    { label: 'Series 2', data: [2, 3, 4, 5], color: '#22c55e' }
-  ];
+    const datasets: Dataset[] = [
+        { label: 'Series 1', data: [1, 2, 3, 4], color: '#3b82f6' },
+        { label: 'Series 2', data: [2, 3, 4, 5], color: '#22c55e' }
+    ];
 </script>
 
-<LineChart
-  title="My Chart"
-  labels={['Jan', 'Feb', 'Mar', 'Apr']}
-  {datasets}
-  height="250px"
-/>
+<LineChart title="My Chart" labels={['Jan', 'Feb', 'Mar', 'Apr']} {datasets} height="250px" />
 ```
 
 ### Example: AudioButton
 
 ```svelte
 <script>
-  import { AudioButton } from 'shared-ui';
-  import { audioSystem } from '$lib/client/audio/AudioSystem';
-  import { SOUNDS } from '$lib/client/audio/sounds';
+    import { AudioButton } from 'shared-ui';
+    import { audioSystem } from '$lib/client/audio/AudioSystem';
+    import { SOUNDS } from '$lib/client/audio/sounds';
 </script>
 
 <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />

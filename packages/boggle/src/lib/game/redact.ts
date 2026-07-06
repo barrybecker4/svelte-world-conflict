@@ -1,9 +1,6 @@
 import type { BoggleGameState, GameRecord, WordsWire } from './types';
 
-function maskWords(
-    wordsBySlot: Record<string, string[]>,
-    forSlot: number | null
-): Record<string, WordsWire> {
+function maskWords(wordsBySlot: Record<string, string[]>, forSlot: number | null): Record<string, WordsWire> {
     const out: Record<string, WordsWire> = {};
     for (const [k, words] of Object.entries(wordsBySlot)) {
         if (forSlot !== null && k === String(forSlot)) {

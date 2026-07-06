@@ -35,19 +35,19 @@
         showEliminationDialog: boolean;
         eliminatedPlayer: Player | null;
         bankruptcyMessage?: string | null;
-        
+
         // Game state
         gameState: GalactopolyGameStateData | null;
         playerSlotIndex: number;
-        
+
         // Landing action
         pendingLandingAction: LandingAction | null;
-        
+
         // Derived values
         canAffordProperty: boolean;
         canAffordRent: boolean;
         activeAuction: AuctionState | null;
-        
+
         // Handlers
         onBuyProperty: () => Promise<void>;
         onDeclineBuy: () => Promise<void>;
@@ -70,12 +70,15 @@
         }) => Promise<void>;
         onTradeAccept: (tradeId: string) => Promise<void>;
         onTradeReject: (tradeId: string) => Promise<void>;
-        onTradeNegotiate: (tradeId: string, offer: {
-            newInitiatorProperties: number[];
-            newRecipientProperties: number[];
-            newInitiatorMoney: number;
-            newRecipientMoney: number;
-        }) => Promise<void>;
+        onTradeNegotiate: (
+            tradeId: string,
+            offer: {
+                newInitiatorProperties: number[];
+                newRecipientProperties: number[];
+                newInitiatorMoney: number;
+                newRecipientMoney: number;
+            }
+        ) => Promise<void>;
         onVictoryModalClose: () => void;
         onAuctionBid: (amount: number) => Promise<void>;
         onAuctionPass: () => Promise<void>;
@@ -148,11 +151,7 @@
     onpay={onPayRent}
 />
 
-<CardModal
-    isOpen={showCardModal}
-    card={currentCard}
-    onacknowledge={onCardAcknowledge}
-/>
+<CardModal isOpen={showCardModal} card={currentCard} onacknowledge={onCardAcknowledge} />
 
 <PropertyDialog
     isOpen={propertyDialogState.isOpen}
@@ -187,7 +186,7 @@
     {#if winner && winner !== 'DRAWN_GAME' && typeof winner === 'object'}
         <VictoryModal
             isOpen={showVictoryModal}
-            winner={winner}
+            {winner}
             isCurrentPlayer={winner.slotIndex === playerSlotIndex}
             onClose={onVictoryModalClose}
         />

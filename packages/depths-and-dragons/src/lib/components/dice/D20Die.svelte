@@ -73,7 +73,9 @@
     }
 
     .d20.fumble.animate {
-        animation: d20-tumble 0.45s ease-out, fumble-shake 0.35s ease-in-out 0.45s;
+        animation:
+            d20-tumble 0.45s ease-out,
+            fumble-shake 0.35s ease-in-out 0.45s;
     }
 
     @keyframes d20-tumble {

@@ -126,14 +126,14 @@
 
     const milestoneRows = $derived.by(() => {
         const ids = myStats?.milestonesReached ?? [];
-        return ids.map((id) => ({
+        return ids.map(id => ({
             id,
             name: getMilestone(id)?.name ?? id
         }));
     });
 
     const recapEvents = $derived.by(() => {
-        const filtered = eventLog.filter((e) => RECAP_TYPES.has(e.type));
+        const filtered = eventLog.filter(e => RECAP_TYPES.has(e.type));
         const newestFirst = filtered.slice().reverse();
         return dedupeRecapEvents(newestFirst, 48);
     });
@@ -159,61 +159,61 @@
         let cancelled = false;
         macroHighlightsLoading = true;
 
-        void fetchMacroHistory(gameId).then((fetched) => {
-            if (cancelled) return;
-            macroHighlightsLoading = false;
-            const rawHist = fetched?.macroHistory ?? [];
-            const hist: MacroRecapHistoryEntry[] = rawHist.map((e) => ({
-                date: e.date,
-                indicators: e.indicators as MacroRecapHistoryEntry['indicators']
-            }));
-            const cdRaw = fetched?.currentDate ?? endDate ?? new Date().toISOString();
-            const cd = cdRaw instanceof Date ? cdRaw.toISOString() : String(cdRaw);
-            fetchedMacroForShare = { macroHistory: hist, currentDate: cd };
-            macroHighlightLines = buildMacroRecapHighlights({
-                macroHistory: hist,
-                currentDate: cd,
-                achievedMilestones: recapMacroFromState?.achievedMilestones,
-                singularityReached: recapMacroFromState?.singularityReached,
-                extinctionReached: recapMacroFromState?.extinctionReached,
-                endReason: gameEndReason as GameRecord['endReason'],
-                winnerName,
-                occurredEventIds: recapMacroFromState?.occurredEventIds,
-                monetaryStandard: recapMacroFromState?.monetaryStandard,
-                variantSalt: gameId ?? ''
+        void fetchMacroHistory(gameId)
+            .then(fetched => {
+                if (cancelled) return;
+                macroHighlightsLoading = false;
+                const rawHist = fetched?.macroHistory ?? [];
+                const hist: MacroRecapHistoryEntry[] = rawHist.map(e => ({
+                    date: e.date,
+                    indicators: e.indicators as MacroRecapHistoryEntry['indicators']
+                }));
+                const cdRaw = fetched?.currentDate ?? endDate ?? new Date().toISOString();
+                const cd = cdRaw instanceof Date ? cdRaw.toISOString() : String(cdRaw);
+                fetchedMacroForShare = { macroHistory: hist, currentDate: cd };
+                macroHighlightLines = buildMacroRecapHighlights({
+                    macroHistory: hist,
+                    currentDate: cd,
+                    achievedMilestones: recapMacroFromState?.achievedMilestones,
+                    singularityReached: recapMacroFromState?.singularityReached,
+                    extinctionReached: recapMacroFromState?.extinctionReached,
+                    endReason: gameEndReason as GameRecord['endReason'],
+                    winnerName,
+                    occurredEventIds: recapMacroFromState?.occurredEventIds,
+                    monetaryStandard: recapMacroFromState?.monetaryStandard,
+                    variantSalt: gameId ?? ''
+                });
+            })
+            .catch(() => {
+                if (cancelled) return;
+                macroHighlightsLoading = false;
+                const cdRaw = endDate ?? new Date().toISOString();
+                const cd = cdRaw instanceof Date ? cdRaw.toISOString() : String(cdRaw);
+                const hist: MacroRecapHistoryEntry[] = [];
+                fetchedMacroForShare = { macroHistory: hist, currentDate: cd };
+                macroHighlightLines = buildMacroRecapHighlights({
+                    macroHistory: hist,
+                    currentDate: cd,
+                    achievedMilestones: recapMacroFromState?.achievedMilestones,
+                    singularityReached: recapMacroFromState?.singularityReached,
+                    extinctionReached: recapMacroFromState?.extinctionReached,
+                    endReason: gameEndReason as GameRecord['endReason'],
+                    winnerName,
+                    occurredEventIds: recapMacroFromState?.occurredEventIds,
+                    monetaryStandard: recapMacroFromState?.monetaryStandard,
+                    variantSalt: gameId ?? ''
+                });
             });
-        }).catch(() => {
-            if (cancelled) return;
-            macroHighlightsLoading = false;
-            const cdRaw = endDate ?? new Date().toISOString();
-            const cd = cdRaw instanceof Date ? cdRaw.toISOString() : String(cdRaw);
-            const hist: MacroRecapHistoryEntry[] = [];
-            fetchedMacroForShare = { macroHistory: hist, currentDate: cd };
-            macroHighlightLines = buildMacroRecapHighlights({
-                macroHistory: hist,
-                currentDate: cd,
-                achievedMilestones: recapMacroFromState?.achievedMilestones,
-                singularityReached: recapMacroFromState?.singularityReached,
-                extinctionReached: recapMacroFromState?.extinctionReached,
-                endReason: gameEndReason as GameRecord['endReason'],
-                winnerName,
-                occurredEventIds: recapMacroFromState?.occurredEventIds,
-                monetaryStandard: recapMacroFromState?.monetaryStandard,
-                variantSalt: gameId ?? ''
-            });
-        });
 
         return () => {
             cancelled = true;
         };
     });
 
-    const showWinnerPanel = $derived(
-        standings.length > 0 && !isTie && gameEndReason !== 'humanity_wipeout'
-    );
+    const showWinnerPanel = $derived(standings.length > 0 && !isTie && gameEndReason !== 'humanity_wipeout');
 
     const shareStandingsRows = $derived(
-        standings.slice(0, 3).map((r) => ({
+        standings.slice(0, 3).map(r => ({
             rank: r.rank,
             companyName: r.companyName,
             netWorthLabel: formatCurrency(r.netWorth)
@@ -223,9 +223,7 @@
     const shareMacroBullets = $derived(macroHighlightLines.slice(0, 3));
 
     const shareHeadlineForCard = $derived(headline);
-    const shareSublineForCard = $derived(
-        dateText ? `Ended ${dateText}` : reasonText ? reasonText : ''
-    );
+    const shareSublineForCard = $derived(dateText ? `Ended ${dateText}` : reasonText ? reasonText : '');
 
     function typeLabel(type: GameEvent['type']): string {
         return type.replace(/_/g, ' ');
@@ -358,11 +356,7 @@
                     ? 'border border-green-500/40 bg-green-950/25'
                     : 'border border-slate-500/40 bg-slate-900/50'}"
             >
-                <p
-                    class="text-xl font-semibold {weWon && !spectateMode
-                        ? 'text-green-400'
-                        : 'text-slate-200'}"
-                >
+                <p class="text-xl font-semibold {weWon && !spectateMode ? 'text-green-400' : 'text-slate-200'}">
                     {headline}
                 </p>
                 {#if dateText}
@@ -373,7 +367,10 @@
                     <p class="mt-2 text-xs text-slate-500">Spectator view — you are not playing as a company.</p>
                 {/if}
                 {#if !weWon && !spectateMode && diagnosticMessage}
-                    <p class="mt-3 rounded bg-amber-950/40 p-2 text-xs text-amber-200" data-testid="game-recap-diagnostic">
+                    <p
+                        class="mt-3 rounded bg-amber-950/40 p-2 text-xs text-amber-200"
+                        data-testid="game-recap-diagnostic"
+                    >
                         Diagnostic: {diagnosticMessage}
                     </p>
                 {/if}
@@ -403,7 +400,9 @@
             {:else if macroHighlightLines.length > 0}
                 <div class="game-panel p-5">
                     <h2 class="mb-3 text-base font-bold text-gray-200">World in numbers</h2>
-                    <p class="mb-2 text-xs text-gray-500">Macro arc from stored history (same source as in-game charts).</p>
+                    <p class="mb-2 text-xs text-gray-500">
+                        Macro arc from stored history (same source as in-game charts).
+                    </p>
                     <ul class="list-inside list-disc space-y-1.5 text-sm text-gray-300">
                         {#each macroHighlightLines as line, hi (hi)}
                             <li>{line}</li>
@@ -447,7 +446,9 @@
                             {@const logDesc = getGameEventLogDescription(event)}
                             <li class="border-l-2 border-gray-600 pl-3 text-sm">
                                 <div class="flex flex-wrap items-baseline gap-2">
-                                    <span class="text-xs font-medium uppercase text-gray-500">{typeLabel(event.type)}</span>
+                                    <span class="text-xs font-medium text-gray-500 uppercase"
+                                        >{typeLabel(event.type)}</span
+                                    >
                                     {#if eventWhen(event)}
                                         <span class="text-xs text-gray-500">{eventWhen(event)}</span>
                                     {/if}
@@ -455,10 +456,12 @@
                                 <div class="font-medium text-gray-200">{getGameEventLogTitle(event)}</div>
                                 {#if aftermath}
                                     {#if event.type === 'policy_resolved'}
-                                        <PolicyAftermathCard aftermath={aftermath} variant="recap" />
+                                        <PolicyAftermathCard {aftermath} variant="recap" />
                                     {:else}
-                                        <div class="mt-0.5 text-xs text-gray-400">{getGameEventLogBodyDescription(event)}</div>
-                                        <PolicyAftermathCard aftermath={aftermath} variant="recap" />
+                                        <div class="mt-0.5 text-xs text-gray-400">
+                                            {getGameEventLogBodyDescription(event)}
+                                        </div>
+                                        <PolicyAftermathCard {aftermath} variant="recap" />
                                     {/if}
                                 {:else if logDesc}
                                     <div class="mt-0.5 text-xs text-gray-400">{logDesc}</div>
@@ -524,7 +527,7 @@
         </footer>
     </div>
 
-    <div class="pointer-events-none fixed left-[-9999px] top-0 z-0" aria-hidden="true">
+    <div class="pointer-events-none fixed top-0 left-[-9999px] z-0" aria-hidden="true">
         <div bind:this={shareCardEl}>
             <GameShareCard
                 headline={shareHeadlineForCard}

@@ -77,10 +77,7 @@
             <header>
                 <h1>{gameTitle} Lobby</h1>
                 <p class="subtitle">
-                    <EditablePlayerName
-                        {playerName}
-                        onNameChange={onNameChange}
-                    />, {joinPrompt}
+                    <EditablePlayerName {playerName} {onNameChange} />, {joinPrompt}
                 </p>
             </header>
 
@@ -103,13 +100,7 @@
                             {/each}
                         {:else if gamesManager}
                             {#each games as game (game.gameId)}
-                                <OpenGameRow
-                                    game={game}
-                                    gamesManager={gamesManager}
-                                    {maxPlayers}
-                                    {slotLabel}
-                                    {joinMode}
-                                />
+                                <OpenGameRow {game} {gamesManager} {maxPlayers} {slotLabel} {joinMode} />
                             {/each}
                         {:else}
                             <!-- Fallback: render games without manager (for simple list) -->

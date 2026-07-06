@@ -81,7 +81,7 @@ export function createDndLobbyMergeOptions(): LobbyMergeOptions<OpenGameDisplay>
         isStillInLobby: defaultIsPendingOrPausedLobby,
         sortGames: sortOpenGames,
         summaryToGame: summaryToOpenGameDisplay,
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers,
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers,
         preserveOnUpdate: preserveDndDisplay
     };
 }
@@ -92,6 +92,6 @@ export function mergeFetchedOpenGamesWithExisting(
 ): OpenGameDisplay[] {
     return mergeFetchedWithExisting(current, fetched, {
         sortGames: sortOpenGames,
-        shouldKeepFetchedExtra: (game) => game.playerCount < game.maxPlayers
+        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers
     });
 }

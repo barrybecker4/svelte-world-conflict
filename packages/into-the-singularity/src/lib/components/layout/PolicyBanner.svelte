@@ -29,12 +29,12 @@
 
 {#if hasTimePaused}
     <div
-        class="border-b border-cyan-600/50 bg-cyan-900/80 px-3 py-1.5 flex flex-col gap-2"
+        class="flex flex-col gap-2 border-b border-cyan-600/50 bg-cyan-900/80 px-3 py-1.5"
         role="status"
         aria-live="polite"
     >
         {#if hasDealPending}
-            <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div class="flex flex-wrap items-center justify-between gap-4">
                 <p class="text-sm text-cyan-100">Time is paused while a deal is being proposed or negotiated.</p>
                 {#if onOpenDeals}
                     <button
@@ -48,7 +48,7 @@
             </div>
         {/if}
         {#if hasPolicyVotePending}
-            <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div class="flex flex-wrap items-center justify-between gap-4">
                 {#if hasPolicyQuestionToVoteOn}
                     <p class="text-sm text-cyan-100">
                         Time is paused pending the policy decision vote.

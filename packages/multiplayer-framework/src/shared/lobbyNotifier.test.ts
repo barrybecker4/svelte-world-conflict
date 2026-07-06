@@ -21,7 +21,7 @@ describe('createLobbyNotifier', () => {
         const notifier = createLobbyNotifier({
             gameIdentifier: 'world-conflict',
             config,
-            toSummary: (game) => game as never
+            toSummary: game => game as never
         });
         const summary = {
             gameId: 'wc-1',
@@ -49,7 +49,7 @@ describe('createLobbyNotifier', () => {
         const notifier = createLobbyNotifier({
             gameIdentifier: 'depths-and-dragons',
             config,
-            toSummary: (game) => game as never
+            toSummary: game => game as never
         });
         const summary = {
             gameId: 'dnd-1',
@@ -79,7 +79,7 @@ describe('createLobbyNotifier', () => {
         const notifier = createLobbyNotifier({
             gameIdentifier: 'world-conflict',
             config,
-            toSummary: (game) => game as never,
+            toSummary: game => game as never,
             sendLobbyMessage: customSend
         });
         const summary = {

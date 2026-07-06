@@ -2,7 +2,14 @@
     import { onMount } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
-    import { LoadingState, Button, GameInfoHeader, PlayerSlotCard, WaitingRoomStatusMessage, useWaitingRoomSync } from 'shared-ui';
+    import {
+        LoadingState,
+        Button,
+        GameInfoHeader,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage,
+        useWaitingRoomSync
+    } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -64,7 +71,7 @@
 
     function getSlotInfo(slotIndex: number) {
         if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
-        const p = game.players.find((x) => x.slotIndex === slotIndex);
+        const p = game.players.find(x => x.slotIndex === slotIndex);
         if (!p?.name)
             return {
                 type: 'open' as const,
@@ -140,8 +147,7 @@
                     mySlotIndex !== null &&
                     typeof window !== 'undefined'
                 ) {
-                    const sound =
-                        mySlotIndex === res.gameState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
+                    const sound = mySlotIndex === res.gameState.winner ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
                     audioSystem.playSound(sound).catch(() => {});
                 }
             }
@@ -167,19 +173,19 @@
 {:else if phase === 'waiting' && game}
     <div class="game-page" data-testid="waiting-room">
         <GameInfoHeader
-            gameId={gameId}
-            playerCount={game.players.filter((p) => p.name).length}
+            {gameId}
+            playerCount={game.players.filter(p => p.name).length}
             maxPlayers={2}
             isConnected={wsConnected}
         />
         <WaitingRoomStatusMessage
-            openSlotsCount={2 - game.players.filter((p) => p.name).length}
-            gameId={gameId}
+            openSlotsCount={2 - game.players.filter(p => p.name).length}
+            {gameId}
             waitingText="Waiting for the other player to join..."
         />
         <div class="slots">
             {#each [0, 1] as slotIndex}
-                <PlayerSlotCard slotIndex={slotIndex} slotInfo={getSlotInfo(slotIndex)} />
+                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
             {/each}
         </div>
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>

@@ -1,35 +1,10 @@
 {
     "scenarioId": "crypt-of-the-ember-king",
     "levels": {
-        "ember_hollow": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "barrow_approach": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "crypt_l1": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "crypt_l2": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ],
-        "crypt_l3": [
-            "a",
-            "b",
-            "c",
-            "d"
-        ]
+        "ember_hollow": ["a", "b", "c", "d"],
+        "barrow_approach": ["a", "b", "c", "d"],
+        "crypt_l1": ["a", "b", "c", "d"],
+        "crypt_l2": ["a", "b", "c", "d"],
+        "crypt_l3": ["a", "b", "c", "d"]
     }
 }

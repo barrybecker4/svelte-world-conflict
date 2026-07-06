@@ -38,9 +38,7 @@
     });
 
     const activeLoans = $derived(company.activeLoans ?? []);
-    const canUseActions = $derived(
-        Boolean(gameId && playerId && company.status === 'active')
-    );
+    const canUseActions = $derived(Boolean(gameId && playerId && company.status === 'active'));
 
     function openModal() {
         actionError = null;
@@ -122,9 +120,9 @@
     }
 </script>
 
-<div class="{embedded ? 'py-4' : 'game-panel p-4'}">
+<div class={embedded ? 'py-4' : 'game-panel p-4'}>
     <div class="flex flex-wrap items-center justify-between gap-2 {embedded ? 'mb-2' : 'mb-3'}">
-        <h3 class="{embedded ? 'text-sm font-semibold' : 'text-lg font-semibold'}">Loans</h3>
+        <h3 class={embedded ? 'text-sm font-semibold' : 'text-lg font-semibold'}>Loans</h3>
         <button
             type="button"
             class="rounded-md bg-violet-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-600 disabled:opacity-40"
@@ -136,7 +134,7 @@
     </div>
 
     {#if actionError}
-        <p class="text-sm text-red-400 mb-2" role="alert">{actionError}</p>
+        <p class="mb-2 text-sm text-red-400" role="alert">{actionError}</p>
     {/if}
 
     <div class="text-xs text-gray-500 {embedded ? 'mb-2' : 'mb-3'}">
@@ -158,7 +156,7 @@
                     class="flex flex-wrap items-center justify-between gap-2 rounded border border-gray-700/60 bg-gray-800/40 px-3 py-2 text-sm"
                 >
                     <div class="min-w-0 flex-1 space-y-0.5">
-                        <div class="tabular-nums font-medium">
+                        <div class="font-medium tabular-nums">
                             Balance
                             <CurrencyAmount
                                 value={formatAmount(loan.principalRemaining)}
@@ -199,7 +197,7 @@
 >
     <div class="space-y-4 py-1">
         <div>
-            <div class="flex justify-between mb-1">
+            <div class="mb-1 flex justify-between">
                 <label for="loan-principal-range" class="text-xs text-gray-400">Principal</label>
                 <span class="text-xs font-medium tabular-nums">
                     <CurrencyAmount
@@ -221,7 +219,7 @@
             />
         </div>
         <div>
-            <div class="flex justify-between mb-1">
+            <div class="mb-1 flex justify-between">
                 <label for="loan-term-range" class="text-xs text-gray-400">Term (years)</label>
                 <span class="text-xs font-medium tabular-nums">{termYears}</span>
             </div>
@@ -236,7 +234,7 @@
             />
         </div>
         {#if preview && macro}
-            <div class="rounded bg-gray-800/60 px-3 py-2 text-xs text-gray-300 space-y-1">
+            <div class="space-y-1 rounded bg-gray-800/60 px-3 py-2 text-xs text-gray-300">
                 <div>Nominal annual rate: {(preview.annualRate * 100).toFixed(2)}%</div>
                 <div>
                     Weekly payment (approx.):

@@ -41,7 +41,14 @@ function makeGame(overrides: Partial<GameRecord> = {}): GameRecord {
                     },
                     '1': {
                         words: [
-                            { word: 'CAT', length: 3, points: 1, valid: false, duplicate: true, reason: 'Duplicate word' },
+                            {
+                                word: 'CAT',
+                                length: 3,
+                                points: 1,
+                                valid: false,
+                                duplicate: true,
+                                reason: 'Duplicate word'
+                            },
                             { word: 'RATE', length: 4, points: 1, valid: true, duplicate: false }
                         ],
                         roundPoints: 1
@@ -49,7 +56,11 @@ function makeGame(overrides: Partial<GameRecord> = {}): GameRecord {
                 },
                 duplicateWords: ['CAT']
             },
-            allPuzzleWords: [{ word: 'CAT', length: 3, points: 1 }, { word: 'CARE', length: 4, points: 1 }, { word: 'RATE', length: 4, points: 1 }]
+            allPuzzleWords: [
+                { word: 'CAT', length: 3, points: 1 },
+                { word: 'CARE', length: 4, points: 1 },
+                { word: 'RATE', length: 4, points: 1 }
+            ]
         },
         createdAt: Date.now(),
         ...overrides

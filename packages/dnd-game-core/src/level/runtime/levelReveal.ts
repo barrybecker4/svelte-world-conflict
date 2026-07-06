@@ -11,7 +11,7 @@ export function addRoomsToRevealState(
 ): boolean {
     let changed = false;
     for (const roomId of roomIds) {
-        if (!levelState.blueprint.rooms.some((r) => r.id === roomId)) continue;
+        if (!levelState.blueprint.rooms.some(r => r.id === roomId)) continue;
         if (!levelState.revealState.revealedRoomIds.includes(roomId)) {
             levelState.revealState.revealedRoomIds.push(roomId);
             changed = true;
@@ -42,50 +42,35 @@ export function projectActiveBlueprintMap(
         memberSlots.length > 0
             ? memberSlots
             : Object.keys(game.dnd.explorationMap?.positions ?? {})
-                  .map((k) => parseInt(k, 10))
-                  .filter((n) => !Number.isNaN(n));
+                  .map(k => parseInt(k, 10))
+                  .filter(n => !Number.isNaN(n));
     const nextPositions = positions ?? game.dnd.explorationMap?.positions;
-    game.dnd.explorationMap = projectLevelToExplorationMap(
-        levelState,
-        constraints,
-        slots,
-        nextPositions
-    );
+    game.dnd.explorationMap = projectLevelToExplorationMap(levelState, constraints, slots, nextPositions);
     syncExploredFromReveal(game.dnd.explorationMap, levelState.revealState);
 }
 
-export function revealRoomInActiveLevel(
-    game: GameRecord,
-    roomId: string,
-    witnessingSlots: string[]
-): boolean {
+export function revealRoomInActiveLevel(game: GameRecord, roomId: string, witnessingSlots: string[]): boolean {
     const levels = game.dnd.campaignLevels;
     if (!levels || !game.dnd.explorationMap?.blueprintLevelId) return false;
     const levelState = levels.levelsById[levels.activeLevelId];
     if (!levelState) return false;
 
     const changed = addRoomsToRevealState(levelState, [roomId], witnessingSlots);
-    const memberSlots = witnessingSlots.map((s) => parseInt(s, 10)).filter((n) => !Number.isNaN(n));
+    const memberSlots = witnessingSlots.map(s => parseInt(s, 10)).filter(n => !Number.isNaN(n));
     projectActiveBlueprintMap(game, memberSlots);
     return changed;
 }
 
-export function updateEntityStateInActiveLevel(
-    game: GameRecord,
-    entityId: string,
-    state: EntityRuntimeState
-): boolean {
+export function updateEntityStateInActiveLevel(game: GameRecord, entityId: string, state: EntityRuntimeState): boolean {
     const levels = game.dnd.campaignLevels;
     if (!levels) return false;
     const levelState = levels.levelsById[levels.activeLevelId];
     if (!levelState) return false;
-    if (!levelState.blueprint.entities.some((e) => e.id === entityId)) return false;
+    if (!levelState.blueprint.entities.some(e => e.id === entityId)) return false;
     levelState.revealState.entityStates[entityId] = state;
 
     const constraints = requireLevelConstraints(game.dnd.scenarioId);
-    const memberSlots = Object.keys(game.dnd.explorationMap?.positions ?? {}).map((k) =>
-        parseInt(k, 10)
-    );
+    const memberSlots = Object.keys(game.dnd.explorationMap?.positions ?? {}).map(k => parseInt(k, 10));
     game.dnd.explorationMap = projectLevelToExplorationMap(
         levelState,
         constraints,
@@ -105,10 +90,7 @@ export function persistBlueprintDoorStates(
         const from = door.from.trim();
         const to = door.to.trim();
         for (const conn of levelState.blueprint.connections) {
-            if (
-                (conn.from === from && conn.to === to) ||
-                (conn.from === to && conn.to === from)
-            ) {
+            if ((conn.from === from && conn.to === to) || (conn.from === to && conn.to === from)) {
                 conn.doorOpen = door.open;
             }
         }
@@ -122,8 +104,8 @@ export function hydrateCampaignLevels(game: GameRecord, scenario: Scenario): voi
     const activeLevelId = game.dnd.campaignLevels.activeLevelId;
     const active = game.dnd.campaignLevels.levelsById[activeLevelId];
     if (!active) return;
-    const memberSlots = Object.keys(game.dnd.sheets).map((k) => parseInt(k, 10));
-    const validRoomIds = new Set(active.blueprint.rooms.map((r) => r.id));
+    const memberSlots = Object.keys(game.dnd.sheets).map(k => parseInt(k, 10));
+    const validRoomIds = new Set(active.blueprint.rooms.map(r => r.id));
     const startingRoomId = levelDefinitionFor(constraints, activeLevelId).startingRoomId;
     const positions: Record<string, string> = {};
     for (const slot of memberSlots) {
@@ -135,12 +117,7 @@ export function hydrateCampaignLevels(game: GameRecord, scenario: Scenario): voi
             positions[key] = startingRoomId;
         }
     }
-    game.dnd.explorationMap = projectLevelToExplorationMap(
-        active,
-        constraints,
-        memberSlots,
-        positions
-    );
+    game.dnd.explorationMap = projectLevelToExplorationMap(active, constraints, memberSlots, positions);
 }
 
 export function allKnownRoomIds(game: GameRecord): Set<string> {
@@ -167,7 +144,7 @@ export function syncRevealStateFromExplorationMap(game: GameRecord): void {
     if (!state) return;
 
     for (const [slot, roomIds] of Object.entries(map.exploredBySlot)) {
-        state.revealState.revealedBySlot[slot] = roomIds.filter((id) => Boolean(map.locations[id]));
+        state.revealState.revealedBySlot[slot] = roomIds.filter(id => Boolean(map.locations[id]));
     }
     const union = new Set<string>();
     for (const ids of Object.values(state.revealState.revealedBySlot)) {

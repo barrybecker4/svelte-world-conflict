@@ -10,9 +10,7 @@ export function findIncomingTrade(
     state: GalactopolyGameStateData | null,
     recipientSlot: number
 ): TradeOffer | undefined {
-    return state?.pendingTrades?.find(
-        t => t.status === 'pending' && slotsEqual(t.recipientSlot, recipientSlot)
-    );
+    return state?.pendingTrades?.find(t => t.status === 'pending' && slotsEqual(t.recipientSlot, recipientSlot));
 }
 
 function findTradeBetweenPlayers(

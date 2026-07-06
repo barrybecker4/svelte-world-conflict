@@ -57,10 +57,7 @@ describe('findFirstOpenConfiguredSlot', () => {
                         { slotIndex: 2, type: 'Open' }
                     ]
                 },
-                [
-                    { slotIndex: 0 },
-                    { slotIndex: 1 }
-                ]
+                [{ slotIndex: 0 }, { slotIndex: 1 }]
             )
         ).toBe(2);
     });
@@ -103,9 +100,7 @@ describe('isCurrentPlayerForSlot', () => {
 
 describe('assertPendingVersionUnchanged', () => {
     it('throws when lastUpdateAt changed', () => {
-        expect(() => assertPendingVersionUnchanged(100, { lastUpdateAt: 200 })).toThrow(
-            PendingVersionConflictError
-        );
+        expect(() => assertPendingVersionUnchanged(100, { lastUpdateAt: 200 })).toThrow(PendingVersionConflictError);
     });
 });
 

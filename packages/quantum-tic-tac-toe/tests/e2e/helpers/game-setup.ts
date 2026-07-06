@@ -5,7 +5,10 @@ import { TIMEOUTS } from '../fixtures/test-data';
 
 const GAME_PREFIX = 'qttt_game_';
 
-type Seat = { kind: 'human'; name: string } | { kind: 'open' } | { kind: 'ai'; difficulty: 'easy' | 'medium' | 'hard' | 'very_hard' };
+type Seat =
+    | { kind: 'human'; name: string }
+    | { kind: 'open' }
+    | { kind: 'ai'; difficulty: 'easy' | 'medium' | 'hard' | 'very_hard' };
 
 export async function createQuantumGame(
     page: Page,

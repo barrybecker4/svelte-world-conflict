@@ -26,9 +26,7 @@ describe('mapRegionSilhouette', () => {
 
     it('non-dungeon silhouettes exclude some rectangle corners', () => {
         for (const appearance of ['outdoor', 'cavern', 'circle'] as const) {
-            expect(
-                silhouetteExcludesRectangleCorners(sampleRegion, appearance, `${appearance}-test`)
-            ).toBe(true);
+            expect(silhouetteExcludesRectangleCorners(sampleRegion, appearance, `${appearance}-test`)).toBe(true);
         }
     });
 
@@ -43,23 +41,13 @@ describe('mapRegionSilhouette', () => {
         const region: MapRegion = { x: 20, y: 20, w: 11, h: 9 };
         const midEastX = region.x + region.w - 1;
         const midY = region.y + Math.floor(region.h / 2);
-        expect(isInsideRegionSilhouette(midEastX, midY, region, 'outdoor', 'barrow-approach')).toBe(
-            true
-        );
+        expect(isInsideRegionSilhouette(midEastX, midY, region, 'outdoor', 'barrow-approach')).toBe(true);
     });
 
     it('dungeon appearance uses full rectangle bounds', () => {
+        expect(isInsideRegionSilhouette(sampleRegion.x, sampleRegion.y, sampleRegion, 'dungeon', 'x')).toBe(true);
         expect(
-            isInsideRegionSilhouette(sampleRegion.x, sampleRegion.y, sampleRegion, 'dungeon', 'x')
-        ).toBe(true);
-        expect(
-            isInsideRegionSilhouette(
-                sampleRegion.x + sampleRegion.w,
-                sampleRegion.y,
-                sampleRegion,
-                'dungeon',
-                'x'
-            )
+            isInsideRegionSilhouette(sampleRegion.x + sampleRegion.w, sampleRegion.y, sampleRegion, 'dungeon', 'x')
         ).toBe(false);
     });
 
@@ -82,8 +70,8 @@ describe('mapRegionSilhouette', () => {
 
         const cornerWall = { x: region.x - 1, y: region.y - 1 };
         expect(tileInCarvedFootprint(cornerWall.x, cornerWall.y, region, grid)).toBe(true);
-        expect(
-            shouldShowRegionTile(cornerWall.x, cornerWall.y, grid, region, 'outdoor', 'barrow-approach')
-        ).toBe(false);
+        expect(shouldShowRegionTile(cornerWall.x, cornerWall.y, grid, region, 'outdoor', 'barrow-approach')).toBe(
+            false
+        );
     });
 });

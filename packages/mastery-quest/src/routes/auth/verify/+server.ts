@@ -6,13 +6,7 @@ export const GET: RequestHandler = async ({ request, platform, url }) => {
     const env = await getMergedServerEnv(platform);
     const config = getMqAuthConfig(env);
     const next = url.searchParams.get('next') ?? '/';
-    const result = await handleVerifyMagicLink(
-        request,
-        platform,
-        config,
-        next.startsWith('/') ? next : '/',
-        env
-    );
+    const result = await handleVerifyMagicLink(request, platform, config, next.startsWith('/') ? next : '/', env);
 
     if (result.status === 302 && result.headers?.Location) {
         const loc = result.headers.Location;
@@ -21,9 +15,7 @@ export const GET: RequestHandler = async ({ request, platform, url }) => {
             const parsed = new URL(loc, url.origin);
             redirectPath = parsed.origin === url.origin ? parsed.pathname + parsed.search : loc;
         } catch {
-            redirectPath = loc.startsWith(config.appBaseUrl)
-                ? loc.slice(config.appBaseUrl.length) || '/'
-                : loc;
+            redirectPath = loc.startsWith(config.appBaseUrl) ? loc.slice(config.appBaseUrl.length) || '/' : loc;
         }
         const headers = new Headers({ Location: redirectPath });
         if (result.headers['Set-Cookie']) {

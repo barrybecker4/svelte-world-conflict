@@ -8,10 +8,7 @@ export const ASIDE_MAX_FRACTION = 0.55;
 export function clampAsideWidth(containerWidth: number, desired: number): number {
     const maxByFraction = Math.floor(containerWidth * ASIDE_MAX_FRACTION);
     const maxAside = Math.min(MAX_ASIDE_WIDTH_PX, maxByFraction);
-    const maxAllowed = Math.max(
-        MIN_ASIDE_WIDTH_PX,
-        containerWidth - MIN_CHAT_WIDTH_PX
-    );
+    const maxAllowed = Math.max(MIN_ASIDE_WIDTH_PX, containerWidth - MIN_CHAT_WIDTH_PX);
     const upper = Math.min(maxAside, maxAllowed);
     return Math.min(Math.max(desired, MIN_ASIDE_WIDTH_PX), upper);
 }

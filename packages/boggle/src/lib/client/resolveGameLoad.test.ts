@@ -21,9 +21,9 @@ describe('resolveGameLoad', () => {
     });
 
     it('skips pending regression while playing silently', () => {
-        expect(
-            resolveGameLoad({ data: pending, slotIndex: 0, currentUiPhase: 'playing', silent: true })
-        ).toEqual({ kind: 'skip' });
+        expect(resolveGameLoad({ data: pending, slotIndex: 0, currentUiPhase: 'playing', silent: true })).toEqual({
+            kind: 'skip'
+        });
     });
 
     it('loads active and completed games', () => {

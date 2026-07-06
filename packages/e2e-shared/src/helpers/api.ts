@@ -11,11 +11,7 @@ export type CreatorStoragePayload = {
     isCreator: boolean;
 };
 
-export async function setPlayerStorage(
-    page: Page,
-    storageKey: string,
-    payload: CreatorStoragePayload
-): Promise<void> {
+export async function setPlayerStorage(page: Page, storageKey: string, payload: CreatorStoragePayload): Promise<void> {
     await page.evaluate(
         ({ key, data }) => {
             localStorage.setItem(key, JSON.stringify(data));
@@ -79,7 +75,7 @@ export async function joinExistingGameViaApi(
 ): Promise<{ gameStarted: boolean }> {
     await page.goto('/');
 
-    const gameData = (await page.request.get(`/api/game/${gameId}`, { timeout: 10000 }).then((r) => r.json())) as {
+    const gameData = (await page.request.get(`/api/game/${gameId}`, { timeout: 10000 }).then(r => r.json())) as {
         status: string;
         pendingConfiguration?: { playerSlots: Array<{ type: string; slotIndex: number }> };
         players?: Array<{ slotIndex: number }>;
@@ -89,10 +85,10 @@ export async function joinExistingGameViaApi(
         throw new Error(`Cannot join game: status is ${gameData.status}`);
     }
 
-    const joinedSlotIndices = new Set((gameData.players ?? []).map((p) => p.slotIndex));
+    const joinedSlotIndices = new Set((gameData.players ?? []).map(p => p.slotIndex));
     const availableSlots =
         gameData.pendingConfiguration?.playerSlots.filter(
-            (slot) => slot.type === 'Open' && !joinedSlotIndices.has(slot.slotIndex)
+            slot => slot.type === 'Open' && !joinedSlotIndices.has(slot.slotIndex)
         ) ?? [];
 
     if (availableSlots.length === 0) {

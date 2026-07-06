@@ -4,12 +4,11 @@ import type { PlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
 import type { GameDifficulty } from '@dnd/game-core/game/difficulty';
 import type { ResolvedRoll } from '@dnd/game-core/dice/resolveRolls';
 import type { MovementResolutionSource } from '@dnd/game-core/turn/apply/applyPlayerBeatPlan';
-import { mergeClientMovementIntoBeatPlan, movementIntentFromBatch } from '@dnd/game-core/turn/plan/clientMovementIntent';
 import {
-    buildBookkeepingSystem,
-    buildBookkeepingSchemaHint,
-    buildBookkeepingUserFromBatch
-} from '../../prompts';
+    mergeClientMovementIntoBeatPlan,
+    movementIntentFromBatch
+} from '@dnd/game-core/turn/plan/clientMovementIntent';
+import { buildBookkeepingSystem, buildBookkeepingSchemaHint, buildBookkeepingUserFromBatch } from '../../prompts';
 import { validateBookkeepingDiff } from '../../validation/validateBookkeepingDiff';
 import { formatBookkeepingCorrectionBlock } from '../../validation/formatCorrection';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
@@ -56,7 +55,7 @@ function validationContext(input: GenerateBookkeepingInput, beatPlan: PlayerBeat
 
 function correctionWarnings(warnings: BookkeepingValidationWarning[]) {
     return warnings.filter(
-        (w) =>
+        w =>
             w.code.startsWith('door_state') ||
             w.code.startsWith('defeated_entities') ||
             w.code.startsWith('objectives_complete')
@@ -72,12 +71,7 @@ export async function generateAndValidateBookkeepingDiff(
         blueprintMode: isBlueprintMode(input.game),
         difficulty: input.difficulty
     });
-    const bookkeepingUser = buildBookkeepingUserFromBatch(
-        input.narrative,
-        input.userBatch,
-        input.game,
-        input.beatPlan
-    );
+    const bookkeepingUser = buildBookkeepingUserFromBatch(input.narrative, input.userBatch, input.game, input.beatPlan);
     const schemaHint = buildBookkeepingSchemaHint({ difficulty: input.difficulty });
     let diff = await generateBookkeepingDiffWithRetry(input.gameId, input.threadId, input.provider, {
         system: bookkeepingSystem,
@@ -85,18 +79,13 @@ export async function generateAndValidateBookkeepingDiff(
         schemaHint
     });
 
-    const mergedPlan = mergeClientMovementIntoBeatPlan(
-        input.beatPlan,
-        input.userBatch,
-        input.game,
-        input.anchorSlot
-    );
+    const mergedPlan = mergeClientMovementIntoBeatPlan(input.beatPlan, input.userBatch, input.game, input.anchorSlot);
     let validationWarnings = validateBookkeepingDiff(input.narrative, diff, validationContext(input, mergedPlan));
 
     const toCorrect = correctionWarnings(validationWarnings);
     if (toCorrect.length > 0) {
         dndWarn(input.gameId, 'bookkeeping_validation', {
-            codes: toCorrect.map((w) => w.code),
+            codes: toCorrect.map(w => w.code),
             threadId: input.threadId,
             attempt: 0
         });
@@ -107,7 +96,7 @@ export async function generateAndValidateBookkeepingDiff(
                 schemaHint,
                 parse: parseBookkeepingDiff
             })
-            .catch((e) => {
+            .catch(e => {
                 dndWarn(input.gameId, 'bookkeeping_correction_parse_failed', {
                     threadId: input.threadId,
                     ...structuredParseErrorDetail(e)
@@ -115,11 +104,7 @@ export async function generateAndValidateBookkeepingDiff(
                 return null;
             });
         if (corrected) diff = corrected;
-        validationWarnings = validateBookkeepingDiff(
-            input.narrative,
-            diff,
-            validationContext(input, mergedPlan)
-        );
+        validationWarnings = validateBookkeepingDiff(input.narrative, diff, validationContext(input, mergedPlan));
     }
 
     return { diff, validationWarnings };

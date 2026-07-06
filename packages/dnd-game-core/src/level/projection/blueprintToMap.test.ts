@@ -32,8 +32,7 @@ describe('blueprintToMap spacing', () => {
         const camp = map.regions!['orc-war-camp']!;
         const archCenter = regionCenter(arch);
         const campCenter = regionCenter(camp);
-        const tileDist =
-            Math.abs(archCenter.x - campCenter.x) + Math.abs(archCenter.y - campCenter.y);
+        const tileDist = Math.abs(archCenter.x - campCenter.x) + Math.abs(archCenter.y - campCenter.y);
         expect(tileDist).toBeLessThan(28);
     });
 });

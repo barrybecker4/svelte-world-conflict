@@ -4,7 +4,7 @@ import { getStudentSlotIndices } from './mastery';
 export function getLeaderboardStandings(game: MasteryQuestGameRecord): StudentStanding[] {
     const studentSlots = getStudentSlotIndices(game);
 
-    const standings = studentSlots.map((slotIndex) => {
+    const standings = studentSlots.map(slotIndex => {
         const state = game.mq.studentStates[String(slotIndex)];
         const player = game.players[slotIndex];
         return {

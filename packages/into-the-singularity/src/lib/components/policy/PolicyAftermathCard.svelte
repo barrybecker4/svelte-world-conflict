@@ -25,17 +25,17 @@
         <p class={consequenceClass}>{aftermath.consequence}</p>
     {/if}
     {#if aftermath.hints.length}
-        <ul class="list-disc list-inside text-gray-400 space-y-0.5 leading-snug">
+        <ul class="list-inside list-disc space-y-0.5 leading-snug text-gray-400">
             {#each aftermath.hints as hint (hint)}
                 <li>{hint}</li>
             {/each}
         </ul>
     {/if}
     {#if aftermath.industryLine}
-        <p class="text-gray-400 leading-snug">{aftermath.industryLine}</p>
+        <p class="leading-snug text-gray-400">{aftermath.industryLine}</p>
     {/if}
     {#if aftermath.multiplierEffects.length}
-        <ul class="list-disc list-inside text-cyan-300/90 space-y-0.5 leading-snug">
+        <ul class="list-inside list-disc space-y-0.5 leading-snug text-cyan-300/90">
             {#each aftermath.multiplierEffects as line (line)}
                 <li>{line}</li>
             {/each}

@@ -1,10 +1,7 @@
 <script lang="ts">
     import type { GameRecord } from '@dnd/game-core/types';
     import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
-    import {
-        isObjectiveRevealed,
-        normalizeObjectiveProgress
-    } from '@dnd/game-core/scenario/objectiveProgress';
+    import { isObjectiveRevealed, normalizeObjectiveProgress } from '@dnd/game-core/scenario/objectiveProgress';
 
     interface Props {
         game: GameRecord;
@@ -13,30 +10,18 @@
     let { game }: Props = $props();
 
     const scenario = $derived(getScenarioById(game.dnd.scenarioId));
-    const progress = $derived(
-        scenario
-            ? normalizeObjectiveProgress(game.dnd.objectiveProgress, scenario)
-            : undefined
-    );
+    const progress = $derived(scenario ? normalizeObjectiveProgress(game.dnd.objectiveProgress, scenario) : undefined);
     const primaryRevealed = $derived(
-        scenario &&
-            progress &&
-            isObjectiveRevealed(progress, scenario.primaryObjective.id)
+        scenario && progress && isObjectiveRevealed(progress, scenario.primaryObjective.id)
     );
     const revealedSubquests = $derived(
-        scenario?.subquestObjectives.filter(
-            (sq) => progress && isObjectiveRevealed(progress, sq.id)
-        ) ?? []
+        scenario?.subquestObjectives.filter(sq => progress && isObjectiveRevealed(progress, sq.id)) ?? []
     );
     const revealedCustomObjectives = $derived(
-        (progress?.customObjectives ?? []).filter(
-            (objective) => progress && isObjectiveRevealed(progress, objective.id)
-        )
+        (progress?.customObjectives ?? []).filter(objective => progress && isObjectiveRevealed(progress, objective.id))
     );
     const hasRevealedObjectives = $derived(
-        primaryRevealed ||
-            revealedSubquests.length > 0 ||
-            revealedCustomObjectives.length > 0
+        primaryRevealed || revealedSubquests.length > 0 || revealedCustomObjectives.length > 0
     );
 </script>
 
@@ -50,11 +35,7 @@
                 {#if primaryRevealed}
                     {@const done = progress?.primaryComplete ?? false}
                     <li class="objective-item" aria-label={done ? 'Completed objective' : 'Active objective'}>
-                        <span
-                            class="objective-check"
-                            class:objective-check-done={done}
-                            aria-hidden="true"
-                        >
+                        <span class="objective-check" class:objective-check-done={done} aria-hidden="true">
                             {done ? '✓' : '○'}
                         </span>
                         <span class="min-w-0" class:objective-text-done={done}>
@@ -66,11 +47,7 @@
                 {#each revealedSubquests as sq (sq.id)}
                     {@const done = progress?.subquestsComplete?.includes(sq.id) ?? false}
                     <li class="objective-item" aria-label={done ? 'Completed objective' : 'Active objective'}>
-                        <span
-                            class="objective-check"
-                            class:objective-check-done={done}
-                            aria-hidden="true"
-                        >
+                        <span class="objective-check" class:objective-check-done={done} aria-hidden="true">
                             {done ? '✓' : '○'}
                         </span>
                         <span class="min-w-0" class:objective-text-done={done}>

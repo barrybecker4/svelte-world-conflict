@@ -1,10 +1,6 @@
 import type { GameRecord } from '@dnd/game-core/types';
 import { bumpLastUpdateAt } from '@dnd/game-core/game/gameVersion';
-import {
-    isSlotConnected,
-    releaseSlotPresence,
-    touchSlotConnection
-} from '@dnd/game-core/player/slotClaims';
+import { isSlotConnected, releaseSlotPresence, touchSlotConnection } from '@dnd/game-core/player/slotClaims';
 import type { GameStorage } from '../storage/GameStorage';
 import { VersionConflictError } from '../storage/GameStorage';
 
@@ -15,9 +11,7 @@ export type PlayerSlotEventRequest = {
     slot: number;
 };
 
-export type PlayerSlotEventResult =
-    | { ok: true; notify: boolean; game?: GameRecord }
-    | { ok: false; error: unknown };
+export type PlayerSlotEventResult = { ok: true; notify: boolean; game?: GameRecord } | { ok: false; error: unknown };
 
 function parsePlayerSlotEvent(body: {
     playerId?: string;

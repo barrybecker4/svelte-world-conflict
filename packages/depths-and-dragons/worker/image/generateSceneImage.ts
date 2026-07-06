@@ -1,18 +1,12 @@
 import type { GameRecord } from '@dnd/game-core/types';
-import {
-    normalizeSceneImageSize,
-    sceneImageDimensions
-} from '@dnd/game-core/sceneImage/config';
+import { normalizeSceneImageSize, sceneImageDimensions } from '@dnd/game-core/sceneImage/config';
 import { setPendingSceneImage } from '@dnd/game-core/sceneImage/state';
 import type { ImageProvider } from './index';
 import { sceneImageSeed } from './sceneImageSeed';
 import { collectSceneReferences } from './sceneImageReferences';
 import { ensureEntityReferenceImages } from './entityReferenceImage';
 import { buildSceneImagePrompt, softenSceneImagePrompt } from './buildSceneImagePrompt';
-import {
-    recordLocationSceneNote,
-    resolveAnchorRoomId
-} from '@dnd/game-core/sceneImage/environmentContext';
+import { recordLocationSceneNote, resolveAnchorRoomId } from '@dnd/game-core/sceneImage/environmentContext';
 import { presentSlotsForThread } from '../prompts';
 import { tryInterimPersist } from '../dmTurn/interimSave';
 import { isWorkersAiModerationFlagged } from '../llm/workersAiErrors';
@@ -28,8 +22,7 @@ export async function generateSceneImage(
     images: ImageProvider
 ): Promise<void> {
     if (!host.env.SCENE_IMAGES) {
-        const message =
-            'Scene images are not configured (SCENE_IMAGES R2 bucket missing on session worker)';
+        const message = 'Scene images are not configured (SCENE_IMAGES R2 bucket missing on session worker)';
         dndError(gameId, 'scene_image_not_configured', message);
         host.broadcastToThread(gameId, threadId, { type: 'sceneImageError', message });
         return;
@@ -56,23 +49,9 @@ export async function generateSceneImage(
                 );
             }
 
-            const refsChanged = await ensureEntityReferenceImages(
-                host.env,
-                gameId,
-                game,
-                prompt,
-                presentSlots,
-                images
-            );
+            const refsChanged = await ensureEntityReferenceImages(host.env, gameId, game, prompt, presentSlots, images);
             if (refsChanged) {
-                await tryInterimPersist(
-                    host,
-                    gameId,
-                    game,
-                    'entity_ref_save_failed',
-                    threadId,
-                    { notify: false }
-                );
+                await tryInterimPersist(host, gameId, game, 'entity_ref_save_failed', threadId, { notify: false });
             }
 
             references = await collectSceneReferences(host.env, gameId, game, prompt, presentSlots);
@@ -91,7 +70,7 @@ export async function generateSceneImage(
             useConsistentImages: useConsistent,
             width,
             height,
-            references: references.map((r) => ({ label: r.label, blob: r.blob }))
+            references: references.map(r => ({ label: r.label, blob: r.blob }))
         };
         dndLog(gameId, 'scene_image_prompt', {
             dmPromptChars: prompt.length,
@@ -100,7 +79,7 @@ export async function generateSceneImage(
             consistentSceneImages: useConsistent,
             sceneImageSize: size,
             referenceCount: references.length,
-            references: references.map((r) => ({
+            references: references.map(r => ({
                 label: r.label,
                 source: r.source,
                 entityId: r.entityId
@@ -152,8 +131,7 @@ export async function generateSceneImage(
                 threadId,
                 {
                     type: 'sessionWorkerWarning',
-                    message:
-                        'Scene image moderation fallback used; character consistency may differ for this beat.'
+                    message: 'Scene image moderation fallback used; character consistency may differ for this beat.'
                 },
                 game
             );

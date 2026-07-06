@@ -32,15 +32,15 @@ export function startingMaxHp(charClass: string, abilities: Abilities): number {
 }
 
 function hasInventoryId(inventory: Item[], id: string): boolean {
-    return inventory.some((item) => item.id === id);
+    return inventory.some(item => item.id === id);
 }
 
 function hasUnarmoredDefense(features: string[]): boolean {
-    return features.some((f) => f === 'Unarmored Defense' || f.startsWith('Unarmored Defense'));
+    return features.some(f => f === 'Unarmored Defense' || f.startsWith('Unarmored Defense'));
 }
 
 function hasDefenseFightingStyle(features: string[]): boolean {
-    return features.some((f) => f.includes('Fighting Style: Defense'));
+    return features.some(f => f.includes('Fighting Style: Defense'));
 }
 
 function unarmoredDefenseAc(charClass: string, abilities: Abilities): number {

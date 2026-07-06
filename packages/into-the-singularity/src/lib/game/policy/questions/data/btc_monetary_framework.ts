@@ -4,8 +4,7 @@ export const POLICY_QUESTIONS_BTC_MONETARY_FRAMEWORK: PolicyQuestion[] = [
     {
         id: 'btc_public_obligations_btc',
         milestoneId: 'advanced_llms',
-        questionText:
-            'Should governments accept Bitcoin for tax settlement?',
+        questionText: 'Should governments accept Bitcoin for tax settlement?',
         baseProbability: 0.38,
         requirements: [],
         macroRequirements: [{ field: 'fiatConfidence', below: 50 }],

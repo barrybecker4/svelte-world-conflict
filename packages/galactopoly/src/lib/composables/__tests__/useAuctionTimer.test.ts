@@ -1,10 +1,7 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from 'vitest';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
 import { AuctionManager } from '$lib/game/mechanics/AuctionManager';
-import {
-    checkAuctionExpired,
-    shouldResumeAuctionAfterLocalExpiry
-} from '$lib/composables/useAuctionTimer';
+import { checkAuctionExpired, shouldResumeAuctionAfterLocalExpiry } from '$lib/composables/useAuctionTimer';
 import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
 
 afterEach(() => {
@@ -32,9 +29,7 @@ describe('shouldResumeAuctionAfterLocalExpiry', () => {
         AuctionManager.startAuction(gameState, 1, 0);
         const stateData = gameState.toJSON();
 
-        expect(
-            shouldResumeAuctionAfterLocalExpiry(stateData, false, false, true)
-        ).toBe(false);
+        expect(shouldResumeAuctionAfterLocalExpiry(stateData, false, false, true)).toBe(false);
     });
 
     it('returns false when auction has actually expired even with bids', () => {
@@ -47,9 +42,7 @@ describe('shouldResumeAuctionAfterLocalExpiry', () => {
         const stateData = gameState.toJSON();
 
         expect(checkAuctionExpired(stateData)).toBe(true);
-        expect(
-            shouldResumeAuctionAfterLocalExpiry(stateData, true, true, true)
-        ).toBe(false);
+        expect(shouldResumeAuctionAfterLocalExpiry(stateData, true, true, true)).toBe(false);
     });
 
     it('returns true when auction was extended by a bid after premature local expiry', () => {
@@ -61,8 +54,6 @@ describe('shouldResumeAuctionAfterLocalExpiry', () => {
         const stateData = gameState.toJSON();
 
         expect(checkAuctionExpired(stateData)).toBe(false);
-        expect(
-            shouldResumeAuctionAfterLocalExpiry(stateData, true, true, true)
-        ).toBe(true);
+        expect(shouldResumeAuctionAfterLocalExpiry(stateData, true, true, true)).toBe(true);
     });
 });

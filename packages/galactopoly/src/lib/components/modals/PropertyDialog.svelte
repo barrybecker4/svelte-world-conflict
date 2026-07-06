@@ -49,7 +49,11 @@
         const isSpaceport = propertyId ? SPACEPORT_PROPERTIES.some(sp => sp.id === propertyId) : false;
         const isUtility = propertyId ? UTILITY_PROPERTIES.some(u => u.id === propertyId) : false;
         const isRegularProperty = !!property && !isSpaceport && !isUtility;
-        const propertyColor = isSpaceport ? 'spaceport' : isUtility ? 'utility' : ((property as any)?.color || 'light-blue');
+        const propertyColor = isSpaceport
+            ? 'spaceport'
+            : isUtility
+              ? 'utility'
+              : (property as any)?.color || 'light-blue';
 
         return {
             isSpaceport,
@@ -91,8 +95,12 @@
     const costs = $derived.by(() => {
         const mortgageValue = property ? (property.mortgageValue ?? 0) : 0;
         const unmortgageCost = Math.floor(mortgageValue * 1.1);
-        const colonyCost = propertyType.isRegularProperty ? ((property as unknown as { houseCost: number })?.houseCost || 0) : 0;
-        const cityCost = propertyType.isRegularProperty ? ((property as unknown as { hotelCost: number })?.hotelCost || 0) : 0;
+        const colonyCost = propertyType.isRegularProperty
+            ? (property as unknown as { houseCost: number })?.houseCost || 0
+            : 0;
+        const cityCost = propertyType.isRegularProperty
+            ? (property as unknown as { hotelCost: number })?.hotelCost || 0
+            : 0;
 
         return {
             mortgageValue,
@@ -103,31 +111,31 @@
     });
 
     // Tax/rent values (vocabulary: use "tax" in UI even though code calls it rent)
-    const taxInfo = $derived.by(() => usePropertyTaxInfo(
-        property ?? null,
-        propertyId ?? undefined,
-        propertyType,
-        gameState,
-        ownership.ownerSlot ?? null
-    ));
+    const taxInfo = $derived.by(() =>
+        usePropertyTaxInfo(
+            property ?? null,
+            propertyId ?? undefined,
+            propertyType,
+            gameState,
+            ownership.ownerSlot ?? null
+        )
+    );
 
     // Action permissions
-    const permissions = $derived.by(() => usePropertyPermissions(
-        canTakeActions,
-        property ?? null,
-        propertyType,
-        gameState,
-        playerSlotIndex,
-        ownership,
-        costs
-    ));
+    const permissions = $derived.by(() =>
+        usePropertyPermissions(
+            canTakeActions,
+            property ?? null,
+            propertyType,
+            gameState,
+            playerSlotIndex,
+            ownership,
+            costs
+        )
+    );
 
     // Count owned properties (non-mortgaged) for the owner
-    const ownedCounts = $derived.by(() => useOwnedPropertyCounts(
-        gameState,
-        ownership.ownerSlot ?? null,
-        propertyType
-    ));
+    const ownedCounts = $derived.by(() => useOwnedPropertyCounts(gameState, ownership.ownerSlot ?? null, propertyType));
 
     // Determine which tax row should be highlighted based on current building state
     const highlightedTaxRow = $derived.by(() => {
@@ -162,7 +170,7 @@
 <GameModal
     {isOpen}
     title={property?.name || 'Property Details'}
-    onclose={onclose}
+    {onclose}
     width="440px"
     customClass="property-dialog-modal"
 >
@@ -206,16 +214,12 @@
                     {highlightedTaxRow}
                 />
             {:else if propertyType.isSpaceport}
-                <SpaceportTaxSchedule
-                    spaceportTaxSchedule={taxInfo.spaceportTaxSchedule}
-                    {highlightedTaxRow}
-                />
+                <SpaceportTaxSchedule spaceportTaxSchedule={taxInfo.spaceportTaxSchedule} {highlightedTaxRow} />
             {:else if propertyType.isUtility}
                 <UtilityTaxSchedule {highlightedTaxRow} />
             {/if}
         </div>
     </div>
-
 </GameModal>
 
 <style>

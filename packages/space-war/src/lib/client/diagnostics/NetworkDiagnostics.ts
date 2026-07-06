@@ -90,9 +90,18 @@ export class NetworkDiagnostics {
         const n = this.events.length;
         if (n === 0) {
             return {
-                sampleCount: 0, dtAvgMs: 0, dtMinMs: 0, dtMaxMs: 0, dtStddevMs: 0,
-                dtLargeFraction: 0, tAvg: 0, tBelowHalfFraction: 0,
-                rttLatestMs: null, rttAvgMs: null, rttMinMs: null, rttMaxMs: null,
+                sampleCount: 0,
+                dtAvgMs: 0,
+                dtMinMs: 0,
+                dtMaxMs: 0,
+                dtStddevMs: 0,
+                dtLargeFraction: 0,
+                tAvg: 0,
+                tBelowHalfFraction: 0,
+                rttLatestMs: null,
+                rttAvgMs: null,
+                rttMinMs: null,
+                rttMaxMs: null,
                 events: []
             };
         }
@@ -117,9 +126,18 @@ export class NetworkDiagnostics {
         const rttMaxMs = this.rtts.length ? Math.max(...this.rtts) : null;
 
         return {
-            sampleCount: n, dtAvgMs, dtMinMs, dtMaxMs, dtStddevMs, dtLargeFraction,
-            tAvg, tBelowHalfFraction,
-            rttLatestMs, rttAvgMs, rttMinMs, rttMaxMs,
+            sampleCount: n,
+            dtAvgMs,
+            dtMinMs,
+            dtMaxMs,
+            dtStddevMs,
+            dtLargeFraction,
+            tAvg,
+            tBelowHalfFraction,
+            rttLatestMs,
+            rttAvgMs,
+            rttMinMs,
+            rttMaxMs,
             events: [...this.events]
         };
     }

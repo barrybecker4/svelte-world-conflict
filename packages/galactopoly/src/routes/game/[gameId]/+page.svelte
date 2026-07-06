@@ -51,7 +51,9 @@
                 }
                 // Verify gameState is available for ACTIVE games
                 if (!game.gameState) {
-                    throw new Error('Game is active but game state is missing. The game may still be initializing. Please refresh the page.');
+                    throw new Error(
+                        'Game is active but game state is missing. The game may still be initializing. Please refresh the page.'
+                    );
                 }
                 gameState = 'playing';
             } else {
@@ -75,12 +77,7 @@
     }
 </script>
 
-<LoadingState
-    {loading}
-    {error}
-    loadingText="Loading game..."
-    containerClass="fullscreen"
->
+<LoadingState {loading} {error} loadingText="Loading game..." containerClass="fullscreen">
     {#if gameState === 'waiting'}
         <WaitingRoom
             gameId={$page.params.gameId as string}

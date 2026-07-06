@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    WORKERS_AI_AUTH_EXPIRED_MESSAGE,
-    isWorkersAiAuthExpired,
-    rethrowWorkersAiError
-} from './workersAiErrors';
+import { WORKERS_AI_AUTH_EXPIRED_MESSAGE, isWorkersAiAuthExpired, rethrowWorkersAiError } from './workersAiErrors';
 
 describe('workersAiErrors', () => {
     it('detects wrangler remote binding auth expiry by message', () => {
@@ -21,9 +17,7 @@ describe('workersAiErrors', () => {
     });
 
     it('rethrows with a local-dev recovery hint', () => {
-        expect(() => rethrowWorkersAiError(new Error('error code: 1031'))).toThrow(
-            WORKERS_AI_AUTH_EXPIRED_MESSAGE
-        );
+        expect(() => rethrowWorkersAiError(new Error('error code: 1031'))).toThrow(WORKERS_AI_AUTH_EXPIRED_MESSAGE);
     });
 
     it('preserves other error messages', () => {

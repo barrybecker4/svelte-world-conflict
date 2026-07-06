@@ -55,7 +55,8 @@ export const FERMI_GLOSSARY: FermiGlossaryEntry[] = [
     },
     {
         pattern: /\b(?:carbon dioxide|CO2)\b|CO₂/gi,
-        definition: 'A colorless gas in the air. Plants use it; animals breathe it out. Too much can trap heat on Earth.'
+        definition:
+            'A colorless gas in the air. Plants use it; animals breathe it out. Too much can trap heat on Earth.'
     },
     {
         pattern: /\btakeoff weight\b/gi,
@@ -154,7 +155,8 @@ export const FERMI_GLOSSARY: FermiGlossaryEntry[] = [
     },
     {
         pattern: /(?<!SHA-256 )\bhashes?\b/gi,
-        definition: 'Fixed-length secret codes made from data. Changing one letter in the input usually changes the whole code.'
+        definition:
+            'Fixed-length secret codes made from data. Changing one letter in the input usually changes the whole code.'
     },
     {
         pattern: /\bobservable universe\b/gi,
@@ -166,7 +168,8 @@ export const FERMI_GLOSSARY: FermiGlossaryEntry[] = [
     },
     {
         pattern: /\bSiO₂\b/g,
-        definition: 'Silicon dioxide — the chemical name for quartz sand. One silicon atom and two oxygen atoms per unit.'
+        definition:
+            'Silicon dioxide — the chemical name for quartz sand. One silicon atom and two oxygen atoms per unit.'
     },
     {
         pattern: /\bsolar neutrinos?\b/gi,
@@ -266,7 +269,8 @@ export const FERMI_GLOSSARY: FermiGlossaryEntry[] = [
     },
     {
         pattern: /\bLibrary of Congress\b/gi,
-        definition: 'The national library of the United States in Washington, D.C. It keeps millions of books and records.'
+        definition:
+            'The national library of the United States in Washington, D.C. It keeps millions of books and records.'
     },
     {
         pattern: /\bhydrology\b/gi,

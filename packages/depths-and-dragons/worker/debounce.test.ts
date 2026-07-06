@@ -26,7 +26,7 @@ describe('debounce queue pattern', () => {
         enqueue('a');
         enqueue('b');
         enqueue('c');
-        await new Promise((r) => setTimeout(r, 80));
+        await new Promise(r => setTimeout(r, 80));
         expect(flush).toHaveBeenCalledTimes(1);
         expect(flush.mock.calls[0][0]).toEqual(['a', 'b', 'c']);
     });

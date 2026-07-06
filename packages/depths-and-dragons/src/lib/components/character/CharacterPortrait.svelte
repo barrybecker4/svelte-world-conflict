@@ -87,12 +87,7 @@
 {/if}
 
 {#if hovered && urls && !faceFailed}
-    <div
-        use:portal
-        class="pointer-events-none fixed z-[2200]"
-        style={previewStyle}
-        aria-hidden="true"
-    >
+    <div use:portal class="pointer-events-none fixed z-[2200]" style={previewStyle} aria-hidden="true">
         <img
             src={urls.full}
             alt=""

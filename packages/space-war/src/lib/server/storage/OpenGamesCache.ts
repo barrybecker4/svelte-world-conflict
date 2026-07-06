@@ -28,12 +28,9 @@ export interface OpenGamesList {
  * Create game info object for cache
  */
 export function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
-    const enabledSlots =
-        game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled') ?? [];
+    const enabledSlots = game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled') ?? [];
     const maxPlayers =
-        enabledSlots.length > 0
-            ? Math.max(...enabledSlots.map(s => s.slotIndex)) + 1
-            : game.players.length;
+        enabledSlots.length > 0 ? Math.max(...enabledSlots.map(s => s.slotIndex)) + 1 : game.players.length;
 
     return {
         gameId: game.gameId,

@@ -18,9 +18,25 @@
     ]);
 
     const durationDatasets = $derived([
-        { label: 'Min Duration (min)', data: stats.map(s => s.minDurationMinutes === Infinity || s.minDurationMinutes === null ? 0 : Math.round(s.minDurationMinutes)), color: CHART_COLORS.cyan },
-        { label: 'Max Duration (min)', data: stats.map(s => Math.round(s.maxDurationMinutes)), color: CHART_COLORS.orange },
-        { label: 'Avg Duration (min)', data: stats.map(s => s.completedGames > 0 ? Math.round(s.totalDurationMinutes / s.completedGames) : 0), color: CHART_COLORS.yellow }
+        {
+            label: 'Min Duration (min)',
+            data: stats.map(s =>
+                s.minDurationMinutes === Infinity || s.minDurationMinutes === null
+                    ? 0
+                    : Math.round(s.minDurationMinutes)
+            ),
+            color: CHART_COLORS.cyan
+        },
+        {
+            label: 'Max Duration (min)',
+            data: stats.map(s => Math.round(s.maxDurationMinutes)),
+            color: CHART_COLORS.orange
+        },
+        {
+            label: 'Avg Duration (min)',
+            data: stats.map(s => (s.completedGames > 0 ? Math.round(s.totalDurationMinutes / s.completedGames) : 0)),
+            color: CHART_COLORS.yellow
+        }
     ]);
 
     const endReasonsDatasets = $derived([
@@ -34,30 +50,15 @@
 
 <ChartsGrid>
     <div class="chart-cell">
-        <LineChart
-            title="Games Played"
-            labels={dateLabels}
-            datasets={gamesPlayedDatasets}
-            height="220px"
-        />
+        <LineChart title="Games Played" labels={dateLabels} datasets={gamesPlayedDatasets} height="220px" />
     </div>
 
     <div class="chart-cell">
-        <LineChart
-            title="Game Duration (minutes)"
-            labels={dateLabels}
-            datasets={durationDatasets}
-            height="220px"
-        />
+        <LineChart title="Game Duration (minutes)" labels={dateLabels} datasets={durationDatasets} height="220px" />
     </div>
 
     <div class="chart-cell">
-        <LineChart
-            title="Game End Reasons"
-            labels={dateLabels}
-            datasets={endReasonsDatasets}
-            height="220px"
-        />
+        <LineChart title="Game End Reasons" labels={dateLabels} datasets={endReasonsDatasets} height="220px" />
     </div>
 
     <PlayerHistoryTable rows={playerHistoryRows} />

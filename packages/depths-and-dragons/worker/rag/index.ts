@@ -29,10 +29,7 @@ export function createRagService(env: DndWorkerEnv): RagService {
 }
 
 /** In-memory RAG for unit tests (no Vectorize / embed). */
-export function createInMemoryRagService(
-    rules: RagSnippet[] = [],
-    lore: RagSnippet[] = []
-): RagService {
+export function createInMemoryRagService(rules: RagSnippet[] = [], lore: RagSnippet[] = []): RagService {
     return {
         async queryRules() {
             return rules;

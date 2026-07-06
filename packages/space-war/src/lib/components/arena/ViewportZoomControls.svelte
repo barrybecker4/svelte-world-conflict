@@ -21,8 +21,8 @@
         aria-label="Zoom in"
         disabled={atMax}
         onclick={onZoomIn}
-        data-testid="zoom-in"
-    >+</button>
+        data-testid="zoom-in">+</button
+    >
     <button
         type="button"
         class="zoom-btn"
@@ -30,8 +30,8 @@
         aria-label="Zoom out"
         disabled={atMin}
         onclick={onZoomOut}
-        data-testid="zoom-out"
-    >−</button>
+        data-testid="zoom-out">−</button
+    >
 </div>
 
 <style>

@@ -18,18 +18,17 @@ export function validateMovementAndSpells(
     ) {
         warnings.push({
             code: 'client_movement_intent_beat_plan_mismatch',
-            message:
-                'Client map movementIntent present but beat plan movement is { status: "none" }'
+            message: 'Client map movementIntent present but beat plan movement is { status: "none" }'
         });
     }
 
     const plannedCasts = beatPlan.spellCasts ?? [];
-    const hasSpellSlotUse = diff.deltas.some((d) => d.spellSlotUse !== undefined);
+    const hasSpellSlotUse = diff.deltas.some(d => d.spellSlotUse !== undefined);
     if (
         !ctx.skipSheetDeltaChecks &&
         plannedCasts.length > 0 &&
         !hasSpellSlotUse &&
-        !diff.deltas.some((d) => d.longRest)
+        !diff.deltas.some(d => d.longRest)
     ) {
         warnings.push({
             code: 'spell_cast_planned_no_slot_delta',
@@ -41,7 +40,7 @@ export function validateMovementAndSpells(
     if (!ctx.skipSheetDeltaChecks) {
         for (const cast of plannedCasts) {
             const castKey = sheets ? resolveSheetKey(sheets, cast.sheetId) : String(cast.sheetId);
-            const matched = diff.deltas.some((d) => {
+            const matched = diff.deltas.some(d => {
                 if (d.spellSlotUse?.level !== cast.spellLevel) return false;
                 if (!sheets) return String(d.sheetId) === cast.sheetId;
                 return resolveSheetKey(sheets, d.sheetId) === castKey;

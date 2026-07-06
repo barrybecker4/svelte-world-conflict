@@ -38,8 +38,7 @@ export function createPlaywrightConfig(options: PlaywrightGameConfig = {}): Play
     const baseURL = `http://localhost:${port}`;
     const testDir = options.testDir ?? './tests/e2e';
     const workers = options.workers ?? (process.env.CI ? 1 : 1);
-    const globalTeardown =
-        options.globalTeardown ?? path.join(packageRoot, 'src/global-teardown.ts');
+    const globalTeardown = options.globalTeardown ?? path.join(packageRoot, 'src/global-teardown.ts');
     const globalSetup = options.globalSetup;
     const reuseExistingServer = resolveReuseExistingServer(options);
     const devServerTimeout = options.devServerTimeout ?? 120 * 1000;
@@ -63,7 +62,7 @@ export function createPlaywrightConfig(options: PlaywrightGameConfig = {}): Play
             stdout: 'pipe',
             stderr: 'pipe'
         },
-        ...(options.extraWebServers ?? []).map((server) => ({
+        ...(options.extraWebServers ?? []).map(server => ({
             command: server.command,
             url: server.url,
             cwd: server.cwd,
@@ -122,9 +121,7 @@ export function createProductionPlaywrightConfig(
         forbidOnly: !!process.env.CI,
         retries: process.env.CI ? 2 : 0,
         workers: 1,
-        reporter: process.env.CI
-            ? [['github'], ['html', { open: 'never' }]]
-            : [['html', { open: 'always' }]],
+        reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['html', { open: 'always' }]],
         use: {
             baseURL,
             trace: 'on-first-retry',

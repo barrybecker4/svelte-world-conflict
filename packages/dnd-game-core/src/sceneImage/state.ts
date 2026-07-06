@@ -11,10 +11,7 @@ export function pendingImagesMap(dnd: DndGameState): Record<string, PendingImage
     return { [threadId]: dnd.pendingImage };
 }
 
-export function pendingSceneImageForThread(
-    dnd: DndGameState,
-    threadId: string
-): PendingImage | undefined {
+export function pendingSceneImageForThread(dnd: DndGameState, threadId: string): PendingImage | undefined {
     return pendingImagesMap(dnd)[threadId];
 }
 
@@ -24,11 +21,7 @@ export function pendingSceneImageForSlot(dnd: DndGameState, slot: number): Pendi
     return pendingSceneImageForThread(dnd, threadId);
 }
 
-export function setPendingSceneImage(
-    dnd: DndGameState,
-    threadId: string,
-    image: Omit<PendingImage, 'threadId'>
-): void {
+export function setPendingSceneImage(dnd: DndGameState, threadId: string, image: Omit<PendingImage, 'threadId'>): void {
     const next = { ...pendingImagesMap(dnd), [threadId]: { ...image, threadId } };
     dnd.pendingImagesByThread = next;
     delete dnd.pendingImage;
@@ -42,10 +35,7 @@ export function mergePendingImagesByThread(
     return Object.keys(merged).length > 0 ? merged : undefined;
 }
 
-export function visiblePendingImagesForSlot(
-    dnd: DndGameState,
-    slot: number
-): Record<string, PendingImage> | undefined {
+export function visiblePendingImagesForSlot(dnd: DndGameState, slot: number): Record<string, PendingImage> | undefined {
     ensurePartyLayout(dnd);
     const threadId = activeThreadIdForSlot(dnd.party!, slot);
     const image = pendingSceneImageForThread(dnd, threadId);

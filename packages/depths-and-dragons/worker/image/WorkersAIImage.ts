@@ -43,11 +43,7 @@ export class WorkersAIImageProvider implements ImageProvider {
         private defaultGuidance: number = DEFAULT_KLEIN_GUIDANCE
     ) {}
 
-    async generate(
-        prompt: string,
-        gameId: string,
-        options?: ImageGenerateOptions
-    ): Promise<string | null> {
+    async generate(prompt: string, gameId: string, options?: ImageGenerateOptions): Promise<string | null> {
         const base = this.requirePublicBase();
         const imageBase64 = options?.useConsistentImages
             ? await this.generateKlein(prompt, options)
@@ -86,7 +82,7 @@ export class WorkersAIImageProvider implements ImageProvider {
 
     private async storeBase64Image(key: string, imageBase64: string, publicUrl: string): Promise<string> {
         const binaryString = atob(imageBase64);
-        const img = Uint8Array.from(binaryString, (m) => m.codePointAt(0)!);
+        const img = Uint8Array.from(binaryString, m => m.codePointAt(0)!);
         await this.bucket.put(key, img, { httpMetadata: { contentType: 'image/jpeg' } });
         return publicUrl;
     }
@@ -105,11 +101,7 @@ export class WorkersAIImageProvider implements ImageProvider {
 
     private async generateKlein(prompt: string, options: ImageGenerateOptions): Promise<string> {
         const form = buildKleinFormData(prompt, options, this.defaultGuidance);
-        const response = await runWorkersAiMultipart<{ image?: string }>(
-            this.ai,
-            this.kleinModel,
-            form
-        );
+        const response = await runWorkersAiMultipart<{ image?: string }>(this.ai, this.kleinModel, form);
         if (!response?.image || typeof response.image !== 'string') {
             throw new Error('Workers AI Flux Klein returned no image payload');
         }

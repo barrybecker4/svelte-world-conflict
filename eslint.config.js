@@ -10,7 +10,8 @@ export default [
             '**/dist/**',
             '**/.svelte-kit/**',
             '**/.wrangler/**',
-            '**/build/**'
+            '**/build/**',
+            '**/storybook-static/**'
         ]
     },
     {

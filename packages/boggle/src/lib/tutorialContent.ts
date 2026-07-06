@@ -11,10 +11,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
     },
     {
         title: 'Qu and Th tiles',
-        content: [
-            'Some cubes show Qu or Th as a single tile.',
-            'When you type a word, use QU or TH for those letters.'
-        ]
+        content: ['Some cubes show Qu or Th as a single tile.', 'When you type a word, use QU or TH for those letters.']
     },
     {
         title: 'Enter words as you find them',

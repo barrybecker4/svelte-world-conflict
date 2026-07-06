@@ -1,8 +1,5 @@
 import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
-import {
-    filterGameRecordForSlot,
-    filterGameRecordForObserver
-} from '@mastery-quest/game-core/visibility';
+import { filterGameRecordForSlot, filterGameRecordForObserver } from '@mastery-quest/game-core/visibility';
 import { getObserverSlotIndices } from '@mastery-quest/game-core/mastery';
 import type { Session } from './types';
 
@@ -14,20 +11,12 @@ function send(ws: WebSocket, message: unknown): void {
     }
 }
 
-export function sendToSession(
-    sessions: Map<string, Session>,
-    sessionId: string,
-    message: unknown
-): void {
+export function sendToSession(sessions: Map<string, Session>, sessionId: string, message: unknown): void {
     const session = sessions.get(sessionId);
     if (session) send(session.ws, message);
 }
 
-export function broadcastToGame(
-    sessions: Map<string, Session>,
-    gameId: string,
-    message: unknown
-): void {
+export function broadcastToGame(sessions: Map<string, Session>, gameId: string, message: unknown): void {
     for (const session of sessions.values()) {
         if (session.gameId === gameId) send(session.ws, message);
     }

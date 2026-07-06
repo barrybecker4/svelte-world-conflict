@@ -65,10 +65,13 @@
                 joinError = result.error ?? 'Failed to join';
                 return;
             }
-            localStorage.setItem(`mq_claim_${gameId}`, JSON.stringify({
-                slotIndex: result.playerSlotIndex,
-                claimId: result.claimId
-            }));
+            localStorage.setItem(
+                `mq_claim_${gameId}`,
+                JSON.stringify({
+                    slotIndex: result.playerSlotIndex,
+                    claimId: result.claimId
+                })
+            );
             goto(`/game/${gameId}`);
         } catch {
             joinError = 'Failed to join game';
@@ -82,7 +85,7 @@
     }
 
     function hasOpenStudentSlot(game: (typeof openGames)[number]): boolean {
-        return game.players.some((player) => {
+        return game.players.some(player => {
             if ((game.playerRoles[String(player.slotIndex)] ?? 'student') !== 'student') return false;
             return !(game.claimedSlots ?? []).includes(String(player.slotIndex));
         });
@@ -109,7 +112,7 @@
                     bind:value={playerName}
                     placeholder="Your name"
                     class="text-input"
-                    onkeydown={(e) => e.key === 'Enter' && confirmName()}
+                    onkeydown={e => e.key === 'Enter' && confirmName()}
                     data-testid="player-name-input"
                 />
                 <Button variant="primary" onclick={confirmName}>Continue</Button>
@@ -130,7 +133,7 @@
                     bind:value={quickJoinId}
                     placeholder="Enter game ID to join"
                     class="text-input"
-                    onkeydown={(e) => e.key === 'Enter' && quickJoin()}
+                    onkeydown={e => e.key === 'Enter' && quickJoin()}
                 />
                 <Button variant="secondary" onclick={quickJoin}>Join by ID</Button>
             </div>
@@ -154,8 +157,9 @@
                             <div class="game-info">
                                 <span class="game-topic">{game.mq.topic}</span>
                                 <span class="game-meta">
-                                    {game.players.filter((p) => (game.playerRoles[String(p.slotIndex)] ?? 'student') === 'student').length} students
-                                    · {game.mq.subSkills.length} sub-skills
+                                    {game.players.filter(
+                                        p => (game.playerRoles[String(p.slotIndex)] ?? 'student') === 'student'
+                                    ).length} students · {game.mq.subSkills.length} sub-skills
                                 </span>
                             </div>
                             <div class="game-roster">
@@ -163,7 +167,9 @@
                                     {#if (game.playerRoles[String(player.slotIndex)] ?? 'student') === 'student'}
                                         {@const claimed = (game.claimedSlots ?? []).includes(String(player.slotIndex))}
                                         <span class="slot {claimed ? 'taken' : 'empty'}" title={player.name}>
-                                            {claimed ? (player.name.slice(0, 12) || `Student ${player.slotIndex + 1}`) : 'Empty'}
+                                            {claimed
+                                                ? player.name.slice(0, 12) || `Student ${player.slotIndex + 1}`
+                                                : 'Empty'}
                                         </span>
                                     {/if}
                                 {/each}
@@ -196,11 +202,28 @@
         flex-direction: column;
         gap: 1.5rem;
     }
-    .hero { text-align: center; }
-    h1 { font-size: 2.5rem; font-weight: 800; color: oklch(0.72 0.18 210); }
-    .tagline { font-size: 1rem; color: oklch(0.6 0.03 240); margin-top: 0.25rem; }
-    h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem; }
-    .name-row { display: flex; gap: 0.5rem; }
+    .hero {
+        text-align: center;
+    }
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 800;
+        color: oklch(0.72 0.18 210);
+    }
+    .tagline {
+        font-size: 1rem;
+        color: oklch(0.6 0.03 240);
+        margin-top: 0.25rem;
+    }
+    h2 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+    }
+    .name-row {
+        display: flex;
+        gap: 0.5rem;
+    }
     .text-input {
         flex: 1;
         background: oklch(0.16 0.01 240);
@@ -210,12 +233,39 @@
         font-size: 0.9rem;
         color: oklch(0.9 0.02 240);
     }
-    .actions { display: flex; flex-direction: column; gap: 0.75rem; }
-    .quick-join { display: flex; gap: 0.5rem; }
-    .error-msg { color: #f87171; font-size: 0.9rem; }
-    .open-games { display: flex; flex-direction: column; gap: 0.5rem; }
-    .loading-hint, .empty-hint { font-size: 0.85rem; color: oklch(0.5 0.02 240); text-align: center; padding: 1rem; }
-    .game-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+    .actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .quick-join {
+        display: flex;
+        gap: 0.5rem;
+    }
+    .error-msg {
+        color: #f87171;
+        font-size: 0.9rem;
+    }
+    .open-games {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .loading-hint,
+    .empty-hint {
+        font-size: 0.85rem;
+        color: oklch(0.5 0.02 240);
+        text-align: center;
+        padding: 1rem;
+    }
+    .game-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
     .game-row {
         display: flex;
         justify-content: space-between;
@@ -227,17 +277,35 @@
         padding: 0.75rem 1rem;
         flex-wrap: wrap;
     }
-    .game-info { display: flex; flex-direction: column; gap: 0.125rem; }
-    .game-topic { font-size: 0.95rem; font-weight: 600; color: oklch(0.88 0.02 240); }
-    .game-meta { font-size: 0.75rem; color: oklch(0.55 0.02 240); }
-    .game-roster { display: flex; gap: 0.375rem; flex-wrap: wrap; }
+    .game-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+    }
+    .game-topic {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: oklch(0.88 0.02 240);
+    }
+    .game-meta {
+        font-size: 0.75rem;
+        color: oklch(0.55 0.02 240);
+    }
+    .game-roster {
+        display: flex;
+        gap: 0.375rem;
+        flex-wrap: wrap;
+    }
     .slot {
         padding: 0.25rem 0.5rem;
         border-radius: 0.25rem;
         font-size: 0.75rem;
         border: 1px solid oklch(0.25 0.02 240);
     }
-    .slot.taken { background: oklch(0.22 0.02 240); color: oklch(0.75 0.02 240); }
+    .slot.taken {
+        background: oklch(0.22 0.02 240);
+        color: oklch(0.75 0.02 240);
+    }
     .slot.empty {
         background: transparent;
         color: oklch(0.5 0.02 240);
@@ -253,7 +321,9 @@
         cursor: pointer;
         border: 1px solid oklch(0.4 0.15 210);
     }
-    .join-btn:hover { background: oklch(0.32 0.15 210); }
+    .join-btn:hover {
+        background: oklch(0.32 0.15 210);
+    }
     .refresh-btn {
         align-self: flex-end;
         font-size: 0.8rem;

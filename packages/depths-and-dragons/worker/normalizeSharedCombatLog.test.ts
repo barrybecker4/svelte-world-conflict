@@ -11,9 +11,7 @@ Druidica: HP 10/10
 Kobold 1: HP 5/5
 Kobold 2: HP 5/5
 Kobold 3: HP 5/5`;
-        expect(stripCombatStatusBlock(narrative)).toBe(
-            'Suddenly, kobolds emerge from the shadows.'
-        );
+        expect(stripCombatStatusBlock(narrative)).toBe('Suddenly, kobolds emerge from the shadows.');
     });
 
     it('removes combat status with You lines and Defeated entries', () => {

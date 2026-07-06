@@ -86,12 +86,7 @@
         const indexInMovingGroup = movingToThisTarget.indexOf(soldier);
         const finalIndex = targetSoldierCount + indexInMovingGroup;
         const finalTotal = targetSoldierCount + movingToThisTarget.length;
-        const targetPos = calculateSoldierBasePosition(
-            finalIndex,
-            finalTotal,
-            targetRegion,
-            targetRegion.hasTemple
-        );
+        const targetPos = calculateSoldierBasePosition(finalIndex, finalTotal, targetRegion, targetRegion.hasTemple);
         return { soldier, x: targetPos.x, y: targetPos.y, isAttacking: false };
     }
 
@@ -134,19 +129,12 @@
         const positions: SoldierPosition[] = [];
         const totalSoldiers = soldiersList.length;
         soldiersList.forEach((soldier, index) => {
-            const movingPos = positionForSoldierMovingToTarget(
-                soldier,
-                regionData,
-                allRegions,
-                soldiersMovingToTarget
-            );
+            const movingPos = positionForSoldierMovingToTarget(soldier, regionData, allRegions, soldiersMovingToTarget);
             if (movingPos) {
                 positions.push(movingPos);
                 return;
             }
-            positions.push(
-                positionForSoldierStaying(soldier, index, totalSoldiers, regionData, allRegions)
-            );
+            positions.push(positionForSoldierStaying(soldier, index, totalSoldiers, regionData, allRegions));
         });
         return positions;
     }
@@ -190,11 +178,8 @@
         positions: SoldierPosition[],
         hidden: Set<number>
     ): { idsToHide: number[]; smokeAt: { x: number; y: number; isAttacker: boolean }[] } {
-        if (sourceRegion !== regionIndex || attackerCasualties <= 0)
-            return { idsToHide: [], smokeAt: [] };
-        const attacking = positions.filter(
-            p => !hidden.has(p.soldier.i) && p.soldier.attackedRegion === targetRegion
-        );
+        if (sourceRegion !== regionIndex || attackerCasualties <= 0) return { idsToHide: [], smokeAt: [] };
+        const attacking = positions.filter(p => !hidden.has(p.soldier.i) && p.soldier.attackedRegion === targetRegion);
         const idsToHide: number[] = [];
         const smokeAt: { x: number; y: number; isAttacker: boolean }[] = [];
         for (let i = 0; i < attackerCasualties && i < attacking.length; i++) {
@@ -212,8 +197,7 @@
         positions: SoldierPosition[],
         hidden: Set<number>
     ): { idsToHide: number[]; smokeAt: { x: number; y: number; isAttacker: boolean }[] } {
-        if (targetRegion !== regionIndex || defenderCasualties <= 0)
-            return { idsToHide: [], smokeAt: [] };
+        if (targetRegion !== regionIndex || defenderCasualties <= 0) return { idsToHide: [], smokeAt: [] };
         const visible = positions.filter(p => !hidden.has(p.soldier.i));
         const idsToHide: number[] = [];
         const smokeAt: { x: number; y: number; isAttacker: boolean }[] = [];
@@ -296,9 +280,7 @@
         }
 
         // Full clear when no attacking soldiers and no hidden soldiers remain in game state
-        const hiddenStillExist = Array.from(hiddenSoldierIds).some(hiddenId =>
-            allSoldiers.some(s => s.i === hiddenId)
-        );
+        const hiddenStillExist = Array.from(hiddenSoldierIds).some(hiddenId => allSoldiers.some(s => s.i === hiddenId));
         if (soldiersWithAttackedRegion.length === 0 && !hiddenStillExist) {
             hiddenSoldierIds = new Set();
         }

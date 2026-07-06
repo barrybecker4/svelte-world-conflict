@@ -24,7 +24,7 @@
             case 'player_action':
                 return 'Your Actions';
             case 'other_player_action':
-                return 'Another Player\'s Actions';
+                return "Another Player's Actions";
             case 'macro_event':
                 return 'Macroeconomic Event';
             case 'market_forces':
@@ -67,30 +67,30 @@
 
 {#if company && company.status === 'bankrupt' && company.bankruptcyCause}
     <div
-        class="fixed inset-0 z-[2000] bg-black/45 backdrop-none-sm flex items-center justify-center"
+        class="backdrop-none-sm fixed inset-0 z-[2000] flex items-center justify-center bg-black/45"
         onclick={onClose}
-        onkeydown={(e) => e.key === 'Escape' && onClose()}
+        onkeydown={e => e.key === 'Escape' && onClose()}
         role="button"
         tabindex="0"
         aria-label="Close dialog"
     >
         <div
-            class="bg-gray-800 rounded-lg p-8 max-w-2xl w-full mx-4 border-4 border-red-600 shadow-2xl"
-            onclick={(e) => e.stopPropagation()}
-            onkeydown={(e) => e.stopPropagation()}
+            class="mx-4 w-full max-w-2xl rounded-lg border-4 border-red-600 bg-gray-800 p-8 shadow-2xl"
+            onclick={e => e.stopPropagation()}
+            onkeydown={e => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="bankruptcy-title"
             tabindex="0"
         >
-            <div class="flex items-center justify-between mb-6">
+            <div class="mb-6 flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="text-5xl">💀</div>
                     <h2 id="bankruptcy-title" class="text-3xl font-bold text-red-400">Company Bankrupt</h2>
                 </div>
                 <button
                     onclick={onClose}
-                    class="text-gray-400 hover:text-white text-3xl font-bold transition-colors"
+                    class="text-3xl font-bold text-gray-400 transition-colors hover:text-white"
                     aria-label="Close"
                 >
                     ×
@@ -98,37 +98,43 @@
             </div>
 
             <div class="space-y-6">
-                    <div class="bg-red-900 bg-opacity-30 border border-red-700 rounded-lg p-4">
-                    <p class="text-xl text-red-200 font-semibold">
+                <div class="bg-opacity-30 rounded-lg border border-red-700 bg-red-900 p-4">
+                    <p class="text-xl font-semibold text-red-200">
                         {#if company.isAI}
                             {company.name} (AI) has gone bankrupt. Share price is cleared to {formatSharePrice(0)}.
                         {:else}
-                            {company.name} has gone bankrupt. Your share price dropped to {formatSharePrice(0)}, and you are now out of the game.
+                            {company.name} has gone bankrupt. Your share price dropped to {formatSharePrice(0)}, and you
+                            are now out of the game.
                         {/if}
                     </p>
                 </div>
 
-                <div class="bg-gray-700 rounded-lg p-5">
-                    <div class="flex items-center gap-3 mb-4">
+                <div class="rounded-lg bg-gray-700 p-5">
+                    <div class="mb-4 flex items-center gap-3">
                         <span class="text-2xl">{getCauseTypeIcon(company.bankruptcyCause.type)}</span>
                         <div>
-                            <div class="text-sm text-gray-400 uppercase tracking-wide">Cause</div>
+                            <div class="text-sm tracking-wide text-gray-400 uppercase">Cause</div>
                             <div class="text-xl font-semibold {getCauseTypeColor(company.bankruptcyCause.type)}">
                                 {getCauseTypeLabel(company.bankruptcyCause.type)}
                             </div>
                         </div>
                     </div>
 
-                    <div class="text-gray-300 leading-relaxed">
+                    <div class="leading-relaxed text-gray-300">
                         {company.bankruptcyCause.description}
                     </div>
 
                     {#if company.bankruptcyCause.details}
-                        <div class="mt-4 pt-4 border-t border-gray-600 space-y-2 text-sm text-gray-300">
+                        <div class="mt-4 space-y-2 border-t border-gray-600 pt-4 text-sm text-gray-300">
                             {#if company.bankruptcyCause.details.mechanism === 'valuation_zero'}
-                                <div><span class="font-semibold text-gray-400">Mechanism:</span> operating market cap hit zero</div>
+                                <div>
+                                    <span class="font-semibold text-gray-400">Mechanism:</span> operating market cap hit zero
+                                </div>
                             {:else if company.bankruptcyCause.details.mechanism === 'share_price_delisting'}
-                                <div><span class="font-semibold text-gray-400">Mechanism:</span> automatic delisting (share price)</div>
+                                <div>
+                                    <span class="font-semibold text-gray-400">Mechanism:</span> automatic delisting (share
+                                    price)
+                                </div>
                             {/if}
                             {#if company.bankruptcyCause.details.rawValuation != null}
                                 <div>
@@ -164,9 +170,13 @@
                             {/if}
                             {#if company.bankruptcyCause.details.annualOperatingCosts != null}
                                 <div>
-                                    <span class="font-semibold text-gray-400">Annualized operating costs (approx.):</span>
+                                    <span class="font-semibold text-gray-400"
+                                        >Annualized operating costs (approx.):</span
+                                    >
                                     <CurrencyAmount
-                                        value={formatCompactCurrency(company.bankruptcyCause.details.annualOperatingCosts)}
+                                        value={formatCompactCurrency(
+                                            company.bankruptcyCause.details.annualOperatingCosts
+                                        )}
                                         scaleAmount={company.bankruptcyCause.details.annualOperatingCosts}
                                         scaleTooltipMode="compact"
                                     />
@@ -224,16 +234,16 @@
                     {/if}
                 </div>
 
-                <div class="bg-gray-700 rounded-lg p-4">
-                    <h3 class="text-lg font-semibold mb-3 text-gray-300">Final Company Status</h3>
+                <div class="rounded-lg bg-gray-700 p-4">
+                    <h3 class="mb-3 text-lg font-semibold text-gray-300">Final Company Status</h3>
                     <div class="grid grid-cols-2 gap-4 text-sm">
                         <div>
                             <div class="text-gray-400">Final Valuation</div>
-                            <div class="text-red-400 font-semibold">{formatSharePrice(0)}</div>
+                            <div class="font-semibold text-red-400">{formatSharePrice(0)}</div>
                         </div>
                         <div>
                             <div class="text-gray-400">Final Share Price</div>
-                            <div class="text-red-400 font-semibold">{formatSharePrice(0)}</div>
+                            <div class="font-semibold text-red-400">{formatSharePrice(0)}</div>
                         </div>
                         <div>
                             <div class="text-gray-400">Final Cash</div>
@@ -261,7 +271,7 @@
                 <div class="flex justify-end pt-4">
                     <button
                         onclick={onClose}
-                        class="px-8 py-3 bg-red-600 hover:bg-red-700 rounded-lg font-semibold text-lg transition-colors"
+                        class="rounded-lg bg-red-600 px-8 py-3 text-lg font-semibold transition-colors hover:bg-red-700"
                     >
                         Acknowledge
                     </button>

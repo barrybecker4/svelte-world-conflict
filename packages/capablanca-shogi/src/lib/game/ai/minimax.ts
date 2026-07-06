@@ -51,10 +51,7 @@ function alphabeta(
     if (depth === 0) return evaluate(state);
     if (Date.now() > deadline) return evaluate(state);
 
-    const allMoves: AnyMove[] = [
-        ...legalMovesForPlayer(state),
-        ...allLegalDropMoves(state)
-    ];
+    const allMoves: AnyMove[] = [...legalMovesForPlayer(state), ...allLegalDropMoves(state)];
 
     if (allMoves.length === 0) return evaluate(state);
 
@@ -103,17 +100,11 @@ export interface SearchResult {
  * Iterative deepening alpha-beta search with a time limit.
  * Returns the best move found within the time budget.
  */
-export function iterativeDeepeningSearch(
-    state: CSCState,
-    timeLimitMs: number
-): SearchResult | null {
+export function iterativeDeepeningSearch(state: CSCState, timeLimitMs: number): SearchResult | null {
     const deadline = Date.now() + timeLimitMs;
     const maximizing = state.currentPlayer === 0;
 
-    const allMoves: AnyMove[] = [
-        ...legalMovesForPlayer(state),
-        ...allLegalDropMoves(state)
-    ];
+    const allMoves: AnyMove[] = [...legalMovesForPlayer(state), ...allLegalDropMoves(state)];
     if (allMoves.length === 0) return null;
 
     let bestMove = allMoves[0];

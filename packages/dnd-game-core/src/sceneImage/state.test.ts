@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameRecord, PendingImage } from '../types';
 import { createUnifiedPartyLayout, MAIN_THREAD_ID } from '../party/partyLayout';
-import {
-    mergePendingImagesByThread,
-    pendingSceneImageForSlot,
-    setPendingSceneImage
-} from './state';
+import { mergePendingImagesByThread, pendingSceneImageForSlot, setPendingSceneImage } from './state';
 import { filterGameRecordForSlot } from '../chat/chatVisibility';
 
 function minimalGame(): GameRecord {

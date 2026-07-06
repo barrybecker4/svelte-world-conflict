@@ -26,9 +26,7 @@
     const scenarios = listScenarios();
 </script>
 
-<p class="hint">
-    Pick a scenario and how many adventurers can join your table (including you).
-</p>
+<p class="hint">Pick a scenario and how many adventurers can join your table (including you).</p>
 
 <label for="dnd-scenario">Scenario</label>
 <select id="dnd-scenario" bind:value={scenarioId}>
@@ -62,12 +60,7 @@
         {/each}
     </select>
     <div class="character-portrait-slot">
-        <CharacterPortrait
-            race={selectedRace}
-            charClass={selectedClass}
-            gender={selectedGender}
-            {characterName}
-        />
+        <CharacterPortrait race={selectedRace} charClass={selectedClass} gender={selectedGender} {characterName} />
     </div>
 </div>
 

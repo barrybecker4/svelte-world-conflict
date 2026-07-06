@@ -91,9 +91,7 @@ describe('parseClientMovementIntent', () => {
 describe('movementIntentFromTransitionActionText', () => {
     it('maps descend the staircase at descent-stairs to chasm-landing', () => {
         const game = descentStairsGame();
-        expect(
-            movementIntentFromTransitionActionText(game, 'descent-stairs', 'descend the staircase')
-        ).toEqual({
+        expect(movementIntentFromTransitionActionText(game, 'descent-stairs', 'descend the staircase')).toEqual({
             levelTransition: {
                 kind: 'descend',
                 toLevelId: 'citadel_l2',
@@ -104,9 +102,7 @@ describe('movementIntentFromTransitionActionText', () => {
 
     it('maps climb back up the stairs at chasm-landing to descent-stairs', () => {
         const game = chasmLandingGame();
-        expect(
-            movementIntentFromTransitionActionText(game, 'chasm-landing', 'climb back up the stairs')
-        ).toEqual({
+        expect(movementIntentFromTransitionActionText(game, 'chasm-landing', 'climb back up the stairs')).toEqual({
             levelTransition: {
                 kind: 'ascend',
                 toLevelId: 'citadel_l1',
@@ -144,7 +140,6 @@ describe('movementIntentFromBatch', () => {
             }
         });
     });
-
 });
 
 function combatRoomGame(): GameRecord {
@@ -226,9 +221,7 @@ describe('combat map movement lock', () => {
             }
         ];
         expect(hasBlockedMapUiMovementDuringCombat(messages, game, 0)).toBe(false);
-        expect(movementIntentFromBatch(messages, game, 0)?.levelTransition?.toRoomId).toBe(
-            'chasm-landing'
-        );
+        expect(movementIntentFromBatch(messages, game, 0)?.levelTransition?.toRoomId).toBe('chasm-landing');
     });
 });
 

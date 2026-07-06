@@ -12,11 +12,7 @@ export type TurnHost = {
         game: MasteryQuestGameRecord
     ) => void;
     broadcastToGame: (gameId: string, message: unknown) => void;
-    broadcastGameUpdate: (
-        gameId: string,
-        game: MasteryQuestGameRecord,
-        envelope: Record<string, unknown>
-    ) => void;
+    broadcastGameUpdate: (gameId: string, game: MasteryQuestGameRecord, envelope: Record<string, unknown>) => void;
     rememberGame: (game: MasteryQuestGameRecord) => void;
 };
 

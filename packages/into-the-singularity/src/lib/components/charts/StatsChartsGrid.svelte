@@ -22,35 +22,33 @@
     }
 
     const gamesDatasets = $derived([
-        { label: 'Games Started', data: stats.map((s) => s.gamesStarted), color: CHART_COLORS.blue },
-        { label: 'Completed', data: stats.map((s) => s.completedGames), color: CHART_COLORS.green },
-        { label: 'Incomplete', data: stats.map((s) => s.incompleteGames), color: CHART_COLORS.red }
+        { label: 'Games Started', data: stats.map(s => s.gamesStarted), color: CHART_COLORS.blue },
+        { label: 'Completed', data: stats.map(s => s.completedGames), color: CHART_COLORS.green },
+        { label: 'Incomplete', data: stats.map(s => s.incompleteGames), color: CHART_COLORS.red }
     ]);
 
     const playersDatasets = $derived([
-        { label: 'Human Players', data: stats.map((s) => s.totalHumanPlayers), color: CHART_COLORS.purple },
-        { label: 'AI Players', data: stats.map((s) => s.totalAiPlayers), color: CHART_COLORS.orange }
+        { label: 'Human Players', data: stats.map(s => s.totalHumanPlayers), color: CHART_COLORS.purple },
+        { label: 'AI Players', data: stats.map(s => s.totalAiPlayers), color: CHART_COLORS.orange }
     ]);
 
-    const endYearDatasets = $derived(
-        [
-            {
-                label: 'Avg singularity year',
-                data: stats.map((s) => avgOrNull(s.singularityYearSum, s.singularityCompletedCount)),
-                color: CHART_COLORS.green
-            },
-            {
-                label: 'Avg game end year',
-                data: stats.map((s) => avgOrNull(s.completedEndYearSum, s.completedEndYearCount)),
-                color: CHART_COLORS.blue
-            },
-            {
-                label: 'Avg Bitcoin Standard year',
-                data: stats.map((s) => avgOrNull(s.bitcoinStandardYearSum, s.bitcoinStandardReachedCount)),
-                color: CHART_COLORS.orange
-            }
-        ] satisfies Dataset[]
-    );
+    const endYearDatasets = $derived([
+        {
+            label: 'Avg singularity year',
+            data: stats.map(s => avgOrNull(s.singularityYearSum, s.singularityCompletedCount)),
+            color: CHART_COLORS.green
+        },
+        {
+            label: 'Avg game end year',
+            data: stats.map(s => avgOrNull(s.completedEndYearSum, s.completedEndYearCount)),
+            color: CHART_COLORS.blue
+        },
+        {
+            label: 'Avg Bitcoin Standard year',
+            data: stats.map(s => avgOrNull(s.bitcoinStandardYearSum, s.bitcoinStandardReachedCount)),
+            color: CHART_COLORS.orange
+        }
+    ] satisfies Dataset[]);
 
     /** Y-axis from data min/max (calendar years), not 0–max. */
     const endYearYAxisBounds = $derived.by((): { min: number; max: number } | null => {
@@ -74,19 +72,19 @@
     });
 
     const endReasonBarDatasets = $derived([
-        { label: 'Singularity', data: stats.map((s) => s.endedSingularity), color: CHART_COLORS.green },
-        { label: 'All bankrupt', data: stats.map((s) => s.endedTie), color: CHART_COLORS.red },
-        { label: 'Humanity wipeout', data: stats.map((s) => s.endedHumanityWipeout), color: CHART_COLORS.yellow },
-        { label: 'Last standing', data: stats.map((s) => s.endedLastStanding), color: CHART_COLORS.blue },
-        { label: 'End year', data: stats.map((s) => s.endedEndYear), color: CHART_COLORS.cyan },
+        { label: 'Singularity', data: stats.map(s => s.endedSingularity), color: CHART_COLORS.green },
+        { label: 'All bankrupt', data: stats.map(s => s.endedTie), color: CHART_COLORS.red },
+        { label: 'Humanity wipeout', data: stats.map(s => s.endedHumanityWipeout), color: CHART_COLORS.yellow },
+        { label: 'Last standing', data: stats.map(s => s.endedLastStanding), color: CHART_COLORS.blue },
+        { label: 'End year', data: stats.map(s => s.endedEndYear), color: CHART_COLORS.cyan },
         {
             label: 'All humans out',
-            data: stats.map((s) => s.endedAllHumansOut),
+            data: stats.map(s => s.endedAllHumansOut),
             color: CHART_COLORS.purple
         }
     ]);
 
-    const playerHistoryRows = $derived(stats.map((s) => ({ date: s.date, names: whoPlayedNames(s) })));
+    const playerHistoryRows = $derived(stats.map(s => ({ date: s.date, names: whoPlayedNames(s) })));
 </script>
 
 <ChartsGrid>

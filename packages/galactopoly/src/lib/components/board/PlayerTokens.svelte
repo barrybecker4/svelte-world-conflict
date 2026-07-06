@@ -11,7 +11,14 @@
         positionMode?: 'normal' | 'visiting' | 'prison';
     }
 
-    let { players, isAnimating, isDiagonalAnimation, isCurrentPlayer, getPlayerColorBySlot, positionMode = 'normal' }: Props = $props();
+    let {
+        players,
+        isAnimating,
+        isDiagonalAnimation,
+        isCurrentPlayer,
+        getPlayerColorBySlot,
+        positionMode = 'normal'
+    }: Props = $props();
 </script>
 
 {#if players.length > 0}
@@ -22,10 +29,17 @@
                 class:animating={isAnimating(player.slotIndex)}
                 class:diagonal={isDiagonalAnimation(player.slotIndex)}
                 class:current-player={isCurrentPlayer(player.slotIndex)}
-                style={isCurrentPlayer(player.slotIndex) ? `--player-color: ${getPlayerColorBySlot(player.slotIndex)}` : ''}
+                style={isCurrentPlayer(player.slotIndex)
+                    ? `--player-color: ${getPlayerColorBySlot(player.slotIndex)}`
+                    : ''}
                 title={player.name}
             >
-                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.4em, min(2.5vw, 2.5vh), 5em)" emphasis="board" />
+                <TokenIcon
+                    token={player.token}
+                    slotIndex={player.slotIndex}
+                    size="clamp(0.4em, min(2.5vw, 2.5vh), 5em)"
+                    emphasis="board"
+                />
             </div>
         {/each}
     </div>
@@ -42,9 +56,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: transform 0.3s ease-out, opacity 0.2s ease;
+        transition:
+            transform 0.3s ease-out,
+            opacity 0.2s ease;
         position: relative;
-        margin: clamp(-4em, -0.2em, 0.6em);  /* Negative margin on container */
+        margin: clamp(-4em, -0.2em, 0.6em); /* Negative margin on container */
         z-index: 20;
     }
 
@@ -100,12 +116,14 @@
     }
 
     @keyframes pulseGlow {
-        0%, 100% {
+        0%,
+        100% {
             filter: drop-shadow(0 0 6px currentColor) drop-shadow(0 0 12px currentColor);
             transform: scale(1);
         }
         50% {
-            filter: drop-shadow(0 0 12px currentColor) drop-shadow(0 0 20px currentColor) drop-shadow(0 0 30px currentColor);
+            filter: drop-shadow(0 0 12px currentColor) drop-shadow(0 0 20px currentColor)
+                drop-shadow(0 0 30px currentColor);
             transform: scale(1.15);
         }
     }
@@ -115,4 +133,3 @@
         color: var(--player-color, currentColor);
     }
 </style>
-

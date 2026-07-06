@@ -11,8 +11,7 @@ describe('parseImageTag', () => {
     });
 
     it('strips malformed unclosed tag at end and recovers prompt from loose JSON', () => {
-        const n =
-            'The vines hold them.\n<IMAGE>{"prompt:The kobolds are trapped in thorny vines"}';
+        const n = 'The vines hold them.\n<IMAGE>{"prompt:The kobolds are trapped in thorny vines"}';
         const { clean, prompt } = parseImageTag(n);
         expect(clean).toContain('The vines hold them.');
         expect(clean).not.toContain('IMAGE');
@@ -28,8 +27,7 @@ describe('parseImageTag', () => {
     });
 
     it('does not swallow a long stream after an unclosed leading IMAGE tag', () => {
-        const narration =
-            'Druidica finds a crack in the wall where cold air escapes, hinting at a hidden entrance.';
+        const narration = 'Druidica finds a crack in the wall where cold air escapes, hinting at a hidden entrance.';
         const leak = 'RELEVANT RULES:\n[SRD §1]\nRules.\n\nPLAYER TURN(S):\n[Druidica / action] look';
         const raw = `<IMAGE>{"prompt":"hidden door"}\n${leak}\n\n${narration}`;
         const { clean, prompt } = parseImageTag(raw);

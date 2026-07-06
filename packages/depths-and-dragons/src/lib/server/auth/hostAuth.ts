@@ -17,8 +17,7 @@ export async function requireVerifiedHost(
         return {
             ok: false,
             status: 503,
-            error:
-                'Host sign-in is not configured. Use npm run dev:wrangler -w depths-and-dragons on port 5177 and set SESSION_SIGNING_SECRET in .dev.vars.'
+            error: 'Host sign-in is not configured. Use npm run dev:wrangler -w depths-and-dragons on port 5177 and set SESSION_SIGNING_SECRET in .dev.vars.'
         };
     }
     const config = getDepthsAuthConfig(env);

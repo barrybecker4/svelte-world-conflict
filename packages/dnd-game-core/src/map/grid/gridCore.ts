@@ -5,10 +5,7 @@ export function isCorridorLabel(label: string): boolean {
     return /\b(corridor|passage|tunnel|hallway|stairs|landing|stairwell|hall)\b/i.test(label);
 }
 
-export function regionSizeForLabel(
-    label: string,
-    appearance?: MapRegionAppearance
-): { w: number; h: number } {
+export function regionSizeForLabel(label: string, appearance?: MapRegionAppearance): { w: number; h: number } {
     if (appearance === 'outdoor') {
         return { w: 11, h: 9 };
     }
@@ -56,12 +53,7 @@ export function regionCenter(region: MapRegion): { x: number; y: number } {
 }
 
 export function regionsOverlap(a: MapRegion, b: MapRegion, gap = 2): boolean {
-    return !(
-        a.x + a.w + gap <= b.x ||
-        b.x + b.w + gap <= a.x ||
-        a.y + a.h + gap <= b.y ||
-        b.y + b.h + gap <= a.y
-    );
+    return !(a.x + a.w + gap <= b.x || b.x + b.w + gap <= a.x || a.y + a.h + gap <= b.y || b.y + b.h + gap <= a.y);
 }
 
 export function carveFloorRect(grid: MapGrid, x: number, y: number, w: number, h: number): void {

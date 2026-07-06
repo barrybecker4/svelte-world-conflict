@@ -36,9 +36,9 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'quantum-tic-tac-toe',
-        onUpdate: (message) => gamesManager?.handleLobbyUpdate(message),
+        onUpdate: message => gamesManager?.handleLobbyUpdate(message),
         enabled: () => view === 'lobby' && !!gamesManager,
-        onConnectionChange: (connected) => {
+        onConnectionChange: connected => {
             if (gamesManager) gamesManager.wsConnected.set(connected);
         }
     });
@@ -53,10 +53,10 @@
         if (gamesManager) return;
         gamesManager = new OpenGamesManager();
         unsub = [
-            gamesManager.games.subscribe((v) => (games = v)),
-            gamesManager.loading.subscribe((v) => (loading = v)),
-            gamesManager.error.subscribe((v) => (error = v)),
-            gamesManager.wsConnected.subscribe((v) => (wsConnected = v))
+            gamesManager.games.subscribe(v => (games = v)),
+            gamesManager.loading.subscribe(v => (loading = v)),
+            gamesManager.error.subscribe(v => (error = v)),
+            gamesManager.wsConnected.subscribe(v => (wsConnected = v))
         ];
         gamesManager.loadOpenGames();
     }
@@ -71,7 +71,7 @@
     });
 
     onDestroy(() => {
-        unsub.forEach((f) => f());
+        unsub.forEach(f => f());
         gamesManager?.destroy();
     });
 
@@ -156,7 +156,7 @@
         <p>Enter your name to continue</p>
         <form
             class="name-form"
-            onsubmit={(e) => {
+            onsubmit={e => {
                 e.preventDefault();
                 const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem(
                     'name'
@@ -182,9 +182,7 @@
         onJoin={handleJoinByGameId}
     >
         {#snippet statsButton()}
-            <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>
-                Historical stats
-            </Button>
+            <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
         {/snippet}
 
         {#snippet statsModal()}

@@ -8,10 +8,7 @@ import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/player
 import { logger } from 'multiplayer-framework/shared';
 import { GameStorage, VersionConflictError, type GameRecord } from '$lib/server/storage/GameStorage';
 import { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import {
-    reduceGalacticConflict,
-    type ReduceGalacticConflictResult
-} from '$lib/game/actions/reduce';
+import { reduceGalacticConflict, type ReduceGalacticConflictResult } from '$lib/game/actions/reduce';
 import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
 import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
 import type { GalacticConflictAction } from '$lib/game/actions/types';

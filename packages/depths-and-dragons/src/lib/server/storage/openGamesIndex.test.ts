@@ -39,7 +39,9 @@ describe('OpenGamesIndex', () => {
 
     it('pruneStaleEntries drops rows without KV records', async () => {
         await storage.put(OPEN_GAMES_KEY, {
-            games: [{ gameId: 'gone', status: 'PENDING', createdAt: Date.now(), playerCount: 0, maxPlayers: 2, players: [] }]
+            games: [
+                { gameId: 'gone', status: 'PENDING', createdAt: Date.now(), playerCount: 0, maxPlayers: 2, players: [] }
+            ]
         });
         await index.pruneStaleEntries();
         const list = await storage.get<{ games: unknown[] }>(OPEN_GAMES_KEY);

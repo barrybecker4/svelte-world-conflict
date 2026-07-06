@@ -54,9 +54,7 @@
 
     // Ensure visibleEliminatedPlayers is always a Set
     const visibleEliminatedSet: Set<number> = $derived(
-        visibleEliminatedPlayers instanceof Set
-            ? new Set(visibleEliminatedPlayers)
-            : new Set<number>()
+        visibleEliminatedPlayers instanceof Set ? new Set(visibleEliminatedPlayers) : new Set<number>()
     );
 
     function getPlayersAtPosition(position: number): Player[] {
@@ -67,10 +65,11 @@
         // EXCEPT eliminated in visibleEliminatedPlayers (until dialog is dismissed or next turn)
         const eliminatedPlayers = gameState.eliminatedPlayers || [];
         const disconnectedSlots = gameState.disconnectedPlayerSlots || [];
-        return players.filter(player =>
-            playerPositions[player.slotIndex] === position &&
-            !disconnectedSlots.includes(player.slotIndex) &&
-            (!eliminatedPlayers.includes(player.slotIndex) || visibleEliminatedSet.has(player.slotIndex))
+        return players.filter(
+            player =>
+                playerPositions[player.slotIndex] === position &&
+                !disconnectedSlots.includes(player.slotIndex) &&
+                (!eliminatedPlayers.includes(player.slotIndex) || visibleEliminatedSet.has(player.slotIndex))
         );
     }
 
@@ -87,9 +86,7 @@
         return null;
     });
 
-    const isMortgaged = $derived(
-        !!gameState && !!space.id && isPropertyMortgaged(gameState, space.id)
-    );
+    const isMortgaged = $derived(!!gameState && !!space.id && isPropertyMortgaged(gameState, space.id));
 
     const ownerPlayer = $derived.by(() => {
         const ownerSlot = propertyOwner;
@@ -106,9 +103,7 @@
     // Check if the current player has landed on this space (not animating, but is current player)
     const hasCurrentPlayerLanded = $derived.by(() => {
         const playersAtPosition = getPlayersAtPosition(space.position);
-        return playersAtPosition.some(player =>
-            isCurrentPlayer(player.slotIndex) && !isAnimating(player.slotIndex)
-        );
+        return playersAtPosition.some(player => isCurrentPlayer(player.slotIndex) && !isAnimating(player.slotIndex));
     });
 
     // Get building count for this property
@@ -165,9 +160,7 @@
         return getLotteryLandingPayout(gameState.settings, gameState.lotteryPool ?? 0);
     });
 
-    const isPurchasable = $derived(
-        space.type === 'property' || space.type === 'spaceport' || space.type === 'utility'
-    );
+    const isPurchasable = $derived(space.type === 'property' || space.type === 'spaceport' || space.type === 'utility');
 
     const bannerBaseColor = $derived.by(() => {
         if (space.type === 'property') return getPropertyColor(space);
@@ -185,40 +178,54 @@
     class:spaceport={space.type === 'spaceport'}
     class:piece-landing={hasAnimatingPiece}
     class:current-player-landed={hasCurrentPlayerLanded}
-    class:clickable={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility')}
+    class:clickable={space.id !== undefined &&
+        (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility')}
     class:completed-set={isInCompletedSet}
     class:diagonal-animation-source={hasDiagonalAnimation}
     class:owned={!!ownerPlayer && isPurchasable}
     class:mortgaged-owned={!!ownerPlayer && isPurchasable && isMortgaged}
     class:utility-space={space.type === 'utility'}
     class:property-space={isPurchasable}
-    style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) || 'transparent'}; --property-hover-origin: {getPropertyHoverTransformOrigin(space.position)}"
+    style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) ||
+        'transparent'}; --property-hover-origin: {getPropertyHoverTransformOrigin(space.position)}"
     onclick={() => {
-        if (space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') && onPropertyClick) {
+        if (
+            space.id !== undefined &&
+            (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') &&
+            onPropertyClick
+        ) {
             onPropertyClick(space.id);
         }
     }}
-    onkeydown={(e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') && onPropertyClick) {
+    onkeydown={e => {
+        if (
+            (e.key === 'Enter' || e.key === ' ') &&
+            space.id !== undefined &&
+            (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') &&
+            onPropertyClick
+        ) {
             e.preventDefault();
             onPropertyClick(space.id);
         }
     }}
-    role={space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') ? 'button' : undefined}
-    {...(space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility') ? { tabindex: 0 } : {})}
+    role={space.id !== undefined &&
+    (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility')
+        ? 'button'
+        : undefined}
+    {...space.id !== undefined && (space.type === 'property' || space.type === 'spaceport' || space.type === 'utility')
+        ? { tabindex: 0 }
+        : {}}
 >
     {#if ownerPlayer}
         <div class="property-owner-icon" class:mortgaged={isMortgaged}>
-            <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size="clamp(0.2em, min(1.5vw, 1.5vh), 4em)" />
+            <TokenIcon
+                token={ownerPlayer.token}
+                slotIndex={ownerPlayer.slotIndex}
+                size="clamp(0.2em, min(1.5vw, 1.5vh), 4em)"
+            />
         </div>
     {/if}
-    <PropertyBanner
-        spaceType={space.type}
-        bannerBaseColor={bannerBaseColor}
-        buildingCount={buildingCount}
-        isOwned={!!ownerPlayer}
-        isMortgaged={isMortgaged}
-    />
+    <PropertyBanner spaceType={space.type} {bannerBaseColor} {buildingCount} isOwned={!!ownerPlayer} {isMortgaged} />
     <SpaceIcons {space} {isPrisonSpace} />
     <div class="space-content">
         <div class="space-name">{space.name}</div>
@@ -348,7 +355,6 @@
         filter: grayscale(0.35) brightness(0.88);
     }
 
-
     .space-content {
         flex: 1;
         display: flex;
@@ -391,7 +397,9 @@
 
     .board-space.clickable {
         cursor: pointer;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease;
     }
 
     .board-space.clickable:hover {
@@ -481,20 +489,24 @@
 
     /* Completed set glow effect */
     .board-space.completed-set {
-        box-shadow: 0 0 clamp(0.3em, min(1.5vw, 1.5vh), 2em) rgba(255, 235, 180, 1),
-                    0 0 clamp(0.3em, min(1.5vw, 1.5vh), 2em) rgba(255, 235, 180, 1);
+        box-shadow:
+            0 0 clamp(0.3em, min(1.5vw, 1.5vh), 2em) rgba(255, 235, 180, 1),
+            0 0 clamp(0.3em, min(1.5vw, 1.5vh), 2em) rgba(255, 235, 180, 1);
         /*animation: completedSetGlow 2s ease-in-out infinite;*/
         position: relative;
     }
 
     @keyframes completedSetGlow {
-        0%, 100% {
-            box-shadow: 0 0 10px rgba(255, 215, 0, 0.8),
-                        0 0 20px rgba(255, 215, 0, 0.4);
+        0%,
+        100% {
+            box-shadow:
+                0 0 10px rgba(255, 215, 0, 0.8),
+                0 0 20px rgba(255, 215, 0, 0.4);
         }
         50% {
-            box-shadow: 0 0 20px rgba(255, 215, 0, 1),
-                        0 0 40px rgba(255, 215, 0, 0.6);
+            box-shadow:
+                0 0 20px rgba(255, 215, 0, 1),
+                0 0 40px rgba(255, 215, 0, 0.6);
         }
     }
 </style>

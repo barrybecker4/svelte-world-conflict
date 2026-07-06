@@ -10,8 +10,7 @@ describe('stripSuggestedCourseOfAction', () => {
     });
 
     it('removes trailing formatted turn lines not in echo batch', () => {
-        const text =
-            'The druid speaks.\n[Bar (Human Fighter, slot 0) / action] propose a plan';
+        const text = 'The druid speaks.\n[Bar (Human Fighter, slot 0) / action] propose a plan';
         expect(stripSuggestedCourseOfAction(text)).toBe('The druid speaks.');
     });
 
@@ -22,8 +21,7 @@ describe('stripSuggestedCourseOfAction', () => {
     });
 
     it('removes trailing angle-bracket formatted turn lines', () => {
-        const text =
-            'The druid speaks.\n<Fifi (Half-Orc Rogue, slot 1) / action> propose a plan';
+        const text = 'The druid speaks.\n<Fifi (Half-Orc Rogue, slot 1) / action> propose a plan';
         expect(stripSuggestedCourseOfAction(text)).toBe('The druid speaks.');
     });
 });

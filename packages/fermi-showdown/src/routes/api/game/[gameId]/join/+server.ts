@@ -29,7 +29,7 @@ function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Play
         color: PLAYER_COLORS[joinSlot] ?? PLAYER_COLORS[0]!,
         isAI: false
     };
-    game.players = game.players.map((p) => (p.slotIndex === joinSlot ? newPlayer : p));
+    game.players = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
     if (isLobbyReadyToStart(game)) {
         activateGameFromLobby(game, Date.now());
     }
@@ -60,7 +60,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
                 const validation = validatePlayerNameNotDuplicate(
                     playerName,
-                    game.players.filter((p) => p.name) as unknown as PlayerLike[]
+                    game.players.filter(p => p.name) as unknown as PlayerLike[]
                 );
                 if (!validation.valid) {
                     return { outcome: 'fail', error: validation.error ?? 'Invalid name', statusCode: 400 };
@@ -71,7 +71,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     return { outcome: 'fail', error: 'Game is full', statusCode: 400 };
                 }
 
-                const seatPlayer = game.players.find((p) => p.slotIndex === joinSlot);
+                const seatPlayer = game.players.find(p => p.slotIndex === joinSlot);
                 if (seatPlayer?.name?.trim()) {
                     return { outcome: 'retry', reason: 'slot_taken' };
                 }
@@ -89,7 +89,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     throw error;
                 }
 
-                const joinedPlayer = game.players.find((p) => p.slotIndex === joinSlot && p.name === playerName);
+                const joinedPlayer = game.players.find(p => p.slotIndex === joinSlot && p.name === playerName);
                 if (!joinedPlayer) {
                     return { outcome: 'fail', error: 'Join failed', statusCode: 500 };
                 }
@@ -107,18 +107,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const { newPlayer, updatedGame, joinSlot } = joinOutcome.result;
 
-        await WebSocketNotifications.notifyLobbyRosterChange(
-            updatedGame,
-            updatedGame.status === 'ACTIVE'
-        );
+        await WebSocketNotifications.notifyLobbyRosterChange(updatedGame, updatedGame.status === 'ACTIVE');
 
         return json({
             success: true,
             player: newPlayer,
-            game:
-                updatedGame.status === 'ACTIVE'
-                    ? redactGameForApi(updatedGame, joinSlot)
-                    : updatedGame
+            game: updatedGame.status === 'ACTIVE' ? redactGameForApi(updatedGame, joinSlot) : updatedGame
         });
     } catch (error) {
         return handleApiError(error, 'joining game');

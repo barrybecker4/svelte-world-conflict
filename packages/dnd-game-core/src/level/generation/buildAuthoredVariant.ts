@@ -19,7 +19,7 @@ export function buildAuthoredVariantFromReference(
     options?: { entities?: LevelBlueprint['entities'] }
 ): BuiltMapVariant {
     const positions = deriveVariantPositions(positionsFromBlueprint(reference), variantId);
-    const entities = options?.entities ?? reference.entities.map((e) => ({ ...e }));
+    const entities = options?.entities ?? reference.entities.map(e => ({ ...e }));
 
     const blueprint: LevelBlueprint = {
         levelId,
@@ -39,13 +39,7 @@ export function buildAuthoredVariantFromReference(
     }
 
     return {
-        blueprint: finalizeBuiltMapVariant(
-            blueprint,
-            bakedResult.baked,
-            scenarioId,
-            levelId,
-            variantId
-        ),
+        blueprint: finalizeBuiltMapVariant(blueprint, bakedResult.baked, scenarioId, levelId, variantId),
         baked: bakedResult.baked
     };
 }

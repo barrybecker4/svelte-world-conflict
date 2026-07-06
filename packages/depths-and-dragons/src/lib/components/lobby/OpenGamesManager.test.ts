@@ -73,13 +73,15 @@ describe('OpenGamesManager', () => {
     it('ignores late loadOpenGames result after destroy', async () => {
         let resolveList: (value: { games: unknown[] }) => void = () => {};
         vi.mocked(GameApiClient.listOpenGames).mockReturnValue(
-            new Promise((resolve) => {
+            new Promise(resolve => {
                 resolveList = resolve;
             })
         );
         const loadPromise = manager.loadOpenGames();
         manager.destroy();
-        resolveList({ games: [{ gameId: 'dnd-late', status: 'PENDING', playerCount: 1, maxPlayers: 3, createdAt: 1 }] });
+        resolveList({
+            games: [{ gameId: 'dnd-late', status: 'PENDING', playerCount: 1, maxPlayers: 3, createdAt: 1 }]
+        });
         await loadPromise;
         expect(get(manager.games)).toEqual([]);
     });

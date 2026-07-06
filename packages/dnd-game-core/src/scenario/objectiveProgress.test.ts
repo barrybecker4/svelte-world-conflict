@@ -92,9 +92,7 @@ describe('objectiveProgress', () => {
         progress = applyObjectiveUpdate(progress, scenario, {
             objectiveReveal: 'belaks-journal'
         });
-        expect(
-            progress.revealedObjectiveIds.filter((id) => id === 'belaks-journal')
-        ).toHaveLength(1);
+        expect(progress.revealedObjectiveIds.filter(id => id === 'belaks-journal')).toHaveLength(1);
     });
 
     it('migrates legacy saves without revealedObjectiveIds', () => {
@@ -160,10 +158,7 @@ describe('objectiveProgress', () => {
     });
 
     it('formatObjectivesKnownToPartyForPrompt reports none when nothing revealed', () => {
-        const known = formatObjectivesKnownToPartyForPrompt(
-            scenario,
-            createInitialObjectiveProgress()
-        );
+        const known = formatObjectivesKnownToPartyForPrompt(scenario, createInitialObjectiveProgress());
         expect(known).toContain('not discovered any scenario objectives');
     });
 });

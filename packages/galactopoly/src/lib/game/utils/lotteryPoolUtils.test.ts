@@ -1,9 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-    addToLotteryPool,
-    getLotteryLandingPayout,
-    shouldResetLotteryPoolAfterPayout
-} from './lotteryPoolUtils';
+import { addToLotteryPool, getLotteryLandingPayout, shouldResetLotteryPoolAfterPayout } from './lotteryPoolUtils';
 import { GalactopolyGameStateFactory } from '$lib/game/state/GalactopolyGameStateFactory';
 import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
 
@@ -62,14 +58,16 @@ describe('lotteryPoolUtils', () => {
 
         it('returns true when fixed payout is zero', () => {
             expect(
-                shouldResetLotteryPoolAfterPayout({ ...defaultSettings, lotteryIncludesFees: false, fixedLotteryPayout: 0 })
+                shouldResetLotteryPoolAfterPayout({
+                    ...defaultSettings,
+                    lotteryIncludesFees: false,
+                    fixedLotteryPayout: 0
+                })
             ).toBe(true);
         });
 
         it('returns false when fees are excluded and fixed payout is set', () => {
-            expect(
-                shouldResetLotteryPoolAfterPayout({ ...defaultSettings, lotteryIncludesFees: false })
-            ).toBe(false);
+            expect(shouldResetLotteryPoolAfterPayout({ ...defaultSettings, lotteryIncludesFees: false })).toBe(false);
         });
     });
 });

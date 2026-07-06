@@ -39,13 +39,10 @@
     let showBuyModal = $state(false);
     let showSellModal = $state(false);
 
-    const formatCurrency = $derived((amount: number | null | undefined) =>
-        formatCurrencyUtil(amount, macro, mode)
-    );
+    const formatCurrency = $derived((amount: number | null | undefined) => formatCurrencyUtil(amount, macro, mode));
 
     onMount(() => {
-        if (!gameId || typeof fetch === 'undefined' || (typeof document !== 'undefined' && document.hidden))
-            return;
+        if (!gameId || typeof fetch === 'undefined' || (typeof document !== 'undefined' && document.hidden)) return;
         hydrateGameStateFromApi(gameId, updateGameState);
     });
 </script>
@@ -61,7 +58,7 @@
             {company}
             {macro}
             companies={gameStateData?.companies}
-            formatCurrency={formatCurrency}
+            {formatCurrency}
             onBuy={() => (showBuyModal = true)}
             onSell={() => (showSellModal = true)}
         />

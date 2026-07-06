@@ -57,7 +57,12 @@ async function waitingRoomShowsPlayer(page: Page, playerName: string): Promise<b
         waitingRoom.getByText(playerName, { exact: true })
     ];
     for (const locator of nameLocators) {
-        if (await locator.first().isVisible().catch(() => false)) {
+        if (
+            await locator
+                .first()
+                .isVisible()
+                .catch(() => false)
+        ) {
             return true;
         }
     }
@@ -75,7 +80,12 @@ async function expectHostReflectsJoiner(
     await expect
         .poll(
             async () => {
-                if (await hostPage.getByTestId('game-interface').isVisible().catch(() => false)) {
+                if (
+                    await hostPage
+                        .getByTestId('game-interface')
+                        .isVisible()
+                        .catch(() => false)
+                ) {
                     return 'started';
                 }
                 if (await waitingRoomShowsPlayer(hostPage, joinerName)) {
@@ -96,14 +106,24 @@ async function expectJoinerReflectsHost(
 ): Promise<void> {
     await expectWaitingRoomOrGameInterface(joinerPage);
 
-    if (await joinerPage.getByTestId('game-interface').isVisible().catch(() => false)) {
+    if (
+        await joinerPage
+            .getByTestId('game-interface')
+            .isVisible()
+            .catch(() => false)
+    ) {
         return;
     }
 
-        await expect
+    await expect
         .poll(
             async () => {
-                if (await joinerPage.getByTestId('game-interface').isVisible().catch(() => false)) {
+                if (
+                    await joinerPage
+                        .getByTestId('game-interface')
+                        .isVisible()
+                        .catch(() => false)
+                ) {
                     return 'started';
                 }
                 if (await waitingRoomShowsPlayer(joinerPage, hostName)) {
@@ -253,9 +273,7 @@ export function defineWaitingRoomSyncTests(
                     await waitForLobbySubscriptionReady(observerPage);
 
                     const initialJoinButtons =
-                        lobbyInitialOpenJoinButtons > 0
-                            ? await countOpenJoinButtonsForGame(observerPage, gameId)
-                            : 0;
+                        lobbyInitialOpenJoinButtons > 0 ? await countOpenJoinButtonsForGame(observerPage, gameId) : 0;
 
                     if (lobbyInitialOpenJoinButtons > 0) {
                         expect(initialJoinButtons).toBe(lobbyInitialOpenJoinButtons);

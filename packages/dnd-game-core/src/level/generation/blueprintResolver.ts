@@ -1,18 +1,10 @@
 import type { LevelBlueprint } from '../types';
 import type { GameRecord, Scenario } from '../../types';
 import { requireLevelConstraints } from '../constraints/levelConstraints';
-import {
-    allowProceduralMapFallback,
-    hasStaticMapBank,
-    loadStaticBlueprint,
-    selectVariantId
-} from './mapBank';
+import { allowProceduralMapFallback, hasStaticMapBank, loadStaticBlueprint, selectVariantId } from './mapBank';
 import { generateProceduralBlueprint } from './proceduralBlueprint';
 import { resolveDifficulty } from '../../game/difficulty';
-import {
-    mergeBlueprintWithConstraints,
-    validateBlueprintAgainstConstraints
-} from '../validation/blueprintValidator';
+import { mergeBlueprintWithConstraints, validateBlueprintAgainstConstraints } from '../validation/blueprintValidator';
 import { campaignLevelSeed } from './levelSeed';
 import type { LevelBlueprintLlmOutput } from '../constraints/levelBlueprintSchema';
 
@@ -40,13 +32,7 @@ export function resolveBlueprintForLevel(
     }
 
     if (prebuiltBlueprint) {
-        const blueprint = mergeBlueprintWithConstraints(
-            prebuiltBlueprint,
-            constraints,
-            levelId,
-            seed,
-            now
-        );
+        const blueprint = mergeBlueprintWithConstraints(prebuiltBlueprint, constraints, levelId, seed, now);
         const validation = validateBlueprintAgainstConstraints(blueprint, constraints);
         if (validation.ok) {
             return { blueprint };
@@ -54,8 +40,7 @@ export function resolveBlueprintForLevel(
     }
 
     if (hasStaticMapBank(scenario.id)) {
-        const variantId =
-            preferredVariantId ?? selectVariantId(game.gameId, levelId, scenario.id);
+        const variantId = preferredVariantId ?? selectVariantId(game.gameId, levelId, scenario.id);
         const blueprint = loadStaticBlueprint(scenario.id, levelId, variantId);
         return { blueprint, variantId };
     }

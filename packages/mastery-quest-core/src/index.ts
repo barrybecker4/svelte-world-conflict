@@ -38,11 +38,7 @@ export {
     activateGame
 } from './gameRecord';
 
-export {
-    visibleChatForSlot,
-    filterGameRecordForSlot,
-    filterGameRecordForObserver
-} from './visibility';
+export { visibleChatForSlot, filterGameRecordForSlot, filterGameRecordForObserver } from './visibility';
 
 export { getLeaderboardStandings } from './leaderboard';
 

@@ -1,19 +1,19 @@
 <script lang="ts">
-  interface Props {
-    errorMessage: string;
-    instructions?: string;
-    retryLabel?: string;
-  }
+    interface Props {
+        errorMessage: string;
+        instructions?: string;
+        retryLabel?: string;
+    }
 
-  let {
-    errorMessage,
-    instructions = "To start the WebSocket worker, run in a separate terminal:\nnpm run dev:websocket\nThen refresh this page.",
-    retryLabel = "Retry Connection"
-  }: Props = $props();
+    let {
+        errorMessage,
+        instructions = 'To start the WebSocket worker, run in a separate terminal:\nnpm run dev:websocket\nThen refresh this page.',
+        retryLabel = 'Retry Connection'
+    }: Props = $props();
 
-  function handleRetry() {
-    window.location.reload();
-  }
+    function handleRetry() {
+        window.location.reload();
+    }
 </script>
 
 <div class="connection-error">
@@ -22,7 +22,9 @@
     {#if instructions}
         <div class="error-instructions">
             {#each instructions.split('\n').filter(line => line.trim()) as line}
-                {#if line.trim().startsWith('npm ') || line.trim().startsWith('yarn ') || line.trim().startsWith('pnpm ')}
+                {#if line.trim().startsWith('npm ') || line.trim().startsWith('yarn ') || line
+                        .trim()
+                        .startsWith('pnpm ')}
                     <code>{line.trim()}</code>
                 {:else}
                     <p>{line.trim()}</p>
@@ -89,4 +91,3 @@
         background: linear-gradient(135deg, var(--game-accent-strong), var(--game-accent));
     }
 </style>
-

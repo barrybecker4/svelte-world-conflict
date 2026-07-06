@@ -155,7 +155,10 @@ describe('GameStorage.saveGame open-games cache', () => {
         vi.spyOn(kv, 'put').mockImplementation(async (key: string, value: unknown) => {
             if (key === OPEN_GAMES_KEY) cacheWrites.push(value as OpenGamesList);
         });
-        vi.spyOn((storage as unknown as { remote: { saveGame: (...args: unknown[]) => Promise<void> } }).remote, 'saveGame').mockResolvedValue();
+        vi.spyOn(
+            (storage as unknown as { remote: { saveGame: (...args: unknown[]) => Promise<void> } }).remote,
+            'saveGame'
+        ).mockResolvedValue();
 
         await storage.saveGame(game);
 

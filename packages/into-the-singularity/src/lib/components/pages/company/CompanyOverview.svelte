@@ -31,13 +31,11 @@
     }: Props = $props();
 
     const showComparison = $derived((allCompanies?.length ?? 0) > 1);
-    const sorted = $derived(
-        sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null)
-    );
+    const sorted = $derived(sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null));
 </script>
 
 <div class="game-panel p-4">
-    <div class="flex items-center justify-between mb-2">
+    <div class="mb-2 flex items-center justify-between">
         <h2 class="text-xl font-bold">
             Company Overview
             {#if selectedCompany.status === 'bankrupt'}
@@ -50,7 +48,7 @@
             <span class="text-xs text-gray-400">Read Only</span>
         {/if}
     </div>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div>
             <div class="text-xs text-gray-400">Company Name</div>
             <div class="text-base font-semibold">{selectedCompany.name}</div>
@@ -113,9 +111,11 @@
             </div>
         {/if}
         <div>
-            <div class="text-xs text-gray-400 flex items-center">
+            <div class="flex items-center text-xs text-gray-400">
                 Market Share
-                <MetricTooltip text="Your company's percentage share of the total market in your industry. Updated weekly and influenced by product quality, brand strength, revenue growth, and other performance factors. Higher market share typically leads to more revenue and competitive advantage." />
+                <MetricTooltip
+                    text="Your company's percentage share of the total market in your industry. Updated weekly and influenced by product quality, brand strength, revenue growth, and other performance factors. Higher market share typically leads to more revenue and competitive advantage."
+                />
             </div>
             {#if showComparison}
                 <ComparisonValueTooltip title="Market share" rows={comparisonRowsMarketShare(sorted, viewerFounderId)}>
@@ -126,9 +126,11 @@
             {/if}
         </div>
         <div>
-            <div class="text-xs text-gray-400 flex items-center">
+            <div class="flex items-center text-xs text-gray-400">
                 Product Quality
-                <MetricTooltip text="A measure of your product's quality on a scale of 0-100. Higher quality improves customer satisfaction, brand strength, and can increase revenue." />
+                <MetricTooltip
+                    text="A measure of your product's quality on a scale of 0-100. Higher quality improves customer satisfaction, brand strength, and can increase revenue."
+                />
             </div>
             {#if showComparison}
                 <ComparisonValueTooltip
@@ -140,14 +142,16 @@
             {:else}
                 <div class="text-base font-semibold">{selectedCompany.productQuality.toFixed(1)}/100</div>
             {/if}
-            <div class="w-full bg-gray-700 rounded-full h-1.5 mt-1">
-                <div class="bg-blue-500 h-1.5 rounded-full" style="width: {selectedCompany.productQuality}%"></div>
+            <div class="mt-1 h-1.5 w-full rounded-full bg-gray-700">
+                <div class="h-1.5 rounded-full bg-blue-500" style="width: {selectedCompany.productQuality}%"></div>
             </div>
         </div>
         <div>
-            <div class="text-xs text-gray-400 flex items-center">
+            <div class="flex items-center text-xs text-gray-400">
                 Brand Strength
-                <MetricTooltip text="The strength of your company's brand on a scale of 0-100. Strong brands command premium prices and customer loyalty, improving revenue and market position." />
+                <MetricTooltip
+                    text="The strength of your company's brand on a scale of 0-100. Strong brands command premium prices and customer loyalty, improving revenue and market position."
+                />
             </div>
             {#if showComparison}
                 <ComparisonValueTooltip
@@ -159,8 +163,8 @@
             {:else}
                 <div class="text-base font-semibold">{selectedCompany.brandStrength.toFixed(1)}/100</div>
             {/if}
-            <div class="w-full bg-gray-700 rounded-full h-1.5 mt-1">
-                <div class="bg-purple-500 h-1.5 rounded-full" style="width: {selectedCompany.brandStrength}%"></div>
+            <div class="mt-1 h-1.5 w-full rounded-full bg-gray-700">
+                <div class="h-1.5 rounded-full bg-purple-500" style="width: {selectedCompany.brandStrength}%"></div>
             </div>
         </div>
     </div>

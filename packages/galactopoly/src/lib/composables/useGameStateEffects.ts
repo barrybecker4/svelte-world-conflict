@@ -25,10 +25,7 @@ export interface UseGameStateEffectsCallbacks {
 }
 
 export interface UseGameStateEffectsReturn {
-    setupTradeEffect: (
-        getGameState: () => GalactopolyGameStateData | null,
-        playerSlotIndex: number
-    ) => () => void;
+    setupTradeEffect: (getGameState: () => GalactopolyGameStateData | null, playerSlotIndex: number) => () => void;
     setupVictoryEffect: (
         getGameState: () => GalactopolyGameStateData | null,
         playerSlotIndex: number,

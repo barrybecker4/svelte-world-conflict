@@ -2,10 +2,7 @@ import type { BookkeepingDiff } from '../bookkeeping/schema';
 import type { GameRecord, Scenario } from '../types';
 import type { PrimaryCompletionGate } from './types';
 
-export function isPrimaryCompletionGateSatisfied(
-    game: GameRecord,
-    gate: PrimaryCompletionGate | undefined
-): boolean {
+export function isPrimaryCompletionGateSatisfied(game: GameRecord, gate: PrimaryCompletionGate | undefined): boolean {
     if (!gate) return true;
 
     if (gate.requiredActiveLevelIds?.length) {
@@ -17,11 +14,9 @@ export function isPrimaryCompletionGateSatisfied(
 
     if (gate.requiredInventoryContains) {
         const needle = gate.requiredInventoryContains.toLowerCase();
-        const hasItem = Object.values(game.dnd.sheets).some((sheet) =>
+        const hasItem = Object.values(game.dnd.sheets).some(sheet =>
             sheet.inventory.some(
-                (item) =>
-                    item.id.toLowerCase().includes(needle) ||
-                    item.name.toLowerCase().includes(needle)
+                item => item.id.toLowerCase().includes(needle) || item.name.toLowerCase().includes(needle)
             )
         );
         if (!hasItem) return false;
@@ -46,7 +41,7 @@ export function stripUnmetPrimaryCompletion(
     }
 
     const { primaryComplete: _removed, ...restUpdate } = diff.objectiveUpdate;
-    const hasOtherFields = Object.values(restUpdate).some((value) => {
+    const hasOtherFields = Object.values(restUpdate).some(value => {
         if (value === undefined || value === null) return false;
         if (Array.isArray(value)) return value.length > 0;
         return true;
@@ -61,9 +56,7 @@ export function stripUnmetPrimaryCompletion(
     };
 }
 
-export function formatPrimaryCompletionGateForPrompt(
-    scenario: Scenario | undefined
-): string {
+export function formatPrimaryCompletionGateForPrompt(scenario: Scenario | undefined): string {
     const gate = scenario?.primaryCompletionGate;
     if (!gate) return '';
 
@@ -72,9 +65,7 @@ export function formatPrimaryCompletionGateForPrompt(
         parts.push(`a PC must carry an item matching "${gate.requiredInventoryContains}" in inventory`);
     }
     if (gate.requiredActiveLevelIds?.length) {
-        parts.push(
-            `the party must be on level id(s): ${gate.requiredActiveLevelIds.join(', ')}`
-        );
+        parts.push(`the party must be on level id(s): ${gate.requiredActiveLevelIds.join(', ')}`);
     }
     if (parts.length === 0) return '';
 

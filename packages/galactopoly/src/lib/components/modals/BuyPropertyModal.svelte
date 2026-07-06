@@ -16,10 +16,10 @@
         ondecline?: () => void;
     }
 
-    let { 
-        isOpen = false, 
-        propertyName = '', 
-        propertyPrice = 0, 
+    let {
+        isOpen = false,
+        propertyName = '',
+        propertyPrice = 0,
         propertyId,
         canAfford = true,
         onbuy,
@@ -44,8 +44,8 @@
 <GameModal {isOpen} title="Buy Property" showCloseButton={false} onclose={handleDecline} width="500px">
     <div class="buy-property-content">
         {#if propertyId}
-            <div 
-                class="property-image" 
+            <div
+                class="property-image"
                 class:property-brown={propertyColor === 'brown'}
                 class:property-light-blue={propertyColor === 'light-blue'}
                 class:property-purple={propertyColor === 'purple'}
@@ -54,7 +54,7 @@
                 class:property-yellow={propertyColor === 'yellow'}
                 class:property-green={propertyColor === 'green'}
                 class:property-blue={propertyColor === 'blue'}
-                class:spaceport={isSpaceport} 
+                class:spaceport={isSpaceport}
                 class:utility={isUtility}
             >
                 <PropertyIcon {propertyId} />
@@ -71,12 +71,8 @@
     </div>
 
     {#snippet footer()}
-        <Button variant="primary" onclick={handleBuy} disabled={!canAfford}>
-            Buy
-        </Button>
-        <Button variant="ghost" onclick={handleDecline}>
-            Decline
-        </Button>
+        <Button variant="primary" onclick={handleBuy} disabled={!canAfford}>Buy</Button>
+        <Button variant="ghost" onclick={handleDecline}>Decline</Button>
     {/snippet}
 </GameModal>
 
@@ -97,7 +93,11 @@
         align-items: center;
         justify-content: center;
         border: 2px solid;
-        background: linear-gradient(135deg, var(--property-bg-start, rgba(59, 130, 246, 0.3)), var(--property-bg-end, rgba(59, 130, 246, 0.1)));
+        background: linear-gradient(
+            135deg,
+            var(--property-bg-start, rgba(59, 130, 246, 0.3)),
+            var(--property-bg-end, rgba(59, 130, 246, 0.1))
+        );
     }
 
     .property-image.property-brown {
@@ -183,4 +183,3 @@
         margin-top: 0.5rem;
     }
 </style>
-

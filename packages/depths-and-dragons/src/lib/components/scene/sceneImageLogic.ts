@@ -13,8 +13,5 @@ const ZOOM_THRESHOLD_PX = 2;
  * tolerance to avoid flapping at exact-fit sizes.
  */
 export function shouldOfferExpand(natural: ImageSize, rendered: ImageSize): boolean {
-    return (
-        natural.width > rendered.width + ZOOM_THRESHOLD_PX ||
-        natural.height > rendered.height + ZOOM_THRESHOLD_PX
-    );
+    return natural.width > rendered.width + ZOOM_THRESHOLD_PX || natural.height > rendered.height + ZOOM_THRESHOLD_PX;
 }

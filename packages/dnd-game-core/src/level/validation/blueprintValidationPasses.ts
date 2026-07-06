@@ -17,11 +17,11 @@ export interface BlueprintValidationResult {
 }
 
 function roomIdsForLevel(constraints: ScenarioLevelConstraints, levelId: string): Set<string> {
-    return new Set(roomsForLevel(constraints, levelId).map((r) => r.roomId));
+    return new Set(roomsForLevel(constraints, levelId).map(r => r.roomId));
 }
 
 function countEntities(blueprint: LevelBlueprint, kind: string): number {
-    return blueprint.entities.filter((e) => e.kind === kind).length;
+    return blueprint.entities.filter(e => e.kind === kind).length;
 }
 
 export function isBlueprintGraphConnected(blueprint: LevelBlueprint): boolean {
@@ -76,7 +76,7 @@ export function validateRequiredRooms(
     issues: BlueprintValidationIssue[]
 ): Set<string> {
     const requiredRoomIds = roomIdsForLevel(constraints, levelId);
-    const blueprintRoomIds = new Set(blueprint.rooms.map((r) => r.id));
+    const blueprintRoomIds = new Set(blueprint.rooms.map(r => r.id));
 
     for (const roomId of requiredRoomIds) {
         if (!blueprintRoomIds.has(roomId)) {
@@ -114,12 +114,8 @@ export function validateConnections(
 ): void {
     const requiredAdj = adjacenciesForLevel(constraints, levelId);
     for (const adj of requiredAdj) {
-        const hasForward = blueprint.connections.some(
-            (c) => c.from === adj.from && c.to === adj.to
-        );
-        const hasReverse = blueprint.connections.some(
-            (c) => c.from === adj.to && c.to === adj.from
-        );
+        const hasForward = blueprint.connections.some(c => c.from === adj.from && c.to === adj.to);
+        const hasReverse = blueprint.connections.some(c => c.from === adj.to && c.to === adj.from);
         if (!hasForward && !hasReverse) {
             issues.push({
                 code: 'missing_adjacency',
@@ -147,7 +143,7 @@ export function validateLandmarks(
     const requiredLandmarks = landmarksForLevel(constraints, levelId);
     for (const lm of requiredLandmarks) {
         const hasLandmark = blueprint.entities.some(
-            (e) =>
+            e =>
                 e.roomId === lm.roomId &&
                 (e.kind === 'landmark' || e.kind === 'structure') &&
                 e.label.toLowerCase().includes(lm.kind)

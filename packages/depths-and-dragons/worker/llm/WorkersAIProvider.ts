@@ -15,10 +15,9 @@ export { DEFAULT_NARRATIVE_MODEL };
 export const DEFAULT_STRUCTURED_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
 export const DEFAULT_EMBED_MODEL = '@cf/baai/bge-m3';
 
-export function resolveWorkersAiModels(env: Pick<
-    DndWorkerEnv,
-    'WORKERS_AI_NARRATIVE_MODEL' | 'WORKERS_AI_STRUCTURED_MODEL' | 'WORKERS_AI_EMBED_MODEL'
->): { narrative: string; structured: string; embed: string } {
+export function resolveWorkersAiModels(
+    env: Pick<DndWorkerEnv, 'WORKERS_AI_NARRATIVE_MODEL' | 'WORKERS_AI_STRUCTURED_MODEL' | 'WORKERS_AI_EMBED_MODEL'>
+): { narrative: string; structured: string; embed: string } {
     return {
         narrative: env.WORKERS_AI_NARRATIVE_MODEL ?? DEFAULT_NARRATIVE_MODEL,
         structured: env.WORKERS_AI_STRUCTURED_MODEL ?? DEFAULT_STRUCTURED_MODEL,
@@ -26,9 +25,7 @@ export function resolveWorkersAiModels(env: Pick<
     };
 }
 
-export function resolveNarrativeMaxTokens(
-    env: Pick<DndWorkerEnv, 'WORKERS_AI_NARRATIVE_MAX_TOKENS'> = {}
-): number {
+export function resolveNarrativeMaxTokens(env: Pick<DndWorkerEnv, 'WORKERS_AI_NARRATIVE_MAX_TOKENS'> = {}): number {
     const raw = env.WORKERS_AI_NARRATIVE_MAX_TOKENS?.trim();
     if (raw) {
         const n = Number.parseInt(raw, 10);
@@ -133,10 +130,7 @@ export class WorkersAIProvider implements LLMProvider {
                 const json = normalizeStructuredLlmResponse(response);
                 const zodDetail = bookkeepingParseFailureReason(json);
                 const suffix = zodDetail ? `: ${zodDetail}` : formatParseHint(json);
-                throw new StructuredLlmParseError(
-                    `Failed to parse structured LLM response${suffix}`,
-                    e.debug
-                );
+                throw new StructuredLlmParseError(`Failed to parse structured LLM response${suffix}`, e.debug);
             }
             throw e;
         }

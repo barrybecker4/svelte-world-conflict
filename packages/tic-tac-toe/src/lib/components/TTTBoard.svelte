@@ -17,28 +17,16 @@
 
     let { state, mySlotIndex, players, disabled = false, onPlace }: Props = $props();
 
-    const canPlay = $derived(
-        !disabled &&
-            state.winner === null &&
-            state.currentPlayer === mySlotIndex
-    );
+    const canPlay = $derived(!disabled && state.winner === null && state.currentPlayer === mySlotIndex);
 
-    const winningLine = $derived(
-        state.winner !== null && state.winner !== 'draw'
-            ? getWinningLine(state.board)
-            : null
-    );
+    const winningLine = $derived(state.winner !== null && state.winner !== 'draw' ? getWinningLine(state.board) : null);
 
-    const isWinner = $derived(
-        state.winner !== null && state.winner !== 'draw' && state.winner === mySlotIndex
-    );
-    const isLoser = $derived(
-        state.winner !== null && state.winner !== 'draw' && state.winner !== mySlotIndex
-    );
+    const isWinner = $derived(state.winner !== null && state.winner !== 'draw' && state.winner === mySlotIndex);
+    const isLoser = $derived(state.winner !== null && state.winner !== 'draw' && state.winner !== mySlotIndex);
     const winnerMark = $derived(state.winner === 0 ? 'X' : state.winner === 1 ? 'O' : '');
     const winnerName = $derived(
         state.winner !== null && state.winner !== 'draw'
-            ? (players?.find((p) => p.slotIndex === state.winner)?.name ?? 'Opponent')
+            ? (players?.find(p => p.slotIndex === state.winner)?.name ?? 'Opponent')
             : ''
     );
 
@@ -119,7 +107,9 @@
     }
     .cell.winning-cell {
         font-weight: 900;
-        box-shadow: 0 0 12px 2px rgba(34, 197, 94, 0.6), inset 0 0 0 1px rgba(34, 197, 94, 0.3);
+        box-shadow:
+            0 0 12px 2px rgba(34, 197, 94, 0.6),
+            inset 0 0 0 1px rgba(34, 197, 94, 0.3);
         border-color: #22c55e;
         background: #1e293b;
     }

@@ -1,8 +1,5 @@
 <script lang="ts">
-    import {
-        getCurrencyScaleTooltip,
-        type CurrencyScaleTooltipMode
-    } from '../../utils/currencyScaleTooltip';
+    import { getCurrencyScaleTooltip, type CurrencyScaleTooltipMode } from '../../utils/currencyScaleTooltip';
 
     interface Props {
         value: string;
@@ -14,17 +11,12 @@
         scaleTooltipMode?: CurrencyScaleTooltipMode;
     }
 
-    let {
-        value,
-        title = undefined,
-        scaleAmount = undefined,
-        scaleTooltipMode = 'usdFiat'
-    }: Props = $props();
+    let { value, title = undefined, scaleAmount = undefined, scaleTooltipMode = 'usdFiat' }: Props = $props();
 
     const resolvedTitle = $derived(
         title ??
             (scaleAmount != null && Number.isFinite(scaleAmount)
-                ? getCurrencyScaleTooltip(scaleAmount, scaleTooltipMode) ?? undefined
+                ? (getCurrencyScaleTooltip(scaleAmount, scaleTooltipMode) ?? undefined)
                 : undefined)
     );
 

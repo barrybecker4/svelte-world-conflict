@@ -27,8 +27,7 @@ describe('generatePlanets', () => {
     });
 
     it('never overlaps even on small worlds with max planets', () => {
-        const minGap =
-            SPACE_WAR_CONSTANTS.PLANET_MIN_SEPARATION - SPACE_WAR_CONSTANTS.PLANET_RADIUS * 2;
+        const minGap = SPACE_WAR_CONSTANTS.PLANET_MIN_SEPARATION - SPACE_WAR_CONSTANTS.PLANET_RADIUS * 2;
 
         for (let seed = 0; seed < 500; seed++) {
             const rng = new RandomNumberGenerator(`overlap-${seed}`);
@@ -52,8 +51,7 @@ describe('generatePlanets', () => {
         const width = 6000;
         const height = 5000;
         const planets = generatePlanets(6, width, height, rng);
-        const minGap =
-            SPACE_WAR_CONSTANTS.PLANET_MIN_SEPARATION - SPACE_WAR_CONSTANTS.PLANET_RADIUS * 2;
+        const minGap = SPACE_WAR_CONSTANTS.PLANET_MIN_SEPARATION - SPACE_WAR_CONSTANTS.PLANET_RADIUS * 2;
 
         for (let i = 0; i < planets.length; i++) {
             for (let j = i + 1; j < planets.length; j++) {

@@ -17,11 +17,7 @@ export type PolicyIdMigrationTarget = {
     pendingPolicyQuestions?: PendingPolicyQuestion[];
 };
 
-function migrateOnePolicyId(
-    target: PolicyIdMigrationTarget,
-    oldId: string,
-    newId: string
-): void {
+function migrateOnePolicyId(target: PolicyIdMigrationTarget, oldId: string, newId: string): void {
     const decision = target.policyDecisions.get(oldId);
     if (decision && !target.policyDecisions.has(newId)) {
         target.policyDecisions.set(newId, { ...decision, questionId: newId });

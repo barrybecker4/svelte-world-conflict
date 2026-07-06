@@ -53,9 +53,9 @@
         {error}
         {wsConnected}
         gamesManager={gamesManager ?? undefined}
-        onNameSubmit={onNameSubmit}
-        onNameChange={onNameChange}
-        onRetry={onRetry}
+        {onNameSubmit}
+        {onNameChange}
+        {onRetry}
         onbackHome={onBackHome}
         onhowToPlay={onHowToPlay}
         slotLabel={() => 'Adventurer'}

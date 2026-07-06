@@ -25,11 +25,7 @@ export function mergePendingLevelUpIntoGame(game: GameRecord, sheetId: string, p
     };
 }
 
-export function applyLevelUpDeltasToGame(
-    game: GameRecord,
-    deltas: SheetDelta[],
-    change?: LevelUpChange
-): GameRecord {
+export function applyLevelUpDeltasToGame(game: GameRecord, deltas: SheetDelta[], change?: LevelUpChange): GameRecord {
     let sheets = { ...game.dnd.sheets };
     for (const delta of deltas) {
         const key = resolveSheetKey(sheets, delta.sheetId) ?? String(delta.sheetId);

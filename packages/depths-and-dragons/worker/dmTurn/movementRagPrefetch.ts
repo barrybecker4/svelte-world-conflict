@@ -20,8 +20,8 @@ export function buildMovementRagQueryText(input: {
     return [
         ...selectEventsForPrompt(input.game.dnd.log, input.historyThreadIds)
             .slice(-3)
-            .map((e) => e.text),
-        ...input.userBatch.map((m) => m.text),
+            .map(e => e.text),
+        ...input.userBatch.map(m => m.text),
         ragBias
     ]
         .filter(Boolean)

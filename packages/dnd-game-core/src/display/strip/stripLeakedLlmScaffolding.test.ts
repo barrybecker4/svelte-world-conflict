@@ -13,8 +13,7 @@ Fifi gets up from her seat, her movements fluid and stealthy. She begins to circ
     });
 
     it('strips inline square-bracket turn echoes', () => {
-        const text =
-            'Oil spreads across the gears. [Druidica (Elf Druid, slot 1) / action] pour oil on the machine';
+        const text = 'Oil spreads across the gears. [Druidica (Elf Druid, slot 1) / action] pour oil on the machine';
         expect(stripLeakedLlmScaffolding(text)).toBe('Oil spreads across the gears.');
     });
 

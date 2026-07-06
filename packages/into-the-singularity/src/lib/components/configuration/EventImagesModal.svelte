@@ -11,32 +11,23 @@
     let { isOpen, eventIds, onclose }: Props = $props();
 </script>
 
-<Modal
-    isOpen={isOpen}
-    title="Black Swan event images"
-    width="min(90vw, 800px)"
-    height="90vh"
-    onclose={onclose}
->
+<Modal {isOpen} title="Black Swan event images" width="min(90vw, 800px)" height="90vh" {onclose}>
     <div class="event-images-container">
-        <p class="description">Black Swan event images shown in the game dialog. Add files to static/events/ named by event id (e.g. pandemic.jpg). Use images without text overlays—the dialog already shows title and description.</p>
+        <p class="description">
+            Black Swan event images shown in the game dialog. Add files to static/events/ named by event id (e.g.
+            pandemic.jpg). Use images without text overlays—the dialog already shows title and description.
+        </p>
         <div class="image-list">
             {#each eventIds as eventId}
                 <div class="image-card">
                     <span class="image-id">{eventId}</span>
-                    <img
-                        src={getBlackSwanEventImagePath(eventId)}
-                        alt="Event: {eventId}"
-                        class="event-image"
-                    />
+                    <img src={getBlackSwanEventImagePath(eventId)} alt="Event: {eventId}" class="event-image" />
                 </div>
             {/each}
         </div>
     </div>
     {#snippet footer()}
-        <Button variant="primary" onclick={onclose}>
-            Close
-        </Button>
+        <Button variant="primary" onclick={onclose}>Close</Button>
     {/snippet}
 </Modal>
 

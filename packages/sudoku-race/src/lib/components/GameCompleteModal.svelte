@@ -18,20 +18,11 @@
     const s = $derived(game.sudoku);
     const isCompetitive = $derived(s.settings.playMode === 'competitive');
     const isSuccessMode = $derived(!isCompetitive || game.maxPlayers === 1);
-    const activePlayers = $derived(
-        game.players.filter(p => p.name && s.boardsBySlot?.[String(p.slotIndex)])
-    );
+    const activePlayers = $derived(game.players.filter(p => p.name && s.boardsBySlot?.[String(p.slotIndex)]));
     const winner = $derived(
-        s.winnerSlotIndex != null
-            ? game.players.find(p => p.slotIndex === s.winnerSlotIndex)
-            : undefined
+        s.winnerSlotIndex != null ? game.players.find(p => p.slotIndex === s.winnerSlotIndex) : undefined
     );
-    const iWon = $derived(
-        isCompetitive &&
-            !isSuccessMode &&
-            mySlotIndex !== null &&
-            s.winnerSlotIndex === mySlotIndex
-    );
+    const iWon = $derived(isCompetitive && !isSuccessMode && mySlotIndex !== null && s.winnerSlotIndex === mySlotIndex);
 
     let selectedTab = $state<number | null>(null);
     let fanfarePlayed = $state(false);
@@ -39,9 +30,7 @@
     const selectedPlayer = $derived(
         selectedTab !== null ? activePlayers.find(p => p.slotIndex === selectedTab) : undefined
     );
-    const selectedBoard = $derived(
-        selectedTab !== null ? s.boardsBySlot?.[String(selectedTab)] : undefined
-    );
+    const selectedBoard = $derived(selectedTab !== null ? s.boardsBySlot?.[String(selectedTab)] : undefined);
     const winnerElapsedMs = $derived(
         s.winnerSlotIndex != null && s.finishedAtBySlot
             ? (s.finishedAtBySlot[String(s.winnerSlotIndex)] ?? 0) - s.startedAt
@@ -49,8 +38,7 @@
     );
     const successElapsedMs = $derived.by(() => {
         if (s.finishedAt) return s.finishedAt - s.startedAt;
-        const key =
-            mySlotIndex !== null ? String(mySlotIndex) : Object.keys(s.finishedAtBySlot ?? {})[0];
+        const key = mySlotIndex !== null ? String(mySlotIndex) : Object.keys(s.finishedAtBySlot ?? {})[0];
         if (key && s.finishedAtBySlot?.[key]) {
             return s.finishedAtBySlot[key]! - s.startedAt;
         }
@@ -175,9 +163,7 @@
     </div>
 
     {#snippet footer()}
-        <Button variant="primary" onclick={onClose} data-testid="dismiss-complete-modal">
-            Continue
-        </Button>
+        <Button variant="primary" onclick={onClose} data-testid="dismiss-complete-modal">Continue</Button>
     {/snippet}
 </Modal>
 

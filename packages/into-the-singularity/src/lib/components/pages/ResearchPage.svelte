@@ -13,9 +13,7 @@
     let company = $derived($currentCompany);
 
     const unlockedPatentDetails = $derived(
-        (company?.techState.unlockedPatents ?? [])
-            .map((id) => getPatent(id))
-            .filter((p): p is Patent => p != null)
+        (company?.techState.unlockedPatents ?? []).map(id => getPatent(id)).filter((p): p is Patent => p != null)
     );
     let macro = $derived($macroState);
     let gameStateSnapshot = $derived($gameState);
@@ -42,7 +40,7 @@
 
         const state = get(gameState);
         if (state) {
-            const myCompany = Array.from(state.companies.values()).find((c) => c.founderId === playerId);
+            const myCompany = Array.from(state.companies.values()).find(c => c.founderId === playerId);
             if (myCompany) {
                 myCompany.techState.rdFocus = milestoneId;
                 gameState.set(state);
@@ -61,7 +59,7 @@
             });
             if (!response.ok) {
                 if (state) {
-                    const myCompany = Array.from(state.companies.values()).find((c) => c.founderId === playerId);
+                    const myCompany = Array.from(state.companies.values()).find(c => c.founderId === playerId);
                     if (myCompany) myCompany.techState.rdFocus = prevFocus;
                     gameState.set(state);
                     currentCompany.set(myCompany ?? company);
@@ -82,17 +80,17 @@
 
 {#if company && macro}
     <div class="flex h-full min-h-0 flex-col">
-        <div class="flex-shrink-0 mb-4">
-            <div class="flex items-center justify-between mb-4">
+        <div class="mb-4 flex-shrink-0">
+            <div class="mb-4 flex items-center justify-between">
                 <h2 class="text-xl font-bold">Research & Development</h2>
                 {#if focusSuccessMessage}
-                    <div class="text-green-400 text-xs">{focusSuccessMessage}</div>
+                    <div class="text-xs text-green-400">{focusSuccessMessage}</div>
                 {/if}
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+            <div class="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <div class="game-panel p-4">
-                    <h3 class="text-lg font-semibold mb-2">R&D Status</h3>
+                    <h3 class="mb-2 text-lg font-semibold">R&D Status</h3>
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <div class="text-xs text-gray-400">Cumulative R&D Spend</div>
@@ -106,11 +104,15 @@
                         </div>
                         <div>
                             <div class="text-xs text-gray-400">R&D Efficiency</div>
-                            <div class="text-base font-semibold">{(company.techState.rdEfficiency * 100).toFixed(0)}%</div>
+                            <div class="text-base font-semibold">
+                                {(company.techState.rdEfficiency * 100).toFixed(0)}%
+                            </div>
                         </div>
                         <div>
                             <div class="text-xs text-gray-400">Current Focus</div>
-                            <div class="text-base font-semibold">{company.techState.rdFocus ? getFocusDisplayName(company.techState.rdFocus) : 'None'}</div>
+                            <div class="text-base font-semibold">
+                                {company.techState.rdFocus ? getFocusDisplayName(company.techState.rdFocus) : 'None'}
+                            </div>
                         </div>
                         <div>
                             <div class="text-xs text-gray-400">Unlocked Milestones</div>
@@ -119,21 +121,23 @@
                     </div>
                 </div>
 
-                <div class="game-panel p-4 flex flex-col min-h-0">
-                    <h3 class="text-lg font-semibold mb-2 flex-shrink-0">Unlocked Patents</h3>
+                <div class="game-panel flex min-h-0 flex-col p-4">
+                    <h3 class="mb-2 flex-shrink-0 text-lg font-semibold">Unlocked Patents</h3>
                     {#if unlockedPatentDetails.length > 0}
-                        <ul class="space-y-3 min-h-0 overflow-y-auto max-h-[16rem]" role="list">
+                        <ul class="max-h-[16rem] min-h-0 space-y-3 overflow-y-auto" role="list">
                             {#each unlockedPatentDetails as patent}
                                 <li class="border-b border-gray-700 pb-3 last:border-0 last:pb-0">
                                     <div class="flex flex-wrap items-baseline gap-x-2">
                                         <span class="text-sm font-medium">{patent.name}</span>
                                         <span class="text-xs text-gray-500">Strength: {patent.strength}</span>
                                     </div>
-                                    <div class="text-xs text-gray-400 mt-0.5">{patent.description}</div>
+                                    <div class="mt-0.5 text-xs text-gray-400">{patent.description}</div>
                                     {#if patent.licenseeIndustries.length > 0}
-                                        {@const industryNames = patent.licenseeIndustries.map((ind) => INDUSTRIES[ind]?.name ?? ind)}
-                                        <div class="flex flex-wrap items-baseline gap-x-1 mt-1 text-xs">
-                                            <span class="text-gray-500 shrink-0">License appeal:</span>
+                                        {@const industryNames = patent.licenseeIndustries.map(
+                                            ind => INDUSTRIES[ind]?.name ?? ind
+                                        )}
+                                        <div class="mt-1 flex flex-wrap items-baseline gap-x-1 text-xs">
+                                            <span class="shrink-0 text-gray-500">License appeal:</span>
                                             <span class="text-gray-300">{industryNames.join(', ')}</span>
                                         </div>
                                     {/if}
@@ -142,10 +146,11 @@
                         </ul>
                     {/if}
                     {#if unlockedPatentDetails.length === 0}
-                        <p class="text-gray-400 text-xs">No patents unlocked yet. R&D spending advances your next industry patent.</p>
+                        <p class="text-xs text-gray-400">
+                            No patents unlocked yet. R&D spending advances your next industry patent.
+                        </p>
                     {/if}
                 </div>
-
             </div>
         </div>
 

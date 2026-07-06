@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    addAISlot,
-    addOpenSlot,
-    createDefaultSlots,
-    getNextSlotIndex,
-    removeSlot
-} from './playerSlots';
+import { addAISlot, addOpenSlot, createDefaultSlots, getNextSlotIndex, removeSlot } from './playerSlots';
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 describe('playerSlots', () => {

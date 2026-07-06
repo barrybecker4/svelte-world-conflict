@@ -1,9 +1,4 @@
-import {
-    ArmyMoveCommand,
-    BuildCommand,
-    CommandProcessor,
-    EndTurnCommand
-} from '$lib/game/commands';
+import { ArmyMoveCommand, BuildCommand, CommandProcessor, EndTurnCommand } from '$lib/game/commands';
 import type { AttackEvent } from '$lib/game/mechanics/AttackSequenceGenerator';
 import type { GameStateData } from '$lib/game/entities/gameTypes';
 import { GameState } from '$lib/game/state/GameState';
@@ -62,9 +57,7 @@ export function reduceWorldConflict(
     state.actionSeq = (state.actionSeq ?? 0) + 1;
 
     const attackSequence =
-        action.type === 'armyMove' && command instanceof ArmyMoveCommand
-            ? command.attackSequence
-            : undefined;
+        action.type === 'armyMove' && command instanceof ArmyMoveCommand ? command.attackSequence : undefined;
 
     return { attackSequence };
 }

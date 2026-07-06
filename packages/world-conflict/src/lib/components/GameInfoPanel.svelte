@@ -54,9 +54,7 @@
 
     // Reactive statements - these will update whenever gameState changes
     const currentPlayerSlot = $derived(gameState?.currentPlayerSlot ?? 0);
-    const rosterHighlightSlot = $derived(
-        replayPlayer?.slotIndex ?? replayingPlayerSlot ?? currentPlayerSlot
-    );
+    const rosterHighlightSlot = $derived(replayPlayer?.slotIndex ?? replayingPlayerSlot ?? currentPlayerSlot);
     const currentPlayer = $derived(players.find(p => p.slotIndex === currentPlayerSlot));
     const isMyTurn = $derived(currentPlayerSlot === playerSlotIndex);
     const currentPlayerDarkColor = $derived(currentPlayer ? getPlayerEndColor(currentPlayer.slotIndex) : '');
@@ -64,10 +62,13 @@
 
     const turnNumber = $derived((gameState?.turnNumber ?? 0) + 1);
     const maxTurns = $derived(
-        gameState?.maxTurns && gameState.maxTurns !== GAME_CONSTANTS.UNLIMITED_TURNS ? gameState.maxTurns : null);
+        gameState?.maxTurns && gameState.maxTurns !== GAME_CONSTANTS.UNLIMITED_TURNS ? gameState.maxTurns : null
+    );
     const movesRemaining = $derived(gameState?.movesRemaining ?? 3);
     const turnLimitExceeded = $derived(maxTurns !== null && turnNumber > maxTurns);
-    const isGameOver = $derived((gameState?.endResult !== null && gameState?.endResult !== undefined) || turnLimitExceeded);
+    const isGameOver = $derived(
+        (gameState?.endResult !== null && gameState?.endResult !== undefined) || turnLimitExceeded
+    );
 
     // Make faith counts reactive to gameState changes
     const faithByPlayer = $derived(gameState?.faithByPlayer ?? {});
@@ -86,24 +87,26 @@
     let showFeedbackDialog = $state(false);
 
     // Reactive instruction text based on game state and move mode
-    const instructionText = $derived((() => {
-        if (!isMyTurn && currentPlayer) {
-            return `${currentPlayer.name} is taking their turn.`;
-        }
+    const instructionText = $derived(
+        (() => {
+            if (!isMyTurn && currentPlayer) {
+                return `${currentPlayer.name} is taking their turn.`;
+            }
 
-        switch (moveMode) {
-            case SELECT_SOURCE:
-                return 'Click on a region to move or attack with its army.';
-            case ADJUST_SOLDIERS:
-                return 'Click on this region again to choose how many to move.\nClick on a target region to move the army.';
-            case SELECT_TARGET:
-                return 'Click on a target region to move the army.';
-            case BUILD:
-                return 'Click on a temple to buy soldiers or upgrades.';
-            default:
-                return 'Click on a region to move or attack with its army.\nClick on a temple to buy soldiers or upgrades.';
-        }
-    })());
+            switch (moveMode) {
+                case SELECT_SOURCE:
+                    return 'Click on a region to move or attack with its army.';
+                case ADJUST_SOLDIERS:
+                    return 'Click on this region again to choose how many to move.\nClick on a target region to move the army.';
+                case SELECT_TARGET:
+                    return 'Click on a target region to move the army.';
+                case BUILD:
+                    return 'Click on a temple to buy soldiers or upgrades.';
+                default:
+                    return 'Click on a region to move or attack with its army.\nClick on a temple to buy soldiers or upgrades.';
+            }
+        })()
+    );
 </script>
 
 <div
@@ -135,7 +138,11 @@
                 <div class="player-box" class:active={isActive} data-testid="player-info-{player.name}">
                     <div class="player-color" style="background: {player.color};"></div>
                     <div class="player-info">
-                        <div class="player-name" class:eliminated={!isAlive} data-testid={isActive ? 'current-turn-player' : ''}>
+                        <div
+                            class="player-name"
+                            class:eliminated={!isAlive}
+                            data-testid={isActive ? 'current-turn-player' : ''}
+                        >
                             {player.name}
                         </div>
                         <div class="player-stats">
@@ -193,57 +200,51 @@
             <Button variant="secondary" uppercase disabled={!canUndo || !isMyTurn} onclick={onUndo}>↩️ Undo</Button>
 
             {#if iHaveResigned}
+                <Button variant="primary" size="lg" uppercase onclick={onLeave} data-testid="leave-btn">Leave</Button>
+            {:else if isConnected}
                 <Button
-                    variant="primary"
+                    variant="danger"
                     size="lg"
                     uppercase
-                    onclick={onLeave}
-                    data-testid="leave-btn"
+                    disabled={!isMyTurn ||
+                        battleInProgress ||
+                        endTurnInProgress ||
+                        replayPlayer != null ||
+                        replayingPlayerSlot != null}
+                    onclick={onEndTurn}
+                    data-testid="end-turn-btn"
                 >
-                    Leave
+                    END TURN
+                </Button>
+            {:else if isMyTurn && onReconnect}
+                <Button
+                    variant="danger"
+                    size="lg"
+                    uppercase
+                    disabled={reconnecting}
+                    onclick={async () => {
+                        reconnecting = true;
+                        try {
+                            await onReconnect();
+                        } finally {
+                            reconnecting = false;
+                        }
+                    }}
+                    data-testid="end-turn-btn"
+                >
+                    {reconnecting ? 'Reconnecting…' : 'Reconnect'}
                 </Button>
             {:else}
-                {#if isConnected}
-                    <Button
-                        variant="danger"
-                        size="lg"
-                        uppercase
-                        disabled={!isMyTurn || battleInProgress || endTurnInProgress || replayPlayer != null || replayingPlayerSlot != null}
-                        onclick={onEndTurn}
-                        data-testid="end-turn-btn"
-                    >
-                        END TURN
-                    </Button>
-                {:else if isMyTurn && onReconnect}
-                    <Button
-                        variant="danger"
-                        size="lg"
-                        uppercase
-                        disabled={reconnecting}
-                        onclick={async () => {
-                            reconnecting = true;
-                            try {
-                                await onReconnect();
-                            } finally {
-                                reconnecting = false;
-                            }
-                        }}
-                        data-testid="end-turn-btn"
-                    >
-                        {reconnecting ? 'Reconnecting…' : 'Reconnect'}
-                    </Button>
-                {:else}
-                    <Button
-                        variant="danger"
-                        size="lg"
-                        uppercase
-                        disabled={true}
-                        title="Reconnecting…"
-                        data-testid="end-turn-btn"
-                    >
-                        END TURN
-                    </Button>
-                {/if}
+                <Button
+                    variant="danger"
+                    size="lg"
+                    uppercase
+                    disabled={true}
+                    title="Reconnecting…"
+                    data-testid="end-turn-btn"
+                >
+                    END TURN
+                </Button>
             {/if}
         </Section>
 
@@ -251,19 +252,17 @@
         <Section title="" borderBottom={false}>
             <div class="icon-actions">
                 <AudioButton
-                    audioSystem={
-                        {
-                            getIsEnabled: () => audioSystem.getIsEnabled(),
-                            isAudioEnabled: () => audioSystem.isAudioEnabled(),
-                            toggle: () => audioSystem.toggle(),
-                            playSound: (s: string) => audioSystem.playSound(s as SoundType)
-                        }
-                    }
+                    audioSystem={{
+                        getIsEnabled: () => audioSystem.getIsEnabled(),
+                        isAudioEnabled: () => audioSystem.isAudioEnabled(),
+                        toggle: () => audioSystem.toggle(),
+                        playSound: (s: string) => audioSystem.playSound(s as SoundType)
+                    }}
                     testSound={SOUNDS.CLICK}
                 />
                 <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
                 <IconButton title="Resign" onclick={onResign}>🏳️</IconButton>
-                <FeedbackButton onclick={() => showFeedbackDialog = true} />
+                <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
                 {#if import.meta.env.DEV}
                     <IconButton title="Test Sounds" onclick={onOpenSoundTest}>🎵</IconButton>
                 {/if}
@@ -277,7 +276,7 @@
     gameName="World Conflict™"
     gameVersion="1.0.1"
     playerName={myPlayer?.name}
-    onclose={() => showFeedbackDialog = false}
+    onclose={() => (showFeedbackDialog = false)}
 />
 
 <style>

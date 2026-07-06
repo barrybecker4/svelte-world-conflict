@@ -1,7 +1,15 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from 'svelte';
     import { goto } from '$app/navigation';
-    import { LoadingState, SoundTestModal, AdBanner, GameInstructionsModal, ConfirmationModal, TurnBanner, CollapsibleSidePanel } from 'shared-ui';
+    import {
+        LoadingState,
+        SoundTestModal,
+        AdBanner,
+        GameInstructionsModal,
+        ConfirmationModal,
+        TurnBanner,
+        CollapsibleSidePanel
+    } from 'shared-ui';
     import GameInfoPanel from './GameInfoPanel.svelte';
     import GameSummaryPanel from './GameSummaryPanel.svelte';
     import TempleUpgradePanel from './TempleUpgradePanel.svelte';
@@ -126,11 +134,9 @@
     $: if (mapContainer && floatingTextManager) {
         const battleAnimationSystem = controller.getBattleAnimationSystem();
         if (battleAnimationSystem) {
-            battleAnimationSystem.setFloatingTextCallback(
-                (regionIdx: number, text: string, color: string) => {
-                    floatingTextManager.showFloatingText(regionIdx, text, color);
-                }
-            );
+            battleAnimationSystem.setFloatingTextCallback((regionIdx: number, text: string, color: string) => {
+                floatingTextManager.showFloatingText(regionIdx, text, color);
+            });
         }
     }
 
@@ -158,188 +164,187 @@
     </div>
 {:else}
     <div class="game-root">
-    <div class="game-container" data-testid="game-interface">
-        <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="{GAME_CONSTANTS.SIDE_PANEL_WIDTH}px">
-            {#snippet panel()}
-                <div class="left-nav">
-                    {#if showGameSummary && $gameState}
-                        <GameSummaryPanel
+        <div class="game-container" data-testid="game-interface">
+            <CollapsibleSidePanel bind:open={sidePanelOpen} panelWidth="{GAME_CONSTANTS.SIDE_PANEL_WIDTH}px">
+                {#snippet panel()}
+                    <div class="left-nav">
+                        {#if showGameSummary && $gameState}
+                            <GameSummaryPanel
+                                gameState={$gameState}
+                                players={$players}
+                                winner={gameWinner}
+                                onPlayAgain={handlePlayAgain}
+                            />
+                        {:else if inBuildMode && buildRegion !== null}
+                            <TempleUpgradePanel
+                                regionIndex={buildRegion}
+                                gameState={$gameState}
+                                currentPlayer={$currentPlayer}
+                                onPurchase={upgradeIndex => controller.purchaseUpgrade(buildRegion, upgradeIndex)}
+                                onDone={() => controller.closeTempleUpgradePanel()}
+                            />
+                        {:else}
+                            <GameInfoPanel
+                                gameState={$gameState}
+                                players={$players}
+                                {playerSlotIndex}
+                                {moveMode}
+                                replayPlayer={$replayPlayer}
+                                replayingPlayerSlot={$replayingPlayerSlot}
+                                onEndTurn={() => {
+                                    sidePanelOpen = false;
+                                    controller.endTurn();
+                                }}
+                                onUndo={() => controller.undo()}
+                                {canUndo}
+                                battleInProgress={$battleInProgress}
+                                endTurnInProgress={$endTurnInProgress}
+                                isConnected={$isConnected}
+                                onReconnect={() => controller.reconnect()}
+                                onShowInstructions={() => {
+                                    sidePanelOpen = false;
+                                    controller.showInstructions();
+                                }}
+                                onResign={() => {
+                                    sidePanelOpen = false;
+                                    showResignConfirmModal = true;
+                                }}
+                                onLeave={() => goto('/')}
+                                onOpenSoundTest={() => {
+                                    sidePanelOpen = false;
+                                    showSoundTestModal = true;
+                                }}
+                            />
+                        {/if}
+                        {#if showAds}
+                            <div class="left-nav-ad">
+                                <AdBanner {adUnitId} adFormat="rectangle" className="left-nav-ad-banner" />
+                            </div>
+                        {/if}
+                    </div>
+                {/snippet}
+                {#snippet main()}
+                    <div class="map-wrapper" bind:this={mapContainer} data-testid="game-map">
+                        <GameMap
+                            regions={$regions}
+                            currentPlayer={$currentPlayer ?? null}
+                            {selectedRegion}
+                            {validTargetRegions}
                             gameState={$gameState}
-                            players={$players}
-                            winner={gameWinner}
-                            onPlayAgain={handlePlayAgain}
-                        />
-                    {:else if inBuildMode && buildRegion !== null}
-                        <TempleUpgradePanel
-                            regionIndex={buildRegion}
-                            gameState={$gameState}
-                            currentPlayer={$currentPlayer}
-                            onPurchase={upgradeIndex => controller.purchaseUpgrade(buildRegion, upgradeIndex)}
-                            onDone={() => controller.closeTempleUpgradePanel()}
-                        />
-                    {:else}
-                        <GameInfoPanel
-                            gameState={$gameState}
-                            players={$players}
-                            {playerSlotIndex}
-                            {moveMode}
-                            replayPlayer={$replayPlayer}
-                            replayingPlayerSlot={$replayingPlayerSlot}
-                            onEndTurn={() => {
-                                sidePanelOpen = false;
-                                controller.endTurn();
-                            }}
-                            onUndo={() => controller.undo()}
-                            {canUndo}
+                            showTurnHighlights={($shouldHighlightRegions ?? true) && !$gameState?.endResult}
+                            tutorialTips={$tutorialTips}
                             battleInProgress={$battleInProgress}
-                            endTurnInProgress={$endTurnInProgress}
-                            isConnected={$isConnected}
-                            onReconnect={() => controller.reconnect()}
-                            onShowInstructions={() => {
-                                sidePanelOpen = false;
-                                controller.showInstructions();
-                            }}
-                            onResign={() => {
-                                sidePanelOpen = false;
-                                showResignConfirmModal = true;
-                            }}
-                            onLeave={() => goto('/')}
-                            onOpenSoundTest={() => {
-                                sidePanelOpen = false;
-                                showSoundTestModal = true;
-                            }}
+                            onRegionClick={region => controller.handleRegionClick(region, $isMyTurn ?? false)}
+                            onTempleClick={regionIndex => controller.handleTempleClick(regionIndex, $isMyTurn ?? false)}
+                            onDismissTooltip={tooltipId => controller.dismissTooltip(tooltipId)}
                         />
-                    {/if}
-                    {#if showAds}
-                        <div class="left-nav-ad">
-                            <AdBanner {adUnitId} adFormat="rectangle" className="left-nav-ad-banner" />
-                        </div>
-                    {/if}
-                </div>
-            {/snippet}
-            {#snippet main()}
-                <div class="map-wrapper" bind:this={mapContainer} data-testid="game-map">
-                    <GameMap
-                        regions={$regions}
-                        currentPlayer={$currentPlayer ?? null}
-                        {selectedRegion}
-                        {validTargetRegions}
-                        gameState={$gameState}
-                        showTurnHighlights={($shouldHighlightRegions ?? true) && !$gameState?.endResult}
-                        tutorialTips={$tutorialTips}
-                        battleInProgress={$battleInProgress}
-                        onRegionClick={region => controller.handleRegionClick(region, $isMyTurn ?? false)}
-                        onTempleClick={regionIndex => controller.handleTempleClick(regionIndex, $isMyTurn ?? false)}
-                        onDismissTooltip={tooltipId => controller.dismissTooltip(tooltipId)}
-                    />
-                    <FloatingTextManager bind:this={floatingTextManager} mapContainer={mapContainer} regions={$regions} />
-                </div>
-            {/snippet}
-        </CollapsibleSidePanel>
+                        <FloatingTextManager bind:this={floatingTextManager} {mapContainer} regions={$regions} />
+                    </div>
+                {/snippet}
+            </CollapsibleSidePanel>
 
-        <!-- Replay Banner - shows before replaying other players' moves -->
-        {#if $shouldShowReplayBanner && $replayPlayer}
-            <TurnBanner
-                player={$replayPlayer}
-                type="turn"
-                duration={GAME_CONSTANTS.BANNER_TIME}
-                onComplete={completeReplayBanner}
-            />
-        {/if}
-
-        <!-- Turn Banner - only for local player's turn (replay banner handles "X's turn" for others) -->
-        {#if $shouldShowBanner && $currentPlayerFromTurnManager && $currentPlayerFromTurnManager.slotIndex === playerSlotIndex}
-            <TurnBanner
-                player={$currentPlayerFromTurnManager}
-                type="turn"
-                duration={GAME_CONSTANTS.BANNER_TIME}
-                onComplete={completeBanner}
-            />
-        {/if}
-
-        <!-- Elimination Banners -->
-        {#each $eliminationBanners as eliminatedPlayerSlot (eliminatedPlayerSlot)}
-            {@const eliminatedPlayer = $players.find(p => p.slotIndex === eliminatedPlayerSlot)}
-            {#if eliminatedPlayer}
+            <!-- Replay Banner - shows before replaying other players' moves -->
+            {#if $shouldShowReplayBanner && $replayPlayer}
                 <TurnBanner
-                    player={eliminatedPlayer}
-                    type="elimination"
-                    duration={2000}
-                    onComplete={() => completeEliminationBanner(eliminatedPlayerSlot)}
+                    player={$replayPlayer}
+                    type="turn"
+                    duration={GAME_CONSTANTS.BANNER_TIME}
+                    onComplete={completeReplayBanner}
                 />
             {/if}
-        {/each}
 
-        <!-- Victory Banner -->
-        {#if showVictoryBanner}
-            <TurnBanner
-                player={null}
-                type="victory"
-                winner={gameWinner}
-                duration={3000}
-                onComplete={handleVictoryBannerComplete}
+            <!-- Turn Banner - only for local player's turn (replay banner handles "X's turn" for others) -->
+            {#if $shouldShowBanner && $currentPlayerFromTurnManager && $currentPlayerFromTurnManager.slotIndex === playerSlotIndex}
+                <TurnBanner
+                    player={$currentPlayerFromTurnManager}
+                    type="turn"
+                    duration={GAME_CONSTANTS.BANNER_TIME}
+                    onComplete={completeBanner}
+                />
+            {/if}
+
+            <!-- Elimination Banners -->
+            {#each $eliminationBanners as eliminatedPlayerSlot (eliminatedPlayerSlot)}
+                {@const eliminatedPlayer = $players.find(p => p.slotIndex === eliminatedPlayerSlot)}
+                {#if eliminatedPlayer}
+                    <TurnBanner
+                        player={eliminatedPlayer}
+                        type="elimination"
+                        duration={2000}
+                        onComplete={() => completeEliminationBanner(eliminatedPlayerSlot)}
+                    />
+                {/if}
+            {/each}
+
+            <!-- Victory Banner -->
+            {#if showVictoryBanner}
+                <TurnBanner
+                    player={null}
+                    type="victory"
+                    winner={gameWinner}
+                    duration={3000}
+                    onComplete={handleVictoryBannerComplete}
+                />
+            {/if}
+
+            <!-- Modals -->
+            {#if $modalState.showSoldierSelection && $modalState.soldierSelectionData}
+                {@const sourceRegion = $moveState?.sourceRegion ?? -1}
+                {@const storeCount = $gameState?.soldiersByRegion?.[sourceRegion]?.length}
+                {@const maxFromStore = storeCount ?? $modalState.soldierSelectionData.maxSoldiers}
+                {@const effectiveMax = Math.max(1, maxFromStore)}
+                {@const effectiveSelection = Math.min(
+                    Math.max(1, $modalState.soldierSelectionData.currentSelection),
+                    effectiveMax
+                )}
+                <SoldierSelectionModal
+                    maxSoldiers={effectiveMax}
+                    currentSelection={effectiveSelection}
+                    onConfirm={count => controller.confirmSoldierSelection(count)}
+                    onCancel={() => controller.cancelSoldierSelection()}
+                />
+            {/if}
+
+            {#if $modalState.showInstructions}
+                <GameInstructionsModal
+                    tutorialCards={TUTORIAL_CARDS}
+                    gameTitle="World Conflict"
+                    userName={$players.find(p => p.slotIndex === playerSlotIndex)?.name}
+                    version={VERSION}
+                    onclose={() => controller.closeInstructions()}
+                />
+            {/if}
+
+            <ConfirmationModal
+                isOpen={showResignConfirmModal}
+                title="Resign from Game?"
+                message="Are you sure you want to resign from this game?"
+                subMessage="You'll still be able to watch the rest of the game."
+                confirmText="Resign"
+                cancelText="Cancel"
+                variant="danger"
+                onconfirm={async () => {
+                    showResignConfirmModal = false;
+                    await controller.resign();
+                }}
+                oncancel={() => (showResignConfirmModal = false)}
             />
-        {/if}
 
-        <!-- Modals -->
-        {#if $modalState.showSoldierSelection && $modalState.soldierSelectionData}
-            {@const sourceRegion = $moveState?.sourceRegion ?? -1}
-            {@const storeCount = $gameState?.soldiersByRegion?.[sourceRegion]?.length}
-            {@const maxFromStore = storeCount ?? $modalState.soldierSelectionData.maxSoldiers}
-            {@const effectiveMax = Math.max(1, maxFromStore)}
-            {@const effectiveSelection = Math.min(
-                Math.max(1, $modalState.soldierSelectionData.currentSelection),
-                effectiveMax
-            )}
-            <SoldierSelectionModal
-                maxSoldiers={effectiveMax}
-                currentSelection={effectiveSelection}
-                onConfirm={count => controller.confirmSoldierSelection(count)}
-                onCancel={() => controller.cancelSoldierSelection()}
-            />
-        {/if}
+            {#if import.meta.env.DEV}
+                <div class="debug-info">
+                    WS: {$isConnected ? 'Connected' : 'Disconnected'} | Mode: {$moveState.mode}
+                </div>
+            {/if}
 
-        {#if $modalState.showInstructions}
-            <GameInstructionsModal
-                tutorialCards={TUTORIAL_CARDS}
-                gameTitle="World Conflict"
-                userName={$players.find(p => p.slotIndex === playerSlotIndex)?.name}
-                version={VERSION}
-                onclose={() => controller.closeInstructions()}
-            />
-        {/if}
-
-        <ConfirmationModal
-            isOpen={showResignConfirmModal}
-            title="Resign from Game?"
-            message="Are you sure you want to resign from this game?"
-            subMessage="You'll still be able to watch the rest of the game."
-            confirmText="Resign"
-            cancelText="Cancel"
-            variant="danger"
-            onconfirm={async () => {
-                showResignConfirmModal = false;
-                await controller.resign();
-            }}
-            oncancel={() => (showResignConfirmModal = false)}
-        />
-
-        {#if import.meta.env.DEV}
-            <div class="debug-info">
-                WS: {$isConnected ? 'Connected' : 'Disconnected'} | Mode: {$moveState.mode}
-            </div>
-        {/if}
-
-        {#if showSoundTestModal}
-            <SoundTestModal
-                isOpen={showSoundTestModal}
-                onclose={() => (showSoundTestModal = false)}
-                {soundList}
-                onPlaySound={handlePlaySound}
-            />
-        {/if}
-
-    </div>
+            {#if showSoundTestModal}
+                <SoundTestModal
+                    isOpen={showSoundTestModal}
+                    onclose={() => (showSoundTestModal = false)}
+                    {soundList}
+                    onPlaySound={handlePlaySound}
+                />
+            {/if}
+        </div>
     </div>
 {/if}
 
@@ -407,5 +412,4 @@
         border-radius: 6px;
         z-index: 1001;
     }
-
 </style>

@@ -1,7 +1,12 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
 import { MAX_ROLLS_PER_TURN } from '@dnd/game-core/dice/dice';
 import { formatPlayerTurnsForBookkeeping } from '../narrative/formatChatForLlm';
-import { formatExplorationMapForPrompt, formatExitsForPrompt, formatCompassNavForPrompt, formatBlueprintEntitiesForPrompt } from '@dnd/game-core/map/view/explorationMapFormat';
+import {
+    formatExplorationMapForPrompt,
+    formatExitsForPrompt,
+    formatCompassNavForPrompt,
+    formatBlueprintEntitiesForPrompt
+} from '@dnd/game-core/map/view/explorationMapFormat';
 import { getScenarioById } from '../scenarioData';
 import { formatObjectivesForPrompt } from '@dnd/game-core/scenario/objectiveProgress';
 import { formatSpellSlotForPrompt } from '@dnd/game-core/spell/spellSlots';
@@ -96,17 +101,13 @@ export function buildPlayerBeatPlanUser(
         blueprintMode: game.dnd.campaignLevels?.mode === 'blueprint'
     });
     const anchorSlot = presentSlots[0];
-    const exitsBlock =
-        anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
-    const compassNavBlock =
-        anchorSlot != null ? formatCompassNavForPrompt(game, anchorSlot) : '(unknown)';
+    const exitsBlock = anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
+    const compassNavBlock = anchorSlot != null ? formatCompassNavForPrompt(game, anchorSlot) : '(unknown)';
     const pcs = formatPresentPcs(game, presentSlots);
     const scenario = getScenarioById(game.dnd.scenarioId);
     const objectivesBlock = formatObjectivesForPrompt(scenario, game.dnd.objectiveProgress);
     const entitiesBlock =
-        game.dnd.campaignLevels?.mode === 'blueprint'
-            ? formatBlueprintEntitiesForPrompt(game)
-            : undefined;
+        game.dnd.campaignLevels?.mode === 'blueprint' ? formatBlueprintEntitiesForPrompt(game) : undefined;
     const clientMovement = formatClientMovementIntentsForPrompt(userBatch, game, anchorSlot);
     const clientMovementBlock = clientMovement
         ? `CLIENT MAP MOVEMENT (authoritative — copy into movement, do not contradict):\n${clientMovement}\n\n`

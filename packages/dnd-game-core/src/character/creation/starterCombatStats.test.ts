@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { abilityModifier } from '../../dice/dnd5eModifiers';
 import type { Abilities, Item } from '../types';
-import {
-    classHitDie,
-    startingAc,
-    startingMaxHp
-} from './starterCombatStats';
+import { classHitDie, startingAc, startingMaxHp } from './starterCombatStats';
 
 const abilities = (scores: Partial<Abilities>): Abilities => ({
     STR: 10,
@@ -28,12 +24,8 @@ describe('classHitDie', () => {
 describe('startingMaxHp', () => {
     it('uses hit die max plus CON modifier at level 1', () => {
         const con = 14;
-        expect(startingMaxHp('Fighter', abilities({ CON: con }))).toBe(
-            10 + abilityModifier(con)
-        );
-        expect(startingMaxHp('Wizard', abilities({ CON: con }))).toBe(
-            6 + abilityModifier(con)
-        );
+        expect(startingMaxHp('Fighter', abilities({ CON: con }))).toBe(10 + abilityModifier(con));
+        expect(startingMaxHp('Wizard', abilities({ CON: con }))).toBe(6 + abilityModifier(con));
     });
 
     it('enforces a minimum of 1 max HP', () => {

@@ -28,11 +28,7 @@
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
     import { findPlayerSlotByName } from 'multiplayer-framework/shared';
-    import {
-        canEditBoard,
-        joinSudokuGame,
-        saveSudokuPlayerSession
-    } from '$lib/client/playerSession';
+    import { canEditBoard, joinSudokuGame, saveSudokuPlayerSession } from '$lib/client/playerSession';
     import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
     import { getCandidatesByCell } from '$lib/game/candidates';
     import type { GridSize } from '$lib/game/constants';
@@ -74,19 +70,13 @@
     const givens = $derived(game?.sudoku.givens ?? []);
     const allowValidation = $derived(game?.sudoku.settings.allowValidation ?? false);
     const allowPencilMarks = $derived(game?.sudoku.settings.allowPencilMarks ?? false);
-    const digitOptions = $derived(
-        Array.from({ length: gridSize }, (_, i) => i + 1)
-    );
+    const digitOptions = $derived(Array.from({ length: gridSize }, (_, i) => i + 1));
     const cellCandidates = $derived(
-        showCandidates && allowPencilMarks && myBoard
-            ? getCandidatesByCell(myBoard, gridSize as GridSize)
-            : {}
+        showCandidates && allowPencilMarks && myBoard ? getCandidatesByCell(myBoard, gridSize as GridSize) : {}
     );
     const completedBoard = $derived(
         game?.sudoku.solution ??
-            (game?.sudoku.settings.playMode === 'collaborative'
-                ? game.sudoku.sharedBoard
-                : myBoard)
+            (game?.sudoku.settings.playMode === 'collaborative' ? game.sudoku.sharedBoard : myBoard)
     );
 
     $effect(() => {
@@ -403,12 +393,7 @@
                             <div class="complete-area" data-testid="results-view">
                                 {#if completedBoard}
                                     <div class="complete-background" aria-hidden="true">
-                                        <SudokuGrid
-                                            board={completedBoard}
-                                            {givens}
-                                            {gridSize}
-                                            editable={false}
-                                        />
+                                        <SudokuGrid board={completedBoard} {givens} {gridSize} editable={false} />
                                     </div>
                                 {/if}
                                 <GameCompleteModal
@@ -438,9 +423,7 @@
                                             {formatDigit(d)}
                                         </Button>
                                     {/each}
-                                    <Button variant="ghost" size="sm" onclick={() => setCellValue(0)}>
-                                        Clear
-                                    </Button>
+                                    <Button variant="ghost" size="sm" onclick={() => setCellValue(0)}>Clear</Button>
                                 </div>
 
                                 {#if actionError}
@@ -454,61 +437,61 @@
         </CollapsibleSidePanel>
     </div>
 {:else}
-<div class="game-page">
-    {#if uiPhase === 'loading'}
-        <LoadingState loading={true} loadingText="Loading game..." />
-    {:else if uiPhase === 'error'}
-        <div class="error-panel">
-            <p>{error}</p>
-            <Button variant="primary" onclick={() => goto('/')}>Home</Button>
-        </div>
-    {:else if uiPhase === 'waiting' && game}
-        <div data-testid="waiting-room" class="waiting-room">
-            <GameInfoHeader
-                gameId={game.gameId}
-                playerCount={joinedCount}
-                maxPlayers={game.maxPlayers}
-                isConnected={wsConnected}
-            />
-            <WaitingRoomStatusMessage
-                openSlotsCount={game.maxPlayers - joinedCount}
-                gameId={game.gameId}
-                waitingText="The host can start early, or the game auto-starts when every seat is filled."
-            />
-            {#if mySlotIndex === null && joinedCount < game.maxPlayers}
-                <NameInput
-                    title="Join this game"
-                    buttonText="Join game"
-                    initialName={storage.loadPlayerName() ?? ''}
-                    loading={joining}
-                    error={joinError}
-                    onsubmit={({ name }) => handleJoinFromDeepLink(name)}
-                />
-            {/if}
-            <div class="slot-grid">
-                {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
-                    <PlayerSlotCard
-                        {slotIndex}
-                        slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
-                    />
-                {/each}
+    <div class="game-page">
+        {#if uiPhase === 'loading'}
+            <LoadingState loading={true} loadingText="Loading game..." />
+        {:else if uiPhase === 'error'}
+            <div class="error-panel">
+                <p>{error}</p>
+                <Button variant="primary" onclick={() => goto('/')}>Home</Button>
             </div>
-            {#if isHost}
-                <Button variant="primary" disabled={starting} onclick={handleStart} data-testid="start-game-button">
-                    {starting ? 'Starting…' : 'Start game'}
-                </Button>
-            {/if}
-            {#if actionError}
-                <p class="action-err">{actionError}</p>
-            {/if}
-        </div>
-    {:else if game && !myBoard}
-        <div class="error-panel">
-            <p>Board not available. Try refreshing.</p>
-            <Button variant="primary" onclick={() => loadGame()}>Reload</Button>
-        </div>
-    {/if}
-</div>
+        {:else if uiPhase === 'waiting' && game}
+            <div data-testid="waiting-room" class="waiting-room">
+                <GameInfoHeader
+                    gameId={game.gameId}
+                    playerCount={joinedCount}
+                    maxPlayers={game.maxPlayers}
+                    isConnected={wsConnected}
+                />
+                <WaitingRoomStatusMessage
+                    openSlotsCount={game.maxPlayers - joinedCount}
+                    gameId={game.gameId}
+                    waitingText="The host can start early, or the game auto-starts when every seat is filled."
+                />
+                {#if mySlotIndex === null && joinedCount < game.maxPlayers}
+                    <NameInput
+                        title="Join this game"
+                        buttonText="Join game"
+                        initialName={storage.loadPlayerName() ?? ''}
+                        loading={joining}
+                        error={joinError}
+                        onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+                    />
+                {/if}
+                <div class="slot-grid">
+                    {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                        <PlayerSlotCard
+                            {slotIndex}
+                            slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
+                        />
+                    {/each}
+                </div>
+                {#if isHost}
+                    <Button variant="primary" disabled={starting} onclick={handleStart} data-testid="start-game-button">
+                        {starting ? 'Starting…' : 'Start game'}
+                    </Button>
+                {/if}
+                {#if actionError}
+                    <p class="action-err">{actionError}</p>
+                {/if}
+            </div>
+        {:else if game && !myBoard}
+            <div class="error-panel">
+                <p>Board not available. Try refreshing.</p>
+                <Button variant="primary" onclick={() => loadGame()}>Reload</Button>
+            </div>
+        {/if}
+    </div>
 {/if}
 
 <style>
@@ -561,11 +544,8 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding:
-            max(3rem, calc(0.5rem + env(safe-area-inset-top, 0px)))
-            max(0.5rem, env(safe-area-inset-right, 0px))
-            max(0.5rem, env(safe-area-inset-bottom, 0px))
-            max(0.5rem, env(safe-area-inset-left, 0px));
+        padding: max(3rem, calc(0.5rem + env(safe-area-inset-top, 0px))) max(0.5rem, env(safe-area-inset-right, 0px))
+            max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
         box-sizing: border-box;
     }
 

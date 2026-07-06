@@ -6,7 +6,12 @@ import { GameState } from '$lib/game/state/GameState';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { logger, validatePlayerNameNotDuplicate, notifyLobbyRosterChange, type PlayerLike } from 'multiplayer-framework/shared';
+import {
+    logger,
+    validatePlayerNameNotDuplicate,
+    notifyLobbyRosterChange,
+    type PlayerLike
+} from 'multiplayer-framework/shared';
 
 interface JoinRequest {
     playerName?: string;

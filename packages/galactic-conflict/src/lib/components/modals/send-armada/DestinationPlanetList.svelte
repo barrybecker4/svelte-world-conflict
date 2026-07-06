@@ -22,10 +22,7 @@
                 class:enemy={!isOwned && !isNeutral}
                 on:click={() => onSelect(planet.id)}
             >
-                <span 
-                    class="planet-color"
-                    style="background-color: {getPlayerColor(planet.ownerId)}"
-                ></span>
+                <span class="planet-color" style="background-color: {getPlayerColor(planet.ownerId)}"></span>
                 <span class="planet-name">{planet.name}</span>
                 <span class="planet-ships">{planet.ships}🚀</span>
             </button>

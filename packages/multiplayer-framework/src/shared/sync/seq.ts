@@ -2,10 +2,7 @@
  * Pure seq / version helpers for action-sync clients and servers.
  */
 
-export type SeqGapResult =
-    | { kind: 'ok' }
-    | { kind: 'duplicate' }
-    | { kind: 'gap'; missingFrom: number };
+export type SeqGapResult = { kind: 'ok' } | { kind: 'duplicate' } | { kind: 'gap'; missingFrom: number };
 
 /** Next monotonic seq after `current` (0 means no actions applied yet). */
 export function nextSeq(current: number): number {

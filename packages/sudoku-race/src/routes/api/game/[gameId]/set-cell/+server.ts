@@ -22,7 +22,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const col = body.col;
         const value = body.value;
 
-        if (typeof slot !== 'number' || typeof row !== 'number' || typeof col !== 'number' || typeof value !== 'number') {
+        if (
+            typeof slot !== 'number' ||
+            typeof row !== 'number' ||
+            typeof col !== 'number' ||
+            typeof value !== 'number'
+        ) {
             return json({ error: 'playerSlotIndex, row, col, and value are required' }, { status: 400 });
         }
 

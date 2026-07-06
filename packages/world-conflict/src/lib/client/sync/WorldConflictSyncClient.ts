@@ -20,8 +20,9 @@ export class WorldConflictSyncClient {
         prevState: null
     };
 
-    private onChange: ((state: GameStateData, prev: GameStateData | null, action?: WorldConflictAction) => void) | null =
-        null;
+    private onChange:
+        | ((state: GameStateData, prev: GameStateData | null, action?: WorldConflictAction) => void)
+        | null = null;
 
     getSnapshot(): WorldConflictSyncState {
         return this.syncState;
@@ -36,10 +37,7 @@ export class WorldConflictSyncClient {
     applySnapshot(gameState: GameStateData, seq: number, lastUpdateAt?: number): void {
         if (!gameState) return;
 
-        if (
-            this.syncState.state &&
-            !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)
-        ) {
+        if (this.syncState.state && !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)) {
             return;
         }
 

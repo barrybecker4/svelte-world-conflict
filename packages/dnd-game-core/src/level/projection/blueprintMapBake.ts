@@ -7,10 +7,7 @@ import type {
     ScenarioLevelConstraints
 } from '../types';
 import type { ExplorationMap, MapLandmark, MapPresence, MapEntityMarker } from '../../map/types';
-import {
-    carveProceduralTileLayer,
-    createBakeExplorationMapStub
-} from './blueprintMapCarve';
+import { carveProceduralTileLayer, createBakeExplorationMapStub } from './blueprintMapCarve';
 
 export { computeBlueprintGridLayout, carveProceduralTileLayer } from './blueprintMapCarve';
 
@@ -48,11 +45,8 @@ export function entityToMarker(entity: BlueprintEntity, state: EntityRuntimeStat
     };
 }
 
-function fullRevealForBake(
-    blueprint: LevelBlueprint,
-    memberSlots: number[]
-): LevelRevealState {
-    const roomIds = blueprint.rooms.map((r) => r.id);
+function fullRevealForBake(blueprint: LevelBlueprint, memberSlots: number[]): LevelRevealState {
+    const roomIds = blueprint.rooms.map(r => r.id);
     const entityStates: Record<string, EntityRuntimeState> = {};
     for (const entity of blueprint.entities) {
         entityStates[entity.id] = initialEntityState(entity.kind);

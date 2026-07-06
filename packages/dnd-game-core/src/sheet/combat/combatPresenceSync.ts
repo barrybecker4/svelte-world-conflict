@@ -11,40 +11,31 @@ function findBlueprintMonster(game: GameRecord, instanceId: string): BlueprintEn
     const levelState = getActiveLevelState(game);
     if (!levelState) return undefined;
     const key = instanceId.trim();
-    return levelState.blueprint.entities.find((e) => e.kind === 'monster' && e.id === key);
+    return levelState.blueprint.entities.find(e => e.kind === 'monster' && e.id === key);
 }
 
 function presenceEntityId(entity: BlueprintEntity): string {
     return (entity.entityId ?? entity.id).trim();
 }
 
-function presenceCountInRoom(
-    game: GameRecord,
-    roomId: string,
-    presenceKey: string,
-    fallback: number
-): number {
-    const row = game.dnd.explorationMap?.presences?.[roomId]?.find((p) => p.entityId === presenceKey);
+function presenceCountInRoom(game: GameRecord, roomId: string, presenceKey: string, fallback: number): number {
+    const row = game.dnd.explorationMap?.presences?.[roomId]?.find(p => p.entityId === presenceKey);
     if (row?.count != null && row.count > 0) return row.count;
     return fallback;
 }
 
 /** So blueprint map reprojection keeps the reduced living count after hydrateCampaignLevels. */
-function setBlueprintMonsterLivingCount(
-    game: GameRecord,
-    instanceId: string,
-    livingCount: number
-): void {
+function setBlueprintMonsterLivingCount(game: GameRecord, instanceId: string, livingCount: number): void {
     const levelState = getActiveLevelState(game);
     if (!levelState) return;
-    const entity = levelState.blueprint.entities.find((e) => e.id === instanceId.trim());
+    const entity = levelState.blueprint.entities.find(e => e.id === instanceId.trim());
     if (!entity || entity.kind !== 'monster') return;
     entity.count = Math.max(1, livingCount);
 }
 
 function pcDamageRollCount(beatPlan: PlayerBeatPlan, resolvedRolls: ResolvedRoll[]): number {
     if (beatPlan.rolls.length === 0 || resolvedRolls.length === 0) return 0;
-    return resolvedRolls.filter((r) => r.kind === 'damage' && !r.skipped && r.total > 0).length;
+    return resolvedRolls.filter(r => r.kind === 'damage' && !r.skipped && r.total > 0).length;
 }
 
 /**

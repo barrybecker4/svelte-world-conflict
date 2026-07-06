@@ -33,17 +33,10 @@ export interface PolicyVoteActionsDeps {
 }
 
 export function usePolicyVoteActions(deps: PolicyVoteActionsDeps) {
-    function applyOptimisticPolicyVote(
-        questionId: string,
-        pid: string,
-        vote: 'yes' | 'no',
-        lobbyDollars: number
-    ) {
+    function applyOptimisticPolicyVote(questionId: string, pid: string, vote: 'yes' | 'no', lobbyDollars: number) {
         const state = get(gameState);
         if (!state?.macro?.pendingPolicyQuestions) return;
-        const pq = state.macro.pendingPolicyQuestions.find(
-            (p) => p.question.id === questionId && !p.resolved
-        );
+        const pq = state.macro.pendingPolicyQuestions.find(p => p.question.id === questionId && !p.resolved);
         if (!pq) return;
         ensureVotesMap(pq).set(pid, { vote, lobbyDollars });
         updateGameState(state, pid, deps.getGameId() ?? undefined);
@@ -63,7 +56,7 @@ export function usePolicyVoteActions(deps: PolicyVoteActionsDeps) {
     function markPolicyQuestionResolvedOptimistically(questionId: string) {
         const state = get(gameState);
         if (!state?.macro?.pendingPolicyQuestions) return;
-        const pq = state.macro.pendingPolicyQuestions.find((p) => p.question.id === questionId);
+        const pq = state.macro.pendingPolicyQuestions.find(p => p.question.id === questionId);
         if (!pq) return;
         pq.resolved = true;
         updateGameState(state, deps.getPlayerId() ?? undefined, deps.getGameId() ?? undefined);
@@ -77,8 +70,7 @@ export function usePolicyVoteActions(deps: PolicyVoteActionsDeps) {
         registerLocalPolicyVoteAck(gameId, playerId, questionId, vote, lobbyDollars);
         const macroAtVote = get(macroState);
         const latched =
-            macroAtVote?.pendingPolicyQuestions?.find((p) => p.question.id === questionId && !p.resolved) ??
-            null;
+            macroAtVote?.pendingPolicyQuestions?.find(p => p.question.id === questionId && !p.resolved) ?? null;
         policyModal.beginVote(latched);
         try {
             const response = await fetchWithConflictRetry(

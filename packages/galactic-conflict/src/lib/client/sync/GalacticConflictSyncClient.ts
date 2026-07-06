@@ -18,27 +18,20 @@ export class GalacticConflictSyncClient {
         localSeq: 0
     };
 
-    private onChange:
-        | ((state: GalacticGameStateData, action?: GalacticConflictAction) => void)
-        | null = null;
+    private onChange: ((state: GalacticGameStateData, action?: GalacticConflictAction) => void) | null = null;
 
     getSnapshot(): GalacticConflictSyncState {
         return this.syncState;
     }
 
-    onStateChange(
-        callback: (state: GalacticGameStateData, action?: GalacticConflictAction) => void
-    ): void {
+    onStateChange(callback: (state: GalacticGameStateData, action?: GalacticConflictAction) => void): void {
         this.onChange = callback;
     }
 
     applySnapshot(gameState: GalacticGameStateData, seq: number, lastUpdateAt?: number): void {
         if (!gameState) return;
 
-        if (
-            this.syncState.state &&
-            !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)
-        ) {
+        if (this.syncState.state && !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)) {
             return;
         }
 
@@ -49,7 +42,11 @@ export class GalacticConflictSyncClient {
         this.onChange?.(this.syncState.state!);
     }
 
-    applyAction(seq: number, action: GalacticConflictAction, lastUpdateAt?: number): 'ok' | 'duplicate' | 'gap' | 'no_state' {
+    applyAction(
+        seq: number,
+        action: GalacticConflictAction,
+        lastUpdateAt?: number
+    ): 'ok' | 'duplicate' | 'gap' | 'no_state' {
         const gap = detectSeqGap(this.syncState.localSeq, seq);
         if (gap.kind === 'duplicate') {
             return 'duplicate';

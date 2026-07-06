@@ -50,8 +50,8 @@ export function mergeBlueprintWithConstraints(
     now: number
 ): LevelBlueprint {
     const required = roomsForLevel(constraints, levelId);
-    const partialById = new Map(partial.rooms.map((r) => [r.id, r]));
-    const rooms = required.map((req) => {
+    const partialById = new Map(partial.rooms.map(r => [r.id, r]));
+    const rooms = required.map(req => {
         const existing = partialById.get(req.roomId);
         if (existing) return existing;
         return {
@@ -66,7 +66,7 @@ export function mergeBlueprintWithConstraints(
     });
 
     const requiredAdj = adjacenciesForLevel(constraints, levelId);
-    const connKeys = new Set(partial.connections.map((c) => `${c.from}|${c.to}`));
+    const connKeys = new Set(partial.connections.map(c => `${c.from}|${c.to}`));
     const connections = [...partial.connections];
     for (const adj of requiredAdj) {
         const key = `${adj.from}|${adj.to}`;

@@ -18,10 +18,7 @@ const SHARD_SIZE = 5000;
 const repoRoot = join(__dirname, '../../..');
 
 function readLines(path: string): string[] {
-    return readFileSync(path, 'utf8')
-        .trim()
-        .split('\n')
-        .filter(Boolean);
+    return readFileSync(path, 'utf8').trim().split('\n').filter(Boolean);
 }
 
 function cleanOldShards(): void {

@@ -19,8 +19,6 @@ describe('levelUpsFromBookkeepingDeltas', () => {
 
     it('ignores deltas without xp fields', () => {
         const game = ravineGame();
-        expect(levelUpsFromBookkeepingDeltas(game, [{ sheetId: '0', hp: { current: 5 } }])).toEqual(
-            []
-        );
+        expect(levelUpsFromBookkeepingDeltas(game, [{ sheetId: '0', hp: { current: 5 } }])).toEqual([]);
     });
 });

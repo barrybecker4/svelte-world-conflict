@@ -16,10 +16,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { type CharacterRace } from '@dnd/game-core/character/characterOptions';
-import {
-    allCharacterPortraitCombos,
-    type PortraitCombo
-} from '@dnd/game-core/character/visuals/characterPortraits';
+import { allCharacterPortraitCombos, type PortraitCombo } from '@dnd/game-core/character/visuals/characterPortraits';
 import { parseRaceFilter } from './lib/parseRaceFilter';
 import { abbrev, placeholderSvg } from './lib/placeholderSvg';
 
@@ -99,7 +96,7 @@ async function prepareOutDir(combos: PortraitCombo[], raceScoped: boolean): Prom
 function selectCombos(raceFilter: CharacterRace | undefined): PortraitCombo[] {
     const all = allCharacterPortraitCombos();
     if (!raceFilter) return all;
-    const filtered = all.filter((c) => c.race === raceFilter);
+    const filtered = all.filter(c => c.race === raceFilter);
     if (filtered.length === 0) {
         throw new Error(`No portrait combos for race: ${raceFilter}`);
     }
@@ -120,12 +117,10 @@ async function main(): Promise<void> {
     }
 
     const scope = raceFilter ? ` (${raceFilter} only)` : '';
-    console.log(
-        `Wrote ${combos.length * 2} placeholder images (${combos.length} combos)${scope} to ${OUT_DIR}`
-    );
+    console.log(`Wrote ${combos.length * 2} placeholder images (${combos.length} combos)${scope} to ${OUT_DIR}`);
 }
 
-main().catch((err) => {
+main().catch(err => {
     console.error(err);
     process.exit(1);
 });

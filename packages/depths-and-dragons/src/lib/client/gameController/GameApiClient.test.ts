@@ -18,10 +18,7 @@ describe('GameApiClient', () => {
     });
 
     it('propagates server error message from createGame', async () => {
-        vi.stubGlobal(
-            'fetch',
-            vi.fn().mockResolvedValue(jsonResponse({ error: 'Host not verified' }, 403))
-        );
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ error: 'Host not verified' }, 403)));
         await expect(GameApiClient.createGame({ playerName: 'A', playerSetup: {} as never })).rejects.toThrow(
             'Host not verified'
         );
@@ -44,10 +41,7 @@ describe('GameApiClient', () => {
     });
 
     it('returns games from listOpenGames on success', async () => {
-        vi.stubGlobal(
-            'fetch',
-            vi.fn().mockResolvedValue(jsonResponse({ games: [{ gameId: 'dnd-1' }] }))
-        );
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ games: [{ gameId: 'dnd-1' }] })));
         const result = await GameApiClient.listOpenGames();
         expect(result.games).toHaveLength(1);
     });
@@ -56,9 +50,7 @@ describe('GameApiClient', () => {
         const fetchMock = vi
             .fn()
             .mockResolvedValueOnce(jsonResponse({ error: 'Busy', retryable: true }, 409))
-            .mockResolvedValueOnce(
-                jsonResponse({ game: mockGame, playerSlotIndex: 0, claimId: 'claim-1' })
-            );
+            .mockResolvedValueOnce(jsonResponse({ game: mockGame, playerSlotIndex: 0, claimId: 'claim-1' }));
         vi.stubGlobal('fetch', fetchMock);
         const result = await GameApiClient.claimPlayerSlot('dnd-1', 0, 'claim-1');
         expect(result.claimId).toBe('claim-1');
@@ -66,18 +58,12 @@ describe('GameApiClient', () => {
     });
 
     it('throws claimPlayerSlot error after non-retryable 409', async () => {
-        vi.stubGlobal(
-            'fetch',
-            vi.fn().mockResolvedValue(jsonResponse({ error: 'Slot taken', retryable: false }, 409))
-        );
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ error: 'Slot taken', retryable: false }, 409)));
         await expect(GameApiClient.claimPlayerSlot('dnd-1', 0, 'claim-1')).rejects.toThrow('Slot taken');
     });
 
     it('propagates resumeGame error message', async () => {
-        vi.stubGlobal(
-            'fetch',
-            vi.fn().mockResolvedValue(jsonResponse({ error: 'Not paused' }, 400))
-        );
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({ error: 'Not paused' }, 400)));
         await expect(GameApiClient.resumeGame('dnd-1')).rejects.toThrow('Not paused');
     });
 });

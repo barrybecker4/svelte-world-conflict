@@ -127,12 +127,7 @@
         </div>
 
         {#if activeTab === 'basic'}
-            <div
-                id="configure-panel-basic"
-                role="tabpanel"
-                aria-labelledby="configure-tab-basic"
-                class="tab-panel"
-            >
+            <div id="configure-panel-basic" role="tabpanel" aria-labelledby="configure-tab-basic" class="tab-panel">
                 <ConfigureBasicTab
                     bind:scenarioId
                     bind:characterName
@@ -175,10 +170,7 @@
 </main>
 
 {#if showCharacterImagesModal}
-    <CharacterImagesModal
-        isOpen={showCharacterImagesModal}
-        onclose={() => (showCharacterImagesModal = false)}
-    />
+    <CharacterImagesModal isOpen={showCharacterImagesModal} onclose={() => (showCharacterImagesModal = false)} />
 {/if}
 
 <style>

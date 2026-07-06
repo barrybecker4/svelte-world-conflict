@@ -36,18 +36,10 @@
         viewerFounderId?: string | null;
     }
 
-    let {
-        selectedCompany,
-        macro,
-        formatCurrency,
-        allCompanies = undefined,
-        viewerFounderId = null
-    }: Props = $props();
+    let { selectedCompany, macro, formatCurrency, allCompanies = undefined, viewerFounderId = null }: Props = $props();
 
     const showComparison = $derived((allCompanies?.length ?? 0) > 1);
-    const sorted = $derived(
-        sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null)
-    );
+    const sorted = $derived(sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null));
 
     const initialFm = browser ? loadCompanyPageSectionDisclosure() : { financialMetricsOpen: false };
     let financialMetricsOpen = $state(initialFm.financialMetricsOpen);
@@ -108,17 +100,19 @@
 
 <details class="game-panel overflow-hidden rounded-lg" bind:open={financialMetricsOpen}>
     <summary
-        class="fm-disclosure-summary text-xl font-bold cursor-pointer list-none px-4 py-3 flex items-center gap-2 select-none [&::-webkit-details-marker]:hidden"
+        class="fm-disclosure-summary flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-xl font-bold select-none [&::-webkit-details-marker]:hidden"
     >
-        <span class="text-gray-500 text-sm w-4" aria-hidden="true">{financialMetricsOpen ? '▼' : '▶'}</span>
+        <span class="w-4 text-sm text-gray-500" aria-hidden="true">{financialMetricsOpen ? '▼' : '▶'}</span>
         Financial Metrics
     </summary>
-    <div class="px-4 pb-4 pt-0">
-        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+    <div class="px-4 pt-0 pb-4">
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Cash
-                    <MetricTooltip text="Liquid cash available to the company. Cash is used for operations, investments, and can be held as reserves." />
+                    <MetricTooltip
+                        text="Liquid cash available to the company. Cash is used for operations, investments, and can be held as reserves."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -144,9 +138,11 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Credit Line
-                    <MetricTooltip text="The maximum amount of credit available to your company. Typically 10% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral." />
+                    <MetricTooltip
+                        text="The maximum amount of credit available to your company. Typically 10% of your valuation at the start of the year. Under Bitcoin standard, credit requires Bitcoin collateral."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -170,7 +166,7 @@
                         />
                     </div>
                 {/if}
-                <div class="text-xs text-gray-500 mt-0.5">
+                <div class="mt-0.5 text-xs text-gray-500">
                     {#if showComparison}
                         <span>Available: </span>
                         <ComparisonValueTooltip
@@ -198,9 +194,11 @@
                 </div>
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Total Debt
-                    <MetricTooltip text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily." />
+                    <MetricTooltip
+                        text="The total amount of money your company owes, including loans and credit used. Debt incurs interest costs that must be paid daily."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -226,9 +224,11 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Daily Revenue
-                    <MetricTooltip text="The total income your company generates per day from sales and services. This is your primary source of cash flow." />
+                    <MetricTooltip
+                        text="The total income your company generates per day from sales and services. This is your primary source of cash flow."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -254,7 +254,7 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Daily Costs
                     <MetricTooltip text={dailyCostsTooltip} />
                 </div>
@@ -282,9 +282,11 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Daily Profit
-                    <MetricTooltip text="Daily Revenue minus Daily Costs. Positive values mean your company is profitable; negative values indicate losses." />
+                    <MetricTooltip
+                        text="Daily Revenue minus Daily Costs. Positive values mean your company is profitable; negative values indicate losses."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -310,9 +312,11 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Annual Revenue
-                    <MetricTooltip text="Total revenue generated over the past year (trailing annual revenue). This is used in valuation calculations." />
+                    <MetricTooltip
+                        text="Total revenue generated over the past year (trailing annual revenue). This is used in valuation calculations."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -338,9 +342,11 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Valuation
-                    <MetricTooltip text="The market value of your company, calculated based on annual revenue, growth rate, profitability, tech leadership, market sentiment, and monetary standard. This represents what investors believe your company is worth." />
+                    <MetricTooltip
+                        text="The market value of your company, calculated based on annual revenue, growth rate, profitability, tech leadership, market sentiment, and monetary standard. This represents what investors believe your company is worth."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -370,7 +376,7 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Net Worth
                     <MetricTooltip text={netWorthTooltipText} />
                 </div>
@@ -398,9 +404,11 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Profit Margin
-                    <MetricTooltip text="The percentage of revenue that remains as profit after all costs. Calculated as (Revenue - Costs) / Revenue. Higher margins indicate more efficient operations." />
+                    <MetricTooltip
+                        text="The percentage of revenue that remains as profit after all costs. Calculated as (Revenue - Costs) / Revenue. Higher margins indicate more efficient operations."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -414,9 +422,11 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Corporate Tax Rate
-                    <MetricTooltip text="Effective corporate tax rate on positive profit, including income tax and the annual base fee, expressed as a percentage of pre-tax profit." />
+                    <MetricTooltip
+                        text="Effective corporate tax rate on positive profit, including income tax and the annual base fee, expressed as a percentage of pre-tax profit."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip
@@ -430,9 +440,11 @@
                 {/if}
             </div>
             <div>
-                <div class="text-xs text-gray-400 flex items-center">
+                <div class="flex items-center text-xs text-gray-400">
                     Human Employees
-                    <MetricTooltip text="Total number of human employees working for the company. Human employees require salaries and benefits." />
+                    <MetricTooltip
+                        text="Total number of human employees working for the company. Human employees require salaries and benefits."
+                    />
                 </div>
                 {#if showComparison}
                     <ComparisonValueTooltip

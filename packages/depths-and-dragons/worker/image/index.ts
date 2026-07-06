@@ -14,8 +14,7 @@ export function createImageProvider(env: DndWorkerEnv): ImageProvider {
     if (!env.SCENE_IMAGES) {
         return new StubImageProvider();
     }
-    const kleinModel =
-        env.WORKERS_AI_SCENE_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-4b';
+    const kleinModel = env.WORKERS_AI_SCENE_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-4b';
     return new WorkersAIImageProvider(
         env.AI,
         env.SCENE_IMAGES,

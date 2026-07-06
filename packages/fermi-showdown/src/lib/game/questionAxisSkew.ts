@@ -17,9 +17,9 @@ function hashUnit01(input: string): number {
 export function truthLogFractionFromSeed(seed: string): number {
     const u = hashUnit01(seed);
     if (u < 0.5) {
-        return 0.08 + (u * 2) * (0.3 - 0.08);
+        return 0.08 + u * 2 * (0.3 - 0.08);
     }
-    return 0.7 + ((u - 0.5) * 2) * (0.92 - 0.7);
+    return 0.7 + (u - 0.5) * 2 * (0.92 - 0.7);
 }
 
 const MIN_LOG_SPAN = 1e-9;

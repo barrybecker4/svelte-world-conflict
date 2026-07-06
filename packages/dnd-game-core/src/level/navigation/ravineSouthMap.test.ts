@@ -63,28 +63,16 @@ function applyValidatedMove(
     narrative: string,
     playerTurns: string
 ): void {
-    const validatedMovement = resolveMovementFromBeatPlan(
-        game,
-        movement,
-        [0],
-        game.dnd.sheets
-    );
-    applyBookkeepingDiff(
-        game,
-        { deltas: [], events: [] },
-        Date.now(),
-        'main',
-        { narrative, playerTurns, validatedMovement }
-    );
+    const validatedMovement = resolveMovementFromBeatPlan(game, movement, [0], game.dnd.sheets);
+    applyBookkeepingDiff(game, { deltas: [], events: [] }, Date.now(), 'main', {
+        narrative,
+        playerTurns,
+        validatedMovement
+    });
 }
 
 function mapView(game: GameRecord) {
-    return buildMapViewForSlot(
-        game.dnd.explorationMap!,
-        0,
-        game.dnd.sheets,
-        game.players
-    );
+    return buildMapViewForSlot(game.dnd.explorationMap!, 0, game.dnd.sheets, game.players);
 }
 
 describe('ravine south exploration', () => {
@@ -98,10 +86,7 @@ describe('ravine south exploration', () => {
         );
         const view = mapView(game);
         expect(game.dnd.explorationMap?.positions['0']).toBe('collapsed-courtyard');
-        expect(view.locations.map((l) => l.id).sort()).toEqual([
-            'collapsed-courtyard',
-            'ravine-stairs'
-        ]);
+        expect(view.locations.map(l => l.id).sort()).toEqual(['collapsed-courtyard', 'ravine-stairs']);
         expect(view.connections.length).toBeGreaterThan(0);
         expect(view.visibleTiles.size).toBeGreaterThan(24);
         const stairsRegion = view.regions['ravine-stairs'];
@@ -121,7 +106,7 @@ describe('ravine south exploration', () => {
         );
         const view = mapView(game);
         expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
-        expect(view.locations.map((l) => l.id).sort()).toEqual(['ravine-stairs', 'twisted-grove']);
+        expect(view.locations.map(l => l.id).sort()).toEqual(['ravine-stairs', 'twisted-grove']);
         expect(view.visibleTiles.size).toBeGreaterThan(48);
     });
 
@@ -136,8 +121,8 @@ describe('ravine south exploration', () => {
         const view = mapView(game);
         expect(game.dnd.campaignLevels?.activeLevelId).toBe('ravine_approach');
         expect(game.dnd.explorationMap?.positions['0']).toBe('twisted-grove');
-        expect(view.locations.map((l) => l.id)).toContain('twisted-grove');
-        expect(view.locations.map((l) => l.id)).toContain('ravine-stairs');
+        expect(view.locations.map(l => l.id)).toContain('twisted-grove');
+        expect(view.locations.map(l => l.id)).toContain('ravine-stairs');
         expect(view.visibleTiles.size).toBeGreaterThan(24);
     });
 
@@ -151,18 +136,13 @@ describe('ravine south exploration', () => {
         );
         const view = mapView(game);
         expect(game.dnd.explorationMap?.positions['0']).toBe('old-road');
-        expect(view.locations.map((l) => l.id)).toContain('old-road');
-        expect(view.locations.map((l) => l.id)).toContain('ravine-stairs');
+        expect(view.locations.map(l => l.id)).toContain('old-road');
+        expect(view.locations.map(l => l.id)).toContain('ravine-stairs');
     });
 
     it('rejects south from ravine-stairs instead of descending into citadel', () => {
         const game = ravineTopGame();
-        const validatedMovement = resolveMovementFromBeatPlan(
-            game,
-            { steps: ['s'] },
-            [0],
-            game.dnd.sheets
-        );
+        const validatedMovement = resolveMovementFromBeatPlan(game, { steps: ['s'] }, [0], game.dnd.sheets);
         expect(validatedMovement.status).toBe('rejected');
         if (validatedMovement.status === 'rejected') {
             expect(validatedMovement.reason).toBe('level_edge');
@@ -180,12 +160,7 @@ describe('ravine south exploration', () => {
 
     it('ignores bookkeeping citadel transition when player goes south', () => {
         const game = ravineTopGame();
-        const validatedMovement = resolveMovementFromBeatPlan(
-            game,
-            { steps: ['s'] },
-            [0],
-            game.dnd.sheets
-        );
+        const validatedMovement = resolveMovementFromBeatPlan(game, { steps: ['s'] }, [0], game.dnd.sheets);
         applyBookkeepingDiff(
             game,
             {

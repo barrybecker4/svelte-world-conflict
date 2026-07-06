@@ -86,7 +86,8 @@
                     <li class:you={player.slotIndex === slotIndex} class:joined>
                         <span class="lobby-dot" class:joined></span>
                         {player.name || `Slot ${player.slotIndex + 1}`}
-                        {#if player.slotIndex === slotIndex} (you){/if}
+                        {#if player.slotIndex === slotIndex}
+                            (you){/if}
                     </li>
                 {/if}
             {/each}
@@ -118,7 +119,7 @@
             celebratingSubSkill={session.celebratingSubSkill}
             celebratingMastered={session.celebratingMastered}
             latestConceptImageUrl={session.latestConceptImageUrl}
-            onSend={(text) => session?.sendAnswer(text)}
+            onSend={text => session?.sendAnswer(text)}
             onRaiseHand={() => session?.raiseHand()}
         />
     {/if}
@@ -128,7 +129,10 @@
 {/if}
 
 <style>
-    .loading-screen, .error-screen, .lobby-screen, .completed-screen {
+    .loading-screen,
+    .error-screen,
+    .lobby-screen,
+    .completed-screen {
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -138,7 +142,10 @@
         gap: 1rem;
         text-align: center;
     }
-    .lobby-topic { color: oklch(0.7 0.02 240); font-size: 0.95rem; }
+    .lobby-topic {
+        color: oklch(0.7 0.02 240);
+        font-size: 0.95rem;
+    }
     .lobby-id {
         display: flex;
         flex-direction: column;
@@ -149,9 +156,26 @@
         border-radius: 0.5rem;
         padding: 0.75rem 1.5rem;
     }
-    .lobby-id-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: oklch(0.5 0.02 240); }
-    .lobby-id-code { font-size: 1.1rem; font-family: monospace; color: oklch(0.88 0.08 210); letter-spacing: 0.04em; }
-    .lobby-players { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; min-width: 200px; }
+    .lobby-id-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: oklch(0.5 0.02 240);
+    }
+    .lobby-id-code {
+        font-size: 1.1rem;
+        font-family: monospace;
+        color: oklch(0.88 0.08 210);
+        letter-spacing: 0.04em;
+    }
+    .lobby-players {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        min-width: 200px;
+    }
     .lobby-players li {
         display: flex;
         align-items: center;
@@ -163,8 +187,13 @@
         font-size: 0.9rem;
         color: oklch(0.65 0.02 240);
     }
-    .lobby-players li.joined { color: oklch(0.85 0.02 240); border-color: oklch(0.35 0.08 145); }
-    .lobby-players li.you { color: oklch(0.8 0.12 210); }
+    .lobby-players li.joined {
+        color: oklch(0.85 0.02 240);
+        border-color: oklch(0.35 0.08 145);
+    }
+    .lobby-players li.you {
+        color: oklch(0.8 0.12 210);
+    }
     .lobby-dot {
         width: 8px;
         height: 8px;
@@ -172,7 +201,9 @@
         background: oklch(0.35 0.02 240);
         flex-shrink: 0;
     }
-    .lobby-dot.joined { background: oklch(0.65 0.18 145); }
+    .lobby-dot.joined {
+        background: oklch(0.65 0.18 145);
+    }
     .start-btn {
         padding: 0.6rem 1.5rem;
         background: oklch(0.55 0.18 210);
@@ -184,7 +215,9 @@
         cursor: pointer;
         margin-top: 0.5rem;
     }
-    .start-btn:hover { background: oklch(0.62 0.2 210); }
+    .start-btn:hover {
+        background: oklch(0.62 0.2 210);
+    }
     .toast-error {
         position: fixed;
         bottom: 1rem;

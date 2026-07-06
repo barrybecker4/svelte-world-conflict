@@ -128,9 +128,7 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
         savePlayerName(name);
     }
 
-    function handleGameJoin(
-        event: { gameId: string } | CustomEvent<{ gameId: string }>
-    ) {
+    function handleGameJoin(event: { gameId: string } | CustomEvent<{ gameId: string }>) {
         const gameId = 'detail' in event ? event.detail.gameId : event.gameId;
         handleJoinGame(gameId);
     }

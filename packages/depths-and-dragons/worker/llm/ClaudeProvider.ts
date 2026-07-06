@@ -1,7 +1,4 @@
-import {
-    CLAUDE_STRUCTURED_MODEL,
-    DEFAULT_CLAUDE_NARRATIVE_MODEL
-} from '@dnd/game-core/display/chat/claudeModels';
+import { CLAUDE_STRUCTURED_MODEL, DEFAULT_CLAUDE_NARRATIVE_MODEL } from '@dnd/game-core/display/chat/claudeModels';
 import type { LLMProvider, NarrativeChunk, NarrativeRequest, StructuredRequest } from './types';
 import { buildNarrativeUserContent } from './narrativeUserContent';
 import { parseStructuredResponse } from './parseStructuredResponse';

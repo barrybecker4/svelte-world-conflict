@@ -3,10 +3,7 @@ import type { GameRecord } from '../../types';
 import { visibleTileIndicesForSlot } from '../explorationMapGrid';
 import { readAppearanceForLocation } from '../render/mapRegionAppearance';
 import { prepareExplorationMapForRender } from '../explorationMap';
-import {
-    exploredLocationIdsForSlot,
-    visibleConnectionsForSlot
-} from '../core/explorationMapUpdates';
+import { exploredLocationIdsForSlot, visibleConnectionsForSlot } from '../core/explorationMapUpdates';
 import type { MapViewForSlot } from './mapViewTypes';
 import {
     buildCreatureMarkers,
@@ -50,9 +47,7 @@ export function buildMapViewForSlot(
         prepareExplorationMapForRender(map);
     }
     const explored = exploredLocationIdsForSlot(map, slot);
-    const locations = [...explored]
-        .map((id) => map.locations[id])
-        .filter((l): l is MapLocation => Boolean(l));
+    const locations = [...explored].map(id => map.locations[id]).filter((l): l is MapLocation => Boolean(l));
 
     const positions: MapViewForSlot['positions'] = [];
     for (const [slotKey, locationId] of Object.entries(map.positions)) {

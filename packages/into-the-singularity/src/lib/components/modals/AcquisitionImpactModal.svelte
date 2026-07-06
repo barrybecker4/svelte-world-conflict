@@ -18,7 +18,7 @@
         report,
         macro,
         currencyMode,
-        formatShares = (n) => n.toLocaleString(undefined, { maximumFractionDigits: 4 }),
+        formatShares = n => n.toLocaleString(undefined, { maximumFractionDigits: 4 }),
         onclose
     }: Props = $props();
 
@@ -46,13 +46,14 @@
 
 <Modal {isOpen} title="Acquisition complete" width="720px" height="auto" {onclose}>
     {#if report}
-        <p class="text-gray-300 mb-4">
-            You acquired <span class="font-semibold text-white">{report.targetCompanyName}</span>. Changes to your company:
+        <p class="mb-4 text-gray-300">
+            You acquired <span class="font-semibold text-white">{report.targetCompanyName}</span>. Changes to your
+            company:
         </p>
-        <div class="overflow-x-auto max-h-[60vh] overflow-y-auto pr-1">
-            <table class="w-full text-sm border-collapse">
+        <div class="max-h-[60vh] overflow-x-auto overflow-y-auto pr-1">
+            <table class="w-full border-collapse text-sm">
                 <thead>
-                    <tr class="text-left text-gray-400 border-b border-gray-600">
+                    <tr class="border-b border-gray-600 text-left text-gray-400">
                         <th class="py-2 pr-2">Metric</th>
                         <th class="py-2 pr-2 text-right">Previous</th>
                         <th class="py-2 pr-2 text-right">Change</th>
@@ -70,16 +71,20 @@
                                     {row.previous.toLocaleString()}
                                 {/if}
                             </td>
-                            <td class="py-1.5 pr-2 text-right tabular-nums {row.delta > 0 ? 'text-green-400' : row.delta < 0 ? 'text-red-400' : 'text-gray-400'}">
+                            <td
+                                class="py-1.5 pr-2 text-right tabular-nums {row.delta > 0
+                                    ? 'text-green-400'
+                                    : row.delta < 0
+                                      ? 'text-red-400'
+                                      : 'text-gray-400'}"
+                            >
                                 {#if isMoneyRow(row.key)}
-                                    {row.delta === 0
-                                        ? '—'
-                                        : formatMoneyCell(row.key, row.delta)}
+                                    {row.delta === 0 ? '—' : formatMoneyCell(row.key, row.delta)}
                                 {:else}
                                     {fmtDelta(row.delta)}
                                 {/if}
                             </td>
-                            <td class="py-1.5 text-right tabular-nums text-gray-100">
+                            <td class="py-1.5 text-right text-gray-100 tabular-nums">
                                 {#if isMoneyRow(row.key)}
                                     {formatMoneyCell(row.key, row.next)}
                                 {:else}
@@ -90,20 +95,30 @@
                     {/each}
                     {#if report.stakeRows.length > 0}
                         <tr class="text-gray-400">
-                            <td colspan="4" class="pt-3 pb-1 text-xs uppercase tracking-wide">Stake in other companies (shares)</td>
+                            <td colspan="4" class="pt-3 pb-1 text-xs tracking-wide uppercase"
+                                >Stake in other companies (shares)</td
+                            >
                         </tr>
                         {#each report.stakeRows as stake (stake.founderId)}
                             <tr class="border-b border-gray-700/80">
                                 <td class="py-1.5 pr-2 text-gray-200">{stake.companyName}</td>
                                 <td class="py-1.5 pr-2 text-right tabular-nums">{formatShares(stake.previous)}</td>
-                                <td class="py-1.5 pr-2 text-right tabular-nums {stake.delta > 0 ? 'text-green-400' : stake.delta < 0 ? 'text-red-400' : 'text-gray-400'}">{fmtDelta(stake.delta)}</td>
-                                <td class="py-1.5 text-right tabular-nums text-gray-100">{formatShares(stake.next)}</td>
+                                <td
+                                    class="py-1.5 pr-2 text-right tabular-nums {stake.delta > 0
+                                        ? 'text-green-400'
+                                        : stake.delta < 0
+                                          ? 'text-red-400'
+                                          : 'text-gray-400'}">{fmtDelta(stake.delta)}</td
+                                >
+                                <td class="py-1.5 text-right text-gray-100 tabular-nums">{formatShares(stake.next)}</td>
                             </tr>
                         {/each}
                     {/if}
                     {#if report.milestonesGained > 0 || report.patentsGained > 0}
                         <tr class="text-gray-400">
-                            <td colspan="4" class="pt-3 pb-1 text-xs uppercase tracking-wide">Tech merged from target</td>
+                            <td colspan="4" class="pt-3 pb-1 text-xs tracking-wide uppercase"
+                                >Tech merged from target</td
+                            >
                         </tr>
                         <tr class="border-b border-gray-700/80">
                             <td class="py-1.5 pr-2 text-gray-200" colspan="4">

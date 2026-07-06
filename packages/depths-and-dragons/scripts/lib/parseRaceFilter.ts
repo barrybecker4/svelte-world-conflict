@@ -1,7 +1,4 @@
-import {
-    normalizeCharacterRace,
-    type CharacterRace
-} from '@dnd/game-core/character/characterOptions';
+import { normalizeCharacterRace, type CharacterRace } from '@dnd/game-core/character/characterOptions';
 
 const FLAGS = ['--race', '-r'] as const;
 
@@ -25,7 +22,7 @@ export function extractRaceArg(argv: readonly string[]): string | undefined {
 }
 
 function wasRequested(argv: readonly string[]): boolean {
-    return argv.some((a) => a.startsWith('--race=') || a === '--race' || a === '-r');
+    return argv.some(a => a.startsWith('--race=') || a === '--race' || a === '-r');
 }
 
 /** Parse --race/--race=/-r from argv. Pure: takes argv explicitly so it is unit-testable. */

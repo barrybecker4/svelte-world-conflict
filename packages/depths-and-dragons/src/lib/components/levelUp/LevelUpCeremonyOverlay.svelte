@@ -70,11 +70,7 @@
             </div>
         {:else if step === 'spell'}
             <div class="mt-4">
-                <LevelUpSpellStep
-                    {sheet}
-                    targetLevel={pending.targetLevel}
-                    onCommit={onCommitSpells}
-                />
+                <LevelUpSpellStep {sheet} targetLevel={pending.targetLevel} onCommit={onCommitSpells} />
             </div>
         {/if}
     </div>

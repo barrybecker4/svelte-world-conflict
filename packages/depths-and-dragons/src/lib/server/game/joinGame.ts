@@ -20,11 +20,7 @@ type JoinResult = {
     game: Awaited<ReturnType<GameStorage['getGame']>>;
 };
 
-export async function handleJoinGame(
-    gameId: string,
-    body: JoinGameBody,
-    platform: App.Platform
-): Promise<Response> {
+export async function handleJoinGame(gameId: string, body: JoinGameBody, platform: App.Platform): Promise<Response> {
     const setupValidation = validatePlayerSetup(body.playerSetup);
     if (!setupValidation.valid || !setupValidation.setup) {
         return json({ error: setupValidation.error ?? 'Invalid character setup' }, { status: 400 });

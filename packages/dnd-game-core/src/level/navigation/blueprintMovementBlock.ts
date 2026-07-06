@@ -13,9 +13,7 @@ export function findBlueprintConnection(
     toRoomId: string
 ): BlueprintConnection | undefined {
     return blueprint.connections.find(
-        (c) =>
-            (c.from === fromRoomId && c.to === toRoomId) ||
-            (c.from === toRoomId && c.to === fromRoomId)
+        c => (c.from === fromRoomId && c.to === toRoomId) || (c.from === toRoomId && c.to === fromRoomId)
     );
 }
 
@@ -26,22 +24,14 @@ export function requiredAdjacency(
     toRoomId: string
 ) {
     return adjacenciesForLevel(constraints, levelId).find(
-        (a) =>
-            (a.from === fromRoomId && a.to === toRoomId) ||
-            (a.from === toRoomId && a.to === fromRoomId)
+        a => (a.from === fromRoomId && a.to === toRoomId) || (a.from === toRoomId && a.to === fromRoomId)
     );
 }
 
-function mapConnectionOpen(
-    map: ExplorationMap | undefined,
-    fromRoomId: string,
-    toRoomId: string
-): boolean | undefined {
+function mapConnectionOpen(map: ExplorationMap | undefined, fromRoomId: string, toRoomId: string): boolean | undefined {
     if (!map) return undefined;
     const conn = map.connections.find(
-        (c) =>
-            (c.from === fromRoomId && c.to === toRoomId) ||
-            (c.from === toRoomId && c.to === fromRoomId)
+        c => (c.from === fromRoomId && c.to === toRoomId) || (c.from === toRoomId && c.to === fromRoomId)
     );
     return conn?.doorOpen;
 }
@@ -59,11 +49,7 @@ function connectionIsClosed(
     return bpOpen === false;
 }
 
-function connectionHasDoorGate(
-    map: ExplorationMap | undefined,
-    fromRoomId: string,
-    toRoomId: string
-): boolean {
+function connectionHasDoorGate(map: ExplorationMap | undefined, fromRoomId: string, toRoomId: string): boolean {
     if (!map?.doorTiles) return false;
     return connectionKey(fromRoomId, toRoomId) in map.doorTiles;
 }
@@ -77,12 +63,10 @@ function secretPassageBlocks(
     const conn = findBlueprintConnection(blueprint, fromRoomId, toRoomId);
     if (!conn?.secret) return false;
     const secretEntities = blueprint.entities.filter(
-        (e) =>
-            e.kind === 'secretDoor' &&
-            (e.roomId === fromRoomId || e.roomId === toRoomId)
+        e => e.kind === 'secretDoor' && (e.roomId === fromRoomId || e.roomId === toRoomId)
     );
     if (secretEntities.length === 0) return true;
-    return secretEntities.every((e) => {
+    return secretEntities.every(e => {
         const state = revealState.entityStates[e.id];
         return state !== 'opened' && state !== 'discovered';
     });
@@ -144,15 +128,7 @@ export function pathMovementBlockReason(
 ): MovementBlockReason | undefined {
     const path = roomsOnShortestPath(constraints, levelId, fromRoomId, toRoomId);
     for (let i = 0; i < path.length - 1; i++) {
-        const block = movementBlockReason(
-            game,
-            levelState,
-            constraints,
-            levelId,
-            path[i]!,
-            path[i + 1]!,
-            options
-        );
+        const block = movementBlockReason(game, levelState, constraints, levelId, path[i]!, path[i + 1]!, options);
         if (block) return block;
     }
     return undefined;

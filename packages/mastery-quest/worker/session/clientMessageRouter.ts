@@ -1,9 +1,5 @@
 import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
-import {
-    assignSlotClaim,
-    getSlotClaim,
-    setSlotConnected
-} from '@mastery-quest/game-core/gameRecord';
+import { assignSlotClaim, getSlotClaim, setSlotConnected } from '@mastery-quest/game-core/gameRecord';
 import type { Session, QueuedMessage } from './types';
 import type { SessionGameCache } from './gameCache';
 import type { TurnDebounce } from './TurnDebounce';
@@ -17,11 +13,7 @@ export interface ClientMessageHost {
     gameCache: SessionGameCache;
     turnDebounce: TurnDebounce;
     sendToSession: (sessionId: string, message: unknown) => void;
-    broadcastGameUpdate: (
-        gameId: string,
-        game: MasteryQuestGameRecord,
-        envelope: Record<string, unknown>
-    ) => void;
+    broadcastGameUpdate: (gameId: string, game: MasteryQuestGameRecord, envelope: Record<string, unknown>) => void;
     markPlayerPresent: (gameId: string, slot: number) => Promise<void>;
     flushTeacherTurn: (gameId: string, slotIndex: number, msgs: QueuedMessage[]) => Promise<void>;
     sessions: Map<string, Session>;
@@ -131,9 +123,7 @@ async function handleStudentMessage(
     };
 
     host.turnDebounce.enqueue(msg);
-    host.turnDebounce.schedule(gameId, slotIndex, (gid, slot, msgs) =>
-        host.flushTeacherTurn(gid, slot, msgs)
-    );
+    host.turnDebounce.schedule(gameId, slotIndex, (gid, slot, msgs) => host.flushTeacherTurn(gid, slot, msgs));
 
     host.sendToSession(sessionId, { type: 'messageQueued' });
 }

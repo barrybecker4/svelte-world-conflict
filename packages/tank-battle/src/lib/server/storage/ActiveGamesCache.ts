@@ -73,4 +73,3 @@ export async function saveActiveGamesCache(gameIds: string[], storage: KVStorage
     });
     logger.info(`Rebuilt active games cache with ${gameIds.length} active games`);
 }
-

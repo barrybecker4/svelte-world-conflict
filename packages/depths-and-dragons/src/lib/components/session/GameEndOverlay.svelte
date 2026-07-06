@@ -12,9 +12,7 @@
 
     let { outcome, scenarioTitle, onLeave }: Props = $props();
 
-    const headline = $derived(
-        outcome === 'success' ? 'Adventure complete' : 'Adventure ended in defeat'
-    );
+    const headline = $derived(outcome === 'success' ? 'Adventure complete' : 'Adventure ended in defeat');
 
     onMount(() => {
         dndAudioSystem.playSound(outcome === 'success' ? SOUNDS.GAME_VICTORY : SOUNDS.GAME_DEFEAT);
@@ -26,11 +24,10 @@
         <h2 id="game-end-title" class="text-xl font-bold text-amber-100">{headline}</h2>
         <p class="mt-2 text-stone-300">
             {#if outcome === 'success'}
-                The party has completed the primary objective in <em>{scenarioTitle}</em>. Read the
-                epilogue in the chat log below.
+                The party has completed the primary objective in <em>{scenarioTitle}</em>. Read the epilogue in the chat
+                log below.
             {:else}
-                The party could not overcome the challenges of <em>{scenarioTitle}</em>. The tale
-                ends here.
+                The party could not overcome the challenges of <em>{scenarioTitle}</em>. The tale ends here.
             {/if}
         </p>
         <Button variant="primary" class="mt-4" onclick={onLeave}>Play again</Button>

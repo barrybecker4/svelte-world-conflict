@@ -35,17 +35,8 @@
 >
     <div class="lane-chart">
         <div class="lane-axis"></div>
-        <div
-            class="truth-mark"
-            style:left="{pct(truth)}%"
-            aria-hidden="true"
-        ></div>
-        <div
-            class="truth-hit"
-            style:left="{pct(truth)}%"
-            title={truthTip}
-            aria-label={truthTip}
-        ></div>
+        <div class="truth-mark" style:left="{pct(truth)}%" aria-hidden="true"></div>
+        <div class="truth-hit" style:left="{pct(truth)}%" title={truthTip} aria-label={truthTip}></div>
     </div>
 </div>
 <p class="ttl-caption">

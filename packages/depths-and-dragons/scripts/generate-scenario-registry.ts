@@ -22,9 +22,7 @@ const outPath = join(gameCoreRoot, 'src/scenario/scenarioRegistry.generated.ts')
 function main(): void {
     const errors = collectScenarioValidationErrors(dataRoot);
     if (errors.length > 0) {
-        console.error(
-            'Cannot generate scenario registry:\n' + errors.map((e) => `  - ${e}`).join('\n')
-        );
+        console.error('Cannot generate scenario registry:\n' + errors.map(e => `  - ${e}`).join('\n'));
         process.exit(1);
     }
 
@@ -41,16 +39,12 @@ function main(): void {
     for (const id of ids) {
         const camel = toCamelId(id);
         lines.push(`import ${camel}Scenario from '../../data/scenarios/${id}.json';`);
-        lines.push(
-            `import ${camel}Constraints from '../../data/scenarios/${id}.level-constraints.json';`
-        );
+        lines.push(`import ${camel}Constraints from '../../data/scenarios/${id}.level-constraints.json';`);
         lines.push(`import ${camel}Lore from '../../data/lore/${id}/chunks.json';`);
     }
 
     lines.push('');
-    lines.push(
-        'export const DEFAULT_SCENARIO_ID = ' + JSON.stringify(catalog.defaultScenarioId) + ';'
-    );
+    lines.push('export const DEFAULT_SCENARIO_ID = ' + JSON.stringify(catalog.defaultScenarioId) + ';');
     lines.push('');
     lines.push('export const CATALOG_SCENARIO_IDS = ' + JSON.stringify(ids) + ' as const;');
     lines.push('');

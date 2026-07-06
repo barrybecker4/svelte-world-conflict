@@ -9,11 +9,7 @@ import { formatCombatSceneAuthorityForPrompt } from '@dnd/game-core/turn/combat/
 import { buildDmSystemPrompt, selectHistoryForPrompt } from '../prompts';
 import { verbosityMaxTokens, truncateToVerbosityLimit } from '../prompts/verbosityPrompts';
 import { resolveNarrativeVerbosity } from '@dnd/game-core/game/narrativeVerbosity';
-import {
-    parseImageTag,
-    batchNarrativeTokens,
-    recoverNarrationAfterImageParse
-} from '../image/parseImageTag';
+import { parseImageTag, batchNarrativeTokens, recoverNarrationAfterImageParse } from '../image/parseImageTag';
 import { consumeNarrativeStream } from '../narrative/consumeNarrativeStream';
 import { finalizeDmNarrative } from '../narrative/finalizeDmNarrative';
 import { dndLog, dndWarn } from '../dndLog';
@@ -37,18 +33,11 @@ export async function runNarrativePhase(
         historyThreadIds,
         turnStarted
     } = ctx;
-    const {
-        rules,
-        lore,
-        resolvedRolls,
-        validatedMovement,
-        movementResolution,
-        beatPlan
-    } = movement;
+    const { rules, lore, resolvedRolls, validatedMovement, movementResolution, beatPlan } = movement;
 
     const recentPlayerSlots = userBatch
         .filter((m): m is ChatMessage & { authorSlot: number } => m.authorSlot !== 'DM')
-        .map((m) => m.authorSlot);
+        .map(m => m.authorSlot);
 
     const system = buildDmSystemPrompt(game, rules, {
         threadId,
@@ -65,12 +54,7 @@ export async function runNarrativePhase(
     const history = selectHistoryForPrompt(game, historyThreadIds);
     const verbosity = resolveNarrativeVerbosity(game.dnd);
 
-    host.broadcastToThread(
-        gameId,
-        threadId,
-        { type: 'dmNarrativeStart', model: provider.narrativeModel },
-        game
-    );
+    host.broadcastToThread(gameId, threadId, { type: 'dmNarrativeStart', model: provider.narrativeModel }, game);
     dndLog(gameId, 'llm_stream_start', {
         threadId,
         systemChars: system.length,
@@ -99,7 +83,7 @@ export async function runNarrativePhase(
         {
             firstTokenMs: DM_FIRST_TOKEN_TIMEOUT_MS,
             totalMs: DM_TURN_TIMEOUT_MS,
-            onText: (text) => {
+            onText: text => {
                 for (const batched of batchNarrativeTokens(text, NARRATIVE_TOKEN_BATCH_WORDS)) {
                     host.broadcastToThread(
                         gameId,

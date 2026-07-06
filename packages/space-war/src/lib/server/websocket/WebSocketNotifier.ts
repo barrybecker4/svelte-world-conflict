@@ -1,12 +1,7 @@
 import type { BaseMessage } from 'multiplayer-framework/shared';
 import type { SpaceWarState, Player } from '$lib/game/entities/gameTypes';
 import type { SpaceWarAction } from '$lib/game/actions/types';
-import {
-    createGameNotifier,
-    createLobbyNotifier,
-    getLobbyGameId,
-    logger
-} from 'multiplayer-framework/shared';
+import { createGameNotifier, createLobbyNotifier, getLobbyGameId, logger } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import type { GameRecord } from '$lib/server/storage/types';
 import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
@@ -17,9 +12,7 @@ const gameNotifier = createGameNotifier<SpaceWarState, SpaceWarAction>({
 
 class WebSocketNotifier {
     async gameSnapshot(gameId: string, gameState: SpaceWarState, seq: number): Promise<void> {
-        await this.withErrorHandling('gameSnapshot', () =>
-            gameNotifier.gameSnapshot(gameId, gameState, seq)
-        );
+        await this.withErrorHandling('gameSnapshot', () => gameNotifier.gameSnapshot(gameId, gameState, seq));
     }
 
     async gameAction(gameId: string, seq: number, action: SpaceWarAction): Promise<void> {
@@ -72,8 +65,7 @@ class WebSocketNotifier {
             gameIdentifier: 'space-war',
             config: WEBSOCKET_CONFIG,
             toSummary: game => gameRecordToLobbySummary(game as GameRecord),
-            sendLobbyMessage: message =>
-                gameNotifier.notify(getLobbyGameId('space-war'), message as BaseMessage)
+            sendLobbyMessage: message => gameNotifier.notify(getLobbyGameId('space-war'), message as BaseMessage)
         });
     }
 
@@ -93,12 +85,10 @@ const notifier = new WebSocketNotifier();
 export const WebSocketNotifications = {
     gameSnapshot: (gameId: string, gameState: SpaceWarState, seq: number) =>
         notifier.gameSnapshot(gameId, gameState, seq),
-    gameAction: (gameId: string, seq: number, action: SpaceWarAction) =>
-        notifier.gameAction(gameId, seq, action),
+    gameAction: (gameId: string, seq: number, action: SpaceWarAction) => notifier.gameAction(gameId, seq, action),
     gameUpdate: (gameId: string, gameState: SpaceWarState) => notifier.gameUpdate(gameId, gameState),
     playerJoined: (gameId: string, player: Player) => notifier.playerJoined(gameId, player),
-    playerLeft: (gameId: string, playerId: string, game: unknown) =>
-        notifier.playerLeft(gameId, playerId, game),
+    playerLeft: (gameId: string, playerId: string, game: unknown) => notifier.playerLeft(gameId, playerId, game),
     gameStarted: (gameId: string, gameState: SpaceWarState) => notifier.gameStarted(gameId, gameState),
     lobbyGameCreated: (game: GameRecord) => notifier.lobbyGameCreated(game),
     lobbyGameUpdated: (game: GameRecord) => notifier.lobbyGameUpdated(game),

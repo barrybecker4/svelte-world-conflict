@@ -32,11 +32,11 @@ Image generation (`shouldGenerateImage: true` from Phase 1) is fire-and-forget a
 
 ## Port Assignments (Local Dev)
 
-| Service | Port |
-|---|---|
-| Shared multiplayer worker | 8787 |
-| D&D session worker | 8788 |
-| Tank Battle room worker | 8789 |
-| Mastery Quest session worker | 8790 |
-| Mastery Quest Pages app (Vite dev) | 5178 |
+| Service                                  | Port |
+| ---------------------------------------- | ---- |
+| Shared multiplayer worker                | 8787 |
+| D&D session worker                       | 8788 |
+| Tank Battle room worker                  | 8789 |
+| Mastery Quest session worker             | 8790 |
+| Mastery Quest Pages app (Vite dev)       | 5178 |
 | Mastery Quest Pages app (wrangler proxy) | 5178 |

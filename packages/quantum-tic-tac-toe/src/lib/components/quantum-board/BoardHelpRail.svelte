@@ -27,13 +27,14 @@
     </p>
     <p>
         <strong>Loops</strong> — a loop appears when your <em>new</em> link connects two squares that were
-        <em>already</em> joined by a chain of other links (the smallest case is three links around a triangle).
-        Then the board collapses.
+        <em>already</em> joined by a chain of other links (the smallest case is three links around a triangle). Then the board
+        collapses.
     </p>
     {#if canPickSpooky && selectedCell !== null}
         {#if classicalOpenCellCount <= 1}
             <p class="help-warm">
-                You need <strong>two</strong> squares without a locked (large) mark to place a link. Only {classicalOpenCellCount === 0
+                You need <strong>two</strong> squares without a locked (large) mark to place a link. Only {classicalOpenCellCount ===
+                0
                     ? 'none are'
                     : 'one is'} open here, so no move is possible. The game should end on refresh (draw if no row wins).
             </p>
@@ -43,19 +44,18 @@
             </p>
         {:else if legalSecondFromFirstCount === 0}
             <p class="help-warm">
-                No empty square pairs legally with square {selectedCell + 1} for the next link — tap that square
-                again to cancel, or pick a different first square.
+                No empty square pairs legally with square {selectedCell + 1} for the next link — tap that square again to
+                cancel, or pick a different first square.
             </p>
         {:else if loopClosingSecondCells.length > 0}
             <p class="help-hot">
                 <span class="help-ring" aria-hidden="true"></span>
-                Green dashed lines and pulsing rings: second tap there <strong>closes a loop</strong> and triggers
-                collapse.
+                Green dashed lines and pulsing rings: second tap there <strong>closes a loop</strong> and triggers collapse.
             </p>
         {:else}
             <p class="help-muted">
-                Dashed slate lines: second tap there is a <strong>legal link</strong> but does not close a loop yet
-                (no collapse). Green highlights only appear when a second tap would close a loop.
+                Dashed slate lines: second tap there is a <strong>legal link</strong> but does not close a loop yet (no collapse).
+                Green highlights only appear when a second tap would close a loop.
             </p>
         {/if}
     {/if}

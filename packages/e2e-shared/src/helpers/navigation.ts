@@ -4,9 +4,9 @@ import { TIMEOUTS } from '../constants/test-players.js';
 
 export async function navigateToGame(page: Page, gameId: string): Promise<void> {
     await page.goto(`/game/${gameId}`);
-    await expect(
-        page.locator('[data-testid="game-interface"], [data-testid="waiting-room"]').first()
-    ).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+    await expect(page.locator('[data-testid="game-interface"], [data-testid="waiting-room"]').first()).toBeVisible({
+        timeout: TIMEOUTS.GAME_LOAD
+    });
 }
 
 export async function waitForWaitingRoomOrGameInterface(
@@ -44,7 +44,7 @@ export async function startGameFromWaitingRoom(page: Page): Promise<void> {
 
 export async function waitForAllGamesToLoad(pages: Page[]): Promise<void> {
     await Promise.all(
-        pages.map(async (page) => {
+        pages.map(async page => {
             await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
         })
     );

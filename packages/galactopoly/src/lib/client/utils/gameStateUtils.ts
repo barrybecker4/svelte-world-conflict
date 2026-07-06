@@ -36,9 +36,7 @@ export async function queueApiMovementReplays(
     gameState?: GalactopolyGameStateData
 ): Promise<void> {
     const replays =
-        presentationReplays && presentationReplays.length > 0
-            ? presentationReplays
-            : gameState?.recentMovementReplays;
+        presentationReplays && presentationReplays.length > 0 ? presentationReplays : gameState?.recentMovementReplays;
     if (!replays?.length) return;
     processNewMovementReplays(replays);
     await tick();

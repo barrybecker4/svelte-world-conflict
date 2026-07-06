@@ -12,14 +12,11 @@ export interface MapBankManifest {
 }
 
 export function allowProceduralMapFallback(): boolean {
-    return (
-        process.env.ALLOW_PROCEDURAL_MAP_FALLBACK === 'true' ||
-        process.env.NODE_ENV === 'test'
-    );
+    return process.env.ALLOW_PROCEDURAL_MAP_FALLBACK === 'true' || process.env.NODE_ENV === 'test';
 }
 
 function manifestFor(scenarioId: string): MapBankManifest | undefined {
-    return MAP_BANK_MANIFESTS.find((m) => m.scenarioId === scenarioId);
+    return MAP_BANK_MANIFESTS.find(m => m.scenarioId === scenarioId);
 }
 
 export function hasStaticMapBank(scenarioId: string): boolean {
@@ -64,20 +61,13 @@ function resolveStaticBlueprint(
     return { ok: true, blueprint: { ...parsed.data } };
 }
 
-export function loadStaticBlueprint(
-    scenarioId: string,
-    levelId: string,
-    variantId: string
-): LevelBlueprint {
+export function loadStaticBlueprint(scenarioId: string, levelId: string, variantId: string): LevelBlueprint {
     const resolved = resolveStaticBlueprint(scenarioId, levelId, variantId);
     if (!resolved.ok) throw new Error(resolved.error);
     return resolved.blueprint;
 }
 
-export function loadAllVariantsForLevel(
-    scenarioId: string,
-    levelId: string
-): Record<string, LevelBlueprint> {
+export function loadAllVariantsForLevel(scenarioId: string, levelId: string): Record<string, LevelBlueprint> {
     const variants = listVariants(scenarioId, levelId);
     const out: Record<string, LevelBlueprint> = {};
     for (const variantId of variants) {
@@ -87,12 +77,10 @@ export function loadAllVariantsForLevel(
 }
 
 export function listMapBankScenarios(): string[] {
-    return MAP_BANK_MANIFESTS.map((m) => m.scenarioId);
+    return MAP_BANK_MANIFESTS.map(m => m.scenarioId);
 }
 
-export function validateStaticMapBank(
-    scenarioId: string
-): { ok: true } | { ok: false; errors: string[] } {
+export function validateStaticMapBank(scenarioId: string): { ok: true } | { ok: false; errors: string[] } {
     const manifest = manifestFor(scenarioId);
     if (!manifest) return { ok: false, errors: [`No map bank for ${scenarioId}`] };
     const constraints = requireLevelConstraints(scenarioId);
@@ -104,9 +92,7 @@ export function validateStaticMapBank(
             [levelId]: variants
         });
         if (!variantSetResult.ok) {
-            errors.push(
-                ...variantSetResult.issues.map((i) => `${i.levelId}: ${i.message}`)
-            );
+            errors.push(...variantSetResult.issues.map(i => `${i.levelId}: ${i.message}`));
         }
     }
 

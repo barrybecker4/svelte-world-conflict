@@ -2,11 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
 import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import {
-    hyperspacePhaseProgress,
-    startHyperspace,
-    updateHyperspace
-} from '$lib/game/simulation/hyperspace';
+import { hyperspacePhaseProgress, startHyperspace, updateHyperspace } from '$lib/game/simulation/hyperspace';
 import { getHyperspaceShipAlpha } from '$lib/game/rendering/drawHyperspace';
 
 function makeShip(overrides: Partial<ShipState> = {}): ShipState {

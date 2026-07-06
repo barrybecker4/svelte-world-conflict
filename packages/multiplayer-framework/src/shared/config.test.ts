@@ -197,9 +197,7 @@ describe('buildWebSocketUrl', () => {
             });
 
             it('returns ws:// URL pointing at localHost', () => {
-                expect(buildWebSocketUrl('game-1', prodConfig)).toBe(
-                    'ws://localhost:8787/websocket?gameId=game-1'
-                );
+                expect(buildWebSocketUrl('game-1', prodConfig)).toBe('ws://localhost:8787/websocket?gameId=game-1');
             });
 
             it('falls back to wss:// production URL when localHost is not configured', () => {

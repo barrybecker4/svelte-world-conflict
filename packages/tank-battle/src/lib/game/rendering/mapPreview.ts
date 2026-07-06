@@ -1,11 +1,7 @@
 import type { MapDefinition } from '$lib/game/maps/types';
 import { MAP_PREVIEW_WALL_FILL } from '$lib/game/rendering/wallStyles';
 
-export function drawMapPreview(
-    ctx: CanvasRenderingContext2D,
-    map: MapDefinition,
-    size: number
-): void {
+export function drawMapPreview(ctx: CanvasRenderingContext2D, map: MapDefinition, size: number): void {
     const rows = map.grid.length;
     const cols = map.grid[0]?.length ?? 0;
     if (rows === 0 || cols === 0) return;

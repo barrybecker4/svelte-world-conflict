@@ -41,14 +41,10 @@ export function resolveCreateGameOptions(body: {
     boardSize?: number;
 }): ResolvedCreateGameOptions {
     const roundDurationMinutes = clampRoundDurationMinutes(
-        typeof body.roundDurationMinutes === 'number'
-            ? body.roundDurationMinutes
-            : DEFAULT_ROUND_DURATION_MINUTES
+        typeof body.roundDurationMinutes === 'number' ? body.roundDurationMinutes : DEFAULT_ROUND_DURATION_MINUTES
     );
     return {
-        maxPlayers: clampMaxPlayers(
-            typeof body.maxPlayers === 'number' ? body.maxPlayers : DEFAULT_MAX_PLAYERS
-        ),
+        maxPlayers: clampMaxPlayers(typeof body.maxPlayers === 'number' ? body.maxPlayers : DEFAULT_MAX_PLAYERS),
         roundDurationMinutes,
         roundDurationMs: resolveRoundDurationMs(roundDurationMinutes),
         boardSize: resolveBoardSize(body.boardSize)

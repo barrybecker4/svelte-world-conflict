@@ -61,14 +61,14 @@
     }: Props = $props();
 
     const showComparison = $derived((allCompanies?.length ?? 0) > 1);
-    const sorted = $derived(
-        sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null)
-    );
+    const sorted = $derived(sortCompaniesForComparison(allCompanies ?? [], viewerFounderId ?? null));
 
     const stockPriceCurrentTooltip = $derived.by(() => {
         let t = getSharePriceTooltipCoreExplanation(selectedCompany, macro ?? null);
         if (macro && currentDate && macro.monetaryStandard === 'bitcoin') {
-            t += ' ' + getSharePriceMonetaryTooltipSupplement(selectedCompany, macro, currentDate, (p) => formatSharePrice(p));
+            t +=
+                ' ' +
+                getSharePriceMonetaryTooltipSupplement(selectedCompany, macro, currentDate, p => formatSharePrice(p));
         }
         if (showBuyback) {
             t += ' Use Stock Buyback to reduce shares and raise the price.';
@@ -84,17 +84,17 @@
 </script>
 
 <div class="game-panel p-4">
-    <div class="flex items-center justify-between mb-2">
-        <h2 class="text-xl font-bold flex items-center gap-1">
+    <div class="mb-2 flex items-center justify-between">
+        <h2 class="flex items-center gap-1 text-xl font-bold">
             Stock Price
             {#if sharePriceChartData.datasets.length === 2}
                 <MetricTooltip text={stockChartDualAxisTooltip} />
             {/if}
         </h2>
         <div class="flex items-center gap-3">
-            <div class="text-xs text-gray-400 flex items-center">
+            <div class="flex items-center text-xs text-gray-400">
                 Current:
-                <span class="ml-2 text-base font-semibold text-white inline-flex items-baseline">
+                <span class="ml-2 inline-flex items-baseline text-base font-semibold text-white">
                     {#if showComparison}
                         <ComparisonValueTooltip
                             title="Share price"
@@ -119,19 +119,25 @@
             </div>
             <div class="flex gap-2">
                 <button
-                    class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'month' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                    class="rounded px-3 py-1 text-sm transition-colors {timePeriod === 'month'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
                     onclick={() => onTimePeriodChange('month')}
                 >
                     Last Month
                 </button>
                 <button
-                    class="px-3 py-1 rounded text-sm transition-colors {timePeriod === 'year' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                    class="rounded px-3 py-1 text-sm transition-colors {timePeriod === 'year'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
                     onclick={() => onTimePeriodChange('year')}
                 >
                     Last Year
                 </button>
                 <button
-                    class="px-3 py-1 rounded text-sm transition-colors {timePeriod === '5years' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
+                    class="rounded px-3 py-1 text-sm transition-colors {timePeriod === '5years'
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}"
                     onclick={() => onTimePeriodChange('5years')}
                 >
                     Last 5 Years
@@ -147,42 +153,42 @@
             height="150px"
             animate={false}
             yAxisFormat={sharePriceChartData.datasets.length === 2
-                ? (v) => formatCompactCurrency(v)
-                : (v) => formatSharePrice(v)}
-            rightAxisFormat={sharePriceChartData.datasets.length === 2
-                ? (v) => formatSharePrice(v)
-                : undefined}
+                ? v => formatCompactCurrency(v)
+                : v => formatSharePrice(v)}
+            rightAxisFormat={sharePriceChartData.datasets.length === 2 ? v => formatSharePrice(v) : undefined}
             showLegend={sharePriceChartData.datasets.length === 2}
             tension={0}
-            verticalMarkers={verticalMarkers}
+            {verticalMarkers}
         />
     {/if}
     {#if sharePriceChartData.labels.length === 0}
-        <div class="text-center text-gray-400 py-8">No share price data available</div>
+        <div class="py-8 text-center text-gray-400">No share price data available</div>
     {/if}
 
     {#if showBuyback && isEditable && selectedCompany.status === 'active' && selectedCompany.sharePrice > 0}
-        <div class="mt-6 pt-6 border-t border-gray-700">
-            <h3 class="text-lg font-semibold mb-3 flex items-center gap-1">
+        <div class="mt-6 border-t border-gray-700 pt-6">
+            <h3 class="mb-3 flex items-center gap-1 text-lg font-semibold">
                 Stock Buyback
-                <MetricTooltip text="Spend cash to repurchase and retire shares. Reduces shares outstanding and raises the price per share." />
+                <MetricTooltip
+                    text="Spend cash to repurchase and retire shares. Reduces shares outstanding and raises the price per share."
+                />
             </h3>
             <div class="flex flex-wrap items-end gap-4">
-                <div class="flex-1 min-w-[200px]">
+                <div class="min-w-[200px] flex-1">
                     <CashAmountSlider
                         id="buyback-amount"
                         label="Amount to spend"
                         cashBalance={selectedCompany.cash}
                         value={buybackAmount}
                         onValueChange={onBuybackAmountChange ?? (() => {})}
-                        formatCurrency={formatCurrency}
+                        {formatCurrency}
                         maxAmountOverride={maxBuybackAmount}
                         scaleTooltipMode={currencyScaleMode}
                     />
                 </div>
                 {#if buybackPreview}
                     {#if buybackPreview.error}
-                        <p class="text-amber-400 text-sm">{buybackPreview.error}</p>
+                        <p class="text-sm text-amber-400">{buybackPreview.error}</p>
                     {/if}
                     {#if buybackPreview.sharesRetired != null && buybackPreview.newPrice != null}
                         <p class="text-sm text-gray-400">
@@ -195,17 +201,20 @@
                     {/if}
                 {/if}
                 <button
-                    class="px-4 py-2 bg-amber-600 hover:bg-amber-700 rounded font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={isBuybackSubmitting || buybackAmount <= 0 || !buybackPreview?.valid || !!buybackPreview?.error}
+                    class="rounded bg-amber-600 px-4 py-2 font-medium hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={isBuybackSubmitting ||
+                        buybackAmount <= 0 ||
+                        !buybackPreview?.valid ||
+                        !!buybackPreview?.error}
                     onclick={() => onExecuteBuyback?.()}
                 >
                     {isBuybackSubmitting ? 'Executing...' : 'Execute Buyback'}
                 </button>
             </div>
             {#if buybackError}
-                <p class="text-red-400 text-sm mt-2">{buybackError}</p>
+                <p class="mt-2 text-sm text-red-400">{buybackError}</p>
             {/if}
-            <p class="text-xs text-gray-500 mt-2">
+            <p class="mt-2 text-xs text-gray-500">
                 Max: <CurrencyAmount
                     value={formatCurrency(selectedCompany.cash)}
                     scaleAmount={selectedCompany.cash}

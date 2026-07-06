@@ -10,12 +10,7 @@ import type { AuthConfig, HandlerResult } from '../../shared';
 import { AuthStorage } from './AuthStorage';
 import { randomToken, sha256Hex, isValidEmail, normalizeEmail } from './crypto';
 import { createSignedSession, buildClearSessionCookie } from './sessionHandler';
-import {
-    type AuthPlatform,
-    getAuthKv,
-    isLocalDevHostname,
-    isLocalDevRequest
-} from './authPlatform';
+import { type AuthPlatform, getAuthKv, isLocalDevHostname, isLocalDevRequest } from './authPlatform';
 
 export type { AuthPlatform };
 

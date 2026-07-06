@@ -1,14 +1,14 @@
-import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
-import {JailManager} from '$lib/game/mechanics/JailManager';
-import {createPlayerEvent, type PlayerEventPayload} from '$lib/game/utils/playerEventFactory';
-import {formatPlayerNameForLog} from '$lib/utils/logMessageUtils';
-import type {MovementReplay} from '$lib/game/entities/gameTypes';
-import {addReplayToState, type DiceRoll} from '$lib/game/utils/movementReplayUtils';
-import {processAutomaticLandingActions} from '$lib/game/utils/landingProcessing';
-import type {LandingAction} from '$lib/game/mechanics/LandingHandler';
-import type {ApplyGalactopolyResult} from '../types';
-import {createJailSentEvent, requireCurrentTurn, requirePlayer} from './helpers';
-import {jailReleaseMovement} from './movement';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { JailManager } from '$lib/game/mechanics/JailManager';
+import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import type { MovementReplay } from '$lib/game/entities/gameTypes';
+import { addReplayToState, type DiceRoll } from '$lib/game/utils/movementReplayUtils';
+import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
+import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
+import type { ApplyGalactopolyResult } from '../types';
+import { createJailSentEvent, requireCurrentTurn, requirePlayer } from './helpers';
+import { jailReleaseMovement } from './movement';
 
 type JailAction = 'pay' | 'use-card' | 'roll-doubles';
 

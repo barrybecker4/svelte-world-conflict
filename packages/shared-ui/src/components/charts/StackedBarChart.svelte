@@ -1,15 +1,6 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import {
-        Chart,
-        BarController,
-        BarElement,
-        CategoryScale,
-        LinearScale,
-        Title,
-        Tooltip,
-        Legend
-    } from 'chart.js';
+    import { Chart, BarController, BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend } from 'chart.js';
     import type { StackedBarDataset } from '../../types';
 
     Chart.register(BarController, BarElement, CategoryScale, LinearScale, Title, Tooltip, Legend);
@@ -25,14 +16,7 @@
         stackId?: string;
     }
 
-    let {
-        title = '',
-        labels,
-        datasets,
-        height = '260px',
-        animate = true,
-        stackId = 'stack'
-    }: Props = $props();
+    let { title = '', labels, datasets, height = '260px', animate = true, stackId = 'stack' }: Props = $props();
 
     let canvas: HTMLCanvasElement;
     let chart: Chart | null = null;
@@ -42,14 +26,14 @@
         if (!ctx) return;
 
         const titleText = title?.trim() ?? '';
-        const plainLabels = labels.map((l) => String(l));
-        const plainDatasets = datasets.map((ds) => ({
+        const plainLabels = labels.map(l => String(l));
+        const plainDatasets = datasets.map(ds => ({
             label: String(ds.label),
-            data: ds.data.map((n) => Number(n)),
+            data: ds.data.map(n => Number(n)),
             color: String(ds.color)
         }));
 
-        const chartDatasets = plainDatasets.map((ds) => ({
+        const chartDatasets = plainDatasets.map(ds => ({
             label: ds.label,
             data: ds.data,
             backgroundColor: ds.color,
@@ -140,7 +124,7 @@
 
         const labelsJson = JSON.stringify(labels);
         const datasetsJson = JSON.stringify(
-            datasets.map((d) => ({
+            datasets.map(d => ({
                 label: d.label,
                 data: d.data,
                 color: d.color

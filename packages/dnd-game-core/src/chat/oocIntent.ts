@@ -3,7 +3,7 @@ import { normalizeWwikSkill, WWIK_SKILLS } from '../dice/skills';
 
 const wwikSkillSchema = z
     .string()
-    .transform((s) => normalizeWwikSkill(s))
+    .transform(s => normalizeWwikSkill(s))
     .pipe(z.enum(WWIK_SKILLS));
 
 export const wwikOocIntentSchema = z.object({
@@ -12,7 +12,7 @@ export const wwikOocIntentSchema = z.object({
     topic: z
         .string()
         .optional()
-        .transform((s) => {
+        .transform(s => {
             const trimmed = s?.trim();
             return trimmed ? trimmed : undefined;
         })
@@ -28,9 +28,7 @@ export function parseOocIntent(raw: unknown): OocIntent | undefined {
     return parsed.success ? parsed.data : undefined;
 }
 
-export function wwikIntentFromBatch(
-    messages: { oocIntent?: OocIntent }[]
-): WwikOocIntent | undefined {
+export function wwikIntentFromBatch(messages: { oocIntent?: OocIntent }[]): WwikOocIntent | undefined {
     for (const message of messages) {
         if (message.oocIntent?.type === 'wwik') return message.oocIntent;
     }

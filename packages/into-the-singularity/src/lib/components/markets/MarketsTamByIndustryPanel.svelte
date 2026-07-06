@@ -26,11 +26,11 @@
 </script>
 
 <div class="game-panel p-4">
-    <h3 class="text-lg font-semibold mb-2 flex items-center gap-2">
+    <h3 class="mb-2 flex items-center gap-2 text-lg font-semibold">
         Total Addressable Market (TAM) by Industry
         <MetricTooltip text={tooltipText} />
     </h3>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
         {#each Object.entries(INDUSTRIES) as [industryKey, config]}
             {@const industry = industryKey as Industry}
             {@const tam = CorporateCalculator.calculateCurrentTAM(industry, macro)}

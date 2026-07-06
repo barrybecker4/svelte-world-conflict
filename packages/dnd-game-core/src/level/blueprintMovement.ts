@@ -19,8 +19,4 @@ export {
     resolveConnectedRoomInDirection
 } from './navigation/blueprintDirection';
 
-export {
-    type BlueprintExit,
-    listBlueprintExits,
-    listBlueprintNavigationExits
-} from './navigation/blueprintExits';
+export { type BlueprintExit, listBlueprintExits, listBlueprintNavigationExits } from './navigation/blueprintExits';

@@ -41,9 +41,7 @@
         localSlotIndex !== null ? gameState.players.find(p => p.slotIndex === localSlotIndex) : null
     );
 
-    const localTank = $derived(
-        localSlotIndex !== null ? gameState.tanks[localSlotIndex] : null
-    );
+    const localTank = $derived(localSlotIndex !== null ? gameState.tanks[localSlotIndex] : null);
 
     const sortedPlayers = $derived(sortPlayersByHealth(gameState.players, gameState.tanks));
 
@@ -90,7 +88,13 @@
 
     {#if isFinished && onNewGame}
         <div class="action-section">
-            <Button variant="primary" size="md" onclick={onNewGame} customClass="new-game-btn" data-testid="new-game-btn">New Game</Button>
+            <Button
+                variant="primary"
+                size="md"
+                onclick={onNewGame}
+                customClass="new-game-btn"
+                data-testid="new-game-btn">New Game</Button
+            >
         </div>
     {:else if isSpectating && !isFinished && onLeave}
         <div class="action-section">

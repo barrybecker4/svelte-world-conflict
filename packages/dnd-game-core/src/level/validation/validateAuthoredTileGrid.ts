@@ -29,11 +29,7 @@ function regionHasFloor(grid: AuthoredTileGrid, roomId: string): boolean {
     return false;
 }
 
-function regionsShareFloorTiles(
-    grid: AuthoredTileGrid,
-    roomA: string,
-    roomB: string
-): boolean {
+function regionsShareFloorTiles(grid: AuthoredTileGrid, roomA: string, roomB: string): boolean {
     const regA = grid.regions[roomA];
     const regB = grid.regions[roomB];
     if (!regA || !regB) return false;
@@ -49,11 +45,7 @@ function regionsShareFloorTiles(
     return false;
 }
 
-function floorPathBetween(
-    grid: AuthoredTileGrid,
-    fromRoomId: string,
-    toRoomId: string
-): boolean {
+function floorPathBetween(grid: AuthoredTileGrid, fromRoomId: string, toRoomId: string): boolean {
     const from = grid.regions[fromRoomId];
     const to = grid.regions[toRoomId];
     if (!from || !to) return false;
@@ -91,10 +83,7 @@ function floorPathBetween(
     return false;
 }
 
-function validateGridDimensions(
-    grid: AuthoredTileGrid,
-    issues: TileValidationIssue[]
-): void {
+function validateGridDimensions(grid: AuthoredTileGrid, issues: TileValidationIssue[]): void {
     const expectedTiles = grid.width * grid.height;
     if (grid.tiles.length !== expectedTiles) {
         issues.push({
@@ -147,9 +136,7 @@ function validateNoOverlappingFloors(
     constraints: ScenarioLevelConstraints,
     issues: TileValidationIssue[]
 ): void {
-    const adjPairs = new Set(
-        adjacenciesForLevel(constraints, levelId).map((a) => connectionKey(a.from, a.to))
-    );
+    const adjPairs = new Set(adjacenciesForLevel(constraints, levelId).map(a => connectionKey(a.from, a.to)));
     const regionIds = Object.keys(grid.regions);
     for (let i = 0; i < regionIds.length; i++) {
         for (let j = i + 1; j < regionIds.length; j++) {
@@ -197,11 +184,7 @@ function validateAdjacencyConnectivity(
     }
 }
 
-function validateEntityRegions(
-    blueprint: LevelBlueprint,
-    grid: AuthoredTileGrid,
-    issues: TileValidationIssue[]
-): void {
+function validateEntityRegions(blueprint: LevelBlueprint, grid: AuthoredTileGrid, issues: TileValidationIssue[]): void {
     for (const entity of blueprint.entities) {
         if (!grid.regions[entity.roomId]) {
             issues.push({
@@ -219,7 +202,7 @@ export function validateAuthoredTileGrid(
 ): TileValidationResult {
     const issues: TileValidationIssue[] = [];
     const levelId = blueprint.levelId;
-    const requiredRoomIds = new Set(roomsForLevel(constraints, levelId).map((r) => r.roomId));
+    const requiredRoomIds = new Set(roomsForLevel(constraints, levelId).map(r => r.roomId));
 
     validateGridDimensions(grid, issues);
     validateRequiredRegions(grid, requiredRoomIds, issues);

@@ -7,20 +7,10 @@ import { validateAuthoredTileGrid } from './validateAuthoredTileGrid';
 describe('authored tile grids', () => {
     it('validates all sunless-citadel variant-a tile data', () => {
         const constraints = requireLevelConstraints('sunless-citadel');
-        for (const levelId of [
-            'town_oakhurst',
-            'ravine_approach',
-            'citadel_l1',
-            'citadel_l2',
-            'citadel_l3'
-        ]) {
+        for (const levelId of ['town_oakhurst', 'ravine_approach', 'citadel_l1', 'citadel_l2', 'citadel_l3']) {
             const blueprint = loadStaticBlueprint('sunless-citadel', levelId, 'a');
-            const result = validateAuthoredTileGrid(
-                blueprint,
-                constraints,
-                blueprint.authoredTileGrid!
-            );
-            expect(result.ok, result.issues.map((i) => i.message).join('; ')).toBe(true);
+            const result = validateAuthoredTileGrid(blueprint, constraints, blueprint.authoredTileGrid!);
+            expect(result.ok, result.issues.map(i => i.message).join('; ')).toBe(true);
         }
     });
 

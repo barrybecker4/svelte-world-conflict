@@ -41,7 +41,7 @@ export class TaxManager {
     private static payTax(
         state: GalactopolyGameState,
         playerSlot: number,
-        amount: number,
+        amount: number
     ): { success: boolean; amount: number; error?: string } {
         if (amount === 0) {
             return { success: true, amount: 0 };

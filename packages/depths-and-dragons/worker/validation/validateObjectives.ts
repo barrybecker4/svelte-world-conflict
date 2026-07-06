@@ -31,7 +31,7 @@ export function validateObjectives(
     const completedSubquests = new Set(
         [
             ...(update?.subquestComplete ? [update.subquestComplete.trim()] : []),
-            ...(update?.subquestCompleteIds ?? []).map((id) => id.trim())
+            ...(update?.subquestCompleteIds ?? []).map(id => id.trim())
         ].filter(Boolean)
     );
     for (const objectiveId of plannedObjectives) {

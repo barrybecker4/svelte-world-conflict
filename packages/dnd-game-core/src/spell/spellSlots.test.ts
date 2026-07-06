@@ -11,14 +11,14 @@ describe('spellSlots', () => {
 
     it('cantrips are always castable', () => {
         const sheet = wizardSheet();
-        const cantrip = sheet.spells.find((s) => s.level === 0)!;
+        const cantrip = sheet.spells.find(s => s.level === 0)!;
         sheet.spellSlots.byLevel['1']!.used = 2;
         expect(canCastSpell(sheet, cantrip)).toBe(true);
     });
 
     it('leveled spells unavailable when slots exhausted', () => {
         const sheet = wizardSheet();
-        const leveled = sheet.spells.find((s) => s.level === 1)!;
+        const leveled = sheet.spells.find(s => s.level === 1)!;
         sheet.spellSlots.byLevel['1']!.used = 2;
         expect(canCastSpell(sheet, leveled)).toBe(false);
         expect(spellUnavailable(sheet, leveled)).toBe(true);
@@ -26,7 +26,7 @@ describe('spellSlots', () => {
 
     it('leveled spells available when slots remain', () => {
         const sheet = wizardSheet();
-        const leveled = sheet.spells.find((s) => s.level === 1)!;
+        const leveled = sheet.spells.find(s => s.level === 1)!;
         expect(canCastSpell(sheet, leveled)).toBe(true);
     });
 });

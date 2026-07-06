@@ -17,11 +17,11 @@ ADR: [0002-dnd-game-core-boundary.md](docs/adr/0002-dnd-game-core-boundary.md). 
 
 Structured turns use four LLM calls per beat (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync). Bookkeeping returns Zod-validated `BookkeepingDiff` JSON for world state (map, events, objectives); a dedicated sheet-sync call interprets player turns and narrative into `deltas` (inventory, currency, HP, etc.). The server applies both deterministically.
 
-| OK in TypeScript | Not OK in TypeScript |
-|------------------|----------------------|
-| Apply validated JSON (`entityStates`, `deltas`, `objectiveUpdate`, …) | Regex or keyword matching on narrative to set HP, XP, map, or entity state |
-| Deterministic mechanics (pathfinding, dice, spell-slot caps, XP split from entity transitions) | “Repair” missing bookkeeping fields by parsing narration |
-| Policy guards (strip unauthorized spell slots, merge beat-plan door states already in JSON) | New fallbacks that guess intent from free text when the LLM omitted a field |
+| OK in TypeScript                                                                               | Not OK in TypeScript                                                        |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Apply validated JSON (`entityStates`, `deltas`, `objectiveUpdate`, …)                          | Regex or keyword matching on narrative to set HP, XP, map, or entity state  |
+| Deterministic mechanics (pathfinding, dice, spell-slot caps, XP split from entity transitions) | “Repair” missing bookkeeping fields by parsing narration                    |
+| Policy guards (strip unauthorized spell slots, merge beat-plan door states already in JSON)    | New fallbacks that guess intent from free text when the LLM omitted a field |
 
 If bookkeeping omits a change, fix the **prompt**, **schema hint**, or **validation warnings** — not TypeScript prose parsers.
 

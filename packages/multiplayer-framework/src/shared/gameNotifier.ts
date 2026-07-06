@@ -24,28 +24,14 @@ export interface CreateGameNotifierOptions {
 export interface GameNotifier<TGameState = unknown, TAction = unknown> {
     notify(gameId: string, message: BaseMessage): Promise<void>;
     gameUpdate(gameId: string, gameState: TGameState, opts?: { lastUpdateAt?: number; seq?: number }): Promise<void>;
-    gameSnapshot(
-        gameId: string,
-        gameState: TGameState,
-        seq: number,
-        opts?: { lastUpdateAt?: number }
-    ): Promise<void>;
-    gameAction(
-        gameId: string,
-        seq: number,
-        action: TAction,
-        opts?: { lastUpdateAt?: number }
-    ): Promise<void>;
+    gameSnapshot(gameId: string, gameState: TGameState, seq: number, opts?: { lastUpdateAt?: number }): Promise<void>;
+    gameAction(gameId: string, seq: number, action: TAction, opts?: { lastUpdateAt?: number }): Promise<void>;
     gameStarted(gameId: string, gameState: TGameState, opts?: { lastUpdateAt?: number }): Promise<void>;
     gameEnded(gameId: string, gameState: TGameState, opts?: { lastUpdateAt?: number }): Promise<void>;
     playerJoined(gameId: string, gameState: TGameState, opts?: { lastUpdateAt?: number }): Promise<void>;
 }
 
-async function postNotify(
-    options: CreateGameNotifierOptions,
-    gameId: string,
-    message: BaseMessage
-): Promise<void> {
+async function postNotify(options: CreateGameNotifierOptions, gameId: string, message: BaseMessage): Promise<void> {
     if (options.workerUrl) {
         const payload = { gameId, message };
         const response = await fetch(`${options.workerUrl}/notify`, {

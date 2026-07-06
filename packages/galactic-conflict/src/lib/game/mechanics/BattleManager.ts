@@ -93,10 +93,7 @@ export class BattleManager {
                 shipsByAttacker.set(armada.ownerId, 0);
             }
 
-            shipsByAttacker.set(
-                armada.ownerId,
-                shipsByAttacker.get(armada.ownerId)! + armada.ships
-            );
+            shipsByAttacker.set(armada.ownerId, shipsByAttacker.get(armada.ownerId)! + armada.ships);
         }
 
         for (const attackerId of attackerOrder) {

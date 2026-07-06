@@ -22,7 +22,7 @@ function cleanupStrippedText(text: string): string {
     return text
         .replace(/\r\n/g, '\n')
         .split('\n')
-        .map((line) =>
+        .map(line =>
             line
                 .replace(/[^\S\n]{2,}/g, ' ')
                 .replace(/\s+\./g, '.')
@@ -35,15 +35,10 @@ function cleanupStrippedText(text: string): string {
         .trim();
 }
 
-function pcNamesFromSheets(
-    sheets: Record<string, CharacterSheet>,
-    presentSlots: number[]
-): string[] {
+function pcNamesFromSheets(sheets: Record<string, CharacterSheet>, presentSlots: number[]): string[] {
     return [
         ...new Set(
-            presentSlots
-                .map((slot) => sheets[String(slot)]?.name?.trim())
-                .filter((name): name is string => Boolean(name))
+            presentSlots.map(slot => sheets[String(slot)]?.name?.trim()).filter((name): name is string => Boolean(name))
         )
     ];
 }
@@ -79,13 +74,10 @@ function stripDialogueForPcName(text: string, name: string): { text: string; cha
         },
         {
             pattern: new RegExp(`\\b${esc}\\s*:\\s*"[^"]*"`, 'gi'),
-            replacer: (match) => match.replace(/:\s*"[^"]*"/, '')
+            replacer: match => match.replace(/:\s*"[^"]*"/, '')
         },
         {
-            pattern: new RegExp(
-                `((?:^|[.!?]\\s+)${esc}\\b[^.!?]{0,180}[.!?])\\s*"[^"]*"`,
-                'gi'
-            ),
+            pattern: new RegExp(`((?:^|[.!?]\\s+)${esc}\\b[^.!?]{0,180}[.!?])\\s*"[^"]*"`, 'gi'),
             replacer: (_match, setup: string) => setup.trim()
         }
     ];

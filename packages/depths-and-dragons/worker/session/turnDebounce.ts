@@ -13,7 +13,7 @@ export class TurnDebounce {
     }
 
     queuedCount(gameId: string, threadId: string): number {
-        return this.pendingQueue.filter((q) => q.gameId === gameId && q.threadId === threadId).length;
+        return this.pendingQueue.filter(q => q.gameId === gameId && q.threadId === threadId).length;
     }
 
     enqueue(item: QueuedChat): void {
@@ -45,23 +45,25 @@ export class TurnDebounce {
         if (this.llmInFlight.get(key)) {
             dndWarn(gameId, 'flush_skipped_llm_in_flight', {
                 threadId,
-                queued: this.pendingQueue.filter((q) => q.gameId === gameId && q.threadId === threadId).length
+                queued: this.pendingQueue.filter(q => q.gameId === gameId && q.threadId === threadId).length
             });
             return;
         }
-        const batch = this.pendingQueue.filter((q) => q.gameId === gameId && q.threadId === threadId);
+        const batch = this.pendingQueue.filter(q => q.gameId === gameId && q.threadId === threadId);
         if (!batch.length) return;
-        this.pendingQueue = this.pendingQueue.filter(
-            (q) => !(q.gameId === gameId && q.threadId === threadId)
-        );
+        this.pendingQueue = this.pendingQueue.filter(q => !(q.gameId === gameId && q.threadId === threadId));
         this.llmInFlight.set(key, true);
         dndLog(gameId, 'dm_turn_start', { messages: batch.length, threadId });
         try {
-            await onBatch(gameId, threadId, batch.map((b) => b.msg));
+            await onBatch(
+                gameId,
+                threadId,
+                batch.map(b => b.msg)
+            );
         } finally {
             this.llmInFlight.delete(key);
             dndLog(gameId, 'dm_turn_end', { threadId });
-            const more = this.pendingQueue.filter((q) => q.gameId === gameId && q.threadId === threadId);
+            const more = this.pendingQueue.filter(q => q.gameId === gameId && q.threadId === threadId);
             if (more.length) this.schedule(gameId, threadId, onBatch);
         }
     }

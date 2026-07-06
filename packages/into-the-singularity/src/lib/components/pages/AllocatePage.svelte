@@ -7,7 +7,12 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { logger } from 'multiplayer-framework/shared';
     import { formatCurrency as formatCurrencyUtil } from '$lib/utils/currencyFormatting';
-    import { INDUSTRY_BUDGET_PREFERENCES, getEngMfgOutlierBelow, getMarketingOutlierBelow, getMinAdvisable } from '$lib/game/constants/industryBudgetPreferences';
+    import {
+        INDUSTRY_BUDGET_PREFERENCES,
+        getEngMfgOutlierBelow,
+        getMarketingOutlierBelow,
+        getMinAdvisable
+    } from '$lib/game/constants/industryBudgetPreferences';
     import { CurrencyAmount } from 'shared-ui';
     import DiscretionarySpendingSection from './DiscretionarySpendingSection.svelte';
     import AllocateWorkforceSection from './allocate/AllocateWorkforceSection.svelte';
@@ -28,9 +33,7 @@
     let macro = $derived($companyAndMacro.macro);
     let mode = $derived($currencyMode);
     let gameId = $derived($page.params.gameId);
-    let playerId = $derived(typeof window !== 'undefined' && gameId
-        ? loadGameCreator(gameId)?.playerId || null
-        : null);
+    let playerId = $derived(typeof window !== 'undefined' && gameId ? loadGameCreator(gameId)?.playerId || null : null);
 
     const draft = createWeeklyBudgetDraft({
         getCompany: () => company,
@@ -81,12 +84,7 @@
             (company.trailingAnnualRevenue ?? 0) > 0 ||
             (company.dailyRevenue ?? 0) > 0 ||
             (company.weeklyRevenue ?? 0) > 0;
-        if (
-            target <= 0 &&
-            prev > 0 &&
-            company.status === 'active' &&
-            hasRevenueSignal
-        ) {
+        if (target <= 0 && prev > 0 && company.status === 'active' && hasRevenueSignal) {
             return;
         }
         displayDiscretionaryBudget = prev + (target - prev) * DISCRETIONARY_DISPLAY_SMOOTHING;
@@ -121,10 +119,7 @@
     let isBuybackSubmitting = $state(false);
     const maxBuybackAmount = $derived.by(() => {
         if (!company || company.sharePrice <= 0) return undefined;
-        const maxSharesRetirable = Math.max(
-            0,
-            company.sharesOutstanding - MIN_SHARES_OUTSTANDING
-        );
+        const maxSharesRetirable = Math.max(0, company.sharesOutstanding - MIN_SHARES_OUTSTANDING);
         const maxByShares = maxSharesRetirable * company.sharePrice;
         return Math.min(company.cash * 0.9, maxByShares, company.cash);
     });
@@ -132,13 +127,17 @@
         const max = maxBuybackAmount;
         if (max != null && buybackAmount > max) buybackAmount = max;
     });
-    const buybackPreview = $derived.by(() =>
-        computeBuybackPreview(company, buybackAmount, MIN_SHARES_OUTSTANDING)
-    );
+    const buybackPreview = $derived.by(() => computeBuybackPreview(company, buybackAmount, MIN_SHARES_OUTSTANDING));
     async function executeBuyback() {
         if (!gameId || !playerId || !company || company.status !== 'active') return;
-        if (buybackAmount <= 0) { buybackError = 'Select an amount to spend'; return; }
-        if (buybackAmount > company.cash) { buybackError = 'Insufficient cash'; return; }
+        if (buybackAmount <= 0) {
+            buybackError = 'Select an amount to spend';
+            return;
+        }
+        if (buybackAmount > company.cash) {
+            buybackError = 'Insufficient cash';
+            return;
+        }
         buybackError = null;
         isBuybackSubmitting = true;
         try {
@@ -165,27 +164,16 @@
     let projectedWorkforce = $derived.by(() => {
         if (!company || !macro) return lastValidProjectedWorkforce;
 
-        const payrollCategories =
-            budgetForProjection.engineeringPercent + budgetForProjection.manufacturingPercent;
+        const payrollCategories = budgetForProjection.engineeringPercent + budgetForProjection.manufacturingPercent;
         const totalPayrollBudget = displayDiscretionaryBudget * (payrollCategories / 100);
 
         if (
-            shouldHoldWorkforceProjection(
-                payrollCategories,
-                totalPayrollBudget,
-                lastValidProjectedWorkforce,
-                company
-            )
+            shouldHoldWorkforceProjection(payrollCategories, totalPayrollBudget, lastValidProjectedWorkforce, company)
         ) {
             return lastValidProjectedWorkforce;
         }
 
-        const next = computeProjectedWorkforce(
-            company,
-            macro,
-            budgetForProjection,
-            displayDiscretionaryBudget
-        );
+        const next = computeProjectedWorkforce(company, macro, budgetForProjection, displayDiscretionaryBudget);
         if (!isFiniteProjectedWorkforce(next)) {
             return lastValidProjectedWorkforce;
         }
@@ -216,26 +204,26 @@
         <div class="space-y-4 pb-8">
             <!-- pt-0 on scroll column for allocate: opaque sticky + ::before bleed cover scrolled lines (e.g. Allocated %) -->
             <div
-                class="sticky top-0 z-30 relative border-b border-gray-700/60 bg-gray-900 py-3 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.35)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gray-900"
+                class="relative sticky top-0 z-30 border-b border-gray-700/60 bg-gray-900 py-3 shadow-[0_4px_6px_-1px_rgba(0,0,0,0.35)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-gray-900"
             >
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div class="min-w-0">
                         <h2 class="text-xl font-bold">Weekly Budget Allocation</h2>
-                        <p class="text-xs text-gray-400 mt-1">
+                        <p class="mt-1 text-xs text-gray-400">
                             Available discretionary budget:
                             <CurrencyAmount
                                 value={formatCurrency(displayDiscretionaryBudget)}
                                 scaleAmount={displayDiscretionaryBudget}
                                 scaleTooltipMode={macro.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
                             />
-                            <span class="{allocatedPercent > 100 ? 'text-red-400' : ''}">
+                            <span class={allocatedPercent > 100 ? 'text-red-400' : ''}>
                                 · Allocated {allocatedPercent.toFixed(1)}%
                                 {allocatedPercent > 100 ? '(exceeds 100%)' : ''}
                                 · Reserve {reservePercent.toFixed(1)}%
                             </span>
                         </p>
                     </div>
-                    <span class="text-sm text-gray-400 min-h-[1.25rem] shrink-0" aria-live="polite">
+                    <span class="min-h-[1.25rem] shrink-0 text-sm text-gray-400" aria-live="polite">
                         {#if company.status === 'active'}
                             {#if isSaving}
                                 Saving…
@@ -248,56 +236,64 @@
             </div>
 
             {#if company.status !== 'active'}
-                <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm">
+                <div class="rounded border border-amber-700/50 bg-amber-900/30 px-4 py-3 text-sm text-amber-200">
                     Your company is no longer active (e.g. bankrupt). Budget cannot be updated.
                 </div>
             {/if}
 
             {#if showQualityRecoveryHint && qualityRecoveryThreshold != null}
-                <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm" role="status">
-                    Raise Engineering + Manufacturing to at least {qualityRecoveryThreshold}% to stop quality decay; then R&D will restore quality.
+                <div
+                    class="rounded border border-amber-700/50 bg-amber-900/30 px-4 py-3 text-sm text-amber-200"
+                    role="status"
+                >
+                    Raise Engineering + Manufacturing to at least {qualityRecoveryThreshold}% to stop quality decay;
+                    then R&D will restore quality.
                 </div>
             {/if}
             {#if showBrandRecoveryHint && brandRecoveryThreshold != null}
-                <div class="rounded bg-amber-900/30 border border-amber-700/50 text-amber-200 px-4 py-3 text-sm" role="status">
-                    Raise Marketing to at least {brandRecoveryThreshold}% to stop brand decay; then marketing will restore brand strength.
+                <div
+                    class="rounded border border-amber-700/50 bg-amber-900/30 px-4 py-3 text-sm text-amber-200"
+                    role="status"
+                >
+                    Raise Marketing to at least {brandRecoveryThreshold}% to stop brand decay; then marketing will
+                    restore brand strength.
                 </div>
             {/if}
 
             <DiscretionarySpendingSection
-            {budget}
-            discretionaryBudget={displayDiscretionaryBudget}
-            {formatCurrency}
-            {normalizePercentages}
-            industry={company.industry}
-            currencyScaleTooltipMode={macro.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
-            onBudgetChange={() => onBudgetChange()}
-            company={company}
-            macro={macro}
-        />
+                {budget}
+                discretionaryBudget={displayDiscretionaryBudget}
+                {formatCurrency}
+                {normalizePercentages}
+                industry={company.industry}
+                currencyScaleTooltipMode={macro.monetaryStandard === 'bitcoin' ? 'compact' : 'usdFiat'}
+                onBudgetChange={() => onBudgetChange()}
+                {company}
+                {macro}
+            />
 
-        <AllocateWorkforceSection
-            {budget}
-            {projectedWorkforce}
-            {company}
-            {macro}
-            {formatCurrency}
-            onBudgetChange={() => onBudgetChange()}
-        />
-        <AllocateAdvancedSection
-            {gameId}
-            {playerId}
-            {company}
-            {macro}
-            {formatCurrency}
-            {buybackAmount}
-            onBuybackAmountChange={(v) => (buybackAmount = v)}
-            maxBuybackAmount={maxBuybackAmount}
-            buybackPreview={buybackPreview}
-            buybackError={buybackError}
-            isBuybackSubmitting={isBuybackSubmitting}
-            onExecuteBuyback={executeBuyback}
-        />
+            <AllocateWorkforceSection
+                {budget}
+                {projectedWorkforce}
+                {company}
+                {macro}
+                {formatCurrency}
+                onBudgetChange={() => onBudgetChange()}
+            />
+            <AllocateAdvancedSection
+                {gameId}
+                {playerId}
+                {company}
+                {macro}
+                {formatCurrency}
+                {buybackAmount}
+                onBuybackAmountChange={v => (buybackAmount = v)}
+                {maxBuybackAmount}
+                {buybackPreview}
+                {buybackError}
+                {isBuybackSubmitting}
+                onExecuteBuyback={executeBuyback}
+            />
         </div>
     </div>
 {/if}

@@ -1,9 +1,6 @@
 import type { ExplorationMap } from '../types';
 
-export function anchorLocationForWitnesses(
-    map: ExplorationMap,
-    witnessingSlots: number[]
-): string | undefined {
+export function anchorLocationForWitnesses(map: ExplorationMap, witnessingSlots: number[]): string | undefined {
     const counts = new Map<string, number>();
     for (const slot of witnessingSlots) {
         const locId = map.positions[String(slot)];

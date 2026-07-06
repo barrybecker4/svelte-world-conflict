@@ -6,10 +6,10 @@ const SUGGESTED_ACTIONS_HEADER =
 /** Remove DM-invented suggested actions (not echoed player turns). */
 export function stripSuggestedCourseOfAction(text: string, echoLines: string[] = []): string {
     const lines = text.split('\n');
-    const headerIdx = lines.findIndex((line) => SUGGESTED_ACTIONS_HEADER.test(line.trim()));
+    const headerIdx = lines.findIndex(line => SUGGESTED_ACTIONS_HEADER.test(line.trim()));
     let kept = headerIdx >= 0 ? lines.slice(0, headerIdx) : [...lines];
 
-    const hasNarration = kept.some((line) => {
+    const hasNarration = kept.some(line => {
         const t = line.trim();
         return t && !isFormattedTurnLine(t);
     });

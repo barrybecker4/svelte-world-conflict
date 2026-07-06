@@ -1,7 +1,4 @@
-import type {
-    GalacticGameStateData,
-    PlayerEliminationEvent
-} from '$lib/game/entities/gameTypes';
+import type { GalacticGameStateData, PlayerEliminationEvent } from '$lib/game/entities/gameTypes';
 import type { AdvanceSimulationPresentation } from '$lib/game/actions/types';
 import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
 import { battleAnimations, processNewBattleReplays } from '$lib/client/stores/battleAnimationStore';
@@ -35,7 +32,10 @@ export function useBattleCoordinator() {
         return false;
     }
 
-    function getDisplayPlanet(planet: GalacticGameStateData['planets'][number], animations: Map<string, BattleAnimationState>) {
+    function getDisplayPlanet(
+        planet: GalacticGameStateData['planets'][number],
+        animations: Map<string, BattleAnimationState>
+    ) {
         for (const anim of animations.values()) {
             if (anim.replay.planetId === planet.id && anim.preBattlePlanetState) {
                 if (anim.phase === 'outcome' || anim.phase === 'done') {

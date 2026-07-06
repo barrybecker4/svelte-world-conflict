@@ -46,7 +46,7 @@
     let dragFrom = $state<number | null>(null);
 
     function buildSeats(): CreateGameSeat[] {
-        return slots.map((s) => {
+        return slots.map(s => {
             if (s.kind === 'human') return { kind: 'human', name: playerName.trim() };
             if (s.kind === 'open') return { kind: 'open' };
             return { kind: 'ai', difficulty: s.difficulty };
@@ -68,9 +68,7 @@
 <div class="configure-page">
     <header class="header">
         <h1>New game</h1>
-        <p class="sub">
-            Shogi drops + Capablanca pieces on a 10×8 board. Drag cards to swap White/Black.
-        </p>
+        <p class="sub">Shogi drops + Capablanca pieces on a 10×8 board. Drag cards to swap White/Black.</p>
     </header>
 
     {#if error}
@@ -84,14 +82,14 @@
                 class:dragging={dragFrom === idx}
                 role="listitem"
                 draggable="true"
-                ondragstart={(e) => {
+                ondragstart={e => {
                     dragFrom = idx;
                     e.dataTransfer?.setData('text/plain', String(idx));
                     e.dataTransfer!.effectAllowed = 'move';
                 }}
                 ondragend={() => (dragFrom = null)}
-                ondragover={(e) => e.preventDefault()}
-                ondrop={(e) => {
+                ondragover={e => e.preventDefault()}
+                ondrop={e => {
                     e.preventDefault();
                     const from = Number(e.dataTransfer?.getData('text/plain'));
                     if ((from === 0 || from === 1) && from !== idx) swapSlots();
@@ -119,7 +117,12 @@
         <h2 id="opp-heading">Other seat</h2>
         <div class="mode-row">
             <label class="radio">
-                <input type="radio" name="opp" checked={opponentMode === 'open'} onchange={() => setOpponentMode('open')} />
+                <input
+                    type="radio"
+                    name="opp"
+                    checked={opponentMode === 'open'}
+                    onchange={() => setOpponentMode('open')}
+                />
                 Open (human joins later)
             </label>
             <label class="radio">
@@ -133,7 +136,7 @@
                 <select
                     class="diff-select"
                     value={slots[otherIndex].kind === 'ai' ? slots[otherIndex].difficulty : 'medium'}
-                    onchange={(e) => setAiDifficulty(e.currentTarget.value as AiDifficulty)}
+                    onchange={e => setAiDifficulty(e.currentTarget.value as AiDifficulty)}
                 >
                     <option value="easy">Easy</option>
                     <option value="medium">Medium</option>
@@ -161,16 +164,30 @@
         flex-direction: column;
         gap: 1.25rem;
     }
-    .header h1 { margin: 0 0 0.35rem; font-size: 1.65rem; }
-    .sub { margin: 0; color: #94a3b8; font-size: 0.95rem; line-height: 1.45; }
-    .err { margin: 0; color: #fca5a5; font-size: 0.9rem; }
+    .header h1 {
+        margin: 0 0 0.35rem;
+        font-size: 1.65rem;
+    }
+    .sub {
+        margin: 0;
+        color: #94a3b8;
+        font-size: 0.95rem;
+        line-height: 1.45;
+    }
+    .err {
+        margin: 0;
+        color: #fca5a5;
+        font-size: 0.9rem;
+    }
     .seat-row {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 1rem;
     }
     @media (max-width: 520px) {
-        .seat-row { grid-template-columns: 1fr; }
+        .seat-row {
+            grid-template-columns: 1fr;
+        }
     }
     .seat-card {
         background: rgba(30, 41, 59, 0.75);
@@ -178,20 +195,94 @@
         border-radius: 10px;
         padding: 0.85rem 1rem 1rem;
         cursor: grab;
-        transition: border-color 0.15s, opacity 0.15s;
+        transition:
+            border-color 0.15s,
+            opacity 0.15s;
     }
-    .seat-card.dragging { opacity: 0.65; border-color: #38bdf8; }
-    .drag-hint { float: right; color: #64748b; font-size: 1rem; user-select: none; }
-    .seat-head { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; margin-bottom: 0.5rem; }
-    .seat-body { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .name { font-weight: 700; font-size: 1.05rem; color: #f1f5f9; }
-    .tag { font-size: 0.7rem; font-weight: 600; background: #2563eb; color: #fff; padding: 0.15rem 0.45rem; border-radius: 999px; }
-    .summary { margin: 0.65rem 0 0; font-size: 0.8rem; color: #94a3b8; }
-    .opponent-section { border-top: 1px solid #334155; padding-top: 1rem; }
-    .opponent-section h2 { margin: 0 0 0.65rem; font-size: 1rem; color: #e2e8f0; }
-    .mode-row { display: flex; flex-direction: column; gap: 0.45rem; }
-    .radio { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; color: #cbd5e1; cursor: pointer; }
-    .diff-label { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.75rem; font-size: 0.9rem; color: #94a3b8; }
-    .diff-select { max-width: 16rem; padding: 0.45rem 0.6rem; border-radius: 0.5rem; border: 1px solid #475569; background: #1e293b; color: #f8fafc; }
-    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
+    .seat-card.dragging {
+        opacity: 0.65;
+        border-color: #38bdf8;
+    }
+    .drag-hint {
+        float: right;
+        color: #64748b;
+        font-size: 1rem;
+        user-select: none;
+    }
+    .seat-head {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #94a3b8;
+        margin-bottom: 0.5rem;
+    }
+    .seat-body {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    .name {
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: #f1f5f9;
+    }
+    .tag {
+        font-size: 0.7rem;
+        font-weight: 600;
+        background: #2563eb;
+        color: #fff;
+        padding: 0.15rem 0.45rem;
+        border-radius: 999px;
+    }
+    .summary {
+        margin: 0.65rem 0 0;
+        font-size: 0.8rem;
+        color: #94a3b8;
+    }
+    .opponent-section {
+        border-top: 1px solid #334155;
+        padding-top: 1rem;
+    }
+    .opponent-section h2 {
+        margin: 0 0 0.65rem;
+        font-size: 1rem;
+        color: #e2e8f0;
+    }
+    .mode-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+    .radio {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.95rem;
+        color: #cbd5e1;
+        cursor: pointer;
+    }
+    .diff-label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        margin-top: 0.75rem;
+        font-size: 0.9rem;
+        color: #94a3b8;
+    }
+    .diff-select {
+        max-width: 16rem;
+        padding: 0.45rem 0.6rem;
+        border-radius: 0.5rem;
+        border: 1px solid #475569;
+        background: #1e293b;
+        color: #f8fafc;
+    }
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.75rem;
+    }
 </style>

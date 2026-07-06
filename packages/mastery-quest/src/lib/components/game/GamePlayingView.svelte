@@ -43,7 +43,7 @@
 
     $effect(() => {
         if (celebratingSubSkill) {
-            const skill = game.mq.subSkills.find((s) => s.id === celebratingSubSkill);
+            const skill = game.mq.subSkills.find(s => s.id === celebratingSubSkill);
             celebrationSubSkillName = skill?.name ?? celebratingSubSkill;
             showSubSkillCelebration = true;
         }
@@ -101,7 +101,7 @@
                 {streamingMsg}
                 {broadcastStreamingMsg}
                 {onSend}
-                onRaiseHand={onRaiseHand}
+                {onRaiseHand}
                 disabled={streaming}
             />
         </div>
@@ -121,7 +121,9 @@
         <MasteryUnlockOverlay
             type="subSkill"
             name={celebrationSubSkillName}
-            onDismiss={() => { showSubSkillCelebration = false; }}
+            onDismiss={() => {
+                showSubSkillCelebration = false;
+            }}
         />
     {/if}
 
@@ -129,7 +131,9 @@
         <MasteryUnlockOverlay
             type="overall"
             name={game.mq.topic}
-            onDismiss={() => { showMasteredCelebration = false; }}
+            onDismiss={() => {
+                showMasteredCelebration = false;
+            }}
         />
     {/if}
 </div>
@@ -156,7 +160,10 @@
         font-weight: 700;
         color: oklch(0.72 0.18 210);
     }
-    .topic { color: oklch(0.85 0.04 240); font-weight: 500; }
+    .topic {
+        color: oklch(0.85 0.04 240);
+        font-weight: 500;
+    }
     .game-main {
         flex: 1;
         display: flex;
@@ -191,8 +198,15 @@
         overflow-y: auto;
     }
     @media (max-width: 640px) {
-        .resize-handle { display: none; }
-        .game-main { flex-direction: column; }
-        .side-panel { width: 100% !important; padding: 0 0.5rem 0.5rem; }
+        .resize-handle {
+            display: none;
+        }
+        .game-main {
+            flex-direction: column;
+        }
+        .side-panel {
+            width: 100% !important;
+            padding: 0 0.5rem 0.5rem;
+        }
     }
 </style>

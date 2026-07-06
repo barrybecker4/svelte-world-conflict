@@ -1,11 +1,6 @@
 import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { TankBattleState, TankState } from '$lib/game/entities/gameTypes';
-import {
-    advanceBulletWithCollisions,
-    bulletHitsTankThisTick,
-    clampTankToArena,
-    separateTankPair
-} from './collisions';
+import { advanceBulletWithCollisions, bulletHitsTankThisTick, clampTankToArena, separateTankPair } from './collisions';
 import { damageTank, damageWall } from './damage';
 import { applyTankControl, tryFireBullet, updateTankPosition } from './tankPhysics';
 import { checkWinCondition } from './winCondition';
@@ -91,12 +86,7 @@ export function simulateTick(state: TankBattleState): void {
     for (const bullet of state.bullets) {
         const bulletStartX = bullet.x;
         const bulletStartY = bullet.y;
-        const { hitWall } = advanceBulletWithCollisions(
-            bullet,
-            activeWalls,
-            state.arenaWidth,
-            state.arenaHeight
-        );
+        const { hitWall } = advanceBulletWithCollisions(bullet, activeWalls, state.arenaWidth, state.arenaHeight);
         bullet.age++;
 
         if (bullet.age > TANK_BATTLE_CONSTANTS.BULLET_MAX_AGE_TICKS) {
@@ -112,14 +102,7 @@ export function simulateTick(state: TankBattleState): void {
                 if (
                     !tank ||
                     !tankStart ||
-                    !bulletHitsTankThisTick(
-                        bullet,
-                        tank,
-                        bulletStartX,
-                        bulletStartY,
-                        tankStart.x,
-                        tankStart.y
-                    )
+                    !bulletHitsTankThisTick(bullet, tank, bulletStartX, bulletStartY, tankStart.x, tankStart.y)
                 ) {
                     continue;
                 }

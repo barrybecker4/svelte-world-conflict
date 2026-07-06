@@ -9,9 +9,7 @@
     let { state, showResultOverlay = $bindable(false) }: Props = $props();
 
     const winner = $derived(
-        state.winnerId !== undefined
-            ? state.players.find(p => p.slotIndex === state.winnerId)
-            : null
+        state.winnerId !== undefined ? state.players.find(p => p.slotIndex === state.winnerId) : null
     );
 </script>
 
@@ -22,7 +20,7 @@
         tabindex="0"
         aria-label="Dismiss result"
         onclick={() => (showResultOverlay = false)}
-        onkeydown={e => e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null}
+        onkeydown={e => (e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null)}
     >
         <div class="result-card">
             {#if winner}

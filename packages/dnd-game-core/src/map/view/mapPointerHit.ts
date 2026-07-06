@@ -18,9 +18,7 @@ function distSq(ax: number, ay: number, bx: number, by: number): number {
     return dx * dx + dy * dy;
 }
 
-function spreadPlayerMarkers(
-    markers: MapViewForSlot['playerTilePositions']
-): MapViewForSlot['playerTilePositions'] {
+function spreadPlayerMarkers(markers: MapViewForSlot['playerTilePositions']): MapViewForSlot['playerTilePositions'] {
     const byLocation = new Map<string, typeof markers>();
     for (const p of markers) {
         const key = `${Math.round(p.x)}:${Math.round(p.y)}`;

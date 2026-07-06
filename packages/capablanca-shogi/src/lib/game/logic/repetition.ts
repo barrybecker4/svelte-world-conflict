@@ -5,13 +5,7 @@ import type { CSCState } from '$lib/game/types';
  * Includes board, current player, and castling rights (no en passant in this game).
  */
 export function positionHash(state: CSCState): string {
-    const board = state.board
-        .map((row) =>
-            row
-                .map((p) => (p ? `${p.player}${p.type[0]}` : '.'))
-                .join('')
-        )
-        .join('/');
+    const board = state.board.map(row => row.map(p => (p ? `${p.player}${p.type[0]}` : '.')).join('')).join('/');
     const cr = state.castlingRights;
     const rights = `${cr[0].kingside ? 'K' : ''}${cr[0].queenside ? 'Q' : ''}${cr[1].kingside ? 'k' : ''}${cr[1].queenside ? 'q' : ''}`;
     return `${board}|${state.currentPlayer}|${rights}`;

@@ -14,12 +14,7 @@
 {#if tip}
     <div class="tutorial-banner" role="status">
         <span class="tutorial-text">{tip.text}</span>
-        <button
-            type="button"
-            class="tutorial-dismiss"
-            aria-label="Dismiss tip"
-            onclick={() => onDismiss(tip.id)}
-        >
+        <button type="button" class="tutorial-dismiss" aria-label="Dismiss tip" onclick={() => onDismiss(tip.id)}>
             ×
         </button>
     </div>

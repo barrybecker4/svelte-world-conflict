@@ -9,7 +9,7 @@
     export const productionRate: number = 0; // For external reference only
     export let isSelected: boolean = false;
     export let isOwned: boolean = false;
-    export let canMove: boolean = false;  // Whether the player can move ships from this planet
+    export let canMove: boolean = false; // Whether the player can move ships from this planet
     export let hasBattle: boolean = false;
 
     const dispatch = createEventDispatcher<{
@@ -37,7 +37,7 @@
         class="planet"
         class:selected={isSelected}
         class:owned={isOwned}
-        class:canMove={canMove}
+        class:canMove
         class:battle={hasBattle}
         role="button"
         tabindex="0"
@@ -49,47 +49,21 @@
         on:mouseleave={handleMouseLeave}
     >
         <!-- Invisible hit area circle - ensures consistent clickable area for all planets -->
-        <circle
-            r={radius + 8}
-            fill="transparent"
-            stroke="none"
-            class="hit-area"
-        />
+        <circle r={radius + 8} fill="transparent" stroke="none" class="hit-area" />
 
         <!-- Movable indicator - shows when player can move ships from this planet -->
         {#if canMove && !isSelected}
-            <circle
-                r={radius + 6}
-                fill="none"
-                stroke={color}
-                stroke-width="2"
-                opacity="0.7"
-                class="movable-ring"
-            />
+            <circle r={radius + 6} fill="none" stroke={color} stroke-width="2" opacity="0.7" class="movable-ring" />
         {/if}
 
         <!-- Glow effect for selection -->
         {#if isSelected}
-            <circle
-                r={radius + 8}
-                fill="none"
-                stroke={glowColor}
-                stroke-width="3"
-                opacity="0.6"
-                class="glow-ring"
-            />
+            <circle r={radius + 8} fill="none" stroke={glowColor} stroke-width="3" opacity="0.6" class="glow-ring" />
         {/if}
 
         <!-- Battle indicator -->
         {#if hasBattle}
-            <circle
-                r={radius + 12}
-                fill="none"
-                stroke="#ef4444"
-                stroke-width="2"
-                opacity="0.8"
-                class="battle-ring"
-            />
+            <circle r={radius + 12} fill="none" stroke="#ef4444" stroke-width="2" opacity="0.8" class="battle-ring" />
         {/if}
 
         <!-- Planet body -->
@@ -102,11 +76,7 @@
         />
 
         <!-- Planet gradient overlay for 3D effect -->
-        <circle
-            r={radius}
-            fill="url(#planet-gradient)"
-            opacity="0.3"
-        />
+        <circle r={radius} fill="url(#planet-gradient)" opacity="0.3" />
 
         <!-- Ship count -->
         {#if planet.ships > 0}
@@ -124,13 +94,7 @@
 
         <!-- Planet name (shown on hover or selection) -->
         {#if isSelected}
-            <text
-                y={radius + 16}
-                text-anchor="middle"
-                fill="#e5e7eb"
-                font-size="11"
-                class="planet-name"
-            >
+            <text y={radius + 16} text-anchor="middle" fill="#e5e7eb" font-size="11" class="planet-name">
                 {planet.name}
             </text>
         {/if}
@@ -167,8 +131,8 @@
     .ship-count {
         pointer-events: none;
         text-shadow:
-          1px 1px 4px black,
-          1px -2px 4px black;
+            1px 1px 4px black,
+            1px -2px 4px black;
     }
 
     .planet-name {
@@ -189,7 +153,8 @@
     }
 
     @keyframes movable-pulse {
-        0%, 100% {
+        0%,
+        100% {
             opacity: 0.7;
             stroke-width: 2px;
         }
@@ -200,7 +165,8 @@
     }
 
     @keyframes pulse {
-        0%, 100% {
+        0%,
+        100% {
             opacity: 0.6;
         }
         50% {
@@ -209,7 +175,8 @@
     }
 
     @keyframes battle-pulse {
-        0%, 100% {
+        0%,
+        100% {
             opacity: 0.8;
             stroke-width: 2px;
         }

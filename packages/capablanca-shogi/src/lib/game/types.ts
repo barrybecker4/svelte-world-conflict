@@ -1,12 +1,4 @@
-export type PieceType =
-    | 'king'
-    | 'queen'
-    | 'rook'
-    | 'bishop'
-    | 'knight'
-    | 'archbishop'
-    | 'chancellor'
-    | 'pawn';
+export type PieceType = 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'archbishop' | 'chancellor' | 'pawn';
 
 /** 0 = White (bottom, moves up), 1 = Black (top, moves down) */
 export type Player = 0 | 1;

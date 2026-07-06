@@ -18,24 +18,24 @@ import { CRYPT_OF_THE_EMBER_KING_VARIANT_B } from '../../../data/maps/crypt-of-t
 import { CRYPT_OF_THE_EMBER_KING_VARIANT_C } from '../../../data/maps/crypt-of-the-ember-king/variant-c';
 import { CRYPT_OF_THE_EMBER_KING_VARIANT_D } from '../../../data/maps/crypt-of-the-ember-king/variant-d';
 
-export const MAP_VARIANT_PACKAGES: Record<string, Record<string, Record<string, LevelBlueprint> > > = {
+export const MAP_VARIANT_PACKAGES: Record<string, Record<string, Record<string, LevelBlueprint>>> = {
     'sunless-citadel': {
-        'a': SUNLESS_CITADEL_VARIANT_A,
-        'b': SUNLESS_CITADEL_VARIANT_B,
-        'c': SUNLESS_CITADEL_VARIANT_C,
-        'd': SUNLESS_CITADEL_VARIANT_D
+        a: SUNLESS_CITADEL_VARIANT_A,
+        b: SUNLESS_CITADEL_VARIANT_B,
+        c: SUNLESS_CITADEL_VARIANT_C,
+        d: SUNLESS_CITADEL_VARIANT_D
     },
     'forge-of-fury': {
-        'a': FORGE_OF_FURY_VARIANT_A,
-        'b': FORGE_OF_FURY_VARIANT_B,
-        'c': FORGE_OF_FURY_VARIANT_C,
-        'd': FORGE_OF_FURY_VARIANT_D
+        a: FORGE_OF_FURY_VARIANT_A,
+        b: FORGE_OF_FURY_VARIANT_B,
+        c: FORGE_OF_FURY_VARIANT_C,
+        d: FORGE_OF_FURY_VARIANT_D
     },
     'crypt-of-the-ember-king': {
-        'a': CRYPT_OF_THE_EMBER_KING_VARIANT_A,
-        'b': CRYPT_OF_THE_EMBER_KING_VARIANT_B,
-        'c': CRYPT_OF_THE_EMBER_KING_VARIANT_C,
-        'd': CRYPT_OF_THE_EMBER_KING_VARIANT_D
+        a: CRYPT_OF_THE_EMBER_KING_VARIANT_A,
+        b: CRYPT_OF_THE_EMBER_KING_VARIANT_B,
+        c: CRYPT_OF_THE_EMBER_KING_VARIANT_C,
+        d: CRYPT_OF_THE_EMBER_KING_VARIANT_D
     }
 };
 

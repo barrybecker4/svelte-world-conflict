@@ -11,7 +11,10 @@ export function getWorkerAuthConfig(env: Record<string, unknown>): AuthConfig {
         appName: 'Depths & Dragons',
         requirePaidSubscription: requirePaid,
         entitlementAllowlistEmails: allowlistRaw
-            ? allowlistRaw.split(',').map((e) => e.trim()).filter(Boolean)
+            ? allowlistRaw
+                  .split(',')
+                  .map(e => e.trim())
+                  .filter(Boolean)
             : undefined
     };
 }

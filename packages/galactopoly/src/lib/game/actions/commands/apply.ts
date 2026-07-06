@@ -1,8 +1,8 @@
-import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
-import type {ApplyGalactopolyResult, GalactopolyAction} from '../types';
-import {applyAuctionBid, applyAuctionEnd, applyAuctionPass} from './auction';
-import {applyDrawCard, applyExecuteCardAction} from './card';
-import {applyJailAction} from './jail';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { ApplyGalactopolyResult, GalactopolyAction } from '../types';
+import { applyAuctionBid, applyAuctionEnd, applyAuctionPass } from './auction';
+import { applyDrawCard, applyExecuteCardAction } from './card';
+import { applyJailAction } from './jail';
 import {
     applyBuyProperty,
     applyBuild,
@@ -11,9 +11,9 @@ import {
     applyPayRent,
     applySellProperty
 } from './property';
-import {applyRoll} from './roll';
-import {applyTradeAccept, applyTradeNegotiate, applyTradeOffer, applyTradeReject} from './trade';
-import {applyBankrupt, applyEndTurn, applyPlayerDisconnected} from './turn';
+import { applyRoll } from './roll';
+import { applyTradeAccept, applyTradeNegotiate, applyTradeOffer, applyTradeReject } from './trade';
+import { applyBankrupt, applyEndTurn, applyPlayerDisconnected } from './turn';
 
 function applyPropertyAction(gs: GalactopolyGameState, action: GalactopolyAction): ApplyGalactopolyResult | null {
     switch (action.type) {
@@ -104,7 +104,8 @@ export function applyGalactopolyAction(gs: GalactopolyGameState, action: Galacto
         applyPrimaryAction(gs, action) ??
         applyPropertyAction(gs, action) ??
         applyTradeAction(gs, action) ??
-        applyAuctionAction(gs, action) ?? (() => {
+        applyAuctionAction(gs, action) ??
+        (() => {
             throw new Error(`Unknown action type: ${(action as GalactopolyAction).type}`);
         })()
     );

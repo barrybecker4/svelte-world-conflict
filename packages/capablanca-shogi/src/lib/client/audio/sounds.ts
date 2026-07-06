@@ -25,8 +25,8 @@ export const SOUND_CONFIGS: Record<SoundType, SoundConfig> = {
     [SOUNDS.CAPTURE]: {
         type: 'note',
         frequencies: [
-            { t: 0.00, p: 330, d: 2 },
-            { t: 0.00, p: 165, d: 4 },
+            { t: 0.0, p: 330, d: 2 },
+            { t: 0.0, p: 165, d: 4 },
             { t: 0.04, p: 110, d: 5 }
         ],
         volume: EFFECT * 2.0,
@@ -50,16 +50,16 @@ export const SOUND_CONFIGS: Record<SoundType, SoundConfig> = {
     [SOUNDS.VICTORY]: {
         type: 'note',
         frequencies: [
-            { t: 0.00, p: 392,  d: 5 },
-            { t: 0.11, p: 523,  d: 5 },
-            { t: 0.22, p: 659,  d: 5 },
-            { t: 0.33, p: 784,  d: 5 },
-            { t: 0.50, p: 523,  d: 26 },
-            { t: 0.54, p: 659,  d: 26 },
-            { t: 0.58, p: 784,  d: 26 },
+            { t: 0.0, p: 392, d: 5 },
+            { t: 0.11, p: 523, d: 5 },
+            { t: 0.22, p: 659, d: 5 },
+            { t: 0.33, p: 784, d: 5 },
+            { t: 0.5, p: 523, d: 26 },
+            { t: 0.54, p: 659, d: 26 },
+            { t: 0.58, p: 784, d: 26 },
             { t: 0.62, p: 1047, d: 26 }
         ],
-        volume: VICTORY * 0.60,
+        volume: VICTORY * 0.6,
         length: 2.4
     }
 };

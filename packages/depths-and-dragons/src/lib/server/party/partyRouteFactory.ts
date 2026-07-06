@@ -37,7 +37,7 @@ export function createPartyPostRoute<TBody extends { playerSlot?: number; claimI
                 storage,
                 game,
                 { playerSlot: validated.playerSlot, claimId: validated.claimId },
-                (g) => config.apply(g, body),
+                g => config.apply(g, body),
                 wsNotifyEnv(validPlatform)
             );
             if (!result.ok) {

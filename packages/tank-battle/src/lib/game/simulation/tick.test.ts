@@ -127,9 +127,7 @@ describe('simulateTick', () => {
         const state = createInitialState('tb-test', 'arena-classic', makePlayers(2));
         state.phase = 'playing';
         const wall = state.walls.find(w => !w.destroyed && w.x > 40)!;
-        const hitsNeeded = Math.ceil(
-            TANK_BATTLE_CONSTANTS.WALL_MAX_HP / state.gameplaySettings.bulletDamage
-        );
+        const hitsNeeded = Math.ceil(TANK_BATTLE_CONSTANTS.WALL_MAX_HP / state.gameplaySettings.bulletDamage);
 
         for (let i = 0; i < hitsNeeded; i++) {
             state.bullets = [

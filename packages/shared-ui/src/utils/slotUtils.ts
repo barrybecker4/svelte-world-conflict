@@ -21,11 +21,7 @@ export interface SlotInfoOptions {
     maxPlayers?: number;
 }
 
-function isCurrentPlayer(
-    slotIndex: number,
-    slotPlayerName: string | undefined,
-    options: SlotInfoOptions
-): boolean {
+function isCurrentPlayer(slotIndex: number, slotPlayerName: string | undefined, options: SlotInfoOptions): boolean {
     const name = options.currentPlayerName?.trim();
     if (name && slotPlayerName?.trim()) {
         return name === slotPlayerName.trim();
@@ -41,8 +37,7 @@ export function getSlotInfoFromGame(game: any, slotIndex: number, options: SlotI
 
     if (game?.pendingConfiguration?.playerSlots) {
         const slots = game.pendingConfiguration.playerSlots;
-        const slot =
-            slots.find((s: { slotIndex?: number }) => s?.slotIndex === slotIndex) ?? slots[slotIndex];
+        const slot = slots.find((s: { slotIndex?: number }) => s?.slotIndex === slotIndex) ?? slots[slotIndex];
 
         if (!slot || slot.type === 'Off' || slot.type === 'Disabled') {
             return {
@@ -197,5 +192,8 @@ export function countActivePlayers(game: any): number {
  * Counts total active slots (non-Off slots)
  */
 export function countTotalActiveSlots(game: any): number {
-    return game?.pendingConfiguration?.playerSlots?.filter((s: { type?: string } | null) => s && s.type !== 'Off').length || 4;
+    return (
+        game?.pendingConfiguration?.playerSlots?.filter((s: { type?: string } | null) => s && s.type !== 'Off')
+            .length || 4
+    );
 }

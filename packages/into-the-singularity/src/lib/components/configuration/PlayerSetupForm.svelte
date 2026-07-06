@@ -40,13 +40,15 @@
     <h2>Your Company</h2>
     <div class="form-row">
         <label for="companyName">
-            <MetricTooltip text="Unique identifier for the company that you will control in the game">Company Name</MetricTooltip>
+            <MetricTooltip text="Unique identifier for the company that you will control in the game"
+                >Company Name</MetricTooltip
+            >
         </label>
         <input
             id="companyName"
             type="text"
             value={companyName}
-            oninput={(e) => onCompanyNameChange(e.currentTarget.value)}
+            oninput={e => onCompanyNameChange(e.currentTarget.value)}
             placeholder="Enter company name"
             class="input"
             required
@@ -55,14 +57,15 @@
     <div class="form-row form-row-two">
         <div class="field-group">
             <label for="industry">
-                <MetricTooltip text="Each industry has certain advantages/disadvantages and different budget allocation guidelines"
+                <MetricTooltip
+                    text="Each industry has certain advantages/disadvantages and different budget allocation guidelines"
                     >Industry</MetricTooltip
                 >
             </label>
             <select
                 id="industry"
                 value={selectedIndustry}
-                onchange={(e) => onIndustryChange(e.currentTarget.value as Industry)}
+                onchange={e => onIndustryChange(e.currentTarget.value as Industry)}
                 class="select"
             >
                 {#each industries as { key, name }}
@@ -72,14 +75,15 @@
         </div>
         <div class="field-group">
             <label for="location">
-                <MetricTooltip text="Different cities around the world have unique regulatory environments, employee specialties, costs, and available resources"
+                <MetricTooltip
+                    text="Different cities around the world have unique regulatory environments, employee specialties, costs, and available resources"
                     >Location</MetricTooltip
                 >
             </label>
             <select
                 id="location"
                 value={selectedLocation}
-                onchange={(e) => onLocationChange(e.currentTarget.value as Location)}
+                onchange={e => onLocationChange(e.currentTarget.value as Location)}
                 class="select"
             >
                 {#each locations as { key, name }}
@@ -97,7 +101,7 @@
         <select
             id="tier"
             value={selectedTier}
-            onchange={(e) => onTierChange(e.currentTarget.value as StartingTier)}
+            onchange={e => onTierChange(e.currentTarget.value as StartingTier)}
             class="select"
         >
             {#each STARTING_TIER_OPTIONS as tier}

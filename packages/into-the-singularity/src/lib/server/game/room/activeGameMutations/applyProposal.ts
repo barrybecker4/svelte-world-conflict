@@ -79,13 +79,7 @@ async function applyCreateProposal(
         return { ok: false, status: 400, body: { error: validationError } };
     }
 
-    const proposal = createProposal(
-        fromCompanyId,
-        toCompanyId,
-        body.proposal.type,
-        body.proposal.terms,
-        loop.state
-    );
+    const proposal = createProposal(fromCompanyId, toCompanyId, body.proposal.type, body.proposal.terms, loop.state);
 
     if (toPlayer.isAI) {
         return applyAiProposalResponse(loop, gameStorage, workerUrl, proposal, toCompany, fromCompanyId, body.playerId);
@@ -141,9 +135,7 @@ async function applyAiProposalResponse(
     };
     await persistMutationWithAction(loop, gameStorage, workerUrl, createAction, createResult);
 
-    const counterProposal = respondResult.newProposalId
-        ? state.proposals.get(respondResult.newProposalId)
-        : undefined;
+    const counterProposal = respondResult.newProposalId ? state.proposals.get(respondResult.newProposalId) : undefined;
     return {
         ok: true,
         status: 200,
@@ -184,12 +176,7 @@ async function applyRespondToProposal(
         return { ok: false, status: 403, body: { error: 'Not authorized to respond to this proposal' } };
     }
 
-    const result = respondToProposal(
-        proposalId,
-        body.response.response,
-        loop.state,
-        body.response.counterTerms
-    );
+    const result = respondToProposal(proposalId, body.response.response, loop.state, body.response.counterTerms);
     if (!result.success) {
         return { ok: false, status: 400, body: { error: result.error ?? 'Proposal response failed' } };
     }

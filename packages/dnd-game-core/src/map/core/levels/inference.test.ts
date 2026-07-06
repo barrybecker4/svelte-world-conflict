@@ -4,11 +4,7 @@ import { locationMapLevel } from './mapLevels';
 
 describe('inferLevelForDiscover levelDelta', () => {
     function ravineMap() {
-        return createExplorationMap(
-            [0],
-            { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 },
-            'opening'
-        )!;
+        return createExplorationMap([0], { id: 'ravine-stairs', label: 'Ravine Stairs', x: 0, y: 0 }, 'opening')!;
     }
 
     it('levelDelta down from surface parent assigns -1', () => {

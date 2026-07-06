@@ -16,7 +16,7 @@ export function stripDmInternalMarkers(narrative: string): string {
     clean = clean.replace(SERVER_ROLL_LINE, '');
     clean = clean
         .split('\n')
-        .map((line) => line.replace(/[ \t]{2,}/g, ' ').trimEnd())
+        .map(line => line.replace(/[ \t]{2,}/g, ' ').trimEnd())
         .join('\n');
     clean = clean.replace(/\n{3,}/g, '\n\n');
     return clean.trimEnd();

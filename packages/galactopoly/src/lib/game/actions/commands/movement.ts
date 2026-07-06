@@ -1,13 +1,9 @@
-import type {GalactopolyGameState} from '$lib/game/state/GalactopolyGameState';
-import {DiceRoller} from '$lib/game/mechanics/DiceRoller';
-import {type LandingAction, LandingHandler} from '$lib/game/mechanics/LandingHandler';
-import {wouldPassHyperwarp} from '$lib/game/constants/movementOrder';
-import type {MovementReplay} from '$lib/game/entities/gameTypes';
-import {
-    createGoToPrisonReplays,
-    createMovementReplay,
-    type DiceRoll
-} from '$lib/game/utils/movementReplayUtils';
+import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
+import { type LandingAction, LandingHandler } from '$lib/game/mechanics/LandingHandler';
+import { wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
+import type { MovementReplay } from '$lib/game/entities/gameTypes';
+import { createGoToPrisonReplays, createMovementReplay, type DiceRoll } from '$lib/game/utils/movementReplayUtils';
 
 const PRISON_POSITION = 0;
 

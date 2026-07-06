@@ -4,11 +4,7 @@
     import type { PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
     import { updateCamera, type CameraState } from '$lib/client/camera/viewport';
     import { recenterCameraForZoom, worldViewportSize } from '$lib/client/camera/viewportZoom';
-    import {
-        createShipExplosion,
-        type ExplosionEffect,
-        type ExplosionSpawn
-    } from '$lib/game/rendering/drawExplosion';
+    import { createShipExplosion, type ExplosionEffect, type ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import {
         createPhotonImpact,
         createPhaserImpact,

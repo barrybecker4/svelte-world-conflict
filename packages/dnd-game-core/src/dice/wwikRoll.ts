@@ -15,7 +15,7 @@ export function buildWwikBeatPlan(input: {
     const wwik = wwikIntentFromBatch(input.userBatch);
     if (!wwik) return emptyBeatPlan();
 
-    const slot = input.userBatch.find((m) => m.oocIntent?.type === 'wwik')?.authorSlot;
+    const slot = input.userBatch.find(m => m.oocIntent?.type === 'wwik')?.authorSlot;
     const sheetId = typeof slot === 'number' ? String(slot) : input.sheet.id;
 
     const dc = wwikDcForDifficulty(input.difficulty);
@@ -39,7 +39,7 @@ export function buildWwikBeatPlan(input: {
 }
 
 export function wwikRequestingSlot(userBatch: ChatMessage[]): number | undefined {
-    const message = userBatch.find((m) => m.oocIntent?.type === 'wwik');
+    const message = userBatch.find(m => m.oocIntent?.type === 'wwik');
     return typeof message?.authorSlot === 'number' ? message.authorSlot : undefined;
 }
 
@@ -51,17 +51,12 @@ export function roomLabelForSlot(game: GameRecord, slot: number): string | undef
     return map.locations[roomId]?.label?.trim() || roomId;
 }
 
-export function buildWwikRagQuery(input: {
-    userBatch: ChatMessage[];
-    game: GameRecord;
-    ragBias?: string;
-}): string {
+export function buildWwikRagQuery(input: { userBatch: ChatMessage[]; game: GameRecord; ragBias?: string }): string {
     const wwik = wwikIntentFromBatch(input.userBatch);
     if (!wwik) return '';
 
     const slot = wwikRequestingSlot(input.userBatch);
-    const roomContext =
-        slot != null ? roomLabelForSlot(input.game, slot) : undefined;
+    const roomContext = slot != null ? roomLabelForSlot(input.game, slot) : undefined;
 
     return [wwik.skill, wwik.topic, input.ragBias, roomContext].filter(Boolean).join(' ');
 }

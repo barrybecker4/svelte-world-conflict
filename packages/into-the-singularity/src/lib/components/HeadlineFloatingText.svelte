@@ -34,7 +34,9 @@
         white-space: nowrap;
         pointer-events: none;
         z-index: 99998;
-        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.5);
+        text-shadow:
+            2px 2px 4px rgba(0, 0, 0, 0.9),
+            0 0 8px rgba(0, 0, 0, 0.5);
         animation: headlineFloatUp 2.5s ease-out forwards;
     }
 

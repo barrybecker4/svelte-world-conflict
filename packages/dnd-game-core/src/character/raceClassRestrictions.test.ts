@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { CHARACTER_GENDERS } from './characterOptions';
-import {
-    allowedClassesForRace,
-    countAllowedRaceClassCombos,
-    isRaceClassAllowed
-} from './raceClassRestrictions';
+import { allowedClassesForRace, countAllowedRaceClassCombos, isRaceClassAllowed } from './raceClassRestrictions';
 
 describe('raceClassRestrictions', () => {
     it('allows all classes for humans', () => {

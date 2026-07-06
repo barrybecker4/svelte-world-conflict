@@ -4,11 +4,7 @@ import { createClientStorage } from 'multiplayer-framework/shared';
 import { goto } from '$app/navigation';
 import { joinSudokuGame } from '$lib/client/playerSession';
 import type { OpenGameInfo } from '$lib/game/types';
-import {
-    createSudokuLobbyMergeOptions,
-    mergeFetchedOpenGamesWithExisting,
-    toOpenGameDisplay
-} from '$lib/lobbyState';
+import { createSudokuLobbyMergeOptions, mergeFetchedOpenGamesWithExisting, toOpenGameDisplay } from '$lib/lobbyState';
 
 export interface OpenGameDisplay {
     gameId: string;

@@ -10,13 +10,7 @@
         isMortgaged?: boolean;
     }
 
-    let {
-        spaceType,
-        bannerBaseColor,
-        buildingCount,
-        isOwned = false,
-        isMortgaged = false
-    }: Props = $props();
+    let { spaceType, bannerBaseColor, buildingCount, isOwned = false, isMortgaged = false }: Props = $props();
 </script>
 
 {#if (spaceType === 'property' || spaceType === 'spaceport') && bannerBaseColor}
@@ -62,7 +56,9 @@
         padding-left: clamp(0.9em, min(1.5vw, 1.5vh), 2.1em);
         padding-right: 0.15em;
         background-color: color-mix(in srgb, var(--banner-base) 88%, black 12%);
-        transition: background-color 0.2s ease, filter 0.2s ease;
+        transition:
+            background-color 0.2s ease,
+            filter 0.2s ease;
     }
 
     .property-banner.owned {

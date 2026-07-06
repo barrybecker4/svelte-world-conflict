@@ -1,10 +1,5 @@
 import type { MapGrid, MapRegion, MapRegionAppearance } from '../types';
-import {
-    TILE_FLOOR,
-    TILE_VOID,
-    getTile,
-    type TileMapBounds
-} from '../explorationMapGrid';
+import { TILE_FLOOR, TILE_VOID, getTile, type TileMapBounds } from '../explorationMapGrid';
 import {
     hashLocationSeed,
     isInsideRegionSilhouette,
@@ -54,18 +49,7 @@ export function paintRegionAppearanceOverlays(
     offsetY: number,
     tileset?: ParchmentTileset | null
 ): void {
-    paintOutdoorCorridorTiles(
-        ctx,
-        grid,
-        visible,
-        bounds,
-        regions,
-        regionAppearance,
-        tilePx,
-        offsetX,
-        offsetY,
-        tileset
-    );
+    paintOutdoorCorridorTiles(ctx, grid, visible, bounds, regions, regionAppearance, tilePx, offsetX, offsetY, tileset);
 
     const voidSprite = tileset ? ParchmentSprite.Void : null;
 
@@ -96,15 +80,12 @@ export function paintRegionAppearanceOverlays(
                 }
 
                 const insideSilhouette =
-                    tileInRegionBounds(tx, ty, region) &&
-                    isInsideRegionSilhouette(tx, ty, region, appearance, locId);
+                    tileInRegionBounds(tx, ty, region) && isInsideRegionSilhouette(tx, ty, region, appearance, locId);
                 const onFloor = insideSilhouette && tile === TILE_FLOOR;
                 const onWall = isSilhouetteBoundaryWall(tx, ty, grid, region, appearance, locId);
 
                 if (appearance === 'outdoor' && onFloor) {
-                    const sprite = tileset
-                        ? pickOutdoorFloorSprite(seed, tx, ty)
-                        : ParchmentSprite.FloorOutdoor;
+                    const sprite = tileset ? pickOutdoorFloorSprite(seed, tx, ty) : ParchmentSprite.FloorOutdoor;
                     blitOrFill(ctx, tileset, sprite, px, py, tilePx, () => {
                         ctx.fillStyle = outdoorFloorFill(seed, tx, ty);
                         ctx.fillRect(px + 1, py + 1, tilePx - 2, tilePx - 2);

@@ -70,11 +70,11 @@ describe('listRoomExitsForRoom', () => {
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'armory' });
         const exits = listRoomExitsForRoom(game, 'armory');
-        const dirs = exits.map((e) => e.direction).filter(Boolean);
+        const dirs = exits.map(e => e.direction).filter(Boolean);
         expect(new Set(dirs).size).toBeLessThan(dirs.length);
-        expect(exits.find((e) => e.roomId === 'entry-chamber')?.blocked).toBe(false);
-        expect(exits.find((e) => e.roomId === 'descent-stairs')?.blocked).toBe(true);
-        expect(exits.find((e) => e.roomId === 'goblin-hall')?.blocked).toBe(true);
+        expect(exits.find(e => e.roomId === 'entry-chamber')?.blocked).toBe(false);
+        expect(exits.find(e => e.roomId === 'descent-stairs')?.blocked).toBe(true);
+        expect(exits.find(e => e.roomId === 'goblin-hall')?.blocked).toBe(true);
     });
 
     it('shows descent-stairs as passable after the armory gate opens', () => {
@@ -84,13 +84,12 @@ describe('listRoomExitsForRoom', () => {
         projectActiveBlueprintMap(game, [0], { '0': 'armory' });
         const level = game.dnd.campaignLevels!.levelsById.citadel_l1!;
         const conn = level.blueprint.connections.find(
-            (c) =>
-                (c.from === 'armory' && c.to === 'descent-stairs') ||
-                (c.from === 'descent-stairs' && c.to === 'armory')
+            c =>
+                (c.from === 'armory' && c.to === 'descent-stairs') || (c.from === 'descent-stairs' && c.to === 'armory')
         );
         conn!.doorOpen = true;
         projectActiveBlueprintMap(game, [0], { '0': 'armory' });
-        const stairs = listRoomExitsForRoom(game, 'armory').find((e) => e.roomId === 'descent-stairs');
+        const stairs = listRoomExitsForRoom(game, 'armory').find(e => e.roomId === 'descent-stairs');
         expect(stairs?.blocked).toBe(false);
     });
 
@@ -100,9 +99,9 @@ describe('listRoomExitsForRoom', () => {
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'descent-stairs' });
         const exits = listRoomExitsForRoom(game, 'descent-stairs');
-        const north = exits.filter((e) => e.direction === 'n');
+        const north = exits.filter(e => e.direction === 'n');
         expect(north.length).toBeGreaterThanOrEqual(1);
-        expect(north.some((e) => e.roomId === 'entry-chamber')).toBe(true);
+        expect(north.some(e => e.roomId === 'entry-chamber')).toBe(true);
     });
 
     it('lists north and south exits at entry-chamber on the tile map', () => {
@@ -110,9 +109,7 @@ describe('listRoomExitsForRoom', () => {
         ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
-        const byDir = new Map(
-            listRoomExitsForRoom(game, 'entry-chamber').map((e) => [e.direction, e])
-        );
+        const byDir = new Map(listRoomExitsForRoom(game, 'entry-chamber').map(e => [e.direction, e]));
         expect(byDir.get('n')?.roomId).toBe('armory');
         expect(byDir.get('s')?.roomId).toBe('descent-stairs');
         expect(byDir.get('w')?.roomId).toBe('trapped-corridor');
@@ -124,9 +121,7 @@ describe('listRoomExitsForRoom', () => {
         ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'b');
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
-        const byDir = new Map(
-            listRoomExitsForRoom(game, 'entry-chamber').map((e) => [e.direction, e])
-        );
+        const byDir = new Map(listRoomExitsForRoom(game, 'entry-chamber').map(e => [e.direction, e]));
         expect(byDir.get('w')?.roomId).toBe('kobold-lair');
         expect(byDir.get('e')?.roomId).toBe('trapped-corridor');
     });
@@ -136,12 +131,10 @@ describe('listRoomExitsForRoom', () => {
         ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'd');
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
-        const byDir = new Map(
-            listRoomExitsForRoom(game, 'entry-chamber').map((e) => [e.direction, e])
-        );
+        const byDir = new Map(listRoomExitsForRoom(game, 'entry-chamber').map(e => [e.direction, e]));
         expect(byDir.get('w')?.roomId).toBe('kobold-lair');
         expect(byDir.get('e')?.roomId).toBe('trapped-corridor');
-        const west = listCompassNavSlotsForRoom(game, 'entry-chamber').find((s) => s.direction === 'w');
+        const west = listCompassNavSlotsForRoom(game, 'entry-chamber').find(s => s.direction === 'w');
         expect(west?.exits[0]?.roomId).toBe('kobold-lair');
         expect(west?.status).not.toBe('no_passage');
     });
@@ -152,14 +145,14 @@ describe('listRoomExitsForRoom', () => {
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'entry-chamber' });
         hydrateCampaignLevels(game, sunlessScenario);
-        const kobold = listRoomExitsForRoom(game, 'entry-chamber').find((e) => e.roomId === 'kobold-lair');
+        const kobold = listRoomExitsForRoom(game, 'entry-chamber').find(e => e.roomId === 'kobold-lair');
         expect(kobold?.direction).toBe('w');
     });
 
     it('lists at most one exit per compass direction at ravine-stairs', () => {
         const game = ravineStairsGame();
         const exits = listRoomExitsForRoom(game, 'ravine-stairs');
-        const dirs = exits.map((e) => e.direction).filter(Boolean);
+        const dirs = exits.map(e => e.direction).filter(Boolean);
         expect(new Set(dirs).size).toBe(dirs.length);
         expect(exits.length).toBeGreaterThanOrEqual(3);
     });
@@ -172,9 +165,7 @@ describe('formatExitsForPrompt', () => {
         game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
         projectActiveBlueprintMap(game, [0], { '0': 'armory' });
         const block = formatExitsForPrompt(game, 0);
-        expect(block).toContain(
-            'doorStates [{ "from": "armory", "to": "goblin-hall", "open": true }]'
-        );
+        expect(block).toContain('doorStates [{ "from": "armory", "to": "goblin-hall", "open": true }]');
     });
 });
 
@@ -186,11 +177,11 @@ describe('listCompassNavSlotsForRoom', () => {
         projectActiveBlueprintMap(game, [0], { '0': 'armory' });
         const slots = listCompassNavSlotsForRoom(game, 'armory');
         expect(slots).toHaveLength(4);
-        const open = slots.filter((s) => s.status === 'open');
-        const blocked = slots.filter((s) => s.status === 'blocked');
-        const noPassage = slots.filter((s) => s.status === 'no_passage');
-        expect(open.some((s) => s.exits.some((e) => e.roomId === 'entry-chamber'))).toBe(true);
-        expect(blocked.some((s) => s.exits.some((e) => e.roomId === 'goblin-hall'))).toBe(true);
+        const open = slots.filter(s => s.status === 'open');
+        const blocked = slots.filter(s => s.status === 'blocked');
+        const noPassage = slots.filter(s => s.status === 'no_passage');
+        expect(open.some(s => s.exits.some(e => e.roomId === 'entry-chamber'))).toBe(true);
+        expect(blocked.some(s => s.exits.some(e => e.roomId === 'goblin-hall'))).toBe(true);
         expect(noPassage.length).toBeGreaterThan(0);
         for (const slot of noPassage) expect(slot.exits).toHaveLength(0);
     });
@@ -199,7 +190,7 @@ describe('listCompassNavSlotsForRoom', () => {
         const game = ravineStairsGame();
         const slots = listCompassNavSlotsForRoom(game, 'ravine-stairs');
         expect(slots).toHaveLength(4);
-        expect(slots.some((s) => s.status === 'no_passage')).toBe(true);
+        expect(slots.some(s => s.status === 'no_passage')).toBe(true);
         for (const slot of slots) {
             if (slot.status === 'no_passage') expect(slot.exits).toHaveLength(0);
             else expect(slot.exits.length).toBeGreaterThan(0);
@@ -223,9 +214,7 @@ describe('formatCompassNavForPrompt', () => {
 
 describe('exitButtonLabel', () => {
     it('uses compass labels, not destination names', () => {
-        const exits: RoomExitView[] = [
-            { direction: 'w', roomId: 'old-road', label: 'Old Cart Track', blocked: false }
-        ];
+        const exits: RoomExitView[] = [{ direction: 'w', roomId: 'old-road', label: 'Old Cart Track', blocked: false }];
         expect(exitButtonLabel(exits[0]!, exits)).toBe('West');
     });
 

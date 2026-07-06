@@ -1,5 +1,10 @@
 import type { ScenarioLevelConstraints } from '@dnd/game-core/types';
-import { adjacenciesForLevel, landmarksForLevel, levelDefinitionFor, roomsForLevel } from '@dnd/game-core/level/constraints/levelConstraints';
+import {
+    adjacenciesForLevel,
+    landmarksForLevel,
+    levelDefinitionFor,
+    roomsForLevel
+} from '@dnd/game-core/level/constraints/levelConstraints';
 
 export const LEVEL_BLUEPRINT_SCHEMA_HINT = `{
   "rooms": [{ "id": "string", "label": "string", "appearance": "dungeon|circle|cavern|outdoor", "x": number, "y": number, "widthFt": number, "heightFt": number }],
@@ -20,20 +25,18 @@ export function buildLevelBlueprintSystemPrompt(
 
     const roomLines = rooms
         .map(
-            (r) =>
+            r =>
                 `- ${r.roomId}: "${r.label}" (${r.appearance}, ${r.widthFt}ft${r.heightFt ? ` x ${r.heightFt}ft` : r.diameterFt ? ` dia ${r.diameterFt}ft` : ''})`
         )
         .join('\n');
     const adjLines = adjacencies
         .map(
-            (a) =>
+            a =>
                 `- ${a.from} -> ${a.to}${a.connectionType ? ` (${a.connectionType})` : ''}${a.direction ? ` direction ${a.direction}` : ''}`
         )
         .join('\n');
     const landmarkLines =
-        landmarks.length > 0
-            ? landmarks.map((l) => `- ${l.roomId}: ${l.kind}`).join('\n')
-            : '(none required)';
+        landmarks.length > 0 ? landmarks.map(l => `- ${l.roomId}: ${l.kind}`).join('\n') : '(none required)';
 
     return `You generate a complete dungeon/outdoor level blueprint as strict JSON for a D&D adventure module.
 
@@ -72,5 +75,5 @@ export function buildLevelBlueprintRepairPrompt(issues: string[]): string {
     return `The previous blueprint failed validation. Fix ONLY the listed issues and return the full corrected JSON blueprint.
 
 ISSUES:
-${issues.map((i) => `- ${i}`).join('\n')}`;
+${issues.map(i => `- ${i}`).join('\n')}`;
 }

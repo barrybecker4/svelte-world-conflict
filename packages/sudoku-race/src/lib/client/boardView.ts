@@ -1,10 +1,7 @@
 import type { GameRecord, RedactedGameRecord } from '$lib/game/types';
 import type { CellValidationState } from '$lib/game/validation';
 
-export function getBoardForClient(
-    game: GameRecord | RedactedGameRecord,
-    slot: number | null
-): number[][] | null {
+export function getBoardForClient(game: GameRecord | RedactedGameRecord, slot: number | null): number[][] | null {
     const s = game.sudoku;
     if ('myBoard' in s && s.myBoard) return s.myBoard;
     if (s.sharedBoard) return s.sharedBoard;

@@ -16,11 +16,7 @@ export interface PhaserVisualSpawn {
     impact: ImpactSpawn | null;
 }
 
-export function buildPhaserVisual(
-    state: SpaceWarState,
-    slotIndex: number,
-    angle?: number
-): PhaserVisualSpawn | null {
+export function buildPhaserVisual(state: SpaceWarState, slotIndex: number, angle?: number): PhaserVisualSpawn | null {
     const ship = state.ships[slotIndex];
     if (!ship) return null;
 
@@ -31,10 +27,7 @@ export function buildPhaserVisual(
             slotIndex,
             beamLength: beam.beamLength
         },
-        impact:
-            beam.hitX !== null && beam.hitY !== null
-                ? { x: beam.hitX, y: beam.hitY, variant: 'phaser' }
-                : null
+        impact: beam.hitX !== null && beam.hitY !== null ? { x: beam.hitX, y: beam.hitY, variant: 'phaser' } : null
     };
 }
 
@@ -58,14 +51,7 @@ export function collectNewShipExplosionSpawns(
 
         let color = '#f97316';
         for (const ship of Object.values(next.ships)) {
-            const { dist } = wrappedDelta(
-                explosion.x,
-                explosion.y,
-                ship.x,
-                ship.y,
-                next.worldWidth,
-                next.worldHeight
-            );
+            const { dist } = wrappedDelta(explosion.x, explosion.y, ship.x, ship.y, next.worldWidth, next.worldHeight);
             if (dist < 30) {
                 color = getPlayerColor(ship.slotIndex);
                 break;
@@ -87,14 +73,7 @@ export function collectPhotonImpactSpawns(prev: SpaceWarState, next: SpaceWarSta
         if (nextPhotonIds.has(photon.id)) continue;
 
         const causedShipDeath = newExplosions.some(e => {
-            const { dist } = wrappedDelta(
-                photon.x,
-                photon.y,
-                e.x,
-                e.y,
-                next.worldWidth,
-                next.worldHeight
-            );
+            const { dist } = wrappedDelta(photon.x, photon.y, e.x, e.y, next.worldWidth, next.worldHeight);
             return dist < 40;
         });
         if (causedShipDeath) continue;

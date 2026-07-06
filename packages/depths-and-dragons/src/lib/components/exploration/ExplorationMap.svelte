@@ -23,21 +23,14 @@
     } from '@dnd/game-core/map/render/mapMarkerRender';
     import { TILE_PX } from '@dnd/game-core/map/render/mapRenderConstants';
     import { paintTileMap } from '@dnd/game-core/map/render/mapTileBaseRender';
-    import {
-        loadParchmentTileset,
-        type ParchmentTileset
-    } from '@dnd/game-core/map/render/parchmentTileset';
+    import { loadParchmentTileset, type ParchmentTileset } from '@dnd/game-core/map/render/parchmentTileset';
     import {
         computeFitScale,
         computeMapViewportTransform,
         screenToTileCoords
     } from '@dnd/game-core/map/view/mapViewport';
     import { partyInActiveCombat } from '@dnd/game-core/turn/combat/activeCombat';
-    import {
-        buildLocationLabels,
-        buildOccupantsByLocation,
-        spreadPlayerMarkersByLocation
-    } from './explorationMapView';
+    import { buildLocationLabels, buildOccupantsByLocation, spreadPlayerMarkersByLocation } from './explorationMapView';
 
     interface Props {
         game: GameRecord;
@@ -75,14 +68,10 @@
     let tipY = $state(0);
 
     const map = $derived(game.dnd.explorationMap);
-    const view = $derived(
-        map ? buildMapViewForSlot(map, playerSlot, game.dnd.sheets, game.players) : null
-    );
+    const view = $derived(map ? buildMapViewForSlot(map, playerSlot, game.dnd.sheets, game.players) : null);
 
     const tileBounds = $derived(
-        map && view
-            ? computeTileBounds(map, view.visibleTiles)
-            : { minX: 0, maxX: 1, minY: 0, maxY: 1 }
+        map && view ? computeTileBounds(map, view.visibleTiles) : { minX: 0, maxX: 1, minY: 0, maxY: 1 }
     );
 
     const mapPixelW = $derived((tileBounds.maxX - tileBounds.minX) * TILE_PX);
@@ -90,9 +79,7 @@
     const displayAspect = 1;
 
     const locationLabels = $derived(view ? buildLocationLabels(view.locations) : new Map<string, string>());
-    const occupantsByLocation = $derived(
-        view ? buildOccupantsByLocation(view.positions) : new Map<string, string[]>()
-    );
+    const occupantsByLocation = $derived(view ? buildOccupantsByLocation(view.positions) : new Map<string, string[]>());
     const roomExits = $derived(listRoomExitsForSlot(game, playerSlot));
     const compassNav = $derived(listCompassNavSlots(game, playerSlot));
     const levelLabel = $derived(activeBlueprintLevelLabel(game));
@@ -101,18 +88,12 @@
         return roomId ? listLevelTransitionExits(game, roomId) : [];
     });
     const combatLocksTravel = $derived(partyInActiveCombat(game, playerSlot));
-    const travelLockedTitle =
-        'Combat is active — type a flee or retreat action in chat to leave (e.g. "run east").';
+    const travelLockedTitle = 'Combat is active — type a flee or retreat action in chat to leave (e.g. "run east").';
 
     const hereRoomId = $derived(map?.positions[String(playerSlot)] ?? null);
-    const hereLabel = $derived(
-        hereRoomId ? (locationLabels.get(hereRoomId) ?? hereRoomId) : ''
-    );
+    const hereLabel = $derived(hereRoomId ? (locationLabels.get(hereRoomId) ?? hereRoomId) : '');
 
-    function compassButtonLabel(
-        direction: MapDirection,
-        slot: (typeof compassNav)[number]
-    ): string {
+    function compassButtonLabel(direction: MapDirection, slot: (typeof compassNav)[number]): string {
         if (slot.status === 'no_passage') {
             return `${DIR_LABEL[direction]} (no passage)`;
         }
@@ -124,7 +105,7 @@
     }
 
     function handleCompassClick(direction: MapDirection): void {
-        const slot = compassNav.find((s) => s.direction === direction);
+        const slot = compassNav.find(s => s.direction === direction);
         if (!slot || slot.status === 'no_passage') return;
         const exit = slot.exits[0];
         if (!exit) return;
@@ -198,15 +179,7 @@
         const cssW = rect.width;
         const cssH = rect.height;
         const fit = computeFitScale(cssW, cssH, mapPixelW, mapPixelH);
-        const viewport = computeMapViewportTransform(
-            cssW,
-            cssH,
-            mapPixelW,
-            mapPixelH,
-            scale * fit,
-            panX,
-            panY
-        );
+        const viewport = computeMapViewportTransform(cssW, cssH, mapPixelW, mapPixelH, scale * fit, panX, panY);
         const { tx, ty } = screenToTileCoords(
             e.clientX,
             e.clientY,
@@ -226,7 +199,10 @@
         tipY = e.clientY - rect.top + 12;
     }
 
-    function resizeCanvasForDpr(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): {
+    function resizeCanvasForDpr(
+        canvas: HTMLCanvasElement,
+        ctx: CanvasRenderingContext2D
+    ): {
         cssW: number;
         cssH: number;
     } {
@@ -275,15 +251,7 @@
 
         const { cssW, cssH } = resizeCanvasForDpr(canvasEl, ctx);
         const fit = computeFitScale(cssW, cssH, mapPixelW, mapPixelH);
-        const viewport = computeMapViewportTransform(
-            cssW,
-            cssH,
-            mapPixelW,
-            mapPixelH,
-            scale * fit,
-            panX,
-            panY
-        );
+        const viewport = computeMapViewportTransform(cssW, cssH, mapPixelW, mapPixelH, scale * fit, panX, panY);
 
         ctx.save();
         ctx.translate(viewport.offsetX, viewport.offsetY);
@@ -305,7 +273,7 @@
     $effect(() => {
         if (typeof window === 'undefined') return;
         let cancelled = false;
-        loadParchmentTileset().then((ts) => {
+        loadParchmentTileset().then(ts => {
             if (!cancelled) {
                 parchmentTileset = ts;
                 drawMap();
@@ -347,17 +315,9 @@
             </div>
             {#if view.locations.length > 0}
                 <div class="map-zoom-btns">
-                    <button
-                        type="button"
-                        class="zoom-btn"
-                        title="Zoom in"
-                        onclick={() => zoomBy(ZOOM_STEP)}>+</button
-                    >
-                    <button
-                        type="button"
-                        class="zoom-btn"
-                        title="Zoom out"
-                        onclick={() => zoomBy(1 / ZOOM_STEP)}>−</button
+                    <button type="button" class="zoom-btn" title="Zoom in" onclick={() => zoomBy(ZOOM_STEP)}>+</button>
+                    <button type="button" class="zoom-btn" title="Zoom out" onclick={() => zoomBy(1 / ZOOM_STEP)}
+                        >−</button
                     >
                     <button
                         type="button"
@@ -386,27 +346,18 @@
             >
                 <canvas bind:this={canvasEl} class="h-full w-full"></canvas>
                 {#if hoverTip}
-                    <div
-                        class="hover-tip"
-                        style:left="{tipX}px"
-                        style:top="{tipY}px"
-                        role="tooltip"
-                    >
+                    <div class="hover-tip" style:left="{tipX}px" style:top="{tipY}px" role="tooltip">
                         {hoverTip}
                     </div>
                 {/if}
             </div>
-            {#if onExit && roomExits.some((e) => e.direction)}
+            {#if onExit && roomExits.some(e => e.direction)}
                 <div class="dir-btns" aria-label="Room exits">
                     {#each DIR_ORDER as direction (direction)}
-                        {@const slot = compassNav.find((s) => s.direction === direction)}
+                        {@const slot = compassNav.find(s => s.direction === direction)}
                         {@const exit = slot?.exits[0]}
                         {@const blocked =
-                            !slot ||
-                            slot.status === 'no_passage' ||
-                            !exit ||
-                            exit.blocked ||
-                            combatLocksTravel}
+                            !slot || slot.status === 'no_passage' || !exit || exit.blocked || combatLocksTravel}
                         <button
                             type="button"
                             class="exit-btn {blocked ? 'exit-blocked' : 'exit-open'}"

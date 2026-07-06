@@ -65,6 +65,15 @@
     }: Props = $props();
 
     const heroColorClass = $derived(getPropertyHeroColorClass(propertyColor as any));
+
+    const ownerIcon =
+        '<svg viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z" stroke="currentColor" stroke-width="2" /><path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>';
+    const baseTaxIcon =
+        '<svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M17 7H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>';
+    const buildingsIcon =
+        '<svg viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H10v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>';
+    const mortgageIcon =
+        '<svg viewBox="0 0 24 24" fill="none"><path d="M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M7 10v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>';
 </script>
 
 <div class="hero {heroColorClass}">
@@ -75,10 +84,7 @@
             </div>
         {/if}
         <div class="hero-meta">
-            <PropertyMetaRow
-                label="Owner"
-                iconSvg='<svg viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Z" stroke="currentColor" stroke-width="2" /><path d="M4 20a8 8 0 0 1 16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>'
-            >
+            <PropertyMetaRow label="Owner" iconSvg={ownerIcon}>
                 {#if ownerPlayer}
                     <span class="meta-value owner-pill">
                         <TokenIcon token={ownerPlayer.token} slotIndex={ownerPlayer.slotIndex} size="1em" />
@@ -90,19 +96,13 @@
             </PropertyMetaRow>
 
             {#if !isUtility}
-                <PropertyMetaRow
-                    label="BaseTax"
-                    iconSvg='<svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M17 7H9.5a3.5 3.5 0 0 0 0 7H14a3.5 3.5 0 0 1 0 7H6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>'
-                >
+                <PropertyMetaRow label="BaseTax" iconSvg={baseTaxIcon}>
                     <span class="meta-value">{formatCredits(baseTax)}</span>
                 </PropertyMetaRow>
             {/if}
 
             {#if isRegularProperty}
-                <PropertyMetaRow
-                    label="Buildings"
-                    iconSvg='<svg viewBox="0 0 24 24" fill="none"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H10v7H4a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>'
-                >
+                <PropertyMetaRow label="Buildings" iconSvg={buildingsIcon}>
                     <BuildingActions
                         {buildingCount}
                         {canTakeActions}
@@ -119,10 +119,7 @@
                 </PropertyMetaRow>
             {/if}
 
-            <PropertyMetaRow
-                label="Mortgage"
-                iconSvg='<svg viewBox="0 0 24 24" fill="none"><path d="M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M7 10v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>'
-            >
+            <PropertyMetaRow label="Mortgage" iconSvg={mortgageIcon}>
                 <MortgageActions
                     {isMortgaged}
                     {canTakeActions}
@@ -144,10 +141,10 @@
     .hero {
         border-radius: 12px;
         padding: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.10);
+        border: 1px solid rgba(255, 255, 255, 0.1);
         background:
             radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
-            linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(15, 23, 42, 0.0));
+            linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(15, 23, 42, 0));
     }
 
     .hero-left {
@@ -194,7 +191,6 @@
         white-space: nowrap;
     }
 
-
     .muted {
         color: rgba(148, 163, 184, 0.95);
     }
@@ -211,7 +207,7 @@
         padding: 2px 8px;
         border-radius: 999px;
         background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.10);
+        border: 1px solid rgba(255, 255, 255, 0.1);
         max-width: 100%;
     }
 
@@ -227,13 +223,49 @@
     }
 
     /* Color accents */
-    .hero-brown { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(139, 69, 19, 0.30), rgba(15, 23, 42, 0.0)); }
-    .hero-light-blue { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(135, 206, 235, 0.28), rgba(15, 23, 42, 0.0)); }
-    .hero-purple { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(147, 112, 219, 0.28), rgba(15, 23, 42, 0.0)); }
-    .hero-orange { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(255, 140, 0, 0.28), rgba(15, 23, 42, 0.0)); }
-    .hero-red { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(220, 20, 60, 0.26), rgba(15, 23, 42, 0.0)); }
-    .hero-yellow { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(255, 215, 0, 0.22), rgba(15, 23, 42, 0.0)); }
-    .hero-green { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(15, 23, 42, 0.0)); }
-    .hero-blue { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(65, 105, 225, 0.26), rgba(15, 23, 42, 0.0)); }
-    .hero-utility { background: radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%), linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(15, 23, 42, 0.0)); }
+    .hero-brown {
+        background:
+            radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+            linear-gradient(135deg, rgba(139, 69, 19, 0.3), rgba(15, 23, 42, 0));
+    }
+    .hero-light-blue {
+        background:
+            radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+            linear-gradient(135deg, rgba(135, 206, 235, 0.28), rgba(15, 23, 42, 0));
+    }
+    .hero-purple {
+        background:
+            radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+            linear-gradient(135deg, rgba(147, 112, 219, 0.28), rgba(15, 23, 42, 0));
+    }
+    .hero-orange {
+        background:
+            radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+            linear-gradient(135deg, rgba(255, 140, 0, 0.28), rgba(15, 23, 42, 0));
+    }
+    .hero-red {
+        background:
+            radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+            linear-gradient(135deg, rgba(220, 20, 60, 0.26), rgba(15, 23, 42, 0));
+    }
+    .hero-yellow {
+        background:
+            radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+            linear-gradient(135deg, rgba(255, 215, 0, 0.22), rgba(15, 23, 42, 0));
+    }
+    .hero-green {
+        background:
+            radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+            linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(15, 23, 42, 0));
+    }
+    .hero-blue {
+        background:
+            radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+            linear-gradient(135deg, rgba(65, 105, 225, 0.26), rgba(15, 23, 42, 0));
+    }
+    .hero-utility {
+        background:
+            radial-gradient(120px 120px at 15% 20%, rgba(255, 255, 255, 0.08) 0%, transparent 60%),
+            linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(15, 23, 42, 0));
+    }
 </style>

@@ -39,11 +39,7 @@ export async function runWorkersAi<T>(ai: Ai, model: string, inputs: object): Pr
     }
 }
 
-export async function runWorkersAiMultipart<T>(
-    ai: Ai,
-    model: string,
-    form: FormData
-): Promise<T> {
+export async function runWorkersAiMultipart<T>(ai: Ai, model: string, form: FormData): Promise<T> {
     const formResponse = new Response(form);
     const formStream = formResponse.body;
     const formContentType = formResponse.headers.get('content-type');

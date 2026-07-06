@@ -52,14 +52,7 @@
         ) => void;
     }
 
-    let {
-        messages,
-        players = [],
-        dmModel = '',
-        streamingText = '',
-        disabled = false,
-        onSend
-    }: Props = $props();
+    let { messages, players = [], dmModel = '', streamingText = '', disabled = false, onSend }: Props = $props();
 
     let draft = $state('');
     let kind = $state<InputMode>('action');
@@ -83,13 +76,9 @@
         draft = '';
     }
 
-    const streamingModelLabel = $derived(
-        dmModel ? formatNarrativeModelLabel(dmModel) : null
-    );
+    const streamingModelLabel = $derived(dmModel ? formatNarrativeModelLabel(dmModel) : null);
 
-    const displayStreamingText = $derived(
-        sanitizeDmNarrationForPlayers(streamingText, { streaming: true })
-    );
+    const displayStreamingText = $derived(sanitizeDmNarrationForPlayers(streamingText, { streaming: true }));
 
     const visibleMessages = $derived(visibleChatMessages(messages));
 
@@ -113,11 +102,7 @@
 </script>
 
 <div class="chat-panel" data-testid="chat-panel">
-    <div
-        bind:this={logEl}
-        class="narrative-log"
-        role="log"
-    >
+    <div bind:this={logEl} class="narrative-log" role="log">
         {#each visibleMessages as m (m.id)}
             {#if m.authorSlot === 'DM'}
                 {@const suffix = chatAuthorSuffix(m, dmModel)}
@@ -170,14 +155,16 @@
                     type="button"
                     class="mode-pill {kind === pill.value ? 'mode-pill-active' : ''}"
                     title={pill.tooltip}
-                    onclick={() => { kind = pill.value; }}
-                    {disabled}
-                >{pill.label}</button>
+                    onclick={() => {
+                        kind = pill.value;
+                    }}
+                    {disabled}>{pill.label}</button
+                >
             {/each}
         </div>
         <form
             class="input-row"
-            onsubmit={(e) => {
+            onsubmit={e => {
                 e.preventDefault();
                 submit();
             }}
@@ -190,19 +177,8 @@
                 </select>
             {/if}
             <span class="prompt-glyph" aria-hidden="true">›</span>
-            <input
-                bind:value={draft}
-                class="chat-input"
-                {placeholder}
-                data-testid="chat-input"
-                {disabled}
-            />
-            <button
-                type="submit"
-                class="send-btn"
-                data-testid="chat-send-btn"
-                {disabled}
-            >Send</button>
+            <input bind:value={draft} class="chat-input" {placeholder} data-testid="chat-input" {disabled} />
+            <button type="submit" class="send-btn" data-testid="chat-send-btn" {disabled}>Send</button>
         </form>
     </div>
 </div>
@@ -337,7 +313,10 @@
         font-weight: 700;
         padding: 3px 12px;
         cursor: pointer;
-        transition: border-color 0.15s, color 0.15s, background 0.15s;
+        transition:
+            border-color 0.15s,
+            color 0.15s,
+            background 0.15s;
     }
 
     .mode-pill:hover:not(:disabled) {

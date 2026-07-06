@@ -56,7 +56,7 @@ export function parseImageTag(narrative: string): { clean: string; prompt: strin
 
     clean = clean
         .split('\n')
-        .filter((line) => !/^\s*<IMAGE>/i.test(line))
+        .filter(line => !/^\s*<IMAGE>/i.test(line))
         .join('\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim();

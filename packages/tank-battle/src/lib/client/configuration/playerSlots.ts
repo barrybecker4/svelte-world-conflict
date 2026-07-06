@@ -34,16 +34,10 @@ export function removeSlot(slots: PlayerSlot[], slotIndex: number): PlayerSlot[]
     return slots.filter(s => s.slotIndex !== slotIndex);
 }
 
-export function setSlotDifficulty(
-    slots: PlayerSlot[],
-    slotIndex: number,
-    difficulty: AiDifficulty
-): PlayerSlot[] {
+export function setSlotDifficulty(slots: PlayerSlot[], slotIndex: number, difficulty: AiDifficulty): PlayerSlot[] {
     return slots.map(s => (s.slotIndex === slotIndex ? { ...s, difficulty } : s));
 }
 
 export function setSlot0Name(slots: PlayerSlot[], name: string): PlayerSlot[] {
-    return slots.map(slot =>
-        slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot
-    );
+    return slots.map(slot => (slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot));
 }

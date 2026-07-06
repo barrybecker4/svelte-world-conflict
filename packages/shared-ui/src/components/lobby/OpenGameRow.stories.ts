@@ -41,7 +41,7 @@ type Story = StoryObj<typeof meta>;
 
 const mockGamesManager: OpenGamesManager = {
     getSlotInfo: (game: OpenGame, slotIndex: number): GameSlotInfo => {
-        const player = game.players?.find((p) => p.slotIndex === slotIndex);
+        const player = game.players?.find(p => p.slotIndex === slotIndex);
         if (slotIndex === 0 && player?.name) {
             return {
                 type: 'creator',

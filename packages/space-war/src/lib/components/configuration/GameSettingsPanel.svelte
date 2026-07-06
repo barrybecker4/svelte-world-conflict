@@ -56,7 +56,7 @@
             max={cfg.PLANET_COUNT.max}
             step={cfg.PLANET_COUNT.step}
             value={planetCount}
-            oninput={(e) => onPlanetCountChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onPlanetCountChange(Number((e.target as HTMLInputElement).value))}
             data-testid="planet-count-slider"
         />
         <span>{planetCount}</span>
@@ -70,7 +70,7 @@
             max={cfg.WORLD_WIDTH.max}
             step={cfg.WORLD_WIDTH.step}
             value={worldWidth}
-            oninput={(e) => onWorldWidthChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onWorldWidthChange(Number((e.target as HTMLInputElement).value))}
             data-testid="world-width-slider"
         />
         <span>{worldWidth}</span>
@@ -84,7 +84,7 @@
             max={cfg.WORLD_HEIGHT.max}
             step={cfg.WORLD_HEIGHT.step}
             value={worldHeight}
-            oninput={(e) => onWorldHeightChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onWorldHeightChange(Number((e.target as HTMLInputElement).value))}
             data-testid="world-height-slider"
         />
         <span>{worldHeight}</span>
@@ -98,7 +98,7 @@
             max={cfg.GRAVITY_MULTIPLIER.max}
             step={cfg.GRAVITY_MULTIPLIER.step}
             value={gravityMultiplier}
-            oninput={(e) => onGravityMultiplierChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onGravityMultiplierChange(Number((e.target as HTMLInputElement).value))}
             data-testid="gravity-slider"
         />
         <span>{gravityMultiplier}x</span>
@@ -112,7 +112,7 @@
             max={cfg.PHASER_RANGE.max}
             step={cfg.PHASER_RANGE.step}
             value={phaserRange}
-            oninput={(e) => onPhaserRangeChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onPhaserRangeChange(Number((e.target as HTMLInputElement).value))}
             data-testid="phaser-range-slider"
         />
         <span>{phaserRange}px</span>
@@ -126,7 +126,7 @@
             max={cfg.SHIP_MAX_SPEED.max}
             step={cfg.SHIP_MAX_SPEED.step}
             value={shipMaxSpeed}
-            oninput={(e) => onShipMaxSpeedChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onShipMaxSpeedChange(Number((e.target as HTMLInputElement).value))}
             data-testid="ship-max-speed-slider"
         />
         <span>{shipMaxSpeed}</span>
@@ -140,7 +140,7 @@
             max={cfg.SHIP_THRUST_ACCEL.max}
             step={cfg.SHIP_THRUST_ACCEL.step}
             value={shipThrustAccel}
-            oninput={(e) => onShipThrustAccelChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onShipThrustAccelChange(Number((e.target as HTMLInputElement).value))}
             data-testid="ship-thrust-accel-slider"
         />
         <span>{shipThrustAccel.toFixed(2)}</span>
@@ -154,7 +154,7 @@
             max={cfg.RESPAWN_DELAY_SEC.max}
             step={cfg.RESPAWN_DELAY_SEC.step}
             value={respawnDelaySec}
-            oninput={(e) => onRespawnDelayChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onRespawnDelayChange(Number((e.target as HTMLInputElement).value))}
             data-testid="respawn-slider"
         />
         <span>{respawnDelaySec}s</span>
@@ -168,7 +168,7 @@
             max={cfg.MATCH_MINUTES.max}
             step={cfg.MATCH_MINUTES.step}
             value={matchMinutes}
-            oninput={(e) => onMatchMinutesChange(Number((e.target as HTMLInputElement).value))}
+            oninput={e => onMatchMinutesChange(Number((e.target as HTMLInputElement).value))}
             data-testid="match-time-slider"
         />
         <span>{matchMinutes} min</span>

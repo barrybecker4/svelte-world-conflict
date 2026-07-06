@@ -37,7 +37,7 @@ describe('HybridLlmProvider', () => {
             system: '',
             user: '',
             schemaHint: '',
-            parse: (raw) => raw as { ok: boolean }
+            parse: raw => raw as { ok: boolean }
         });
         expect(parsed).toEqual({ ok: true });
 

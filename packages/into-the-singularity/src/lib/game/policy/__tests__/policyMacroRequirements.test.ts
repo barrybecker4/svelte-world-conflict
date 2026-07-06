@@ -40,8 +40,6 @@ describe('meetsPolicyMacroRequirements', () => {
     it('uses the live catalog when pending rows lack macroRequirements on the embedded question', () => {
         const stale = question({ id: 'btc_public_obligations_btc' });
         expect(stale.macroRequirements).toBeUndefined();
-        expect(
-            meetsPolicyMacroRequirements(policyQuestionForMacroGate(stale), { fiatConfidence: 100 })
-        ).toBe(false);
+        expect(meetsPolicyMacroRequirements(policyQuestionForMacroGate(stale), { fiatConfidence: 100 })).toBe(false);
     });
 });

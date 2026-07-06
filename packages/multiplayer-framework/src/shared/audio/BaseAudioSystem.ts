@@ -225,7 +225,11 @@ export class BaseAudioSystem {
                 // context is running before callers try to play sound. This is the correct
                 // iOS path: we must not call a *new* resume() outside the gesture window.
                 if (this.gestureResumePromise) {
-                    try { await this.gestureResumePromise; } catch { /* ignore */ }
+                    try {
+                        await this.gestureResumePromise;
+                    } catch {
+                        /* ignore */
+                    }
                     this.gestureResumePromise = null;
                 }
                 this.isInitialized = true;

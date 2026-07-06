@@ -30,13 +30,6 @@ export function movementIntentForLevelTransition(transition: LevelTransitionExit
 }
 
 export function actionTextForRoomExit(direction: MapDirection, label: string): string {
-    const dir =
-        direction === 'n'
-            ? 'north'
-            : direction === 's'
-              ? 'south'
-              : direction === 'e'
-                ? 'east'
-                : 'west';
+    const dir = direction === 'n' ? 'north' : direction === 's' ? 'south' : direction === 'e' ? 'east' : 'west';
     return `Head ${dir} into ${label}.`;
 }

@@ -1,15 +1,9 @@
 import { createRng } from '../../dice/dice';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
 import type { PlayerMovementResolution } from '../../level/resolvePlayerMovement';
-import {
-    applyValidatedPlayerMovement,
-    hasGameMapUpdateContent
-} from '../../map/applyGameMapUpdate';
+import { applyValidatedPlayerMovement, hasGameMapUpdateContent } from '../../map/applyGameMapUpdate';
 import { regroupIfAllPartySlotsCoLocated } from '../../party/partyRegroup';
-import {
-    applyPcDamageFromResolvedRolls,
-    captureHpAtTurnStart
-} from '../../sheet/combat/pcDamageSync';
+import { applyPcDamageFromResolvedRolls, captureHpAtTurnStart } from '../../sheet/combat/pcDamageSync';
 import type { ChatMessage, GameRecord } from '../../types';
 import {
     resolveRollsFromPlan,
@@ -34,9 +28,7 @@ export interface StructuredMovementApplyInput {
      * Optional hook before early movement apply (e.g. worker blueprint level generation).
      * Return false to skip early movement apply for this beat.
      */
-    beforeEarlyMovementApply?: (
-        validatedMovement: PlayerMovementResolution
-    ) => void | Promise<void>;
+    beforeEarlyMovementApply?: (validatedMovement: PlayerMovementResolution) => void | Promise<void>;
 }
 
 export interface StructuredMovementApplyResult {
@@ -69,9 +61,7 @@ export async function applyStructuredMovementPhase(
 
     const skipMechanicsForOoc = oocOnlyBeat && !oocKnowledgeBeat;
 
-    const resolvedRolls = skipMechanicsForOoc
-        ? []
-        : resolveRollsFromPlan(beatPlan, { sheets: game.dnd.sheets, rng });
+    const resolvedRolls = skipMechanicsForOoc ? [] : resolveRollsFromPlan(beatPlan, { sheets: game.dnd.sheets, rng });
 
     const earlyPcDamageSheetIds = skipMechanicsForOoc
         ? []
@@ -79,19 +69,13 @@ export async function applyStructuredMovementPhase(
 
     let doorsAppliedAtMovement = false;
     if (!skipMechanicsForOoc && anchorSlot != null) {
-        const doorResult = applyBeatPlanDoorsAtMovement(
-            game,
-            beatPlan,
-            anchorSlot,
-            presentSlots,
-            resolvedRolls
-        );
+        const doorResult = applyBeatPlanDoorsAtMovement(game, beatPlan, anchorSlot, presentSlots, resolvedRolls);
         beatPlan = doorResult.beatPlan;
         doorsAppliedAtMovement = doorResult.doorsApplied;
     }
 
     const movementResolution = skipMechanicsForOoc
-        ? ({ resolution: { status: 'none' as const }, source: 'beatPlan' as const })
+        ? { resolution: { status: 'none' as const }, source: 'beatPlan' as const }
         : validateAndResolveMovement(game, beatPlan, presentSlots, userBatch);
     const validatedMovement = movementResolution.resolution;
 

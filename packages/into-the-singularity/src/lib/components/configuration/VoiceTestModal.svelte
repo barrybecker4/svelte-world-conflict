@@ -33,7 +33,7 @@
 
     $effect(() => {
         if (isOpen && voices.length === 0) {
-            ensureVoicesLoaded().then((loaded) => {
+            ensureVoicesLoaded().then(loaded => {
                 voices = loaded;
             });
         }
@@ -43,9 +43,9 @@
         if (voices.length === 0) return null;
         const hint = naturalHint.trim().toLowerCase();
         const name = pleasantFemaleName.trim().toLowerCase();
-        const en = voices.filter((v) => v.lang.startsWith('en'));
+        const en = voices.filter(v => v.lang.startsWith('en'));
         const pool = en.length ? en : voices;
-        const matching = pool.filter((v) => {
+        const matching = pool.filter(v => {
             const vLower = v.name.toLowerCase();
             const matchHint = !hint || vLower.includes(hint);
             const matchName = !name || vLower.includes(name);
@@ -76,12 +76,7 @@
     }
 </script>
 
-<Modal
-    isOpen={isOpen}
-    title="Test Voice"
-    width="min(90vw, 480px)"
-    onclose={onclose}
->
+<Modal {isOpen} title="Test Voice" width="min(90vw, 480px)" {onclose}>
     <div class="voice-test-container">
         <label class="label" for="voice-test-text">Text to speak</label>
         <textarea
@@ -111,11 +106,7 @@
 
             <div class="option-group">
                 <label class="option-label" for="voice-natural-hint">Natural hint</label>
-                <select
-                    id="voice-natural-hint"
-                    class="select"
-                    bind:value={naturalHint}
-                >
+                <select id="voice-natural-hint" class="select" bind:value={naturalHint}>
                     <option value="">Any</option>
                     {#each NATURAL_HINTS as hint}
                         <option value={hint}>{hint}</option>
@@ -125,11 +116,7 @@
 
             <div class="option-group">
                 <label class="option-label" for="voice-pleasant-female">Pleasant female name</label>
-                <select
-                    id="voice-pleasant-female"
-                    class="select"
-                    bind:value={pleasantFemaleName}
-                >
+                <select id="voice-pleasant-female" class="select" bind:value={pleasantFemaleName}>
                     <option value="">Any</option>
                     {#each PLEASANT_FEMALE_NAMES as name}
                         <option value={name}>{name}</option>
@@ -139,62 +126,32 @@
 
             <div class="option-group">
                 <label class="option-label" for="voice-rate">Rate: {rate.toFixed(2)}</label>
-                <input
-                    id="voice-rate"
-                    type="range"
-                    class="slider"
-                    min="0.5"
-                    max="2"
-                    step="0.05"
-                    bind:value={rate}
-                />
+                <input id="voice-rate" type="range" class="slider" min="0.5" max="2" step="0.05" bind:value={rate} />
             </div>
 
             <div class="option-group">
                 <label class="option-label" for="voice-pitch">
                     Pitch: {pitch.toFixed(2)}
                 </label>
-                <input
-                    id="voice-pitch"
-                    type="range"
-                    class="slider"
-                    min="0.5"
-                    max="2"
-                    step="0.05"
-                    bind:value={pitch}
-                />
+                <input id="voice-pitch" type="range" class="slider" min="0.5" max="2" step="0.05" bind:value={pitch} />
             </div>
 
             <div class="option-group">
                 <label class="option-label" for="voice-volume">
                     Volume: {volume.toFixed(2)}
                 </label>
-                <input
-                    id="voice-volume"
-                    type="range"
-                    class="slider"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    bind:value={volume}
-                />
+                <input id="voice-volume" type="range" class="slider" min="0" max="1" step="0.05" bind:value={volume} />
             </div>
         </div>
 
         <div class="action-row">
-            <Button variant="primary" onclick={handleSpeak}>
-                Speak
-            </Button>
-            <Button variant="secondary" onclick={handleStop}>
-                Stop
-            </Button>
+            <Button variant="primary" onclick={handleSpeak}>Speak</Button>
+            <Button variant="secondary" onclick={handleStop}>Stop</Button>
         </div>
     </div>
 
     {#snippet footer()}
-        <Button variant="primary" onclick={onclose}>
-            Close
-        </Button>
+        <Button variant="primary" onclick={onclose}>Close</Button>
     {/snippet}
 </Modal>
 

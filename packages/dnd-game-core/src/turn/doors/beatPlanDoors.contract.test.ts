@@ -20,7 +20,7 @@ describe('beatPlanDoors seam contract', () => {
         );
         expect(applied).toBe(true);
         const conn = game.dnd.explorationMap!.connections.find(
-            (c) =>
+            c =>
                 (c.from === 'entry-chamber' && c.to === 'trapped-corridor') ||
                 (c.from === 'trapped-corridor' && c.to === 'entry-chamber')
         );
@@ -38,13 +38,7 @@ describe('beatPlanDoors seam contract', () => {
 
     it('mergeBeatPlanDoorStatesIntoPlan adds west door from movement steps to the beat plan', () => {
         const game = citadelEntryGame();
-        const { plan } = mergeBeatPlanDoorStatesIntoPlan(
-            game,
-            emptyBeatPlan({ movement: { steps: ['w'] } }),
-            0
-        );
-        expect(plan.doorStates).toEqual([
-            { from: 'entry-chamber', to: 'trapped-corridor', open: true }
-        ]);
+        const { plan } = mergeBeatPlanDoorStatesIntoPlan(game, emptyBeatPlan({ movement: { steps: ['w'] } }), 0);
+        expect(plan.doorStates).toEqual([{ from: 'entry-chamber', to: 'trapped-corridor', open: true }]);
     });
 });
