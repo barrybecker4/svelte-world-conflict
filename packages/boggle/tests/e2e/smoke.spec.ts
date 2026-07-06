@@ -1,5 +1,12 @@
 import { test, expect } from './fixtures/base-test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
+import {
+    enterLobbyWithName,
+    expectLobbyRosterIncludes,
+    gameCardLocator,
+    waitForGameInLobby,
+    waitForLobbySubscriptionReady
+} from 'e2e-shared/helpers/lobbyNavigation';
 import { createBoggleGame, joinBoggleGame, navigateToGame, startBoggleGame } from './helpers/game-setup';
 import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 
@@ -47,13 +54,11 @@ test.describe('Smoke @smoke', () => {
         try {
             const { gameId } = await createBoggleGame(page1, TEST_PLAYERS.PLAYER1, GAME_SETTINGS.DUO);
             await navigateToGame(page1, gameId);
-            await page2.goto('/');
-            await skipInstructions(page2);
-            await page2.getByRole('button', { name: 'Browse open games' }).click();
-            await expect(page2.getByRole('button', { name: TEST_PLAYERS.PLAYER1, disabled: true })).toBeVisible({
-                timeout: 30000
-            });
-            await expect(page2.getByRole('button', { name: 'Join' }).first()).toBeVisible();
+            await enterLobbyWithName(page2, TEST_PLAYERS.PLAYER2);
+            await waitForGameInLobby(page2, gameId);
+            await waitForLobbySubscriptionReady(page2);
+            await expectLobbyRosterIncludes(page2, gameId, TEST_PLAYERS.PLAYER1, 30000);
+            await expect(gameCardLocator(page2, gameId).getByTestId('lobby-join-button')).toBeVisible();
             await joinBoggleGame(page2, gameId, TEST_PLAYERS.PLAYER2);
         } finally {
             await context1.close();

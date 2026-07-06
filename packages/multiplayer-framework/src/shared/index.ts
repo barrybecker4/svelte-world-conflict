@@ -12,6 +12,7 @@ export * from './validation';
 export * from './notifications';
 export * from './lobbyState';
 export * from './lobbyJoin';
+export * from './pendingGameSaveLock';
 export * from './lobbyNotifier';
 export * from './lobbyRosterNotify';
 export * from './pendingPlayerDisconnect';
