@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures/base-test';
 import { createSpaceWarGame, navigateToGame } from './helpers/game-setup';
+import { startGameFromWaitingRoom, waitForWaitingRoomOrGameInterface } from 'e2e-shared/helpers/navigation';
 
 test.describe('Smoke @smoke', () => {
     test.setTimeout(120000);
@@ -8,13 +9,9 @@ test.describe('Smoke @smoke', () => {
         const { gameId } = await createSpaceWarGame(page, 'TestPilot');
         await navigateToGame(page, gameId);
 
-        const gameInterface = page.getByTestId('game-interface');
-        const waitingRoom = page.getByTestId('waiting-room');
-
-        await expect(gameInterface.or(waitingRoom)).toBeVisible({ timeout: 30000 });
-
-        if (await waitingRoom.isVisible()) {
-            await page.getByRole('button', { name: 'Start Battle' }).click();
+        const view = await waitForWaitingRoomOrGameInterface(page);
+        if (view === 'waiting-room') {
+            await startGameFromWaitingRoom(page);
         }
 
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
