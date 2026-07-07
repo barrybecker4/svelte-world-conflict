@@ -124,7 +124,10 @@
                 <div class="game-panel flex min-h-0 flex-col p-4">
                     <h3 class="mb-2 flex-shrink-0 text-lg font-semibold">Unlocked Patents</h3>
                     {#if unlockedPatentDetails.length > 0}
-                        <ul class="max-h-[16rem] min-h-0 space-y-3 overflow-y-auto" role="list">
+                        <ul
+                            class="max-h-[16rem] min-h-0 space-y-3 overflow-y-auto overscroll-y-contain"
+                            role="list"
+                        >
                             {#each unlockedPatentDetails as patent}
                                 <li class="border-b border-gray-700 pb-3 last:border-0 last:pb-0">
                                     <div class="flex flex-wrap items-baseline gap-x-2">
@@ -154,7 +157,7 @@
             </div>
         </div>
 
-        <div class="game-panel flex min-h-[16rem] flex-1 flex-col p-4 sm:min-h-[18rem] lg:min-h-[22rem]">
+        <div class="game-panel flex min-h-[500px] flex-1 flex-col p-4">
             <div class="flex min-h-0 flex-1 flex-col">
                 {#if company && macro}
                     <TechTreeVisualization

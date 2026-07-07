@@ -333,7 +333,7 @@
         </div>
     </div>
 
-    <div class="relative min-h-0 flex-1">
+    <div class="relative flex h-0 min-h-0 flex-1 flex-col">
         <!-- Legend + zoom hint: bottom-left (avoids top-right overlap with late-tree cards) -->
         <div
             class="pointer-events-none absolute bottom-4 left-4 z-10 flex max-w-[min(100%,18rem)] flex-col items-start gap-2"
@@ -368,10 +368,10 @@
             </p>
         </div>
 
-        <!-- Scrollable Container (scrollbars stay normal size); z-20 when tooltip open so tooltip appears above controls -->
+        <!-- Scrollable Container (flex child, not absolute — Edge needs a bounded flex height for overflow) -->
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <div
-            class="absolute inset-0 overflow-auto {tooltipOpenCount > 0 ? 'z-20' : 'z-0'}"
+            class="min-h-0 flex-1 overflow-auto {tooltipOpenCount > 0 ? 'z-20' : 'z-0'}"
             onwheel={handleWheel}
             onmousedown={handleMouseDown}
             onmousemove={handleMouseMove}

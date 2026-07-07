@@ -656,7 +656,7 @@
     <div class="relative z-10 shrink-0 rounded-md border border-zinc-700/80 bg-zinc-900/70 p-2">
         <p class="mb-2 text-xs font-semibold text-zinc-200">Location Attributes</p>
         <div
-            class="grid max-h-[min(40vh,14rem)] grid-cols-1 gap-1 overflow-y-auto text-xs text-zinc-200 md:grid-cols-2 xl:grid-cols-3"
+            class="grid max-h-[min(40vh,14rem)] min-h-0 grid-cols-1 gap-1 overflow-y-auto overscroll-y-contain text-xs text-zinc-200 md:grid-cols-2 xl:grid-cols-3"
         >
             {#each LOCATION_ATTRIBUTES as attr (attr.id)}
                 <div class="map-attribute-row rounded px-1 py-0.5 hover:bg-zinc-800/70">

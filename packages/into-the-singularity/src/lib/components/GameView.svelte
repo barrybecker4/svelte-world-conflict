@@ -1000,12 +1000,14 @@
                 {#snippet main()}
                     <div
                         class="h-full min-h-0 flex-1 px-4 pb-4 {currentPage === 'map'
-                            ? 'flex flex-col overflow-y-auto pt-2'
-                            : currentPage === 'research' || currentPage === 'events'
-                              ? 'flex flex-col overflow-hidden pt-2'
-                              : currentPage === 'allocate'
-                                ? 'overflow-y-auto pt-0'
-                                : 'overflow-y-auto pt-2'}"
+                            ? 'flex flex-col overflow-y-auto overscroll-y-contain pt-2'
+                            : currentPage === 'research'
+                              ? 'flex flex-col overflow-y-auto overscroll-y-contain pt-2'
+                              : currentPage === 'events'
+                                ? 'flex flex-col overflow-hidden pt-2'
+                                : currentPage === 'allocate'
+                                  ? 'overflow-y-auto pt-0'
+                                  : 'overflow-y-auto pt-2'}"
                     >
                         <div
                             class={currentPage === 'map' || currentPage === 'research'
@@ -1041,7 +1043,7 @@
                                 : currentPage === 'events'
                                   ? 'flex min-h-0 w-full max-w-4xl flex-1 flex-col'
                                   : currentPage === 'map'
-                                    ? 'flex min-h-full w-full min-w-0 flex-1 flex-col'
+                                    ? 'flex min-h-0 w-full min-w-0 flex-1 flex-col'
                                     : currentPage === 'world'
                                       ? 'w-full'
                                       : 'max-w-4xl'}
