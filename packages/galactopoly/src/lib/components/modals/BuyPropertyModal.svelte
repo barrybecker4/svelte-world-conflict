@@ -12,8 +12,8 @@
         propertyPrice?: number;
         propertyId?: number;
         canAfford?: boolean;
-        onbuy?: () => void;
-        ondecline?: () => void;
+        onbuy?: () => void | Promise<void>;
+        ondecline?: () => void | Promise<void>;
     }
 
     let {
@@ -26,12 +26,34 @@
         ondecline
     }: Props = $props();
 
-    function handleBuy() {
-        onbuy?.();
+    let isSubmitting = $state(false);
+    let wasOpen = $state(false);
+
+    $effect(() => {
+        if (!isOpen && wasOpen) {
+            isSubmitting = false;
+        }
+        wasOpen = isOpen;
+    });
+
+    async function handleBuy() {
+        if (isSubmitting || !canAfford) return;
+        isSubmitting = true;
+        try {
+            await onbuy?.();
+        } finally {
+            isSubmitting = false;
+        }
     }
 
-    function handleDecline() {
-        ondecline?.();
+    async function handleDecline() {
+        if (isSubmitting) return;
+        isSubmitting = true;
+        try {
+            await ondecline?.();
+        } finally {
+            isSubmitting = false;
+        }
     }
 
     // Get property details for styling
@@ -71,8 +93,10 @@
     </div>
 
     {#snippet footer()}
-        <Button variant="primary" onclick={handleBuy} disabled={!canAfford}>Buy</Button>
-        <Button variant="ghost" onclick={handleDecline}>Decline</Button>
+        <Button variant="primary" onclick={handleBuy} disabled={!canAfford || isSubmitting}>
+            {isSubmitting ? 'Buying...' : 'Buy'}
+        </Button>
+        <Button variant="ghost" onclick={handleDecline} disabled={isSubmitting}>Decline</Button>
     {/snippet}
 </GameModal>
 

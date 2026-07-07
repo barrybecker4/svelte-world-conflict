@@ -99,8 +99,11 @@ export function useGameModals(
     callbacks: UseGameModalsCallbacks
 ): UseGameModalsReturn {
     const { playSound } = useAudio();
+    let buyInProgress = false;
 
     const handleBuyProperty = async (): Promise<void> => {
+        if (buyInProgress) return;
+
         const pendingLandingAction = getPendingLandingAction();
         if (!pendingLandingAction?.propertyId) return;
 
@@ -109,19 +112,24 @@ export function useGameModals(
         const playerId = getPlayerId();
         const apiClient = createApiClient(gameId);
 
-        const result = await handleGameStateApiCall(
-            () => apiClient.buyProperty(playerId, propertyId),
-            callbacks.onError,
-            callbacks.onGameStateUpdate,
-            'Failed to buy property'
-        );
+        buyInProgress = true;
+        try {
+            const result = await handleGameStateApiCall(
+                () => apiClient.buyProperty(playerId, propertyId),
+                callbacks.onError,
+                callbacks.onGameStateUpdate,
+                'Failed to buy property'
+            );
 
-        if (result?.playerEvent) {
-            addEvent(result.playerEvent);
-        }
-        if (result?.gameState) {
-            state.showBuyPropertyModal = false;
-            callbacks.onClearPendingAction();
+            if (result?.playerEvent) {
+                addEvent(result.playerEvent);
+            }
+            if (result?.gameState) {
+                state.showBuyPropertyModal = false;
+                callbacks.onClearPendingAction();
+            }
+        } finally {
+            buyInProgress = false;
         }
     };
 
