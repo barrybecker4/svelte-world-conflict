@@ -212,7 +212,12 @@
                 col: selectedCol,
                 value
             });
-            if (result.game) game = result.game;
+            if (result.game) {
+                game = result.game;
+                if (result.gameEnded || result.game.status === 'COMPLETED') {
+                    uiPhase = 'completed';
+                }
+            }
         } catch (e) {
             actionError = getErrorMessage(e) || 'Failed to update cell';
         }

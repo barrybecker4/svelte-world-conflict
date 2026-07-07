@@ -28,6 +28,14 @@ function activeGame(lastUpdateAt: number): GameRecord {
     return game;
 }
 
+function completedGame(lastUpdateAt: number): GameRecord {
+    const game = activeGame(lastUpdateAt - 1000);
+    game.status = 'COMPLETED';
+    game.sudoku.phase = 'RESULTS';
+    game.lastUpdateAt = lastUpdateAt;
+    return game;
+}
+
 describe('GameStorage.fetchGame', () => {
     it('prefers DO ACTIVE over stale KV PENDING', async () => {
         const now = Date.now();
@@ -71,6 +79,21 @@ describe('GameStorage.fetchGame', () => {
 
         const game = await storage.getLobbyGame(GAME_ID);
         expect(game?.status).toBe('PENDING');
+        expect(game?.lastUpdateAt).toBe(now);
+    });
+
+    it('prefers KV COMPLETED over stale DO ACTIVE', async () => {
+        const now = Date.now();
+        const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
+        const remoteStore = (storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } })
+            .remote;
+        const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
+
+        vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now - 5000));
+        vi.spyOn(kvStore, 'get').mockResolvedValue(completedGame(now));
+
+        const game = await storage.getGame(GAME_ID);
+        expect(game?.status).toBe('COMPLETED');
         expect(game?.lastUpdateAt).toBe(now);
     });
 

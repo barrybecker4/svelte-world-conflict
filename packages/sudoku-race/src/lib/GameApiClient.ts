@@ -80,7 +80,7 @@ export class GameApiClient {
         row: number;
         col: number;
         value: number;
-    }): Promise<{ ok: boolean; game?: GameRecord; reason?: string }> {
+    }): Promise<{ ok: boolean; game?: GameRecord; gameEnded?: boolean; reason?: string }> {
         const res = await fetch(`/api/game/${this.gameId}/set-cell`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

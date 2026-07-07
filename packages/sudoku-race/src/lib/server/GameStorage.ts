@@ -68,6 +68,12 @@ export class GameStorage {
             logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
         }
 
+        // COMPLETED games are KV-only (DO is deleted on finish). A stale DO ACTIVE record
+        // must not shadow the terminal KV blob or other players never see the puzzle solved.
+        if (kvGame?.status === 'COMPLETED') {
+            return kvGame;
+        }
+
         if (remoteGame?.status === 'ACTIVE' || remoteGame?.status === 'COMPLETED') {
             return remoteGame;
         }
