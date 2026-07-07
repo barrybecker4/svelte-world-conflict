@@ -511,16 +511,17 @@
 
     .play-content {
         width: 100%;
-        max-width: min(100%, 28rem);
-        flex: 0 1 auto;
+        max-width: 100%;
+        flex: 1 1 auto;
         min-width: 0;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: clamp(0.35rem, 1.5vh, 0.75rem);
         font-size: 1.0625rem;
         box-sizing: border-box;
-        --board-chrome: 10rem;
+        --board-chrome: clamp(7.5rem, 20svh, 11rem);
         --board-max: min(
             100%,
             calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
@@ -563,13 +564,13 @@
             align-items: center;
             align-self: stretch;
             gap: 1rem;
-            --board-chrome: 6rem;
-            --board-max: min(72vh, 44rem, 100%);
+            --board-chrome: clamp(5rem, 14vh, 8rem);
+            --board-max: min(82svh, 56rem, 100%);
         }
 
         .play-panel {
             width: 100%;
-            max-width: min(44rem, 100%);
+            max-width: min(56rem, 100%);
             margin-inline: auto;
         }
 
@@ -582,7 +583,8 @@
     @media (min-width: 1025px) and (min-aspect-ratio: 2/1) {
         .play-content {
             align-items: stretch;
-            --board-max: min(72vh, 100%, 44rem);
+            --board-chrome: clamp(4rem, 10vh, 6rem);
+            --board-max: min(85svh, 56rem, 100%);
         }
 
         .play-panel {
@@ -614,7 +616,7 @@
 
     @media (max-height: 32rem) {
         .play-content {
-            --board-chrome: 8rem;
+            --board-chrome: clamp(6.5rem, 24svh, 8rem);
             gap: 0.35rem;
         }
     }
