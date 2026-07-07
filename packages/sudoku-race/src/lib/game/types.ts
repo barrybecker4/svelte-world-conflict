@@ -44,6 +44,8 @@ export interface SudokuGameState {
     /** Collaborative mode: shared board. */
     sharedBoard?: number[][];
     sharedValidation?: CellValidationState[][];
+    /** Collaborative: credited slot index per cell (-1 = uncredited). Parallel to sharedBoard. */
+    enteredBySlot?: number[][];
     finishedAt?: number;
 }
 
@@ -100,6 +102,7 @@ export interface RedactedSudokuState {
     winnerSlotIndex?: number;
     sharedBoard?: number[][];
     sharedValidation?: CellValidationState[][] | null;
+    enteredBySlot?: number[][];
     finishedAt?: number;
     myBoard?: number[][];
     myValidation?: CellValidationState[][] | null;

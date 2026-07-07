@@ -21,6 +21,7 @@ function redactCollaborative(game: GameRecord): RedactedGameRecord {
             solution: undefined,
             sharedBoard: s.sharedBoard,
             sharedValidation: s.sharedValidation ?? null,
+            enteredBySlot: s.enteredBySlot,
             myBoard: s.sharedBoard,
             myValidation: s.sharedValidation ?? null
         }

@@ -52,6 +52,7 @@ describe('redact', () => {
 
         const redacted = redactGameForApi(game, 0);
         expect(redacted.sudoku.myBoard).toBe(redacted.sudoku.sharedBoard);
+        expect(redacted.sudoku.enteredBySlot).toBeDefined();
         expect(redacted.sudoku.solution).toBeUndefined();
     });
 });

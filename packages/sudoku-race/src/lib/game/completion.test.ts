@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validateBoard } from './validation';
-import { isCompleteAndCorrect, filledPercent } from './completion';
+import { isCompleteAndCorrect, filledPercent, collaborativeContributions } from './completion';
 
 const givens = [
     [5, 3, 0, 0, 7, 0, 0, 0, 0],
@@ -52,5 +52,45 @@ describe('completion', () => {
         const board = givens.map(row => [...row]);
         board[0]![2] = 4;
         expect(filledPercent(board, givens)).toBeGreaterThan(0);
+    });
+
+    it('computes collaborative contributions with last-write credit', () => {
+        const board = solution.map(row => [...row]);
+        const enteredBySlot = givens.map(row => row.map(() => -1));
+
+        enteredBySlot[0]![2] = 0;
+        enteredBySlot[0]![3] = 0;
+        enteredBySlot[0]![5] = 1;
+        enteredBySlot[0]![6] = 1;
+        enteredBySlot[0]![7] = 0;
+        enteredBySlot[0]![8] = 1;
+
+        const contributions = collaborativeContributions(board, givens, solution, enteredBySlot);
+        const slot0 = contributions.find(c => c.slotIndex === 0);
+        const slot1 = contributions.find(c => c.slotIndex === 1);
+
+        expect(slot0?.cellCount).toBeGreaterThan(0);
+        expect(slot1?.cellCount).toBe(3);
+        expect(slot1?.percent).toBeGreaterThan(0);
+        expect(contributions[0]!.percent).toBeGreaterThanOrEqual(contributions[contributions.length - 1]!.percent);
+    });
+
+    it('excludes givens and uncredited cells from contributions', () => {
+        const board = givens.map(row => [...row]);
+        board[0]![2] = solution[0]![2]!;
+        const enteredBySlot = givens.map(row => row.map(() => -1));
+        enteredBySlot[0]![2] = 0;
+
+        const contributions = collaborativeContributions(board, givens, solution, enteredBySlot);
+        expect(contributions).toEqual([{ slotIndex: 0, cellCount: 1, percent: 2 }]);
+    });
+
+    it('clears attribution when cell is cleared', () => {
+        const board = givens.map(row => [...row]);
+        const enteredBySlot = givens.map(row => row.map(() => -1));
+        enteredBySlot[0]![2] = -1;
+
+        const contributions = collaborativeContributions(board, givens, solution, enteredBySlot);
+        expect(contributions).toEqual([]);
     });
 });

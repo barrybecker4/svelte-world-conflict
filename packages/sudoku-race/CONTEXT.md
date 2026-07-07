@@ -12,7 +12,7 @@ Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + g
 | Mode              | Behavior                                                                                                                                |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | **Competitive**   | Each player has a private copy of the same puzzle. First correct completion wins. Others see filled % only during play.                 |
-| **Collaborative** | One shared board; any player may edit empty non-given cells (last write wins). Game ends when the shared board is complete and correct. |
+| **Collaborative** | One shared board; any player may edit empty non-given cells (last write wins). Game ends when the shared board is complete and correct. End-game results show each player's contribution % (cells credited by last write). |
 
 ## Puzzle generation
 

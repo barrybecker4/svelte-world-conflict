@@ -72,6 +72,28 @@ describe('applySetCell', () => {
         expect(game.status).toBe('COMPLETED');
         expect(game.sudoku.finishedAt).toBeDefined();
     });
+
+    it('records collaborative cell attribution with last-write credit', () => {
+        const game = createNewGameRecord('g-collab', 'Alice', 2, PLAYER_COLORS, {
+            ...settings,
+            playMode: 'collaborative'
+        });
+        game.players[1]!.name = 'Bob';
+        game.status = 'ACTIVE';
+        beginPlayingPhase(game, 100);
+
+        const [row, col] = firstEmptyCell(game.sudoku.givens);
+        const value = game.sudoku.solution![row]![col]!;
+
+        applySetCell(game, 0, row, col, value, Date.now());
+        expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(0);
+
+        applySetCell(game, 1, row, col, value, Date.now());
+        expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(1);
+
+        applySetCell(game, 1, row, col, 0, Date.now());
+        expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(-1);
+    });
 });
 
 describe('applyValidate', () => {

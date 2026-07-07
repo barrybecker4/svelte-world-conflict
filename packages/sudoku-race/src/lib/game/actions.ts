@@ -77,6 +77,7 @@ function finishIfSolved(game: GameRecord, board: number[][], onFinish?: () => vo
 
 function applyCollaborativeSetCell(
     game: GameRecord,
+    slot: number,
     row: number,
     col: number,
     value: number,
@@ -86,6 +87,9 @@ function applyCollaborativeSetCell(
     if (!s.sharedBoard) return reject('Board not initialized');
 
     writeCell(s.sharedBoard, s.sharedValidation, row, col, value);
+    if (s.enteredBySlot) {
+        s.enteredBySlot[row]![col] = value !== 0 ? slot : -1;
+    }
     return finishIfSolved(game, s.sharedBoard, () => {
         s.finishedAt = now;
     });
@@ -129,7 +133,7 @@ export function applySetCell(
     if (inputError) return inputError;
 
     if (game.sudoku.settings.playMode === 'collaborative') {
-        return applyCollaborativeSetCell(game, row, col, value, now);
+        return applyCollaborativeSetCell(game, slot, row, col, value, now);
     }
     return applyCompetitiveSetCell(game, slot, row, col, value, now);
 }

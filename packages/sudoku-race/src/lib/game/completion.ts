@@ -28,3 +28,44 @@ export function filledPercent(board: number[][], givens: number[][]): number {
 export function isGivenCell(givens: number[][], row: number, col: number): boolean {
     return givens[row]![col]! !== 0;
 }
+
+export interface PlayerContribution {
+    slotIndex: number;
+    cellCount: number;
+    percent: number;
+}
+
+export function collaborativeContributions(
+    board: number[][],
+    givens: number[][],
+    solution: number[][],
+    enteredBySlot: number[][]
+): PlayerContribution[] {
+    const len = board.length;
+    let total = 0;
+    const counts = new Map<number, number>();
+
+    for (let r = 0; r < len; r++) {
+        for (let c = 0; c < len; c++) {
+            if (givens[r]![c]! !== 0) continue;
+            total++;
+            const slot = enteredBySlot[r]![c]!;
+            if (slot < 0) continue;
+            if (board[r]![c]! !== solution[r]![c]) continue;
+            counts.set(slot, (counts.get(slot) ?? 0) + 1);
+        }
+    }
+
+    if (total === 0) return [];
+
+    const contributions: PlayerContribution[] = [];
+    for (const [slotIndex, cellCount] of counts) {
+        contributions.push({
+            slotIndex,
+            cellCount,
+            percent: Math.round((cellCount / total) * 100)
+        });
+    }
+
+    return contributions.sort((a, b) => b.percent - a.percent || a.slotIndex - b.slotIndex);
+}

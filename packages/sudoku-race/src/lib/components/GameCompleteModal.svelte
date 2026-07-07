@@ -3,6 +3,7 @@
     import type { GameRecord, Player } from '$lib/game/types';
     import SudokuGrid from './SudokuGrid.svelte';
     import { formatElapsedMs } from '$lib/formatElapsed';
+    import { collaborativeContributions } from '$lib/game/completion';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { playSoundSafe } from '$lib/client/audio/playSoundSafe';
 
@@ -18,7 +19,20 @@
     const s = $derived(game.sudoku);
     const isCompetitive = $derived(s.settings.playMode === 'competitive');
     const isSuccessMode = $derived(!isCompetitive || game.maxPlayers === 1);
+    const namedPlayers = $derived(game.players.filter(p => p.name));
     const activePlayers = $derived(game.players.filter(p => p.name && s.boardsBySlot?.[String(p.slotIndex)]));
+    const showContributions = $derived(
+        !isCompetitive &&
+            namedPlayers.length >= 2 &&
+            s.enteredBySlot &&
+            s.sharedBoard &&
+            s.solution
+    );
+    const contributions = $derived(
+        showContributions
+            ? collaborativeContributions(s.sharedBoard!, s.givens, s.solution!, s.enteredBySlot!)
+            : []
+    );
     const winner = $derived(
         s.winnerSlotIndex != null ? game.players.find(p => p.slotIndex === s.winnerSlotIndex) : undefined
     );
@@ -97,6 +111,38 @@
                     Completed in <strong>{formatElapsedMs(successElapsedMs)}</strong>
                 </p>
             </div>
+
+            {#if showContributions && contributions.length > 0}
+                <div class="contributions-section" data-testid="collaborative-contributions">
+                    <span class="section-label">Contributions</span>
+                    <ul class="contributions-list">
+                        {#each contributions as contribution (contribution.slotIndex)}
+                            {@const player = namedPlayers.find(p => p.slotIndex === contribution.slotIndex)}
+                            {#if player}
+                                <li
+                                    class="contribution-row"
+                                    data-testid="contribution-{contribution.slotIndex}"
+                                >
+                                    <span class="contribution-name">
+                                        <span class="player-dot" style="background: {player.color}" aria-hidden="true"></span>
+                                        {player.name}
+                                        {#if mySlotIndex === player.slotIndex}
+                                            <span class="you-label">(you)</span>
+                                        {/if}
+                                    </span>
+                                    <span class="contribution-value">{contribution.percent}%</span>
+                                    <div class="contribution-bar" aria-hidden="true">
+                                        <div
+                                            class="contribution-bar-fill"
+                                            style="width: {contribution.percent}%; background: {player.color}"
+                                        ></div>
+                                    </div>
+                                </li>
+                            {/if}
+                        {/each}
+                    </ul>
+                </div>
+            {/if}
         {:else}
             <div class="hero competitive-hero">
                 <div class="hero-icon trophy" aria-hidden="true">🏆</div>
@@ -317,5 +363,77 @@
         width: 100%;
         max-width: 16rem;
         margin-inline: auto;
+    }
+
+    .contributions-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .section-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #a1a1aa;
+    }
+
+    .contributions-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .contribution-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.25rem 0.75rem;
+        align-items: center;
+    }
+
+    .contribution-name {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-size: 0.875rem;
+        color: #e4e4e7;
+    }
+
+    .player-dot {
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 999px;
+        flex-shrink: 0;
+    }
+
+    .you-label {
+        font-size: 0.75rem;
+        color: #a1a1aa;
+    }
+
+    .contribution-value {
+        font-size: 0.875rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--game-accent-primary, #34d399);
+    }
+
+    .contribution-bar {
+        grid-column: 1 / -1;
+        height: 0.25rem;
+        border-radius: 999px;
+        background: #27272a;
+        overflow: hidden;
+    }
+
+    .contribution-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        min-width: 0;
+        transition: width 0.3s ease;
     }
 </style>

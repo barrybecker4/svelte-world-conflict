@@ -74,6 +74,7 @@ export function beginPlayingPhase(game: GameRecord, now: number): void {
 
     if (s.settings.playMode === 'collaborative') {
         s.sharedBoard = createPlayerBoardFromGivens(givens);
+        s.enteredBySlot = givens.map(row => row.map(() => -1));
         s.sharedValidation = undefined;
         s.finishedAt = undefined;
     } else {
