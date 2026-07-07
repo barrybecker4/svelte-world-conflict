@@ -30,7 +30,7 @@
     import { type BoardCell, wordFromPath } from '$lib/game/boardPath';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
     import { resolveBoardSize } from '$lib/game/constants';
-    import { secsUntilPhaseEnd } from '$lib/game/timer';
+    import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
     import {
@@ -79,6 +79,11 @@
     const bogglePhase = $derived(game?.boggle.phase);
     const myWords = $derived(game && mySlotIndex !== null ? getWordsForSlot(game, mySlotIndex) : []);
     const canEnterWords = $derived(game && mySlotIndex !== null ? canSubmitWords(game, mySlotIndex) : false);
+    const playingTimerText = $derived.by(() => {
+        tick;
+        if (!game || game.boggle.phase !== 'PLAYING') return null;
+        return formatTimer(secsUntilPhaseEnd(game.boggle.phaseEndsAt));
+    });
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (uiPhase === 'waiting') return 'waiting';
@@ -307,6 +312,14 @@
                     <div class="play-content">
                         {#if g.boggle.grid.length > 0 || (bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0)}
                             <div class="play-panel">
+                                {#if playingTimerText && !sidePanelOpen}
+                                    <div class="board-timer-row">
+                                        <div class="main-timer" data-testid="main-game-timer" aria-live="polite" aria-atomic="true">
+                                            <span class="main-timer-label">Time</span>
+                                            <span class="main-timer-value">{playingTimerText}</span>
+                                        </div>
+                                    </div>
+                                {/if}
                                 {#if g.boggle.grid.length > 0}
                                     <BoggleBoard
                                         grid={g.boggle.grid}
@@ -432,6 +445,51 @@
         max-width: 100%;
         min-width: 0;
         overflow-x: hidden;
+    }
+
+    .main-timer,
+    .board-timer-row {
+        display: none;
+    }
+
+    @media (max-width: 1024px) {
+        .board-timer-row {
+            display: flex;
+            justify-content: flex-end;
+            flex-shrink: 0;
+            align-self: center;
+            width: var(--board-max, 100%);
+            max-width: min(
+                var(--board-max, 100%),
+                calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
+            );
+        }
+
+        .main-timer {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.4rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(24, 24, 27, 0.92);
+            border: 1px solid #3f3f46;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        .main-timer-label {
+            font-size: 0.65rem;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .main-timer-value {
+            font-size: 1rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--game-accent-primary, #34d399);
+            font-family: ui-monospace, monospace;
+        }
     }
 
     .play-area {
