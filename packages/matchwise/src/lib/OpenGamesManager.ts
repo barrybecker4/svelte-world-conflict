@@ -1,0 +1,45 @@
+import { OpenGamesManager as BaseOpenGamesManager, simpleHostSlotInfo } from 'shared-ui';
+import { GameApiClient } from '$lib/GameApiClient';
+import { createClientStorage } from 'multiplayer-framework/shared';
+import { goto } from '$app/navigation';
+import { joinMatchwiseGame } from '$lib/client/playerSession';
+import type { OpenGameInfo } from '$lib/game/types';
+import { createMatchwiseLobbyMergeOptions, mergeFetchedOpenGamesWithExisting, toOpenGameDisplay } from '$lib/lobbyState';
+
+export interface OpenGameDisplay {
+    gameId: string;
+    status: string;
+    creator: string;
+    playerCount: number;
+    maxPlayers: number;
+    createdAt: number;
+    players?: Array<{ slotIndex: number; name: string }>;
+}
+
+const storage = createClientStorage({ prefix: 'matchwise_' });
+
+export class OpenGamesManager extends BaseOpenGamesManager<OpenGameDisplay, OpenGameInfo> {
+    constructor() {
+        super({
+            fetchGames: () => GameApiClient.getOpenGames(),
+            toDisplay: toOpenGameDisplay,
+            mergeFetchedWithExisting: mergeFetchedOpenGamesWithExisting,
+            mergeOptions: createMatchwiseLobbyMergeOptions(),
+            getSlotInfo: (game, slotIndex) => simpleHostSlotInfo(game, slotIndex, game.maxPlayers),
+            async joinGame(gameId, { setError }) {
+                const playerName = storage.loadPlayerName()?.trim();
+                if (!playerName) {
+                    setError('Enter your name first');
+                    return;
+                }
+                setError(null);
+                try {
+                    await joinMatchwiseGame(storage, gameId, playerName);
+                    await goto(`/game/${gameId}`);
+                } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Failed to join');
+                }
+            }
+        });
+    }
+}

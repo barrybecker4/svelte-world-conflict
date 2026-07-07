@@ -1,0 +1,41 @@
+import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
+import { GameStorage } from '$lib/server/GameStorage';
+import { createNewGameRecord } from '$lib/game/initialState';
+import { handleApiError, generateGameId } from '$lib/server/api-utils';
+import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { PLAYER_COLORS } from '$lib/game/constants';
+import { resolveCreateGameOptions } from '$lib/game/gameOptions';
+import { redactGameForApi } from '$lib/game/redact';
+
+export const POST: RequestHandler = async ({ request, platform }) => {
+    try {
+        const body = (await request.json()) as {
+            playerName?: string;
+            maxPlayers?: number;
+        };
+        const playerName = (body.playerName ?? '').trim();
+        if (!playerName) {
+            return json({ error: 'Player name is required' }, { status: 400 });
+        }
+
+        const { maxPlayers } = resolveCreateGameOptions(body);
+        const gameId = generateGameId();
+        const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS);
+
+        const storage = GameStorage.create(platform!);
+        await storage.saveGame(game);
+
+        await WebSocketNotifications.lobbyGameCreated(game);
+
+        return json({
+            gameId,
+            playerSlotIndex: 0,
+            player: game.players[0],
+            game,
+            message: 'Game created'
+        });
+    } catch (error) {
+        return handleApiError(error, 'creating game');
+    }
+};

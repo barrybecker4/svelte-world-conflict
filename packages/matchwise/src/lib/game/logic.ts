@@ -1,0 +1,221 @@
+import type { AttrValue, GameRecord, MatchwiseCard, MatchwiseGameState } from './types';
+import { CARDS_PER_REFILL, INITIAL_VISIBLE_CARDS, MAX_VISIBLE_CARDS } from './constants';
+
+export function encodeCardId(count: AttrValue, glyph: AttrValue, hue: AttrValue, fill: AttrValue): string {
+    return `${count}${glyph}${hue}${fill}`;
+}
+
+export function createFullDeck(): MatchwiseCard[] {
+    const cards: MatchwiseCard[] = [];
+    for (let count = 0; count < 3; count++) {
+        for (let glyph = 0; glyph < 3; glyph++) {
+            for (let hue = 0; hue < 3; hue++) {
+                for (let fill = 0; fill < 3; fill++) {
+                    const c = count as AttrValue;
+                    const g = glyph as AttrValue;
+                    const h = hue as AttrValue;
+                    const f = fill as AttrValue;
+                    cards.push({ id: encodeCardId(c, g, h, f), count: c, glyph: g, hue: h, fill: f });
+                }
+            }
+        }
+    }
+    return cards;
+}
+
+export function shuffleIds(ids: string[], random: () => number = Math.random): string[] {
+    const out = [...ids];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [out[i], out[j]] = [out[j]!, out[i]!];
+    }
+    return out;
+}
+
+export function isMatch(cards: [MatchwiseCard, MatchwiseCard, MatchwiseCard]): boolean {
+    const attrs: Array<keyof Pick<MatchwiseCard, 'count' | 'glyph' | 'hue' | 'fill'>> = [
+        'count',
+        'glyph',
+        'hue',
+        'fill'
+    ];
+    for (const attr of attrs) {
+        const a = cards[0][attr];
+        const b = cards[1][attr];
+        const c = cards[2][attr];
+        const allSame = a === b && b === c;
+        const allDifferent = a !== b && b !== c && a !== c;
+        if (!allSame && !allDifferent) return false;
+    }
+    return true;
+}
+
+export function getVisibleCards(state: MatchwiseGameState): MatchwiseCard[] {
+    return state.visibleCardIds.map(id => state.cardsById[id]).filter((c): c is MatchwiseCard => !!c);
+}
+
+export function hasMatchOnBoard(state: MatchwiseGameState): boolean {
+    return findFirstMatch(state) !== null;
+}
+
+export function findFirstMatch(state: MatchwiseGameState): [string, string, string] | null {
+    const visible = getVisibleCards(state);
+    for (let i = 0; i < visible.length; i++) {
+        for (let j = i + 1; j < visible.length; j++) {
+            for (let k = j + 1; k < visible.length; k++) {
+                const triad: [MatchwiseCard, MatchwiseCard, MatchwiseCard] = [visible[i]!, visible[j]!, visible[k]!];
+                if (isMatch(triad)) {
+                    return [triad[0].id, triad[1].id, triad[2].id];
+                }
+            }
+        }
+    }
+    return null;
+}
+
+function dealFromDeck(state: MatchwiseGameState, count: number): number {
+    let dealt = 0;
+    while (dealt < count && state.deckCardIds.length > 0 && state.visibleCardIds.length < MAX_VISIBLE_CARDS) {
+        const next = state.deckCardIds.shift();
+        if (next) {
+            state.visibleCardIds.push(next);
+            dealt++;
+        }
+    }
+    return dealt;
+}
+
+export function autoDealIfNoMatch(state: MatchwiseGameState): void {
+    while (
+        state.visibleCardIds.length < MAX_VISIBLE_CARDS &&
+        state.deckCardIds.length > 0 &&
+        !hasMatchOnBoard(state)
+    ) {
+        const dealt = dealFromDeck(state, CARDS_PER_REFILL);
+        if (dealt === 0) break;
+    }
+}
+
+export function isGameOver(state: MatchwiseGameState): boolean {
+    return state.deckCardIds.length === 0 && !hasMatchOnBoard(state);
+}
+
+export function determineWinnerSlots(game: GameRecord): number[] {
+    let best = -1;
+    const winners: number[] = [];
+    for (const player of game.players) {
+        if (!player.name.trim()) continue;
+        const score = game.matchwise.scores[String(player.slotIndex)] ?? 0;
+        if (score > best) {
+            best = score;
+            winners.length = 0;
+            winners.push(player.slotIndex);
+        } else if (score === best && best >= 0) {
+            winners.push(player.slotIndex);
+        }
+    }
+    return winners;
+}
+
+export function createInitialMatchwiseState(): MatchwiseGameState {
+    return {
+        cardsById: {},
+        visibleCardIds: [],
+        deckCardIds: [],
+        scores: {},
+        lastScorerSlot: null,
+        winnerSlots: null
+    };
+}
+
+export function beginMatchwiseGame(game: GameRecord): void {
+    const deck = createFullDeck();
+    const cardsById: Record<string, MatchwiseCard> = {};
+    for (const card of deck) {
+        cardsById[card.id] = card;
+    }
+    const shuffled = shuffleIds(deck.map(c => c.id));
+    const visibleCardIds = shuffled.slice(0, INITIAL_VISIBLE_CARDS);
+    const deckCardIds = shuffled.slice(INITIAL_VISIBLE_CARDS);
+    const scores: Record<string, number> = {};
+    for (const player of game.players) {
+        if (player.name.trim()) {
+            scores[String(player.slotIndex)] = 0;
+        }
+    }
+    const state: MatchwiseGameState = {
+        cardsById,
+        visibleCardIds,
+        deckCardIds,
+        scores,
+        lastScorerSlot: null,
+        winnerSlots: null
+    };
+    autoDealIfNoMatch(state);
+    game.matchwise = state;
+}
+
+export type ClaimResult =
+    | { ok: true; pointsDelta: 1; reason?: undefined }
+    | { ok: false; pointsDelta: 0 | -1; reason: string };
+
+export function claimMatch(game: GameRecord, slotIndex: number, cardIds: string[]): ClaimResult {
+    if (game.status !== 'ACTIVE') {
+        return { ok: false, pointsDelta: 0, reason: 'Game is not active' };
+    }
+
+    const state = game.matchwise;
+    const key = String(slotIndex);
+
+    if (cardIds.length !== 3) {
+        return applyWrongClaim(state, key, 'Select exactly three cards');
+    }
+
+    const unique = new Set(cardIds);
+    if (unique.size !== 3) {
+        return applyWrongClaim(state, key, 'Cards must be distinct');
+    }
+
+    const visibleSet = new Set(state.visibleCardIds);
+    if (!cardIds.every(id => visibleSet.has(id))) {
+        return { ok: false, pointsDelta: 0, reason: 'Already taken' };
+    }
+
+    const cards = cardIds.map(id => state.cardsById[id]).filter((c): c is MatchwiseCard => !!c);
+    if (cards.length !== 3) {
+        return { ok: false, pointsDelta: 0, reason: 'Already taken' };
+    }
+
+    const triad = cards as [MatchwiseCard, MatchwiseCard, MatchwiseCard];
+    if (!isMatch(triad)) {
+        return applyWrongClaim(state, key, 'Not a match');
+    }
+
+    state.visibleCardIds = state.visibleCardIds.filter(id => !unique.has(id));
+    dealFromDeck(state, CARDS_PER_REFILL);
+    autoDealIfNoMatch(state);
+
+    state.scores[key] = (state.scores[key] ?? 0) + 1;
+    state.lastScorerSlot = slotIndex;
+
+    if (isGameOver(state)) {
+        game.status = 'COMPLETED';
+        state.winnerSlots = determineWinnerSlots(game);
+    }
+
+    return { ok: true, pointsDelta: 1 };
+}
+
+function applyWrongClaim(state: MatchwiseGameState, key: string, reason: string): ClaimResult {
+    const current = state.scores[key] ?? 0;
+    if (current > 0) {
+        state.scores[key] = current - 1;
+        return { ok: false, pointsDelta: -1, reason };
+    }
+    state.scores[key] = 0;
+    return { ok: false, pointsDelta: 0, reason };
+}
+
+export function isPracticeGame(game: GameRecord): boolean {
+    return game.players.filter(p => p.name.trim()).length === 1;
+}

@@ -1,0 +1,53 @@
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+
+export type AttrValue = 0 | 1 | 2;
+
+export interface MatchwiseCard {
+    id: string;
+    count: AttrValue;
+    glyph: AttrValue;
+    hue: AttrValue;
+    fill: AttrValue;
+}
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI?: boolean;
+}
+
+export interface MatchwiseGameState {
+    cardsById: Record<string, MatchwiseCard>;
+    visibleCardIds: string[];
+    deckCardIds: string[];
+    scores: Record<string, number>;
+    lastScorerSlot: number | null;
+    winnerSlots: number[] | null;
+}
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    hostSlotIndex: number;
+    maxPlayers: number;
+    players: Player[];
+    matchwise: MatchwiseGameState;
+    createdAt: number;
+    lastUpdateAt?: number;
+    activity?: { at: number; message: string }[];
+}
+
+export interface OpenGameInfo {
+    gameId: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    players?: Player[];
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+    lastUpdated: number;
+}

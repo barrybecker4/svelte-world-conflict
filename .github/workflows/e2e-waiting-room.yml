@@ -14,6 +14,7 @@ on:
             - 'packages/quantum-tic-tac-toe/**'
             - 'packages/boggle/**'
             - 'packages/sudoku-race/**'
+            - 'packages/matchwise/**'
             - 'packages/depths-and-dragons/**'
             - 'packages/tank-battle/**'
             - 'packages/space-war/**'
@@ -43,6 +44,7 @@ jobs:
                     - quantum-tic-tac-toe
                     - boggle
                     - sudoku-race
+                    - matchwise
                     - depths-and-dragons
                     - tank-battle
                     - space-war

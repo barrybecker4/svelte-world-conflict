@@ -1,0 +1,27 @@
+# Matchwise
+
+Real-time multiplayer pattern-matching card game for 1–12 players. Platform terms: [multiplayer-framework/CONTEXT.md](../multiplayer-framework/CONTEXT.md). Map: [CONTEXT-MAP.md](../../CONTEXT-MAP.md).
+
+## Language
+
+**Match**:
+A valid **triad** — three cards where each trait (count, glyph, hue, fill) is either all alike or all different across the three cards.
+
+_Avoid_: “set”, “Set”
+
+**Triad**:
+Three cards selected together for a claim.
+
+_Avoid_: “set”
+
+**Board**:
+The face-up cards currently in play (12–20 cards).
+
+**Practice**:
+A solo session with the same rules and scoring, labeled non-competitive in the UI.
+
+**Claim**:
+Submitting a triad to the server; the first valid claim wins the race.
+
+**Deck**:
+The remaining shuffled cards not yet face-up on the board.
