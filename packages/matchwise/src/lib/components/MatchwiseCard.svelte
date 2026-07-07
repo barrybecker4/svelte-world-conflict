@@ -44,8 +44,11 @@
                         stroke-width={card.fill === 2 ? 3 : 0}
                     />
                 {:else if card.glyph === 1}
-                    <polygon
-                        points="0,-12 10.4,-6 10.4,6 0,12 -10.4,6 -10.4,-6"
+                    <rect
+                        x="-12"
+                        y="-12"
+                        width="24"
+                        height="24"
                         fill={card.fill === 2 ? 'none' : card.fill === 1 ? `url(#${patternId})` : hue}
                         stroke={hue}
                         stroke-width={card.fill === 2 ? 3 : 0}

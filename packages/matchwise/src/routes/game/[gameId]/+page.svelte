@@ -301,7 +301,7 @@
                 <WaitingRoomStatusMessage
                     openSlotsCount={game.maxPlayers - joinedCount}
                     gameId={game.gameId}
-                    waitingText="The host starts the game when everyone is ready."
+                    waitingText="The game starts when all seats are filled, or the host can start early."
                 />
                 {#if mySlotIndex === null && joinedCount < game.maxPlayers}
                     <NameInput

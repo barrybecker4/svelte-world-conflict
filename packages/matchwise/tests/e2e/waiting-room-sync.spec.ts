@@ -37,7 +37,28 @@ test.describe('Waiting room sync @waiting-room', () => {
         }
     });
 
-    test('host and joiner reach game interface after host starts', async ({ browser }) => {
+    test('host and joiner reach game interface when lobby fills (auto-start)', async ({ browser }) => {
+        const hostCtx = await browser.newContext();
+        const joinerCtx = await browser.newContext();
+        const hostPage = await hostCtx.newPage();
+        const joinerPage = await joinerCtx.newPage();
+
+        try {
+            const { gameId } = await createMatchwiseGame(hostPage, HOST, { maxPlayers: 2 });
+            await navigateToGame(hostPage, gameId);
+            await expect(hostPage.getByTestId('waiting-room')).toBeVisible({ timeout: 30000 });
+
+            await joinMatchwiseGame(joinerPage, gameId, JOINER);
+
+            await expect(hostPage.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
+            await expect(joinerPage.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
+        } finally {
+            await hostCtx.close();
+            await joinerCtx.close();
+        }
+    });
+
+    test('host and joiner reach game interface after host starts early', async ({ browser }) => {
         const hostCtx = await browser.newContext();
         const joinerCtx = await browser.newContext();
         const hostPage = await hostCtx.newPage();

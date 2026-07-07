@@ -14,6 +14,7 @@ import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { redactGameForApi } from '$lib/game/redact';
+import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 
 type JoinResult = {
     newPlayer: Player;
@@ -29,6 +30,9 @@ function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Play
         isAI: false
     };
     game.players = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
+    if (isLobbyReadyToStart(game)) {
+        activateGameFromLobby(game, Date.now());
+    }
     return newPlayer;
 }
 
@@ -102,13 +106,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const { newPlayer, updatedGame, joinSlot } = joinOutcome.result;
+        const started = updatedGame.status === 'ACTIVE';
 
-        await WebSocketNotifications.notifyLobbyRosterChange(updatedGame, false);
+        await WebSocketNotifications.notifyLobbyRosterChange(updatedGame, started);
 
         return json({
             success: true,
             player: newPlayer,
-            game: updatedGame
+            game: started ? redactGameForApi(updatedGame, joinSlot) : updatedGame
         });
     } catch (error) {
         return handleApiError(error, 'joining game');

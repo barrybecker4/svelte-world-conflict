@@ -6,7 +6,8 @@ export function countNamedPlayers(game: GameRecord): number {
 }
 
 export function isLobbyReadyToStart(game: GameRecord): boolean {
-    return false;
+    if (game.status !== 'PENDING') return false;
+    return game.players.every(p => p.name.trim().length > 0);
 }
 
 export function canHostStart(game: GameRecord): boolean {
