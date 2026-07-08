@@ -21,6 +21,10 @@
     const shapeStroke = $derived(isSolid ? 'none' : hue);
     const shapeStrokeWidth = $derived(isSolid ? 0 : isGlass ? 0.5 : 3);
     const shapeFilter = $derived(isGlass ? `url(#${glowFilterId})` : undefined);
+    // Outline stroke is centered on the path and visually enlarges glyphs; shrink the path
+    // so thick borders leave a clear gap, especially on 3-symbol cards.
+    const s = $derived(isOutline ? 0.92 : 1);
+    const shapeStep = $derived(card.count === 2 ? 29 : 27);
 </script>
 
 <button
@@ -42,11 +46,12 @@
             </defs>
         {/if}
         {#each Array(card.count + 1) as _, i (i)}
-            {@const y = 18 + i * 26}
+            {@const shapeCount = card.count + 1}
+            {@const y = 50 - ((shapeCount - 1) * shapeStep) / 2 + i * shapeStep}
             <g transform="translate(40, {y})" filter={shapeFilter}>
                 {#if card.glyph === 0}
                     <polygon
-                        points="0,-14 12,10 -12,10"
+                        points="0,{-14 * s} {12 * s},{10 * s} {-12 * s},{10 * s}"
                         fill={shapeFill}
                         fill-opacity={shapeFillOpacity}
                         stroke={shapeStroke}
@@ -54,11 +59,11 @@
                     />
                 {:else if card.glyph === 1}
                     <rect
-                        x="-12"
-                        y="-12"
-                        width="24"
-                        height="24"
-                        rx="3"
+                        x={-12 * s}
+                        y={-12 * s}
+                        width={24 * s}
+                        height={24 * s}
+                        rx={3 * s}
                         fill={shapeFill}
                         fill-opacity={shapeFillOpacity}
                         stroke={shapeStroke}
@@ -68,7 +73,7 @@
                     <circle
                         cx="0"
                         cy="0"
-                        r="12"
+                        r={12 * s}
                         fill={shapeFill}
                         fill-opacity={shapeFillOpacity}
                         stroke={shapeStroke}
