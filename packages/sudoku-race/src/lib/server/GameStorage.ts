@@ -11,6 +11,7 @@ import { isSudokuGameRecord } from '$lib/game/guards';
 import { advanceSudokuPhases } from '$lib/game/actions';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import { isConnectionError } from './networkUtils';
 
 const GAME_PREFIX = 'sudoku_race_game:';
 
@@ -75,6 +76,10 @@ export class GameStorage {
 
         if (remoteGame?.status === 'ACTIVE' || remoteGame?.status === 'COMPLETED') {
             return remoteGame;
+        }
+
+        if (kvGame?.status === 'ACTIVE' || kvGame?.status === 'COMPLETED') {
+            return kvGame;
         }
 
         if (kvGame?.status === 'PENDING') {
@@ -215,7 +220,14 @@ export class GameStorage {
                     'Game was modified by another request. Please retry.'
                 );
             }
-            throw error;
+            if (!import.meta.env.DEV || !isConnectionError(error)) {
+                throw error;
+            }
+            logger.warn(
+                `[GameStorage] worker unreachable for ${game.gameId}; saving to KV only. ` +
+                    'Run npm run dev:websocket for DO sync.'
+            );
+            game.lastUpdateAt = game.lastUpdateAt || Date.now();
         }
 
         await this.kv.put(key, game);

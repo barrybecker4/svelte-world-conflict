@@ -3,12 +3,9 @@ import { redactGameForApi } from '$lib/game/redact';
 import {
     createGameNotifier,
     createLobbyNotifier,
-    getWorkerHttpUrl,
-    getLobbyGameId,
     isLocalDevelopment,
     notifyLobbyRosterChange
 } from 'multiplayer-framework/shared';
-import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
 import { GAME_IDENTIFIER } from '$lib/config/gameBranding';
@@ -19,25 +16,6 @@ function useLocalWorker(): boolean {
     const inBrowser = typeof window !== 'undefined';
     const inDevServer = !inBrowser && typeof process !== 'undefined' && process.env?.NODE_ENV === 'development';
     return !!WEBSOCKET_CONFIG.localHost && (isLocalDevelopment() || inDevServer);
-}
-
-function getWorkerUrl(): string {
-    return getWorkerHttpUrl(WEBSOCKET_CONFIG, useLocalWorker());
-}
-
-async function sendLobbyMessage(message: LobbyUpdateMessage): Promise<void> {
-    const workerUrl = getWorkerUrl();
-    const body = JSON.stringify({ gameId: getLobbyGameId(GAME_IDENTIFIER), message });
-    const res = await fetch(`${workerUrl}/notify`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-        signal: AbortSignal.timeout(TIMEOUT)
-    });
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`WebSocket lobby notify failed: ${res.status} ${text}`);
-    }
 }
 
 type WireGame = ReturnType<typeof redactGameForApi>;
@@ -52,7 +30,8 @@ const lobbyNotifier = createLobbyNotifier({
     gameIdentifier: GAME_IDENTIFIER,
     config: WEBSOCKET_CONFIG,
     toSummary: game => gameRecordToLobbySummary(game as GameRecord),
-    sendLobbyMessage
+    useLocal: useLocalWorker(),
+    timeout: TIMEOUT
 });
 
 function toWire(game: GameRecord): WireGame {

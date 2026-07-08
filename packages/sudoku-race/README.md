@@ -7,8 +7,10 @@ Multiplayer sudoku — race to finish first (competitive) or solve together (col
 Requires the multiplayer WebSocket worker on port 8787:
 
 ```bash
-npm run dev:websocket          # from repo root
-npm run dev -w sudoku-race     # port 5183
+npm run dev:full -w sudoku-race   # WebSocket worker + Vite + local KV (recommended)
+# or separately:
+npm run dev:websocket             # from repo root
+npm run dev:wrangler -w sudoku-race
 ```
 
 With KV bindings locally:

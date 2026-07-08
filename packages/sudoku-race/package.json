@@ -6,6 +6,7 @@
     "scripts": {
         "dev": "vite dev --port 5183",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5183\" \"wrangler pages dev --local --kv SUDOKU_RACE_KV --proxy 5183\"",
+        "dev:full": "concurrently -k -n WS,APP -c green,magenta \"npm run dev:websocket --prefix ../..\" \"npm run dev:wrangler\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "vite build",
         "preview": "wrangler pages dev dist",

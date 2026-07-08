@@ -101,4 +101,26 @@ describe('GameStorage lobby join', () => {
         expect(saveSpy).toHaveBeenCalledWith(GAME_ID, activating, undefined);
         expect(putSpy).toHaveBeenCalledWith(GAME_KEY, expect.objectContaining({ status: 'ACTIVE' }));
     });
+
+    it('saveGame falls back to KV when worker is unreachable during lobby activation', async () => {
+        const now = Date.now();
+        const kvPending = pendingGame(now);
+        kvPending.players[1] = { ...kvPending.players[1]!, name: 'Player2' };
+        const activating = structuredClone(kvPending);
+        activateGameFromLobby(activating, now + 1);
+
+        const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
+        const { kv, remote } = internals(storage);
+
+        vi.spyOn(kv, 'get').mockResolvedValue(kvPending);
+        vi.spyOn(remote, 'deleteGame').mockResolvedValue(undefined);
+        vi.spyOn(remote, 'saveGame').mockRejectedValue(
+            new Error('[WebSocketWorkerGameRecordStore] saveGame fetch failed for game sudoku-lobby-join: fetch failed')
+        );
+        const putSpy = vi.spyOn(kv, 'put').mockResolvedValue(undefined);
+
+        await storage.saveGame(activating, now);
+
+        expect(putSpy).toHaveBeenCalledWith(GAME_KEY, expect.objectContaining({ status: 'ACTIVE' }));
+    });
 });
