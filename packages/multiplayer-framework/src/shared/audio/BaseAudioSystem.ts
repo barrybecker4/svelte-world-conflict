@@ -8,7 +8,11 @@
 
 import type { EnvelopeParams, Note, SoundConfig } from './audioTypes';
 import { calculateEnvelope, getEnvelopeDuration } from './envelopeUtils';
-import { primeSpeechSynthesisFromUserGesture } from '../speech';
+
+export interface BaseAudioSystemOptions {
+    /** Optional hook run synchronously inside the first user gesture (e.g. prime speech synthesis on iOS). */
+    onUserGesture?: () => void;
+}
 
 export class BaseAudioSystem {
     protected audioContext: AudioContext | null = null;
@@ -20,8 +24,11 @@ export class BaseAudioSystem {
     // gesture so that playSound() can await it instead of calling a new resume()
     // outside the gesture window (which iOS rejects silently).
     protected gestureResumePromise: Promise<void> | null = null;
+    private readonly onUserGesture?: () => void;
 
-    constructor() {}
+    constructor(options?: BaseAudioSystemOptions) {
+        this.onUserGesture = options?.onUserGesture;
+    }
 
     /**
      * Creates an ADSR buffer for note-based sounds
@@ -180,7 +187,7 @@ export class BaseAudioSystem {
                 this.gestureResumePromise = this.audioContext.resume();
             }
             this.isInitialized = true;
-            primeSpeechSynthesisFromUserGesture();
+            this.onUserGesture?.();
         } catch (error) {
             console.warn('Could not unlock audio:', error);
         }

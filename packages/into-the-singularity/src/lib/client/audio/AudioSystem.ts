@@ -4,11 +4,10 @@
  * Some sounds (e.g. explosion) can use optional audio files from static/sounds/.
  */
 
-import { logger, VOLUME_LEVELS } from 'multiplayer-framework/shared';
+import { logger, VOLUME_LEVELS, BaseAudioSystem, primeSpeechSynthesisFromUserGesture } from 'multiplayer-framework/shared';
 import { SOUNDS, type SoundType } from './sounds';
 import { SOUND_CONFIGS } from './soundConfigs';
 import { SOUND_FILE_URLS } from './soundFiles';
-import { BaseAudioSystem } from 'multiplayer-framework/shared';
 
 /** Matches getExplosionSoundConfig / getAlarmBellSoundConfig volume so file playback aligns with synth fallbacks. */
 const FILE_URL_CONFIG_VOLUME: Partial<Record<SoundType, number>> = {
@@ -18,7 +17,7 @@ const FILE_URL_CONFIG_VOLUME: Partial<Record<SoundType, number>> = {
 
 export class AudioSystem extends BaseAudioSystem {
     constructor() {
-        super();
+        super({ onUserGesture: primeSpeechSynthesisFromUserGesture });
     }
 
     /**

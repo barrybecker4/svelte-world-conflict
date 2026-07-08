@@ -4,5 +4,5 @@
 
 export * from './audioTypes';
 export * from './envelopeUtils';
-export { BaseAudioSystem } from './BaseAudioSystem';
+export { BaseAudioSystem, type BaseAudioSystemOptions } from './BaseAudioSystem';
 export { getExplosionSoundConfig, getAlarmBellSoundConfig } from './soundPresets';
