@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { LobbyGameSummary } from './types';
+import type { LobbyGameSummary } from '../protocol';
 import {
     defaultIsPendingLobby,
     defaultPreserveLobbySummaryFields,

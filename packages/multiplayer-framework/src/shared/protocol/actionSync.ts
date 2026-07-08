@@ -1,17 +1,14 @@
 /**
  * Action-sync wire protocol types.
- * Games plug in their own action unions; the framework supplies envelopes and seq semantics.
  */
 
-import type { BaseMessage, GameStateMessage } from '../types';
+import type { BaseMessage, GameStateMessage } from './messages';
 
-/** Authoritative checkpoint — replaces or bootstraps client state at `seq`. */
 export interface GameSnapshotMessage<TState = unknown> extends GameStateMessage<TState> {
     type: 'gameSnapshot';
     seq: number;
 }
 
-/** One deterministic command applied in order by server and clients. */
 export interface GameActionMessage<TAction = unknown> extends BaseMessage {
     type: 'gameAction';
     gameId: string;
@@ -20,7 +17,7 @@ export interface GameActionMessage<TAction = unknown> extends BaseMessage {
     lastUpdateAt?: number;
 }
 
-/** Catch-up bundle (future games; tank-battle v1 uses snapshot-on-subscribe). */
+/** @internal Reserved for future catch-up; not part of StandardMessage yet. */
 export interface CatchUpResponseMessage<TAction = unknown, TState = unknown> extends BaseMessage {
     type: 'catchUp';
     gameId: string;
@@ -30,6 +27,7 @@ export interface CatchUpResponseMessage<TAction = unknown, TState = unknown> ext
     snapshotSeq?: number;
 }
 
+/** @internal Reserved for future catch-up; not part of StandardMessage yet. */
 export interface CatchUpRequestMessage extends BaseMessage {
     type: 'catchUpRequest';
     gameId: string;

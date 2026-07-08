@@ -1,4 +1,4 @@
-import { logger } from '../logger';
+import { logger } from '../platform/logger';
 
 export type JoinRetryReason = 'slot_taken' | 'version_conflict' | 'stale_read' | 'game_changed';
 

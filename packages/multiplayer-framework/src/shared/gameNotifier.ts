@@ -11,7 +11,7 @@ import type {
     GameUpdateMessage,
     PlayerJoinedMessage
 } from './types';
-import type { GameActionMessage, GameSnapshotMessage } from './sync/types';
+import type { GameActionMessage, GameSnapshotMessage } from './sync';
 
 export interface CreateGameNotifierOptions {
     config: WebSocketConfig;

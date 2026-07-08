@@ -1,2 +1,2 @@
-export * from './types';
+export type { GameActionMessage, GameSnapshotMessage } from '../protocol/actionSync';
 export * from './seq';
