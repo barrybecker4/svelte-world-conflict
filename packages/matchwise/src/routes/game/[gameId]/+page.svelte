@@ -5,6 +5,7 @@
     import {
         LoadingState,
         Button,
+        CollapsibleSidePanel,
         GameInfoHeader,
         NameInput,
         PlayerSlotCard,
@@ -22,7 +23,7 @@
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import type { GameRecord } from '$lib/game/types';
     import MatchwiseBoard from '$lib/components/MatchwiseBoard.svelte';
-    import Scoreboard from '$lib/components/Scoreboard.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
     import { findPlayerSlotByName } from 'multiplayer-framework/shared';
@@ -50,6 +51,7 @@
 
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
+    let sidePanelOpen = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
 
@@ -226,60 +228,60 @@
 {/if}
 
 {#if (uiPhase === 'playing' || uiPhase === 'completed') && game}
+    {@const g = game}
+    {@const isGameOver = uiPhase === 'completed'}
     <div class="game-interface" data-testid="game-interface">
-        <header class="play-header">
-            <GameInfoHeader
-                gameId={game.gameId}
-                playerCount={joinedCount}
-                maxPlayers={game.maxPlayers}
-                isConnected={wsConnected}
-            />
-            <p class="deck-count">{deckRemaining} cards left in deck</p>
-        </header>
-
-        <div class="play-layout">
-            <aside class="sidebar">
-                <Scoreboard
-                    players={game.players}
-                    scores={game.matchwise.scores}
-                    lastScorerSlot={game.matchwise.lastScorerSlot}
+        <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="matchwise-game-main">
+            {#snippet panel()}
+                <GameInfoPanel
+                    game={g}
+                    {mySlotIndex}
+                    {deckRemaining}
                     {practice}
+                    isConnected={wsConnected}
+                    {isGameOver}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
+                    onResign={() => {
+                        sidePanelOpen = false;
+                        showQuitConfirm = true;
+                    }}
+                    onLeave={() => goto('/')}
                 />
-            </aside>
-
-            <main class="board-area">
-                <MatchwiseBoard
-                    cards={visibleCards}
-                    {selectedIds}
-                    disabled={!canClaim || claiming || uiPhase === 'completed'}
-                    ontoggle={toggleCard}
-                />
-                {#if claimError}
-                    <p class="claim-error" role="alert">{claimError}</p>
-                {/if}
-                {#if uiPhase === 'completed'}
-                    <div class="game-over" data-testid="game-over">
-                        <h2>Game over</h2>
-                        {#if game.matchwise.winnerSlots && game.matchwise.winnerSlots.length > 0}
-                            <p>
-                                Winner{game.matchwise.winnerSlots.length > 1 ? 's' : ''}:
-                                {game.matchwise.winnerSlots
-                                    .map(s => game!.players.find(p => p.slotIndex === s)?.name)
-                                    .filter(Boolean)
-                                    .join(', ')}
-                            </p>
-                        {:else}
-                            <p>No matches left on the board.</p>
+            {/snippet}
+            {#snippet main()}
+                <div class="play-area">
+                    <div class="play-content">
+                        <MatchwiseBoard
+                            cards={visibleCards}
+                            {selectedIds}
+                            disabled={!canClaim || claiming || isGameOver}
+                            ontoggle={toggleCard}
+                        />
+                        {#if claimError}
+                            <p class="claim-error" role="alert">{claimError}</p>
+                        {/if}
+                        {#if isGameOver}
+                            <div class="game-over" data-testid="game-over">
+                                {#if g.matchwise.winnerSlots && g.matchwise.winnerSlots.length > 0}
+                                    <p>
+                                        Winner{g.matchwise.winnerSlots.length > 1 ? 's' : ''}:
+                                        {g.matchwise.winnerSlots
+                                            .map(s => g.players.find(p => p.slotIndex === s)?.name)
+                                            .filter(Boolean)
+                                            .join(', ')}
+                                    </p>
+                                {:else}
+                                    <p>No matches left on the board.</p>
+                                {/if}
+                            </div>
                         {/if}
                     </div>
-                {/if}
-            </main>
-        </div>
-
-        <footer class="footer-actions">
-            <Button variant="ghost" onclick={() => (showInstructionsModal = true)}>Help</Button>
-            <Button variant="ghost" onclick={() => (showQuitConfirm = true)}>Quit</Button>
-        </footer>
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
     </div>
 {:else}
     <div class="game-page">
@@ -349,51 +351,46 @@
     }
 
     .game-interface {
-        min-height: 100dvh;
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: #09090b;
+    }
+
+    .game-interface :global(.collapsible-root),
+    .game-interface :global(.collapsible-layout),
+    .game-interface :global(.matchwise-game-main) {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
+    }
+
+    .play-area {
+        flex: 1;
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
         display: flex;
         flex-direction: column;
-        padding: clamp(0.5rem, 2vw, 1rem);
-        gap: 0.75rem;
-        max-width: 56rem;
-        margin: 0 auto;
-        width: 100%;
+        align-items: center;
+        padding: max(3rem, calc(0.5rem + env(safe-area-inset-top, 0px))) max(0.5rem, env(safe-area-inset-right, 0px))
+            max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
         box-sizing: border-box;
     }
 
-    .play-header {
+    .play-content {
+        width: 100%;
+        max-width: 42rem;
         display: flex;
         flex-direction: column;
-        gap: 0.25rem;
-    }
-
-    .deck-count {
-        margin: 0;
-        font-size: 0.85rem;
-        color: #a1a1aa;
-        text-align: center;
-    }
-
-    .play-layout {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        flex: 1;
-    }
-
-    @media (min-width: 768px) {
-        .play-layout {
-            flex-direction: row;
-            align-items: flex-start;
-        }
-
-        .sidebar {
-            flex: 0 0 12rem;
-        }
-
-        .board-area {
-            flex: 1;
-            min-width: 0;
-        }
+        align-items: center;
+        gap: 0.75rem;
+        box-sizing: border-box;
     }
 
     .claim-error {
@@ -404,17 +401,12 @@
     }
 
     .game-over {
-        margin-top: 1rem;
+        width: 100%;
         text-align: center;
         padding: 1rem;
         border-radius: 0.75rem;
         background: #18181b;
         border: 1px solid #3f3f46;
-    }
-
-    .game-over h2 {
-        margin: 0 0 0.35rem;
-        font-size: 1.1rem;
     }
 
     .game-over p {
