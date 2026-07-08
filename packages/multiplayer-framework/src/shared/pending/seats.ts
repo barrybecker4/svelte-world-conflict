@@ -1,0 +1,72 @@
+export function findPlayerSlotByName(
+    players: Array<{ slotIndex: number; name?: string }>,
+    playerName: string | null | undefined
+): number | null {
+    const trimmed = playerName?.trim();
+    if (!trimmed) {
+        return null;
+    }
+    const match = players.find(p => p.name?.trim() === trimmed);
+    return match?.slotIndex ?? null;
+}
+
+/** Prefer name match so "You" stays correct even if slot index drifts. */
+export function isCurrentPlayerForSlot(options: {
+    slotIndex: number;
+    slotPlayerName?: string | null;
+    currentPlayerName?: string | null;
+    currentPlayerId?: number | null;
+}): boolean {
+    const name = options.currentPlayerName?.trim();
+    const slotName = options.slotPlayerName?.trim();
+    if (name && slotName) {
+        return name === slotName;
+    }
+    return options.currentPlayerId != null && options.currentPlayerId === options.slotIndex;
+}
+
+export interface NamedSeatPlayer {
+    slotIndex: number;
+    name?: string;
+}
+
+export interface PendingPlayerSlot {
+    slotIndex: number;
+    type: string;
+}
+
+export interface PendingConfigurationLike {
+    playerSlots?: PendingPlayerSlot[];
+}
+
+export function findFirstEmptyNamedSeat(players: NamedSeatPlayer[]): number {
+    return players.findIndex(p => !p.name?.trim());
+}
+
+export function findFirstOpenConfiguredSlot(
+    pendingConfiguration: PendingConfigurationLike | undefined,
+    players: Array<{ slotIndex: number }>
+): number {
+    if (!pendingConfiguration?.playerSlots) return -1;
+
+    const openSlots = pendingConfiguration.playerSlots
+        .filter(slot => slot.type === 'Open')
+        .sort((a, b) => a.slotIndex - b.slotIndex);
+
+    const available = openSlots.find(slot => !players.some(player => player.slotIndex === slot.slotIndex));
+
+    return available?.slotIndex ?? -1;
+}
+
+export function findFirstUnclaimedStudentSlot(game: {
+    players: Array<{ slotIndex: number }>;
+    playerRoles: Record<string, string>;
+    slotClaims?: Record<string, string>;
+}): number {
+    const studentSlots = Object.entries(game.playerRoles)
+        .filter(([, role]) => role === 'student')
+        .map(([slot]) => Number(slot))
+        .sort((a, b) => a - b);
+
+    return studentSlots.find(slot => !game.slotClaims?.[String(slot)]) ?? -1;
+}

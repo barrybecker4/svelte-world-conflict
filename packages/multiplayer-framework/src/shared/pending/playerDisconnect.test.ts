@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearPendingPlayerSeat } from './pendingPlayerDisconnect';
+import { clearPendingPlayerSeat } from './playerDisconnect';
 
 describe('clearPendingPlayerSeat', () => {
     it('clears a named seat while pending', () => {
