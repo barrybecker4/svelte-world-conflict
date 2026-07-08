@@ -1,11 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-    buildNotificationUrl,
-    buildWebSocketUrl,
-    getWorkerHttpUrl,
-    isLocalDevelopment,
-    type WebSocketConfig
-} from './config';
+import { buildWebSocketUrl, getWorkerHttpUrl, isLocalDevelopment, type WebSocketConfig } from './config';
 
 const prodConfig: WebSocketConfig = {
     workerUrl: 'https://worker.example.workers.dev',
@@ -141,22 +135,6 @@ describe('getWorkerHttpUrl', () => {
 
     it('defaults isLocal to false', () => {
         expect(getWorkerHttpUrl(prodConfig)).toBe('https://worker.example.workers.dev');
-    });
-});
-
-// ─── buildNotificationUrl ─────────────────────────────────────────────────────
-
-describe('buildNotificationUrl', () => {
-    it('appends /notify to the local worker URL', () => {
-        expect(buildNotificationUrl(prodConfig, true)).toBe('http://localhost:8787/notify');
-    });
-
-    it('appends /notify to the production worker URL', () => {
-        expect(buildNotificationUrl(prodConfig, false)).toBe('https://worker.example.workers.dev/notify');
-    });
-
-    it('defaults to production URL when isLocal is omitted', () => {
-        expect(buildNotificationUrl(prodConfig)).toBe('https://worker.example.workers.dev/notify');
     });
 });
 

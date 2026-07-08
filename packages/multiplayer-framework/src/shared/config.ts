@@ -117,14 +117,3 @@ export function getWorkerHttpUrl(config: WebSocketConfig, isLocal: boolean = fal
     }
     return `https://${url}`;
 }
-
-/**
- * Build notification URL for sending updates to the WebSocket worker
- * @param config - WebSocket configuration
- * @param isLocal - Whether we're in local development
- * @returns Notification endpoint URL
- */
-export function buildNotificationUrl(config: WebSocketConfig, isLocal: boolean = false): string {
-    const baseUrl = getWorkerHttpUrl(config, isLocal);
-    return `${baseUrl}/notify`;
-}

@@ -3,7 +3,7 @@
  */
 
 import type { WebSocketConfig } from './config';
-import { sendNotification } from './notifications';
+import { postNotification } from './notify/transport';
 import type {
     BaseMessage,
     GameEndedMessage,
@@ -31,27 +31,15 @@ export interface GameNotifier<TGameState = unknown, TAction = unknown> {
     playerJoined(gameId: string, gameState: TGameState, opts?: { lastUpdateAt?: number }): Promise<void>;
 }
 
-async function postNotify(options: CreateGameNotifierOptions, gameId: string, message: BaseMessage): Promise<void> {
-    if (options.workerUrl) {
-        const payload = { gameId, message };
-        const response = await fetch(`${options.workerUrl}/notify`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(options.timeout ?? 3000)
-        });
-        if (!response.ok) {
-            const text = await response.text();
-            throw new Error(`Notify failed (${response.status}): ${text}`);
-        }
-        return;
-    }
-    await sendNotification({
-        config: options.config,
+function postNotify(options: CreateGameNotifierOptions, gameId: string, message: BaseMessage): Promise<void> {
+    return postNotification({
         gameId,
         message,
-        useLocal: options.useLocal,
-        timeout: options.timeout
+        timeout: options.timeout,
+        onFailure: options.workerUrl ? 'throw' : 'swallow',
+        workerUrl: options.workerUrl,
+        config: options.config,
+        useLocal: options.useLocal
     });
 }
 
