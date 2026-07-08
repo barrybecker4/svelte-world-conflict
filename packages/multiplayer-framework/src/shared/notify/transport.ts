@@ -2,9 +2,9 @@
  * Shared HTTP POST transport for WebSocket worker /notify.
  */
 
-import { getWorkerHttpUrl, isLocalDevelopment, type WebSocketConfig } from '../config';
-import { logger } from '../logger';
-import type { BaseMessage, NotificationPayload, NotificationResponse } from '../types';
+import { getWorkerHttpUrl, isLocalDevelopment, type WebSocketConfig } from '../platform/config';
+import { logger } from '../platform/logger';
+import type { BaseMessage, NotificationPayload, NotificationResponse } from '../protocol';
 
 export type NotifyFailurePolicy = 'swallow' | 'throw';
 

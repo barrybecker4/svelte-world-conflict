@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WebSocketConfig } from '../config';
+import type { WebSocketConfig } from '../platform/config';
 import { createLobbyNotifier } from './lobbyNotifier';
 
 const sendNotification = vi.fn();

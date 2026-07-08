@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WebSocketConfig } from '../config';
-import type { BaseMessage } from '../types';
+import type { WebSocketConfig } from '../platform/config';
+import type { BaseMessage } from '../protocol';
 import { postNotification, resolveNotifyUrl } from './transport';
 
 const config: WebSocketConfig = {

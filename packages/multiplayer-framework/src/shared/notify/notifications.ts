@@ -2,8 +2,8 @@
  * Shared utilities for sending WebSocket notifications to the worker
  */
 
-import type { WebSocketConfig } from '../config';
-import type { BaseMessage } from '../types';
+import type { WebSocketConfig } from '../platform/config';
+import type { BaseMessage } from '../protocol';
 import { postNotification } from './transport';
 
 export interface SendNotificationOptions {

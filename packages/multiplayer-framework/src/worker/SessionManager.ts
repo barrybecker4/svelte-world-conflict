@@ -1,4 +1,4 @@
-import type { BaseMessage } from '../shared/types';
+import type { BaseMessage } from '../shared/protocol';
 
 /**
  * Session info including game subscription and player identity

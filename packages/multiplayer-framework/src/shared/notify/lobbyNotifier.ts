@@ -5,8 +5,8 @@
  * Lobby subscribers listen on `lobby-{gameIdentifier}` via useLobbyWebSocket.
  */
 
-import type { WebSocketConfig } from '../config';
-import type { LobbyGameSummary, LobbyUpdateMessage } from '../types';
+import type { WebSocketConfig } from '../platform/config';
+import type { LobbyGameSummary, LobbyUpdateMessage } from '../protocol';
 import { getLobbyGameId, sendNotification } from './notifications';
 
 export interface CreateLobbyNotifierOptions {

@@ -10,7 +10,7 @@ import type {
     NotificationPayload,
     NotificationResponse,
     PlayerEventPayload
-} from '../shared/types';
+} from '../shared/protocol';
 
 /**
  * Environment bindings for the WebSocket worker

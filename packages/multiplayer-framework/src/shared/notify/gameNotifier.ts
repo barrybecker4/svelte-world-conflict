@@ -2,7 +2,7 @@
  * Shared game WebSocket notifier for session updates (gameUpdate, gameAction, etc.).
  */
 
-import type { WebSocketConfig } from '../config';
+import type { WebSocketConfig } from '../platform/config';
 import { postNotification } from './transport';
 import type {
     BaseMessage,
@@ -10,7 +10,7 @@ import type {
     GameStartedMessage,
     GameUpdateMessage,
     PlayerJoinedMessage
-} from '../types';
+} from '../protocol';
 import type { GameActionMessage, GameSnapshotMessage } from '../sync';
 
 export interface CreateGameNotifierOptions {

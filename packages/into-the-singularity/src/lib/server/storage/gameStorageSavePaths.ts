@@ -66,6 +66,10 @@ export async function saveActiveGame(
             expectedLastUpdateAt
         );
         game.lastUpdateAt = saved.lastUpdateAt;
+        await deps.storage.put<StoredGameRecord>(
+            itsGameRecordKey(game.gameId),
+            toStoredGameRecord(game)
+        );
         await removeFromOpenGamesCache(game.gameId, deps.storage as never);
         await deps.remoteStore.removeFromLobbyRegistry(game.gameId);
         await deps.addToActiveRegistry(game.gameId);

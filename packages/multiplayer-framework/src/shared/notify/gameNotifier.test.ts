@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WebSocketConfig } from '../config';
+import type { WebSocketConfig } from '../platform/config';
 import { createGameNotifier } from './gameNotifier';
 
 const config: WebSocketConfig = {

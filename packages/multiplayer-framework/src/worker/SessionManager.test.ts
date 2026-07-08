@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { SessionManager } from './SessionManager';
-import type { BaseMessage } from '../shared/types';
+import type { BaseMessage } from '../shared/protocol';
 
 // Mock WebSocket
 class MockWebSocket {
