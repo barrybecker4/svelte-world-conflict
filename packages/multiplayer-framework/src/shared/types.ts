@@ -103,27 +103,35 @@ export interface GameEndedMessage<TGameState = unknown> extends GameStateMessage
 }
 
 /**
+ * Fields merged when a lobby update sends a partial `pendingConfiguration`.
+ */
+export type LobbyPendingConfigurationFields = {
+    playerSlots?: unknown;
+    settings?: unknown;
+};
+
+/**
  * Minimal game info for lobby list (avoids KV eventual consistency when pushing new games)
  */
-export interface LobbyGameSummary {
+export interface LobbyGameSummary<TPlayers = unknown, TConfig = unknown> {
     gameId: string;
     status: string;
     playerCount: number;
     maxPlayers: number;
     createdAt: number;
-    players?: unknown[];
-    pendingConfiguration?: unknown;
+    players?: TPlayers[];
+    pendingConfiguration?: TConfig;
 }
 
 /**
  * Lobby update message - sent to all lobby subscribers when games are created/updated
  */
-export interface LobbyUpdateMessage extends BaseMessage {
+export interface LobbyUpdateMessage<TPlayers = unknown, TConfig = unknown> extends BaseMessage {
     type: 'lobbyUpdate';
     event: 'gameCreated' | 'gameUpdated' | 'gameRemoved';
     gameId?: string;
     /** Game summary for optimistic list updates (avoids KV eventual consistency) */
-    game?: LobbyGameSummary;
+    game?: LobbyGameSummary<TPlayers, TConfig>;
 }
 
 /**

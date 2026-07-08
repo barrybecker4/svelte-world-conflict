@@ -10,7 +10,7 @@
  * without waiting for a KV list refetch.
  */
 
-import type { LobbyGameSummary, LobbyUpdateMessage } from './types';
+import type { LobbyGameSummary, LobbyPendingConfigurationFields, LobbyUpdateMessage } from './types';
 
 export type LobbyMergeOptions<T extends { gameId: string; status: string }> = {
     /** Whether a summary status should remain visible in the open-games list */
@@ -34,7 +34,22 @@ function resolveGameId<T extends { gameId: string }>(game: T, getGameId?: (g: T)
     return getGameId ? getGameId(game) : game.gameId;
 }
 
-export function defaultPreserveLobbySummaryFields<T extends LobbyGameSummary>(prev: T, updated: T): T {
+function mergeLobbyPendingConfiguration<TConfig>(prev: TConfig, updated: TConfig): TConfig {
+    const prevFields = prev as TConfig & LobbyPendingConfigurationFields;
+    const updatedFields = updated as Partial<TConfig> & LobbyPendingConfigurationFields;
+    return {
+        ...prevFields,
+        ...updatedFields,
+        ...(updatedFields.playerSlots === undefined ? { playerSlots: prevFields.playerSlots } : {}),
+        ...(updatedFields.settings === undefined ? { settings: prevFields.settings } : {})
+    };
+}
+
+export function defaultPreserveLobbySummaryFields<
+    TPlayers = unknown,
+    TConfig = unknown,
+    T extends LobbyGameSummary<TPlayers, TConfig> = LobbyGameSummary<TPlayers, TConfig>
+>(prev: T, updated: T): T {
     const next = { ...prev, ...updated };
     if (updated.players === undefined) {
         next.players = prev.players;
@@ -42,14 +57,10 @@ export function defaultPreserveLobbySummaryFields<T extends LobbyGameSummary>(pr
     if (updated.pendingConfiguration === undefined) {
         next.pendingConfiguration = prev.pendingConfiguration;
     } else if (prev.pendingConfiguration !== undefined && updated.pendingConfiguration !== null) {
-        const prevConfig = prev.pendingConfiguration as Record<string, unknown>;
-        const updatedConfig = updated.pendingConfiguration as Record<string, unknown>;
-        next.pendingConfiguration = {
-            ...prevConfig,
-            ...updatedConfig,
-            ...(updatedConfig.playerSlots === undefined ? { playerSlots: prevConfig.playerSlots } : {}),
-            ...(updatedConfig.settings === undefined ? { settings: prevConfig.settings } : {})
-        };
+        next.pendingConfiguration = mergeLobbyPendingConfiguration(
+            prev.pendingConfiguration,
+            updated.pendingConfiguration
+        );
     }
     if (updated.playerCount === undefined) {
         next.playerCount = prev.playerCount;

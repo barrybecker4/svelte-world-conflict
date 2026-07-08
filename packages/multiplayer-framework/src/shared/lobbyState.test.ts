@@ -43,6 +43,58 @@ describe('getOptimisticGameFromMessage', () => {
     });
 });
 
+describe('defaultPreserveLobbySummaryFields', () => {
+    type TankPlayer = { slotIndex: number; name: string };
+    type TankPendingConfig = {
+        playerSlots: Array<{ slotIndex: number; type: string; name?: string }>;
+        settings: { mapId: string };
+    };
+
+    it('merges typed pendingConfiguration without losing playerSlots', () => {
+        type TankSummary = LobbyGameSummary<TankPlayer, TankPendingConfig>;
+        const prev: TankSummary = {
+            gameId: 'tb-1',
+            status: 'PENDING',
+            playerCount: 1,
+            maxPlayers: 2,
+            createdAt: 100,
+            pendingConfiguration: {
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: 'Host' },
+                    { slotIndex: 1, type: 'Open' }
+                ],
+                settings: { mapId: 'arena-classic' }
+            }
+        };
+        const updated: TankSummary = {
+            gameId: 'tb-1',
+            status: 'PENDING',
+            playerCount: 1,
+            maxPlayers: 2,
+            createdAt: 100,
+            pendingConfiguration: {
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: 'Host' },
+                    { slotIndex: 1, type: 'Open' }
+                ],
+                settings: { mapId: 'arena-open' }
+            }
+        };
+        const partialUpdate: TankSummary = {
+            ...updated,
+            pendingConfiguration: { settings: { mapId: 'arena-open' } } as TankPendingConfig
+        };
+
+        expect(defaultPreserveLobbySummaryFields(prev, partialUpdate).pendingConfiguration).toEqual({
+            playerSlots: [
+                { slotIndex: 0, type: 'Set', name: 'Host' },
+                { slotIndex: 1, type: 'Open' }
+            ],
+            settings: { mapId: 'arena-open' }
+        });
+    });
+});
+
 describe('mergeGameUpdateIntoGames', () => {
     it('marks a slot taken when a player joins', () => {
         const current: TestLobbyGame[] = [
