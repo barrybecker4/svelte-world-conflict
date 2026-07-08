@@ -24,8 +24,8 @@
     input {
         padding: 0.5rem 0.65rem;
         border-radius: 0.5rem;
-        border: 1px solid #3f3f46;
-        background: #09090b;
+        border: 1px solid var(--color-border, #3a4556);
+        background: var(--bg-page, #1b222c);
         color: #fafafa;
     }
 </style>

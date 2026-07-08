@@ -204,8 +204,8 @@
         <Home
             gameTitle={GAME_TITLE}
             tagline={GAME_HOME_TAGLINE}
-            titleGradient={['#F59E0B', '#D946EF']}
-            backgroundGradient="linear-gradient(135deg, #09090b 0%, #1e1b4b 50%, #09090b 100%)"
+            titleGradient={['#27a645', '#1cb3d9']}
+            backgroundGradient="linear-gradient(135deg, #1b222c 0%, #1a2e3d 50%, #1b222c 100%)"
             onPlayLobby={goToLobby}
             onConfigureNewGame={() => {
                 error = null;
@@ -258,7 +258,7 @@
         justify-content: center;
         gap: 1rem;
         padding: 1rem;
-        background: linear-gradient(135deg, #09090b 0%, #1e1b4b 50%, #09090b 100%);
+        background: linear-gradient(135deg, #1b222c 0%, #1a2e3d 50%, #1b222c 100%);
     }
 
     .home-wrap {
@@ -291,8 +291,8 @@
     .name-form input {
         padding: 0.65rem 0.75rem;
         border-radius: 0.5rem;
-        border: 1px solid #3f3f46;
-        background: #18181b;
+        border: 1px solid var(--color-border, #3a4556);
+        background: var(--color-surface-raised, #252d3a);
         color: #fafafa;
     }
 
@@ -353,11 +353,11 @@
     }
 
     .create-panel {
-        border: 1px solid #3f3f46;
+        border: 1px solid var(--color-border, #3a4556);
         border-radius: 0.75rem;
         padding: 1rem;
         margin-bottom: 1rem;
-        background: #18181b;
+        background: var(--color-surface-raised, #252d3a);
     }
 
     .create-panel h2 {

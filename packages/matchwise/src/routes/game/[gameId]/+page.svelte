@@ -355,7 +355,7 @@
         max-width: 100%;
         height: 100dvh;
         overflow: hidden;
-        background: #09090b;
+        background: var(--bg-page, #1b222c);
     }
 
     .game-interface :global(.collapsible-root),
@@ -405,8 +405,8 @@
         text-align: center;
         padding: 1rem;
         border-radius: 0.75rem;
-        background: #18181b;
-        border: 1px solid #3f3f46;
+        background: var(--color-surface-raised, #252d3a);
+        border: 1px solid var(--color-border, #3a4556);
     }
 
     .game-over p {

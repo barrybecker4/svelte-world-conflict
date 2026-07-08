@@ -3,9 +3,17 @@
 @import '../../shared-ui/src/styles/base.css';
 
 :root {
-    --bg-page: #09090b;
-    --game-accent-primary: #f59e0b;
-    --game-accent-secondary: #d946ef;
+    --bg-page: #1b222c;
+    --game-accent: #27a645;
+    --game-accent-strong: #1e8a38;
+    --game-accent-soft: #3dd15f;
+    --game-accent-glow: rgba(39, 166, 69, 0.45);
+    --game-accent-selection: rgba(39, 166, 69, 0.28);
+    --game-accent-primary: #27a645;
+    --game-accent-secondary: #1cb3d9;
+    --color-surface-raised: #252d3a;
+    --color-card-face: #0a0c10;
+    --color-border: #3a4556;
 }
 
 :global(html) {
@@ -17,7 +25,7 @@
     min-height: 100%;
     max-width: 100%;
     overflow-x: hidden;
-    background: #09090b;
+    background: var(--bg-page);
     color: #e4e4e7;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;

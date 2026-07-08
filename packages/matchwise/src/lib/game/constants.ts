@@ -23,4 +23,7 @@ export const CARDS_PER_REFILL = 3;
 
 export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
-export const HUE_COLORS = ['#F59E0B', '#06B6D4', '#D946EF'] as const;
+export const HUE_COLORS = ['#27a645', '#e84393', '#1cb3d9'] as const;
+
+/** Semi-transparent fill for the glass fill style (fill === 1). */
+export const GLASS_FILL_OPACITY = 0.28;
