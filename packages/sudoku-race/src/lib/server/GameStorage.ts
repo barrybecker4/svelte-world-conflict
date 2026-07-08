@@ -1,4 +1,8 @@
-import { logger, assertPendingVersionUnchanged } from 'multiplayer-framework/shared';
+import {
+    logger,
+    assertPendingVersionUnchanged,
+    VersionConflictError as FrameworkVersionConflictError
+} from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo } from '$lib/game/types';
@@ -10,17 +14,12 @@ import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore
 
 const GAME_PREFIX = 'sudoku_race_game:';
 
-export class VersionConflictError extends Error {
+export class VersionConflictError extends FrameworkVersionConflictError {
     readonly gameId: string;
-    readonly expectedLastUpdateAt: number;
-    readonly actualLastUpdateAt: number;
 
     constructor(gameId: string, expectedLastUpdateAt: number, actualLastUpdateAt: number, message: string) {
-        super(message);
-        this.name = 'VersionConflictError';
+        super(expectedLastUpdateAt, actualLastUpdateAt, message);
         this.gameId = gameId;
-        this.expectedLastUpdateAt = expectedLastUpdateAt;
-        this.actualLastUpdateAt = actualLastUpdateAt;
     }
 }
 

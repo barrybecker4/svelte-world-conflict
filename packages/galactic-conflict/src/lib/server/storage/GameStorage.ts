@@ -6,7 +6,12 @@ import type { Player } from '$lib/game/entities/gameTypes';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './GameStatsService';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { logger, assertPendingVersionUnchanged, bumpPendingLastUpdateAt } from 'multiplayer-framework/shared';
+import {
+    logger,
+    assertPendingVersionUnchanged,
+    bumpPendingLastUpdateAt,
+    VersionConflictError as FrameworkVersionConflictError
+} from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
 import {
     getOpenGamesCache,
@@ -524,14 +529,21 @@ export class GameStorage {
 /**
  * Error thrown when a save operation fails due to a version conflict
  */
-export class VersionConflictError extends Error {
+export class VersionConflictError extends FrameworkVersionConflictError {
     constructor(
         public gameId: string,
-        public expectedVersion: number,
-        public actualVersion: number,
+        expectedVersion: number,
+        actualVersion: number,
         message: string
     ) {
-        super(message);
-        this.name = 'VersionConflictError';
+        super(expectedVersion, actualVersion, message);
+    }
+
+    get expectedVersion(): number {
+        return this.expectedLastUpdateAt;
+    }
+
+    get actualVersion(): number {
+        return this.actualLastUpdateAt;
     }
 }

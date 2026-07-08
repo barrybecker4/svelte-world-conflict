@@ -2,14 +2,22 @@ export interface VersionedPendingGame {
     lastUpdateAt: number;
 }
 
-export class PendingVersionConflictError extends Error {
-    readonly name = 'PendingVersionConflictError';
-
+/** Thrown when a save fails because `lastUpdateAt` changed since load. */
+export class VersionConflictError extends Error {
     constructor(
         readonly expectedLastUpdateAt: number,
-        readonly actualLastUpdateAt: number
+        readonly actualLastUpdateAt: number,
+        message = 'Game was modified by another request'
     ) {
-        super('Pending game was modified by another request');
+        super(message);
+        this.name = 'VersionConflictError';
+    }
+}
+
+export class PendingVersionConflictError extends VersionConflictError {
+    constructor(expectedLastUpdateAt: number, actualLastUpdateAt: number) {
+        super(expectedLastUpdateAt, actualLastUpdateAt, 'Pending game was modified by another request');
+        this.name = 'PendingVersionConflictError';
     }
 }
 
@@ -25,10 +33,7 @@ export function assertPendingVersionUnchanged(
 }
 
 export function isPendingVersionConflict(error: unknown): boolean {
-    if (error instanceof PendingVersionConflictError) {
-        return true;
-    }
-    return error instanceof Error && error.name === 'VersionConflictError';
+    return error instanceof VersionConflictError;
 }
 
 export function bumpPendingLastUpdateAt<T extends VersionedPendingGame>(game: T): T {

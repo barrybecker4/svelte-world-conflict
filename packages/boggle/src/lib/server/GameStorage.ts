@@ -1,4 +1,9 @@
-import { logger, assertPendingVersionUnchanged, withPendingGameSaveLock } from 'multiplayer-framework/shared';
+import {
+    logger,
+    assertPendingVersionUnchanged,
+    VersionConflictError as FrameworkVersionConflictError,
+    withPendingGameSaveLock
+} from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
@@ -11,17 +16,12 @@ import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore
 const GAME_PREFIX = 'boggle_game:';
 const OPEN_GAMES_KEY = 'boggle_open_games';
 
-export class VersionConflictError extends Error {
+export class VersionConflictError extends FrameworkVersionConflictError {
     readonly gameId: string;
-    readonly expectedLastUpdateAt: number;
-    readonly actualLastUpdateAt: number;
 
     constructor(gameId: string, expectedLastUpdateAt: number, actualLastUpdateAt: number, message: string) {
-        super(message);
-        this.name = 'VersionConflictError';
+        super(expectedLastUpdateAt, actualLastUpdateAt, message);
         this.gameId = gameId;
-        this.expectedLastUpdateAt = expectedLastUpdateAt;
-        this.actualLastUpdateAt = actualLastUpdateAt;
     }
 }
 
