@@ -10,7 +10,8 @@ import {
     logger,
     assertPendingVersionUnchanged,
     bumpPendingLastUpdateAt,
-    VersionConflictError as FrameworkVersionConflictError
+    VersionConflictError as FrameworkVersionConflictError,
+    withPendingGameSaveLock
 } from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
 import {
@@ -78,18 +79,20 @@ export class GameStorage {
      */
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = `${GAME_KEY_PREFIX}${game.gameId}`;
-        const existingGame = await this.loadGame(game.gameId);
+        const existingKv = await this.loadGameFromKVOnly(game.gameId);
 
-        // PENDING games: write to KV only
+        // PENDING games: write to KV only (skip DO /state probe)
         if (game.status === 'PENDING') {
-            if (expectedLastUpdateAt !== undefined) {
-                assertPendingVersionUnchanged(expectedLastUpdateAt, existingGame);
-            }
-            bumpPendingLastUpdateAt(game);
-            await this.storage.put(key, game);
-            // Delegate cache updates and status change handling
-            await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
-            await this.statusHandler.handleStatusChange(game, existingGame?.status);
+            await withPendingGameSaveLock(game.gameId, async () => {
+                const freshKv = await this.loadGameFromKVOnly(game.gameId);
+                if (expectedLastUpdateAt !== undefined) {
+                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
+                }
+                bumpPendingLastUpdateAt(game);
+                await this.storage.put(key, game);
+                await this.cacheCoordinator.onGameSaved(game, freshKv?.status);
+                await this.statusHandler.handleStatusChange(game, freshKv?.status);
+            });
             return;
         }
 
@@ -101,8 +104,8 @@ export class GameStorage {
             } catch (error) {
                 logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
             }
-            await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
-            await this.statusHandler.handleStatusChange(game, existingGame?.status);
+            await this.cacheCoordinator.onGameSaved(game, existingKv?.status);
+            await this.statusHandler.handleStatusChange(game, existingKv?.status);
             return;
         }
 
@@ -115,7 +118,7 @@ export class GameStorage {
                 throw new VersionConflictError(
                     game.gameId,
                     (error as any).expectedLastUpdateAt ?? expectedLastUpdateAt ?? 0,
-                    (error as any).actualLastUpdateAt ?? existingGame?.lastUpdateAt ?? 0,
+                    (error as any).actualLastUpdateAt ?? existingKv?.lastUpdateAt ?? 0,
                     'Game was modified by another request. Please retry.'
                 );
             }
@@ -124,32 +127,32 @@ export class GameStorage {
         }
 
         // Delegate cache updates and status change handling
-        await this.cacheCoordinator.onGameSaved(game, existingGame?.status);
-        await this.statusHandler.handleStatusChange(game, existingGame?.status);
+        await this.cacheCoordinator.onGameSaved(game, existingKv?.status);
+        await this.statusHandler.handleStatusChange(game, existingKv?.status);
     }
 
     /**
      * Load a game record
      *
      * Storage strategy:
-     * - Try DO first (for ACTIVE/COMPLETED games)
-     * - If DO returns null, try KV (for PENDING games)
+     * - PENDING / COMPLETED: KV only (no shared game-state DO probe)
+     * - ACTIVE: shared game-state DO when available, else KV
      * - Fail fast on errors (no fallbacks)
      */
     async loadGame(gameId: string): Promise<GameRecord | null> {
-        const key = `${GAME_KEY_PREFIX}${gameId}`;
+        const kvRecord = await this.loadGameFromKVOnly(gameId);
 
-        // Try DO first (for ACTIVE/COMPLETED games)
+        if (kvRecord?.status === 'COMPLETED') {
+            return kvRecord;
+        }
+
         try {
             const remote = await this.remoteStore.loadGame(gameId);
             if (remote) return remote;
         } catch (error) {
-            // Fail fast on errors - no fallbacks
             throw error;
         }
 
-        // DO returned null - try KV (for PENDING games)
-        const kvRecord = await this.storage.get<GameRecord>(key);
         return kvRecord;
     }
 

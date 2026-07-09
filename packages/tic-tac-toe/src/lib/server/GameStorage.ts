@@ -30,17 +30,12 @@ export class GameStorage {
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
         }
 
-        const previous = await this.getGame(game.gameId);
-        const statusChanged = !previous || previous.status !== game.status;
-
         await this.kv.put(`ttt_game:${game.gameId}`, game);
 
-        if (statusChanged) {
-            if (game.status === 'ACTIVE' || game.status === 'COMPLETED') {
-                await this.removeFromOpenGamesList(game.gameId);
-            } else if (game.status === 'PENDING') {
-                await this.addToOpenGamesList(game);
-            }
+        if (game.status === 'ACTIVE' || game.status === 'COMPLETED') {
+            await this.removeFromOpenGamesList(game.gameId);
+        } else if (game.status === 'PENDING') {
+            await this.addToOpenGamesList(game);
         }
     }
 
@@ -79,7 +74,7 @@ export class GameStorage {
             status: game.status,
             createdAt: game.createdAt,
             playerCount: game.players.filter(p => p.name).length,
-            maxPlayers: 2,
+            maxPlayers: game.players.length,
             players: game.players
         };
         const idx = current.games.findIndex(g => g.gameId === game.gameId);

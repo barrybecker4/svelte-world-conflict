@@ -13,24 +13,24 @@ import cryptOfTheEmberKingScenario from '../../data/scenarios/crypt-of-the-ember
 import cryptOfTheEmberKingConstraints from '../../data/scenarios/crypt-of-the-ember-king.level-constraints.json';
 import cryptOfTheEmberKingLore from '../../data/lore/crypt-of-the-ember-king/chunks.json';
 
-export const DEFAULT_SCENARIO_ID = 'sunless-citadel';
+export const DEFAULT_SCENARIO_ID = "sunless-citadel";
 
-export const CATALOG_SCENARIO_IDS = ['sunless-citadel', 'forge-of-fury', 'crypt-of-the-ember-king'] as const;
+export const CATALOG_SCENARIO_IDS = ["sunless-citadel","forge-of-fury","crypt-of-the-ember-king"] as const;
 
 export const SCENARIOS: Scenario[] = [
     sunlessCitadelScenario as Scenario,
     forgeOfFuryScenario as Scenario,
-    cryptOfTheEmberKingScenario as Scenario
+    cryptOfTheEmberKingScenario as Scenario,
 ];
 
 export const LEVEL_CONSTRAINTS_PACKS: ScenarioLevelConstraints[] = [
     sunlessCitadelConstraints as ScenarioLevelConstraints,
     forgeOfFuryConstraints as ScenarioLevelConstraints,
-    cryptOfTheEmberKingConstraints as ScenarioLevelConstraints
+    cryptOfTheEmberKingConstraints as ScenarioLevelConstraints,
 ];
 
 export const LORE_PACKS: Record<string, LoreChunk[]> = {
     'sunless-citadel': sunlessCitadelLore as LoreChunk[],
     'forge-of-fury': forgeOfFuryLore as LoreChunk[],
-    'crypt-of-the-ember-king': cryptOfTheEmberKingLore as LoreChunk[]
+    'crypt-of-the-ember-king': cryptOfTheEmberKingLore as LoreChunk[],
 };

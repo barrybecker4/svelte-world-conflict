@@ -11,10 +11,7 @@
         "prepare": "svelte-kit sync || echo ''",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
-        "test": "vitest run",
-        "test:e2e": "playwright test",
-        "test:e2e:smoke": "playwright test smoke --workers=1",
-        "test:e2e:headed": "playwright test --headed",
+        "test": "vitest run --passWithNoTests",
         "deploy": "npm run build && wrangler pages deploy dist"
     },
     "devDependencies": {

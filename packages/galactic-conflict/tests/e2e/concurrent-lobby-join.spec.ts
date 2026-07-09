@@ -17,7 +17,8 @@ function openMultiplayerSlots(hostName: string) {
         { type: 'Set' as const, name: hostName, slotIndex: 0 },
         { type: 'Open' as const, slotIndex: 1 },
         { type: 'Open' as const, slotIndex: 2 },
-        { type: 'Open' as const, slotIndex: 3 }
+        { type: 'Open' as const, slotIndex: 3 },
+        { type: 'Open' as const, slotIndex: 4 }
     ];
 }
 

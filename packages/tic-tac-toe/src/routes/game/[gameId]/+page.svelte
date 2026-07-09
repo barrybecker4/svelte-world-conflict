@@ -171,21 +171,23 @@
         <Button variant="secondary" onclick={() => goto('/')}>Back to lobby</Button>
     </div>
 {:else if phase === 'waiting' && game}
+    {@const filledCount = game.players.filter(p => p.name).length}
+    {@const maxPlayers = game.players.length}
     <div class="game-page" data-testid="waiting-room">
         <GameInfoHeader
             {gameId}
-            playerCount={game.players.filter(p => p.name).length}
-            maxPlayers={2}
+            playerCount={filledCount}
+            {maxPlayers}
             isConnected={wsConnected}
         />
         <WaitingRoomStatusMessage
-            openSlotsCount={2 - game.players.filter(p => p.name).length}
+            openSlotsCount={maxPlayers - filledCount}
             {gameId}
             waitingText="Waiting for the other player to join..."
         />
         <div class="slots">
-            {#each [0, 1] as slotIndex}
-                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} />
+            {#each game.players as player (player.slotIndex)}
+                <PlayerSlotCard slotIndex={player.slotIndex} slotInfo={getSlotInfo(player.slotIndex)} />
             {/each}
         </div>
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>

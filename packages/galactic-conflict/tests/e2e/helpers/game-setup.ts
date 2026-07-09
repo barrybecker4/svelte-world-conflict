@@ -157,54 +157,18 @@ export async function joinExistingGame(page: Page, gameId: string, playerName: s
     // Navigate to the game page
     await navigateToGame(page, gameId);
 
-    // Wait for waiting room or game interface to appear
     const waitingRoom = page.getByTestId('waiting-room');
     const gameInterface = page.getByTestId('game-interface');
+    await expect(waitingRoom.or(gameInterface)).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
 
-    // If game auto-started, expect game interface; otherwise wait for either
-    if (gameStarted) {
-        console.log(`${playerName} waiting for game interface (auto-started)...`);
-        await expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
-        console.log(`${playerName} in game interface`);
-    } else {
-        // Wait for either waiting room or game interface (game might have started between join and navigation)
-        console.log(`${playerName} waiting for waiting room or game interface...`);
-        try {
-            await Promise.race([
-                expect(waitingRoom).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD }),
-                expect(gameInterface).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD })
-            ]);
-        } catch (error) {
-            // Debug: check what's actually on the page
-            const url = page.url();
-            const bodyText =
-                (await page
-                    .locator('body')
-                    .textContent()
-                    .catch(() => 'Could not read page')) ?? 'Could not read page';
-            const hasError = await page
-                .locator('.error-container')
-                .isVisible()
-                .catch(() => false);
-            console.error(`Failed to find waiting room or game interface for ${playerName}`);
-            console.error(`URL: ${url}`);
-            console.error(`Has error: ${hasError}`);
-            console.error(`Page content preview: ${bodyText.substring(0, 500)}`);
-            throw error;
-        }
-
-        const inGame = await gameInterface.isVisible().catch(() => false);
-        if (inGame) {
-            console.log(`${playerName} joined - game already started`);
-        } else {
-            const inWaitingRoom = await waitingRoom.isVisible().catch(() => false);
-            if (inWaitingRoom) {
-                console.log(`${playerName} joined waiting room`);
-            } else {
-                throw new Error(`${playerName} - neither waiting room nor game interface visible after join`);
-            }
-        }
+    const inGame = await gameInterface.isVisible().catch(() => false);
+    if (inGame) {
+        console.log(`${playerName} joined - game interface visible`);
+        return;
     }
+
+    await expect(waitingRoom).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
+    console.log(`${playerName} joined waiting room`);
 }
 
 /**

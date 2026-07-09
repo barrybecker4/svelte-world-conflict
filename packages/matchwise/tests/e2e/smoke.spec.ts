@@ -93,4 +93,21 @@ test.describe('Smoke @smoke', () => {
             await context2.close();
         }
     });
+
+    test('open games returns { games } envelope', async ({ request }) => {
+        const response = await request.get('/api/games/open');
+        expect(response.ok()).toBeTruthy();
+        const body = (await response.json()) as { games?: unknown };
+        expect(body).toHaveProperty('games');
+        expect(Array.isArray(body.games)).toBe(true);
+    });
+
+    test('new game id uses matchwise- prefix', async ({ request }) => {
+        const response = await request.post('/api/game/new', {
+            data: { playerName: 'ApiHost', maxPlayers: 2 }
+        });
+        expect(response.ok()).toBeTruthy();
+        const body = (await response.json()) as { gameId?: string };
+        expect(body.gameId).toMatch(/^matchwise-[a-f0-9]{12}$/);
+    });
 });

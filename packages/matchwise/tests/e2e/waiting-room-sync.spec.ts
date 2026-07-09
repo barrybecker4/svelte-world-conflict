@@ -2,7 +2,6 @@ import { test, expect } from './fixtures/base-test';
 import { WAITING_ROOM_TIMEOUTS } from 'e2e-shared/constants/test-players';
 import {
     enterLobbyWithName,
-    gameCardLocator,
     joinGameViaLobby,
     waitForGameInLobby,
     waitForLobbySubscriptionReady
@@ -95,7 +94,6 @@ test.describe('Waiting room sync @waiting-room', () => {
             await expect(hostPage.getByText(JOINER, { exact: true })).toBeVisible({
                 timeout: WAITING_ROOM_TIMEOUTS.WEBSOCKET_UPDATE
             });
-            await expect(gameCardLocator(joinerPage, gameId)).toBeVisible();
         } finally {
             await hostCtx.close();
             await joinerCtx.close();

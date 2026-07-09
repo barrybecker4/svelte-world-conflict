@@ -10,12 +10,13 @@ import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
-        const body = (await request.json()) as { playerName?: string };
+        const body = (await request.json()) as { playerName?: string; maxPlayers?: number };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
+        const maxPlayers = body.maxPlayers === 3 ? 3 : 2;
         const gameId = generateGameId();
         const creator: Player = {
             slotIndex: 0,
@@ -23,17 +24,20 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             color: PLAYER_COLORS[0],
             isAI: false
         };
-        const emptySlot: Player = {
-            slotIndex: 1,
-            name: '',
-            color: PLAYER_COLORS[1],
-            isAI: false
-        };
+        const players: Player[] = [creator];
+        for (let slot = 1; slot < maxPlayers; slot++) {
+            players.push({
+                slotIndex: slot,
+                name: '',
+                color: PLAYER_COLORS[slot] ?? PLAYER_COLORS[1],
+                isAI: false
+            });
+        }
         const now = Date.now();
         const game: GameRecord = {
             gameId,
             status: 'PENDING',
-            players: [creator, emptySlot],
+            players,
             tttState: createInitialState(gameId),
             createdAt: now,
             lastMoveAt: now,

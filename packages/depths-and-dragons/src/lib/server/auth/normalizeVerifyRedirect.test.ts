@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeVerifyRedirectLocation } from './normalizeVerifyRedirect';
+import { normalizeVerifyRedirectLocation } from 'multiplayer-framework/server';
 
 describe('normalizeVerifyRedirectLocation', () => {
     it('strips same-origin URL to pathname', () => {

@@ -67,17 +67,21 @@ export function mergeFetchedGalacticGamesWithExisting(
 
 export function apiRowToGalacticLobbyGame(row: Record<string, unknown>): GalacticLobbyGame {
     const players = (row.players as GalacticLobbyGame['players']) ?? [];
-    const playerSlots = (row.playerSlots as GalacticLobbyGame['playerSlots']) ?? [];
+    const pending = row.pendingConfiguration as
+        | { playerSlots?: GalacticLobbyGame['playerSlots']; settings?: Record<string, unknown> }
+        | undefined;
+    const playerSlots =
+        (row.playerSlots as GalacticLobbyGame['playerSlots']) ?? pending?.playerSlots ?? [];
     const human = players.find(p => p.name);
     return {
         gameId: String(row.gameId),
         status: String(row.status ?? 'PENDING'),
         createdAt: Number(row.createdAt ?? 0),
         playerCount: players.length,
-        maxPlayers: playerSlots.filter(s => s.type !== 'Disabled').length || players.length,
+        maxPlayers: playerSlots.filter(s => s.type !== 'Disabled' && s.type !== 'Off').length || players.length,
         players,
         playerSlots,
-        settings: row.settings as Record<string, unknown> | undefined,
+        settings: (row.settings as Record<string, unknown> | undefined) ?? pending?.settings,
         creator: human?.name ?? players[0]?.name
     };
 }

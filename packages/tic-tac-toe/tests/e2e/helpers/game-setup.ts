@@ -27,10 +27,11 @@ async function setTttPlayerStorage(page: Page, gameId: string, slotIndex: number
 
 export async function createTttGame(
     page: Page,
-    hostName: string
+    hostName: string,
+    opts?: { maxPlayers?: number }
 ): Promise<{ gameId: string; playerSlotIndex: number; playerName: string }> {
     const response = await page.request.post('/api/game/new', {
-        data: { playerName: hostName },
+        data: { playerName: hostName, maxPlayers: opts?.maxPlayers },
         timeout: 10000
     });
 

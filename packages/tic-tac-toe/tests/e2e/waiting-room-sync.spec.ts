@@ -5,7 +5,7 @@ import { createTttGame, joinTttGame, navigateToGame } from './helpers/game-setup
 defineWaitingRoomSyncTests(
     {
         async createPendingMultiplayerGame(page, hostName) {
-            return createTttGame(page, hostName);
+            return createTttGame(page, hostName, { maxPlayers: 3 });
         },
         async createTwoHumanAutoStartGame(page, hostName) {
             return createTttGame(page, hostName);
@@ -13,5 +13,5 @@ defineWaitingRoomSyncTests(
         joinGame: joinTttGame,
         navigateToGame
     },
-    { hasLobby: true, lobbyInitialOpenJoinButtons: 1 }
+    { hasLobby: true, lobbyInitialOpenJoinButtons: 2, openSlotsRemainingAfterFirstJoin: 1 }
 );

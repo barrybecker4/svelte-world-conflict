@@ -58,6 +58,9 @@ npm run build -w multiplayer-framework
 # All workspace smoke tests
 npm run test:e2e:smoke
 
+# All workspace smoke tests run one package at a time (avoids port 8787 conflicts)
+# Root `test:e2e:smoke` uses scripts/run-workspace-script-sequentially.mjs
+
 # Single game smoke
 npm run test:e2e:smoke -w fermi-showdown
 
