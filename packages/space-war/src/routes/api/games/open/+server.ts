@@ -1,17 +1,7 @@
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage } from '$lib/server/storage/GameStorage';
-import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
-import { handleApiError } from '$lib/server/api-utils';
+import { createSimpleOpenGamesHandler } from 'multiplayer-framework/server';
+import { GameStorage } from '$lib/server/GameStorage';
 
-export const GET: RequestHandler = async ({ platform }) => {
-    try {
-        const gameStorage = GameStorage.create(platform!);
-        const games = await gameStorage.getOpenGames();
-        return json({
-            games: games.map(gameRecordToLobbySummary)
-        });
-    } catch (error) {
-        return handleApiError(error, 'loading open games');
-    }
-};
+export const GET: RequestHandler = createSimpleOpenGamesHandler({
+    createStorage: platform => GameStorage.create(platform as App.Platform)
+});

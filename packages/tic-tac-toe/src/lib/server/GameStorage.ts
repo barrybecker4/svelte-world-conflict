@@ -1,5 +1,6 @@
 import { KVStorage } from './KVStorage';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
+import { assertPendingVersionUnchanged } from 'multiplayer-framework/shared';
 
 const OPEN_GAMES_KEY = 'ttt_open_games';
 const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000; // 20 minutes
@@ -15,11 +16,20 @@ export class GameStorage {
         return new GameStorage(new KVStorage(platform));
     }
 
+    async getLobbyGame(gameId: string): Promise<GameRecord | null> {
+        return this.getGame(gameId);
+    }
+
     async getGame(gameId: string): Promise<GameRecord | null> {
         return this.kv.get<GameRecord>(`ttt_game:${gameId}`);
     }
 
-    async saveGame(game: GameRecord): Promise<void> {
+    async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        if (expectedLastUpdateAt !== undefined) {
+            const current = await this.getGame(game.gameId);
+            assertPendingVersionUnchanged(expectedLastUpdateAt, current);
+        }
+
         const previous = await this.getGame(game.gameId);
         const statusChanged = !previous || previous.status !== game.status;
 

@@ -161,7 +161,8 @@ export class GameApiClient {
      */
     static async listOpenGames(): Promise<OpenGame[]> {
         const response = await fetch('/api/games/open');
-        return GameApiClient.handleResponse<OpenGame[]>(response, 'load open games');
+        const data = await GameApiClient.handleResponse<{ games: OpenGame[] }>(response, 'load open games');
+        return data.games;
     }
 
     // ==========================================================================

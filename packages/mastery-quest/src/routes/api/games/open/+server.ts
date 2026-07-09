@@ -1,12 +1,7 @@
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { loadOpenGames } from '$lib/server/storage/GameStorage';
+import { createSimpleOpenGamesHandler } from 'multiplayer-framework/server';
+import { GameStorage } from '$lib/server/GameStorage';
 
-export const GET: RequestHandler = async ({ platform }) => {
-    const games = await loadOpenGames(platform);
-    const sanitized = games.map(({ slotClaims, ...rest }) => ({
-        ...rest,
-        claimedSlots: Object.keys(slotClaims ?? {})
-    }));
-    return json({ games: sanitized });
-};
+export const GET: RequestHandler = createSimpleOpenGamesHandler({
+    createStorage: platform => GameStorage.create(platform as App.Platform)
+});

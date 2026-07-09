@@ -1,73 +1,28 @@
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { createNamedSeatJoinHandler } from 'multiplayer-framework/server';
 import { GameStorage } from '$lib/server/GameStorage';
-import type { Player } from '$lib/game/types';
-import { validatePlayerNameNotDuplicate } from 'multiplayer-framework/shared';
-import type { PlayerLike } from 'multiplayer-framework/shared';
-import { handleApiError } from '$lib/server/api-utils';
+import type { GameRecord, Player } from '$lib/game/types';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 
-export const POST: RequestHandler = async ({ params, request, platform }) => {
-    try {
-        const { gameId } = params;
-        const body = (await request.json()) as { playerName?: string; preferredSlot?: number };
-        const playerName = (body.playerName ?? '').trim();
-        if (!playerName) {
-            return json({ error: 'Player name is required' }, { status: 400 });
-        }
-
-        const storage = GameStorage.create(platform!);
-        const game = await storage.getGame(gameId);
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
-        }
-        if (game.status !== 'PENDING') {
-            return json({ error: 'Game has already started or ended' }, { status: 400 });
-        }
-
-        const validation = validatePlayerNameNotDuplicate(
-            playerName,
-            game.players.filter(p => p.name) as unknown as PlayerLike[]
-        );
-        if (!validation.valid) {
-            return json({ error: validation.error }, { status: 400 });
-        }
-
-        const joinSlot = game.players.findIndex(p => !p.name);
-        if (joinSlot < 0) {
-            return json({ error: 'Game is full' }, { status: 400 });
-        }
-
-        const newPlayer: Player = {
-            slotIndex: joinSlot,
-            name: playerName,
-            color: PLAYER_COLORS[joinSlot],
-            isAI: false
-        };
-        const updatedPlayers = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
-        const updatedGame = {
-            ...game,
-            players: updatedPlayers,
-            lastMoveAt: Date.now()
-        };
-
-        const allSlotsFilled = updatedGame.players.every(p => p.name);
-        let finalGame = updatedGame;
-        if (allSlotsFilled) {
-            finalGame = { ...updatedGame, status: 'ACTIVE' as const, lastMoveAt: Date.now() };
-        }
-        await storage.saveGame(finalGame);
-
-        await WebSocketNotifications.notifyLobbyRosterChange(finalGame, allSlotsFilled);
-
-        return json({
-            success: true,
-            player: newPlayer,
-            game: finalGame,
-            gameStarted: allSlotsFilled
-        });
-    } catch (error) {
-        return handleApiError(error, 'joining game');
+function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Player {
+    const newPlayer: Player = {
+        slotIndex: joinSlot,
+        name: playerName,
+        color: PLAYER_COLORS[joinSlot],
+        isAI: false
+    };
+    game.players = game.players.map(p => (p.slotIndex === joinSlot ? newPlayer : p));
+    if (game.players.every(p => p.name)) {
+        game.status = 'ACTIVE';
+        game.lastMoveAt = Date.now();
     }
-};
+    return newPlayer;
+}
+
+export const POST: RequestHandler = createNamedSeatJoinHandler({
+    createStorage: platform => GameStorage.create(platform as App.Platform),
+    applyJoin,
+    redactForResponse: game => game,
+    notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started)
+});

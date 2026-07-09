@@ -36,6 +36,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             tttState: createInitialState(gameId),
             createdAt: now,
             lastMoveAt: now,
+            lastUpdateAt: now,
             currentPlayerSlot: 0
         };
 

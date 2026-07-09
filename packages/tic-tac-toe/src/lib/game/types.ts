@@ -23,6 +23,7 @@ export interface GameRecord {
     tttState: TTTState;
     createdAt: number;
     lastMoveAt: number;
+    lastUpdateAt: number;
     currentPlayerSlot: number;
 }
 

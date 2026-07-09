@@ -52,7 +52,18 @@ export async function getOpenGames(): Promise<
     }>
 > {
     const { GameApiClient } = await import('../GameApiClient');
-    return GameApiClient.makeApiRequest('/api/games/open', undefined, 'Failed to get open games');
+    const result = await GameApiClient.makeApiRequest<{ games: Array<{
+        gameId: string;
+        status: string;
+        creator: string;
+        playerCount: number;
+        maxPlayers: number;
+        createdAt: number;
+        gameType: string;
+        pendingConfiguration?: any;
+        players: Array<{ slotIndex: number; name: string; isAI?: boolean }>;
+    }> }>('/api/games/open', undefined, 'Failed to get open games');
+    return result.games;
 }
 
 /**

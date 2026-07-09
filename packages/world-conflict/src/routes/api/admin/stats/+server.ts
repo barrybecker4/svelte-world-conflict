@@ -1,44 +1,19 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { createAdminStatsHandler } from 'multiplayer-framework/server';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { logger } from 'multiplayer-framework/shared';
 import { VERSION } from '$lib/version';
 import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
 
-// Stats fix version - increment this when making stats-related fixes
 const STATS_FIX_VERSION = '2025-11-30-v8';
 
-/**
- * GET: Get daily stats for today or a specific date
- * Query params:
- * - date: YYYY-MM-DD format (default: today)
- * - days: Get stats for last N days (default: 1)
- */
-export const GET: RequestHandler = async ({ url, platform }) => {
-    try {
-        const statsService = GameStatsService.create(platform!);
-
-        const days = parseInt(url.searchParams.get('days') || '1');
-
-        if (days > 1) {
-            const stats = await statsService.getStatsForLastNDays(days);
-            return json({ stats });
-        }
-
-        const date = url.searchParams.get('date') || new Date().toISOString().split('T')[0];
-        const stats = await statsService.getDailyStats(date);
-
-        return json({
-            version: VERSION,
-            statsFixVersion: STATS_FIX_VERSION,
-            ...(stats || { error: 'No stats found for this date', date })
-        });
-    } catch (error) {
-        logger.error('Error getting stats:', error);
-        return json({ error: 'Failed to get stats' }, { status: 500 });
-    }
-};
+export const GET: RequestHandler = createAdminStatsHandler({
+    statsFixVersion: STATS_FIX_VERSION,
+    appVersion: VERSION,
+    createStatsService: platform => GameStatsService.create(platform as App.Platform)
+});
 
 /**
  * POST: Test recording a game completion (for debugging)

@@ -1,13 +1,7 @@
-import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { createSimpleOpenGamesHandler } from 'multiplayer-framework/server';
 import { GameStorage } from '$lib/server/GameStorage';
 
-export const GET: RequestHandler = async ({ platform }) => {
-    try {
-        const storage = GameStorage.create(platform!);
-        const games = await storage.getOpenGames();
-        return json({ games });
-    } catch {
-        return json({ error: 'Failed to load open games' }, { status: 500 });
-    }
-};
+export const GET: RequestHandler = createSimpleOpenGamesHandler({
+    createStorage: platform => GameStorage.create(platform as App.Platform)
+});

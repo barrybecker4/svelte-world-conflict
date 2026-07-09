@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { handleVerifyMagicLink } from 'multiplayer-framework/server';
+import { handleVerifyMagicLink, normalizeVerifyRedirectLocation } from 'multiplayer-framework/server';
 import { getMqAuthConfig, getMergedServerEnv } from '$lib/server/auth/authConfig';
 
 export const GET: RequestHandler = async ({ request, platform, url }) => {
@@ -9,15 +9,8 @@ export const GET: RequestHandler = async ({ request, platform, url }) => {
     const result = await handleVerifyMagicLink(request, platform, config, next.startsWith('/') ? next : '/', env);
 
     if (result.status === 302 && result.headers?.Location) {
-        const loc = result.headers.Location;
-        let redirectPath: string;
-        try {
-            const parsed = new URL(loc, url.origin);
-            redirectPath = parsed.origin === url.origin ? parsed.pathname + parsed.search : loc;
-        } catch {
-            redirectPath = loc.startsWith(config.appBaseUrl) ? loc.slice(config.appBaseUrl.length) || '/' : loc;
-        }
-        const headers = new Headers({ Location: redirectPath });
+        const path = normalizeVerifyRedirectLocation(result.headers.Location, url.origin, config.appBaseUrl);
+        const headers = new Headers({ Location: path });
         if (result.headers['Set-Cookie']) {
             headers.set('Set-Cookie', result.headers['Set-Cookie']);
         }

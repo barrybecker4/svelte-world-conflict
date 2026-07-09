@@ -6,7 +6,11 @@ export type { StorageAdapter, StorageInfo } from './storage/StorageAdapter';
 export { KVStorageAdapter, type KVNamespace, type KVStorageInfo } from './storage/KVStorageAdapter';
 export * from './email/emailService';
 export { getEnv } from './envLoader';
+export { jsonResponse } from './jsonResponse';
+export { requirePlatform } from './platform';
 export { handleFeedback, type FeedbackPlatform } from './feedback/feedbackHandler';
+export { normalizeVerifyRedirectLocation } from './auth/normalizeVerifyRedirect';
+export * from './routes';
 
 export * from '../shared/auth/types';
 export { AuthStorage, type AuthKV } from './auth/AuthStorage';
