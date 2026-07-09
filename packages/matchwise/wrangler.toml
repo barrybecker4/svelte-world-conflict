@@ -3,17 +3,24 @@ compatibility_date = "2024-05-15"
 pages_build_output_dir = "dist"
 compatibility_flags = ["nodejs_compat"]
 
+[vars]
+PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a"
+
 [[kv_namespaces]]
 binding = "MATCHWISE_KV"
 id = "local-dev-matchwise-kv"
 preview_id = "local-dev-matchwise-kv"
 
 [env.preview]
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
 kv_namespaces = [
-    { binding = "MATCHWISE_KV", id = "local-dev-matchwise-kv" }
+    { binding = "MATCHWISE_KV", id = "a0b3ddbda7cc4b22bf7546aeb274f9ee" }
 ]
 
 [env.production]
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
+
+# production namespace id: npx wrangler kv namespace create "MATCHWISE_KV"
 kv_namespaces = [
-    { binding = "MATCHWISE_KV", id = "placeholder-matchwise-kv-id" }
+    { binding = "MATCHWISE_KV", id = "cd4266faa8314206843c5a53bd6355b8" }
 ]

@@ -15,6 +15,7 @@ The deployment consists of:
    - Tic Tac Toe: `https://tic-tac-toe.pages.dev/` (package `tic-tac-toe`, binding `TIC_TAC_TOE_KV`)
    - Quantum Tic-Tac-Toe: `https://quantum-tic-tac-toe.pages.dev/` (package `quantum-tic-tac-toe`, binding `QUANTUM_TTT_KV`)
    - Sudoku Race: `https://sudoku-race.pages.dev/` (package `sudoku-race`, binding `SUDOKU_RACE_KV`)
+   - Matchwise: `https://matchwise.pages.dev/` (package `matchwise`, binding `MATCHWISE_KV`)
    - Usage Stats: `https://usage-stats.pages.dev/` (package `usage-stats`, read-only dashboard — not a game)
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).
@@ -334,6 +335,21 @@ Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes
 
 After the first Git-based deploy, configure [build watch paths](#for-sudoku-race-project) and the [KV binding](#for-sudoku-race) below.
 
+### Step 1f: Create Matchwise Pages Project
+
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with:
+
+- **Project name**: `matchwise` (sets default `matchwise.pages.dev`)
+- **Production branch**: `main` or `master` (your default branch)
+- **Root directory**: `packages/matchwise`
+- **Build command**: `npm install && npm run build`
+- **Build output directory**: `dist`
+- **Node version**: 20 (or 18)
+
+Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes rebuild automatically. The package [`packages/matchwise/package.json`](packages/matchwise/package.json) `prebuild` builds `multiplayer-framework`; `shared-ui` is linked via the workspace lockfile at the repo root.
+
+After the first Git-based deploy, configure [build watch paths](#for-matchwise-project) and the [KV binding](#for-matchwise) below.
+
 ### Step 2: Configure Build Watch Paths
 
 Configure build watch paths so each project only rebuilds when its own code changes.
@@ -384,6 +400,19 @@ Configure build watch paths so each project only rebuilds when its own code chan
 3. Under **Build watch paths**, configure:
    - **Include paths:**
      - `packages/sudoku-race/**`
+     - `packages/multiplayer-framework/**` (shared dependency)
+     - `packages/shared-ui/**` (lobby / waiting room components)
+   - **Exclude paths:**
+     - `packages/*/node_modules/**`
+     - `.git/**`
+
+#### For Matchwise Project:
+
+1. Go to your **matchwise** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/matchwise/**`
      - `packages/multiplayer-framework/**` (shared dependency)
      - `packages/shared-ui/**` (lobby / waiting room components)
    - **Exclude paths:**
@@ -456,6 +485,19 @@ Each Pages project needs its KV namespace bound in the dashboard.
 4. **Variable name**: `SUDOKU_RACE_KV` (must match [`packages/sudoku-race/src/lib/server/KVStorage.ts`](packages/sudoku-race/src/lib/server/KVStorage.ts))
 5. **KV namespace**: select the production namespace (repeat for Preview with the preview namespace if you use preview deployments)
 6. **WebSocket URL**: already set in [`packages/sudoku-race/src/lib/websocket-config.ts`](packages/sudoku-race/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
+
+#### For Matchwise:
+
+1. Create KV namespaces if needed:
+   ```bash
+   npx wrangler kv namespace create "MATCHWISE_KV"
+   npx wrangler kv namespace create "MATCHWISE_KV" --preview
+   ```
+2. Put the production namespace id into [`packages/matchwise/wrangler.toml`](packages/matchwise/wrangler.toml) under `[env.production]`.
+3. In the **matchwise** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**
+4. **Variable name**: `MATCHWISE_KV` (must match [`packages/matchwise/src/lib/server/KVStorage.ts`](packages/matchwise/src/lib/server/KVStorage.ts))
+5. **KV namespace**: select the production namespace (repeat for Preview with the preview namespace if you use preview deployments)
+6. **WebSocket URL**: already set in [`packages/matchwise/src/lib/websocket-config.ts`](packages/matchwise/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
 
 #### For Usage Stats:
 
@@ -531,6 +573,9 @@ npm run deploy -w quantum-tic-tac-toe
 
 # Sudoku Race
 npm run deploy -w sudoku-race
+
+# Matchwise
+npm run deploy -w matchwise
 
 # Galactopoly
 npm run deploy -w galactopoly
