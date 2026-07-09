@@ -6,10 +6,6 @@
         LoadingState,
         Button,
         CollapsibleSidePanel,
-        GameInfoHeader,
-        NameInput,
-        PlayerSlotCard,
-        WaitingRoomStatusMessage,
         ConfirmationModal,
         GameInstructionsModal,
         useNamedSeatGameRoom,
@@ -24,9 +20,9 @@
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import type { GameRecord } from '$lib/game/types';
     import SudokuGrid from '$lib/components/SudokuGrid.svelte';
+    import SudokuWaitingView from '$lib/components/SudokuWaitingView.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import GameCompleteModal from '$lib/components/GameCompleteModal.svelte';
-    import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { canEditBoard, joinSudokuGame } from '$lib/client/playerSession';
     import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
     import { getCandidatesByCell } from '$lib/game/candidates';
@@ -387,50 +383,19 @@
                 <Button variant="primary" onclick={() => goto('/')}>Home</Button>
             </div>
         {:else if room.uiPhase === 'waiting' && room.game}
-            <div data-testid="waiting-room" class="waiting-room">
-                <GameInfoHeader
-                    gameId={room.game.gameId}
-                    playerCount={joinedCount}
-                    maxPlayers={room.game.maxPlayers}
-                    isConnected={wsConnected}
-                />
-                <WaitingRoomStatusMessage
-                    openSlotsCount={room.game.maxPlayers - joinedCount}
-                    gameId={room.game.gameId}
-                    waitingText="The host can start early, or the game auto-starts when every seat is filled."
-                />
-                {#if room.mySlotIndex === null && joinedCount < room.game.maxPlayers}
-                    <NameInput
-                        title="Join this game"
-                        buttonText="Join game"
-                        initialName={storage.loadPlayerName() ?? ''}
-                        loading={room.joining}
-                        error={room.joinError}
-                        onsubmit={({ name }) => room.handleJoinFromDeepLink(name)}
-                    />
-                {/if}
-                <div class="slot-grid">
-                    {#each Array.from({ length: room.game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
-                        <PlayerSlotCard
-                            {slotIndex}
-                            slotInfo={getWaitingRoomSlotInfo(
-                                room.game,
-                                slotIndex,
-                                room.mySlotIndex,
-                                room.myPlayerName
-                            )}
-                        />
-                    {/each}
-                </div>
-                {#if isHost}
-                    <Button variant="primary" disabled={starting} onclick={handleStart} data-testid="start-game-button">
-                        {starting ? 'Starting…' : 'Start game'}
-                    </Button>
-                {/if}
-                {#if actionError}
-                    <p class="action-err">{actionError}</p>
-                {/if}
-            </div>
+            <SudokuWaitingView
+                {room}
+                game={room.game}
+                {joinedCount}
+                {wsConnected}
+                {isHost}
+                {starting}
+                {storage}
+                onStart={handleStart}
+            />
+            {#if actionError}
+                <p class="action-err">{actionError}</p>
+            {/if}
         {:else if room.game && !myBoard}
             <div class="error-panel">
                 <p>Board not available. Try refreshing.</p>

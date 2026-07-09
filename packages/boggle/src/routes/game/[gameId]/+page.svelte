@@ -5,11 +5,7 @@
     import {
         LoadingState,
         Button,
-        GameInfoHeader,
         CollapsibleSidePanel,
-        NameInput,
-        PlayerSlotCard,
-        WaitingRoomStatusMessage,
         ConfirmationModal,
         GameInstructionsModal,
         useNamedSeatGameRoom,
@@ -25,14 +21,13 @@
     import type { GameRecord } from '$lib/game/types';
     import { getWordsForSlot } from '$lib/game/redact';
     import BoggleBoard from '$lib/components/BoggleBoard.svelte';
+    import BoggleWaitingView from '$lib/components/BoggleWaitingView.svelte';
     import WordEntry from '$lib/components/WordEntry.svelte';
     import BoggleResults from '$lib/components/BoggleResults.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import { type BoardCell, wordFromPath } from '$lib/game/boardPath';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
-    import { resolveBoardSize } from '$lib/game/constants';
     import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
-    import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import {
         INITIAL_COUNTDOWN_SOUND_STATE,
         stepBoggleCountdownSound,
@@ -296,58 +291,18 @@
                 <Button variant="primary" onclick={() => goto('/')}>Home</Button>
             </div>
         {:else if room.uiPhase === 'waiting' && room.game}
-            <div data-testid="waiting-room">
-                <GameInfoHeader
-                    gameId={room.game.gameId}
-                    playerCount={joinedCount}
-                    maxPlayers={room.game.maxPlayers}
-                    isConnected={wsConnected}
-                />
-                <WaitingRoomStatusMessage
-                    openSlotsCount={room.game.maxPlayers - joinedCount}
-                    gameId={room.game.gameId}
-                    waitingText="The host can start early, or the game auto-starts when every seat is filled."
-                />
-                <p class="game-settings" data-testid="waiting-room-settings">
-                    {resolveBoardSize(room.game.boggle.boardSize)}×{resolveBoardSize(room.game.boggle.boardSize)} board · {Math.round(
-                        room.game.boggle.roundDurationMs / 60_000
-                    )} min round
-                </p>
-                {#if room.mySlotIndex === null && joinedCount < room.game.maxPlayers}
-                    <NameInput
-                        title="Join this game"
-                        buttonText="Join game"
-                        initialName={storage.loadPlayerName() ?? ''}
-                        loading={room.joining}
-                        error={room.joinError}
-                        onsubmit={({ name }) => room.handleJoinFromDeepLink(name)}
-                    />
-                {/if}
-                <div class="slots">
-                    {#each Array.from({ length: room.game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
-                        <PlayerSlotCard
-                            {slotIndex}
-                            slotInfo={getWaitingRoomSlotInfo(
-                                room.game,
-                                slotIndex,
-                                room.mySlotIndex,
-                                room.myPlayerName
-                            )}
-                        />
-                    {/each}
-                </div>
-                {#if isHost}
-                    <div class="host-actions">
-                        <Button variant="primary" onclick={handleHostStart} disabled={starting || joinedCount < 1}>
-                            {starting ? 'Starting…' : 'Start game'}
-                        </Button>
-                    </div>
-                {/if}
-                <div class="footer-actions">
-                    <Button variant="ghost" onclick={() => (showInstructionsModal = true)}>Help</Button>
-                    <Button variant="ghost" onclick={() => (showQuitConfirm = true)}>Quit</Button>
-                </div>
-            </div>
+            <BoggleWaitingView
+                {room}
+                game={room.game}
+                {joinedCount}
+                {wsConnected}
+                {isHost}
+                {starting}
+                {storage}
+                onHostStart={handleHostStart}
+                onShowHelp={() => (showInstructionsModal = true)}
+                onShowQuit={() => (showQuitConfirm = true)}
+            />
         {/if}
     </div>
 {/if}

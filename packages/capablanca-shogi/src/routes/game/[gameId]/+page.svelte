@@ -18,6 +18,7 @@
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import Board from '$lib/components/Board.svelte';
+    import CapablancaWaitingView from '$lib/components/CapablancaWaitingView.svelte';
     import CapturePool from '$lib/components/CapturePool.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import PawnReplaceModal from '$lib/components/PawnReplaceModal.svelte';
@@ -571,35 +572,20 @@
         <Button variant="secondary" onclick={() => goto('/')}>Back to home</Button>
     </div>
 {:else if phase === 'waiting' && game}
-    <div class="game-page" data-testid="waiting-room">
-        <GameInfoHeader
-            {gameId}
-            playerCount={game.players.filter(p => p.name).length}
-            maxPlayers={2}
-            isConnected={wsConnected}
-        />
-        <WaitingRoomStatusMessage
-            openSlotsCount={2 - game.players.filter(p => p.name).length}
-            {gameId}
-            waitingText="Waiting for the other player to join..."
-        />
-        {#if mySlotIndex === null && game.players.some(p => !p.name)}
-            <NameInput
-                title="Join this game"
-                buttonText="Join game"
-                initialName={storage.loadPlayerName() ?? ''}
-                loading={joining}
-                error={joinError}
-                onsubmit={({ name }) => handleJoinFromDeepLink(name)}
-            />
-        {/if}
-        <div class="slots">
-            {#each [0, 1] as slotIndex}
-                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} {slotLabel} />
-            {/each}
-        </div>
-        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
-    </div>
+    <CapablancaWaitingView
+        {game}
+        {gameId}
+        joinedCount={game.players.filter(p => p.name).length}
+        {wsConnected}
+        {mySlotIndex}
+        {joining}
+        {joinError}
+        initialPlayerName={storage.loadPlayerName() ?? ''}
+        {getSlotInfo}
+        {slotLabel}
+        onJoin={name => handleJoinFromDeepLink(name)}
+        onLeave={() => goto('/')}
+    />
 {:else if (phase === 'playing' || phase === 'completed') && game && gameState}
     <div class="game-page" data-testid="game-interface">
         {#if error}
