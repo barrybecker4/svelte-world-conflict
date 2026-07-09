@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-    <rect width="32" height="32" rx="6" fill="#27a645" />
-    <text x="16" y="22" text-anchor="middle" font-size="14" fill="white" font-family="system-ui,sans-serif">W</text>
+    <rect width="32" height="32" rx="6" fill="#1b222c" />
+    <rect x="7" y="4" width="18" height="24" rx="2.5" fill="#0a0c10" stroke="#3a4556" stroke-width="1" />
+    <polygon points="16,8.5 19.8,14.5 12.2,14.5" fill="#27a645" />
+    <rect x="13.25" y="15.75" width="5.5" height="5.5" rx="0.75" fill="#e84393" />
+    <circle cx="16" cy="23.25" r="2.75" fill="#1cb3d9" />
 </svg>
