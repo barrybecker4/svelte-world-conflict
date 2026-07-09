@@ -1,7 +1,8 @@
 <script lang="ts">
     import '../app.css';
+    import { AppRootLayout } from 'shared-ui';
 
     let { children } = $props();
 </script>
 
-{@render children()}
+<AppRootLayout>{@render children()}</AppRootLayout>

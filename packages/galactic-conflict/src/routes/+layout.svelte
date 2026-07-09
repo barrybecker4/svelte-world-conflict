@@ -1,14 +1,15 @@
 <script lang="ts">
     import '../app.css';
     import { onMount } from 'svelte';
+    import { AppRootLayout } from 'shared-ui';
+
+    let { children } = $props();
 
     onMount(() => {
-        // Extract publisher ID from the meta tag in app.html
         const metaTag = document.querySelector('meta[name="google-adsense-account"]');
         const publisherId = metaTag?.getAttribute('content');
 
         if (publisherId) {
-            // Dynamically inject the AdSense script
             const script = document.createElement('script');
             script.async = true;
             script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${publisherId}`;
@@ -18,9 +19,7 @@
     });
 </script>
 
-<main>
-    <slot />
-</main>
+<AppRootLayout>{@render children()}</AppRootLayout>
 
 <style>
     :global(body) {
@@ -34,7 +33,6 @@
         min-height: 100vh;
     }
 
-    /* Global game-specific styles */
     :global(.game-button) {
         padding: 0.5rem 1rem;
         border-radius: 0.5rem;

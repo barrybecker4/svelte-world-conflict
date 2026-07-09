@@ -1,4 +1,5 @@
 // Layout
+export { default as AppRootLayout } from './components/layout/AppRootLayout.svelte';
 export { default as CollapsibleSidePanel } from './components/layout/CollapsibleSidePanel.svelte';
 
 // UI Components

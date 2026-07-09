@@ -1,13 +1,8 @@
 <script lang="ts">
     import '../app.css';
+    import { AppRootLayout } from 'shared-ui';
+
+    let { children } = $props();
 </script>
 
-<main class="app-root">
-    <slot />
-</main>
-
-<style>
-    .app-root {
-        min-height: 100%;
-    }
-</style>
+<AppRootLayout>{@render children()}</AppRootLayout>

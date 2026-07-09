@@ -1,6 +1,9 @@
 <script lang="ts">
     import '../app.css';
     import { onMount } from 'svelte';
+    import { AppRootLayout } from 'shared-ui';
+
+    let { children } = $props();
 
     onMount(() => {
         const metaTag = document.querySelector('meta[name="google-adsense-account"]');
@@ -16,9 +19,7 @@
     });
 </script>
 
-<main>
-    <slot />
-</main>
+<AppRootLayout>{@render children()}</AppRootLayout>
 
 <style>
     :global(body) {
