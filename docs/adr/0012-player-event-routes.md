@@ -39,7 +39,7 @@ Skip `player-event` when:
 Request body (minimum):
 
 ```json
-{ "type": "disconnect" | "reconnect" | "idle", "playerId": "<slotIndex or id>", "timestamp": 0 }
+{ "type": disconnect | reconnect | idle, "playerId": "<slotIndex or id>", "timestamp": 0 }
 ```
 
 Framework shared type: `PlayerEventPayload` in `multiplayer-framework/shared`.
