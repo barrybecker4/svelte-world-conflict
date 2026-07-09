@@ -5,6 +5,7 @@ import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { createGameRecord } from '$lib/server/gameCreation';
 import { handleApiError } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 /**
  * Create a new game
@@ -17,8 +18,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         };
         const { playerName } = body;
 
-        const gameRecord = createGameRecord(body, platform!);
-        await save(gameRecord, platform!);
+        const gameRecord = createGameRecord(body, requirePlatform(platform));
+        await save(gameRecord, requirePlatform(platform));
 
         // Notify lobby clients if game has open slots (PENDING status)
         if (gameRecord.status === 'PENDING') {
@@ -87,13 +88,13 @@ function buildNewGameResponse(
 }
 
 async function save(gameRecord: GameRecord, platform: App.Platform): Promise<void> {
-    const gameStorage = GameStorage.create(platform!);
+    const gameStorage = GameStorage.create(requirePlatform(platform));
     await gameStorage.saveGame(gameRecord);
     logger.info(
         `Created game: ${gameRecord.status} gameId: ${gameRecord.gameId} with ${gameRecord.players.length} players`
     );
 
     // Record game started in statistics
-    const statsService = GameStatsService.create(platform!);
+    const statsService = GameStatsService.create(requirePlatform(platform));
     await statsService.recordGameStarted();
 }

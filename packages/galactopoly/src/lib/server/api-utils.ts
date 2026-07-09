@@ -13,6 +13,7 @@ import type { GameRecord } from '$lib/game/entities/gameTypes';
 import { VersionConflictError, GAME_SERVER_UNREACHABLE_MESSAGE } from '$lib/server/storage/GameStateStoreClient';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { generateShortGameId } from 'shared-ui';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export function generateGameId(): string {
     return generateShortGameId('gp');
@@ -84,7 +85,7 @@ export async function validateAndLoadGame(
         return { error: platformError };
     }
 
-    const gameStorage = GameStorage.create(platform!);
+    const gameStorage = GameStorage.create(requirePlatform(platform));
     // Strongly-consistent path for ACTIVE games (uses websocket worker Durable Object store)
     const game = await gameStorage.getGameStrong(gameId);
 

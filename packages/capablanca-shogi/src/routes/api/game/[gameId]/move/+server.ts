@@ -6,6 +6,7 @@ import { legalMovesForPlayer } from '$lib/game/logic/moves';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { handleApiError } from '$lib/server/api-utils';
 import type { NormalMove, CastleMove } from '$lib/game/logic';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -17,7 +18,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             castle?: { side: 'kingside' | 'queenside' };
         };
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         const game = await storage.getGame(gameId);
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
         if (game.status !== 'ACTIVE') return json({ error: 'Game is not in progress' }, { status: 400 });

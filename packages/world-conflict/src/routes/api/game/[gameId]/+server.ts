@@ -1,10 +1,11 @@
 import { json } from '@sveltejs/kit';
-import type { RequestHandler } from './$types.ts';
+import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import type { Player } from '$lib/game/state/GameState';
 import { handleApiError } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 interface QuitGameRequest {
     playerId: string;
@@ -22,7 +23,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             return json({ error: 'Game ID is required' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
 
         const game = await gameStorage.getGame(gameId);
         if (!game) {
@@ -66,7 +67,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Player ID is required' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
 
         const game = await gameStorage.getGame(gameId);
         if (!game) {

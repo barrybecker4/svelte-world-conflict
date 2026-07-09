@@ -11,6 +11,7 @@ import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
 import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
 import { getAiLevelFromDifficulty } from '$lib/server/ai/AiHeuristics';
 import { logger } from 'multiplayer-framework/shared';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 /**
  * Start a pending multiplayer game
@@ -20,7 +21,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
     try {
         const { gameId } = params;
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
 
         const game = await gameStorage.getGame(gameId);
         if (!game) {

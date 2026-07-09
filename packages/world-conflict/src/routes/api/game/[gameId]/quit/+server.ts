@@ -6,6 +6,7 @@ import { GameState, type Player } from '$lib/game/state/GameState';
 import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
 import { logger } from 'multiplayer-framework/shared';
 import { eliminateAndAdvanceTurn, getActiveSlots } from '$lib/server/utils/playerGameUtils';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 interface QuitGameRequest {
     playerId: string;
@@ -26,7 +27,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Player ID is required' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
         const game = await gameStorage.getGame(gameId);
 
         if (!game) {

@@ -5,6 +5,7 @@ import { GameState } from '$lib/game/state/GameState';
 import { handleApiError } from '$lib/server/api-utils';
 import { processAiTurns } from '$lib/server/ai/AiTurnProcessor';
 import { logger } from 'multiplayer-framework/shared';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 /**
  * Trigger AI turn processing for a game
@@ -14,7 +15,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
     try {
         const { gameId } = params;
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
         const game = await gameStorage.getGame(gameId);
 
         if (!game) {
@@ -79,7 +80,7 @@ export const POST: RequestHandler = async ({ params, platform }) => {
             }
         }
     } catch (error) {
-        const gameStorageForCleanup = GameStorage.create(platform!);
+        const gameStorageForCleanup = GameStorage.create(requirePlatform(platform));
         const finalGame = await gameStorageForCleanup.getGame(params.gameId);
         if (finalGame) {
             finalGame.aiProcessingStartedAt = undefined;

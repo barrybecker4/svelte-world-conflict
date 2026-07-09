@@ -3,10 +3,11 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { migrateSpaceWarState } from '$lib/game/simulation/shipPhysics';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
         let gameRecord = await gameStorage.loadGame(params.gameId);
 
         if (!gameRecord) {

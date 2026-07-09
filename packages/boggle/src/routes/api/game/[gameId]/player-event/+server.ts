@@ -5,6 +5,7 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { handleApiError } from '$lib/server/api-utils';
 import { clearPendingPlayerSeat, type PlayerEventPayload } from 'multiplayer-framework/shared';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -23,7 +24,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ ok: true });
         }
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         const game = await storage.getGame(gameId);
         if (!game) {
             return json({ ok: true });

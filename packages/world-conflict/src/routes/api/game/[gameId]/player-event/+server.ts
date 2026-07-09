@@ -6,6 +6,7 @@ import { GameState } from '$lib/game/state/GameState';
 import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
 import { logger } from 'multiplayer-framework/shared';
 import { eliminateAndAdvanceTurn } from '$lib/server/utils/playerGameUtils';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 interface PlayerEventRequest {
     type: 'disconnect' | 'reconnect' | 'idle';
@@ -58,7 +59,7 @@ async function handlePlayerDisconnect(
     playerId: string,
     platform: App.Platform | undefined
 ): Promise<Response> {
-    const gameStorage = GameStorage.create(platform!);
+    const gameStorage = GameStorage.create(requirePlatform(platform));
     const game = await gameStorage.getGame(gameId);
 
     if (!game) {

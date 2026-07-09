@@ -9,6 +9,7 @@ import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier'
 import { handleApiError } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
 import type { Player } from '$lib/game/entities/gameTypes';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 interface QuitGameRequest {
     playerId: string;
@@ -29,7 +30,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Player ID is required' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
         const game = await gameStorage.loadGame(gameId);
 
         if (!game) {

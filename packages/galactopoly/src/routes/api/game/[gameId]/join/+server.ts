@@ -10,6 +10,7 @@ import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 import { logger, validatePlayerNameNotDuplicate, notifyLobbyRosterChange } from 'multiplayer-framework/shared';
 import { countUnfilledOpenSlots, findPendingSlot } from '$lib/server/pendingSlotUtils';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -29,7 +30,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
         const game = await gameStorage.getGame(gameId);
 
         if (!game) {

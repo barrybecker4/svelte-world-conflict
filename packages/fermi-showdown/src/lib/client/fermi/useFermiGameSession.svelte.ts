@@ -1,6 +1,6 @@
 import { onDestroy, onMount, untrack } from 'svelte';
 import { goto } from '$app/navigation';
-import { useWaitingRoomSync } from 'shared-ui';
+import { useWaitingRoomSync, useLoadSeqGuard } from 'shared-ui';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { GameApiClient } from '$lib/GameApiClient';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -42,7 +42,7 @@ export function useFermiGameSession(getGameId: () => string) {
     let joining = $state(false);
     let joinError = $state<string | null>(null);
     let lastAnsweringDraftKey: string | null = null;
-    let loadSeq = 0;
+    const { beginLoad, isCurrentLoad } = useLoadSeqGuard();
 
     let questionLayoutEl = $state<HTMLDivElement | null>(null);
     let questionImgEl = $state<HTMLImageElement | null>(null);
@@ -101,7 +101,7 @@ export function useFermiGameSession(getGameId: () => string) {
     }
 
     async function loadGame(opts?: { silent?: boolean }) {
-        const seq = ++loadSeq;
+        const seq = beginLoad();
         const silent = opts?.silent === true;
         const gameId = getGameId();
         if (!silent) {
@@ -113,7 +113,7 @@ export function useFermiGameSession(getGameId: () => string) {
             const slot = creator?.playerSlotIndex;
             const api = new GameApiClient(gameId);
             const data = await api.getGameState(slot ?? 0);
-            if (seq !== loadSeq) return;
+            if (!isCurrentLoad(seq)) return;
 
             if (data.status === 'PENDING') {
                 game = data;

@@ -6,6 +6,7 @@ import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
 import { applySetCell } from '$lib/game/actions';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -31,7 +32,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'playerSlotIndex, row, col, and value are required' }, { status: 400 });
         }
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         const game = await storage.getGame(gameId!);
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -58,7 +59,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         if (result.gameEnded) {
-            await GameStatsService.create(platform!).recordGameCompleted(game);
+            await GameStatsService.create(requirePlatform(platform)).recordGameCompleted(game);
         }
 
         await WebSocketNotifications.gameUpdate(game);

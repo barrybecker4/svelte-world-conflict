@@ -1,4 +1,5 @@
 import { json, type RequestEvent } from '@sveltejs/kit';
+import { requirePlatform } from 'multiplayer-framework/server';
 import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { createPlayer, handleApiError } from '$lib/server/api-utils';
 import { GameState } from '$lib/game/state/GameState';
@@ -162,9 +163,13 @@ export async function handleWorldConflictJoin(event: Pick<RequestEvent, 'params'
         const body = (await event.request.json()) as JoinRequest;
         const { playerName, preferredSlot } = body;
 
+        if (!gameId) {
+            return json({ error: 'Game ID is required' }, { status: 400 });
+        }
+
         logger.debug(`Player "${playerName}" attempting to join game ${gameId}`);
 
-        const gameStorage = GameStorage.create(event.platform!);
+        const gameStorage = GameStorage.create(requirePlatform(event.platform));
         const game = await gameStorage.getGame(gameId);
 
         const validation = validateJoinRequest(gameId, playerName, game);

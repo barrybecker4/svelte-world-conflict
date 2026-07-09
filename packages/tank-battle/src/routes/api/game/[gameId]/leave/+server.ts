@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -13,7 +14,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Slot index required' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
         const success = await gameStorage.removePlayerFromGame(params.gameId, slotIndex);
 
         if (!success) {

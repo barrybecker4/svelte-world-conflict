@@ -4,6 +4,7 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { applySpookyMove, IllegalSpookyMoveError } from '$lib/game/logic';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { handleApiError } from '$lib/server/api-utils';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -17,7 +18,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Invalid cells; need a and b in 0-8' }, { status: 400 });
         }
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         const game = await storage.getGame(gameId);
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -55,6 +56,6 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (error instanceof IllegalSpookyMoveError) {
             return json({ error: error.message }, { status: 400 });
         }
-        return handleApiError(error, 'spooky move', { platform: platform!, gameId: params.gameId });
+        return handleApiError(error, 'spooky move', { platform: requirePlatform(platform), gameId: params.gameId });
     }
 };

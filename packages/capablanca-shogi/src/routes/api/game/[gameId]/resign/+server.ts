@@ -4,6 +4,7 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { handleApiError } from '$lib/server/api-utils';
 import type { Player } from '$lib/game/types';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -15,7 +16,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
         const playerSlotIndex = body.playerSlotIndex as Player;
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         const game = await storage.getGame(gameId);
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
         if (game.status !== 'ACTIVE') return json({ error: 'Game is not in progress' }, { status: 400 });

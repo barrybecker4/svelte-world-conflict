@@ -6,6 +6,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { logger } from 'multiplayer-framework/shared';
 import { VERSION } from '$lib/version';
 import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 const STATS_FIX_VERSION = '2025-11-30-v8';
 
@@ -25,7 +26,7 @@ export const POST: RequestHandler = async ({ url, platform }) => {
 
         if (action === 'test-completion') {
             // Create a mock completed game to test the recording flow
-            const statsService = GameStatsService.create(platform!);
+            const statsService = GameStatsService.create(requirePlatform(platform));
 
             const mockGame = {
                 gameId: `test-${Date.now()}`,
@@ -76,7 +77,7 @@ export const POST: RequestHandler = async ({ url, platform }) => {
                 return json({ error: 'gameId required' }, { status: 400 });
             }
 
-            const gameStorage = GameStorage.create(platform!);
+            const gameStorage = GameStorage.create(requirePlatform(platform));
             const game = await gameStorage.getGame(gameId);
             if (!game) {
                 return json({ error: 'Game not found' }, { status: 404 });
@@ -114,7 +115,7 @@ export const POST: RequestHandler = async ({ url, platform }) => {
 
         if (action === 'check-games') {
             // List recent games and their statuses
-            const gameStorage = GameStorage.create(platform!);
+            const gameStorage = GameStorage.create(requirePlatform(platform));
             const games: any[] = [];
 
             // This is a diagnostic to see what games exist and their statuses

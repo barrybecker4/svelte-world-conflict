@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import { logger } from 'multiplayer-framework/shared';
+import { generateShortGameId } from 'shared-ui';
 
 export function generateGameId(): string {
-    const hex = crypto.randomUUID().replace(/-/g, '').slice(0, 8);
-    return `csc-${hex}`;
+    return generateShortGameId('csc');
 }
 
 export function getErrorMessage(error: unknown): string {

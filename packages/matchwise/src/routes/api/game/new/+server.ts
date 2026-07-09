@@ -7,6 +7,7 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { resolveCreateGameOptions } from '$lib/game/gameOptions';
 import { redactGameForApi } from '$lib/game/redact';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
@@ -24,7 +25,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, settings);
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         await storage.saveGame(game);
 
         await WebSocketNotifications.lobbyGameCreated(game);

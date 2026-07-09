@@ -11,6 +11,7 @@ import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-ut
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 interface CreateGameRequest {
     playerName?: string;
@@ -31,7 +32,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         // After validation, we know playerName is defined
         const gameRecord = createGameRecord({ ...body, playerName: playerName.trim() });
 
-        await saveGame(gameRecord, platform!);
+        await saveGame(gameRecord, requirePlatform(platform));
 
         // Notify lobby clients if game has open slots (PENDING status)
         // Cache update happens inside saveGame(), so notification is sent after cache is ready

@@ -3,10 +3,11 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { redactGameForApi } from '$lib/game/redact';
 import { parseForSlotParam } from '$lib/server/parseForSlot';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const GET: RequestHandler = async ({ params, url, platform }) => {
     const { gameId } = params;
-    const storage = GameStorage.create(platform!);
+    const storage = GameStorage.create(requirePlatform(platform));
     const game = await storage.getGame(gameId!);
     if (!game) {
         return json({ error: 'Game not found' }, { status: 404 });

@@ -9,6 +9,7 @@ import { PLAYER_COLORS } from '$lib/game/constants';
 import { resolveCreateGameOptions } from '$lib/game/gameOptions';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 import { redactGameForApi } from '$lib/game/redact';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
@@ -27,12 +28,12 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, roundDurationMs, boardSize);
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         if (isLobbyReadyToStart(game)) {
             activateGameFromLobby(game, Date.now());
         }
         await storage.saveGame(game);
-        await GameStatsService.create(platform!).recordGameStarted(game);
+        await GameStatsService.create(requirePlatform(platform)).recordGameStarted(game);
 
         if (game.status === 'PENDING') {
             await WebSocketNotifications.lobbyGameCreated(game);

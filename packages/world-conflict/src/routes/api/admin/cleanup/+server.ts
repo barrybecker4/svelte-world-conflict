@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { cleanupOldGames, getGameStats } from '$lib/server/storage/GameCleanup';
 import { logger } from 'multiplayer-framework/shared';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -10,7 +11,7 @@ const ONE_DAY_MS = 24 * 60 * 60 * 1000;
  */
 export const GET: RequestHandler = async ({ platform }) => {
     try {
-        const stats = await getGameStats(platform!);
+        const stats = await getGameStats(requirePlatform(platform));
         return json(stats);
     } catch (error) {
         logger.error('Error getting game stats:', error);
@@ -38,7 +39,7 @@ export const POST: RequestHandler = async ({ url, platform }) => {
 
         logger.info(`Starting cleanup: maxAgeDays=${maxAgeDays}, dryRun=${dryRun}`);
 
-        const result = await cleanupOldGames(platform!, maxAgeMs, dryRun);
+        const result = await cleanupOldGames(requirePlatform(platform), maxAgeMs, dryRun);
 
         return json({
             success: true,

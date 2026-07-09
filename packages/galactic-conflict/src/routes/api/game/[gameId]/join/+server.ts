@@ -15,6 +15,7 @@ import {
     isPendingVersionConflict
 } from 'multiplayer-framework/shared';
 import type { Player } from '$lib/game/entities/gameTypes';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 type JoinResult = {
     player: Player;
@@ -33,7 +34,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
 
         const joinOutcome = await joinPendingGameWithRetry<JoinResult>({
             gameId: gameId!,

@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
+import { generateShortGameId } from 'shared-ui';
 
 export function generateGameId(): string {
-    const hex = crypto.randomUUID().replace(/-/g, '').slice(0, 8);
-    return `matchwise-${hex}`;
+    return generateShortGameId('matchwise');
 }
 
 import { getErrorMessage } from '$lib/errorMessage';

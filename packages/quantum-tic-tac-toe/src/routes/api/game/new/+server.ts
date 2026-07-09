@@ -7,6 +7,7 @@ import { generateGameId, handleApiError } from '$lib/server/api-utils';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 type SeatBody = { kind: 'human'; name: string } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
 
@@ -127,10 +128,10 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             hostSlotIndex
         };
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         await storage.saveGame(game);
 
-        const statsService = GameStatsService.create(platform!);
+        const statsService = GameStatsService.create(requirePlatform(platform));
         await statsService.recordGameStarted();
 
         if (status === 'PENDING') {
@@ -149,6 +150,6 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             message: 'Game created'
         });
     } catch (error) {
-        return handleApiError(error, 'creating game', { platform: platform! });
+        return handleApiError(error, 'creating game', { platform: requirePlatform(platform) });
     }
 };

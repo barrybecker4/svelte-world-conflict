@@ -10,6 +10,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { processGameEvents } from '$lib/server/processing/EventProcessor';
 import type { GalacticConflictAction } from '$lib/game/actions/types';
 import { v4 as uuidv4 } from 'uuid';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -35,7 +36,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Ship count must be at least 1' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
 
         const result = await withRetry(
             async () => {
@@ -69,7 +70,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 logger.debug(`Armada sent: ${shipCount} ships from planet ${sourcePlanetId} to ${destinationPlanetId}`);
 
                 try {
-                    await processGameEvents(gameId, gameStorage, platform!, Date.now());
+                    await processGameEvents(gameId, gameStorage, requirePlatform(platform), Date.now());
                 } catch (error) {
                     logger.debug(`[send-armada] Event processing after armada send failed (non-critical):`, error);
                 }

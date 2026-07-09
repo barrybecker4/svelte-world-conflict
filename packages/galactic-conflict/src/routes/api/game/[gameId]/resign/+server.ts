@@ -8,6 +8,7 @@ import { GameStorage } from '$lib/server/storage/GameStorage';
 import { handleApiError, loadActiveGame, persistAndBroadcastAction } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
 import type { GalacticConflictAction } from '$lib/game/actions/types';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -19,7 +20,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Player ID is required' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
 
         try {
             const { gameRecord, gameState, expectedLastUpdateAt } = await loadActiveGame(gameStorage, gameId);

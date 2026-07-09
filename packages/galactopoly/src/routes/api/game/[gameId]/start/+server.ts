@@ -10,6 +10,7 @@ import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier'
 import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 import { logger } from 'multiplayer-framework/shared';
 import { countSeatedPlayers, countUnfilledOpenSlots } from '$lib/server/pendingSlotUtils';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -22,7 +23,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const body = (await request.json().catch(() => ({}))) as { startAnyway?: boolean };
         const startAnyway = body.startAnyway === true;
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
         const game = await gameStorage.getGame(gameId);
 
         if (!game) {

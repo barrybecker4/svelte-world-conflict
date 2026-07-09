@@ -16,6 +16,7 @@ import {
 import type { Difficulty } from '$lib/game/types';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 import { redactGameForApi } from '$lib/game/redact';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 function clamp(n: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, n));
@@ -54,13 +55,13 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, diff, totalRounds);
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         if (isLobbyReadyToStart(game)) {
             activateGameFromLobby(game, Date.now());
         }
         await storage.saveGame(game);
 
-        const statsService = GameStatsService.create(platform!);
+        const statsService = GameStatsService.create(requirePlatform(platform));
         await statsService.recordGameStarted();
 
         if (game.status === 'PENDING') {

@@ -9,6 +9,7 @@ import { loadActiveGame, persistAndBroadcastAction, withRetry } from '$lib/serve
 import { logger } from 'multiplayer-framework/shared';
 import type { GalacticConflictAction } from '$lib/game/actions/types';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 interface BuildShipsRequest {
     playerId: number;
@@ -32,7 +33,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Ship count must be at least 1' }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
 
         const result = await withRetry(
             async () => {

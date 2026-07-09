@@ -6,6 +6,7 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
 import { claimMatch } from '$lib/game/logic';
 import type { GameRecord } from '$lib/game/types';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -24,7 +25,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'cardIds must contain exactly three card ids' }, { status: 400 });
         }
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         const game = await storage.getGame(gameId!);
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });

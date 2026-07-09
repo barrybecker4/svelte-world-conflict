@@ -5,6 +5,7 @@ import type { Player_ } from '$lib/game/types';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -15,7 +16,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         const game = await storage.getGame(gameId);
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
         if (game.status !== 'PENDING') return json({ error: 'Game has already started or ended' }, { status: 400 });

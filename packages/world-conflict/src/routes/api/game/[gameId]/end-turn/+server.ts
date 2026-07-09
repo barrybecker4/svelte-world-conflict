@@ -13,6 +13,7 @@ import {
     executeEndTurnCommand,
     runPostHumanTurn
 } from '$lib/server/endTurnHandlers';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 /**
  * Handle player end turn request
@@ -27,7 +28,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: validation.error }, { status: 400 });
         }
 
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
         await flushPendingUpdate(gameId!, gameStorage);
 
         const game = await gameStorage.getGame(gameId!);
@@ -62,7 +63,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             endTurnResult.stateAfterHuman!,
             gameStorage,
             gameId!,
-            platform!
+            requirePlatform(platform)
         );
 
         const response: {

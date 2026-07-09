@@ -7,6 +7,7 @@ import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { createInitialState } from '$lib/game/state/SpaceWarStateFactory';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 interface CreateGameRequest {
     playerName?: string;
@@ -25,7 +26,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         }
 
         const gameRecord = createGameRecord({ ...body, playerName: playerName.trim() });
-        const gameStorage = GameStorage.create(platform!);
+        const gameStorage = GameStorage.create(requirePlatform(platform));
         await gameStorage.saveGame(gameRecord);
 
         if (gameRecord.status === 'PENDING') {

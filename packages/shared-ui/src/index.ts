@@ -59,6 +59,7 @@ export { useLobbyPolling } from './composables/useLobbyPolling';
 export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
 export { useWaitingRoomSync, WAITING_ROOM_POLL_MS, PLAYING_POLL_MS } from './composables/useWaitingRoomSync';
 export type { WaitingRoomPollMode, UseWaitingRoomSyncOptions } from './composables/useWaitingRoomSync';
+export { useLoadSeqGuard } from './composables/useLoadSeqGuard.svelte';
 export { applyLobbyUpdate, applyLobbyUpdateToStore } from './lobby/applyLobbyUpdate';
 export type { ApplyLobbyUpdateContext } from './lobby/applyLobbyUpdate';
 export type { LobbyGameRow, LobbyGamesManagerLike } from './lobby/types';

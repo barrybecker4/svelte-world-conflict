@@ -5,6 +5,7 @@ import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
 import { armAnsweringPhaseDeadline } from '$lib/game/phases';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 function validPositive(n: unknown): n is number {
     return typeof n === 'number' && Number.isFinite(n) && n > 0;
@@ -37,7 +38,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'guess must lie between low and high' }, { status: 400 });
         }
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         const game = await storage.getGame(gameId!);
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });

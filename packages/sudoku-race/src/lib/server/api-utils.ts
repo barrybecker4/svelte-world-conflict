@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
+import { generateShortGameId } from 'shared-ui';
 
 export function generateGameId(): string {
-    const hex = crypto.randomUUID().replace(/-/g, '').slice(0, 8);
-    return `sudoku-${hex}`;
+    return generateShortGameId('sudoku');
 }
 
 import { getErrorMessage } from '$lib/errorMessage';

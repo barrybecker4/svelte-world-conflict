@@ -6,6 +6,7 @@ import type { AiDifficulty, GameRecord, Player_ } from '$lib/game/types';
 import { generateGameId, handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
+import { requirePlatform } from 'multiplayer-framework/server';
 
 type SeatBody = { kind: 'human'; name: string } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
 
@@ -71,7 +72,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             hostSlotIndex
         };
 
-        const storage = GameStorage.create(platform!);
+        const storage = GameStorage.create(requirePlatform(platform));
         await storage.saveGame(game);
 
         if (status === 'PENDING') {
