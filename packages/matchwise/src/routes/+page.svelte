@@ -207,7 +207,8 @@
             gameTitle={GAME_TITLE}
             tagline={GAME_HOME_TAGLINE}
             titleGradient={['#27a645', '#1cb3d9']}
-            backgroundGradient="linear-gradient(135deg, #1b222c 0%, #1a2e3d 50%, #1b222c 100%)"
+            backgroundImageSrc="/images/matchwise-home-bg.png"
+            backgroundGradient="linear-gradient(135deg, rgba(27, 34, 44, 0.68), rgba(26, 46, 61, 0.45))"
             onPlayLobby={goToLobby}
             onConfigureNewGame={() => {
                 error = null;
