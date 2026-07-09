@@ -34,6 +34,7 @@
     } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
     import { getVisibleCards, isPracticeGame, findAllMatches } from '$lib/game/logic';
+    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
     const storage = createClientStorage({ prefix: 'matchwise_' });
 
@@ -56,6 +57,9 @@
     let sidePanelOpen = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
+    let trackedLastScorerSlot = $state<number | null>(null);
+    let scorerTrackingInitialized = $state(false);
+    let gameOverSoundPlayed = $state(false);
 
     const gameId = $derived($page.params.gameId as string);
     const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
@@ -78,6 +82,24 @@
         if (uiPhase === 'waiting') return 'waiting';
         if (uiPhase === 'playing') return 'playing';
         return 'none';
+    }
+
+    function notifyScorerChange(newScorer: number | null, playSound: boolean) {
+        if (!scorerTrackingInitialized) {
+            trackedLastScorerSlot = newScorer;
+            scorerTrackingInitialized = true;
+            return;
+        }
+        if (playSound && newScorer !== null && newScorer !== trackedLastScorerSlot) {
+            playSoundSafe(audioSystem, SOUNDS.MATCH_FOUND);
+        }
+        trackedLastScorerSlot = newScorer;
+    }
+
+    function playGameOverSound() {
+        if (gameOverSoundPlayed) return;
+        gameOverSoundPlayed = true;
+        playSoundSafe(audioSystem, SOUNDS.GAME_OVER);
     }
 
     useWaitingRoomSync({
@@ -140,9 +162,21 @@
                 if (slotByName !== null) slot = slotByName;
             }
 
+            const wasWaiting = uiPhase === 'waiting';
+            const wasPlaying = uiPhase === 'playing';
             game = resolved.game;
             mySlotIndex = slot;
             uiPhase = resolved.uiPhase;
+            if (wasWaiting && resolved.uiPhase === 'playing') {
+                trackedLastScorerSlot = null;
+                scorerTrackingInitialized = true;
+                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+            } else if (resolved.uiPhase === 'playing') {
+                notifyScorerChange(resolved.game.matchwise.lastScorerSlot, silent);
+            }
+            if (wasPlaying && resolved.uiPhase === 'completed') {
+                playGameOverSound();
+            }
             if (resolved.game.status === 'COMPLETED') {
                 selectedIds = [];
             }
@@ -162,6 +196,9 @@
             const result = await api.start(mySlotIndex);
             game = result.game;
             uiPhase = 'playing';
+            trackedLastScorerSlot = null;
+            scorerTrackingInitialized = true;
+            playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
         } catch (e) {
             error = getErrorMessage(e) || 'Failed to start';
         } finally {
@@ -191,12 +228,15 @@
             const api = new GameApiClient(gameId);
             const result = await api.claim({ playerSlotIndex: mySlotIndex, cardIds });
             if (result.game) game = result.game;
-            if (!result.ok) {
+            if (result.ok && game) {
+                notifyScorerChange(game.matchwise.lastScorerSlot, true);
+            } else if (!result.ok) {
                 claimError = result.reason ?? 'Not a match';
             }
             selectedIds = [];
             if (game?.status === 'COMPLETED') {
                 uiPhase = 'completed';
+                playGameOverSound();
             }
         } catch (e) {
             claimError = getErrorMessage(e) || 'Claim failed';
