@@ -1,25 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mockConnect = vi.fn().mockResolvedValue(undefined);
-const mockDisconnect = vi.fn();
-const mockOnConnectionChange = vi.fn();
-const mockOnConnected = vi.fn();
-const mockOnGameUpdate = vi.fn();
-const mockOnGameStarted = vi.fn();
-const mockOnPlayerJoined = vi.fn();
-const mockOn = vi.fn();
+const {
+    mockConnect,
+    mockDisconnect,
+    mockOnConnectionChange,
+    mockOnConnected,
+    mockOnGameUpdate,
+    mockOnGameStarted,
+    mockOnPlayerJoined,
+    mockOn
+} = vi.hoisted(() => ({
+    mockConnect: vi.fn().mockResolvedValue(undefined),
+    mockDisconnect: vi.fn(),
+    mockOnConnectionChange: vi.fn(),
+    mockOnConnected: vi.fn(),
+    mockOnGameUpdate: vi.fn(),
+    mockOnGameStarted: vi.fn(),
+    mockOnPlayerJoined: vi.fn(),
+    mockOn: vi.fn()
+}));
 
 vi.mock('multiplayer-framework/client', () => ({
-    WebSocketClient: vi.fn().mockImplementation(() => ({
-        connect: mockConnect,
-        disconnect: mockDisconnect,
-        onConnectionChange: mockOnConnectionChange,
-        onConnected: mockOnConnected,
-        onGameUpdate: mockOnGameUpdate,
-        onGameStarted: mockOnGameStarted,
-        onPlayerJoined: mockOnPlayerJoined,
-        on: mockOn
-    }))
+    WebSocketClient: class MockWebSocketClient {
+        connect = mockConnect;
+        disconnect = mockDisconnect;
+        onConnectionChange = mockOnConnectionChange;
+        onConnected = mockOnConnected;
+        onGameUpdate = mockOnGameUpdate;
+        onGameStarted = mockOnGameStarted;
+        onPlayerJoined = mockOnPlayerJoined;
+        on = mockOn;
+    }
 }));
 
 vi.mock('svelte', () => ({
@@ -28,6 +39,11 @@ vi.mock('svelte', () => ({
 }));
 
 import { useWaitingRoomSync } from './useWaitingRoomSync';
+
+async function flushPromises() {
+    await Promise.resolve();
+    await Promise.resolve();
+}
 
 describe('useWaitingRoomSync', () => {
     beforeEach(() => {
@@ -49,7 +65,7 @@ describe('useWaitingRoomSync', () => {
             fetchState
         });
 
-        await Promise.resolve();
+        await flushPromises();
 
         expect(mockConnect).toHaveBeenCalledWith('game-1');
         expect(mockOnGameUpdate).toHaveBeenCalled();
@@ -70,9 +86,9 @@ describe('useWaitingRoomSync', () => {
             onGameUpdate
         });
 
-        await Promise.resolve();
+        await flushPromises();
 
-        const gameUpdateHandler = mockOnGameUpdate.mock.calls[0][0] as (data: unknown) => void;
+        const gameUpdateHandler = mockOnGameUpdate.mock.calls[0]![0] as (data: unknown) => void;
         gameUpdateHandler({ status: 'PENDING' });
 
         expect(onGameUpdate).toHaveBeenCalledWith({ status: 'PENDING' });
@@ -91,9 +107,9 @@ describe('useWaitingRoomSync', () => {
             onGameUpdate
         });
 
-        await Promise.resolve();
+        await flushPromises();
 
-        const gameUpdateHandler = mockOnGameUpdate.mock.calls[0][0] as (data: unknown) => void;
+        const gameUpdateHandler = mockOnGameUpdate.mock.calls[0]![0] as (data: unknown) => void;
         fetchState.mockClear();
         gameUpdateHandler({ board: [] });
 

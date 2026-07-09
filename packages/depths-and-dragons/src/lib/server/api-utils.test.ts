@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { generateGameId, getErrorMessage, handleApiError, requirePlatform } from './api-utils';
 
 describe('api-utils', () => {
-    it('generateGameId uses dnd- prefix', () => {
-        expect(generateGameId()).toMatch(/^dnd-[a-f0-9]{8}$/);
+    it('generateGameId uses dnd- prefix via generateShortGameId', () => {
+        expect(generateGameId()).toMatch(/^dnd-[a-f0-9]{12}$/);
     });
 
     it('getErrorMessage reads Error message', () => {

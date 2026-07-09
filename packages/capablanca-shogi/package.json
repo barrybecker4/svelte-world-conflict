@@ -5,7 +5,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite dev --port 5179",
-        "dev:wrangler": "wrangler pages dev --local --kv CAPABLANCA_SHOGI_KV -- vite dev --port 5179",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5179\" \"wrangler pages dev --local --kv CAPABLANCA_SHOGI_KV --proxy 5179\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "vite build",
         "preview": "wrangler pages dev dist",
@@ -24,6 +24,7 @@
         "@sveltejs/vite-plugin-svelte": "^7.0.0",
         "@tailwindcss/vite": "^4.2.2",
         "@types/node": "^24.0.1",
+        "concurrently": "^9.1.2",
         "svelte": "^5.55.10",
         "svelte-check": "^4.4.8",
         "tailwindcss": "^4.2.2",

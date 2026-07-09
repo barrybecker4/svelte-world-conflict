@@ -4,13 +4,14 @@
     "version": "1.0.0",
     "type": "module",
     "scripts": {
-        "dev": "vite dev",
-        "dev:wrangler": "wrangler pages dev --local --kv TIC_TAC_TOE_KV -- vite dev --port 5174",
+        "dev": "vite dev --port 5174",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5174\" \"wrangler pages dev --local --kv TIC_TAC_TOE_KV --proxy 5174\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "vite build",
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
+        "test": "vitest run",
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
         "test:e2e:waiting-room": "playwright test waiting-room-sync --workers=1",
@@ -24,12 +25,14 @@
         "@sveltejs/vite-plugin-svelte": "^7.0.0",
         "@tailwindcss/vite": "^4.2.2",
         "@types/node": "^24.0.1",
+        "concurrently": "^9.1.2",
         "e2e-shared": "*",
         "svelte": "^5.55.10",
         "svelte-check": "^4.4.8",
         "tailwindcss": "^4.2.2",
         "typescript": "6.0.3",
-        "vite": "8.0.5"
+        "vite": "8.0.5",
+        "vitest": "4.1.7"
     },
     "dependencies": {
         "@cloudflare/workers-types": "^4.20250614.0",
