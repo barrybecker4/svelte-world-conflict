@@ -1,7 +1,6 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, Panel, Button } from 'shared-ui';
+    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
     import { createClientStorage } from 'multiplayer-framework/shared';
@@ -12,18 +11,16 @@
     import { VERSION } from '$lib/version';
     import type { Difficulty } from '$lib/game/types';
 
+    const GAME_IDENTIFIER = 'fermi-showdown';
     const storage = createClientStorage({ prefix: 'fermi_' });
 
-    type View = 'name' | 'home' | 'lobby';
+    const lobby = useLobbyHomePage<OpenGameDisplay>({
+        storage,
+        gameIdentifier: GAME_IDENTIFIER,
+        websocketConfig: WEBSOCKET_CONFIG,
+        createGamesManager: () => new OpenGamesManager()
+    });
 
-    let view = $state<View>('name');
-    let showNameInput = $state(true);
-    let playerName = $state('');
-    let gamesManager = $state<OpenGamesManager | null>(null);
-    let games = $state<OpenGameDisplay[]>([]);
-    let loading = $state(true);
-    let error = $state<string | null>(null);
-    let wsConnected = $state(false);
     let showInstructionsModal = $state(false);
     let showNewGameDialog = $state(false);
     let showStats = $state(false);
@@ -32,68 +29,17 @@
     let totalRounds = $state(5);
     let maxPlayers = $state(1);
 
-    let unsub: (() => void)[] = [];
-
-    useLobbyWebSocket({
-        config: WEBSOCKET_CONFIG,
-        gameIdentifier: 'fermi-showdown',
-        onUpdate: message => gamesManager?.handleLobbyUpdate(message),
-        enabled: () => view === 'lobby' && !!gamesManager,
-        onConnectionChange: connected => {
-            if (gamesManager) gamesManager.wsConnected.set(connected);
-        }
-    });
-
-    function initGamesManager() {
-        if (gamesManager) return;
-        gamesManager = new OpenGamesManager();
-        unsub = [
-            gamesManager.games.subscribe(v => (games = v)),
-            gamesManager.loading.subscribe(v => (loading = v)),
-            gamesManager.error.subscribe(v => (error = v)),
-            gamesManager.wsConnected.subscribe(v => (wsConnected = v))
-        ];
-        gamesManager.loadOpenGames();
-    }
-
-    onMount(() => {
-        const name = storage.loadPlayerName();
-        if (name?.trim()) {
-            playerName = name.trim();
-            showNameInput = false;
-            view = 'home';
-        }
-    });
-
-    onDestroy(() => {
-        unsub.forEach(f => f());
-        gamesManager?.destroy();
-    });
-
-    function handleNameSubmit(name: string) {
-        playerName = name.trim();
-        storage.savePlayerName(name);
-        showNameInput = false;
-        view = 'home';
-    }
-
-    function handleNameChange(name: string) {
-        playerName = name;
-        storage.savePlayerName(name);
-    }
-
-    function goToLobby() {
-        view = 'lobby';
-        initGamesManager();
+    function clampHumanPlayers(n: number): number {
+        return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(n)));
     }
 
     async function createAndGo(opts?: { maxPlayers?: number; difficulty?: Difficulty; totalRounds?: number }) {
-        if (!playerName.trim()) return;
-        error = null;
+        if (!lobby.playerName.trim()) return;
+        lobby.error = null;
         const resolvedMax = clampHumanPlayers(opts?.maxPlayers ?? maxPlayers);
         maxPlayers = resolvedMax;
         try {
-            const result = await GameApiClient.createGame(playerName, {
+            const result = await GameApiClient.createGame(lobby.playerName, {
                 maxPlayers: resolvedMax,
                 difficulty: opts?.difficulty ?? difficulty,
                 totalRounds: opts?.totalRounds ?? totalRounds
@@ -106,19 +52,15 @@
             });
             await goto(`/game/${result.gameId}`);
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to create game';
+            lobby.error = e instanceof Error ? e.message : 'Failed to create game';
         }
     }
 
-    function clampHumanPlayers(n: number): number {
-        return Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, Math.trunc(n)));
-    }
-
     async function handleJoinByGameId(gameId: string) {
-        if (!playerName.trim() || !gameId.trim()) return;
-        error = null;
+        if (!lobby.playerName.trim() || !gameId.trim()) return;
+        lobby.error = null;
         try {
-            const result = await GameApiClient.joinGame(gameId.trim(), playerName);
+            const result = await GameApiClient.joinGame(gameId.trim(), lobby.playerName);
             storage.saveGameCreator(gameId.trim(), {
                 playerId: String(result.player.slotIndex),
                 playerSlotIndex: result.player.slotIndex,
@@ -126,7 +68,7 @@
             });
             await goto(`/game/${gameId.trim()}`);
         } catch (e) {
-            error = e instanceof Error ? e.message : 'Failed to join game';
+            lobby.error = e instanceof Error ? e.message : 'Failed to join game';
         }
     }
 </script>
@@ -136,14 +78,14 @@
         tutorialCards={TUTORIAL_CARDS}
         gameTitle="Fermi Estimate Showdown"
         subtitle="Calibration party game"
-        userName={playerName || undefined}
+        userName={lobby.playerName || undefined}
         version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
     />
 {/if}
 
-{#if showNewGameDialog && view === 'home'}
+{#if showNewGameDialog && lobby.view === 'home'}
     <div
         class="dialog-backdrop"
         role="presentation"
@@ -185,8 +127,8 @@
                         <input type="number" min="1" max="15" bind:value={totalRounds} />
                     </label>
                 </div>
-                {#if error}
-                    <p class="dialog-err">{error}</p>
+                {#if lobby.error}
+                    <p class="dialog-err">{lobby.error}</p>
                 {/if}
                 <div class="dialog-actions">
                     <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
@@ -197,7 +139,7 @@
     </div>
 {/if}
 
-{#if view === 'name'}
+{#if lobby.view === 'name'}
     <div class="name-screen">
         <h1>Fermi Estimate Showdown</h1>
         <p>Enter your name to continue</p>
@@ -208,22 +150,22 @@
                 const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
                     | HTMLInputElement
                     | undefined;
-                if (input?.value?.trim()) handleNameSubmit(input.value.trim());
+                if (input?.value?.trim()) lobby.handleNameSubmit(input.value.trim());
             }}
         >
-            <input type="text" name="name" placeholder="Player name..." bind:value={playerName} />
+            <input type="text" name="name" placeholder="Player name..." bind:value={lobby.playerName} />
             <Button variant="primary" type="submit">Continue</Button>
         </form>
     </div>
-{:else if view === 'home'}
+{:else if lobby.view === 'home'}
     <Home
         gameTitle="Fermi Estimate Showdown"
         tagline="Order-of-magnitude reasoning with honest uncertainty"
         titleGradient={['#22d3ee', '#a78bfa']}
         backgroundImageSrc="/images/fermi-home-bg.png"
-        onPlayLobby={goToLobby}
+        onPlayLobby={lobby.goToLobby}
         onConfigureNewGame={() => {
-            error = null;
+            lobby.error = null;
             showNewGameDialog = true;
         }}
         onHowToPlay={() => (showInstructionsModal = true)}
@@ -241,7 +183,7 @@
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Fermi lobby</h1>
-            <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
+            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
         </div>
         <div class="create-panel">
             <h2>New game options</h2>
@@ -268,19 +210,19 @@
         <Lobby
             gameTitle="Fermi Estimate Showdown"
             maxPlayers={12}
-            {playerName}
-            {showNameInput}
-            {games}
-            {loading}
-            {error}
-            {wsConnected}
-            gamesManager={gamesManager ?? undefined}
+            playerName={lobby.playerName}
+            showNameInput={lobby.showNameInput}
+            games={lobby.games}
+            loading={lobby.loading}
+            error={lobby.error}
+            wsConnected={lobby.wsConnected}
+            gamesManager={lobby.gamesManager ?? undefined}
             joinMode="single"
             joinPrompt="join an open game"
-            onNameSubmit={handleNameSubmit}
-            onNameChange={handleNameChange}
-            onRetry={() => gamesManager?.loadOpenGames()}
-            onbackHome={() => (view = 'home')}
+            onNameSubmit={lobby.handleNameSubmit}
+            onNameChange={lobby.handleNameChange}
+            onRetry={() => lobby.gamesManager?.loadOpenGames()}
+            onbackHome={lobby.goHome}
         />
     </div>
 {/if}
