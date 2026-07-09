@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { MetricTooltip } from 'shared-ui';
     import { MAX_PLAYERS, MIN_PLAYERS, DEFAULT_SHOW_TRIADS } from '$lib/game/constants';
 
     interface Props {
@@ -16,7 +17,9 @@
 
 <label class="checkbox-row">
     <input type="checkbox" bind:checked={showTriads} data-testid="show-triads-checkbox" />
-    <span>Show triples — list valid matches on the board in a help dialog</span>
+    <MetricTooltip text="List valid matches on the board in a help dialog">
+        Option to show triples
+    </MetricTooltip>
 </label>
 
 <style>
