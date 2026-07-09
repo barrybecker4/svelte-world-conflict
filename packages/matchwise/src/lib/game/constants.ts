@@ -16,6 +16,7 @@ export const PLAYER_COLORS = [
 export const MAX_PLAYERS = 12;
 export const MIN_PLAYERS = 1;
 export const DEFAULT_MAX_PLAYERS = 2;
+export const DEFAULT_SHOW_TRIADS = false;
 
 export const INITIAL_VISIBLE_CARDS = 12;
 export const MAX_VISIBLE_CARDS = 20;

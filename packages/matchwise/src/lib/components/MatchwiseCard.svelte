@@ -6,10 +6,11 @@
         card: CardType;
         selected?: boolean;
         disabled?: boolean;
+        readonly?: boolean;
         onclick?: () => void;
     }
 
-    let { card, selected = false, disabled = false, onclick }: Props = $props();
+    let { card, selected = false, disabled = false, readonly = false, onclick }: Props = $props();
 
     const hue = $derived(HUE_COLORS[card.hue] ?? HUE_COLORS[0]);
     const glowFilterId = $derived(`glass-glow-${card.id}`);
@@ -32,10 +33,12 @@
     class="card-tile"
     class:selected
     class:disabled
+    class:readonly
     data-testid="matchwise-card-{card.id}"
-    {disabled}
-    onclick={onclick}
+    disabled={disabled && !readonly}
+    onclick={readonly ? undefined : onclick}
     aria-pressed={selected}
+    tabindex={readonly ? -1 : undefined}
 >
     <svg viewBox="0 0 80 100" class="card-svg" aria-hidden="true">
         {#if isGlass}
@@ -116,6 +119,11 @@
     .card-tile.disabled {
         opacity: 0.55;
         cursor: not-allowed;
+    }
+
+    .card-tile.readonly {
+        cursor: default;
+        pointer-events: none;
     }
 
     .card-svg {

@@ -1,4 +1,4 @@
-import type { GameRecord, Player } from './types';
+import type { GameRecord, MatchwiseSettings, Player } from './types';
 import { createInitialMatchwiseState } from './logic';
 
 export function emptyPlayer(slotIndex: number, color: string): Player {
@@ -14,7 +14,8 @@ export function createNewGameRecord(
     gameId: string,
     hostName: string,
     maxPlayers: number,
-    playerColors: string[]
+    playerColors: string[],
+    settings?: Partial<MatchwiseSettings>
 ): GameRecord {
     const now = Date.now();
     const players: Player[] = [];
@@ -38,7 +39,7 @@ export function createNewGameRecord(
         hostSlotIndex: 0,
         maxPlayers,
         players,
-        matchwise: createInitialMatchwiseState(),
+        matchwise: createInitialMatchwiseState(settings),
         createdAt: now,
         activity: []
     };

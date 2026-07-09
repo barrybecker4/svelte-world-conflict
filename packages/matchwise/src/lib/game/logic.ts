@@ -1,5 +1,10 @@
-import type { AttrValue, GameRecord, MatchwiseCard, MatchwiseGameState } from './types';
-import { CARDS_PER_REFILL, INITIAL_VISIBLE_CARDS, MAX_VISIBLE_CARDS } from './constants';
+import type { AttrValue, GameRecord, MatchwiseCard, MatchwiseGameState, MatchwiseSettings } from './types';
+import {
+    CARDS_PER_REFILL,
+    DEFAULT_SHOW_TRIADS,
+    INITIAL_VISIBLE_CARDS,
+    MAX_VISIBLE_CARDS
+} from './constants';
 
 export function encodeCardId(count: AttrValue, glyph: AttrValue, hue: AttrValue, fill: AttrValue): string {
     return `${count}${glyph}${hue}${fill}`;
@@ -59,18 +64,23 @@ export function hasMatchOnBoard(state: MatchwiseGameState): boolean {
 }
 
 export function findFirstMatch(state: MatchwiseGameState): [string, string, string] | null {
+    return findAllMatches(state)[0] ?? null;
+}
+
+export function findAllMatches(state: MatchwiseGameState): Array<[string, string, string]> {
     const visible = getVisibleCards(state);
+    const matches: Array<[string, string, string]> = [];
     for (let i = 0; i < visible.length; i++) {
         for (let j = i + 1; j < visible.length; j++) {
             for (let k = j + 1; k < visible.length; k++) {
                 const triad: [MatchwiseCard, MatchwiseCard, MatchwiseCard] = [visible[i]!, visible[j]!, visible[k]!];
                 if (isMatch(triad)) {
-                    return [triad[0].id, triad[1].id, triad[2].id];
+                    matches.push([triad[0].id, triad[1].id, triad[2].id]);
                 }
             }
         }
     }
-    return null;
+    return matches;
 }
 
 function dealFromDeck(state: MatchwiseGameState, count: number): number {
@@ -117,8 +127,11 @@ export function determineWinnerSlots(game: GameRecord): number[] {
     return winners;
 }
 
-export function createInitialMatchwiseState(): MatchwiseGameState {
+export function createInitialMatchwiseState(settings?: Partial<MatchwiseSettings>): MatchwiseGameState {
     return {
+        settings: {
+            showTriads: settings?.showTriads ?? DEFAULT_SHOW_TRIADS
+        },
         cardsById: {},
         visibleCardIds: [],
         deckCardIds: [],
@@ -143,7 +156,9 @@ export function beginMatchwiseGame(game: GameRecord): void {
             scores[String(player.slotIndex)] = 0;
         }
     }
+    const settings = game.matchwise.settings ?? { showTriads: DEFAULT_SHOW_TRIADS };
     const state: MatchwiseGameState = {
+        settings,
         cardsById,
         visibleCardIds,
         deckCardIds,

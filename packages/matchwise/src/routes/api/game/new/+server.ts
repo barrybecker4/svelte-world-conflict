@@ -13,15 +13,16 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const body = (await request.json()) as {
             playerName?: string;
             maxPlayers?: number;
+            showTriads?: boolean;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
-        const { maxPlayers } = resolveCreateGameOptions(body);
+        const { maxPlayers, settings } = resolveCreateGameOptions(body);
         const gameId = generateGameId();
-        const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS);
+        const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, settings);
 
         const storage = GameStorage.create(platform!);
         await storage.saveGame(game);

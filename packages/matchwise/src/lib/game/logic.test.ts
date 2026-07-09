@@ -5,6 +5,7 @@ import {
     claimMatch,
     createFullDeck,
     encodeCardId,
+    findAllMatches,
     findFirstMatch,
     isGameOver,
     isMatch,
@@ -41,6 +42,20 @@ describe('isMatch', () => {
 
     it('rejects mixed attribute', () => {
         expect(isMatch([card(0, 0, 0, 0), card(1, 0, 0, 0), card(0, 0, 0, 0)])).toBe(false);
+    });
+});
+
+describe('findAllMatches', () => {
+    it('finds every valid triad on the board', () => {
+        const game = createNewGameRecord('matchwise-test', 'Host', 1, PLAYER_COLORS);
+        beginMatchwiseGame(game);
+        const matches = findAllMatches(game.matchwise);
+        expect(matches.length).toBeGreaterThan(0);
+        for (const ids of matches) {
+            const cards = ids.map(id => game.matchwise.cardsById[id]!) as [MatchwiseCard, MatchwiseCard, MatchwiseCard];
+            expect(isMatch(cards)).toBe(true);
+        }
+        expect(findFirstMatch(game.matchwise)).toEqual(matches[0] ?? null);
     });
 });
 

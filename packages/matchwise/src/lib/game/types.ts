@@ -10,6 +10,10 @@ export interface MatchwiseCard {
     fill: AttrValue;
 }
 
+export interface MatchwiseSettings {
+    showTriads: boolean;
+}
+
 export interface Player {
     slotIndex: number;
     name: string;
@@ -18,6 +22,7 @@ export interface Player {
 }
 
 export interface MatchwiseGameState {
+    settings: MatchwiseSettings;
     cardsById: Record<string, MatchwiseCard>;
     visibleCardIds: string[];
     deckCardIds: string[];

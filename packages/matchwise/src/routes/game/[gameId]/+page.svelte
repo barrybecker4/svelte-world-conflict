@@ -21,9 +21,10 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { GameRecord } from '$lib/game/types';
+    import type { GameRecord, MatchwiseCard } from '$lib/game/types';
     import MatchwiseBoard from '$lib/components/MatchwiseBoard.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    import TriadsModal from '$lib/components/TriadsModal.svelte';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
     import { findPlayerSlotByName } from 'multiplayer-framework/shared';
@@ -32,7 +33,7 @@
         joinMatchwiseGame
     } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
-    import { getVisibleCards, isPracticeGame } from '$lib/game/logic';
+    import { getVisibleCards, isPracticeGame, findAllMatches } from '$lib/game/logic';
 
     const storage = createClientStorage({ prefix: 'matchwise_' });
 
@@ -51,6 +52,7 @@
 
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
+    let showTriadsModal = $state(false);
     let sidePanelOpen = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
@@ -62,6 +64,15 @@
     const canClaim = $derived(game && mySlotIndex !== null ? canClaimMatches(game, mySlotIndex) : false);
     const practice = $derived(game ? isPracticeGame(game) : false);
     const deckRemaining = $derived(game?.matchwise.deckCardIds.length ?? 0);
+    const showTriads = $derived(game?.matchwise.settings?.showTriads === true);
+    const triadsForModal = $derived.by(() => {
+        if (!game || !showTriads) return [] as Array<[MatchwiseCard, MatchwiseCard, MatchwiseCard]>;
+        const { cardsById } = game.matchwise;
+        return findAllMatches(game.matchwise).map(ids => {
+            const cards = ids.map(id => cardsById[id]).filter((card): card is MatchwiseCard => !!card);
+            return cards as [MatchwiseCard, MatchwiseCard, MatchwiseCard];
+        }).filter(triad => triad.length === 3);
+    });
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (uiPhase === 'waiting') return 'waiting';
@@ -201,6 +212,14 @@
     });
 </script>
 
+{#if showTriadsModal && game}
+    <TriadsModal
+        isOpen={showTriadsModal}
+        triads={triadsForModal}
+        onclose={() => (showTriadsModal = false)}
+    />
+{/if}
+
 {#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
@@ -243,6 +262,10 @@
                     onShowInstructions={() => {
                         sidePanelOpen = false;
                         showInstructionsModal = true;
+                    }}
+                    onShowTriads={() => {
+                        sidePanelOpen = false;
+                        showTriadsModal = true;
                     }}
                     onResign={() => {
                         sidePanelOpen = false;

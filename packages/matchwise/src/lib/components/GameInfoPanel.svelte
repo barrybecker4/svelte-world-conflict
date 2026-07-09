@@ -4,6 +4,7 @@
     import { VERSION } from '$lib/version';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { findAllMatches } from '$lib/game/logic';
     import Scoreboard from './Scoreboard.svelte';
 
     interface Props {
@@ -14,6 +15,7 @@
         isConnected?: boolean;
         isGameOver?: boolean;
         onShowInstructions?: () => void;
+        onShowTriads?: () => void;
         onResign?: () => void;
         onLeave?: () => void;
     }
@@ -26,6 +28,7 @@
         isConnected = false,
         isGameOver = false,
         onShowInstructions = undefined,
+        onShowTriads = undefined,
         onResign = undefined,
         onLeave = undefined
     }: Props = $props();
@@ -35,6 +38,8 @@
     const localPlayer = $derived(
         mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
     );
+    const showTriads = $derived(game.matchwise.settings?.showTriads === true);
+    const triadCount = $derived(showTriads ? findAllMatches(game.matchwise).length : 0);
 </script>
 
 <div class="panel">
@@ -48,6 +53,20 @@
         lastScorerSlot={game.matchwise.lastScorerSlot}
         {practice}
     />
+
+    {#if showTriads && onShowTriads && !isGameOver}
+        <div class="action-section">
+            <Button
+                variant="secondary"
+                size="sm"
+                onclick={onShowTriads}
+                customClass="triads-btn"
+                data-testid="show-triads-btn"
+            >
+                Show triples ({triadCount})
+            </Button>
+        </div>
+    {/if}
 
     {#if isGameOver && onLeave}
         <div class="action-section">
@@ -114,6 +133,10 @@
     }
 
     :global(.leave-btn) {
+        width: 100%;
+    }
+
+    :global(.triads-btn) {
         width: 100%;
     }
 

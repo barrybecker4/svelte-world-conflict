@@ -37,6 +37,7 @@
     let showNewGameDialog = $state(false);
 
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
+    let showTriads = $state(false);
 
     let unsub: (() => void)[] = [];
 
@@ -106,7 +107,8 @@
         maxPlayers = resolvedMax;
         try {
             const result = await GameApiClient.createGame(playerName, {
-                maxPlayers: resolvedMax
+                maxPlayers: resolvedMax,
+                showTriads
             });
             showNewGameDialog = false;
             saveMatchwisePlayerSession(storage, result.gameId, result.player);
@@ -166,7 +168,7 @@
                 <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
                 <p class="dialog-hint">Choose how many player seats to open. The host starts when ready.</p>
                 <div class="dialog-fields">
-                    <NewGameOptionsFields bind:maxPlayers />
+                    <NewGameOptionsFields bind:maxPlayers bind:showTriads />
                 </div>
                 {#if error}
                     <p class="dialog-err">{error}</p>
@@ -226,7 +228,7 @@
         </div>
         <div class="create-panel">
             <h2>New game options</h2>
-            <NewGameOptionsFields bind:maxPlayers />
+            <NewGameOptionsFields bind:maxPlayers bind:showTriads />
             <Button variant="primary" onclick={createAndGo}>Create game</Button>
         </div>
         <Lobby

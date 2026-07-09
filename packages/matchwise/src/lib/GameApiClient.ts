@@ -36,13 +36,17 @@ export class GameApiClient {
         return handleResponse(res, 'load game');
     }
 
-    static async createGame(playerName: string, opts?: { maxPlayers?: number }): Promise<CreateGameResponse> {
+    static async createGame(
+        playerName: string,
+        opts?: { maxPlayers?: number; showTriads?: boolean }
+    ): Promise<CreateGameResponse> {
         const res = await fetch('/api/game/new', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 playerName,
-                maxPlayers: opts?.maxPlayers
+                maxPlayers: opts?.maxPlayers,
+                showTriads: opts?.showTriads
             })
         });
         return handleResponse(res, 'create game');
