@@ -1,3 +1,4 @@
+import { joinNamedSeatGame, saveNamedSeatPlayerSession } from 'multiplayer-framework/shared';
 import type { GameRecord } from '$lib/game/types';
 import { secsUntilPhaseEnd } from '$lib/game/timer';
 import type { createClientStorage } from 'multiplayer-framework/shared';
@@ -5,23 +6,10 @@ import { GameApiClient } from '$lib/GameApiClient';
 
 type ClientStorage = ReturnType<typeof createClientStorage>;
 
-export function saveBogglePlayerSession(
-    storage: ClientStorage,
-    gameId: string,
-    player: { slotIndex: number; name: string }
-): void {
-    storage.saveGameCreator(gameId, {
-        playerId: String(player.slotIndex),
-        playerSlotIndex: player.slotIndex,
-        playerName: player.name
-    });
-}
+export const saveBogglePlayerSession = saveNamedSeatPlayerSession;
 
 export async function joinBoggleGame(storage: ClientStorage, gameId: string, playerName: string) {
-    const trimmedId = gameId.trim();
-    const result = await GameApiClient.joinGame(trimmedId, playerName);
-    saveBogglePlayerSession(storage, trimmedId, result.player);
-    return result;
+    return joinNamedSeatGame((id, name) => GameApiClient.joinGame(id, name), storage, gameId, playerName);
 }
 
 const WORD_ENTRY_CLOSED_ERRORS = new Set(['Game not found', 'Time is up', 'Word entry is closed']);

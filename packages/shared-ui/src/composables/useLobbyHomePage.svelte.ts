@@ -1,0 +1,147 @@
+import { onDestroy, onMount } from 'svelte';
+import type { Writable } from 'svelte/store';
+import type { WebSocketConfig, LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import type { ClientStorage } from 'multiplayer-framework/shared';
+import { useLobbyWebSocket } from './useLobbyWebSocket';
+import type { LobbyGameRow, LobbyGamesManagerLike } from '../lobby/types';
+
+export type LobbyHomeView = 'name' | 'home' | 'lobby';
+
+export type LobbyGamesManager<TGame extends LobbyGameRow = LobbyGameRow> = LobbyGamesManagerLike & {
+    destroy(): void;
+    loadOpenGames(): Promise<void>;
+    handleLobbyUpdate(message?: LobbyUpdateMessage): void;
+    games: Writable<TGame[]>;
+    loading: Writable<boolean>;
+    error: Writable<string | null>;
+    wsConnected: Writable<boolean>;
+};
+
+export interface UseLobbyHomePageOptions<TGame extends LobbyGameRow> {
+    storage: ClientStorage;
+    gameIdentifier: string;
+    websocketConfig: WebSocketConfig;
+    createGamesManager: () => LobbyGamesManager<TGame>;
+    initialView?: LobbyHomeView;
+}
+
+export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHomePageOptions<TGame>) {
+    const { storage, gameIdentifier, websocketConfig, createGamesManager, initialView = 'name' } = options;
+
+    let view = $state<LobbyHomeView>(initialView);
+    let showNameInput = $state(true);
+    let playerName = $state('');
+    let gamesManager = $state<LobbyGamesManager<TGame> | null>(null);
+    let games = $state<TGame[]>([]);
+    let loading = $state(true);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+
+    let unsub: (() => void)[] = [];
+
+    useLobbyWebSocket({
+        config: websocketConfig,
+        gameIdentifier,
+        onUpdate: message => gamesManager?.handleLobbyUpdate(message),
+        enabled: () => view === 'lobby' && !!gamesManager,
+        onConnectionChange: connected => {
+            if (gamesManager) {
+                gamesManager.wsConnected.set(connected);
+            }
+        }
+    });
+
+    $effect(() => {
+        if (view === 'lobby' && gamesManager) {
+            void gamesManager.loadOpenGames();
+        }
+    });
+
+    function initGamesManager() {
+        if (gamesManager) return;
+        gamesManager = createGamesManager();
+        unsub = [
+            gamesManager.games.subscribe(v => (games = v as TGame[])),
+            gamesManager.loading.subscribe(v => (loading = v)),
+            gamesManager.error.subscribe(v => (error = v)),
+            gamesManager.wsConnected.subscribe(v => (wsConnected = v))
+        ];
+        void gamesManager.loadOpenGames();
+    }
+
+    onMount(() => {
+        const name = storage.loadPlayerName();
+        if (name?.trim()) {
+            playerName = name.trim();
+            showNameInput = false;
+            view = 'home';
+        }
+    });
+
+    onDestroy(() => {
+        unsub.forEach(fn => fn());
+        gamesManager?.destroy();
+    });
+
+    function handleNameSubmit(name: string) {
+        playerName = name.trim();
+        storage.savePlayerName(name);
+        showNameInput = false;
+        view = 'home';
+    }
+
+    function handleNameChange(name: string) {
+        playerName = name;
+        storage.savePlayerName(name);
+    }
+
+    function goToLobby() {
+        view = 'lobby';
+        initGamesManager();
+    }
+
+    function goHome() {
+        view = 'home';
+    }
+
+    return {
+        get view() {
+            return view;
+        },
+        set view(next: LobbyHomeView) {
+            view = next;
+        },
+        get showNameInput() {
+            return showNameInput;
+        },
+        get playerName() {
+            return playerName;
+        },
+        set playerName(name: string) {
+            playerName = name;
+        },
+        get gamesManager() {
+            return gamesManager;
+        },
+        get games() {
+            return games;
+        },
+        get loading() {
+            return loading;
+        },
+        get error() {
+            return error;
+        },
+        set error(message: string | null) {
+            error = message;
+        },
+        get wsConnected() {
+            return wsConnected;
+        },
+        handleNameSubmit,
+        handleNameChange,
+        goToLobby,
+        goHome,
+        initGamesManager
+    };
+}

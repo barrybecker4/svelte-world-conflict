@@ -1,25 +1,13 @@
+import { joinNamedSeatGame, saveNamedSeatPlayerSession } from 'multiplayer-framework/shared';
 import { GameApiClient } from '$lib/GameApiClient';
 import type { createClientStorage } from 'multiplayer-framework/shared';
 
 type ClientStorage = ReturnType<typeof createClientStorage>;
 
-export function saveMatchwisePlayerSession(
-    storage: ClientStorage,
-    gameId: string,
-    player: { slotIndex: number; name: string }
-): void {
-    storage.saveGameCreator(gameId, {
-        playerId: String(player.slotIndex),
-        playerSlotIndex: player.slotIndex,
-        playerName: player.name
-    });
-}
+export const saveMatchwisePlayerSession = saveNamedSeatPlayerSession;
 
 export async function joinMatchwiseGame(storage: ClientStorage, gameId: string, playerName: string) {
-    const trimmedId = gameId.trim();
-    const result = await GameApiClient.joinGame(trimmedId, playerName);
-    saveMatchwisePlayerSession(storage, trimmedId, result.player);
-    return result;
+    return joinNamedSeatGame((id, name) => GameApiClient.joinGame(id, name), storage, gameId, playerName);
 }
 
 export function canClaimMatches(game: { status: string }, mySlotIndex: number | null): boolean {

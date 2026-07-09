@@ -12,6 +12,7 @@
         WaitingRoomStatusMessage,
         ConfirmationModal,
         GameInstructionsModal,
+        useNamedSeatGameRoom,
         useWaitingRoomSync
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
@@ -26,25 +27,13 @@
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import TriadsModal from '$lib/components/TriadsModal.svelte';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
-    import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
-    import { findPlayerSlotByName } from 'multiplayer-framework/shared';
-    import {
-        canClaimMatches,
-        joinMatchwiseGame
-    } from '$lib/client/playerSession';
+    import { canClaimMatches, joinMatchwiseGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
     import { getVisibleCards, isPracticeGame, findAllMatches } from '$lib/game/logic';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
 
     const storage = createClientStorage({ prefix: 'matchwise_' });
 
-    type Phase = GameUiPhase;
-
-    let uiPhase = $state<Phase>('loading');
-    let game = $state<GameRecord | null>(null);
-    let mySlotIndex = $state<number | null>(null);
-    let myPlayerName = $state<string | null>(null);
-    let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let claimError = $state<string | null>(null);
     let selectedIds = $state<string[]>([]);
@@ -55,34 +44,54 @@
     let showInstructionsModal = $state(false);
     let showTriadsModal = $state(false);
     let sidePanelOpen = $state(false);
-    let joining = $state(false);
-    let joinError = $state<string | null>(null);
     let trackedLastScorerSlot = $state<number | null>(null);
     let scorerTrackingInitialized = $state(false);
     let gameOverSoundPlayed = $state(false);
 
     const gameId = $derived($page.params.gameId as string);
-    const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
-    const joinedCount = $derived(game?.players.filter(p => p.name).length ?? 0);
-    const visibleCards = $derived(game ? getVisibleCards(game.matchwise) : []);
-    const canClaim = $derived(game && mySlotIndex !== null ? canClaimMatches(game, mySlotIndex) : false);
-    const practice = $derived(game ? isPracticeGame(game) : false);
-    const deckRemaining = $derived(game?.matchwise.deckCardIds.length ?? 0);
-    const showTriads = $derived(game?.matchwise.settings?.showTriads === true);
+
+    const room = useNamedSeatGameRoom<GameRecord>({
+        gameId: () => gameId,
+        storage,
+        fetchGame: slot => new GameApiClient(gameId).getGameState(slot ?? 0),
+        joinGame: (id, name) => joinMatchwiseGame(storage, id, name).then(r => ({ player: r.player })),
+        getErrorMessage,
+        onAfterLoad: ({ game, uiPhase, previousUiPhase, silent }) => {
+            if (previousUiPhase === 'waiting' && uiPhase === 'playing') {
+                trackedLastScorerSlot = null;
+                scorerTrackingInitialized = true;
+                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+            } else if (uiPhase === 'playing') {
+                notifyScorerChange(game.matchwise.lastScorerSlot, silent);
+            }
+            if (previousUiPhase === 'playing' && uiPhase === 'completed') {
+                playGameOverSound();
+            }
+            if (game.status === 'COMPLETED') {
+                selectedIds = [];
+            }
+        }
+    });
+
+    const isHost = $derived(
+        room.game != null && room.mySlotIndex !== null && room.mySlotIndex === room.game.hostSlotIndex
+    );
+    const joinedCount = $derived(room.game?.players.filter(p => p.name).length ?? 0);
+    const visibleCards = $derived(room.game ? getVisibleCards(room.game.matchwise) : []);
+    const canClaim = $derived(
+        room.game && room.mySlotIndex !== null ? canClaimMatches(room.game, room.mySlotIndex) : false
+    );
+    const practice = $derived(room.game ? isPracticeGame(room.game) : false);
+    const deckRemaining = $derived(room.game?.matchwise.deckCardIds.length ?? 0);
+    const showTriads = $derived(room.game?.matchwise.settings?.showTriads === true);
     const triadsForModal = $derived.by(() => {
-        if (!game || !showTriads) return [] as Array<[MatchwiseCard, MatchwiseCard, MatchwiseCard]>;
-        const { cardsById } = game.matchwise;
-        return findAllMatches(game.matchwise).map(ids => {
+        if (!room.game || !showTriads) return [] as Array<[MatchwiseCard, MatchwiseCard, MatchwiseCard]>;
+        const { cardsById } = room.game.matchwise;
+        return findAllMatches(room.game.matchwise).map(ids => {
             const cards = ids.map(id => cardsById[id]).filter((card): card is MatchwiseCard => !!card);
             return cards as [MatchwiseCard, MatchwiseCard, MatchwiseCard];
         }).filter(triad => triad.length === 3);
     });
-
-    function syncPollMode(): 'waiting' | 'playing' | 'none' {
-        if (uiPhase === 'waiting') return 'waiting';
-        if (uiPhase === 'playing') return 'playing';
-        return 'none';
-    }
 
     function notifyScorerChange(newScorer: number | null, playSound: boolean) {
         if (!scorerTrackingInitialized) {
@@ -105,102 +114,30 @@
     useWaitingRoomSync({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
-        playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => uiPhase === 'waiting' || uiPhase === 'playing',
-        pollMode: syncPollMode,
-        fetchState: () => loadGame({ silent: true }),
+        playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
+        enabled: () => room.uiPhase === 'waiting' || room.uiPhase === 'playing',
+        pollMode: () => room.syncPollMode(),
+        fetchState: () => {
+            void room.loadGame({ silent: true });
+        },
         onConnectionChange: connected => {
             wsConnected = connected;
         }
     });
 
-    async function handleJoinFromDeepLink(name: string) {
-        storage.savePlayerName(name);
-        joining = true;
-        joinError = null;
-        try {
-            const result = await joinMatchwiseGame(storage, gameId, name.trim());
-            mySlotIndex = result.player.slotIndex;
-            myPlayerName = result.player.name;
-            await loadGame({ silent: true });
-        } catch (e) {
-            joinError = getErrorMessage(e) || 'Failed to join';
-        } finally {
-            joining = false;
-        }
-    }
-
-    async function loadGame(opts?: { silent?: boolean }) {
-        const silent = opts?.silent === true;
-        if (!silent) {
-            uiPhase = 'loading';
-            error = null;
-        }
-        try {
-            const creator = storage.loadGameCreator(gameId);
-            const playerName = creator?.playerName ?? storage.loadPlayerName();
-            myPlayerName = playerName;
-            let slot = creator?.playerSlotIndex ?? null;
-            const api = new GameApiClient(gameId);
-            const data = await api.getGameState(slot ?? 0);
-            const resolved = resolveGameLoad({
-                data,
-                slotIndex: slot,
-                currentUiPhase: uiPhase,
-                silent
-            });
-
-            if (resolved.kind === 'skip') return;
-            if (resolved.kind === 'error') {
-                error = resolved.message;
-                uiPhase = 'error';
-                return;
-            }
-
-            if (resolved.game.status === 'PENDING' && playerName) {
-                const slotByName = findPlayerSlotByName(resolved.game.players, playerName);
-                if (slotByName !== null) slot = slotByName;
-            }
-
-            const wasWaiting = uiPhase === 'waiting';
-            const wasPlaying = uiPhase === 'playing';
-            game = resolved.game;
-            mySlotIndex = slot;
-            uiPhase = resolved.uiPhase;
-            if (wasWaiting && resolved.uiPhase === 'playing') {
-                trackedLastScorerSlot = null;
-                scorerTrackingInitialized = true;
-                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
-            } else if (resolved.uiPhase === 'playing') {
-                notifyScorerChange(resolved.game.matchwise.lastScorerSlot, silent);
-            }
-            if (wasPlaying && resolved.uiPhase === 'completed') {
-                playGameOverSound();
-            }
-            if (resolved.game.status === 'COMPLETED') {
-                selectedIds = [];
-            }
-        } catch (e) {
-            if (!silent) {
-                error = getErrorMessage(e) || 'Failed to load game';
-                uiPhase = 'error';
-            }
-        }
-    }
-
     async function handleHostStart() {
-        if (!game || mySlotIndex === null) return;
+        if (!room.game || room.mySlotIndex === null) return;
         starting = true;
         try {
             const api = new GameApiClient(gameId);
-            const result = await api.start(mySlotIndex);
-            game = result.game;
-            uiPhase = 'playing';
+            const result = await api.start(room.mySlotIndex);
+            room.game = result.game;
+            room.uiPhase = 'playing';
             trackedLastScorerSlot = null;
             scorerTrackingInitialized = true;
             playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
         } catch (e) {
-            error = getErrorMessage(e) || 'Failed to start';
+            room.error = getErrorMessage(e) || 'Failed to start';
         } finally {
             starting = false;
         }
@@ -221,38 +158,38 @@
     }
 
     async function submitClaim(cardIds: string[]) {
-        if (!game || mySlotIndex === null || claiming) return;
+        if (!room.game || room.mySlotIndex === null || claiming) return;
         claiming = true;
         claimError = null;
         try {
             const api = new GameApiClient(gameId);
-            const result = await api.claim({ playerSlotIndex: mySlotIndex, cardIds });
-            if (result.game) game = result.game;
-            if (result.ok && game) {
-                notifyScorerChange(game.matchwise.lastScorerSlot, true);
+            const result = await api.claim({ playerSlotIndex: room.mySlotIndex, cardIds });
+            if (result.game) room.game = result.game;
+            if (result.ok && room.game) {
+                notifyScorerChange(room.game.matchwise.lastScorerSlot, true);
             } else if (!result.ok) {
                 claimError = result.reason ?? 'Not a match';
             }
             selectedIds = [];
-            if (game?.status === 'COMPLETED') {
-                uiPhase = 'completed';
+            if (room.game?.status === 'COMPLETED') {
+                room.uiPhase = 'completed';
                 playGameOverSound();
             }
         } catch (e) {
             claimError = getErrorMessage(e) || 'Claim failed';
             selectedIds = [];
-            await loadGame({ silent: true });
+            await room.loadGame({ silent: true });
         } finally {
             claiming = false;
         }
     }
 
     onMount(() => {
-        loadGame();
+        void room.loadGame();
     });
 </script>
 
-{#if showTriadsModal && game}
+{#if showTriadsModal && room.game}
     <TriadsModal
         isOpen={showTriadsModal}
         triads={triadsForModal}
@@ -286,15 +223,15 @@
     />
 {/if}
 
-{#if (uiPhase === 'playing' || uiPhase === 'completed') && game}
-    {@const g = game}
-    {@const isGameOver = uiPhase === 'completed'}
+{#if (room.uiPhase === 'playing' || room.uiPhase === 'completed') && room.game}
+    {@const g = room.game}
+    {@const isGameOver = room.uiPhase === 'completed'}
     <div class="game-interface" data-testid="game-interface">
         <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="matchwise-game-main">
             {#snippet panel()}
                 <GameInfoPanel
                     game={g}
-                    {mySlotIndex}
+                    mySlotIndex={room.mySlotIndex}
                     {deckRemaining}
                     {practice}
                     isConnected={wsConnected}
@@ -348,41 +285,46 @@
     </div>
 {:else}
     <div class="game-page">
-        {#if uiPhase === 'loading'}
+        {#if room.uiPhase === 'loading'}
             <LoadingState loading={true} loadingText="Loading game..." />
-        {:else if uiPhase === 'error'}
+        {:else if room.uiPhase === 'error'}
             <div class="error-panel">
-                <p>{error}</p>
+                <p>{room.error}</p>
                 <Button variant="primary" onclick={() => goto('/')}>Home</Button>
             </div>
-        {:else if uiPhase === 'waiting' && game}
+        {:else if room.uiPhase === 'waiting' && room.game}
             <div data-testid="waiting-room">
                 <GameInfoHeader
-                    gameId={game.gameId}
+                    gameId={room.game.gameId}
                     playerCount={joinedCount}
-                    maxPlayers={game.maxPlayers}
+                    maxPlayers={room.game.maxPlayers}
                     isConnected={wsConnected}
                 />
                 <WaitingRoomStatusMessage
-                    openSlotsCount={game.maxPlayers - joinedCount}
-                    gameId={game.gameId}
+                    openSlotsCount={room.game.maxPlayers - joinedCount}
+                    gameId={room.game.gameId}
                     waitingText="The game starts when all seats are filled, or the host can start early."
                 />
-                {#if mySlotIndex === null && joinedCount < game.maxPlayers}
+                {#if room.mySlotIndex === null && joinedCount < room.game.maxPlayers}
                     <NameInput
                         title="Join this game"
                         buttonText="Join game"
                         initialName={storage.loadPlayerName() ?? ''}
-                        loading={joining}
-                        error={joinError}
-                        onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+                        loading={room.joining}
+                        error={room.joinError}
+                        onsubmit={({ name }) => room.handleJoinFromDeepLink(name)}
                     />
                 {/if}
                 <div class="slots">
-                    {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                    {#each Array.from({ length: room.game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
                         <PlayerSlotCard
                             {slotIndex}
-                            slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
+                            slotInfo={getWaitingRoomSlotInfo(
+                                room.game,
+                                slotIndex,
+                                room.mySlotIndex,
+                                room.myPlayerName
+                            )}
                         />
                     {/each}
                 </div>

@@ -12,6 +12,7 @@
         WaitingRoomStatusMessage,
         ConfirmationModal,
         GameInstructionsModal,
+        useNamedSeatGameRoom,
         useWaitingRoomSync
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
@@ -26,9 +27,7 @@
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import GameCompleteModal from '$lib/components/GameCompleteModal.svelte';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
-    import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
-    import { findPlayerSlotByName } from 'multiplayer-framework/shared';
-    import { canEditBoard, joinSudokuGame, saveSudokuPlayerSession } from '$lib/client/playerSession';
+    import { canEditBoard, joinSudokuGame } from '$lib/client/playerSession';
     import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
     import { getCandidatesByCell } from '$lib/game/candidates';
     import type { GridSize } from '$lib/game/constants';
@@ -37,13 +36,6 @@
 
     const storage = createClientStorage({ prefix: 'sudoku_race_' });
 
-    type Phase = GameUiPhase;
-
-    let uiPhase = $state<Phase>('loading');
-    let game = $state<GameRecord | null>(null);
-    let mySlotIndex = $state<number | null>(null);
-    let myPlayerName = $state<string | null>(null);
-    let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let actionError = $state<string | null>(null);
     let starting = $state(false);
@@ -55,32 +47,51 @@
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
     let sidePanelOpen = $state(false);
-    let joining = $state(false);
-    let joinError = $state<string | null>(null);
     let showCompleteModal = $state(true);
     let wasCompleted = $state(false);
 
     const gameId = $derived($page.params.gameId as string);
-    const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
-    const joinedCount = $derived(game?.players.filter(p => p.name).length ?? 0);
-    const canEdit = $derived(game && mySlotIndex !== null ? canEditBoard(game, mySlotIndex) : false);
-    const myBoard = $derived(game ? getBoardForClient(game, mySlotIndex) : null);
-    const myValidation = $derived(game ? getValidationForClient(game, mySlotIndex) : null);
-    const gridSize = $derived(game?.sudoku.settings.gridSize ?? 9);
-    const givens = $derived(game?.sudoku.givens ?? []);
-    const allowValidation = $derived(game?.sudoku.settings.allowValidation ?? false);
-    const allowPencilMarks = $derived(game?.sudoku.settings.allowPencilMarks ?? false);
+
+    const room = useNamedSeatGameRoom<GameRecord>({
+        gameId: () => gameId,
+        storage,
+        fetchGame: slot => new GameApiClient(gameId).getGameState(slot ?? 0),
+        joinGame: (id, name) => joinSudokuGame(storage, id, name).then(r => ({ player: r.player })),
+        persistSlotOnNameMatch: true,
+        getErrorMessage,
+        onAfterLoad: ({ uiPhase, previousUiPhase }) => {
+            if (previousUiPhase === 'waiting' && uiPhase === 'playing') {
+                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+            }
+        }
+    });
+
+    const isHost = $derived(
+        room.game != null && room.mySlotIndex !== null && room.mySlotIndex === room.game.hostSlotIndex
+    );
+    const joinedCount = $derived(room.game?.players.filter(p => p.name).length ?? 0);
+    const canEdit = $derived(
+        room.game && room.mySlotIndex !== null ? canEditBoard(room.game, room.mySlotIndex) : false
+    );
+    const myBoard = $derived(room.game ? getBoardForClient(room.game, room.mySlotIndex) : null);
+    const myValidation = $derived(room.game ? getValidationForClient(room.game, room.mySlotIndex) : null);
+    const gridSize = $derived(room.game?.sudoku.settings.gridSize ?? 9);
+    const givens = $derived(room.game?.sudoku.givens ?? []);
+    const allowValidation = $derived(room.game?.sudoku.settings.allowValidation ?? false);
+    const allowPencilMarks = $derived(room.game?.sudoku.settings.allowPencilMarks ?? false);
     const digitOptions = $derived(Array.from({ length: gridSize }, (_, i) => i + 1));
     const cellCandidates = $derived(
         showCandidates && allowPencilMarks && myBoard ? getCandidatesByCell(myBoard, gridSize as GridSize) : {}
     );
     const completedBoard = $derived(
-        game?.sudoku.solution ??
-            (game?.sudoku.settings.playMode === 'collaborative' ? game.sudoku.sharedBoard : myBoard)
+        room.game?.sudoku.solution ??
+            (room.game?.sudoku.settings.playMode === 'collaborative'
+                ? room.game.sudoku.sharedBoard
+                : myBoard)
     );
 
     $effect(() => {
-        if (uiPhase === 'completed') {
+        if (room.uiPhase === 'completed') {
             if (!wasCompleted) {
                 showCompleteModal = true;
                 wasCompleted = true;
@@ -90,103 +101,28 @@
         }
     });
 
-    function syncPollMode(): 'waiting' | 'playing' | 'none' {
-        if (uiPhase === 'waiting') return 'waiting';
-        if (uiPhase === 'playing') return 'playing';
-        return 'none';
-    }
-
     useWaitingRoomSync({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
-        playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => uiPhase === 'waiting' || uiPhase === 'playing',
-        pollMode: syncPollMode,
-        fetchState: () => loadGame({ silent: true }),
+        playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
+        enabled: () => room.uiPhase === 'waiting' || room.uiPhase === 'playing',
+        pollMode: () => room.syncPollMode(),
+        fetchState: () => {
+            void room.loadGame({ silent: true });
+        },
         onConnectionChange: connected => {
             wsConnected = connected;
         }
     });
 
-    async function handleJoinFromDeepLink(name: string) {
-        storage.savePlayerName(name);
-        joining = true;
-        joinError = null;
-        try {
-            const result = await joinSudokuGame(storage, gameId, name.trim());
-            mySlotIndex = result.player.slotIndex;
-            myPlayerName = result.player.name;
-            await loadGame({ silent: true });
-        } catch (e) {
-            joinError = getErrorMessage(e) || 'Failed to join';
-        } finally {
-            joining = false;
-        }
-    }
-
-    async function loadGame(opts?: { silent?: boolean }) {
-        const silent = opts?.silent === true;
-        if (!silent) {
-            uiPhase = 'loading';
-            error = null;
-        }
-        try {
-            const creator = storage.loadGameCreator(gameId);
-            const playerName = creator?.playerName ?? storage.loadPlayerName();
-            myPlayerName = playerName;
-            let slot = creator?.playerSlotIndex ?? null;
-            const api = new GameApiClient(gameId);
-            const data = await api.getGameState(slot ?? 0);
-            const resolved = resolveGameLoad({
-                data,
-                slotIndex: slot,
-                currentUiPhase: uiPhase,
-                silent
-            });
-
-            if (resolved.kind === 'skip') return;
-            if (resolved.kind === 'error') {
-                error = resolved.message;
-                uiPhase = 'error';
-                return;
-            }
-
-            if (resolved.game.status === 'PENDING' && playerName) {
-                const slotByName = findPlayerSlotByName(resolved.game.players, playerName);
-                if (slotByName !== null) {
-                    slot = slotByName;
-                    if (creator?.playerSlotIndex !== slotByName) {
-                        saveSudokuPlayerSession(storage, gameId, {
-                            slotIndex: slotByName,
-                            name: playerName
-                        });
-                    }
-                }
-            }
-
-            const wasWaiting = uiPhase === 'waiting';
-            game = resolved.game;
-            mySlotIndex = slot;
-            uiPhase = resolved.uiPhase;
-            if (wasWaiting && resolved.uiPhase === 'playing') {
-                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
-            }
-        } catch (e) {
-            if (!silent) {
-                error = getErrorMessage(e) || 'Failed to load game';
-                uiPhase = 'error';
-            }
-        }
-    }
-
     async function handleStart() {
-        if (!game || mySlotIndex === null || starting) return;
+        if (!room.game || room.mySlotIndex === null || starting) return;
         starting = true;
         actionError = null;
         try {
             const api = new GameApiClient(gameId);
-            await api.start(mySlotIndex);
-            await loadGame({ silent: true });
+            await api.start(room.mySlotIndex);
+            await room.loadGame({ silent: true });
         } catch (e) {
             actionError = getErrorMessage(e) || 'Failed to start';
         } finally {
@@ -200,22 +136,22 @@
     }
 
     async function setCellValue(value: number) {
-        if (!game || mySlotIndex === null || selectedRow === null || selectedCol === null) return;
+        if (!room.game || room.mySlotIndex === null || selectedRow === null || selectedCol === null) return;
         if (!canEdit) return;
 
         actionError = null;
         try {
             const api = new GameApiClient(gameId);
             const result = await api.setCell({
-                playerSlotIndex: mySlotIndex,
+                playerSlotIndex: room.mySlotIndex,
                 row: selectedRow,
                 col: selectedCol,
                 value
             });
             if (result.game) {
-                game = result.game;
+                room.game = result.game;
                 if (result.gameEnded || result.game.status === 'COMPLETED') {
-                    uiPhase = 'completed';
+                    room.uiPhase = 'completed';
                 }
             }
         } catch (e) {
@@ -224,13 +160,13 @@
     }
 
     async function handleValidate() {
-        if (!game || mySlotIndex === null || validating || !allowValidation) return;
+        if (!room.game || room.mySlotIndex === null || validating || !allowValidation) return;
         validating = true;
         actionError = null;
         try {
             const api = new GameApiClient(gameId);
-            const result = await api.validate(mySlotIndex);
-            if (result.game) game = result.game;
+            const result = await api.validate(room.mySlotIndex);
+            if (result.game) room.game = result.game;
         } catch (e) {
             actionError = getErrorMessage(e) || 'Validation failed';
         } finally {
@@ -286,7 +222,7 @@
     }
 
     function handleWindowKeydown(e: KeyboardEvent) {
-        if (uiPhase !== 'playing' || showQuitConfirm || showInstructionsModal) return;
+        if (room.uiPhase !== 'playing' || showQuitConfirm || showInstructionsModal) return;
         if (!canEdit) return;
 
         const target = e.target;
@@ -330,7 +266,7 @@
     }
 
     onMount(() => {
-        void loadGame();
+        void room.loadGame();
     });
 </script>
 
@@ -341,7 +277,7 @@
         tutorialCards={TUTORIAL_CARDS}
         gameTitle={GAME_TITLE}
         subtitle={GAME_INSTRUCTIONS_SUBTITLE}
-        userName={myPlayerName ?? undefined}
+        userName={room.myPlayerName ?? undefined}
         version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
@@ -363,15 +299,15 @@
     />
 {/if}
 
-{#if (uiPhase === 'playing' || uiPhase === 'completed') && game && myBoard}
-    {@const g = game}
-    {@const isGameOver = uiPhase === 'completed'}
+{#if (room.uiPhase === 'playing' || room.uiPhase === 'completed') && room.game && myBoard}
+    {@const g = room.game}
+    {@const isGameOver = room.uiPhase === 'completed'}
     <div data-testid="game-interface" class="game-interface">
         <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="sudoku-game-main">
             {#snippet panel()}
                 <GameInfoPanel
                     game={g}
-                    {mySlotIndex}
+                    mySlotIndex={room.mySlotIndex}
                     isConnected={wsConnected}
                     {isGameOver}
                     {showCandidates}
@@ -404,7 +340,7 @@
                                 <GameCompleteModal
                                     isOpen={showCompleteModal}
                                     game={g}
-                                    {mySlotIndex}
+                                    mySlotIndex={room.mySlotIndex}
                                     onClose={() => (showCompleteModal = false)}
                                 />
                             </div>
@@ -443,41 +379,46 @@
     </div>
 {:else}
     <div class="game-page">
-        {#if uiPhase === 'loading'}
+        {#if room.uiPhase === 'loading'}
             <LoadingState loading={true} loadingText="Loading game..." />
-        {:else if uiPhase === 'error'}
+        {:else if room.uiPhase === 'error'}
             <div class="error-panel">
-                <p>{error}</p>
+                <p>{room.error}</p>
                 <Button variant="primary" onclick={() => goto('/')}>Home</Button>
             </div>
-        {:else if uiPhase === 'waiting' && game}
+        {:else if room.uiPhase === 'waiting' && room.game}
             <div data-testid="waiting-room" class="waiting-room">
                 <GameInfoHeader
-                    gameId={game.gameId}
+                    gameId={room.game.gameId}
                     playerCount={joinedCount}
-                    maxPlayers={game.maxPlayers}
+                    maxPlayers={room.game.maxPlayers}
                     isConnected={wsConnected}
                 />
                 <WaitingRoomStatusMessage
-                    openSlotsCount={game.maxPlayers - joinedCount}
-                    gameId={game.gameId}
+                    openSlotsCount={room.game.maxPlayers - joinedCount}
+                    gameId={room.game.gameId}
                     waitingText="The host can start early, or the game auto-starts when every seat is filled."
                 />
-                {#if mySlotIndex === null && joinedCount < game.maxPlayers}
+                {#if room.mySlotIndex === null && joinedCount < room.game.maxPlayers}
                     <NameInput
                         title="Join this game"
                         buttonText="Join game"
                         initialName={storage.loadPlayerName() ?? ''}
-                        loading={joining}
-                        error={joinError}
-                        onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+                        loading={room.joining}
+                        error={room.joinError}
+                        onsubmit={({ name }) => room.handleJoinFromDeepLink(name)}
                     />
                 {/if}
                 <div class="slot-grid">
-                    {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                    {#each Array.from({ length: room.game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
                         <PlayerSlotCard
                             {slotIndex}
-                            slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
+                            slotInfo={getWaitingRoomSlotInfo(
+                                room.game,
+                                slotIndex,
+                                room.mySlotIndex,
+                                room.myPlayerName
+                            )}
                         />
                     {/each}
                 </div>
@@ -490,10 +431,10 @@
                     <p class="action-err">{actionError}</p>
                 {/if}
             </div>
-        {:else if game && !myBoard}
+        {:else if room.game && !myBoard}
             <div class="error-panel">
                 <p>Board not available. Try refreshing.</p>
-                <Button variant="primary" onclick={() => loadGame()}>Reload</Button>
+                <Button variant="primary" onclick={() => room.loadGame()}>Reload</Button>
             </div>
         {/if}
     </div>

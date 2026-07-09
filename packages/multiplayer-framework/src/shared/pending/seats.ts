@@ -1,5 +1,5 @@
 export function findPlayerSlotByName(
-    players: Array<{ slotIndex: number; name?: string }>,
+    players: Array<{ slotIndex: number; name?: string | null }>,
     playerName: string | null | undefined
 ): number | null {
     const trimmed = playerName?.trim();

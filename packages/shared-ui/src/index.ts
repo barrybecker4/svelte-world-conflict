@@ -53,6 +53,8 @@ export { default as ConfirmationModal } from './components/modals/ConfirmationMo
 
 // Composables
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
+export { useLobbyHomePage, type LobbyHomeView, type LobbyGamesManager } from './composables/useLobbyHomePage.svelte';
+export { useNamedSeatGameRoom } from './composables/useNamedSeatGameRoom.svelte';
 export { useLobbyPolling } from './composables/useLobbyPolling';
 export { useLobbyWebSocket } from './composables/useLobbyWebSocket';
 export { useWaitingRoomSync, WAITING_ROOM_POLL_MS, PLAYING_POLL_MS } from './composables/useWaitingRoomSync';
@@ -83,6 +85,7 @@ export { default as InviteLinkButton } from './components/waitingRoom/InviteLink
 export * from './utils/currencyScaleTooltip';
 export * from './utils/slotUtils';
 export { getLobbySlotInfo } from './utils/lobbySlotInfo';
+export { getWaitingRoomSlotInfo, type WaitingRoomSlotInfo } from './utils/waitingRoomSlotInfo';
 export * from './utils/browserDetection';
 export * from './utils/gameInfo';
 export * from './utils/gameId';

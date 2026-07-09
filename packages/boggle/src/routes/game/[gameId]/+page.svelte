@@ -12,6 +12,7 @@
         WaitingRoomStatusMessage,
         ConfirmationModal,
         GameInstructionsModal,
+        useNamedSeatGameRoom,
         useWaitingRoomSync
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
@@ -32,31 +33,21 @@
     import { resolveBoardSize } from '$lib/game/constants';
     import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
-    import { resolveGameLoad, type GameUiPhase } from '$lib/client/resolveGameLoad';
     import {
         INITIAL_COUNTDOWN_SOUND_STATE,
         stepBoggleCountdownSound,
         type CountdownSoundState
     } from '$lib/client/countdownSound';
     import { stepPhaseExpiry } from '$lib/client/phaseExpiry';
-    import { findPlayerSlotByName } from 'multiplayer-framework/shared';
     import {
         canSubmitWords,
         isWordEntryClosedError,
-        joinBoggleGame,
-        saveBogglePlayerSession
+        joinBoggleGame
     } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
 
-    type Phase = GameUiPhase;
-
-    let uiPhase = $state<Phase>('loading');
-    let game = $state<GameRecord | null>(null);
-    let mySlotIndex = $state<number | null>(null);
-    let myPlayerName = $state<string | null>(null);
-    let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let tick = $state(0);
     let wordError = $state<string | null>(null);
@@ -70,150 +61,94 @@
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
     let sidePanelOpen = $state(false);
-    let joining = $state(false);
-    let joinError = $state<string | null>(null);
 
     const gameId = $derived($page.params.gameId as string);
-    const isHost = $derived(game != null && mySlotIndex !== null && mySlotIndex === game.hostSlotIndex);
-    const joinedCount = $derived(game?.players.filter(p => p.name).length ?? 0);
-    const bogglePhase = $derived(game?.boggle.phase);
-    const myWords = $derived(game && mySlotIndex !== null ? getWordsForSlot(game, mySlotIndex) : []);
-    const canEnterWords = $derived(game && mySlotIndex !== null ? canSubmitWords(game, mySlotIndex) : false);
-    const playingTimerText = $derived.by(() => {
-        tick;
-        if (!game || game.boggle.phase !== 'PLAYING') return null;
-        return formatTimer(secsUntilPhaseEnd(game.boggle.phaseEndsAt));
+
+    const room = useNamedSeatGameRoom<GameRecord>({
+        gameId: () => gameId,
+        storage,
+        fetchGame: slot => new GameApiClient(gameId).getGameState(slot ?? 0),
+        joinGame: (id, name) => joinBoggleGame(storage, id, name).then(r => ({ player: r.player })),
+        persistSlotOnNameMatch: true,
+        getErrorMessage,
+        onAfterLoad: ({ uiPhase, previousUiPhase }) => {
+            if (previousUiPhase === 'waiting' && uiPhase === 'playing') {
+                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+            }
+        }
     });
 
-    function syncPollMode(): 'waiting' | 'playing' | 'none' {
-        if (uiPhase === 'waiting') return 'waiting';
-        if (uiPhase === 'playing') return 'playing';
-        return 'none';
-    }
+    const isHost = $derived(
+        room.game != null && room.mySlotIndex !== null && room.mySlotIndex === room.game.hostSlotIndex
+    );
+    const joinedCount = $derived(room.game?.players.filter(p => p.name).length ?? 0);
+    const bogglePhase = $derived(room.game?.boggle.phase);
+    const myWords = $derived(
+        room.game && room.mySlotIndex !== null ? getWordsForSlot(room.game, room.mySlotIndex) : []
+    );
+    const canEnterWords = $derived(
+        room.game && room.mySlotIndex !== null ? canSubmitWords(room.game, room.mySlotIndex) : false
+    );
+    const playingTimerText = $derived.by(() => {
+        tick;
+        if (!room.game || room.game.boggle.phase !== 'PLAYING') return null;
+        return formatTimer(secsUntilPhaseEnd(room.game.boggle.phaseEndsAt));
+    });
 
     useWaitingRoomSync({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
-        playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => uiPhase === 'waiting' || uiPhase === 'playing',
-        pollMode: syncPollMode,
-        fetchState: () => loadGame({ silent: true }),
+        playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
+        enabled: () => room.uiPhase === 'waiting' || room.uiPhase === 'playing',
+        pollMode: () => room.syncPollMode(),
+        fetchState: () => {
+            void room.loadGame({ silent: true });
+        },
         onConnectionChange: connected => {
             wsConnected = connected;
         }
     });
 
-    async function handleJoinFromDeepLink(name: string) {
-        storage.savePlayerName(name);
-        joining = true;
-        joinError = null;
-        try {
-            const result = await joinBoggleGame(storage, gameId, name.trim());
-            mySlotIndex = result.player.slotIndex;
-            myPlayerName = result.player.name;
-            await loadGame({ silent: true });
-        } catch (e) {
-            joinError = getErrorMessage(e) || 'Failed to join';
-        } finally {
-            joining = false;
-        }
-    }
-
-    async function loadGame(opts?: { silent?: boolean }) {
-        const silent = opts?.silent === true;
-        if (!silent) {
-            uiPhase = 'loading';
-            error = null;
-        }
-        try {
-            const creator = storage.loadGameCreator(gameId);
-            const playerName = creator?.playerName ?? storage.loadPlayerName();
-            myPlayerName = playerName;
-            let slot = creator?.playerSlotIndex ?? null;
-            const api = new GameApiClient(gameId);
-            const data = await api.getGameState(slot ?? 0);
-            const resolved = resolveGameLoad({
-                data,
-                slotIndex: slot,
-                currentUiPhase: uiPhase,
-                silent
-            });
-
-            if (resolved.kind === 'skip') return;
-            if (resolved.kind === 'error') {
-                error = resolved.message;
-                uiPhase = 'error';
-                return;
-            }
-
-            if (resolved.game.status === 'PENDING' && playerName) {
-                const slotByName = findPlayerSlotByName(resolved.game.players, playerName);
-                if (slotByName !== null) {
-                    slot = slotByName;
-                    if (creator?.playerSlotIndex !== slotByName) {
-                        saveBogglePlayerSession(storage, gameId, {
-                            slotIndex: slotByName,
-                            name: playerName
-                        });
-                    }
-                }
-            }
-
-            const wasWaiting = uiPhase === 'waiting';
-            game = resolved.game;
-            mySlotIndex = slot;
-            uiPhase = resolved.uiPhase;
-            if (wasWaiting && resolved.uiPhase === 'playing') {
-                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
-            }
-        } catch (e) {
-            if (!silent) {
-                error = getErrorMessage(e) || 'Failed to load game';
-                uiPhase = 'error';
-            }
-        }
-    }
-
     async function handleHostStart() {
-        if (!isHost || mySlotIndex === null) return;
+        if (!isHost || room.mySlotIndex === null) return;
         starting = true;
         try {
             const api = new GameApiClient(gameId);
-            await api.start(mySlotIndex);
-            await loadGame({ silent: true });
+            await api.start(room.mySlotIndex);
+            await room.loadGame({ silent: true });
         } catch (e) {
-            error = getErrorMessage(e) || 'Failed to start';
+            room.error = getErrorMessage(e) || 'Failed to start';
         } finally {
             starting = false;
         }
     }
 
     async function handleAddWord(word: string) {
-        if (mySlotIndex === null || !game) return;
+        if (room.mySlotIndex === null || !room.game) return;
         wordError = null;
         boardPath = [];
         try {
             const api = new GameApiClient(gameId);
             const result = await api.addWord({
-                playerSlotIndex: mySlotIndex,
+                playerSlotIndex: room.mySlotIndex,
                 word
             });
             if (!result.ok) {
                 wordError = result.reason ?? 'Invalid word';
                 return;
             }
-            if (result.game) game = result.game;
+            if (result.game) room.game = result.game;
         } catch (e) {
             const msg = getErrorMessage(e) || 'Failed to add word';
             wordError = isWordEntryClosedError(msg) ? null : msg;
-            await loadGame({ silent: true });
+            await room.loadGame({ silent: true });
         }
     }
 
     function handleBoardPathChange(path: BoardCell[]) {
-        if (!game) return;
+        if (!room.game) return;
         boardPath = path;
-        wordDraft = wordFromPath(game.boggle.grid, path);
+        wordDraft = wordFromPath(room.game.boggle.grid, path);
     }
 
     function handleWordDraftInput() {
@@ -223,13 +158,13 @@
     $effect(() => {
         if (typeof window === 'undefined') return;
         const currentTick = tick;
-        const g = game;
+        const g = room.game;
         if (!g) return;
 
         const { state, action } = stepBoggleCountdownSound(countdownSoundState, {
             currentTick,
             game: g,
-            uiPhase
+            uiPhase: room.uiPhase
         });
         countdownSoundState = state;
         if (action === 'tick') playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
@@ -239,16 +174,16 @@
     $effect(() => {
         if (typeof window === 'undefined') return;
         tick;
-        const g = game;
+        const g = room.game;
         const next = stepPhaseExpiry(g, phaseExpiryFlags);
         phaseExpiryFlags = next;
         if (next.shouldReload) {
-            loadGame({ silent: true }).catch(() => {});
+            room.loadGame({ silent: true }).catch(() => {});
         }
     });
 
     onMount(() => {
-        loadGame();
+        void room.loadGame();
         tickId = setInterval(() => tick++, 1000);
     });
 
@@ -283,16 +218,16 @@
     />
 {/if}
 
-{#if (uiPhase === 'playing' || uiPhase === 'completed') && game}
-    {@const g = game}
-    {@const isGameOver = uiPhase === 'completed' || bogglePhase === 'RESULTS'}
+{#if (room.uiPhase === 'playing' || room.uiPhase === 'completed') && room.game}
+    {@const g = room.game}
+    {@const isGameOver = room.uiPhase === 'completed' || bogglePhase === 'RESULTS'}
     <div class="game-interface" data-testid="game-interface">
         <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="boggle-game-main">
             {#snippet panel()}
                 <GameInfoPanel
                     game={g}
                     players={g.players}
-                    {mySlotIndex}
+                    mySlotIndex={room.mySlotIndex}
                     {tick}
                     isConnected={wsConnected}
                     {isGameOver}
@@ -310,7 +245,7 @@
             {#snippet main()}
                 <div class="play-area">
                     <div class="play-content">
-                        {#if g.boggle.grid.length > 0 || (bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0)}
+                        {#if g.boggle.grid.length > 0 || (bogglePhase === 'PLAYING' && room.mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0)}
                             <div class="play-panel">
                                 {#if playingTimerText && !sidePanelOpen}
                                     <div class="board-timer-row">
@@ -323,14 +258,14 @@
                                 {#if g.boggle.grid.length > 0}
                                     <BoggleBoard
                                         grid={g.boggle.grid}
-                                        interactive={bogglePhase === 'PLAYING' && mySlotIndex !== null}
+                                        interactive={bogglePhase === 'PLAYING' && room.mySlotIndex !== null}
                                         disabled={!canEnterWords}
                                         selectedPath={boardPath}
                                         onpathchange={handleBoardPathChange}
                                     />
                                 {/if}
 
-                                {#if bogglePhase === 'PLAYING' && mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0}
+                                {#if bogglePhase === 'PLAYING' && room.mySlotIndex !== null && secsUntilPhaseEnd(g.boggle.phaseEndsAt) > 0}
                                     <WordEntry
                                         words={myWords}
                                         bind:draft={wordDraft}
@@ -353,46 +288,51 @@
     </div>
 {:else}
     <div class="game-page">
-        {#if uiPhase === 'loading'}
+        {#if room.uiPhase === 'loading'}
             <LoadingState loading={true} loadingText="Loading game..." />
-        {:else if uiPhase === 'error'}
+        {:else if room.uiPhase === 'error'}
             <div class="error-panel">
-                <p>{error}</p>
+                <p>{room.error}</p>
                 <Button variant="primary" onclick={() => goto('/')}>Home</Button>
             </div>
-        {:else if uiPhase === 'waiting' && game}
+        {:else if room.uiPhase === 'waiting' && room.game}
             <div data-testid="waiting-room">
                 <GameInfoHeader
-                    gameId={game.gameId}
+                    gameId={room.game.gameId}
                     playerCount={joinedCount}
-                    maxPlayers={game.maxPlayers}
+                    maxPlayers={room.game.maxPlayers}
                     isConnected={wsConnected}
                 />
                 <WaitingRoomStatusMessage
-                    openSlotsCount={game.maxPlayers - joinedCount}
-                    gameId={game.gameId}
+                    openSlotsCount={room.game.maxPlayers - joinedCount}
+                    gameId={room.game.gameId}
                     waitingText="The host can start early, or the game auto-starts when every seat is filled."
                 />
                 <p class="game-settings" data-testid="waiting-room-settings">
-                    {resolveBoardSize(game.boggle.boardSize)}×{resolveBoardSize(game.boggle.boardSize)} board · {Math.round(
-                        game.boggle.roundDurationMs / 60_000
+                    {resolveBoardSize(room.game.boggle.boardSize)}×{resolveBoardSize(room.game.boggle.boardSize)} board · {Math.round(
+                        room.game.boggle.roundDurationMs / 60_000
                     )} min round
                 </p>
-                {#if mySlotIndex === null && joinedCount < game.maxPlayers}
+                {#if room.mySlotIndex === null && joinedCount < room.game.maxPlayers}
                     <NameInput
                         title="Join this game"
                         buttonText="Join game"
                         initialName={storage.loadPlayerName() ?? ''}
-                        loading={joining}
-                        error={joinError}
-                        onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+                        loading={room.joining}
+                        error={room.joinError}
+                        onsubmit={({ name }) => room.handleJoinFromDeepLink(name)}
                     />
                 {/if}
                 <div class="slots">
-                    {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+                    {#each Array.from({ length: room.game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
                         <PlayerSlotCard
                             {slotIndex}
-                            slotInfo={getWaitingRoomSlotInfo(game, slotIndex, mySlotIndex, myPlayerName)}
+                            slotInfo={getWaitingRoomSlotInfo(
+                                room.game,
+                                slotIndex,
+                                room.mySlotIndex,
+                                room.myPlayerName
+                            )}
                         />
                     {/each}
                 </div>

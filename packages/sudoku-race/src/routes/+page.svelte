@@ -1,7 +1,6 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, Panel, Button } from 'shared-ui';
+    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import {
         DEFAULT_ALLOW_PENCIL_MARKS,
@@ -35,16 +34,13 @@
 
     const storage = createClientStorage({ prefix: 'sudoku_race_' });
 
-    type View = 'name' | 'home' | 'lobby';
+    const lobby = useLobbyHomePage<OpenGameDisplay>({
+        storage,
+        gameIdentifier: GAME_IDENTIFIER,
+        websocketConfig: WEBSOCKET_CONFIG,
+        createGamesManager: () => new OpenGamesManager()
+    });
 
-    let view = $state<View>('name');
-    let showNameInput = $state(true);
-    let playerName = $state('');
-    let gamesManager = $state<OpenGamesManager | null>(null);
-    let games = $state<OpenGameDisplay[]>([]);
-    let loading = $state(true);
-    let error = $state<string | null>(null);
-    let wsConnected = $state(false);
     let showInstructionsModal = $state(false);
     let showNewGameDialog = $state(false);
     let showStats = $state(false);
@@ -56,73 +52,12 @@
     let allowValidation = $state(DEFAULT_ALLOW_VALIDATION);
     let allowPencilMarks = $state(DEFAULT_ALLOW_PENCIL_MARKS);
 
-    let unsub: (() => void)[] = [];
-
-    useLobbyWebSocket({
-        config: WEBSOCKET_CONFIG,
-        gameIdentifier: GAME_IDENTIFIER,
-        onUpdate: message => gamesManager?.handleLobbyUpdate(message),
-        enabled: () => view === 'lobby' && !!gamesManager,
-        onConnectionChange: connected => {
-            if (gamesManager) gamesManager.wsConnected.set(connected);
-        }
-    });
-
-    $effect(() => {
-        if (view === 'lobby' && gamesManager) {
-            void gamesManager.loadOpenGames();
-        }
-    });
-
-    function initGamesManager() {
-        if (gamesManager) return;
-        gamesManager = new OpenGamesManager();
-        unsub = [
-            gamesManager.games.subscribe(v => (games = v)),
-            gamesManager.loading.subscribe(v => (loading = v)),
-            gamesManager.error.subscribe(v => (error = v)),
-            gamesManager.wsConnected.subscribe(v => (wsConnected = v))
-        ];
-        void gamesManager.loadOpenGames();
-    }
-
-    onMount(() => {
-        const name = storage.loadPlayerName();
-        if (name?.trim()) {
-            playerName = name.trim();
-            showNameInput = false;
-            view = 'home';
-        }
-    });
-
-    onDestroy(() => {
-        unsub.forEach(f => f());
-        gamesManager?.destroy();
-    });
-
-    function handleNameSubmit(name: string) {
-        playerName = name.trim();
-        storage.savePlayerName(name);
-        showNameInput = false;
-        view = 'home';
-    }
-
-    function handleNameChange(name: string) {
-        playerName = name;
-        storage.savePlayerName(name);
-    }
-
-    function goToLobby() {
-        view = 'lobby';
-        initGamesManager();
-    }
-
     async function createAndGo() {
-        if (!playerName.trim()) return;
-        error = null;
+        if (!lobby.playerName.trim()) return;
+        lobby.error = null;
         maxPlayers = clampMaxPlayers(maxPlayers);
         try {
-            const result = await GameApiClient.createGame(playerName, {
+            const result = await GameApiClient.createGame(lobby.playerName, {
                 maxPlayers,
                 playMode,
                 difficulty,
@@ -134,18 +69,18 @@
             saveSudokuPlayerSession(storage, result.gameId, result.player);
             await goto(`/game/${result.gameId}`);
         } catch (e) {
-            error = getErrorMessage(e) || 'Failed to create game';
+            lobby.error = getErrorMessage(e) || 'Failed to create game';
         }
     }
 
     async function handleJoinByGameId(gameId: string) {
-        if (!playerName.trim() || !gameId.trim()) return;
-        error = null;
+        if (!lobby.playerName.trim() || !gameId.trim()) return;
+        lobby.error = null;
         try {
-            await joinSudokuGame(storage, gameId, playerName);
+            await joinSudokuGame(storage, gameId, lobby.playerName);
             await goto(`/game/${gameId.trim()}`);
         } catch (e) {
-            error = getErrorMessage(e) || 'Failed to join game';
+            lobby.error = getErrorMessage(e) || 'Failed to join game';
         }
     }
 </script>
@@ -155,7 +90,7 @@
         tutorialCards={TUTORIAL_CARDS}
         gameTitle={GAME_TITLE}
         subtitle={GAME_INSTRUCTIONS_SUBTITLE}
-        userName={playerName || undefined}
+        userName={lobby.playerName || undefined}
         version={VERSION}
         oncomplete={() => (showInstructionsModal = false)}
         onclose={() => (showInstructionsModal = false)}
@@ -166,7 +101,7 @@
     </GameInstructionsModal>
 {/if}
 
-{#if showNewGameDialog && view === 'home'}
+{#if showNewGameDialog && lobby.view === 'home'}
     <div
         class="dialog-backdrop"
         role="presentation"
@@ -200,8 +135,8 @@
                         bind:allowPencilMarks
                     />
                 </div>
-                {#if error}
-                    <p class="dialog-err">{error}</p>
+                {#if lobby.error}
+                    <p class="dialog-err">{lobby.error}</p>
                 {/if}
                 <div class="dialog-actions">
                     <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
@@ -212,7 +147,7 @@
     </div>
 {/if}
 
-{#if view === 'name'}
+{#if lobby.view === 'name'}
     <div class="name-screen">
         <h1>{GAME_TITLE}</h1>
         <p>Enter your name to continue</p>
@@ -223,15 +158,15 @@
                 const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
                     | HTMLInputElement
                     | undefined;
-                if (input?.value?.trim()) handleNameSubmit(input.value.trim());
+                if (input?.value?.trim()) lobby.handleNameSubmit(input.value.trim());
             }}
         >
-            <input type="text" name="name" placeholder="Player name..." bind:value={playerName} />
+            <input type="text" name="name" placeholder="Player name..." bind:value={lobby.playerName} />
             <Button variant="primary" type="submit">Continue</Button>
         </form>
         <LegalFooter compact />
     </div>
-{:else if view === 'home'}
+{:else if lobby.view === 'home'}
     <div class="home-wrap">
         <Home
             gameTitle={GAME_TITLE}
@@ -239,9 +174,9 @@
             titleGradient={['#38bdf8', '#818cf8']}
             backgroundImageSrc="/images/sudoku-race-home-bg.png"
             backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.68), rgba(15, 23, 42, 0.45))"
-            onPlayLobby={goToLobby}
+            onPlayLobby={lobby.goToLobby}
             onConfigureNewGame={() => {
-                error = null;
+                lobby.error = null;
                 showNewGameDialog = true;
             }}
             onHowToPlay={() => (showInstructionsModal = true)}
@@ -263,7 +198,7 @@
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>{GAME_TITLE} lobby</h1>
-            <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
+            <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
         </div>
         <div class="create-panel">
             <h2>New game options</h2>
@@ -280,19 +215,19 @@
         <Lobby
             gameTitle={GAME_TITLE}
             maxPlayers={MAX_PLAYERS}
-            {playerName}
-            {showNameInput}
-            {games}
-            {loading}
-            {error}
-            {wsConnected}
-            gamesManager={gamesManager ?? undefined}
+            playerName={lobby.playerName}
+            showNameInput={lobby.showNameInput}
+            games={lobby.games}
+            loading={lobby.loading}
+            error={lobby.error}
+            wsConnected={lobby.wsConnected}
+            gamesManager={lobby.gamesManager ?? undefined}
             joinMode="single"
             joinPrompt="join an open game"
-            onNameSubmit={handleNameSubmit}
-            onNameChange={handleNameChange}
-            onRetry={() => gamesManager?.loadOpenGames()}
-            onbackHome={() => (view = 'home')}
+            onNameSubmit={lobby.handleNameSubmit}
+            onNameChange={lobby.handleNameChange}
+            onRetry={() => lobby.gamesManager?.loadOpenGames()}
+            onbackHome={lobby.goHome}
         />
     </div>
 {/if}
