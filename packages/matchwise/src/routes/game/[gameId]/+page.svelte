@@ -202,10 +202,12 @@
     }
 
     async function playClaimAnimation(game: GameRecord, claim: MatchwiseClaimEvent) {
-        if (claim.seq <= lastSeenClaimSeq || animatingClaim) return;
+        if (claim.seq <= lastSeenClaimSeq) return;
+        if (animatingClaim) return;
         const snapshot = buildClaimSnapshot(claim, game.matchwise);
         if (!snapshot) {
             lastSeenClaimSeq = claim.seq;
+            void flushPendingClaimAnimation();
             return;
         }
         lastSeenClaimSeq = claim.seq;
@@ -245,7 +247,15 @@
             animatingClaim = false;
             claimAnimation = createIdleAnimationState();
             showFlyLayer = false;
+            void flushPendingClaimAnimation();
         }
+    }
+
+    async function flushPendingClaimAnimation() {
+        if (!room.game || animatingClaim) return;
+        const claim = room.game.matchwise.lastClaim;
+        if (!claim || claim.seq <= lastSeenClaimSeq) return;
+        await playClaimAnimation(room.game, claim);
     }
 
     async function maybePlayRemoteClaimAnimation(game: GameRecord) {
