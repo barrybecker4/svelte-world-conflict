@@ -21,14 +21,32 @@ export interface Player {
     isAI?: boolean;
 }
 
+export interface MatchwiseClaimEvent {
+    seq: number;
+    slotIndex: number;
+    cardIds: [string, string, string];
+    valid: boolean;
+    at: number;
+    slotsBefore: (string | null)[];
+}
+
+export interface MatchwiseFoundMatch {
+    cardIds: [string, string, string];
+    at: number;
+}
+
 export interface MatchwiseGameState {
     settings: MatchwiseSettings;
     cardsById: Record<string, MatchwiseCard>;
-    visibleCardIds: string[];
+    /** Board slots in grid order; null = empty slot awaiting a deal */
+    visibleCardIds: (string | null)[];
     deckCardIds: string[];
     scores: Record<string, number>;
     lastScorerSlot: number | null;
     winnerSlots: number[] | null;
+    claimSeq: number;
+    lastClaim: MatchwiseClaimEvent | null;
+    foundMatchesBySlot: Record<string, MatchwiseFoundMatch[]>;
 }
 
 export interface GameRecord {

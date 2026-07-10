@@ -3,10 +3,12 @@ import {
     autoDealIfNoMatch,
     beginMatchwiseGame,
     claimMatch,
+    countVisibleCards,
     createFullDeck,
     encodeCardId,
     findAllMatches,
     findFirstMatch,
+    getOccupiedSlotIndices,
     isGameOver,
     isMatch,
     isPracticeGame
@@ -77,13 +79,55 @@ describe('claimMatch', () => {
         const result = claimMatch(game, 0, match!);
         expect(result.ok).toBe(true);
         expect(game.matchwise.scores['0']).toBe(1);
+        expect(game.matchwise.lastClaim?.valid).toBe(true);
+        expect(game.matchwise.foundMatchesBySlot['0']).toHaveLength(1);
+    });
+
+    it('preserves non-claimed slot positions after a valid claim', () => {
+        const game = activeGame();
+        const slotsBefore = [...game.matchwise.visibleCardIds];
+        const match = findFirstMatch(game.matchwise)!;
+
+        claimMatch(game, 0, match);
+
+        const nonClaimedBefore = slotsBefore
+            .map((id, i) => (id !== null && !match.includes(id) ? { id, i } : null))
+            .filter((x): x is { id: string; i: number } => x !== null);
+        for (const { id, i } of nonClaimedBefore) {
+            expect(game.matchwise.visibleCardIds[i]).toBe(id);
+        }
+    });
+
+    it('deals replacements into vacated slots', () => {
+        const game = activeGame();
+        const slotsBefore = [...game.matchwise.visibleCardIds];
+        const match = findFirstMatch(game.matchwise)!;
+        const vacatedIndices = match.map(id => slotsBefore.indexOf(id));
+
+        claimMatch(game, 0, match);
+
+        for (const idx of vacatedIndices) {
+            const id = game.matchwise.visibleCardIds[idx];
+            expect(id).not.toBeNull();
+            expect(match.includes(id!)).toBe(false);
+        }
+    });
+
+    it('records lastClaim on invalid match', () => {
+        const game = activeGame();
+        const visible = game.matchwise.visibleCardIds.filter((id): id is string => id !== null);
+        const wrong = visible.slice(0, 3);
+        const result = claimMatch(game, 0, wrong);
+        expect(result.ok).toBe(false);
+        expect(game.matchwise.lastClaim?.valid).toBe(false);
+        expect(game.matchwise.lastClaim?.cardIds).toEqual(wrong);
     });
 
     it('penalizes wrong claims when score is above zero', () => {
         const game = activeGame();
         const match = findFirstMatch(game.matchwise)!;
         claimMatch(game, 0, match);
-        const visible = game.matchwise.visibleCardIds;
+        const visible = game.matchwise.visibleCardIds.filter((id): id is string => id !== null);
         const wrong = visible.slice(0, 3);
         const result = claimMatch(game, 0, wrong);
         expect(result.ok).toBe(false);
@@ -93,20 +137,29 @@ describe('claimMatch', () => {
 
     it('does not penalize below zero', () => {
         const game = activeGame();
-        const visible = game.matchwise.visibleCardIds;
+        const visible = game.matchwise.visibleCardIds.filter((id): id is string => id !== null);
         const result = claimMatch(game, 0, visible.slice(0, 3));
         expect(result.ok).toBe(false);
         expect(game.matchwise.scores['0']).toBe(0);
     });
 
-    it('returns already taken without penalty when cards left the board', () => {
+    it('returns already taken without penalty or lastClaim when cards left the board', () => {
         const game = activeGame();
         const match = findFirstMatch(game.matchwise)!;
         claimMatch(game, 0, match);
+        const seqBefore = game.matchwise.claimSeq;
         const result = claimMatch(game, 1, match);
         expect(result.ok).toBe(false);
         expect(result.reason).toBe('Already taken');
         expect(result.pointsDelta).toBe(0);
+        expect(game.matchwise.claimSeq).toBe(seqBefore);
+    });
+
+    it('does not add invalid claims to found match history', () => {
+        const game = activeGame();
+        const visible = game.matchwise.visibleCardIds.filter((id): id is string => id !== null);
+        claimMatch(game, 0, visible.slice(0, 3));
+        expect(game.matchwise.foundMatchesBySlot['0'] ?? []).toHaveLength(0);
     });
 });
 
@@ -117,7 +170,7 @@ describe('autoDealIfNoMatch', () => {
         game.matchwise.visibleCardIds = [];
         game.matchwise.deckCardIds = createFullDeck().map(c => c.id);
         autoDealIfNoMatch(game.matchwise);
-        expect(game.matchwise.visibleCardIds.length).toBeLessThanOrEqual(20);
+        expect(countVisibleCards(game.matchwise)).toBeLessThanOrEqual(20);
     });
 });
 
@@ -135,9 +188,23 @@ describe('isGameOver', () => {
         game.matchwise.deckCardIds = [];
         while (findFirstMatch(game.matchwise)) {
             const m = findFirstMatch(game.matchwise)!;
-            game.matchwise.visibleCardIds = game.matchwise.visibleCardIds.filter(id => !m.includes(id));
+            for (let i = 0; i < game.matchwise.visibleCardIds.length; i++) {
+                const id = game.matchwise.visibleCardIds[i];
+                if (id !== null && m.includes(id)) {
+                    game.matchwise.visibleCardIds[i] = null;
+                }
+            }
         }
         autoDealIfNoMatch(game.matchwise);
         expect(isGameOver(game.matchwise)).toBe(true);
+    });
+});
+
+describe('getOccupiedSlotIndices', () => {
+    it('returns indices of non-null slots', () => {
+        const game = createNewGameRecord('matchwise-test', 'Host', 1, PLAYER_COLORS);
+        beginMatchwiseGame(game);
+        game.matchwise.visibleCardIds = ['a', null, 'b', 'c', null];
+        expect(getOccupiedSlotIndices(game.matchwise)).toEqual([0, 2, 3]);
     });
 });

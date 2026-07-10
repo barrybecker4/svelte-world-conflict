@@ -22,15 +22,23 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { GameRecord, MatchwiseCard } from '$lib/game/types';
+    import type { GameRecord, MatchwiseCard, MatchwiseClaimEvent } from '$lib/game/types';
     import MatchwiseBoard from '$lib/components/MatchwiseBoard.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import TriadsModal from '$lib/components/TriadsModal.svelte';
+    import ClaimFlyLayer from '$lib/components/ClaimFlyLayer.svelte';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { canClaimMatches, joinMatchwiseGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
-    import { getVisibleCards, isPracticeGame, findAllMatches } from '$lib/game/logic';
+    import { isPracticeGame, findAllMatches, normalizeMatchwiseState } from '$lib/game/logic';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+    import {
+        buildClaimSnapshot,
+        createIdleAnimationState,
+        getDisplaySlots,
+        runClaimAnimation,
+        type ClaimAnimationState
+    } from '$lib/client/claimAnimation';
 
     const storage = createClientStorage({ prefix: 'matchwise_' });
 
@@ -47,6 +55,14 @@
     let trackedLastScorerSlot = $state<number | null>(null);
     let scorerTrackingInitialized = $state(false);
     let gameOverSoundPlayed = $state(false);
+    let lastSeenClaimSeq = $state(0);
+    let claimAnimation = $state<ClaimAnimationState>(createIdleAnimationState());
+    let animatingClaim = $state(false);
+    let showFlyLayer = $state(false);
+    let flyTargetRect = $state<DOMRect | null>(null);
+    let flyCards = $state<Array<{ card: MatchwiseCard; from: DOMRect }>>([]);
+    let flyTargetEls = $state<Record<number, HTMLElement | undefined>>({});
+    let slotEls = $state<Record<number, HTMLElement | undefined>>({});
 
     const gameId = $derived($page.params.gameId as string);
 
@@ -56,13 +72,22 @@
         fetchGame: slot => new GameApiClient(gameId).getGameState(slot ?? 0),
         joinGame: (id, name) => joinMatchwiseGame(storage, id, name).then(r => ({ player: r.player })),
         getErrorMessage,
-        onAfterLoad: ({ game, uiPhase, previousUiPhase, silent }) => {
+        onAfterLoad: ({ game, uiPhase, previousUiPhase }) => {
+            game.matchwise = normalizeMatchwiseState(game.matchwise);
             if (previousUiPhase === 'waiting' && uiPhase === 'playing') {
-                trackedLastScorerSlot = null;
+                trackedLastScorerSlot = game.matchwise.lastScorerSlot;
                 scorerTrackingInitialized = true;
+                lastSeenClaimSeq = game.matchwise.claimSeq;
                 playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
             } else if (uiPhase === 'playing') {
-                notifyScorerChange(game.matchwise.lastScorerSlot, silent);
+                if (!scorerTrackingInitialized) {
+                    trackedLastScorerSlot = game.matchwise.lastScorerSlot;
+                    lastSeenClaimSeq = game.matchwise.claimSeq;
+                    scorerTrackingInitialized = true;
+                } else {
+                    syncScorerTracking(game.matchwise.lastScorerSlot);
+                    void maybePlayRemoteClaimAnimation(game);
+                }
             }
             if (previousUiPhase === 'playing' && uiPhase === 'completed') {
                 playGameOverSound();
@@ -77,9 +102,11 @@
         room.game != null && room.mySlotIndex !== null && room.mySlotIndex === room.game.hostSlotIndex
     );
     const joinedCount = $derived(room.game?.players.filter(p => p.name).length ?? 0);
-    const visibleCards = $derived(room.game ? getVisibleCards(room.game.matchwise) : []);
+    const boardLocked = $derived(claiming || animatingClaim || claimAnimation.phase !== 'idle');
     const canClaim = $derived(
-        room.game && room.mySlotIndex !== null ? canClaimMatches(room.game, room.mySlotIndex) : false
+        room.game && room.mySlotIndex !== null && !boardLocked
+            ? canClaimMatches(room.game, room.mySlotIndex)
+            : false
     );
     const practice = $derived(room.game ? isPracticeGame(room.game) : false);
     const deckRemaining = $derived(room.game?.matchwise.deckCardIds.length ?? 0);
@@ -93,16 +120,137 @@
         }).filter(triad => triad.length === 3);
     });
 
-    function notifyScorerChange(newScorer: number | null, playSound: boolean) {
+    const displaySlotIds = $derived.by(() => {
+        if (!room.game) return [] as (string | null)[];
+        if (claimAnimation.phase !== 'idle' && claimAnimation.snapshot) {
+            return getDisplaySlots(
+                claimAnimation.snapshot,
+                claimAnimation.phase,
+                claimAnimation.dealtSlotIndices
+            );
+        }
+        return room.game.matchwise.visibleCardIds;
+    });
+
+    const boardSlots = $derived.by(() => {
+        if (!room.game) return [] as (MatchwiseCard | null)[];
+        const { cardsById } = room.game.matchwise;
+        return displaySlotIds.map(id => (id !== null ? (cardsById[id] ?? null) : null));
+    });
+
+    const claimedIds = $derived(
+        claimAnimation.phase !== 'idle' && claimAnimation.snapshot
+            ? [...claimAnimation.snapshot.claim.cardIds]
+            : []
+    );
+
+    const highlightedClaimerSlot = $derived(
+        claimAnimation.phase !== 'idle' && claimAnimation.snapshot
+            ? claimAnimation.snapshot.claim.slotIndex
+            : null
+    );
+
+    const boardShaking = $derived(claimAnimation.phase === 'shake');
+
+    const enteringSlotIndices = $derived(
+        claimAnimation.phase === 'deal' && claimAnimation.dealingSlotIndex !== null
+            ? [claimAnimation.dealingSlotIndex]
+            : []
+    );
+
+    function syncScorerTracking(newScorer: number | null) {
         if (!scorerTrackingInitialized) {
             trackedLastScorerSlot = newScorer;
             scorerTrackingInitialized = true;
             return;
         }
-        if (playSound && newScorer !== null && newScorer !== trackedLastScorerSlot) {
-            playSoundSafe(audioSystem, SOUNDS.MATCH_FOUND);
-        }
         trackedLastScorerSlot = newScorer;
+    }
+
+    function registerFlyTarget(slotIndex: number, el: HTMLElement | null) {
+        if (el) flyTargetEls[slotIndex] = el;
+        else delete flyTargetEls[slotIndex];
+    }
+
+    function registerSlotElement(slotIndex: number, el: HTMLElement | null) {
+        if (el) slotEls[slotIndex] = el;
+        else delete slotEls[slotIndex];
+    }
+
+    function resolveFlyTargetRect(slotIndex: number): DOMRect | null {
+        const row = flyTargetEls[slotIndex];
+        if (row) return row.getBoundingClientRect();
+        const toggle = document.querySelector('[data-testid="side-panel-toggle"]');
+        return toggle?.getBoundingClientRect() ?? null;
+    }
+
+    function collectFlyCards(claim: MatchwiseClaimEvent): Array<{ card: MatchwiseCard; from: DOMRect }> {
+        if (!room.game) return [];
+        const { cardsById } = room.game.matchwise;
+        const cards: Array<{ card: MatchwiseCard; from: DOMRect }> = [];
+        for (let i = 0; i < claim.slotsBefore.length; i++) {
+            const id = claim.slotsBefore[i];
+            if (id === null || !claim.cardIds.includes(id)) continue;
+            const card = cardsById[id];
+            const el = slotEls[i];
+            if (card && el) {
+                cards.push({ card, from: el.getBoundingClientRect() });
+            }
+        }
+        return cards;
+    }
+
+    async function playClaimAnimation(game: GameRecord, claim: MatchwiseClaimEvent) {
+        if (claim.seq <= lastSeenClaimSeq || animatingClaim) return;
+        const snapshot = buildClaimSnapshot(claim, game.matchwise);
+        if (!snapshot) {
+            lastSeenClaimSeq = claim.seq;
+            return;
+        }
+        lastSeenClaimSeq = claim.seq;
+        animatingClaim = true;
+        showFlyLayer = false;
+
+        let playedExitSound = false;
+        let playedShakeSound = false;
+
+        try {
+            await runClaimAnimation(
+                snapshot,
+                state => {
+                    claimAnimation = state;
+                    if (state.phase === 'exit' && !playedExitSound) {
+                        playedExitSound = true;
+                        flyTargetRect = resolveFlyTargetRect(claim.slotIndex);
+                        showFlyLayer = true;
+                        playSoundSafe(audioSystem, SOUNDS.MATCH_FOUND);
+                        syncScorerTracking(claim.slotIndex);
+                    }
+                    if (state.phase === 'shake' && !playedShakeSound) {
+                        playedShakeSound = true;
+                        playSoundSafe(audioSystem, SOUNDS.INVALID_MATCH);
+                    }
+                    if (state.phase === 'idle') {
+                        showFlyLayer = false;
+                    }
+                },
+                {
+                    onBeforeExit: () => {
+                        flyCards = collectFlyCards(claim);
+                    }
+                }
+            );
+        } finally {
+            animatingClaim = false;
+            claimAnimation = createIdleAnimationState();
+            showFlyLayer = false;
+        }
+    }
+
+    async function maybePlayRemoteClaimAnimation(game: GameRecord) {
+        const claim = game.matchwise.lastClaim;
+        if (!claim || claim.seq <= lastSeenClaimSeq) return;
+        await playClaimAnimation(game, claim);
     }
 
     function playGameOverSound() {
@@ -135,6 +283,7 @@
             room.uiPhase = 'playing';
             trackedLastScorerSlot = null;
             scorerTrackingInitialized = true;
+            lastSeenClaimSeq = result.game.matchwise.claimSeq;
             playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
         } catch (e) {
             room.error = getErrorMessage(e) || 'Failed to start';
@@ -144,7 +293,7 @@
     }
 
     function toggleCard(cardId: string) {
-        if (!canClaim || claiming) return;
+        if (!canClaim || claiming || boardLocked) return;
         claimError = null;
         if (selectedIds.includes(cardId)) {
             selectedIds = selectedIds.filter(id => id !== cardId);
@@ -158,16 +307,21 @@
     }
 
     async function submitClaim(cardIds: string[]) {
-        if (!room.game || room.mySlotIndex === null || claiming) return;
+        if (!room.game || room.mySlotIndex === null || claiming || boardLocked) return;
         claiming = true;
         claimError = null;
         try {
             const api = new GameApiClient(gameId);
             const result = await api.claim({ playerSlotIndex: room.mySlotIndex, cardIds });
-            if (result.game) room.game = result.game;
-            if (result.ok && room.game) {
-                notifyScorerChange(room.game.matchwise.lastScorerSlot, true);
-            } else if (!result.ok) {
+            if (result.game) {
+                result.game.matchwise = normalizeMatchwiseState(result.game.matchwise);
+                room.game = result.game;
+            }
+            const lastClaim = room.game?.matchwise.lastClaim;
+            if (lastClaim && lastClaim.seq > lastSeenClaimSeq) {
+                await playClaimAnimation(room.game!, lastClaim);
+            }
+            if (!result.ok) {
                 claimError = result.reason ?? 'Not a match';
             }
             selectedIds = [];
@@ -236,6 +390,8 @@
                     {practice}
                     isConnected={wsConnected}
                     {isGameOver}
+                    highlightedSlot={highlightedClaimerSlot}
+                    registerFlyTarget={registerFlyTarget}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
                         showInstructionsModal = true;
@@ -255,13 +411,22 @@
                 <div class="play-area">
                     <div class="play-content">
                         <MatchwiseBoard
-                            cards={visibleCards}
+                            slots={boardSlots}
                             {selectedIds}
-                            disabled={!canClaim || claiming || isGameOver}
+                            {claimedIds}
+                            shaking={boardShaking}
+                            {enteringSlotIndices}
+                            disabled={!canClaim || isGameOver}
+                            boardLocked={boardLocked}
                             ontoggle={toggleCard}
+                            registerSlotElement={registerSlotElement}
                         />
+                        <ClaimFlyLayer cards={flyCards} targetRect={flyTargetRect} active={showFlyLayer} />
                         {#if claimError}
                             <p class="claim-error" role="alert">{claimError}</p>
+                        {/if}
+                        {#if claimAnimation.phase === 'shake'}
+                            <p class="claim-error" role="alert" data-testid="invalid-claim-banner">Wrong match</p>
                         {/if}
                         {#if isGameOver}
                             <div class="game-over" data-testid="game-over">

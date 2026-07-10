@@ -5,12 +5,22 @@
     interface Props {
         card: CardType;
         selected?: boolean;
+        claimHighlight?: boolean;
         disabled?: boolean;
         readonly?: boolean;
+        size?: 'normal' | 'mini';
         onclick?: () => void;
     }
 
-    let { card, selected = false, disabled = false, readonly = false, onclick }: Props = $props();
+    let {
+        card,
+        selected = false,
+        claimHighlight = false,
+        disabled = false,
+        readonly = false,
+        size = 'normal',
+        onclick
+    }: Props = $props();
 
     const hue = $derived(HUE_COLORS[card.hue] ?? HUE_COLORS[0]);
     const glowFilterId = $derived(`glass-glow-${card.id}`);
@@ -32,8 +42,10 @@
     type="button"
     class="card-tile"
     class:selected
+    class:claim-highlight={claimHighlight}
     class:disabled
     class:readonly
+    class:mini={size === 'mini'}
     data-testid="matchwise-card-{card.id}"
     disabled={disabled && !readonly}
     onclick={readonly ? undefined : onclick}
@@ -114,6 +126,24 @@
         border-color: var(--game-accent-primary, #27a645);
         box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-accent-primary, #27a645) 40%, transparent);
         transform: scale(1.02);
+    }
+
+    .card-tile.claim-highlight {
+        border-color: var(--game-accent-primary, #fbbf24);
+        box-shadow:
+            0 0 0 3px color-mix(in srgb, var(--game-accent-primary, #fbbf24) 55%, transparent),
+            0 0 16px color-mix(in srgb, var(--game-accent-primary, #fbbf24) 35%, transparent);
+        transform: scale(1.04);
+        z-index: 1;
+    }
+
+    .card-tile.mini {
+        padding: 0.15rem;
+        border-radius: 0.4rem;
+    }
+
+    .card-tile.mini .card-svg {
+        max-height: 2.5rem;
     }
 
     .card-tile.disabled {

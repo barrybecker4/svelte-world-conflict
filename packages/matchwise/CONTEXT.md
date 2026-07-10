@@ -25,3 +25,12 @@ Submitting a triad to the server; the first valid claim wins the race.
 
 **Deck**:
 The remaining shuffled cards not yet face-up on the board.
+
+**Board slot**:
+A fixed grid position on the board. Removing a card leaves an empty slot (`null`) until a replacement is dealt into that position.
+
+**Claim event**:
+Server-recorded result of a submitted triad (`lastClaim`), including claimer, card ids, and whether the claim was valid. Drives synchronized reveal animations on all clients.
+
+**Found match history**:
+Per-player log of successful matches (`foundMatchesBySlot`), shown in the scoreboard when hovering or clicking a player name.

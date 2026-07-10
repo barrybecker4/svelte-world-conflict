@@ -4,7 +4,8 @@ import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 export const SOUNDS = {
     GAME_STARTED: 'game-started',
     MATCH_FOUND: 'match-found',
-    GAME_OVER: 'game-over'
+    GAME_OVER: 'game-over',
+    INVALID_MATCH: 'invalid-match'
 } as const;
 
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
@@ -33,6 +34,16 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: CHIME_VOLUME,
         length: 0.35
+    },
+    [SOUNDS.INVALID_MATCH]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 180, d: 4 },
+            { t: 0.06, p: 140, d: 5 },
+            { t: 0.14, p: 110, d: 6 }
+        ],
+        volume: CHIME_VOLUME * 0.9,
+        length: 0.28
     },
     [SOUNDS.GAME_OVER]: {
         type: 'note',

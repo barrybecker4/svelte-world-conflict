@@ -14,6 +14,8 @@
         practice?: boolean;
         isConnected?: boolean;
         isGameOver?: boolean;
+        highlightedSlot?: number | null;
+        registerFlyTarget?: (slotIndex: number, el: HTMLElement | null) => void;
         onShowInstructions?: () => void;
         onShowTriads?: () => void;
         onResign?: () => void;
@@ -27,6 +29,8 @@
         practice = false,
         isConnected = false,
         isGameOver = false,
+        highlightedSlot = null,
+        registerFlyTarget = undefined,
         onShowInstructions = undefined,
         onShowTriads = undefined,
         onResign = undefined,
@@ -51,7 +55,11 @@
         players={game.players}
         scores={game.matchwise.scores}
         lastScorerSlot={game.matchwise.lastScorerSlot}
+        foundMatchesBySlot={game.matchwise.foundMatchesBySlot ?? {}}
+        cardsById={game.matchwise.cardsById}
+        {highlightedSlot}
         {practice}
+        {registerFlyTarget}
     />
 
     {#if showTriads && onShowTriads && !isGameOver}
