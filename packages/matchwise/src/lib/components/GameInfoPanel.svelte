@@ -43,7 +43,10 @@
         mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
     );
     const showTriads = $derived(game.matchwise.settings?.showTriads === true);
-    const triadCount = $derived(showTriads ? findAllMatches(game.matchwise).length : 0);
+    const triadCount = $derived(findAllMatches(game.matchwise).length);
+    const triadCountLabel = $derived(
+        triadCount === 1 ? '1 triple available' : `${triadCount} triples available`
+    );
 </script>
 
 <div class="panel">
@@ -62,17 +65,21 @@
         {registerFlyTarget}
     />
 
-    {#if showTriads && onShowTriads && !isGameOver}
+    {#if !isGameOver}
         <div class="action-section">
-            <Button
-                variant="secondary"
-                size="sm"
-                onclick={onShowTriads}
-                customClass="triads-btn"
-                data-testid="show-triads-btn"
-            >
-                Show triples ({triadCount})
-            </Button>
+            {#if showTriads && onShowTriads}
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    onclick={onShowTriads}
+                    customClass="triads-btn"
+                    data-testid="show-triads-btn"
+                >
+                    Show triples ({triadCount})
+                </Button>
+            {:else}
+                <p class="triad-count" data-testid="triad-count">{triadCountLabel}</p>
+            {/if}
         </div>
     {/if}
 
@@ -127,10 +134,15 @@
         -webkit-text-fill-color: transparent;
     }
 
-    .deck-count {
+    .deck-count,
+    .triad-count {
         margin: 0 0 0.75rem;
         font-size: 0.85rem;
         color: #a1a1aa;
+    }
+
+    .triad-count {
+        margin: 0;
     }
 
     .action-section {
