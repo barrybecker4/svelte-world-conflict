@@ -30,7 +30,7 @@
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { canClaimMatches, joinMatchwiseGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
-    import { isPracticeGame, findAllMatches, normalizeMatchwiseState } from '$lib/game/logic';
+    import { isPracticeGame, findAllMatches, normalizeMatchwiseState, describeInvalidMatch } from '$lib/game/logic';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
     import {
         buildClaimSnapshot,
@@ -44,6 +44,7 @@
 
     let wsConnected = $state(false);
     let claimError = $state<string | null>(null);
+    let invalidMatchExplanation = $state<string | null>(null);
     let selectedIds = $state<string[]>([]);
     let claiming = $state(false);
     let starting = $state(false);
@@ -319,6 +320,7 @@
     function toggleCard(cardId: string) {
         if (!canClaim || claiming || boardLocked) return;
         claimError = null;
+        invalidMatchExplanation = null;
         if (selectedIds.includes(cardId)) {
             selectedIds = selectedIds.filter(id => id !== cardId);
             return;
@@ -334,6 +336,7 @@
         if (!room.game || room.mySlotIndex === null || claiming || boardLocked) return;
         claiming = true;
         claimError = null;
+        invalidMatchExplanation = null;
         try {
             const api = new GameApiClient(gameId);
             const result = await api.claim({ playerSlotIndex: room.mySlotIndex, cardIds });
@@ -346,7 +349,20 @@
                 await playClaimAnimation(room.game!, lastClaim);
             }
             if (!result.ok) {
-                claimError = result.reason ?? 'Not a match';
+                if (result.reason === 'Not a match') {
+                    const cards = cardIds
+                        .map(id => room.game!.matchwise.cardsById[id])
+                        .filter((card): card is MatchwiseCard => !!card);
+                    if (cards.length === 3) {
+                        invalidMatchExplanation = describeInvalidMatch(
+                            cards as [MatchwiseCard, MatchwiseCard, MatchwiseCard]
+                        );
+                    } else {
+                        claimError = result.reason;
+                    }
+                } else {
+                    claimError = result.reason ?? 'Not a match';
+                }
             }
             selectedIds = [];
             if (room.game?.status === 'COMPLETED') {
@@ -446,11 +462,12 @@
                             registerSlotElement={registerSlotElement}
                         />
                         <ClaimFlyLayer cards={flyCards} targetRect={flyTargetRect} active={showFlyLayer} />
-                        {#if claimError}
+                        {#if invalidMatchExplanation}
+                            <p class="claim-error" role="alert" data-testid="invalid-claim-explanation">
+                                {invalidMatchExplanation}
+                            </p>
+                        {:else if claimError}
                             <p class="claim-error" role="alert">{claimError}</p>
-                        {/if}
-                        {#if claimAnimation.phase === 'shake'}
-                            <p class="claim-error" role="alert" data-testid="invalid-claim-banner">Wrong match</p>
                         {/if}
                         {#if isGameOver}
                             <div class="game-over" data-testid="game-over">

@@ -5,6 +5,7 @@ import {
     claimMatch,
     countVisibleCards,
     createFullDeck,
+    describeInvalidMatch,
     encodeCardId,
     findAllMatches,
     findFirstMatch,
@@ -44,6 +45,32 @@ describe('isMatch', () => {
 
     it('rejects mixed attribute', () => {
         expect(isMatch([card(0, 0, 0, 0), card(1, 0, 0, 0), card(0, 0, 0, 0)])).toBe(false);
+    });
+});
+
+describe('describeInvalidMatch', () => {
+    const card = (count: 0 | 1 | 2, glyph: 0 | 1 | 2, hue: 0 | 1 | 2, fill: 0 | 1 | 2): MatchwiseCard => ({
+        id: encodeCardId(count, glyph, hue, fill),
+        count,
+        glyph,
+        hue,
+        fill
+    });
+
+    it('returns null for a valid triad', () => {
+        expect(describeInvalidMatch([card(0, 0, 0, 0), card(0, 1, 1, 1), card(0, 2, 2, 2)])).toBeNull();
+    });
+
+    it('describes a single mixed trait', () => {
+        expect(describeInvalidMatch([card(0, 0, 0, 0), card(1, 0, 0, 0), card(0, 0, 0, 0)])).toBe(
+            'Count is mixed (1, 2, 1). Each trait must be all alike or all different.'
+        );
+    });
+
+    it('describes multiple mixed traits', () => {
+        expect(describeInvalidMatch([card(0, 0, 0, 0), card(1, 1, 0, 1), card(0, 2, 1, 2)])).toBe(
+            'Count is mixed (1, 2, 1); Color is mixed (green, green, pink). Each trait must be all alike or all different.'
+        );
     });
 });
 

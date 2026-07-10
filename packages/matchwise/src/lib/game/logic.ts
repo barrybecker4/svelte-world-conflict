@@ -5,6 +5,7 @@ import {
     INITIAL_VISIBLE_CARDS,
     MAX_VISIBLE_CARDS
 } from './constants';
+import { formatTraitValues, TRAIT_KEYS, TRAIT_LABELS } from './traitLabels';
 
 export function encodeCardId(count: AttrValue, glyph: AttrValue, hue: AttrValue, fill: AttrValue): string {
     return `${count}${glyph}${hue}${fill}`;
@@ -53,6 +54,26 @@ export function isMatch(cards: [MatchwiseCard, MatchwiseCard, MatchwiseCard]): b
         if (!allSame && !allDifferent) return false;
     }
     return true;
+}
+
+const INVALID_MATCH_SUFFIX = 'Each trait must be all alike or all different.';
+
+export function describeInvalidMatch(cards: [MatchwiseCard, MatchwiseCard, MatchwiseCard]): string | null {
+    if (isMatch(cards)) return null;
+
+    const failures: string[] = [];
+    for (const attr of TRAIT_KEYS) {
+        const values = [cards[0][attr], cards[1][attr], cards[2][attr]] as [AttrValue, AttrValue, AttrValue];
+        const allSame = values[0] === values[1] && values[1] === values[2];
+        const allDifferent = values[0] !== values[1] && values[1] !== values[2] && values[0] !== values[2];
+        if (!allSame && !allDifferent) {
+            const label = TRAIT_LABELS[attr];
+            failures.push(`${label.charAt(0).toUpperCase()}${label.slice(1)} is mixed (${formatTraitValues(attr, values)})`);
+        }
+    }
+
+    if (failures.length === 0) return null;
+    return `${failures.join('; ')}. ${INVALID_MATCH_SUFFIX}`;
 }
 
 export function countVisibleCards(state: MatchwiseGameState): number {

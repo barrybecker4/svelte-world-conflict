@@ -65,8 +65,17 @@ test.describe('Claim animations', () => {
 
         await clickTriad(page, wrong);
 
-        await expect(page.getByTestId('invalid-claim-banner')).toBeVisible({ timeout: 10000 });
+        const explanation = page.getByTestId('invalid-claim-explanation');
+        await expect(explanation).toBeVisible({ timeout: 10000 });
+        await expect(explanation).toContainText(/count|shape|color|fill/i);
         await expect(page.getByTestId('scoreboard')).toContainText('0');
+
+        await expect(page.getByTestId('matchwise-board')).toHaveAttribute('data-board-locked', 'false', {
+            timeout: 10000
+        });
+
+        await page.getByTestId(`matchwise-card-${visible[3] ?? visible[0]}`).click();
+        await expect(explanation).not.toBeVisible();
     });
 
     test('opens match history dialog from player name', async ({ page }) => {
