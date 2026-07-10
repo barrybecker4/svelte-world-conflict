@@ -118,21 +118,24 @@
             transform 0.1s;
     }
 
-    .card-tile:hover:not(.disabled) {
-        border-color: var(--game-accent-soft, #3dd15f);
+    .card-tile:hover:not(.disabled):not(.selected) {
+        border-color: var(--card-selection-soft, #fcd34d);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--card-selection, #fbbf24) 45%, transparent);
     }
 
     .card-tile.selected {
-        border-color: var(--game-accent-primary, #27a645);
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--game-accent-primary, #27a645) 40%, transparent);
-        transform: scale(1.02);
+        border-color: var(--card-selection, #fbbf24);
+        box-shadow:
+            0 0 0 3px color-mix(in srgb, var(--card-selection, #fbbf24) 60%, transparent),
+            0 0 14px color-mix(in srgb, var(--card-selection, #fbbf24) 40%, transparent);
+        transform: scale(1.03);
     }
 
     .card-tile.claim-highlight {
-        border-color: var(--game-accent-primary, #fbbf24);
+        border-color: var(--card-selection, #fbbf24);
         box-shadow:
-            0 0 0 3px color-mix(in srgb, var(--game-accent-primary, #fbbf24) 55%, transparent),
-            0 0 16px color-mix(in srgb, var(--game-accent-primary, #fbbf24) 35%, transparent);
+            0 0 0 3px color-mix(in srgb, var(--card-selection, #fbbf24) 60%, transparent),
+            0 0 16px color-mix(in srgb, var(--card-selection, #fbbf24) 45%, transparent);
         transform: scale(1.04);
         z-index: 1;
     }
