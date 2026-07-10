@@ -73,7 +73,7 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 0.65rem;
         width: 100%;
-        max-width: 42rem;
+        max-width: 100%;
         margin: 0 auto;
     }
 

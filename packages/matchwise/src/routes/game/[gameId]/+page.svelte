@@ -596,7 +596,7 @@
 
     .play-content {
         width: 100%;
-        max-width: 42rem;
+        max-width: min(100%, 64rem, calc((100dvh - 8.5rem) * 16 / 15));
         display: flex;
         flex-direction: column;
         align-items: center;
