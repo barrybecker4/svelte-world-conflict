@@ -48,13 +48,22 @@ describe('aiActionPlayerEvents', () => {
             ).toBe('land-on');
         });
 
-        it('ignores plain roll messages', () => {
+        it('maps roll-dice none actions', () => {
             expect(
                 resolveAiActionEventType({
                     type: 'none',
                     message: 'AI rolls 3 and 4 (total: 7)'
                 })
-            ).toBeNull();
+            ).toBe('roll-dice');
+        });
+
+        it('maps hyperwarp-pass none actions', () => {
+            expect(
+                resolveAiActionEventType({
+                    type: 'none',
+                    message: 'AI passes Hyperwarp and collects 200 credits'
+                })
+            ).toBe('hyperwarp-pass');
         });
     });
 
@@ -62,7 +71,7 @@ describe('aiActionPlayerEvents', () => {
         it('creates events for loggable AI actions', () => {
             const events = aiActionsToPlayerEvents(1, 'Rival AI', 'rocket', [
                 { type: 'land-on', message: 'Rival AI lands on Mars.' },
-                { type: 'none', message: 'Rival AI rolls 2 and 3 (total: 5)' },
+                { type: 'none', message: 'Rival AI rolled 2 and 3 (5)' },
                 {
                     type: 'bankrupt',
                     message:
@@ -70,18 +79,19 @@ describe('aiActionPlayerEvents', () => {
                 }
             ]);
 
-            expect(events).toHaveLength(2);
+            expect(events).toHaveLength(3);
             expect(events[0]?.eventType).toBe('land-on');
-            expect(events[1]?.eventType).toBe('bankrupt');
+            expect(events[1]?.eventType).toBe('roll-dice');
+            expect(events[2]?.eventType).toBe('bankrupt');
         });
 
-        it('returns null for unmapped actions via aiActionToPlayerEvent', () => {
+        it('maps roll-dice for rolled messages via aiActionToPlayerEvent', () => {
             expect(
                 aiActionToPlayerEvent(0, 'P0', 'rocket', {
                     type: 'none',
-                    message: 'P0 rolls 1 and 1 (total: 2)'
-                })
-            ).toBeNull();
+                    message: 'P0 rolled 1 and 1 (2) — doubles!'
+                })?.eventType
+            ).toBe('roll-dice');
         });
     });
 });

@@ -18,6 +18,7 @@ import { AiTradeProposal, type TradeCandidate } from './AiTradeProposal';
 import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import { formatRollDiceMessage, formatHyperwarpPassMessage } from '$lib/game/utils/movementLogEvents';
 import { calculateExpectedAnimationDuration } from './aiTurnProcessingUtils';
 
 export interface AiTurnResult {
@@ -84,8 +85,12 @@ export class AiTurnProcessor {
         if (wouldPassHyperwarp(rollStartPosition, roll.total)) {
             passedHyperwarp = true;
             actions.push({
-                type: 'none',
-                message: `${formatPlayerNameForLog(playerName, playerSlot)} passes Hyperwarp and collects ${gameState.state.settings.hyperwarpPassingAmount} credits`
+                type: 'hyperwarp-pass',
+                message: formatHyperwarpPassMessage(
+                    playerName,
+                    playerSlot,
+                    gameState.state.settings.hyperwarpPassingAmount
+                )
             });
         }
 
@@ -265,15 +270,9 @@ export class AiTurnProcessor {
             gameState.state.lastDiceRoll = roll;
 
             actions.push({
-                type: 'none',
-                message: `${formatPlayerNameForLog(playerName, playerSlot)} rolls ${roll.die1} and ${roll.die2} (total: ${roll.total})`
+                type: 'roll-dice',
+                message: formatRollDiceMessage(playerName, playerSlot, roll)
             });
-            if (roll.isDoubles) {
-                actions.push({
-                    type: 'roll-doubles',
-                    message: `${formatPlayerNameForLog(playerName, playerSlot)} rolls doubles (${roll.die1} and ${roll.die2})`
-                });
-            }
 
             const rollStartPosition = currentPosition;
 

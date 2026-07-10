@@ -1,7 +1,7 @@
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
 import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
-import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
-import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
+import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import { collectMovementLogEvents } from '$lib/game/utils/movementLogEvents';
 import { addReplayToState } from '$lib/game/utils/movementReplayUtils';
 import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
 import type { ApplyGalactopolyResult } from '../types';
@@ -31,33 +31,25 @@ function maybeJailEvent(
     return createJailSentEvent(player, playerSlot, jailReasonForRoll(movement));
 }
 
-function maybeDoublesEvent(
-    player: ReturnType<typeof requirePlayer>,
-    playerSlot: number,
-    roll: ReturnType<typeof DiceRoller.roll>
-): PlayerEventPayload | undefined {
-    if (!roll.isDoubles) return undefined;
-    return createPlayerEvent(
-        playerSlot,
-        player.name,
-        player.token,
-        'roll-doubles',
-        `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles (${roll.die1} and ${roll.die2})`
-    );
-}
-
 function collectRollEvents(
+    gs: GalactopolyGameState,
     player: ReturnType<typeof requirePlayer>,
     playerSlot: number,
     movement: PlayerMovementResult,
     roll: ReturnType<typeof DiceRoller.roll>,
     processedEvent?: PlayerEventPayload
 ): PlayerEventPayload[] {
-    return [
-        maybeJailEvent(player, playerSlot, movement),
-        processedEvent,
-        maybeDoublesEvent(player, playerSlot, roll)
-    ].filter((event): event is PlayerEventPayload => event !== undefined);
+    const events = collectMovementLogEvents(gs, player, playerSlot, roll, {
+        newPosition: movement.newPosition,
+        passedHyperwarp: movement.passedHyperwarp,
+        landingAction: movement.landingAction
+    });
+
+    const jailEvent = maybeJailEvent(player, playerSlot, movement);
+    if (jailEvent) events.push(jailEvent);
+    if (processedEvent) events.push(processedEvent);
+
+    return events;
 }
 
 function rollPresentation(
@@ -94,7 +86,7 @@ export function applyRoll(gs: GalactopolyGameState, playerSlot: number): ApplyGa
 
     addReplayToState(gs, movementReplays);
     const processed = processAutomaticLandingActions(gs, playerSlot, movement.landingAction);
-    const playerEvents = collectRollEvents(player, playerSlot, movement, roll, processed?.playerEvent);
+    const playerEvents = collectRollEvents(gs, player, playerSlot, movement, roll, processed?.playerEvent);
 
     return { presentation: rollPresentation(movement, roll, movementReplays, playerEvents) };
 }

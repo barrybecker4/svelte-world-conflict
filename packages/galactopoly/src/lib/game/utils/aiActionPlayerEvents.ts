@@ -22,8 +22,14 @@ export function resolveAiActionEventType(action: AiActionLike): PlayerEventType 
             return 'decline-property';
         case 'draw-card':
             return 'draw-card';
+        case 'roll-dice':
+            return 'roll-dice';
         case 'roll-doubles':
             return 'roll-doubles';
+        case 'hyperwarp-pass':
+            return 'hyperwarp-pass';
+        case 'money':
+            return 'money';
         case 'trade-offer':
             return 'trade-offer';
         case 'trade-accept':
@@ -41,7 +47,10 @@ export function resolveAiActionEventType(action: AiActionLike): PlayerEventType 
         case 'none':
             if (/prison|Prison/.test(action.message)) return 'jail-action';
             if (action.message.includes('from the Lottery')) return 'lottery';
+            if (action.message.includes('passes Hyperwarp')) return 'hyperwarp-pass';
+            if (/\brolls?\s+\d+/i.test(action.message) || /\brolled\s+\d+/i.test(action.message)) return 'roll-dice';
             if (action.message.includes('lands on')) return 'land-on';
+            if (/\b(collects|pays)\s+<strong>\d+/i.test(action.message)) return 'money';
             return null;
         default:
             return null;

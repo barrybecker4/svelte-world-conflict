@@ -4,6 +4,12 @@ import { CardManager } from '$lib/game/mechanics/CardManager';
 import { type LandingAction, LandingHandler } from '$lib/game/mechanics/LandingHandler';
 import { calculateSpacesBetween, wouldPassHyperwarp } from '$lib/game/constants/movementOrder';
 import { createPlayerEvent, type PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
+import {
+    createCardMoneyEvent,
+    createHyperwarpPassEvent,
+    createLandingEvent
+} from '$lib/game/utils/movementLogEvents';
+import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { addReplayToState, createMovementReplay } from '$lib/game/utils/movementReplayUtils';
 import type { ApplyGalactopolyResult } from '../types';
@@ -165,7 +171,22 @@ export function applyExecuteCardAction(
         card.action.type === 'move' || card.action.type === 'jail'
             ? recordCardMovement(gs, playerSlot, card, currentPos, landing.newPosition, landing.isDiagonal)
             : undefined;
+    const player = requirePlayer(gs, playerSlot);
     const playerEvents = maybeJailCardEvent(card, gs, playerSlot);
+
+    if (card.action.type === 'money' && result.credits !== undefined) {
+        playerEvents.push(createCardMoneyEvent(player, result.credits, card.title));
+    }
+
+    if (card.action.type === 'move' || card.action.type === 'jail') {
+        if (passedHyperwarp) {
+            playerEvents.push(createHyperwarpPassEvent(player, gs.state.settings.hyperwarpPassingAmount));
+        }
+        const landingEvent = createLandingEvent(gs, player, landing.newPosition, landing.landingAction);
+        if (landingEvent) playerEvents.push(landingEvent);
+        const processed = processAutomaticLandingActions(gs, playerSlot, landing.landingAction);
+        if (processed?.playerEvent) playerEvents.push(processed.playerEvent);
+    }
 
     return {
         presentation: {

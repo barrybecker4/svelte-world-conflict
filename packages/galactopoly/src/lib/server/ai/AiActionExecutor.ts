@@ -18,6 +18,7 @@ import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog, formatPropertyNameForLog } from '$lib/utils/logMessageUtils';
 import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
+import { formatLandingMessage } from '$lib/game/utils/movementLogEvents';
 import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
 import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
 
@@ -75,16 +76,7 @@ export class AiActionExecutor {
         newPosition: number,
         landingAction: LandingAction
     ): string | null {
-        if (landingAction.propertyId && landingAction.propertyName) {
-            return `${formatPlayerNameForLog(playerName, playerSlot)} lands on ${formatPropertyNameForLog(landingAction.propertyName, landingAction.propertyId)}`;
-        }
-
-        const space = landingAction.space ?? gameState.getBoardSpaceAtPosition(newPosition);
-        if (!space?.name) {
-            return null;
-        }
-
-        return `${formatPlayerNameForLog(playerName, playerSlot)} lands on ${space.name}`;
+        return formatLandingMessage(gameState, playerName, playerSlot, newPosition, landingAction);
     }
 
     /**

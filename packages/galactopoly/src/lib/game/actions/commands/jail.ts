@@ -5,6 +5,7 @@ import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { addReplayToState, type DiceRoll } from '$lib/game/utils/movementReplayUtils';
 import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
+import { collectMovementLogEvents } from '$lib/game/utils/movementLogEvents';
 import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
 import type { ApplyGalactopolyResult } from '../types';
 import { createJailSentEvent, requireCurrentTurn, requirePlayer } from './helpers';
@@ -137,7 +138,11 @@ function processReleasedFromJail(
     jailRoll: DiceRoll
 ) {
     const movement = jailReleaseMovement(gs, playerSlot, jailRoll);
-    const extraEvents: PlayerEventPayload[] = [];
+    const extraEvents: PlayerEventPayload[] = collectMovementLogEvents(gs, player, playerSlot, jailRoll, {
+        newPosition: gs.getPlayerPosition(playerSlot),
+        passedHyperwarp: movement.passedHyperwarp,
+        landingAction: movement.landingAction
+    });
     appendLandingEvents(gs, playerSlot, player, movement.landingAction, extraEvents);
     addReplayToState(gs, movement.movementReplays);
     return { ...movement, extraEvents };
