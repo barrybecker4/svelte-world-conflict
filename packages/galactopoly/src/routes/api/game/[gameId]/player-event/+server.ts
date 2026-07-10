@@ -9,6 +9,9 @@ import type { PlayerEventPayload } from 'multiplayer-framework/shared';
 import { validateAndLoadGame, validatePlatform } from '$lib/server/api-utils';
 import { executeGameAction } from '$lib/server/executeGameAction';
 
+/** Ignore transient WS drops during waiting-room → active-game handoff */
+const GAME_START_DISCONNECT_GRACE_MS = 15_000;
+
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
@@ -23,7 +26,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return platformError;
         }
 
-        if (body?.type !== 'disconnect') {
+        if (body?.type !== 'disconnect' && body?.type !== 'reconnect') {
             return json({ ok: true });
         }
 
@@ -52,14 +55,44 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ ok: true });
         }
 
+        if (body.type === 'reconnect') {
+            const disconnectedSlots = gameState.state.disconnectedPlayerSlots || [];
+            if (!disconnectedSlots.includes(playerSlot)) {
+                return json({ ok: true });
+            }
+
+            logger.info(`Player ${player.name} (slot ${playerSlot}) reconnected to game ${gameId}`);
+
+            const { gameState: nextState } = await executeGameAction({
+                gameId,
+                game,
+                gameState,
+                gameStorage,
+                platform,
+                action: { type: 'playerReconnected', playerSlot }
+            });
+
+            return json({ ok: true, gameState: nextState });
+        }
+
         const disconnectedSlots = gameState.state.disconnectedPlayerSlots || [];
         if (disconnectedSlots.includes(playerSlot)) {
             return json({ ok: true });
         }
 
+        if (gameState.state.turnNumber === 1) {
+            const timeSinceUpdate = Date.now() - (game.lastUpdateAt ?? 0);
+            if (timeSinceUpdate < GAME_START_DISCONNECT_GRACE_MS) {
+                logger.debug(
+                    `Ignoring disconnect for ${player.name} during game-start grace period (${timeSinceUpdate}ms)`
+                );
+                return json({ ok: true });
+            }
+        }
+
         logger.info(`Player ${player.name} (slot ${playerSlot}) left game ${gameId}; token removed from board`);
 
-        await executeGameAction({
+        const { gameState: nextState } = await executeGameAction({
             gameId,
             game,
             gameState,
@@ -68,7 +101,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             action: { type: 'playerDisconnected', playerSlot }
         });
 
-        return json({ ok: true });
+        return json({ ok: true, gameState: nextState });
     } catch (error) {
         logger.error('Error processing player-event:', error);
         return json({ error: 'Failed to process player event' }, { status: 500 });

@@ -9,6 +9,35 @@ import type {
 } from './types';
 import { stateForPersistence } from './stateForPersistence';
 
+import type { DiceRoll } from '$lib/game/mechanics/DiceRoller';
+
+export interface ReduceGalactopolyOptions {
+    wirePresentation?: GalactopolyActionPresentation;
+}
+
+function authoritativeRollFromPresentation(
+    presentation?: GalactopolyActionPresentation
+): DiceRoll | undefined {
+    if (presentation?.rollResult) {
+        return {
+            die1: presentation.rollResult.die1,
+            die2: presentation.rollResult.die2,
+            total: presentation.rollResult.total,
+            isDoubles: presentation.rollResult.isDoubles
+        };
+    }
+
+    const replayRoll = presentation?.movementReplays?.find(replay => replay.diceRoll)?.diceRoll;
+    if (!replayRoll) return undefined;
+
+    return {
+        die1: replayRoll.die1,
+        die2: replayRoll.die2,
+        total: replayRoll.total,
+        isDoubles: replayRoll.die1 === replayRoll.die2
+    };
+}
+
 export interface ReduceGalactopolyResult {
     presentation?: GalactopolyActionPresentation;
     extra?: ApplyGalactopolyResult['extra'];
@@ -46,9 +75,15 @@ function mergePresentation(
 /**
  * Apply one authoritative action. Mutates `state` in place and increments `actionSeq`.
  */
-export function reduceGalactopoly(state: GalactopolyGameStateData, action: GalactopolyAction): ReduceGalactopolyResult {
+export function reduceGalactopoly(
+    state: GalactopolyGameStateData,
+    action: GalactopolyAction,
+    options?: ReduceGalactopolyOptions
+): ReduceGalactopolyResult {
     const gs = GalactopolyGameState.fromJSON(state);
-    const result = applyGalactopolyAction(gs, action);
+    const authoritativeRoll =
+        action.type === 'roll' ? authoritativeRollFromPresentation(options?.wirePresentation) : undefined;
+    const result = applyGalactopolyAction(gs, action, { authoritativeRoll });
 
     const capturedReplays = captureMovementReplays(gs);
     const presentation = mergePresentation(result.presentation, capturedReplays);

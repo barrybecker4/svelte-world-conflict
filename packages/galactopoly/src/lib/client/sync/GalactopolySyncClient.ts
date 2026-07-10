@@ -97,7 +97,8 @@ export class GalactopolySyncClient {
 
         const prev = cloneGameState(this.syncState.state);
         const next = cloneGameState(this.syncState.state);
-        reduceGalactopoly(next, action as GalactopolyAction);
+        const wireAction = action as GalactopolyWireAction;
+        reduceGalactopoly(next, wireAction, { wirePresentation: wireAction.presentation });
         this.syncState.state = next;
         this.syncState.localSeq = seq;
         this.syncState.prevState = prev;

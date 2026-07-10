@@ -1,4 +1,5 @@
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
+import type { DiceRoll } from '$lib/game/mechanics/DiceRoller';
 import type { ApplyGalactopolyResult, GalactopolyAction } from '../types';
 import { applyAuctionBid, applyAuctionEnd, applyAuctionPass } from './auction';
 import { applyDrawCard, applyExecuteCardAction } from './card';
@@ -13,7 +14,7 @@ import {
 } from './property';
 import { applyRoll } from './roll';
 import { applyTradeAccept, applyTradeNegotiate, applyTradeOffer, applyTradeReject } from './trade';
-import { applyBankrupt, applyEndTurn, applyPlayerDisconnected } from './turn';
+import { applyBankrupt, applyEndTurn, applyPlayerDisconnected, applyPlayerReconnected } from './turn';
 
 function applyPropertyAction(gs: GalactopolyGameState, action: GalactopolyAction): ApplyGalactopolyResult | null {
     switch (action.type) {
@@ -78,10 +79,14 @@ function applyAuctionAction(gs: GalactopolyGameState, action: GalactopolyAction)
     }
 }
 
-function applyPrimaryAction(gs: GalactopolyGameState, action: GalactopolyAction): ApplyGalactopolyResult | null {
+function applyPrimaryAction(
+    gs: GalactopolyGameState,
+    action: GalactopolyAction,
+    options?: { authoritativeRoll?: DiceRoll }
+): ApplyGalactopolyResult | null {
     switch (action.type) {
         case 'roll':
-            return applyRoll(gs, action.playerSlot);
+            return applyRoll(gs, action.playerSlot, options?.authoritativeRoll);
         case 'endTurn':
             return applyEndTurn(gs, action.playerSlot);
         case 'drawCard':
@@ -94,14 +99,20 @@ function applyPrimaryAction(gs: GalactopolyGameState, action: GalactopolyAction)
             return applyBankrupt(gs, action.playerSlot);
         case 'playerDisconnected':
             return applyPlayerDisconnected(gs, action.playerSlot);
+        case 'playerReconnected':
+            return applyPlayerReconnected(gs, action.playerSlot);
         default:
             return null;
     }
 }
 
-export function applyGalactopolyAction(gs: GalactopolyGameState, action: GalactopolyAction): ApplyGalactopolyResult {
+export function applyGalactopolyAction(
+    gs: GalactopolyGameState,
+    action: GalactopolyAction,
+    options?: { authoritativeRoll?: DiceRoll }
+): ApplyGalactopolyResult {
     return (
-        applyPrimaryAction(gs, action) ??
+        applyPrimaryAction(gs, action, options) ??
         applyPropertyAction(gs, action) ??
         applyTradeAction(gs, action) ??
         applyAuctionAction(gs, action) ??

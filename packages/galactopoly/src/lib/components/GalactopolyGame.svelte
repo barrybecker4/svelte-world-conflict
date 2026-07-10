@@ -13,7 +13,7 @@
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
     import { GalactopolySyncClient } from '$lib/client/sync/GalactopolySyncClient';
     import { processActionPresentation, resetPresentationTracking } from '$lib/client/sync/processActionPresentation';
-    import { normalizeGameState } from '$lib/client/gameController/GameApiClient';
+    import { normalizeGameState, GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { usePropertyActions } from '$lib/composables/usePropertyActions';
     import { useGameActions } from '$lib/composables/useGameActions';
     import { useTradeActions } from '$lib/composables/useTradeActions';
@@ -142,8 +142,10 @@
     }
 
     syncClient.onStateChange((state, prev, action) => {
-        applyGameStateFromSync(state, prev);
+        // Queue movement animations before applying game state so observers see
+        // dice/position from the replay, not the final persisted position.
         processActionPresentation(action);
+        applyGameStateFromSync(state, prev);
         syncTradeModal(state, action);
     });
 
@@ -349,6 +351,15 @@
     });
 
     // Initialize websocket (needs gameId and playerId from props - these are stable)
+    async function markPlayerPresent(): Promise<void> {
+        try {
+            const apiClient = new GameApiClient(gameId);
+            await apiClient.notifyPlayerReconnect(playerId);
+        } catch (e) {
+            logger.warn('[GalactopolyGame] Failed to notify player reconnect:', e);
+        }
+    }
+
     const websocket = useGameWebSocket(
         () => gameId,
         () => playerId,
@@ -356,6 +367,7 @@
         {
             onConnectionRestored: async () => {
                 try {
+                    await markPlayerPresent();
                     await loadGame();
                     error = null;
                 } catch (e) {
@@ -384,7 +396,9 @@
             await initializeAudio();
             await loadGame();
             // Don't await websocket setup - it can happen in background
-            websocket.setupWebSocket().catch(err => {
+            websocket.setupWebSocket().then(async () => {
+                await markPlayerPresent();
+            }).catch(err => {
                 logger.warn('WebSocket setup failed:', err);
             });
         } catch (err) {

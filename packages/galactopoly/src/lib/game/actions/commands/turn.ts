@@ -95,6 +95,17 @@ function shouldSkipDisconnect(gs: GalactopolyGameState, playerSlot: number): boo
     return (gs.state.disconnectedPlayerSlots || []).includes(playerSlot);
 }
 
+export function applyPlayerReconnected(gs: GalactopolyGameState, playerSlot: number): ApplyGalactopolyResult {
+    const player = gs.getPlayerBySlot(playerSlot);
+    if (!player || player.isAI) return { presentation: emptyPresentation() };
+
+    const disconnectedSlots = gs.state.disconnectedPlayerSlots || [];
+    if (!disconnectedSlots.includes(playerSlot)) return { presentation: emptyPresentation() };
+
+    gs.state.disconnectedPlayerSlots = disconnectedSlots.filter(slot => slot !== playerSlot);
+    return { presentation: emptyPresentation() };
+}
+
 export function applyPlayerDisconnected(gs: GalactopolyGameState, playerSlot: number): ApplyGalactopolyResult {
     if (shouldSkipDisconnect(gs, playerSlot)) return { presentation: emptyPresentation() };
 

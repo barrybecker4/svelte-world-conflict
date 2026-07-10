@@ -31,6 +31,7 @@ export class TurnManager {
         state.state.hasRolled = false;
         state.state.doublesCount = 0;
         state.state.canBuild = false;
+        state.state.lastDiceRoll = undefined;
     }
 
     /**

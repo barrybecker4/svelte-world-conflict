@@ -36,12 +36,14 @@ describe('TurnManager', () => {
             state.state.hasRolled = true;
             state.state.doublesCount = 2;
             state.state.canBuild = true;
+            state.state.lastDiceRoll = { die1: 3, die2: 3, total: 6, isDoubles: true };
 
             TurnManager.advanceTurn(state);
 
             expect(state.state.hasRolled).toBe(false);
             expect(state.state.doublesCount).toBe(0);
             expect(state.state.canBuild).toBe(false);
+            expect(state.state.lastDiceRoll).toBeUndefined();
         });
 
         it('should end game when only one player remains', () => {

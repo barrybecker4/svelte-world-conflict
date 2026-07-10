@@ -64,6 +64,7 @@ export class GameApiClient {
     joinGame = gameManagement.joinGame;
     startGame = gameManagement.startGame;
     leaveGame = gameManagement.leaveGame;
+    notifyPlayerReconnect = gameManagement.notifyPlayerReconnect;
 
     // Game action methods
     rollDice = gameActions.rollDice;

@@ -1,5 +1,6 @@
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { DiceRoller } from '$lib/game/mechanics/DiceRoller';
+import { DiceRoller, type DiceRoll } from '$lib/game/mechanics/DiceRoller';
+import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
 import { collectMovementLogEvents } from '$lib/game/utils/movementLogEvents';
 import { addReplayToState } from '$lib/game/utils/movementReplayUtils';
@@ -72,11 +73,29 @@ function rollPresentation(
     };
 }
 
-export function applyRoll(gs: GalactopolyGameState, playerSlot: number): ApplyGalactopolyResult {
+function resolveRoll(gs: GalactopolyGameState, authoritativeRoll?: DiceRoll): DiceRoll {
+    if (authoritativeRoll) {
+        gs.rng.nextInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES);
+        gs.rng.nextInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES);
+        return {
+            die1: authoritativeRoll.die1,
+            die2: authoritativeRoll.die2,
+            total: authoritativeRoll.total,
+            isDoubles: authoritativeRoll.isDoubles ?? authoritativeRoll.die1 === authoritativeRoll.die2
+        };
+    }
+    return DiceRoller.roll(gs);
+}
+
+export function applyRoll(
+    gs: GalactopolyGameState,
+    playerSlot: number,
+    authoritativeRoll?: DiceRoll
+): ApplyGalactopolyResult {
     requireCurrentTurn(gs, playerSlot);
     validateDiceRoll(gs, playerSlot);
 
-    const roll = DiceRoller.roll(gs);
+    const roll = resolveRoll(gs, authoritativeRoll);
     gs.state.lastDiceRoll = roll;
 
     const oldPosition = gs.getPlayerPosition(playerSlot);

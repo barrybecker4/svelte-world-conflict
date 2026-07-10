@@ -43,6 +43,6 @@ export function getActivePlayers(state: GalactopolyGameState): Player[] {
         return activeTurnOrder.map(slotIndex => playerMap.get(slotIndex)!).filter(Boolean);
     }
 
-    // No turn order set, return in slot order
-    return activePlayers;
+    // No turn order set, return in slot index order
+    return activePlayers.sort((a, b) => a.slotIndex - b.slotIndex);
 }

@@ -157,4 +157,37 @@ describe('GalactopolySyncClient', () => {
 
         expect(toMortgagedPropertyIds(liveState.mortgagedProperties)).toEqual(before);
     });
+
+    it('applyAction uses authoritative roll from wire presentation', () => {
+        const client = new GalactopolySyncClient();
+        const initial = minimalState();
+        initial.hasRolled = false;
+        client.reset(initial);
+
+        const playerSlot = initial.currentPlayerSlot;
+        const authoritativeRoll = { die1: 4, die2: 5, total: 9, isDoubles: false };
+
+        const applied = client.applyAction(1, {
+            type: 'roll',
+            playerSlot,
+            presentation: {
+                rollResult: authoritativeRoll,
+                movementReplays: [
+                    {
+                        id: 'movement-test-1',
+                        playerSlotIndex: playerSlot,
+                        fromPosition: initial.playerPositions[playerSlot] ?? 10,
+                        toPosition: ((initial.playerPositions[playerSlot] ?? 10) + 9) % 40,
+                        spaces: 9,
+                        isDiagonal: false,
+                        timestamp: Date.now(),
+                        diceRoll: { die1: 4, die2: 5, total: 9 }
+                    }
+                ]
+            }
+        });
+
+        expect(applied).toBe('ok');
+        expect(client.getSnapshot().state!.lastDiceRoll).toEqual(authoritativeRoll);
+    });
 });

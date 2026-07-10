@@ -64,7 +64,8 @@ export type GalactopolyAction =
     | { type: 'auctionBid'; playerSlot: number; amount: number }
     | { type: 'auctionPass'; playerSlot: number }
     | { type: 'auctionEnd' }
-    | { type: 'playerDisconnected'; playerSlot: number };
+    | { type: 'playerDisconnected'; playerSlot: number }
+    | { type: 'playerReconnected'; playerSlot: number };
 
 /** Action as sent on the wire; any variant may carry ephemeral presentation metadata. */
 export type GalactopolyWireAction = GalactopolyAction & {

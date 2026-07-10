@@ -71,6 +71,37 @@
         }
     });
 
+    // HTTP fallback: refetch when entering lobby and poll while waiting (WebSocket pushes can be missed)
+    $effect(() => {
+        if (currentView !== 'lobby' || showNameInput || !gamesManager) {
+            return;
+        }
+
+        const manager = gamesManager;
+        void manager.loadOpenGames();
+
+        const intervalId = setInterval(() => {
+            void manager.loadOpenGames();
+        }, 10000);
+
+        const onVisibilityChange = () => {
+            if (typeof document !== 'undefined' && !document.hidden) {
+                void manager.loadOpenGames();
+            }
+        };
+
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', onVisibilityChange);
+        }
+
+        return () => {
+            clearInterval(intervalId);
+            if (typeof document !== 'undefined') {
+                document.removeEventListener('visibilitychange', onVisibilityChange);
+            }
+        };
+    });
+
     onDestroy(() => {
         unsubGames?.();
         unsubLoading?.();

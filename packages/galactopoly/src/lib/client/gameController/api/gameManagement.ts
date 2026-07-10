@@ -130,3 +130,18 @@ export async function leaveGame(this: GameApiClient, playerId: string): Promise<
         'Failed to leave game'
     );
 }
+
+/**
+ * Notify the server that this player has an active WebSocket again (clears disconnect skip in turn order).
+ */
+export async function notifyPlayerReconnect(this: GameApiClient, playerId: string): Promise<void> {
+    await this.makeRequest(
+        '/player-event',
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'reconnect', playerId, timestamp: Date.now() })
+        },
+        'Failed to notify player reconnect'
+    );
+}
