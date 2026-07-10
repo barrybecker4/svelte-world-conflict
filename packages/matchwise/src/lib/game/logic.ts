@@ -125,6 +125,23 @@ function dealFromDeck(state: MatchwiseGameState, count: number): number {
     return dealt;
 }
 
+function collapseBoardToBaseIfMatched(state: MatchwiseGameState): void {
+    if (!hasMatchOnBoard(state)) return;
+
+    while (state.visibleCardIds.length > INITIAL_VISIBLE_CARDS) {
+        const extraIndex = state.visibleCardIds.length - 1;
+        const id = state.visibleCardIds[extraIndex];
+        if (id !== null) {
+            state.deckCardIds.unshift(id);
+        }
+        state.visibleCardIds.pop();
+    }
+
+    while (countVisibleCards(state) < INITIAL_VISIBLE_CARDS && state.deckCardIds.length > 0) {
+        dealFromDeck(state, 1);
+    }
+}
+
 export function autoDealIfNoMatch(state: MatchwiseGameState): void {
     while (
         countVisibleCards(state) < MAX_VISIBLE_CARDS &&
@@ -287,6 +304,7 @@ export function claimMatch(game: GameRecord, slotIndex: number, cardIds: string[
     const slotsBefore = [...state.visibleCardIds];
     nullOutClaimedSlots(state, unique);
     dealFromDeck(state, CARDS_PER_REFILL);
+    collapseBoardToBaseIfMatched(state);
     autoDealIfNoMatch(state);
 
     state.scores[key] = (state.scores[key] ?? 0) + 1;

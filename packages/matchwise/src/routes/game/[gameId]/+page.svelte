@@ -259,6 +259,29 @@
         playSoundSafe(audioSystem, SOUNDS.GAME_OVER);
     }
 
+    function applyRemoteGameUpdate(data: GameRecord) {
+        const game = { ...data, matchwise: normalizeMatchwiseState(data.matchwise) };
+        room.game = game;
+
+        if (game.status === 'COMPLETED') {
+            room.uiPhase = 'completed';
+            selectedIds = [];
+            playGameOverSound();
+            const claim = game.matchwise.lastClaim;
+            if (claim && claim.seq > lastSeenClaimSeq) {
+                void playClaimAnimation(game, claim);
+            }
+            return;
+        }
+
+        void maybePlayRemoteClaimAnimation(game);
+    }
+
+    function handleWsGameUpdate(data: GameRecord) {
+        if (room.uiPhase !== 'playing') return;
+        applyRemoteGameUpdate(data);
+    }
+
     useWaitingRoomSync({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
@@ -268,6 +291,7 @@
         fetchState: () => {
             void room.loadGame({ silent: true });
         },
+        onGameUpdate: handleWsGameUpdate,
         onConnectionChange: connected => {
             wsConnected = connected;
         }

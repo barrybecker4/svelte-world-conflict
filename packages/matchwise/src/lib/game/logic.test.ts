@@ -14,7 +14,7 @@ import {
     isPracticeGame
 } from './logic';
 import { createNewGameRecord } from './initialState';
-import { PLAYER_COLORS } from './constants';
+import { INITIAL_VISIBLE_CARDS, PLAYER_COLORS } from './constants';
 import type { MatchwiseCard } from './types';
 
 describe('createFullDeck', () => {
@@ -111,6 +111,21 @@ describe('claimMatch', () => {
             expect(id).not.toBeNull();
             expect(match.includes(id!)).toBe(false);
         }
+    });
+
+    it('returns to 12 cards after a claim on an expanded board', () => {
+        const game = activeGame();
+        const state = game.matchwise;
+        const base = state.visibleCardIds.filter((id): id is string => id !== null);
+        const extras = state.deckCardIds.splice(0, 3);
+        state.visibleCardIds = [...base, ...extras];
+        expect(state.visibleCardIds).toHaveLength(15);
+
+        const match = findFirstMatch(state)!;
+        claimMatch(game, 0, match);
+
+        expect(state.visibleCardIds).toHaveLength(INITIAL_VISIBLE_CARDS);
+        expect(countVisibleCards(state)).toBe(INITIAL_VISIBLE_CARDS);
     });
 
     it('records lastClaim on invalid match', () => {
