@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { LandingHandler } from '../LandingHandler';
+import { TaxManager } from '../TaxManager';
 import { createTestGameState, createPropertyOwnershipScenario } from './testHelpers';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../../constants/boardLayout';
 import { PROPERTIES } from '../../constants/properties';
@@ -92,10 +93,10 @@ describe('LandingHandler', () => {
                 }
             });
 
-            it('should calculate wealth tax as 10% of hyperwarp amount', () => {
+            it('should calculate wealth tax via TaxManager (min of 200 and 10% of credits)', () => {
                 const wealthTaxSpace = state.state.board.find(s => s.type === 'wealth-tax');
                 if (wealthTaxSpace) {
-                    const expectedTax = Math.floor(state.state.settings.hyperwarpPassingAmount * 0.1);
+                    const expectedTax = TaxManager.calculateWealthTax(state, 0);
                     const action = LandingHandler.handleLanding(state, 0, wealthTaxSpace.position);
 
                     expect(action.type).toBe('tax');

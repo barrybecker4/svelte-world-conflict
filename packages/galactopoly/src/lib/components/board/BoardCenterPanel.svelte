@@ -10,6 +10,7 @@
     import { goto } from '$app/navigation';
     import CreditChangeFloatingText from '../ui/CreditChangeFloatingText.svelte';
     import { useNegativeCreditsTimer } from '$lib/composables/useNegativeCreditsTimer';
+    import { canRollAgainThisTurn, shouldShowRollDiceButton } from '$lib/composables/rollTurnActions';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -67,9 +68,7 @@
             return true;
         }
 
-        const lastRoll = gameState.lastDiceRoll;
-        const isDoubles = lastRoll ? lastRoll.die1 === lastRoll.die2 : false;
-        if (isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3) {
+        if (canRollAgainThisTurn(gameState)) {
             return false;
         }
 
@@ -176,10 +175,8 @@
             if (jailStatus?.canPay && canAffordJailFine && !hasGetOutOfJailCard) return 'jail-pay';
             return 'jail-roll';
         }
-        if (!isPlayerInJail && !gameState.hasRolled && onRollDice) {
-            const isDoublesAgain =
-                gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3;
-            return isDoublesAgain ? 'roll-again' : 'roll';
+        if (!isPlayerInJail && onRollDice && shouldShowRollDiceButton(gameState)) {
+            return canRollAgainThisTurn(gameState) ? 'roll-again' : 'roll';
         }
         if (gameState.hasRolled && onEndTurn && canEndTurn && !isEndTurnDisabled) {
             return 'end-turn';
@@ -247,8 +244,8 @@
                                 ? 'use-card'
                                 : undefined}
                     />
-                {:else if currentTurnSlotIndex === playerSlotIndex && !gameState.hasRolled && onRollDice && !isPlayerInJail}
-                    {#if gameState.lastDiceRoll?.isDoubles && gameState.doublesCount > 0 && gameState.doublesCount < 3 && !isPlayerInJail}
+                {:else if currentTurnSlotIndex === playerSlotIndex && onRollDice && !isPlayerInJail && shouldShowRollDiceButton(gameState)}
+                    {#if canRollAgainThisTurn(gameState) && gameState.lastDiceRoll}
                         <button
                             class="game-button game-button-primary"
                             class:action-primary={primaryAction === 'roll-again'}
@@ -265,7 +262,7 @@
 
                 {#if isCurrentPlayerEliminated && !isGameCompleted}
                     <button class="game-button game-button-primary" onclick={handleLeave}> Leave </button>
-                {:else if !isGameCompleted && currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn}
+                {:else if !isGameCompleted && currentTurnSlotIndex === playerSlotIndex && gameState.hasRolled && onEndTurn && !canRollAgainThisTurn(gameState)}
                     <button
                         class="game-button game-button-primary"
                         class:disabled={isEndTurnDisabled}

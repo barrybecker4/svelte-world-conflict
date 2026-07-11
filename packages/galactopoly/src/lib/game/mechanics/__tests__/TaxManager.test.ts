@@ -60,6 +60,58 @@ describe('TaxManager', () => {
         });
     });
 
+    describe('getWealthTaxBreakdown', () => {
+        it('returns uncapped breakdown when 10% is below 200', () => {
+            state.state.playerCredits[0] = 1000;
+
+            const breakdown = TaxManager.getWealthTaxBreakdown(state, 0);
+
+            expect(breakdown).toEqual({
+                amount: 100,
+                credits: 1000,
+                tenPercent: 100,
+                capped: false
+            });
+        });
+
+        it('returns capped breakdown when 10% exceeds 200', () => {
+            state.state.playerCredits[0] = 3000;
+
+            const breakdown = TaxManager.getWealthTaxBreakdown(state, 0);
+
+            expect(breakdown).toEqual({
+                amount: 200,
+                credits: 3000,
+                tenPercent: 300,
+                capped: true
+            });
+        });
+    });
+
+    describe('formatWealthTaxExplanation', () => {
+        it('formats uncapped explanation', () => {
+            expect(
+                TaxManager.formatWealthTaxExplanation({
+                    amount: 100,
+                    credits: 1000,
+                    tenPercent: 100,
+                    capped: false
+                })
+            ).toBe('(10% of $1,000)');
+        });
+
+        it('formats capped explanation', () => {
+            expect(
+                TaxManager.formatWealthTaxExplanation({
+                    amount: 200,
+                    credits: 3000,
+                    tenPercent: 300,
+                    capped: true
+                })
+            ).toBe('(capped at $200; 10% of $3,000 = $300)');
+        });
+    });
+
     describe('calculateLuxuryTax', () => {
         it('should return 0 when total wealth is below 1000', () => {
             state.state.playerCredits[0] = 500;

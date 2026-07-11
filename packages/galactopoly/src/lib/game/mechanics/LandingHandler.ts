@@ -7,6 +7,7 @@ import type { BoardSpace } from '../entities/gameTypes';
 import { SPACEPORT_PROPERTIES, UTILITY_PROPERTIES } from '../constants/boardLayout';
 import { PropertyManager } from './PropertyManager';
 import { RentCalculator } from './RentCalculator';
+import { TaxManager } from './TaxManager';
 import { getPropertyByAnyType, getPropertyName } from './propertyUtils';
 
 export interface LandingAction {
@@ -125,7 +126,7 @@ export class LandingHandler {
 
         // Check for tax spaces
         if (space.type === 'wealth-tax') {
-            const taxAmount = Math.floor(state.state.settings.hyperwarpPassingAmount * 0.1); // 10% of Hyperwarp amount
+            const taxAmount = TaxManager.calculateWealthTax(state, playerSlot);
             return {
                 type: 'tax',
                 space,

@@ -391,7 +391,13 @@ describe('AiActionExecutor', () => {
 
             vi.spyOn(TaxManager, 'payWealthTax').mockReturnValue({
                 success: true,
-                amount: 200
+                amount: 200,
+                breakdown: {
+                    amount: 200,
+                    credits: 3000,
+                    tenPercent: 300,
+                    capped: true
+                }
             } as any);
 
             await AiActionExecutor.executeDecision(gameState, playerSlot, decision, actions, playerName);
@@ -400,6 +406,7 @@ describe('AiActionExecutor', () => {
             expect(actions).toHaveLength(1);
             expect(actions[0].type).toBe('pay-tax');
             expect(actions[0].taxAmount).toBe(200);
+            expect(actions[0].message).toContain('(capped at $200; 10% of $3,000 = $300)');
         });
 
         it('should execute pay-tax decision for luxury tax', async () => {

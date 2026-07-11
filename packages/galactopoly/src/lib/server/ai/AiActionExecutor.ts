@@ -544,10 +544,14 @@ export class AiActionExecutor {
         const taxName = decision.taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
 
         if (result.success) {
+            const explanation =
+                decision.taxType === 'wealth-tax' && result.breakdown
+                    ? ` ${TaxManager.formatWealthTaxExplanation(result.breakdown)}`
+                    : '';
             actions.push({
                 ...decision,
                 taxAmount: result.amount,
-                message: `${formatPlayerNameForLog(playerName, playerSlot)} pays ${result.amount} credits in ${taxName}`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} pays ${formatCredits(result.amount)} credits in ${taxName}${explanation}`
             });
         } else {
             actions.push({

@@ -44,7 +44,13 @@ describe('landingProcessing', () => {
         it('returns playerEvent with Wealth Tax when payWealthTax succeeds', () => {
             vi.spyOn(TaxManager, 'payWealthTax').mockReturnValue({
                 success: true,
-                amount: 100
+                amount: 100,
+                breakdown: {
+                    amount: 100,
+                    credits: 1000,
+                    tenPercent: 100,
+                    capped: false
+                }
             });
             const result = processTaxLanding(gameState, 0, {
                 type: 'tax',
@@ -54,6 +60,27 @@ describe('landingProcessing', () => {
             expect(result!.playerEvent).toBeDefined();
             expect(result!.playerEvent!.eventType).toBe('pay-tax');
             expect(result!.playerEvent!.message).toContain('Wealth Tax');
+            expect(result!.playerEvent!.message).toContain('(10% of $1,000)');
+        });
+
+        it('includes capped calculation in Wealth Tax event message', () => {
+            vi.spyOn(TaxManager, 'payWealthTax').mockReturnValue({
+                success: true,
+                amount: 200,
+                breakdown: {
+                    amount: 200,
+                    credits: 3000,
+                    tenPercent: 300,
+                    capped: true
+                }
+            });
+            const result = processTaxLanding(gameState, 0, {
+                type: 'tax',
+                space: { type: 'wealth-tax', position: 4 } as any
+            });
+            expect(result!.playerEvent!.message).toContain(
+                '(capped at $200; 10% of $3,000 = $300)'
+            );
         });
 
         it('returns playerEvent with Luxury Tax when payLuxuryTax succeeds', () => {

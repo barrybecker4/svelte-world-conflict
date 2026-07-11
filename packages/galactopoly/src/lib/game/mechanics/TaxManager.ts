@@ -5,16 +5,49 @@
 import type { GalactopolyGameState } from '../state/GalactopolyGameState';
 import { getPropertyPrice } from './propertyUtils';
 import { addToLotteryPool } from '../utils/lotteryPoolUtils';
+import { formatCredits } from '$lib/utils/formatUtils';
+
+export const WEALTH_TAX_CAP = 200;
+
+export interface WealthTaxBreakdown {
+    amount: number;
+    credits: number;
+    tenPercent: number;
+    capped: boolean;
+}
 
 export class TaxManager {
+    /**
+     * Breakdown of wealth tax: min of $200 or 10% of current credits
+     */
+    static getWealthTaxBreakdown(state: GalactopolyGameState, playerSlot: number): WealthTaxBreakdown {
+        const credits = state.getPlayerCredits(playerSlot);
+        const tenPercent = Math.floor(credits * 0.1);
+        const amount = Math.min(WEALTH_TAX_CAP, tenPercent);
+        return {
+            amount,
+            credits,
+            tenPercent,
+            capped: tenPercent > WEALTH_TAX_CAP
+        };
+    }
+
+    /**
+     * Parenthetical explanation of how wealth tax was computed
+     */
+    static formatWealthTaxExplanation(breakdown: WealthTaxBreakdown): string {
+        if (breakdown.capped) {
+            return `(capped at ${formatCredits(WEALTH_TAX_CAP)}; 10% of ${formatCredits(breakdown.credits)} = ${formatCredits(breakdown.tenPercent)})`;
+        }
+        return `(10% of ${formatCredits(breakdown.credits)})`;
+    }
+
     /**
      * Calculate wealth tax
      * Player pays the minimum of $200 credits or 10% of all their current credits
      */
     static calculateWealthTax(state: GalactopolyGameState, playerSlot: number): number {
-        const credits = state.getPlayerCredits(playerSlot);
-        const tenPercent = Math.floor(credits * 0.1);
-        return Math.min(200, tenPercent);
+        return this.getWealthTaxBreakdown(state, playerSlot).amount;
     }
 
     /**
@@ -65,9 +98,10 @@ export class TaxManager {
     static payWealthTax(
         state: GalactopolyGameState,
         playerSlot: number
-    ): { success: boolean; amount: number; error?: string } {
-        const amount = this.calculateWealthTax(state, playerSlot);
-        return this.payTax(state, playerSlot, amount);
+    ): { success: boolean; amount: number; breakdown?: WealthTaxBreakdown; error?: string } {
+        const breakdown = this.getWealthTaxBreakdown(state, playerSlot);
+        const result = this.payTax(state, playerSlot, breakdown.amount);
+        return { ...result, breakdown };
     }
 
     /**

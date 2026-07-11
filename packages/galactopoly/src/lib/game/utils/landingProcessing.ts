@@ -3,7 +3,7 @@
  * Shared by roll, jail-action, and action-sync commands.
  */
 import type { GalactopolyGameState } from '$lib/game/state/GalactopolyGameState';
-import { TaxManager } from '$lib/game/mechanics/TaxManager';
+import { TaxManager, type WealthTaxBreakdown } from '$lib/game/mechanics/TaxManager';
 import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
@@ -31,7 +31,12 @@ export function processTaxLanding(
     }
 
     const spaceType = landingAction.space.type;
-    let taxResult: { success: boolean; amount: number; error?: string };
+    let taxResult: {
+        success: boolean;
+        amount: number;
+        breakdown?: WealthTaxBreakdown;
+        error?: string;
+    };
     let taxType: 'wealth-tax' | 'luxury-tax';
 
     if (spaceType === 'wealth-tax') {
@@ -46,12 +51,16 @@ export function processTaxLanding(
 
     if (taxResult.success && taxResult.amount > 0) {
         const taxName = taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
+        const explanation =
+            taxType === 'wealth-tax' && taxResult.breakdown
+                ? ` ${TaxManager.formatWealthTaxExplanation(taxResult.breakdown)}`
+                : '';
         const playerEvent = createPlayerEvent(
             playerSlot,
             player.name,
             player.token,
             'pay-tax',
-            `${formatPlayerNameForLog(player.name, playerSlot)} pays ${formatCredits(taxResult.amount)} credits in ${taxName}`
+            `${formatPlayerNameForLog(player.name, playerSlot)} pays ${formatCredits(taxResult.amount)} credits in ${taxName}${explanation}`
         );
 
         return { playerEvent };
