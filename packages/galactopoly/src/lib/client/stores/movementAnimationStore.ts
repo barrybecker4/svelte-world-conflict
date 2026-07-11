@@ -145,6 +145,19 @@ export function isPlayerAnimating(playerSlotIndex: number): boolean {
 }
 
 /**
+ * Check if any player is currently animating
+ */
+export function isAnyPlayerAnimating(): boolean {
+    const animations = get(movementAnimations);
+    for (const anim of animations.values()) {
+        if (anim.phase !== 'done') {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * Check if a player is currently in the dice-rolling phase
  */
 export function isPlayerInDiceRollingPhase(playerSlotIndex: number): boolean {

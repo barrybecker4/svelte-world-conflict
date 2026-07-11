@@ -3,6 +3,8 @@
     import TokenIcon from '../board/TokenIcon.svelte';
     import { formatCredits } from '$lib/utils/formatUtils';
     import type { ActionReturn } from 'svelte/action';
+    import { getDisplayCredits, syncDisplayCredits, displayCreditsStore } from '$lib/client/stores/deferredPresentationStore';
+    import { get } from 'svelte/store';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -16,6 +18,23 @@
      * Get players in turn order (fixed sequence, not rotated)
      * The current player will be highlighted but the order remains constant
      */
+    $effect(() => {
+        const credits = gameState?.playerCredits;
+        const players = gameState?.players;
+        if (credits && players) {
+            syncDisplayCredits(credits, players);
+        }
+    });
+
+    let displayCredits = $state<Record<number, number>>({});
+
+    $effect(() => {
+        const unsubscribe = displayCreditsStore.subscribe(value => {
+            displayCredits = value;
+        });
+        return unsubscribe;
+    });
+
     const playersInTurnOrder = $derived.by(() => {
         // Get active players (excluding eliminated)
         const eliminatedSet = new Set(gameState.eliminatedPlayers || []);
@@ -42,7 +61,7 @@
 <div class="players-list">
     {#each playersInTurnOrder as player}
         {@const isCurrentPlayer = player.slotIndex === currentTurnSlotIndex}
-        {@const playerCredits = gameState.playerCredits[player.slotIndex] || 0}
+        {@const playerCredits = displayCredits[player.slotIndex] ?? gameState.playerCredits[player.slotIndex] ?? 0}
         {@const isEliminated = (gameState.eliminatedPlayers || []).includes(player.slotIndex)}
         <div
             class="player-row"
