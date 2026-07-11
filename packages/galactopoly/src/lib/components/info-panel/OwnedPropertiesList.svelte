@@ -12,6 +12,7 @@
     } = $props();
 
     const sortedPropertyIds = $derived([...(gameState.playerProperties[playerSlotIndex] || [])].sort((a, b) => a - b));
+    const goojCount = $derived(gameState.getOutOfJailCards?.[playerSlotIndex] ?? 0);
 </script>
 
 <div class="owned-properties">
@@ -36,6 +37,15 @@
         </div>
     {:else}
         <p class="no-properties">No properties owned</p>
+    {/if}
+    {#if goojCount > 0}
+        <div class="property-item gooj-item" data-testid="get-out-of-jail-card">
+            <span class="color-swatch gooj-swatch" aria-hidden="true"></span>
+            <span class="property-label">
+                Get Out of Interstellar Prison Free
+                {#if goojCount > 1}<span class="gooj-count">×{goojCount}</span>{/if}
+            </span>
+        </div>
     {/if}
 </div>
 
@@ -98,5 +108,20 @@
         font-style: italic;
         font-size: 0.875rem;
         margin: 0;
+    }
+
+    .gooj-item {
+        flex-shrink: 0;
+        margin-top: 0.375rem;
+    }
+
+    .gooj-swatch {
+        background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+    }
+
+    .gooj-count {
+        margin-left: 0.25rem;
+        color: #fbbf24;
+        font-weight: 600;
     }
 </style>
