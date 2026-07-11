@@ -11,6 +11,7 @@ import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger, findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/shared';
 import { generateGameId } from '$lib/server/api-utils';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
+import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
 
 function createPlayer(name: string, slotIndex: number, isAI: boolean = false, difficulty?: 'easy' | 'medium' | 'hard') {
     return createPlayerWithConfig(name, slotIndex, isAI, difficulty);
@@ -94,6 +95,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         // Create game state if active
         let gameState;
         let gameStateObj;
+        let openingPresentation: GalactopolyActionPresentation | undefined;
         if (gameStatus === 'ACTIVE') {
             gameStateObj = GalactopolyGameStateFactory.createInitialState(gameId, playerSlots, settings);
             gameState = gameStateObj.toJSON();
@@ -134,7 +136,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
                 const currentPlayer = gameStateObj.getCurrentPlayer();
                 if (currentPlayer?.isAI) {
                     logger.info(`[new] First player is AI (slot ${currentPlayer.slotIndex}), processing their turn`);
-                    const { gameState: updatedGameState } = await processAiTurns(
+                    const { gameState: updatedGameState, presentation: aiPresentation } = await processAiTurns(
                         gameStateObj,
                         gameId,
                         gameStorage,
@@ -150,9 +152,10 @@ export const POST: RequestHandler = async ({ request, platform }) => {
                     gameState = updatedStateJson;
                     gameRecord.lastUpdateAt = Date.now();
                     await gameStorage.saveGameStrong(gameRecord);
+                    openingPresentation = aiPresentation;
 
                     logger.info(
-                        `[new] AI turn processed. Movement replays: ${updatedStateJson.recentMovementReplays?.length || 0}, hasRolled: ${updatedStateJson.hasRolled}`
+                        `[new] AI turn processed. Movement replays: ${aiPresentation?.movementReplays?.length || 0}, hasRolled: ${updatedStateJson.hasRolled}`
                     );
 
                     // Notify clients that the game has started with the updated state (AI turn already processed)
@@ -200,6 +203,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             player: creatorPlayer,
             playerSlotIndex: creatorPlayer.slotIndex,
             gameState: gameState || null,
+            presentation: openingPresentation,
             message: `Game created successfully as ${gameStatus}`
         });
     } catch (error) {

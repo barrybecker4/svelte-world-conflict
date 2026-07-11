@@ -11,6 +11,7 @@ import {
     isPlayerInDiceRollingPhase,
     getAnimatedPositionReactive
 } from './movementAnimationStore';
+import { isActiveAnimation } from './movementAnimation/queueManager';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { physicalToLogical, logicalToPhysical } from '$lib/game/constants/movementOrder';
@@ -215,17 +216,52 @@ describe('movementAnimationStore', () => {
             expect(animations.has('replay-3')).toBe(true);
         });
 
-        it('should allow simultaneous animations for different players', () => {
+        it('should serialize animations for different players (turn-based)', () => {
             const replay1 = createMockReplay({ id: 'replay-1', playerSlotIndex: 0 });
             const replay2 = createMockReplay({ id: 'replay-2', playerSlotIndex: 1 });
 
             queueMovementReplay(replay1);
             queueMovementReplay(replay2);
 
-            // Both should start immediately (different players)
+            // Both in store (second held at fromPosition until first finishes)
             const animations = get(movementAnimations);
             expect(animations.has('replay-1')).toBe(true);
             expect(animations.has('replay-2')).toBe(true);
+
+            // Only first player is actively animating
+            expect(isPlayerAnimating(0)).toBe(true);
+            expect(isActiveAnimation(0, 'replay-1')).toBe(true);
+            expect(isActiveAnimation(1, 'replay-2')).toBe(false);
+        });
+
+        it('should start second player after first animation completes', async () => {
+            const replay1 = createMockReplay({
+                id: 'replay-1',
+                playerSlotIndex: 0,
+                spaces: 1,
+                fromPosition: 0,
+                toPosition: 1,
+                diceRoll: undefined
+            });
+            const replay2 = createMockReplay({
+                id: 'replay-2',
+                playerSlotIndex: 1,
+                spaces: 1,
+                fromPosition: 0,
+                toPosition: 1,
+                diceRoll: undefined
+            });
+
+            queueMovementReplay(replay1);
+            queueMovementReplay(replay2);
+
+            expect(isActiveAnimation(0, 'replay-1')).toBe(true);
+            expect(isActiveAnimation(1, 'replay-2')).toBe(false);
+
+            // Complete first animation (step + cleanup) and inter-player buffer
+            await vi.advanceTimersByTimeAsync(300 + 500 + 500);
+
+            expect(isActiveAnimation(1, 'replay-2')).toBe(true);
         });
     });
 

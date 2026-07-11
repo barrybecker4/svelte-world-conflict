@@ -6,6 +6,7 @@
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { useSlotInfo } from '$lib/composables/useSlotInfo';
     import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
+    import { stashOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
     const dispatch = createEventDispatcher();
@@ -122,6 +123,7 @@
                 playerSlotIndex: result.player.slotIndex,
                 playerName: result.player.name
             });
+            stashOpeningPresentation(gameId, result.presentation);
 
             const currentGame = await apiClient.getGameState();
             game = currentGame;
@@ -149,7 +151,8 @@
 
         try {
             const apiClient = new GameApiClient(gameId);
-            await apiClient.startGame({ startAnyway: true });
+            const result = await apiClient.startGame({ startAnyway: true });
+            stashOpeningPresentation(gameId, result.presentation);
         } catch (error) {
             logger.error('[WaitingRoom] Error starting game:', error);
         }

@@ -66,10 +66,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         await gameStorage.saveGameStrong(game);
 
+        let openingPresentation;
         const currentPlayer = gameState.getCurrentPlayer();
         if (currentPlayer?.isAI) {
             logger.info(`[start] First player is AI (slot ${currentPlayer.slotIndex}), processing their turn`);
-            const { gameState: updatedGameState } = await processAiTurns(
+            const { gameState: updatedGameState, presentation } = await processAiTurns(
                 gameState,
                 gameId,
                 gameStorage,
@@ -80,6 +81,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             game.gameState = updatedGameState.toJSON();
             game.lastUpdateAt = Date.now();
             await gameStorage.saveGameStrong(game);
+            openingPresentation = presentation;
         }
 
         await broadcastGameSnapshot(gameId, game.gameState!);
@@ -88,7 +90,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         return json({
             success: true,
-            gameState: game.gameState
+            gameState: game.gameState,
+            presentation: openingPresentation
         });
     } catch (error) {
         logger.error('Error starting game:', error);

@@ -4,6 +4,7 @@
  */
 
 import type { GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
 import type { GameApiClient } from '../GameApiClient';
 
 /**
@@ -17,12 +18,14 @@ export async function createGame(data: {
     gameId: string;
     player: { slotIndex: number; name: string };
     gameState?: any;
+    presentation?: GalactopolyActionPresentation;
 }> {
     const { GameApiClient } = await import('../GameApiClient');
     const result = await GameApiClient.makeApiRequest<{
         gameId: string;
         player: { slotIndex: number; name: string };
         gameState?: any;
+        presentation?: GalactopolyActionPresentation;
     }>(
         '/api/game/new',
         {
@@ -83,6 +86,7 @@ export async function joinGame(
 ): Promise<{
     success: boolean;
     player: { slotIndex: number; name: string };
+    presentation?: GalactopolyActionPresentation;
 }> {
     return this.makeRequest(
         '/join',
@@ -104,6 +108,7 @@ export async function startGame(
 ): Promise<{
     success: boolean;
     gameState?: any;
+    presentation?: GalactopolyActionPresentation;
 }> {
     return this.makeRequest(
         '/start',

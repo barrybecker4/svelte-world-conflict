@@ -1,4 +1,4 @@
-import type { GalactopolyWireAction } from '$lib/game/actions/types';
+import type { GalactopolyActionPresentation, GalactopolyWireAction } from '$lib/game/actions/types';
 import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
 import {
     queueDeferredPlayerEvent,
@@ -10,8 +10,7 @@ import { audioSystem, SOUNDS } from '$lib/client/audio';
 
 const processedEventIds = new Set<string>();
 
-export function processActionPresentation(action?: GalactopolyWireAction): void {
-    const presentation = action?.presentation;
+export function processPresentation(presentation?: GalactopolyActionPresentation): void {
     if (!presentation) return;
 
     const hasMovementReplays = (presentation.movementReplays?.length ?? 0) > 0;
@@ -34,6 +33,10 @@ export function processActionPresentation(action?: GalactopolyWireAction): void 
             audioSystem.playSound(SOUNDS.SET_COMPLETED).catch(() => {});
         }
     }
+}
+
+export function processActionPresentation(action?: GalactopolyWireAction): void {
+    processPresentation(action?.presentation);
 }
 
 export function resetPresentationTracking(): void {

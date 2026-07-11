@@ -1,6 +1,7 @@
 /**
  * Queue management for movement animations
- * Handles queuing and sequencing animations for players
+ * Handles queuing and sequencing animations — one at a time across all players
+ * (Galactopoly is turn-based; parallel piece moves look wrong for consecutive AI turns).
  */
 
 import { get } from 'svelte/store';
@@ -16,15 +17,17 @@ import { logger } from 'multiplayer-framework/shared';
 const processedReplayIds = new Set<string>();
 
 /**
- * Queue for pending replays per player (to handle sequential animations)
- * Maps playerSlotIndex -> array of replay IDs waiting to be animated
+ * Global FIFO of replay IDs waiting to start (same or different players).
  */
-const playerReplayQueues = new Map<number, string[]>();
+const pendingStartQueue: string[] = [];
 
 /**
  * Track which player currently has an active animation
  */
 const activePlayerAnimations = new Map<number, string>(); // playerSlotIndex -> replayId
+
+/** Pause between consecutive AI / player moves so turns read as sequential. */
+const INTER_PLAYER_BUFFER_MS = 500;
 
 /**
  * Helper delay function
@@ -79,27 +82,21 @@ export function queueMovementReplay(replay: MovementReplay): void {
     };
 
     // Set the state immediately so it's available for reactive statements
+    // (keeps piece at fromPosition until this replay actually starts playing)
     movementAnimations.update(map => {
         map.set(replay.id, state);
         return new Map(map);
     });
 
-    // Check if this player already has an active animation
-    const hasActiveAnimation = activePlayerAnimations.has(replay.playerSlotIndex);
-
-    if (hasActiveAnimation) {
-        // Queue this replay to start after the current one completes
+    if (activePlayerAnimations.size > 0 || pendingStartQueue.length > 0) {
         logger.debug(
-            `[MovementAnimation] Player ${replay.playerSlotIndex} has active animation, queueing replay ${replay.id}`
+            `[MovementAnimation] Animation in progress, queueing replay ${replay.id} for sequential playback`
         );
-        if (!playerReplayQueues.has(replay.playerSlotIndex)) {
-            playerReplayQueues.set(replay.playerSlotIndex, []);
-        }
-        playerReplayQueues.get(replay.playerSlotIndex)!.push(replay.id);
-    } else {
-        // Start the animation immediately
-        startAnimation(replay.id);
+        pendingStartQueue.push(replay.id);
+        return;
     }
+
+    startAnimation(replay.id);
 }
 
 /**
@@ -142,30 +139,28 @@ function startAnimation(replayId: string): void {
 }
 
 /**
- * Handle the next queued replay for a player
+ * Handle the next queued replay after one finishes
  */
 export async function handleNextQueuedReplay(playerSlotIndex: number): Promise<void> {
     // Remove the completed animation from active tracking
     activePlayerAnimations.delete(playerSlotIndex);
 
-    // Check if there's a queued replay for this player
-    const queue = playerReplayQueues.get(playerSlotIndex);
-    if (queue && queue.length > 0) {
-        const nextReplayId = queue.shift()!;
-        logger.debug(`[MovementAnimation] Starting next queued replay ${nextReplayId} for player ${playerSlotIndex}`);
-
-        // Clean up empty queues
-        if (queue.length === 0) {
-            playerReplayQueues.delete(playerSlotIndex);
-        }
-
-        // Small delay to ensure previous animation's position update is rendered
-        // This is especially important for diagonal animations that follow stepwise animations
-        await delay(100);
-
-        // Start the next animation
-        startAnimation(nextReplayId);
+    if (pendingStartQueue.length === 0) {
+        return;
     }
+
+    const nextReplayId = pendingStartQueue.shift()!;
+    const nextState = get(movementAnimations).get(nextReplayId);
+    const nextPlayerSlot = nextState?.replay.playerSlotIndex;
+    const gapMs =
+        nextPlayerSlot !== undefined && nextPlayerSlot !== playerSlotIndex ? INTER_PLAYER_BUFFER_MS : 100;
+
+    logger.debug(
+        `[MovementAnimation] Starting next queued replay ${nextReplayId} (player ${nextPlayerSlot}) after ${gapMs}ms`
+    );
+
+    await delay(gapMs);
+    startAnimation(nextReplayId);
 }
 
 /**
@@ -173,7 +168,7 @@ export async function handleNextQueuedReplay(playerSlotIndex: number): Promise<v
  */
 export function clearQueueState(): void {
     processedReplayIds.clear();
-    playerReplayQueues.clear();
+    pendingStartQueue.length = 0;
     activePlayerAnimations.clear();
 }
 
@@ -189,4 +184,9 @@ export function isReplayProcessed(replayId: string): boolean {
  */
 export function isActiveAnimation(playerSlotIndex: number, replayId: string): boolean {
     return activePlayerAnimations.get(playerSlotIndex) === replayId;
+}
+
+/** Test helper: how many replays are waiting to start */
+export function getPendingStartQueueLength(): number {
+    return pendingStartQueue.length;
 }

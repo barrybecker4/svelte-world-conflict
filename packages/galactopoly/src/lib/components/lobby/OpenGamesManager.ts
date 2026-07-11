@@ -1,5 +1,6 @@
 import { OpenGamesManager as BaseOpenGamesManager, getDefaultPlayerName, getSlotInfoFromGame } from 'shared-ui';
 import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
+import { stashOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
 import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
 import { goto } from '$app/navigation';
 import { logger } from 'multiplayer-framework/shared';
@@ -77,6 +78,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
                         playerSlotIndex: player.slotIndex,
                         playerName: player.name
                     });
+                    stashOpeningPresentation(gameId, result.presentation);
 
                     logger.debug(
                         `Saved to localStorage - playerSlotIndex: ${player.slotIndex}, playerName: ${player.name}`

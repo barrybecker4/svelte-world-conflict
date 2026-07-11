@@ -12,7 +12,8 @@
     import { useGameModals } from '$lib/composables/useGameModals';
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
     import { GalactopolySyncClient } from '$lib/client/sync/GalactopolySyncClient';
-    import { processActionPresentation, resetPresentationTracking } from '$lib/client/sync/processActionPresentation';
+    import { processActionPresentation, processPresentation, resetPresentationTracking } from '$lib/client/sync/processActionPresentation';
+    import { takeOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
     import { normalizeGameState, GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { usePropertyActions } from '$lib/composables/usePropertyActions';
     import { useGameActions } from '$lib/composables/useGameActions';
@@ -161,6 +162,12 @@
                 return;
             }
             resetPresentationTracking();
+            // Opening AI turns finish before the board mounts; replay them before
+            // applying final positions so tokens animate from their start square.
+            const opening = takeOpeningPresentation(gameId);
+            if (opening) {
+                processPresentation(opening);
+            }
             syncClient.reset(normalizeGameState(s), s.actionSeq ?? 0);
         },
         setLoading: l => {

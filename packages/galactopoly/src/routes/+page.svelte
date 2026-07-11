@@ -5,6 +5,7 @@
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
+    import { stashOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
@@ -158,6 +159,8 @@
                 playerSlotIndex: player.slotIndex,
                 playerName: player.name
             });
+
+            stashOpeningPresentation(result.gameId, result.presentation);
 
             await goto(`/game/${result.gameId}`);
         } catch (err) {

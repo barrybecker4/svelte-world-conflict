@@ -67,6 +67,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         game.lastUpdateAt = Date.now();
 
         let shouldStart = false;
+        let openingPresentation;
         if (pendingConfig) {
             const openSlotsRemaining = countUnfilledOpenSlots(pendingConfig.playerSlots ?? [], game.players);
 
@@ -88,7 +89,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 const currentPlayer = gameStateObj.getCurrentPlayer();
                 if (currentPlayer?.isAI) {
                     logger.info(`[join] First player is AI (slot ${currentPlayer.slotIndex}), processing their turn`);
-                    const { gameState: updatedGameState } = await processAiTurns(
+                    const { gameState: updatedGameState, presentation } = await processAiTurns(
                         gameStateObj,
                         gameId,
                         gameStorage,
@@ -98,6 +99,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
                     game.gameState = updatedGameState.toJSON();
                     game.lastUpdateAt = Date.now();
+                    openingPresentation = presentation;
                 }
             }
         }
@@ -139,7 +141,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             player: {
                 slotIndex: player.slotIndex,
                 name: player.name
-            }
+            },
+            presentation: openingPresentation
         });
     } catch (error) {
         logger.error('Error joining Galactopoly game:', error);

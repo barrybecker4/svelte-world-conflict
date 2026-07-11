@@ -1,5 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { processActionPresentation, resetPresentationTracking } from './processActionPresentation';
+import {
+    processActionPresentation,
+    processPresentation,
+    resetPresentationTracking
+} from './processActionPresentation';
 import type { GalactopolyWireAction } from '$lib/game/actions/types';
 
 vi.mock('$lib/client/stores/movementAnimationStore', () => ({
@@ -12,11 +16,17 @@ vi.mock('$lib/client/stores/playerEventStore', () => ({
 
 import { processNewMovementReplays } from '$lib/client/stores/movementAnimationStore';
 import { addEvent } from '$lib/client/stores/playerEventStore';
+import {
+    stashOpeningPresentation,
+    takeOpeningPresentation,
+    clearOpeningPresentation
+} from '$lib/client/stores/pendingOpeningPresentation';
 
 describe('processActionPresentation', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         resetPresentationTracking();
+        clearOpeningPresentation();
     });
 
     it('processes movement replays from action presentation', () => {
@@ -67,5 +77,32 @@ describe('processActionPresentation', () => {
         processActionPresentation(action);
 
         expect(addEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it('queues opening AI presentation before initial state apply (create → load)', () => {
+        const presentation = {
+            movementReplays: [
+                {
+                    id: 'opening-ai-move',
+                    playerSlotIndex: 1,
+                    fromPosition: 0,
+                    toPosition: 7,
+                    spaces: 7,
+                    isDiagonal: false,
+                    diceRoll: { die1: 3, die2: 4, total: 7 },
+                    timestamp: 1
+                }
+            ]
+        };
+
+        stashOpeningPresentation('gp-abc', presentation);
+
+        // Mirrors GalactopolyGame loadGame setGameState ordering
+        resetPresentationTracking();
+        const opening = takeOpeningPresentation('gp-abc');
+        expect(opening).toEqual(presentation);
+        processPresentation(opening!);
+
+        expect(processNewMovementReplays).toHaveBeenCalledWith(presentation.movementReplays);
     });
 });
