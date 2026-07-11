@@ -68,7 +68,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 gameId: game.gameId,
                 status: game.status,
                 gameState: game.gameState,
-                actionSeq: game.gameState.actionSeq ?? 0
+                actionSeq: game.gameState.actionSeq ?? 0,
+                openingPresentation: game.openingPresentation
             });
         }
 
@@ -81,7 +82,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             gameId: game.gameId,
             status: game.status,
             gameState: game.gameState,
-            actionSeq: game.gameState.actionSeq ?? 0
+            actionSeq: game.gameState.actionSeq ?? 0,
+            openingPresentation: game.openingPresentation
         });
     } catch (error) {
         logger.error('Error getting Galactopoly game:', error);

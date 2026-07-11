@@ -3,7 +3,9 @@
  */
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
 import { clearEvents } from '$lib/client/stores/playerEventStore';
+import { stashOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
 import { logger } from 'multiplayer-framework/shared';
 
 function delay(ms: number): Promise<void> {
@@ -21,31 +23,47 @@ export interface UseGameLoadReturn {
     refreshIfOutOfDate: (err: unknown) => Promise<boolean>;
 }
 
+type GameStateResponse = {
+    status?: string;
+    gameState?: GalactopolyGameStateData | null;
+    openingPresentation?: GalactopolyActionPresentation;
+};
+
 /**
  * Load game state from API and optionally refresh on version/connection errors
  */
 export function useGameLoad(getGameId: () => string, callbacks: UseGameLoadCallbacks): UseGameLoadReturn {
     const { setGameState, setLoading, setError } = callbacks;
+    let hasHydrated = false;
 
     async function loadGame(): Promise<void> {
         setLoading(true);
         setError(null);
-        clearEvents();
+        const isFirstHydrate = !hasHydrated;
+        if (isFirstHydrate) {
+            clearEvents();
+        }
         try {
             const gameId = getGameId();
             const apiClient = new GameApiClient(gameId);
-            const response = await apiClient.getGameState();
+            const response = (await apiClient.getGameState()) as GameStateResponse;
 
             if (!response) {
                 throw new Error('No response from server');
             }
 
             logger.info(
-                `[GalactopolyGame] loadGame response: status=${response.status}, hasGameState=${!!response.gameState}`
+                `[GalactopolyGame] loadGame response: status=${response.status}, hasGameState=${!!response.gameState}, hasOpeningPresentation=${!!response.openingPresentation}`
             );
+
+            // Durable path: GET carries opening AI presentation when create/start stash was missed
+            if (response.openingPresentation) {
+                stashOpeningPresentation(gameId, response.openingPresentation);
+            }
 
             if (response.gameState) {
                 setGameState(response.gameState);
+                hasHydrated = true;
                 setLoading(false);
             } else if (response.status === 'PENDING') {
                 throw new Error('Game has not started yet');

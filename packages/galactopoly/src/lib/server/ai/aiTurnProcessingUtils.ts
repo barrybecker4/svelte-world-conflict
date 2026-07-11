@@ -156,10 +156,9 @@ export async function processAiTurns(
             const currentPlayerReplays = allReplays.filter(
                 replay => replay.playerSlotIndex === currentPlayer.slotIndex && replay.timestamp >= turnStartTimestamp
             );
-            const animationDelay = calculateExpectedAnimationDuration(currentPlayerReplays);
 
             logger.debug(
-                `${logPrefix} AI player ${currentPlayer.slotIndex} has ${currentPlayerReplays.length} movement replays, calculated animation delay: ${animationDelay}ms`
+                `${logPrefix} AI player ${currentPlayer.slotIndex} has ${currentPlayerReplays.length} movement replays`
             );
 
             TurnManager.advanceTurn(currentGameState);
@@ -184,11 +183,8 @@ export async function processAiTurns(
                 break;
             }
 
-            const nextPlayer = currentGameState.getCurrentPlayer();
-            if (nextPlayer?.isAI && turnCount < maxAiTurns) {
-                const delayMs = animationDelay + ANIMATION_CONSTANTS.INTER_AI_BUFFER_MS;
-                await new Promise(resolve => setTimeout(resolve, delayMs));
-            }
+            // Do not wait for client animation duration here — that blocked end-turn HTTP
+            // for tens of seconds. Clients queue movement + turn banners sequentially.
         } else {
             logger.error(`AI turn failed: ${aiResult.error}`);
             break;

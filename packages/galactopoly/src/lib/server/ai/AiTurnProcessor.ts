@@ -19,7 +19,6 @@ import { getPropertyByAnyType } from '$lib/game/mechanics/propertyUtils';
 import { formatCredits } from '$lib/utils/formatUtils';
 import { formatPlayerNameForLog } from '$lib/utils/logMessageUtils';
 import { formatRollDiceMessage, formatHyperwarpPassMessage } from '$lib/game/utils/movementLogEvents';
-import { calculateExpectedAnimationDuration } from './aiTurnProcessingUtils';
 
 export interface AiTurnResult {
     success: boolean;
@@ -314,8 +313,8 @@ export class AiTurnProcessor {
                 break;
             }
 
-            // After first doubles roll: push state + movement presentation so the client
-            // animates the landing (not a bare position jump), then wait before rolling again.
+            // After first doubles roll: push presentation so the client can start animating
+            // while we continue the turn. Do not wait for client animation duration.
             if (rollCount === 1 && roll.isDoubles && !rollResult.turnEnded) {
                 const addedReplays = gameState.state.recentMovementReplays?.slice(replayCountBefore) ?? [];
                 await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage, {
@@ -323,8 +322,6 @@ export class AiTurnProcessor {
                         movementReplays: addedReplays.length > 0 ? addedReplays : undefined
                     }
                 });
-                const animationMs = calculateExpectedAnimationDuration(addedReplays);
-                await new Promise(resolve => setTimeout(resolve, animationMs));
             }
         }
 

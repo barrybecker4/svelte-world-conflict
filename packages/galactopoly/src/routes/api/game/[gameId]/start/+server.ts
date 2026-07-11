@@ -80,11 +80,18 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
             game.gameState = updatedGameState.toJSON();
             game.lastUpdateAt = Date.now();
-            await gameStorage.saveGameStrong(game);
             openingPresentation = presentation;
+            if (presentation) {
+                game.openingPresentation = presentation;
+            }
+            await gameStorage.saveGameStrong(game);
         }
 
-        await broadcastGameSnapshot(gameId, game.gameState!);
+        await broadcastGameSnapshot(
+            gameId,
+            game.gameState!,
+            openingPresentation ? { presentation: openingPresentation } : undefined
+        );
         await WebSocketNotifications.gameStarted(gameId, game.gameState!);
         await WebSocketNotifications.lobbyGameRemoved(gameId);
 

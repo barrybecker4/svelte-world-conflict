@@ -20,9 +20,11 @@
     let joinError = $state<string | null>(null);
     let isConnected = $state(false);
     let hasStarted = false;
+    /** True while start/join HTTP is in flight — blocks premature gameStarted before presentation is stashed. */
+    let deferGameStarted = false;
 
     function triggerGameStartedOnce() {
-        if (hasStarted) return;
+        if (hasStarted || deferGameStarted) return;
         hasStarted = true;
         dispatch('gameStarted', { gameId });
     }
@@ -92,6 +94,7 @@
         if (joinLoading) return;
         joinError = null;
         joinLoading = true;
+        deferGameStarted = true;
 
         try {
             const slots = game?.pendingConfiguration?.playerSlots ?? [];
@@ -129,6 +132,7 @@
             game = currentGame;
 
             if (currentGame && currentGame.status === 'ACTIVE') {
+                deferGameStarted = false;
                 triggerGameStartedOnce();
                 return;
             }
@@ -136,6 +140,7 @@
             const message = err instanceof Error ? err.message : 'Failed to join game';
             joinError = message;
         } finally {
+            deferGameStarted = false;
             joinLoading = false;
         }
     }
@@ -147,14 +152,20 @@
     }
 
     async function handleStartGame() {
-        if (!canStartGame) return;
+        if (!canStartGame || deferGameStarted) return;
 
+        deferGameStarted = true;
         try {
             const apiClient = new GameApiClient(gameId);
             const result = await apiClient.startGame({ startAnyway: true });
+            // Must stash before leaving waiting room: gameStarted WS / ACTIVE poll can
+            // otherwise mount the board and consume opening presentation as null.
             stashOpeningPresentation(gameId, result.presentation);
+            deferGameStarted = false;
+            triggerGameStartedOnce();
         } catch (error) {
             logger.error('[WaitingRoom] Error starting game:', error);
+            deferGameStarted = false;
         }
     }
 

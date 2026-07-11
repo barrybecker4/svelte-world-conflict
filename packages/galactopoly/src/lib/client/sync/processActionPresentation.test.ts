@@ -97,7 +97,7 @@ describe('processActionPresentation', () => {
 
         stashOpeningPresentation('gp-abc', presentation);
 
-        // Mirrors GalactopolyGame loadGame setGameState ordering
+        // Mirrors GalactopolyGame loadGame setGameState ordering (state, then opening replay)
         resetPresentationTracking();
         const opening = takeOpeningPresentation('gp-abc');
         expect(opening).toEqual(presentation);

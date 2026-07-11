@@ -12,8 +12,9 @@
     import { useGameModals } from '$lib/composables/useGameModals';
     import { useGameWebSocket } from '$lib/composables/useGameWebSocket';
     import { GalactopolySyncClient } from '$lib/client/sync/GalactopolySyncClient';
-    import { processActionPresentation, processPresentation, resetPresentationTracking } from '$lib/client/sync/processActionPresentation';
+    import { processActionPresentation, processPresentation } from '$lib/client/sync/processActionPresentation';
     import { takeOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
+    import { resetClientSessionState } from '$lib/client/resetClientSessionState';
     import { normalizeGameState, GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { usePropertyActions } from '$lib/composables/usePropertyActions';
     import { useGameActions } from '$lib/composables/useGameActions';
@@ -37,6 +38,12 @@
     import { syncTradeModalFromAction, syncTradeModalFromState } from '$lib/client/sync/tradeModalSync';
     import type { AuctionState } from '$lib/game/entities/gameTypes';
     import { movementAnimations } from '$lib/client/stores/movementAnimationStore';
+    import {
+        configureTurnBanners,
+        clearOtherPlayerTurnBannerTracking,
+        completeOtherPlayerTurnBanner,
+        otherPlayerTurnBanner
+    } from '$lib/client/stores/turnBannerStore';
 
     let {
         gameId,
@@ -51,6 +58,8 @@
     let gameState = $state<GalactopolyGameStateData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
+    /** Opening AI presentation is applied only once per board mount. */
+    let openingHydrated = false;
 
     // Landing actions state
     const landingActionsState = $state({
@@ -161,14 +170,20 @@
                 gameState = s;
                 return;
             }
-            resetPresentationTracking();
-            // Opening AI turns finish before the board mounts; replay them before
-            // applying final positions so tokens animate from their start square.
-            const opening = takeOpeningPresentation(gameId);
-            if (opening) {
-                processPresentation(opening);
+            if (!openingHydrated) {
+                // Drop prior-game movement queues / banners before opening replay
+                resetClientSessionState();
             }
+            // Apply authoritative state first so turn banners can resolve player names,
+            // then replay opening AI moves once (board uses replay fromPosition while animating).
             syncClient.reset(normalizeGameState(s), s.actionSeq ?? 0);
+            if (!openingHydrated) {
+                const opening = takeOpeningPresentation(gameId);
+                if (opening) {
+                    processPresentation(opening);
+                }
+                openingHydrated = true;
+            }
         },
         setLoading: l => {
             loading = l;
@@ -434,6 +449,7 @@
     onDestroy(() => {
         visibilityCleanup?.();
         websocket.disconnect();
+        resetClientSessionState();
     });
 
     const derivedState = useGameDerivedState({
@@ -518,35 +534,105 @@
     const hasActiveMovementAnimation = $derived(movementAnimationsMap.size > 0);
     const isMyTurn = $derived(gameState?.currentPlayerSlot === playerSlotIndex);
     const currentPlayer = $derived(gameState?.players.find(p => p.slotIndex === playerSlotIndex) ?? null);
+    let otherTurnBannerPlayerState = $state(get(otherPlayerTurnBanner));
+    $effect(() => {
+        const unsub = otherPlayerTurnBanner.subscribe(p => {
+            otherTurnBannerPlayerState = p;
+        });
+        return unsub;
+    });
     const showTurnBanner = $derived(
         !!gameState &&
             isMyTurn &&
             !bannerCompleteForTurn &&
             !!currentPlayer &&
             !gameState.eliminatedPlayers?.includes(playerSlotIndex) &&
-            !hasActiveMovementAnimation
+            !hasActiveMovementAnimation &&
+            !otherTurnBannerPlayerState
     );
 
     $effect(() => {
-        if (gameState?.currentPlayerSlot !== playerSlotIndex) {
-            bannerCompleteForTurn = false;
+        configureTurnBanners({
+            getLocalPlayerSlot: () => playerSlotIndex,
+            getPlayerBySlot: slot => {
+                const p = gameState?.players.find(pl => pl.slotIndex === slot);
+                if (!p) return null;
+                return { name: p.name, slotIndex: p.slotIndex, color: p.color, token: p.token };
+            }
+        });
+    });
+
+    let previousCurrentSlotForBanner = $state<number | null>(null);
+    let sawOtherPlayerPresentation = $state(false);
+    let wasPresentingOthers = $state(false);
+
+    $effect(() => {
+        if (otherTurnBannerPlayerState) {
+            sawOtherPlayerPresentation = true;
         }
+    });
+
+    $effect(() => {
+        const slot = gameState?.currentPlayerSlot ?? null;
+        if (slot === null) return;
+        if (previousCurrentSlotForBanner !== slot) {
+            bannerCompleteForTurn = false;
+            if (slot === playerSlotIndex) {
+                clearOtherPlayerTurnBannerTracking();
+            }
+            previousCurrentSlotForBanner = slot;
+        }
+    });
+
+    // After watching other players move, re-enable the local turn banner even if
+    // currentPlayerSlot never left us (AI turns often arrive already advanced).
+    $effect(() => {
+        const presentingOthers = !!otherTurnBannerPlayerState || hasActiveMovementAnimation;
+        if (wasPresentingOthers && !presentingOthers && isMyTurn && sawOtherPlayerPresentation) {
+            bannerCompleteForTurn = false;
+            sawOtherPlayerPresentation = false;
+        }
+        wasPresentingOthers = presentingOthers;
     });
 
     function handleTurnBannerComplete() {
         bannerCompleteForTurn = true;
     }
+
+    function handleOtherPlayerTurnBannerComplete() {
+        completeOtherPlayerTurnBanner();
+    }
 </script>
 
 <div class="game-container" data-testid="game-interface">
-    {#if showTurnBanner && currentPlayer}
+    {#if otherTurnBannerPlayerState}
+        {@const otherBanner = otherTurnBannerPlayerState}
+        <TurnBanner
+            player={{
+                name: otherBanner.name,
+                slotIndex: otherBanner.slotIndex,
+                color: otherBanner.color
+            }}
+            bannerText="{otherBanner.name} is taking their turn"
+            duration={GALACTOPOLY_CONSTANTS.BANNER_TIME}
+            onComplete={handleOtherPlayerTurnBannerComplete}
+        >
+            {#snippet prefix()}
+                <TokenIcon
+                    token={otherBanner.token}
+                    slotIndex={otherBanner.slotIndex}
+                    size="clamp(1.25rem, 4vh, 3rem)"
+                />
+            {/snippet}
+        </TurnBanner>
+    {:else if showTurnBanner && currentPlayer}
         <TurnBanner
             player={{
                 name: currentPlayer.name,
                 slotIndex: currentPlayer.slotIndex,
                 color: currentPlayer.color
             }}
-            bannerText="{currentPlayer.name}, your turn to roll dice"
+            bannerText="{currentPlayer.name}, it is your turn to roll dice"
             duration={GALACTOPOLY_CONSTANTS.BANNER_TIME}
             onComplete={handleTurnBannerComplete}
         >

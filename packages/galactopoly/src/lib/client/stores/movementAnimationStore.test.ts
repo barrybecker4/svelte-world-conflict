@@ -12,6 +12,7 @@ import {
     getAnimatedPositionReactive
 } from './movementAnimationStore';
 import { isActiveAnimation } from './movementAnimation/queueManager';
+import { resetTurnBannerStoreForTests } from './turnBannerStore';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { physicalToLogical, logicalToPhysical } from '$lib/game/constants/movementOrder';
@@ -30,6 +31,7 @@ describe('movementAnimationStore', () => {
     beforeEach(() => {
         // Clear all state before each test
         clearAllMovementAnimations();
+        resetTurnBannerStoreForTests();
         vi.useFakeTimers();
     });
 

@@ -3,6 +3,8 @@
  * Core type definitions for the game state and entities
  */
 
+import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
+
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 
 export type BoardSpaceType =
@@ -235,6 +237,11 @@ export interface GameRecord {
     lastUpdateAt: number;
     gameType?: 'MULTIPLAYER' | 'AI';
     pendingConfiguration?: PendingGameConfiguration;
+    /**
+     * AI-first opening turns finish before the board mounts. Persisted so GET /game
+     * can return presentation even if the create/start HTTP stash was missed.
+     */
+    openingPresentation?: GalactopolyActionPresentation;
 }
 
 export type PlayerEventType =

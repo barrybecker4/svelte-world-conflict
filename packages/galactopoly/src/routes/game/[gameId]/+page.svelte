@@ -86,10 +86,12 @@
             on:gameLeft={handleGameLeft}
         />
     {:else if gameState === 'playing'}
-        <GalactopolyGame
-            gameId={$page.params.gameId as string}
-            playerId={currentPlayer.playerId}
-            playerSlotIndex={currentPlayer.playerSlotIndex}
-        />
+        {#key $page.params.gameId}
+            <GalactopolyGame
+                gameId={$page.params.gameId as string}
+                playerId={currentPlayer.playerId}
+                playerSlotIndex={currentPlayer.playerSlotIndex}
+            />
+        {/key}
     {/if}
 </LoadingState>

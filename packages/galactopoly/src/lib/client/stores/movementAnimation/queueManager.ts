@@ -9,6 +9,7 @@ import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { movementAnimations, updateMovementAnimation, type MovementAnimationState } from '../movementAnimationStore';
 import { playMovementAnimation } from './animationPlayback';
+import { showOtherPlayerTurnBanner } from '../turnBannerStore';
 import { logger } from 'multiplayer-framework/shared';
 
 /**
@@ -114,36 +115,38 @@ function startAnimation(replayId: string): void {
 
     const { replay } = state;
 
-    // Promote queued → dice-rolling so turn UI / arrow pin this replay
-    updateMovementAnimation(replayId, state => {
-        state.phase = 'dice-rolling';
-    });
-
-    // Mark this player as having an active animation
+    // Claim the active slot before awaiting the banner so later replays queue instead of racing
     activePlayerAnimations.set(replay.playerSlotIndex, replayId);
 
-    // Start the animation sequence asynchronously
-    playMovementAnimation(replayId)
-        .catch(err => {
+    void (async () => {
+        try {
+            // Announce other players' turns before their dice/move (local uses "your turn to roll")
+            await showOtherPlayerTurnBanner(replay.playerSlotIndex);
+
+            // Promote queued → dice-rolling so turn UI / arrow pin this replay
+            updateMovementAnimation(replayId, s => {
+                s.phase = 'dice-rolling';
+            });
+
+            await playMovementAnimation(replayId);
+        } catch (err) {
             logger.error('[MovementAnimation] Error playing animation:', err);
-            // Ensure cleanup on error - remove from store and active tracking
             movementAnimations.update(map => {
                 map.delete(replayId);
                 return new Map(map);
             });
             activePlayerAnimations.delete(replay.playerSlotIndex);
-        })
-        .then(() => {
-            // When animation completes (including the 500ms delay), remove from store and handle next queued replay
-            movementAnimations.update(map => {
-                map.delete(replayId);
-                return new Map(map);
-            });
-            // Handle next queued replay
-            handleNextQueuedReplay(replay.playerSlotIndex).catch(err => {
-                logger.error('[MovementAnimation] Error handling next queued replay:', err);
-            });
+            return;
+        }
+
+        movementAnimations.update(map => {
+            map.delete(replayId);
+            return new Map(map);
         });
+        handleNextQueuedReplay(replay.playerSlotIndex).catch(err => {
+            logger.error('[MovementAnimation] Error handling next queued replay:', err);
+        });
+    })();
 }
 
 /**

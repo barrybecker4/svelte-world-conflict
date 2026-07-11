@@ -151,8 +151,11 @@ export const POST: RequestHandler = async ({ request, platform }) => {
                     gameRecord.gameState = updatedStateJson;
                     gameState = updatedStateJson;
                     gameRecord.lastUpdateAt = Date.now();
-                    await gameStorage.saveGameStrong(gameRecord);
                     openingPresentation = aiPresentation;
+                    if (aiPresentation) {
+                        gameRecord.openingPresentation = aiPresentation;
+                    }
+                    await gameStorage.saveGameStrong(gameRecord);
 
                     logger.info(
                         `[new] AI turn processed. Movement replays: ${aiPresentation?.movementReplays?.length || 0}, hasRolled: ${updatedStateJson.hasRolled}`

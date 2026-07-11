@@ -100,6 +100,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     game.gameState = updatedGameState.toJSON();
                     game.lastUpdateAt = Date.now();
                     openingPresentation = presentation;
+                    if (presentation) {
+                        game.openingPresentation = presentation;
+                    }
                 }
             }
         }
@@ -112,7 +115,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         if (shouldStart) {
             logger.info('All open slots filled - auto-starting game');
-            await broadcastGameSnapshot(gameId, game.gameState!);
+            await broadcastGameSnapshot(
+                gameId,
+                game.gameState!,
+                openingPresentation ? { presentation: openingPresentation } : undefined
+            );
             await notifyLobbyRosterChange({
                 gameId,
                 gameState: game.gameState!,
