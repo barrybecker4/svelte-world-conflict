@@ -1,6 +1,6 @@
 {
     "name": "multiplayer-framework",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Minimal multiplayer WebSocket framework for games with Cloudflare infrastructure",
     "type": "module",
     "main": "./dist/index.js",
