@@ -7,41 +7,46 @@ export interface PlayerColorConfig {
     token: TokenType;
 }
 
+/**
+ * Seat colors for banners, dice, and token fills.
+ * Nudged away from property-set hues (crimson/royal/forest/gold/medium-purple)
+ * so colored tokens stay distinguishable on matching property banners.
+ */
 export const PLAYER_CONFIGS: PlayerColorConfig[] = [
     {
         slotIndex: 0,
         defaultName: 'Player 1',
-        color: '#dc2626', // Red
+        color: '#e11d48', // Rose (vs property red #dc143c)
         token: 'crescent-moon'
     },
     {
         slotIndex: 1,
         defaultName: 'Player 2',
-        color: '#2563eb', // Blue
+        color: '#1d4ed8', // Deep blue (vs property blue #4169e1)
         token: 'star-4'
     },
     {
         slotIndex: 2,
         defaultName: 'Player 3',
-        color: '#16a34a', // Green
+        color: '#0f766e', // Teal (vs property green #228b22)
         token: 'star-5'
     },
     {
         slotIndex: 3,
         defaultName: 'Player 4',
-        color: '#ca8a04', // Yellow
+        color: '#eab308', // Bright yellow (vs property gold #ffd700; readable on turn banners)
         token: 'rocket'
     },
     {
         slotIndex: 4,
         defaultName: 'Player 5',
-        color: '#a855f7', // Purple
+        color: '#7c3aed', // Violet (vs property purple #9370db)
         token: 'astronaut'
     },
     {
         slotIndex: 5,
         defaultName: 'Player 6',
-        color: '#ec4899', // Pink
+        color: '#db2777', // Pink (no property-set collision)
         token: 'alien'
     }
 ];

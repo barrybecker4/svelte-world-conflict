@@ -222,6 +222,7 @@
                 token={ownerPlayer.token}
                 slotIndex={ownerPlayer.slotIndex}
                 size="clamp(0.2em, min(1.5vw, 1.5vh), 4em)"
+                fill="gold"
             />
         </div>
     {/if}

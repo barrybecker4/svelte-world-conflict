@@ -25,43 +25,43 @@
     animation: credit-change 2s ease-out;
 }
 
-/* Player colors */
+/* Player colors (keep in sync with PLAYER_CONFIGS) */
 .player-0 {
-    color: #dc2626;
+    color: #e11d48;
 }
 .player-1 {
-    color: #2563eb;
+    color: #1d4ed8;
 }
 .player-2 {
-    color: #16a34a;
+    color: #0f766e;
 }
 .player-3 {
-    color: #ca8a04;
+    color: #eab308;
 }
 .player-4 {
-    color: #a855f7;
+    color: #7c3aed;
 }
 .player-5 {
-    color: #ec4899;
+    color: #db2777;
 }
 
 .bg-player-0 {
-    background-color: #dc2626;
+    background-color: #e11d48;
 }
 .bg-player-1 {
-    background-color: #2563eb;
+    background-color: #1d4ed8;
 }
 .bg-player-2 {
-    background-color: #16a34a;
+    background-color: #0f766e;
 }
 .bg-player-3 {
-    background-color: #ca8a04;
+    background-color: #eab308;
 }
 .bg-player-4 {
-    background-color: #a855f7;
+    background-color: #7c3aed;
 }
 .bg-player-5 {
-    background-color: #ec4899;
+    background-color: #db2777;
 }
 
 /* Keep the board visible behind dialogs */

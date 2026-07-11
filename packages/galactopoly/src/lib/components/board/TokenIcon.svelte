@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { TokenType } from '$lib/game/entities/gameTypes';
+    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
     import CrescentMoonIcon from './icons/tokens/CrescentMoon.svg?raw';
     import Star4Icon from './icons/tokens/Star4.svg?raw';
     import Star5Icon from './icons/tokens/Star5.svg?raw';
@@ -8,38 +9,64 @@
     import AlienIcon from './icons/tokens/Alien.svg?raw';
     import { extractSvgContent } from '$lib/utils/svgUtils';
 
+    /** Dark gold rim — keeps pieces readable on property-color banners */
+    const TOKEN_STROKE = '#8B6914';
+
     interface Props {
         token: TokenType;
         slotIndex: number;
         size?: string | number;
         emphasis?: 'board' | 'default';
+        /** Player-colored fill (pieces) vs classic gold (ownership markers) */
+        fill?: 'player' | 'gold';
     }
 
-    let { token, slotIndex, size = 'clamp(0.75rem, 1vw, 1rem)', emphasis = 'default' }: Props = $props();
+    let {
+        token,
+        slotIndex,
+        size = 'clamp(0.75rem, 1vw, 1rem)',
+        emphasis = 'default',
+        fill = 'player'
+    }: Props = $props();
 
-    // All tokens are gold
-    const isGold = $derived(true);
-    const fillColor = $derived(isGold ? '#FFD700' : '#C0C0C0'); // Gold or Silver
-    const strokeColor = $derived(isGold ? '#B8860B' : '#808080'); // Darker gold or darker silver
+    const fillColor = $derived(fill === 'gold' ? '#FFD700' : getPlayerColor(slotIndex));
+    const strokeColor = $derived(fill === 'gold' ? '#B8860B' : TOKEN_STROKE);
+    const strokeWidth = $derived(emphasis === 'board' ? '2' : '1.5');
 
-    // Convert size to CSS value - if number, treat as pixels for backward compatibility
-    // Otherwise use the string directly (for relative units)
     const sizeValue = $derived(typeof size === 'number' ? `${size}px` : size);
 
-    // Replace colors in SVG content
-    function replaceSvgColors(svgContent: string, fill: string, stroke: string): string {
-        return svgContent.replace(/#FFD700/g, fill).replace(/#B8860B/g, stroke);
+    function replaceSvgColors(svgContent: string, fill: string, stroke: string, width: string): string {
+        return svgContent
+            .replace(/#FFD700/gi, fill)
+            .replace(/#B8860B/gi, stroke)
+            .replace(/stroke-width="1\.5"/g, `stroke-width="${width}"`);
     }
 
-    const crescentMoonContent = $derived(replaceSvgColors(extractSvgContent(CrescentMoonIcon), fillColor, strokeColor));
-    const star4Content = $derived(replaceSvgColors(extractSvgContent(Star4Icon), fillColor, strokeColor));
-    const star5Content = $derived(replaceSvgColors(extractSvgContent(Star5Icon), fillColor, strokeColor));
-    const rocketContent = $derived(replaceSvgColors(extractSvgContent(RocketIcon), fillColor, strokeColor));
-    const astronautContent = $derived(replaceSvgColors(extractSvgContent(AstronautIcon), fillColor, strokeColor));
-    const alienContent = $derived(replaceSvgColors(extractSvgContent(AlienIcon), fillColor, strokeColor));
+    const crescentMoonContent = $derived(
+        replaceSvgColors(extractSvgContent(CrescentMoonIcon), fillColor, strokeColor, strokeWidth)
+    );
+    const star4Content = $derived(
+        replaceSvgColors(extractSvgContent(Star4Icon), fillColor, strokeColor, strokeWidth)
+    );
+    const star5Content = $derived(
+        replaceSvgColors(extractSvgContent(Star5Icon), fillColor, strokeColor, strokeWidth)
+    );
+    const rocketContent = $derived(
+        replaceSvgColors(extractSvgContent(RocketIcon), fillColor, strokeColor, strokeWidth)
+    );
+    const astronautContent = $derived(
+        replaceSvgColors(extractSvgContent(AstronautIcon), fillColor, strokeColor, strokeWidth)
+    );
+    const alienContent = $derived(
+        replaceSvgColors(extractSvgContent(AlienIcon), fillColor, strokeColor, strokeWidth)
+    );
 </script>
 
-<div class="token-icon" class:board-emphasis={emphasis === 'board'} style="width: {sizeValue}; height: {sizeValue};">
+<div
+    class="token-icon"
+    class:board-emphasis={emphasis === 'board'}
+    style="width: {sizeValue}; height: {sizeValue};"
+>
     {#if token === 'crescent-moon'}
         <svg class="token-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             {@html crescentMoonContent}
@@ -73,7 +100,6 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        /* Ensure the container scales with board font-size */
         font-size: 1em;
     }
 
@@ -81,12 +107,13 @@
         width: 100%;
         height: 100%;
         filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
-        /* Ensure SVG scales properly with container */
         max-width: 100%;
         max-height: 100%;
     }
 
+    /* Dark outline + gold rim so colored fills stay distinct from property banners */
     .token-icon.board-emphasis .token-svg {
-        filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+        filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 1.5px #8b6914)
+            drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
     }
 </style>
