@@ -16,7 +16,7 @@
     const combos = allCharacterPortraitCombos();
 </script>
 
-<Modal {isOpen} title="Character images" width="min(95vw, 900px)" height="90vh" {onclose}>
+<Modal {isOpen} title="Character images" width="min(95vw, 420px)" height="90vh" {onclose}>
     <div class="character-images-container">
         <p class="description">
             Face headshots and full-body reference sheets for every allowed race, class, and gender combination.
