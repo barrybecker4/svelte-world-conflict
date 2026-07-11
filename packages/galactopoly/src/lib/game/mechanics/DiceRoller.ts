@@ -28,6 +28,25 @@ export class DiceRoller {
     }
 
     /**
+     * Use wire-authoritative dice when replaying an action; still advance RNG to stay in sync.
+     */
+    static resolve(state: GalactopolyGameState, authoritativeRoll?: DiceRoll): DiceRoll {
+        if (!authoritativeRoll) {
+            return this.roll(state);
+        }
+
+        state.rng.nextInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES);
+        state.rng.nextInt(1, GALACTOPOLY_CONSTANTS.DICE_SIDES);
+
+        return {
+            die1: authoritativeRoll.die1,
+            die2: authoritativeRoll.die2,
+            total: authoritativeRoll.total,
+            isDoubles: authoritativeRoll.isDoubles ?? authoritativeRoll.die1 === authoritativeRoll.die2
+        };
+    }
+
+    /**
      * Check if player should go to jail for rolling 3 doubles in a row
      */
     static checkTripleDoubles(state: GalactopolyGameState, isDoubles: boolean): boolean {

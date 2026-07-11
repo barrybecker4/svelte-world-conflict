@@ -23,7 +23,8 @@ export class JailManager {
      */
     static payToGetOut(
         state: GalactopolyGameState,
-        playerSlot: number
+        playerSlot: number,
+        authoritativeRoll?: { die1: number; die2: number; total: number; isDoubles: boolean }
     ): { success: boolean; error?: string; roll?: { die1: number; die2: number; total: number; isDoubles: boolean } } {
         const jailError = validatePlayerInJail(state, playerSlot);
         if (jailError) {
@@ -42,7 +43,7 @@ export class JailManager {
         this.performJailPayment(state, playerSlot);
 
         // Roll dice immediately after paying
-        const roll = DiceRoller.roll(state);
+        const roll = DiceRoller.resolve(state, authoritativeRoll);
         state.state.lastDiceRoll = roll;
 
         return { success: true, roll };
@@ -73,7 +74,8 @@ export class JailManager {
      */
     static rollDoubles(
         state: GalactopolyGameState,
-        playerSlot: number
+        playerSlot: number,
+        authoritativeRoll?: { die1: number; die2: number; total: number; isDoubles: boolean }
     ): {
         success: boolean;
         isDoubles: boolean;
@@ -86,15 +88,14 @@ export class JailManager {
             return { success: false, isDoubles: false, error: jailError };
         }
 
-        const roll = DiceRoller.roll(state);
+        const roll = DiceRoller.resolve(state, authoritativeRoll);
         state.state.lastDiceRoll = roll;
 
         if (roll.isDoubles) {
             state.releaseFromJail(playerSlot);
-            // When rolling doubles to get out of jail, turn ends immediately after moving
-            // (unlike normal doubles, you don't get to roll again)
-            state.state.doublesCount = 0; // Reset doubles count - no extra roll
-            // Note: hasRolled will be set by handlePostJailMovement after movement
+            // Doubles free you and move you, but do not grant another roll this turn
+            state.state.doublesCount = 0;
+            state.state.hasRolled = true;
             return { success: true, isDoubles: true, roll };
         } else {
             // Failed to roll doubles - turn ends

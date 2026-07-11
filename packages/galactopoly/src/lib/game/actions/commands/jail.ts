@@ -7,22 +7,32 @@ import { addReplayToState, type DiceRoll } from '$lib/game/utils/movementReplayU
 import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessing';
 import { collectMovementLogEvents } from '$lib/game/utils/movementLogEvents';
 import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
+import type { DiceRoll as MechanicsDiceRoll } from '$lib/game/mechanics/DiceRoller';
 import type { ApplyGalactopolyResult } from '../types';
 import { createJailSentEvent, requireCurrentTurn, requirePlayer } from './helpers';
 import { jailReleaseMovement } from './movement';
 
 type JailAction = 'pay' | 'use-card' | 'roll-doubles';
 
-type JailResultMeta = { forcedPayment?: boolean; roll?: { total: number }; isDoubles?: boolean };
+type JailResultMeta = {
+    forcedPayment?: boolean;
+    roll?: { die1?: number; die2?: number; total: number; isDoubles?: boolean };
+    isDoubles?: boolean;
+};
 
-function executeJailAction(gs: GalactopolyGameState, playerSlot: number, action: JailAction) {
-    if (action === 'pay') return JailManager.payToGetOut(gs, playerSlot);
+function executeJailAction(
+    gs: GalactopolyGameState,
+    playerSlot: number,
+    action: JailAction,
+    authoritativeRoll?: MechanicsDiceRoll
+) {
+    if (action === 'pay') return JailManager.payToGetOut(gs, playerSlot, authoritativeRoll);
     if (action === 'use-card') {
         const result = JailManager.useGetOutOfJailCard(gs, playerSlot);
         gs.state.hasRolled = false;
         return result;
     }
-    if (action === 'roll-doubles') return JailManager.rollDoubles(gs, playerSlot);
+    if (action === 'roll-doubles') return JailManager.rollDoubles(gs, playerSlot, authoritativeRoll);
     throw new Error('Invalid jail action');
 }
 
@@ -38,13 +48,22 @@ function jailRollOutcomeMessage(
     jailResult: JailResultMeta,
     success: boolean
 ): string {
+    const name = formatPlayerNameForLog(player.name, playerSlot);
     if (jailResult.forcedPayment && jailResult.roll) {
-        return `${formatPlayerNameForLog(player.name, playerSlot)} failed to roll doubles on third try. They pay $50 and move ${jailResult.roll.total}`;
+        return `${name} failed to roll doubles on third try. They pay $50 and move ${jailResult.roll.total}`;
     }
     if (success) {
-        return `${formatPlayerNameForLog(player.name, playerSlot)} rolls doubles and gets out of jail`;
+        const roll = jailResult.roll as MechanicsDiceRoll | undefined;
+        if (roll) {
+            return `${name} rolls doubles (${roll.die1} and ${roll.die2}) and gets out of jail`;
+        }
+        return `${name} rolls doubles and gets out of jail`;
     }
-    return `${formatPlayerNameForLog(player.name, playerSlot)} attempts to roll doubles`;
+    const roll = jailResult.roll as MechanicsDiceRoll | undefined;
+    if (roll) {
+        return `${name} attempts to roll doubles: ${roll.die1} and ${roll.die2} (total: ${roll.total})`;
+    }
+    return `${name} attempts to roll doubles`;
 }
 
 function jailActionOutcomeMessage(
@@ -156,25 +175,35 @@ function jailPresentation(
     movementReplays: MovementReplay[],
     playerEvents: PlayerEventPayload[],
     landingAction: LandingAction | null,
-    passedHyperwarp: boolean
+    passedHyperwarp: boolean,
+    roll?: MechanicsDiceRoll
 ): ApplyGalactopolyResult['presentation'] {
     return {
         movementReplays: movementReplays.length > 0 ? movementReplays : undefined,
         playerEvents,
         landingAction,
-        passedHyperwarp
+        passedHyperwarp,
+        rollResult: roll
+            ? {
+                  die1: roll.die1,
+                  die2: roll.die2,
+                  total: roll.total,
+                  isDoubles: roll.isDoubles ?? roll.die1 === roll.die2
+              }
+            : undefined
     };
 }
 
 export function applyJailAction(
     gs: GalactopolyGameState,
     playerSlot: number,
-    action: JailAction
+    action: JailAction,
+    authoritativeRoll?: MechanicsDiceRoll
 ): ApplyGalactopolyResult {
     requireCurrentTurn(gs, playerSlot);
     const player = requirePlayer(gs, playerSlot);
 
-    const jailResult = executeJailAction(gs, playerSlot, action);
+    const jailResult = executeJailAction(gs, playerSlot, action, authoritativeRoll);
     if (!jailResult.success && jailResult.error) {
         throw new Error(jailResult.error);
     }
@@ -197,7 +226,7 @@ export function applyJailAction(
     const playerEvents = buildJailEventSequence(player, playerSlot, action, meta, success, stillInJail, extraEvents);
 
     return {
-        presentation: jailPresentation(movementReplays, playerEvents, landingAction, passedHyperwarp),
+        presentation: jailPresentation(movementReplays, playerEvents, landingAction, passedHyperwarp, jailRoll),
         extra: { stillInJail, isDoubles: (jailResult as { isDoubles?: boolean }).isDoubles || false }
     };
 }

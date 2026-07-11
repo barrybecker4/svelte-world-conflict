@@ -94,7 +94,7 @@ function applyPrimaryAction(
         case 'executeCardAction':
             return applyExecuteCardAction(gs, action.playerSlot, action.card);
         case 'jailAction':
-            return applyJailAction(gs, action.playerSlot, action.action);
+            return applyJailAction(gs, action.playerSlot, action.action, options?.authoritativeRoll);
         case 'bankrupt':
             return applyBankrupt(gs, action.playerSlot);
         case 'playerDisconnected':

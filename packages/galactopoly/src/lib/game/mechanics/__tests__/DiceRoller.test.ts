@@ -62,6 +62,28 @@ describe('DiceRoller', () => {
         });
     });
 
+    describe('resolve', () => {
+        it('returns a fresh roll when no authoritative dice are provided', () => {
+            const roll = DiceRoller.resolve(state);
+            expect(roll.total).toBe(roll.die1 + roll.die2);
+            expect(roll.isDoubles).toBe(roll.die1 === roll.die2);
+        });
+
+        it('returns authoritative dice and still advances RNG', () => {
+            const before = state.rng.getState();
+            const roll = DiceRoller.resolve(state, {
+                die1: 2,
+                die2: 2,
+                total: 4,
+                isDoubles: true
+            });
+            const after = state.rng.getState();
+
+            expect(roll).toEqual({ die1: 2, die2: 2, total: 4, isDoubles: true });
+            expect(after).not.toEqual(before);
+        });
+    });
+
     describe('checkTripleDoubles', () => {
         it('should increment doubles count when doubles are rolled', () => {
             // Mock a doubles roll by setting the state

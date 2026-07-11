@@ -190,4 +190,44 @@ describe('GalactopolySyncClient', () => {
         expect(applied).toBe('ok');
         expect(client.getSnapshot().state!.lastDiceRoll).toEqual(authoritativeRoll);
     });
+
+    it('applyAction uses authoritative jail doubles from wire presentation', () => {
+        const client = new GalactopolySyncClient();
+        const initial = minimalState();
+        const playerSlot = initial.currentPlayerSlot;
+        initial.currentPlayerSlot = playerSlot;
+        initial.playersInJail = { [playerSlot]: { turns: 0, canPay: true } };
+        initial.playerPositions[playerSlot] = 0;
+        initial.hasRolled = false;
+        client.reset(initial);
+
+        const authoritativeRoll = { die1: 5, die2: 5, total: 10, isDoubles: true };
+
+        const applied = client.applyAction(1, {
+            type: 'jailAction',
+            playerSlot,
+            action: 'roll-doubles',
+            presentation: {
+                rollResult: authoritativeRoll,
+                movementReplays: [
+                    {
+                        id: 'jail-escape-test',
+                        playerSlotIndex: playerSlot,
+                        fromPosition: 0,
+                        toPosition: 10,
+                        spaces: 10,
+                        isDiagonal: false,
+                        timestamp: Date.now(),
+                        diceRoll: { die1: 5, die2: 5, total: 10 }
+                    }
+                ]
+            }
+        });
+
+        expect(applied).toBe('ok');
+        const next = client.getSnapshot().state!;
+        expect(next.lastDiceRoll).toEqual(authoritativeRoll);
+        expect(next.playersInJail?.[playerSlot]).toBeUndefined();
+        expect(next.hasRolled).toBe(true);
+    });
 });

@@ -85,8 +85,6 @@ describe('JailManager', () => {
     describe('rollDoubles', () => {
         it('should successfully get out of jail on doubles', () => {
             state.putPlayerInJail(0);
-            // Mock dice roll to return doubles
-            const mockRoll = { die1: 3, die2: 3, total: 6, isDoubles: true };
             vi.spyOn(state.rng, 'nextInt').mockReturnValueOnce(3).mockReturnValueOnce(3);
 
             const result = JailManager.rollDoubles(state, 0);
@@ -94,6 +92,23 @@ describe('JailManager', () => {
             expect(result.success).toBe(true);
             expect(result.isDoubles).toBe(true);
             expect(state.isPlayerInJail(0)).toBe(false);
+            expect(state.state.hasRolled).toBe(true);
+            expect(state.state.doublesCount).toBe(0);
+        });
+
+        it('should use authoritative roll when provided', () => {
+            state.putPlayerInJail(0);
+
+            const result = JailManager.rollDoubles(state, 0, {
+                die1: 6,
+                die2: 6,
+                total: 12,
+                isDoubles: true
+            });
+
+            expect(result.success).toBe(true);
+            expect(result.roll).toEqual({ die1: 6, die2: 6, total: 12, isDoubles: true });
+            expect(state.state.lastDiceRoll).toEqual({ die1: 6, die2: 6, total: 12, isDoubles: true });
         });
 
         it('should increment jail turns on non-doubles', () => {

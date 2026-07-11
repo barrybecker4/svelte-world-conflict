@@ -82,7 +82,9 @@ export function reduceGalactopoly(
 ): ReduceGalactopolyResult {
     const gs = GalactopolyGameState.fromJSON(state);
     const authoritativeRoll =
-        action.type === 'roll' ? authoritativeRollFromPresentation(options?.wirePresentation) : undefined;
+        action.type === 'roll' || action.type === 'jailAction'
+            ? authoritativeRollFromPresentation(options?.wirePresentation)
+            : undefined;
     const result = applyGalactopolyAction(gs, action, { authoritativeRoll });
 
     const capturedReplays = captureMovementReplays(gs);
