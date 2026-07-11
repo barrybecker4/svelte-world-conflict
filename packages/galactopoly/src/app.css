@@ -71,7 +71,7 @@
 }
 
 /* Draggable game modals — drag via header */
-:global(.game-modal .modal-header-section) {
+.game-modal .modal-header-section {
     cursor: move !important;
     user-select: none !important;
     min-height: 2rem;

@@ -66,7 +66,7 @@
                 <div class="trophy-icon">🏆</div>
                 <h1 class="victory-title">{isCurrentPlayer ? 'VICTORY!' : 'GAME OVER'}</h1>
                 <div class="victory-subtitle">
-                    {isCurrentPlayer ? 'You are the Last Player Standing' : 'The Game Has Ended'}
+                    {isCurrentPlayer ? 'You are the Last Player Standing' : 'You Lost'}
                 </div>
             </div>
 
