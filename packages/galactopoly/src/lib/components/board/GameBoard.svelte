@@ -2,7 +2,7 @@
     import type { GalactopolyGameStateData, BoardSpace as BoardSpaceType } from '$lib/game/entities/gameTypes';
     import { BOARD_LAYOUT } from '$lib/game/constants/boardLayout';
     import { isPlayerAnimating, movementAnimations } from '$lib/client/stores/movementAnimationStore';
-    import { get } from 'svelte/store';
+    import { fromStore } from 'svelte/store';
     import {
         isCorner,
         getSpaceTypeColor,
@@ -15,6 +15,13 @@
     import BoardCenter from './BoardCenter.svelte';
     import DiagonalPrisonOverlay from './DiagonalPrisonOverlay.svelte';
     import TokenPointerArrow from './TokenPointerArrow.svelte';
+    import {
+        shouldShowTokenArrow,
+        getTokenArrowPosition,
+        resolveActiveMovementAnimation,
+        snapshotActiveMovement,
+        getArrowPositionFromSnapshot
+    } from '$lib/utils/tokenPointerArrow';
 
     let {
         gameState = $bindable(null),
@@ -44,17 +51,9 @@
     const players = $derived(gameState?.players || []);
     const playerPositions = $derived(gameState?.playerPositions || {});
 
-    // Subscribe to movement animations store for reactivity
-    // Use $state to track store value and $effect to subscribe
-    // Initialize with current store value to avoid race conditions
-    let animationsStore = $state(get(movementAnimations));
-
-    $effect(() => {
-        const unsubscribe = movementAnimations.subscribe(value => {
-            animationsStore = value;
-        });
-        return unsubscribe;
-    });
+    // fromStore so phase/position updates invalidate $derived (in-place mutates alone do not).
+    const animationsFromStore = fromStore(movementAnimations);
+    const animationsStore = $derived(animationsFromStore.current);
 
     // Create effective player positions that use animated positions when available
     // This reactive statement will update whenever animations or playerPositions change
@@ -70,15 +69,17 @@
                 let useAnimatedPosition = false;
 
                 for (const anim of currentAnimations.values()) {
-                    if (anim.replay.playerSlotIndex === player.slotIndex && anim.phase !== 'done') {
-                        // If animation is in dice-rolling phase, use fromPosition to prevent jumping
-                        // If animation is in moving phase, use currentPosition for step-by-step movement
-                        if (anim.phase === 'dice-rolling') {
-                            // During dice rolling, keep piece at starting position
+                    if (
+                        anim.replay.playerSlotIndex === player.slotIndex &&
+                        anim.phase !== 'done'
+                    ) {
+                        // queued / dice-rolling: keep piece at starting position
+                        // moving: use currentPosition for step-by-step movement
+                        if (anim.phase === 'queued' || anim.phase === 'dice-rolling') {
                             animatedPos = anim.replay.fromPosition;
                             useAnimatedPosition = true;
                             logger.debug(
-                                `[GameBoard] Player ${player.slotIndex} animating (dice-rolling), using fromPosition: ${animatedPos}`
+                                `[GameBoard] Player ${player.slotIndex} animating (${anim.phase}), using fromPosition: ${animatedPos}`
                             );
                         } else if (anim.phase === 'moving') {
                             // During movement, use the current animated position
@@ -139,23 +140,17 @@
         return false;
     }
 
-    // Dice display state
-    // When an animation is active (AI/human movement), keep the UI "current player"
-    // pinned to the animating player's slot until the animation completes.
+    // Snapshot active anim so phase/position changes invalidate dependents (Object.is).
+    const activeMovementSnapshot = $derived.by(() =>
+        snapshotActiveMovement(resolveActiveMovementAnimation(animationsStore.values()))
+    );
     const activeMovementReplay = $derived.by(() => {
-        const anims = animationsStore;
-        let newest: import('$lib/game/entities/gameTypes').MovementReplay | null = null;
-        for (const anim of anims.values()) {
-            if (anim.phase === 'done') continue;
-            if (!newest || anim.replay.timestamp > newest.timestamp) {
-                newest = anim.replay;
-            }
-        }
-        return newest;
+        if (!activeMovementSnapshot) return null;
+        return animationsStore.get(activeMovementSnapshot.replayId)?.replay ?? null;
     });
 
     const currentTurnSlotIndex = $derived.by(() => {
-        if (activeMovementReplay) return activeMovementReplay.playerSlotIndex;
+        if (activeMovementSnapshot) return activeMovementSnapshot.playerSlotIndex;
         return gameState?.currentPlayerSlot ?? 0;
     });
 
@@ -226,11 +221,18 @@
     let boardWrapperRef: HTMLDivElement | null = $state(null);
 
     const showTokenArrow = $derived(
-        currentTurnSlotIndex === playerSlotIndex &&
-            !gameState?.hasRolled &&
-            !gameState?.eliminatedPlayers?.includes(playerSlotIndex)
+        shouldShowTokenArrow({
+            turnSlot: currentTurnSlotIndex,
+            eliminatedPlayers: gameState?.eliminatedPlayers,
+            animPhase: activeMovementSnapshot?.phase ?? null
+        })
     );
-    const tokenArrowPosition = $derived(playerPositions[currentTurnSlotIndex] ?? 0);
+    const tokenArrowPosition = $derived.by(() => {
+        if (activeMovementSnapshot) {
+            return getArrowPositionFromSnapshot(activeMovementSnapshot);
+        }
+        return getTokenArrowPosition(currentTurnSlotIndex, effectivePlayerPositions);
+    });
 </script>
 
 <div class="board-container" data-testid="game-board">

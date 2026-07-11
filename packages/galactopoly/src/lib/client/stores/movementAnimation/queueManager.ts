@@ -7,7 +7,7 @@
 import { get } from 'svelte/store';
 import type { MovementReplay } from '$lib/game/entities/gameTypes';
 import { GALACTOPOLY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { movementAnimations, type MovementAnimationState } from '../movementAnimationStore';
+import { movementAnimations, updateMovementAnimation, type MovementAnimationState } from '../movementAnimationStore';
 import { playMovementAnimation } from './animationPlayback';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -74,10 +74,13 @@ export function queueMovementReplay(replay: MovementReplay): void {
         `[MovementAnimation] Queueing replay for player ${replay.playerSlotIndex}: ${replay.fromPosition} -> ${replay.toPosition} (${replay.spaces} spaces)`
     );
 
+    const willQueue = activePlayerAnimations.size > 0 || pendingStartQueue.length > 0;
+
     const state: MovementAnimationState = {
         replay,
-        phase: 'dice-rolling', // Start in dice-rolling phase
-        currentPosition: replay.fromPosition, // Keep at starting position during dice roll
+        // Waiting replays stay 'queued' so turn UI / arrow pin the playing move, not the next one
+        phase: willQueue ? 'queued' : 'dice-rolling',
+        currentPosition: replay.fromPosition, // Keep at starting position until this replay plays
         targetPosition: replay.toPosition
     };
 
@@ -88,7 +91,7 @@ export function queueMovementReplay(replay: MovementReplay): void {
         return new Map(map);
     });
 
-    if (activePlayerAnimations.size > 0 || pendingStartQueue.length > 0) {
+    if (willQueue) {
         logger.debug(
             `[MovementAnimation] Animation in progress, queueing replay ${replay.id} for sequential playback`
         );
@@ -110,6 +113,11 @@ function startAnimation(replayId: string): void {
     }
 
     const { replay } = state;
+
+    // Promote queued → dice-rolling so turn UI / arrow pin this replay
+    updateMovementAnimation(replayId, state => {
+        state.phase = 'dice-rolling';
+    });
 
     // Mark this player as having an active animation
     activePlayerAnimations.set(replay.playerSlotIndex, replayId);

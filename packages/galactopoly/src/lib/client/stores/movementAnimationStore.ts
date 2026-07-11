@@ -19,7 +19,8 @@ import { logger } from 'multiplayer-framework/shared';
  */
 export interface MovementAnimationState {
     replay: MovementReplay;
-    phase: 'dice-rolling' | 'moving' | 'done';
+    /** queued = waiting to start; keeps token at fromPosition without pinning turn UI */
+    phase: 'queued' | 'dice-rolling' | 'moving' | 'done';
     currentPosition: number; // Current animated position
     targetPosition: number; // Final position
 }

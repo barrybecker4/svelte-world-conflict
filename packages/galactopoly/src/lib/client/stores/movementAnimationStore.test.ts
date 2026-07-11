@@ -227,6 +227,7 @@ describe('movementAnimationStore', () => {
             const animations = get(movementAnimations);
             expect(animations.has('replay-1')).toBe(true);
             expect(animations.has('replay-2')).toBe(true);
+            expect(animations.get('replay-2')?.phase).toBe('queued');
 
             // Only first player is actively animating
             expect(isPlayerAnimating(0)).toBe(true);

@@ -50,8 +50,7 @@ describe('AiActionExecutor', () => {
     });
 
     describe('persistAndNotify', () => {
-        it('should save game state and notify clients', async () => {
-            const originalCredits = gameState.getPlayerCredits(0);
+        it('should save game state and notify clients with live state', async () => {
             gameState.addCredits(0, 100);
 
             await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);

@@ -96,7 +96,8 @@ describe('AiTurnProcessor', () => {
         expect(result.gameState.state.hasRolled).toBe(true);
         expect(result.gameState.getPlayerPosition(0)).not.toBe(startPos);
         expect(result.gameState.state.recentMovementReplays.length).toBeGreaterThan(0);
-        expect(storage.saveGameStrong).toHaveBeenCalled();
+        // Escape movement is presented by processAiTurns — no bare mid-turn snapshot
+        expect(storage.saveGameStrong).not.toHaveBeenCalled();
     });
 
     describe('normal turn', () => {
@@ -135,7 +136,40 @@ describe('AiTurnProcessor', () => {
             expect(endPos).toBe(5);
             expect(endPos).not.toBe(startPos);
             expect(result.actions.length).toBeGreaterThan(0);
-            expect(storage.saveGameStrong).toHaveBeenCalled();
+            // Must not broadcast a bare destination snapshot here — processAiTurns
+            // owns the presentation-bearing broadcast after advanceTurn.
+            expect(storage.saveGameStrong).not.toHaveBeenCalled();
+        });
+
+        it('does not persistAndNotify after a normal move (avoids destination jump before animation)', async () => {
+            const { AiActionExecutor } = await import('./AiActionExecutor');
+            const settings: GameSettings = {
+                planetsCostMultiple: 1,
+                fixedLotteryPayout: 500,
+                lotteryIncludesFees: true,
+                hyperwarpPassingAmount: 200
+            };
+            const slots: PlayerSlot[] = [
+                { slotIndex: 0, type: 'AI', defaultName: 'AI 1' },
+                { slotIndex: 1, type: 'Set', defaultName: 'Human' }
+            ];
+            const gameState = GalactopolyGameStateFactory.createInitialState('game-3b', slots, settings, 'seed-3b');
+            gameState.currentPlayerSlot = 0;
+
+            globalThis.fetch = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' }) as any);
+            vi.spyOn(DiceRoller, 'roll').mockReturnValue({
+                die1: 1,
+                die2: 2,
+                total: 3,
+                isDoubles: false
+            });
+            vi.spyOn(DiceRoller, 'checkTripleDoubles').mockReturnValue(false);
+            const persistSpy = vi.spyOn(AiActionExecutor, 'persistAndNotify');
+
+            const storage = createFakeGameStorage(gameState.toJSON());
+            await AiTurnProcessor.processAiTurn(gameState, 0, 'game-3b', storage as any);
+
+            expect(persistSpy).not.toHaveBeenCalled();
         });
     });
 

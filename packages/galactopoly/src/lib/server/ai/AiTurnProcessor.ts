@@ -314,10 +314,15 @@ export class AiTurnProcessor {
                 break;
             }
 
-            // After first doubles roll: push state to client so they see the landing, then wait for animation before rolling again
+            // After first doubles roll: push state + movement presentation so the client
+            // animates the landing (not a bare position jump), then wait before rolling again.
             if (rollCount === 1 && roll.isDoubles && !rollResult.turnEnded) {
-                await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
                 const addedReplays = gameState.state.recentMovementReplays?.slice(replayCountBefore) ?? [];
+                await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage, {
+                    presentation: {
+                        movementReplays: addedReplays.length > 0 ? addedReplays : undefined
+                    }
+                });
                 const animationMs = calculateExpectedAnimationDuration(addedReplays);
                 await new Promise(resolve => setTimeout(resolve, animationMs));
             }
@@ -634,7 +639,9 @@ export class AiTurnProcessor {
             actions
         );
 
-        await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
+        // Do not persistAndNotify here: processAiTurns broadcasts with movement
+        // presentation after advanceTurn. A bare snapshot would jump tokens to the
+        // destination before the animated replay arrives.
 
         return {
             success: true,

@@ -270,7 +270,9 @@ export class AiJailEscapeStrategies {
         }
 
         gameState.state.hasRolled = true;
-        await AiActionExecutor.persistAndNotify(gameState, gameId, gameStorage);
+        // Movement replays are already stored; processAiTurns broadcasts them with
+        // presentation. A bare persistAndNotify here would jump the token to the
+        // destination before the animated replay runs.
 
         return {
             stillInJail: gameState.isPlayerInJail(playerSlot),

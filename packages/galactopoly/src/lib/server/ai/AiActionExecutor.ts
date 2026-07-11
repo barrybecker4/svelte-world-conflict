@@ -21,15 +21,19 @@ import { processAutomaticLandingActions } from '$lib/game/utils/landingProcessin
 import { formatLandingMessage } from '$lib/game/utils/movementLogEvents';
 import { stateForPersistence } from '$lib/game/actions/stateForPersistence';
 import { broadcastGameSnapshot } from '$lib/server/websocket/gameBroadcast';
+import type { ReduceGalactopolyResult } from '$lib/game/actions/reduce';
 
 export class AiActionExecutor {
     /**
      * Persist game state and broadcast a snapshot (mid-turn checkpoint, no actionSeq increment).
+     * When positions change due to movement, callers MUST pass presentation.movementReplays
+     * so clients animate from the start square instead of jumping to the destination.
      */
     static async persistAndNotify(
         gameState: GalactopolyGameState,
         gameId: string,
-        gameStorage: GameStorage
+        gameStorage: GameStorage,
+        presentation?: ReduceGalactopolyResult
     ): Promise<void> {
         const game = await gameStorage.getGameStrong(gameId);
         if (!game) {
@@ -37,12 +41,15 @@ export class AiActionExecutor {
         }
 
         const expectedLastUpdateAt = game.lastUpdateAt;
-        game.gameState = stateForPersistence(gameState.toJSON());
+        const stateData = gameState.toJSON();
+        game.gameState = stateForPersistence(stateData);
         game.status = gameState.state.status;
         await gameStorage.saveGameStrong(game, expectedLastUpdateAt);
 
         try {
-            await broadcastGameSnapshot(gameId, game.gameState!);
+            // Broadcast live state (with positions) plus optional presentation for movement.
+            // Do not broadcast the persistence-stripped copy alone when animating moves.
+            await broadcastGameSnapshot(gameId, stateData, presentation);
         } catch (wsError) {
             logger.warn('WebSocket snapshot broadcast failed:', wsError);
         }
