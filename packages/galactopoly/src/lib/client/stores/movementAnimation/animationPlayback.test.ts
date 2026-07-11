@@ -11,9 +11,12 @@ vi.mock('$lib/client/audio', () => ({
         playSound: vi.fn().mockResolvedValue(undefined)
     },
     SOUNDS: {
+        DICE_ROLL: 'dice-roll',
         PIECE_MOVE: 'piece-move'
     }
 }));
+
+import { audioSystem, SOUNDS } from '$lib/client/audio';
 
 describe('animationPlayback', () => {
     beforeEach(() => {
@@ -94,10 +97,12 @@ describe('animationPlayback', () => {
 
             await animationPromise;
 
+            expect(audioSystem.playSound).toHaveBeenCalledWith(SOUNDS.DICE_ROLL);
             // Animation should complete without errors
             // Verify by checking the state was updated (animation completed)
             const finalState = get(movementAnimations).get('test-replay');
             // State may be removed by queueManager after completion, so we just verify no errors
+            void finalState;
         });
 
         it('should skip dice roll phase when no diceRoll provided', async () => {
@@ -129,6 +134,7 @@ describe('animationPlayback', () => {
 
             await animationPromise;
 
+            expect(audioSystem.playSound).not.toHaveBeenCalledWith(SOUNDS.DICE_ROLL);
             // Animation should complete successfully
         });
 

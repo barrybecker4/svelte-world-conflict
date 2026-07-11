@@ -46,6 +46,11 @@ async function playDiceRollPhase(replayId: string, hasDiceRoll: boolean): Promis
         state.phase = 'dice-rolling';
     });
 
+    // Play for any player's roll (local, remote, or AI) when the replay includes dice
+    audioSystem.playSound(SOUNDS.DICE_ROLL).catch(err => {
+        logger.warn('Failed to play dice roll sound:', err);
+    });
+
     // Wait for dice animation to complete (1 second)
     await delay(1000);
 

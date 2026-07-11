@@ -5,7 +5,6 @@ import type { GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
 import type { LandingAction } from '$lib/game/mechanics/LandingHandler';
 import { GameApiClient } from '$lib/client/gameController/GameApiClient';
 import { waitForPlayerAnimations, queueApiMovementReplays } from '$lib/client/utils/gameStateUtils';
-import { useAudio, SOUNDS } from '$lib/client/audio';
 import { addEvent } from '$lib/client/stores/playerEventStore';
 import type { PlayerEventPayload } from '$lib/game/utils/playerEventFactory';
 import { logger } from 'multiplayer-framework/shared';
@@ -63,7 +62,6 @@ export function useGameActions(
     state: UseGameActionsState,
     callbacks: UseGameActionsCallbacks
 ): UseGameActionsReturn {
-    const { playSound } = useAudio();
     let pendingDiceResult: {
         gameState: GalactopolyGameStateData;
         landingAction?: LandingAction;
@@ -88,8 +86,7 @@ export function useGameActions(
         isRolling = true;
         try {
             callbacks.onError('');
-            // Play dice roll sound
-            await playSound(SOUNDS.DICE_ROLL);
+            // Dice roll sound plays in playDiceRollPhase (covers local, remote, and AI)
             const apiClient = new GameApiClient(getGameId());
             const result = await apiClient.rollDice(getPlayerId());
 
