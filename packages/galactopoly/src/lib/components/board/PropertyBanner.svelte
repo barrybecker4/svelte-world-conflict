@@ -1,6 +1,8 @@
 <script lang="ts">
+    import type { TokenType } from '$lib/game/entities/gameTypes';
     import CityIcon from './icons/CityIcon.svelte';
     import ColonyIcon from './icons/ColonyIcon.svelte';
+    import PlayerBadge from './PlayerBadge.svelte';
 
     interface Props {
         spaceType: string;
@@ -8,9 +10,25 @@
         buildingCount: { colonies: number; cities: number };
         isOwned?: boolean;
         isMortgaged?: boolean;
+        ownerToken?: TokenType | null;
+        ownerSlotIndex?: number | null;
+        ownerName?: string | null;
     }
 
-    let { spaceType, bannerBaseColor, buildingCount, isOwned = false, isMortgaged = false }: Props = $props();
+    let {
+        spaceType,
+        bannerBaseColor,
+        buildingCount,
+        isOwned = false,
+        isMortgaged = false,
+        ownerToken = null,
+        ownerSlotIndex = null,
+        ownerName = null
+    }: Props = $props();
+
+    const showOwnerMark = $derived(
+        isOwned && ownerToken != null && ownerSlotIndex != null && (spaceType === 'property' || spaceType === 'spaceport')
+    );
 </script>
 
 {#if (spaceType === 'property' || spaceType === 'spaceport') && bannerBaseColor}
@@ -18,8 +36,14 @@
         class="property-banner"
         class:owned={isOwned}
         class:mortgaged={isMortgaged}
+        class:has-owner={showOwnerMark}
         style="--banner-base: {bannerBaseColor}"
     >
+        {#if showOwnerMark && ownerToken != null && ownerSlotIndex != null}
+            <div class="owner-mark" class:mortgaged={isMortgaged} title={ownerName ?? undefined}>
+                <PlayerBadge token={ownerToken} slotIndex={ownerSlotIndex} size="owner" title={ownerName ?? undefined} />
+            </div>
+        {/if}
         {#if spaceType === 'property'}
             {#if buildingCount.cities > 0}
                 <div class="building-icon">
@@ -53,7 +77,7 @@
         display: flex;
         align-items: center;
         justify-content: flex-start;
-        padding-left: clamp(0.9em, min(1.5vw, 1.5vh), 2.1em);
+        padding-left: 0.15em;
         padding-right: 0.15em;
         background-color: color-mix(in srgb, var(--banner-base) 88%, black 12%);
         transition:
@@ -68,6 +92,21 @@
     .property-banner.mortgaged {
         background-color: color-mix(in srgb, var(--banner-base) 88%, black 12%);
         filter: grayscale(0.35) brightness(0.88);
+    }
+
+    .owner-mark {
+        position: relative;
+        z-index: 15;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 0.15em;
+    }
+
+    .owner-mark.mortgaged {
+        filter: grayscale(100%) brightness(0.5);
+        opacity: 0.6;
     }
 
     .building-icon {
@@ -87,9 +126,11 @@
         flex-direction: row;
         gap: 0em;
         flex-wrap: nowrap;
-        width: 100%;
+        flex: 1;
+        min-width: 0;
         height: 100%;
         justify-content: flex-start;
+        padding-left: 0.1em;
         --colony-size: clamp(0.7em, min(1.5vw, 1.5vh), 3.8em);
     }
 

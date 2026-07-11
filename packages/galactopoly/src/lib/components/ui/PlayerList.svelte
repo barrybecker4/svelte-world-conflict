@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { GalactopolyGameStateData, Player } from '$lib/game/entities/gameTypes';
-    import TokenIcon from '../board/TokenIcon.svelte';
+    import PlayerBadge from '../board/PlayerBadge.svelte';
     import { formatCredits } from '$lib/utils/formatUtils';
     import type { ActionReturn } from 'svelte/action';
     import { getDisplayCredits, syncDisplayCredits, displayCreditsStore } from '$lib/client/stores/deferredPresentationStore';
@@ -70,7 +70,7 @@
             data-player-slot={player.slotIndex}
         >
             <div class="player-row-name">
-                <TokenIcon token={player.token} slotIndex={player.slotIndex} size="clamp(0.85rem, 1.7vw, 2.25rem)" />
+                <PlayerBadge token={player.token} slotIndex={player.slotIndex} size="list" title={player.name} />
                 <span>{player.name}</span>
             </div>
             <div
@@ -103,8 +103,8 @@
     }
 
     .player-row.current-player {
-        background-color: rgba(37, 99, 235, 0.3);
-        border: 1px solid rgba(37, 99, 235, 0.5);
+        background-color: #1e3a5f;
+        border: 1px solid #3b82f6;
         box-shadow: 0 0 8px rgba(37, 99, 235, 0.3);
     }
 

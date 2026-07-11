@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Player } from '$lib/game/entities/gameTypes';
-    import TokenIcon from './TokenIcon.svelte';
+    import PlayerBadge from './PlayerBadge.svelte';
 
     interface Props {
         players: Player[];
@@ -34,12 +34,7 @@
                     : ''}
                 title={player.name}
             >
-                <TokenIcon
-                    token={player.token}
-                    slotIndex={player.slotIndex}
-                    size="clamp(0.4em, min(2.5vw, 2.5vh), 5em)"
-                    emphasis="board"
-                />
+                <PlayerBadge token={player.token} slotIndex={player.slotIndex} size="piece" title={player.name} />
             </div>
         {/each}
     </div>

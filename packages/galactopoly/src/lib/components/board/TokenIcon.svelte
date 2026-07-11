@@ -17,8 +17,8 @@
         slotIndex: number;
         size?: string | number;
         emphasis?: 'board' | 'default';
-        /** Player-colored fill (pieces) vs classic gold (ownership markers) */
-        fill?: 'player' | 'gold';
+        /** Player fill, gold ownership glyph, or white glyph inside glow-ring badges */
+        fill?: 'player' | 'gold' | 'white';
     }
 
     let {
@@ -29,9 +29,13 @@
         fill = 'player'
     }: Props = $props();
 
-    const fillColor = $derived(fill === 'gold' ? '#FFD700' : getPlayerColor(slotIndex));
-    const strokeColor = $derived(fill === 'gold' ? '#B8860B' : TOKEN_STROKE);
-    const strokeWidth = $derived(emphasis === 'board' ? '2' : '1.5');
+    const fillColor = $derived(
+        fill === 'gold' ? '#FFD700' : fill === 'white' ? '#ffffff' : getPlayerColor(slotIndex)
+    );
+    const strokeColor = $derived(
+        fill === 'gold' ? '#B8860B' : fill === 'white' ? 'rgba(0, 0, 0, 0.2)' : TOKEN_STROKE
+    );
+    const strokeWidth = $derived(fill === 'white' ? '1' : emphasis === 'board' ? '2' : '1.5');
 
     const sizeValue = $derived(typeof size === 'number' ? `${size}px` : size);
 

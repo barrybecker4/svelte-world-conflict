@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { BoardSpace, Player, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
     import PlayerTokens from './PlayerTokens.svelte';
-    import TokenIcon from './TokenIcon.svelte';
+    import PlayerBadge from './PlayerBadge.svelte';
     import PropertyBanner from './PropertyBanner.svelte';
     import SpaceIcons from './SpaceIcons.svelte';
     import PrisonPlayers from './PrisonPlayers.svelte';
@@ -216,17 +216,26 @@
         ? { tabindex: 0 }
         : {}}
 >
-    {#if ownerPlayer}
+    {#if ownerPlayer && space.type === 'utility'}
         <div class="property-owner-icon" class:mortgaged={isMortgaged}>
-            <TokenIcon
+            <PlayerBadge
                 token={ownerPlayer.token}
                 slotIndex={ownerPlayer.slotIndex}
-                size="clamp(0.2em, min(1.5vw, 1.5vh), 4em)"
-                fill="gold"
+                size="owner"
+                title={ownerPlayer.name}
             />
         </div>
     {/if}
-    <PropertyBanner spaceType={space.type} {bannerBaseColor} {buildingCount} isOwned={!!ownerPlayer} {isMortgaged} />
+    <PropertyBanner
+        spaceType={space.type}
+        {bannerBaseColor}
+        {buildingCount}
+        isOwned={!!ownerPlayer}
+        {isMortgaged}
+        ownerToken={ownerPlayer?.token ?? null}
+        ownerSlotIndex={ownerPlayer?.slotIndex ?? null}
+        ownerName={ownerPlayer?.name ?? null}
+    />
     <SpaceIcons {space} {isPrisonSpace} />
     <div class="space-content">
         <div class="space-name">{space.name}</div>
@@ -437,10 +446,11 @@
         transform-origin: var(--property-hover-origin, center);
     }
 
+    /* Utility tiles have no color banner — small circle top-left */
     .property-owner-icon {
         position: absolute;
-        top: 1px;
-        left: 1px;
+        top: 0.15em;
+        left: 0.15em;
         z-index: 20;
         pointer-events: none;
         user-select: none;
