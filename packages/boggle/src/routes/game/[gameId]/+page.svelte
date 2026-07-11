@@ -460,7 +460,8 @@
             align-self: stretch;
             gap: 1rem;
             --board-chrome: clamp(5rem, 14vh, 8rem);
-            --board-max: min(82svh, 56rem, 100%);
+            /* No percentage: cyclic % against indefinite parents collapses the board. */
+            --board-max: min(82svh, 56rem);
         }
 
         .play-panel {
@@ -479,12 +480,13 @@
         .play-content {
             align-items: stretch;
             --board-chrome: clamp(4rem, 10vh, 6rem);
-            --board-max: min(85svh, 56rem, 100%);
+            /* Definite length only — `auto` + `min(..., 100%)` collapses via cyclic %. */
+            --board-max: min(85svh, 56rem);
         }
 
         .play-panel {
             display: grid;
-            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-columns: minmax(0, var(--board-max)) minmax(0, 1fr);
             gap: clamp(1.5rem, 3vw, 3rem);
             align-items: start;
             max-width: 80rem;
@@ -492,7 +494,9 @@
         }
 
         .play-panel :global([data-testid='boggle-board']) {
-            justify-self: center;
+            justify-self: stretch;
+            width: 100%;
+            max-width: none;
             margin-inline: 0;
         }
 
