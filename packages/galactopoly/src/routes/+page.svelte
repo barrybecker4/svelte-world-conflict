@@ -58,18 +58,24 @@
         initializeGamesManager();
     });
 
-    // Use WebSocket for real-time lobby updates
+    // Use WebSocket for real-time lobby updates (home + lobby). Do not gate on
+    // gamesManager — that is created in onMount after this composable's onMount
+    // runs, which would delay or miss the first connect.
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'galactopoly',
         onUpdate: message => {
+            if (!gamesManager) {
+                initializeGamesManager();
+            }
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () => (currentView === 'home' || currentView === 'lobby') && !!gamesManager,
+        enabled: () => currentView === 'home' || currentView === 'lobby',
         onConnectionChange: connected => {
-            if (gamesManager) {
-                gamesManager.wsConnected.set(connected);
+            if (!gamesManager) {
+                initializeGamesManager();
             }
+            gamesManager?.wsConnected.set(connected);
         }
     });
 

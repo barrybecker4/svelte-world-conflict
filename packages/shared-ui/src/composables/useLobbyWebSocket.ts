@@ -85,6 +85,12 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
             // duplicate the updateConnectionStatus/onUpdate calls here.
         } catch (error) {
             const err = error instanceof Error ? error : new Error(String(error));
+            // Drop the failed client so the enabled-poll can retry. Keeping a
+            // non-null wsClient here permanently disables lobby updates.
+            if (wsClient) {
+                wsClient.disconnect();
+                wsClient = null;
+            }
             updateConnectionStatus(false);
 
             if (onError) {

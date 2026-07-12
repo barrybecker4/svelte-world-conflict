@@ -48,7 +48,11 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const storage = GameStorage.create(requirePlatform(platform));
         await storage.saveGame(game);
 
-        WebSocketNotifications.lobbyGameCreated(game).catch(() => {});
+        try {
+            await WebSocketNotifications.lobbyGameCreated(game);
+        } catch {
+            // Lobby notify is best-effort; create still succeeds.
+        }
 
         return json({
             gameId,

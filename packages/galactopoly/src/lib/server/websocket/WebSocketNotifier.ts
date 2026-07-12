@@ -28,7 +28,9 @@ interface PlayerEventPayload {
 }
 
 const gameNotifier = createGameNotifier<GalactopolyGameStateData, GalactopolyWireAction>({
-    config: WEBSOCKET_CONFIG
+    config: WEBSOCKET_CONFIG,
+    // Lobby DO cold starts on Pages can exceed the default 3s
+    timeout: 8000
 });
 
 class WebSocketNotifier {

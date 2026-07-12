@@ -135,7 +135,11 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         await statsService.recordGameStarted();
 
         if (status === 'PENDING') {
-            WebSocketNotifications.lobbyGameCreated(game).catch(() => {});
+            try {
+                await WebSocketNotifications.lobbyGameCreated(game);
+            } catch {
+                // Lobby notify is best-effort; create still succeeds.
+            }
         }
 
         if (status === 'ACTIVE') {

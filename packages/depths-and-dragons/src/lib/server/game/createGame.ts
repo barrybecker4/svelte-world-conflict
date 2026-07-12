@@ -136,9 +136,11 @@ export async function persistAndNotifyNewGame(
     await storage.saveGame(game);
 
     const notifyEnv = wsNotifyEnv(platform);
-    WebSocketNotifications.lobbyGameCreated(game, notifyEnv).catch(err => {
+    try {
+        await WebSocketNotifications.lobbyGameCreated(game, notifyEnv);
+    } catch (err) {
         console.error('lobbyGameCreated notify failed', { gameId: game.gameId, err });
-    });
+    }
     if (game.status === 'ACTIVE') {
         await WebSocketNotifications.gameStarted(game, notifyEnv);
         await WebSocketNotifications.gameUpdate(game, notifyEnv);

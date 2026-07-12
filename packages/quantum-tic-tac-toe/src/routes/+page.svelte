@@ -36,9 +36,13 @@
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'quantum-tic-tac-toe',
-        onUpdate: message => gamesManager?.handleLobbyUpdate(message),
-        enabled: () => (view === 'home' || view === 'lobby') && !!gamesManager,
+        onUpdate: message => {
+            if (!gamesManager) initGamesManager();
+            gamesManager?.handleLobbyUpdate(message);
+        },
+        enabled: () => view === 'home' || view === 'lobby',
         onConnectionChange: connected => {
+            if (!gamesManager) initGamesManager();
             if (gamesManager) gamesManager.wsConnected.set(connected);
         }
     });

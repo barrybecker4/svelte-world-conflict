@@ -70,18 +70,23 @@
         }
     });
 
-    // Use WebSocket for real-time lobby updates
+    // Use WebSocket for real-time lobby updates (home + lobby). Do not gate on
+    // gamesManager — it is created in onMount after this composable's onMount runs.
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'world-conflict',
         onUpdate: message => {
+            if (!gamesManager) {
+                initializeGamesManager();
+            }
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () => (currentView === 'home' || currentView === 'lobby') && !!gamesManager,
+        enabled: () => currentView === 'home' || currentView === 'lobby',
         onConnectionChange: connected => {
-            if (gamesManager) {
-                gamesManager.wsConnected.set(connected);
+            if (!gamesManager) {
+                initializeGamesManager();
             }
+            gamesManager?.wsConnected.set(connected);
         }
     });
 
