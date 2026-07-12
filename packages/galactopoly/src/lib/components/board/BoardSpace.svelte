@@ -28,6 +28,7 @@
         getPlayerColorBySlot: (slotIndex: number) => string;
         isLastCorner?: boolean;
         onPropertyClick?: (propertyId: number) => void;
+        hoveredPropertyId?: number | null;
         visibleEliminatedPlayers?: Set<number> | ReadonlySet<number>;
         playersInDiagonalOverlay?: ReadonlySet<number>;
     }
@@ -48,6 +49,7 @@
         getPlayerColorBySlot,
         isLastCorner = false,
         onPropertyClick,
+        hoveredPropertyId = null,
         visibleEliminatedPlayers = new Set<number>(),
         playersInDiagonalOverlay
     }: Props = $props();
@@ -162,6 +164,10 @@
 
     const isPurchasable = $derived(space.type === 'property' || space.type === 'spaceport' || space.type === 'utility');
 
+    const isExternallyHovered = $derived(
+        hoveredPropertyId != null && space.id !== undefined && space.id === hoveredPropertyId
+    );
+
     const bannerBaseColor = $derived.by(() => {
         if (space.type === 'property') return getPropertyColor(space);
         if (space.type === 'spaceport') return getSpaceportBannerColor();
@@ -186,6 +192,7 @@
     class:mortgaged-owned={!!ownerPlayer && isPurchasable && isMortgaged}
     class:utility-space={space.type === 'utility'}
     class:property-space={isPurchasable}
+    class:externally-hovered={isExternallyHovered}
     style="--space-color: {getSpaceTypeColor(space.type)}; --property-color: {getPropertyColor(space) ||
         'transparent'}; --property-hover-origin: {getPropertyHoverTransformOrigin(space.position)}"
     onclick={() => {
@@ -423,7 +430,8 @@
 
     /* Enlarge purchasable tiles (properties, spaceports, utilities) on hover/focus */
     .board-space.property-space.clickable:hover,
-    .board-space.property-space.clickable:focus-visible {
+    .board-space.property-space.clickable:focus-visible,
+    .board-space.property-space.clickable.externally-hovered {
         transform: scale(2);
         transform-origin: var(--property-hover-origin, center);
         z-index: 100;
@@ -431,7 +439,8 @@
     }
 
     .board-space.property-space.clickable.current-player-landed:hover,
-    .board-space.property-space.clickable.current-player-landed:focus-visible {
+    .board-space.property-space.clickable.current-player-landed:focus-visible,
+    .board-space.property-space.clickable.current-player-landed.externally-hovered {
         transform: scale(2);
         transform-origin: var(--property-hover-origin, center);
     }

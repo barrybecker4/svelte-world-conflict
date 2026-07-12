@@ -15,6 +15,7 @@
         onOpenBankruptcyConfirm?: (() => void) | null;
         onOpenFeedback?: (() => void) | null;
         onTrade?: (() => void) | null;
+        onPropertyHover?: ((propertyId: number | null) => void) | null;
         hasPendingAction?: boolean;
         isProcessingDice?: boolean;
     }
@@ -27,6 +28,7 @@
         onOpenBankruptcyConfirm = null,
         onOpenFeedback = null,
         onTrade = null,
+        onPropertyHover = null,
         hasPendingAction = false,
         isProcessingDice = false
     }: Props = $props();
@@ -102,7 +104,7 @@
     <h1 class="game-title">{isGameCompleted ? 'Game over' : 'Galactopoly'}</h1>
 
     <div class="properties-section">
-        <OwnedPropertiesList {gameState} {playerSlotIndex} />
+        <OwnedPropertiesList {gameState} {playerSlotIndex} {onPropertyHover} />
     </div>
 
     {#if showTradeButton}

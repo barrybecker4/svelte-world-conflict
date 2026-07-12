@@ -33,6 +33,7 @@
         isProcessingDice = false,
         isProcessingEndTurn = false,
         onPropertyClick = null,
+        hoveredPropertyId = null,
         visibleEliminatedPlayers = new Set<number>()
     }: {
         gameState?: GalactopolyGameStateData | null;
@@ -44,6 +45,7 @@
         isProcessingDice?: boolean;
         isProcessingEndTurn?: boolean;
         onPropertyClick?: ((propertyId: number) => void) | null;
+        hoveredPropertyId?: number | null;
         visibleEliminatedPlayers?: Set<number>;
     } = $props();
 
@@ -256,6 +258,7 @@
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === topRow.length - 1}
                     onPropertyClick={onPropertyClick ?? undefined}
+                    {hoveredPropertyId}
                     {visibleEliminatedPlayers}
                     {playersInDiagonalOverlay}
                 />
@@ -281,6 +284,7 @@
                         {getSpaceportBannerColor}
                         {getPlayerColorBySlot}
                         onPropertyClick={onPropertyClick ?? undefined}
+                        {hoveredPropertyId}
                         {playersInDiagonalOverlay}
                     />
                 {/each}
@@ -320,6 +324,7 @@
                         {getSpaceportBannerColor}
                         {getPlayerColorBySlot}
                         onPropertyClick={onPropertyClick ?? undefined}
+                        {hoveredPropertyId}
                         {playersInDiagonalOverlay}
                     />
                 {/each}
@@ -345,6 +350,7 @@
                     {getPlayerColorBySlot}
                     isLastCorner={isCorner(space.position) && index === bottomRow.length - 1}
                     onPropertyClick={onPropertyClick ?? undefined}
+                    {hoveredPropertyId}
                     {playersInDiagonalOverlay}
                 />
             {/each}

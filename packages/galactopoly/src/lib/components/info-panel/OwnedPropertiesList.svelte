@@ -5,10 +5,12 @@
 
     let {
         gameState,
-        playerSlotIndex
+        playerSlotIndex,
+        onPropertyHover = null
     }: {
         gameState: GalactopolyGameStateData;
         playerSlotIndex: number;
+        onPropertyHover?: ((propertyId: number | null) => void) | null;
     } = $props();
 
     const sortedPropertyIds = $derived([...(gameState.playerProperties[playerSlotIndex] || [])].sort((a, b) => a - b));
@@ -20,7 +22,11 @@
     {#if sortedPropertyIds.length > 0}
         <div class="properties-list">
             {#each sortedPropertyIds as propId (propId)}
-                <div class="property-item">
+                <div
+                    class="property-item"
+                    onmouseenter={() => onPropertyHover?.(propId)}
+                    onmouseleave={() => onPropertyHover?.(null)}
+                >
                     <span
                         class="color-swatch"
                         style="background-color: {getPropertyColorHex(propId)}"
@@ -84,6 +90,10 @@
         background: rgba(55, 65, 81, 0.5);
         border-radius: 0.25rem;
         font-size: 0.875rem;
+    }
+
+    .properties-list .property-item:hover {
+        background: rgba(75, 85, 99, 0.7);
     }
 
     .color-swatch {

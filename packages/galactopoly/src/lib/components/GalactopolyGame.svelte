@@ -83,6 +83,15 @@
         propertyId: undefined as number | undefined
     });
 
+    // Hovering an owned property in the side panel expands the matching board tile
+    let hoveredPropertyId = $state<number | null>(null);
+
+    $effect(() => {
+        if (!sidePanelOpen) {
+            hoveredPropertyId = null;
+        }
+    });
+
     // Trade modal state
     const tradeModalState = $state({
         isOpen: false,
@@ -671,6 +680,9 @@
                             showFeedbackDialog = true;
                         }}
                         onTrade={tradeActions.handleTrade}
+                        onPropertyHover={id => {
+                            hoveredPropertyId = id;
+                        }}
                         hasPendingAction={landingActionsState.hasPendingAction}
                         isProcessingDice={pendingDiceResult !== null}
                     />
@@ -689,6 +701,7 @@
                         isProcessingDice={pendingDiceResult !== null}
                         isProcessingEndTurn={gameActionsState.isProcessingEndTurn}
                         onPropertyClick={handlePropertyClick}
+                        {hoveredPropertyId}
                     />
                 </div>
             {/snippet}
