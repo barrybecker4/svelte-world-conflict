@@ -174,6 +174,7 @@
             titleGradient={['#38bdf8', '#818cf8']}
             backgroundImageSrc="/images/sudoku-race-home-bg.png"
             backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.68), rgba(15, 23, 42, 0.45))"
+            openGamesCount={lobby.games.length}
             onPlayLobby={lobby.goToLobby}
             onConfigureNewGame={() => {
                 lobby.error = null;

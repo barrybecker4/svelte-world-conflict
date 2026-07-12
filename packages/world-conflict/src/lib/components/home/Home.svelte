@@ -5,12 +5,13 @@
     import { Button } from 'shared-ui';
 
     interface Props {
+        openGamesCount?: number;
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
     }
 
-    let { onPlayLobby, onConfigureNewGame, onHowToPlay }: Props = $props();
+    let { openGamesCount = 0, onPlayLobby, onConfigureNewGame, onHowToPlay }: Props = $props();
 
     let showStats = $state(false);
 
@@ -24,6 +25,7 @@
     tagline="Strategy at a global scale. Conquer territories. Outmaneuver opponents. Control the map."
     titleGradient={['#60a5fa', '#f59e0b', '#ef4444', '#a855f7']}
     backgroundGradient="linear-gradient(135deg, rgba(2, 6, 23, 0.67), rgba(15, 23, 42, 0.40))"
+    {openGamesCount}
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}

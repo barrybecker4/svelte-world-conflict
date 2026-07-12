@@ -36,7 +36,7 @@
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'capablanca-shogi',
         onUpdate: message => gamesManager?.handleLobbyUpdate(message),
-        enabled: () => view === 'lobby' && !!gamesManager,
+        enabled: () => (view === 'home' || view === 'lobby') && !!gamesManager,
         onConnectionChange: connected => {
             if (gamesManager) gamesManager.wsConnected.set(connected);
         }
@@ -60,6 +60,7 @@
             playerName = name.trim();
             showNameInput = false;
             view = 'home';
+            initGamesManager();
         }
     });
 
@@ -73,6 +74,7 @@
         storage.savePlayerName(name);
         showNameInput = false;
         view = 'home';
+        initGamesManager();
     }
 
     function handleNameChange(name: string) {
@@ -168,6 +170,7 @@
         tagline="Drop captured pieces anywhere. Capture the King to win."
         titleGradient={['#d4a853', '#7c9f6e']}
         backgroundImageSrc="/images/capablanca-home-bg.png"
+        openGamesCount={games.length}
         onPlayLobby={goToLobby}
         onConfigureNewGame={goToConfigure}
         onHowToPlay={() => (showInstructions = true)}

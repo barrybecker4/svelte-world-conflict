@@ -71,7 +71,7 @@
         onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () => currentView === 'lobby' && !showNameInput,
+        enabled: () => (currentView === 'home' || currentView === 'lobby') && !showNameInput,
         onConnectionChange: connected => {
             gamesManager?.wsConnected.set(connected);
         }
@@ -158,6 +158,7 @@
     <div class="page">
         {#if currentView === 'home'}
             <Home
+                openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}
@@ -201,8 +202,6 @@
                 onhowToPlay={() => (showInstructionsModal = true)}
             />
         {/if}
-
-        <footer class="version">v{VERSION}</footer>
     </div>
 {/if}
 
@@ -228,13 +227,5 @@
 
     .page {
         min-height: 100vh;
-        padding-bottom: 2rem;
-    }
-
-    .version {
-        text-align: center;
-        color: var(--text-tertiary);
-        font-size: 0.75rem;
-        margin-top: 2rem;
     }
 </style>

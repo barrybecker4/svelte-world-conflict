@@ -144,6 +144,7 @@
             titleGradient={['#27a645', '#1cb3d9']}
             backgroundImageSrc="/images/matchwise-home-bg.png"
             backgroundGradient="linear-gradient(135deg, rgba(27, 34, 44, 0.68), rgba(26, 46, 61, 0.45))"
+            openGamesCount={lobby.games.length}
             onPlayLobby={lobby.goToLobby}
             onConfigureNewGame={() => {
                 lobby.error = null;

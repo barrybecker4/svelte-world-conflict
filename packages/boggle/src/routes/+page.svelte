@@ -159,6 +159,7 @@
             titleGradient={['#34d399', '#a78bfa']}
             backgroundImageSrc="/images/boggle-home-bg.png"
             backgroundGradient="linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48))"
+            openGamesCount={lobby.games.length}
             onPlayLobby={lobby.goToLobby}
             onConfigureNewGame={() => {
                 lobby.error = null;

@@ -9,12 +9,13 @@
     import type { PlayerSetup } from '$lib/game/types';
 
     interface Props {
+        openGamesCount?: number;
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
     }
 
-    let { onPlayLobby, onConfigureNewGame, onHowToPlay }: Props = $props();
+    let { openGamesCount = 0, onPlayLobby, onConfigureNewGame, onHowToPlay }: Props = $props();
 
     let joinGameId = $state('');
     let joinError = $state<string | null>(null);
@@ -205,6 +206,7 @@
     tagline="Navigate your company through AI, black swans, and the race to the Singularity."
     titleGradient={['#a78bfa', '#60a5fa', '#22c55e', '#f59e0b']}
     backgroundGradient="linear-gradient(135deg, rgba(6, 3, 20, 0.67), rgba(15, 23, 42, 0.40))"
+    {openGamesCount}
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}

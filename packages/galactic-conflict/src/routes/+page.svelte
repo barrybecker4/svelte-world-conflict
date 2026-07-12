@@ -41,8 +41,8 @@
         if (storedName) {
             playerName = storedName;
             showNameInput = false;
-            await loadGames();
         }
+        await loadGames();
     });
 
     // Use WebSocket for real-time lobby updates - fail fast if connection fails
@@ -50,7 +50,7 @@
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'galactic-conflict',
         onUpdate: handleLobbyUpdate,
-        enabled: () => currentView === 'lobby' && !showNameInput,
+        enabled: () => currentView === 'home' || currentView === 'lobby',
         onError: err => {
             error = `WebSocket connection failed: ${err.message}. Please refresh the page.`;
             logger.error('[Lobby] WebSocket connection failed:', err);
@@ -180,6 +180,7 @@
 
         {#if currentView === 'home'}
             <Home
+                openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}

@@ -94,6 +94,7 @@
         gameTitle="Tic-Tac-Toe"
         tagline="Two-player game"
         titleGradient={['#94a3b8', '#cbd5e1']}
+        openGamesCount={lobby.games.length}
         onPlayLobby={lobby.goToLobby}
         onConfigureNewGame={handleCreateGame}
         onHowToPlay={() => (showInstructionsModal = true)}

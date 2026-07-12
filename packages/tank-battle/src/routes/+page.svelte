@@ -69,7 +69,7 @@
         onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () => currentView === 'lobby' && !showNameInput,
+        enabled: () => (currentView === 'home' || currentView === 'lobby') && !showNameInput,
         onConnectionChange: connected => {
             gamesManager?.wsConnected.set(connected);
         }
@@ -143,6 +143,7 @@
     <div class="page">
         {#if currentView === 'home'}
             <Home
+                openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}

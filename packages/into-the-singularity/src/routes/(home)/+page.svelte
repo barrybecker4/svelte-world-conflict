@@ -74,7 +74,7 @@
         onUpdate: msg => {
             lobby.handleLobbyUpdate(msg);
         },
-        enabled: () => currentView === 'lobby' && !showNameInput,
+        enabled: () => currentView === 'home' || currentView === 'lobby',
         onError: err => {
             error = `WebSocket connection failed: ${err.message}. Please refresh the page.`;
             logger.error('[Lobby] WebSocket connection failed:', err);
@@ -95,6 +95,7 @@
 
 {#if currentView === 'home'}
     <Home
+        openGamesCount={games.length}
         onPlayLobby={() => lobby.setView('lobby')}
         onConfigureNewGame={() => lobby.setView('configure')}
         onHowToPlay={lobby.openHowToPlay}

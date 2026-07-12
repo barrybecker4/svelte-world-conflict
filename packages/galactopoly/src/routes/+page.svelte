@@ -37,6 +37,7 @@
     let mobileAdVisible = $state(false);
 
     function initializeGamesManager() {
+        if (gamesManager) return;
         const manager = new OpenGamesManager();
         void manager.loadOpenGames();
         gamesManager = manager;
@@ -53,8 +54,8 @@
         if (storedName && storedName.trim()) {
             playerName = storedName.trim();
             showNameInput = false;
-            initializeGamesManager();
         }
+        initializeGamesManager();
     });
 
     // Use WebSocket for real-time lobby updates
@@ -64,7 +65,7 @@
         onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () => currentView === 'lobby' && !showNameInput,
+        enabled: () => (currentView === 'home' || currentView === 'lobby') && !!gamesManager,
         onConnectionChange: connected => {
             if (gamesManager) {
                 gamesManager.wsConnected.set(connected);
@@ -202,6 +203,7 @@
     <div class="main-content">
         {#if currentView === 'home'}
             <Home
+                openGamesCount={games.length}
                 onPlayLobby={() => setView('lobby')}
                 onConfigureNewGame={() => setView('configure')}
                 onHowToPlay={openHowToPlay}

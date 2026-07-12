@@ -11,6 +11,8 @@
         backgroundGradient?: string;
         /** URL path served from host app static, e.g. /images/home-bg.svg */
         backgroundImageSrc?: string;
+        /** Number of currently open games; drives browse/configure CTA prominence. */
+        openGamesCount?: number;
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
@@ -26,6 +28,7 @@
         titleGradient,
         backgroundGradient = 'linear-gradient(135deg, rgba(2, 6, 23, 0.67), rgba(15, 23, 42, 0.40))',
         backgroundImageSrc = '/images/home-bg.png',
+        openGamesCount = 0,
         onPlayLobby,
         onConfigureNewGame,
         onHowToPlay,
@@ -54,6 +57,7 @@
     }
 
     const titleGradientStyle = $derived(`linear-gradient(135deg, ${titleGradient.join(', ')})`);
+    const hasOpenGames = $derived(openGamesCount > 0);
 </script>
 
 <div
@@ -69,10 +73,23 @@
             </header>
 
             <div class="cta-actions">
-                <Button variant="primary" size="lg" data-testid="browse-open-games-btn" onclick={() => onPlayLobby?.()}>
-                    Browse open games
+                <Button
+                    variant={hasOpenGames ? 'primary' : 'ghost'}
+                    size="lg"
+                    disabled={!hasOpenGames}
+                    data-testid="browse-open-games-btn"
+                    title={hasOpenGames ? undefined : 'No open games'}
+                    onclick={() => onPlayLobby?.()}
+                >
+                    {hasOpenGames ? `Browse open games (${openGamesCount})` : 'Browse open games'}
                 </Button>
-                <Button variant="ghost" size="lg" onclick={() => onConfigureNewGame?.()}>Configure new game</Button>
+                <Button
+                    variant={hasOpenGames ? 'ghost' : 'primary'}
+                    size="lg"
+                    onclick={() => onConfigureNewGame?.()}
+                >
+                    Configure new game
+                </Button>
                 <Button variant="ghost" size="lg" onclick={() => onHowToPlay?.()}>How to play</Button>
             </div>
 

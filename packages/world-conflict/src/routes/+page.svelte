@@ -42,6 +42,7 @@
     const { initializeAudio } = useAudio();
 
     function initializeGamesManager() {
+        if (gamesManager) return;
         gamesManager = new OpenGamesManager();
         void gamesManager.loadOpenGames();
 
@@ -58,8 +59,8 @@
         if (storedName && storedName.trim()) {
             playerName = storedName.trim();
             showNameInput = false;
-            initializeGamesManager();
         }
+        initializeGamesManager();
     });
 
     // Load games when entering lobby (HTTP fallback when WebSocket fails or is slow)
@@ -76,7 +77,7 @@
         onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () => currentView === 'lobby' && !showNameInput,
+        enabled: () => (currentView === 'home' || currentView === 'lobby') && !!gamesManager,
         onConnectionChange: connected => {
             if (gamesManager) {
                 gamesManager.wsConnected.set(connected);
@@ -182,6 +183,7 @@
     <div class="main-content">
         {#if currentView === 'home'}
             <Home
+                openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={openHowToPlay}

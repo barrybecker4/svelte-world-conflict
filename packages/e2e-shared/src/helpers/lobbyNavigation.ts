@@ -94,7 +94,9 @@ export async function enterLobbyWithName(page: Page, playerName: string): Promis
     await skipInstructions(page);
     await ensureHomeScreen(page, playerName);
 
-    await page.getByTestId('browse-open-games-btn').click();
+    const browseBtn = page.getByTestId('browse-open-games-btn');
+    await expect(browseBtn).toBeEnabled({ timeout: TIMEOUTS.GAME_LOAD });
+    await browseBtn.click();
 
     await expect(page.getByTestId('player-name-input').or(page.getByTestId('lobby-screen'))).toBeVisible({
         timeout: TIMEOUTS.ELEMENT_LOAD
@@ -125,7 +127,9 @@ export async function waitForLobbySubscriptionReady(page: Page): Promise<void> {
 /** Force a fresh open-games fetch when WebSocket push is slow or missed. */
 export async function reloadLobbyOpenGames(page: Page, playerName = ''): Promise<void> {
     await navigateFromLobbyToHome(page);
-    await page.getByTestId('browse-open-games-btn').click();
+    const browseBtn = page.getByTestId('browse-open-games-btn');
+    await expect(browseBtn).toBeEnabled({ timeout: TIMEOUTS.GAME_LOAD });
+    await browseBtn.click();
     await expect(page.getByTestId('lobby-screen')).toBeVisible({ timeout: TIMEOUTS.ELEMENT_LOAD });
     if (playerName) {
         await submitPlayerNameIfVisible(page, playerName);

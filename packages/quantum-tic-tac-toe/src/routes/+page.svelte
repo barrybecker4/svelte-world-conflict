@@ -37,7 +37,7 @@
         config: WEBSOCKET_CONFIG,
         gameIdentifier: 'quantum-tic-tac-toe',
         onUpdate: message => gamesManager?.handleLobbyUpdate(message),
-        enabled: () => view === 'lobby' && !!gamesManager,
+        enabled: () => (view === 'home' || view === 'lobby') && !!gamesManager,
         onConnectionChange: connected => {
             if (gamesManager) gamesManager.wsConnected.set(connected);
         }
@@ -67,6 +67,7 @@
             playerName = name.trim();
             showNameInput = false;
             view = 'home';
+            initGamesManager();
         }
     });
 
@@ -80,6 +81,7 @@
         storage.savePlayerName(name);
         showNameInput = false;
         view = 'home';
+        initGamesManager();
     }
 
     function handleNameChange(name: string) {
@@ -176,6 +178,7 @@
         gameTitle="Quantum tic-tac-toe"
         tagline="Try this if you think regular tic-Tac-Toe is too easy"
         titleGradient={['#a78bfa', '#38bdf8']}
+        openGamesCount={games.length}
         onPlayLobby={goToLobby}
         onConfigureNewGame={goToConfigure}
         onHowToPlay={() => (showInstructionsModal = true)}

@@ -43,7 +43,7 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
         config: websocketConfig,
         gameIdentifier,
         onUpdate: message => gamesManager?.handleLobbyUpdate(message),
-        enabled: () => view === 'lobby' && !!gamesManager,
+        enabled: () => (view === 'home' || view === 'lobby') && !!gamesManager,
         onConnectionChange: connected => {
             if (gamesManager) {
                 gamesManager.wsConnected.set(connected);
@@ -75,6 +75,7 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
             playerName = name.trim();
             showNameInput = false;
             view = 'home';
+            initGamesManager();
         }
     });
 
@@ -88,6 +89,7 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
         storage.savePlayerName(name);
         showNameInput = false;
         view = 'home';
+        initGamesManager();
     }
 
     function handleNameChange(name: string) {

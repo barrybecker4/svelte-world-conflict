@@ -56,9 +56,10 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
     function applyStoredName() {
         const storedName = loadPlayerName();
         setUserName(storedName ?? '');
-        if (!storedName) return;
-        setPlayerName(storedName);
-        setShowNameInput(false);
+        if (storedName) {
+            setPlayerName(storedName);
+            setShowNameInput(false);
+        }
         loadGames();
     }
 

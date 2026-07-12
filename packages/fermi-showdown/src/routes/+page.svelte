@@ -163,6 +163,7 @@
         tagline="Order-of-magnitude reasoning with honest uncertainty"
         titleGradient={['#22d3ee', '#a78bfa']}
         backgroundImageSrc="/images/fermi-home-bg.png"
+        openGamesCount={lobby.games.length}
         onPlayLobby={lobby.goToLobby}
         onConfigureNewGame={() => {
             lobby.error = null;
