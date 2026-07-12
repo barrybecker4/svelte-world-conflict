@@ -140,7 +140,7 @@
                 {/if}
                 <div class="dialog-actions">
                     <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
-                    <Button variant="primary" onclick={createAndGo}>Create game</Button>
+                    <Button variant="primary" onclick={createAndGo}>Create Game</Button>
                 </div>
             </Panel>
         </div>
@@ -210,7 +210,7 @@
                 bind:allowValidation
                 bind:allowPencilMarks
             />
-            <Button variant="primary" onclick={createAndGo}>Create game</Button>
+            <Button variant="primary" onclick={createAndGo}>Create Game</Button>
         </div>
         <Lobby
             gameTitle={GAME_TITLE}

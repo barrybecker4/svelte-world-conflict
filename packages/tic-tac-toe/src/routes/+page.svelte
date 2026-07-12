@@ -103,7 +103,7 @@
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Tic-Tac-Toe Lobby</h1>
-            <Button variant="primary" onclick={handleCreateGame}>Create game</Button>
+            <Button variant="primary" onclick={handleCreateGame}>Create Game</Button>
             <Button variant="ghost" onclick={lobby.goHome}>Back</Button>
         </div>
         <Lobby

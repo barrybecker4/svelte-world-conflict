@@ -138,7 +138,7 @@
         </Section>
 
         <Section title="" borderBottom={false}>
-            <Button variant="primary" size="md" onclick={createGame} customClass="create-btn">Launch Battle</Button>
+            <Button variant="primary" size="md" onclick={createGame} customClass="create-btn">Create Game</Button>
         </Section>
     </Panel>
 </div>
@@ -176,6 +176,7 @@
 
     :global(.create-btn) {
         width: 100%;
+        max-width: 16rem;
     }
 
     :global(.config-panel .section-base:last-child .section-content) {

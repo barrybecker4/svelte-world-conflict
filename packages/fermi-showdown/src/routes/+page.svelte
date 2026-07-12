@@ -132,7 +132,7 @@
                 {/if}
                 <div class="dialog-actions">
                     <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
-                    <Button variant="primary" onclick={() => createAndGo()}>Create game</Button>
+                    <Button variant="primary" onclick={() => createAndGo()}>Create Game</Button>
                 </div>
             </Panel>
         </div>
@@ -205,7 +205,7 @@
                     <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
                 </label>
             </div>
-            <Button variant="primary" onclick={() => createAndGo()}>Create game</Button>
+            <Button variant="primary" onclick={() => createAndGo()}>Create Game</Button>
         </div>
         <Lobby
             gameTitle="Fermi Estimate Showdown"

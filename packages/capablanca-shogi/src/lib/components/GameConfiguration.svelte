@@ -149,7 +149,7 @@
     <div class="actions">
         <Button variant="secondary" onclick={onBack} disabled={busy}>Back</Button>
         <Button variant="primary" onclick={() => onCreate(buildSeats())} disabled={busy || !playerName.trim()}>
-            {busy ? 'Creating…' : 'Create game'}
+            {busy ? 'Creating…' : 'Create Game'}
         </Button>
     </div>
 </div>

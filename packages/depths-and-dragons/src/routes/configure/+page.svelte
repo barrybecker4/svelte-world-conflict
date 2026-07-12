@@ -163,7 +163,7 @@
         <div class="actions">
             <Button variant="ghost" onclick={() => goto('/')}>Cancel</Button>
             <Button variant="primary" onclick={createGame} disabled={creating}>
-                {creating ? 'Creating…' : 'Create game'}
+                {creating ? 'Creating…' : 'Create Game'}
             </Button>
         </div>
     </Panel>

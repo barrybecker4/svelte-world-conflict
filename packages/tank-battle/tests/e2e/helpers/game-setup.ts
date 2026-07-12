@@ -101,7 +101,7 @@ export async function createTankBattleGame(page: Page, playerName: string): Prom
     }
 
     await page.getByRole('button', { name: 'Configure new game' }).click();
-    await page.getByRole('button', { name: 'Launch Battle' }).click();
+    await page.getByRole('button', { name: 'Create Game' }).click();
 
     await page.waitForURL(/\/game\/.+/);
     const gameId = page.url().split('/game/')[1] ?? '';

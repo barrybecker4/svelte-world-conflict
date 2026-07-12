@@ -195,7 +195,7 @@
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Capablanca Shogi Chess</h1>
-            <Button variant="primary" onclick={goToConfigure}>Create game</Button>
+            <Button variant="primary" onclick={goToConfigure}>Create Game</Button>
             <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
         </div>
         <Lobby

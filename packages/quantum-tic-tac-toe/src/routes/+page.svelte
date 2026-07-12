@@ -204,7 +204,7 @@
     <div class="lobby-page">
         <div class="lobby-header">
             <h1>Quantum tic-tac-toe lobby</h1>
-            <Button variant="primary" onclick={goToConfigure}>Create game</Button>
+            <Button variant="primary" onclick={goToConfigure}>Create Game</Button>
             <Button variant="ghost" onclick={() => (view = 'home')}>Back</Button>
         </div>
         <Lobby

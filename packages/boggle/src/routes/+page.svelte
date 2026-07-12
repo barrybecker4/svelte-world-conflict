@@ -125,7 +125,7 @@
                 {/if}
                 <div class="dialog-actions">
                     <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
-                    <Button variant="primary" onclick={createAndGo}>Create game</Button>
+                    <Button variant="primary" onclick={createAndGo}>Create Game</Button>
                 </div>
             </Panel>
         </div>
@@ -188,7 +188,7 @@
         <div class="create-panel">
             <h2>New game options</h2>
             <NewGameOptionsFields bind:maxPlayers bind:boardSize bind:roundDurationMinutes layout="row" />
-            <Button variant="primary" onclick={createAndGo}>Create game</Button>
+            <Button variant="primary" onclick={createAndGo}>Create Game</Button>
         </div>
         <Lobby
             gameTitle={GAME_TITLE}

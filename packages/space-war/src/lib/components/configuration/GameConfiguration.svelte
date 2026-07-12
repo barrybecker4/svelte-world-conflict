@@ -138,27 +138,32 @@
 
         <Section title="Configure Space War" borderBottom={true} padding="8px" />
 
-        <Section title="World Settings" borderBottom={true}>
-            <GameSettingsPanel
-                {planetCount}
-                {worldWidth}
-                {worldHeight}
-                {gravityMultiplier}
-                {phaserRange}
-                {shipMaxSpeed}
-                {shipThrustAccel}
-                {respawnDelaySec}
-                {matchMinutes}
-                onPlanetCountChange={v => (planetCount = v)}
-                onWorldWidthChange={v => (worldWidth = v)}
-                onWorldHeightChange={v => (worldHeight = v)}
-                onGravityMultiplierChange={v => (gravityMultiplier = v)}
-                onPhaserRangeChange={v => (phaserRange = v)}
-                onShipMaxSpeedChange={v => (shipMaxSpeed = v)}
-                onShipThrustAccelChange={v => (shipThrustAccel = v)}
-                onRespawnDelayChange={v => (respawnDelaySec = v)}
-                onMatchMinutesChange={v => (matchMinutes = v)}
-            />
+        <Section title="" borderBottom={true} padding="0">
+            <details class="world-settings-details">
+                <summary class="world-settings-summary">World Settings</summary>
+                <div class="world-settings-panel">
+                    <GameSettingsPanel
+                        {planetCount}
+                        {worldWidth}
+                        {worldHeight}
+                        {gravityMultiplier}
+                        {phaserRange}
+                        {shipMaxSpeed}
+                        {shipThrustAccel}
+                        {respawnDelaySec}
+                        {matchMinutes}
+                        onPlanetCountChange={v => (planetCount = v)}
+                        onWorldWidthChange={v => (worldWidth = v)}
+                        onWorldHeightChange={v => (worldHeight = v)}
+                        onGravityMultiplierChange={v => (gravityMultiplier = v)}
+                        onPhaserRangeChange={v => (phaserRange = v)}
+                        onShipMaxSpeedChange={v => (shipMaxSpeed = v)}
+                        onShipThrustAccelChange={v => (shipThrustAccel = v)}
+                        onRespawnDelayChange={v => (respawnDelaySec = v)}
+                        onMatchMinutesChange={v => (matchMinutes = v)}
+                    />
+                </div>
+            </details>
         </Section>
 
         <Section title="Players ({playerSlots.length}/{SPACE_WAR_CONSTANTS.MAX_PLAYERS})" borderBottom={true}>
@@ -177,7 +182,7 @@
                 customClass="create-btn"
                 data-testid="create-game-button"
             >
-                Launch Battle
+                Create Game
             </Button>
         </Section>
     </Panel>
@@ -210,7 +215,44 @@
         margin-top: 0.75rem;
         flex-wrap: wrap;
     }
+    .world-settings-details {
+        padding: 16px;
+    }
+    .world-settings-summary {
+        list-style: none;
+        cursor: pointer;
+        margin: 0;
+        color: var(--text-primary);
+        font-size: 1.1rem;
+        font-weight: 600;
+        line-height: 1.4;
+        user-select: none;
+    }
+    .world-settings-summary::-webkit-details-marker {
+        display: none;
+    }
+    .world-settings-summary::before {
+        content: '\25b8';
+        display: inline-block;
+        margin-right: 0.35rem;
+        font-size: 0.75em;
+        transition: transform 0.15s ease;
+    }
+    .world-settings-details[open] .world-settings-summary::before {
+        transform: rotate(90deg);
+    }
+    .world-settings-details[open] .world-settings-summary {
+        margin-bottom: 0.5rem;
+    }
+    .world-settings-panel {
+        padding-top: 0.25rem;
+    }
+    :global(.config-panel .section-base:last-child .section-content) {
+        display: flex;
+        justify-content: center;
+    }
     :global(.create-btn) {
         width: 100%;
+        max-width: 16rem;
     }
 </style>
