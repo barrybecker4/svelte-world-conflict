@@ -18,12 +18,12 @@
     --color-border: #3a4556;
 }
 
-:global(html) {
+html {
     height: 100%;
     overflow-x: hidden;
 }
 
-:global(body) {
+body {
     min-height: 100%;
     max-width: 100%;
     overflow-x: hidden;
