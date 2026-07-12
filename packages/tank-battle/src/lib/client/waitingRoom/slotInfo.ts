@@ -26,7 +26,6 @@ export function buildWaitingRoomSlotInfo(
 
     return {
         ...slotInfo,
-        name: slotInfo.type === 'open' ? 'Waiting...' : slotInfo.name,
         color: slotInfo.color ?? options.getPlayerColor(slotIndex)
     };
 }

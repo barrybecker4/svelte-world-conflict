@@ -21,14 +21,14 @@ function pendingGame(overrides: Partial<PendingGameData> = {}): PendingGameData 
 }
 
 describe('buildWaitingRoomSlotInfo', () => {
-    it('labels open slots as Waiting...', () => {
+    it('keeps open slots typed open without Waiting... name override', () => {
         const info = buildWaitingRoomSlotInfo(pendingGame(), 1, {
             currentPlayerId: 0,
             getPlayerColor,
             maxPlayers: 6
         });
         expect(info.type).toBe('open');
-        expect(info.name).toBe('Waiting...');
+        expect(info.name).not.toBe('Waiting...');
     });
 
     it('includes color on slot info', () => {
@@ -38,6 +38,5 @@ describe('buildWaitingRoomSlotInfo', () => {
             maxPlayers: 6
         });
         expect(info.color).toBeTruthy();
-        expect(info.name).toBe('Waiting...');
     });
 });

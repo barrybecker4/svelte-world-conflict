@@ -4,6 +4,7 @@
         Button,
         GameInfoHeader,
         LoadingState,
+        NameInput,
         PlayerSlotCard,
         WaitingRoomStatusMessage,
         countOpenSlots,
@@ -13,7 +14,13 @@
     } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { loadGameCreator, clearGameCreator, loadPlayerName } from '$lib/client/stores/clientStorage';
+    import {
+        loadGameCreator,
+        clearGameCreator,
+        loadPlayerName,
+        saveGameCreator,
+        savePlayerName
+    } from '$lib/client/stores/clientStorage';
     import { buildWaitingRoomSlotInfo } from '$lib/client/waitingRoom/slotInfo';
     import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
@@ -37,6 +44,9 @@
     let starting = $state(false);
     let loadError = $state<string | null>(null);
     let hasStarted = $state(false);
+    let playerName = $state('');
+    let joinLoading = $state(false);
+    let joinError = $state<string | null>(null);
 
     const cfg = SPACE_WAR_CONSTANTS.CONFIG;
 
@@ -69,16 +79,25 @@
         });
     }
 
-    onMount(() => {
+    onMount(async () => {
         if (initialGame) {
             game = initialGame;
         }
 
         const creatorInfo = loadGameCreator(gameId);
-        currentPlayerName = creatorInfo?.playerName ?? loadPlayerName();
+        const storedName = loadPlayerName();
+        currentPlayerName = creatorInfo?.playerName ?? storedName;
+        playerName = creatorInfo?.playerName ?? storedName ?? '';
         if (creatorInfo) {
             currentPlayerId = creatorInfo.playerSlotIndex;
             isCreator = creatorInfo.isCreator;
+        }
+
+        await refreshGame();
+
+        // Invite / deep-link visitors land here without a stored seat — claim an open slot.
+        if (currentPlayerId === null && playerName) {
+            await attemptJoin(playerName);
         }
     });
 
@@ -112,6 +131,65 @@
         }
     }
 
+    async function attemptJoin(name: string) {
+        if (joinLoading) return;
+        joinError = null;
+        joinLoading = true;
+
+        try {
+            const slots = game?.pendingConfiguration?.playerSlots ?? [];
+            const openSlot = slots.find(s => {
+                if (s.type !== 'Open') return false;
+                return !game?.players?.some(p => p.slotIndex === s.slotIndex);
+            });
+
+            if (!openSlot) {
+                joinError = 'This game has no open slots.';
+                return;
+            }
+
+            const result = (await GameApiClient.joinGame(gameId, name)) as {
+                success?: boolean;
+                player?: { slotIndex: number; name: string };
+                gameStarted?: boolean;
+                error?: string;
+            };
+
+            if (!result.success || !result.player) {
+                joinError = result.error || 'Failed to join game';
+                return;
+            }
+
+            currentPlayerId = result.player.slotIndex;
+            currentPlayerName = result.player.name;
+            playerName = result.player.name;
+            isCreator = false;
+            saveGameCreator(gameId, {
+                playerId: result.player.slotIndex.toString(),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name,
+                isCreator: false
+            });
+
+            if (result.gameStarted === true) {
+                triggerGameStartedOnce();
+                return;
+            }
+
+            await refreshGame();
+        } catch (err) {
+            joinError = err instanceof Error ? err.message : 'Failed to join game';
+        } finally {
+            joinLoading = false;
+        }
+    }
+
+    function handleNameSubmit({ name }: { name: string }) {
+        playerName = name;
+        savePlayerName(name);
+        void attemptJoin(name);
+    }
+
     async function startGame() {
         starting = true;
         try {
@@ -137,6 +215,21 @@
             {#if loadError}
                 <p class="load-error" role="alert">{loadError}</p>
             {/if}
+            {#if currentPlayerId === null}
+                <div class="join-container">
+                    <NameInput
+                        value={playerName}
+                        title="Join this game"
+                        placeholder="Pilot name..."
+                        buttonText={joinLoading ? 'Joining...' : 'Join'}
+                        loading={joinLoading}
+                        error={joinError}
+                        autofocus={true}
+                        onsubmit={handleNameSubmit}
+                    />
+                </div>
+            {/if}
+
             {#if game}
                 <GameInfoHeader {gameId} playerCount={activePlayersCount} maxPlayers={totalActiveSlots} {isConnected} />
 
@@ -215,6 +308,14 @@
         margin: 0 0 1rem 0;
     }
 
+    .join-container {
+        margin-bottom: 1rem;
+        padding: 0.75rem;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 12px;
+        background: rgba(2, 6, 23, 0.35);
+    }
+
     .map-info {
         color: var(--text-tertiary);
         font-size: 0.875rem;
@@ -234,7 +335,7 @@
     .player-slots {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 1rem;
+        gap: 0.5rem;
     }
 
     .action-buttons {

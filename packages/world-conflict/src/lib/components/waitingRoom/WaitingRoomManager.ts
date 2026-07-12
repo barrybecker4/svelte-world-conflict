@@ -29,6 +29,10 @@ export class WaitingRoomManager {
         this.currentPlayerId = currentPlayerId;
     }
 
+    setCurrentPlayerId(playerId: number | null) {
+        this.currentPlayerId = playerId;
+    }
+
     /**
      * Sets an error message that automatically clears after timeout
      */
@@ -72,11 +76,6 @@ export class WaitingRoomManager {
             currentPlayerId: this.currentPlayerId,
             getPlayerColor: idx => getPlayerConfig(idx).colorStart
         });
-
-        // Customize display name for waiting room context
-        if (slotInfo.type === 'open') {
-            slotInfo.name = 'Waiting...';
-        }
 
         return slotInfo as WaitingRoomSlotInfo;
     }

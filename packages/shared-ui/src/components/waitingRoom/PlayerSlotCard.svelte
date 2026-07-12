@@ -20,68 +20,68 @@
     class:current-player={slotInfo.isCurrentPlayer}
     style:border-style={slotInfo.type === 'open' ? 'dashed' : 'solid'}
 >
-    <div class="slot-header">
-        <span class="slot-label">{slotLabel(slotIndex)}</span>
-        {#if slotInfo.isCurrentPlayer}
-            <span class="current-indicator">You</span>
+    <div
+        class="slot-avatar"
+        style:background={slotInfo.type === 'open' ? 'transparent' : slotInfo.color}
+        style:border={slotInfo.type === 'open' ? '2px dashed var(--border-light)' : 'none'}
+    >
+        {#if slotInfo.type === 'open'}
+            <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--border-light)"
+                stroke-width="2"
+            >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+            </svg>
+        {:else if slotInfo.type === 'ai'}
+            <svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                style="color: var(--game-accent-soft)"
+            >
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                <line x1="12" y1="11" x2="12" y2="15" />
+            </svg>
+        {:else}
+            {slotInfo.name.charAt(0).toUpperCase()}
         {/if}
     </div>
 
-    <div class="slot-content">
-        <div
-            class="slot-avatar"
-            style:background={slotInfo.type === 'open' ? 'transparent' : slotInfo.color}
-            style:border={slotInfo.type === 'open' ? '2px dashed var(--border-light)' : 'none'}
-        >
-            {#if slotInfo.type === 'open'}
-                <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="var(--border-light)"
-                    stroke-width="2"
-                >
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                    <circle cx="12" cy="7" r="4" />
-                </svg>
-            {:else if slotInfo.type === 'ai'}
-                <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    style="color: var(--game-accent-soft)"
-                >
-                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                    <line x1="12" y1="11" x2="12" y2="15" />
-                </svg>
-            {:else}
-                {slotInfo.name.charAt(0).toUpperCase()}
-            {/if}
-        </div>
+    <span class="slot-label">{slotLabel(slotIndex)}</span>
 
-        <div class="slot-info">
-            <span class="player-name">{slotInfo.name}</span>
-            {#if slotInfo.type === 'open'}
-                <span class="waiting-indicator">
-                    <span class="waiting-dot"></span>Waiting
-                </span>
-            {/if}
-        </div>
-    </div>
+    {#if slotInfo.type === 'open'}
+        <span class="waiting-indicator">
+            <span class="waiting-dot"></span>Waiting
+        </span>
+    {:else}
+        <span class="player-name">{slotInfo.name}</span>
+    {/if}
+
+    {#if slotInfo.isCurrentPlayer}
+        <span class="current-indicator">You</span>
+    {/if}
 </div>
 
 <style>
     .player-slot {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
         background: rgba(30, 41, 59, 0.6);
         border: 1px solid var(--border-light);
         border-radius: 8px;
-        padding: 1rem;
+        padding: 0.5rem 0.625rem;
         transition: all 0.3s;
+        min-width: 0;
     }
 
     .player-slot.current-player {
@@ -89,56 +89,45 @@
         background: rgba(59, 130, 246, 0.1);
     }
 
-    .slot-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 0.5rem;
-    }
-
     .slot-label {
-        font-size: 0.8rem;
+        font-size: 0.7rem;
         color: var(--text-tertiary);
         font-weight: 600;
+        flex-shrink: 0;
+        white-space: nowrap;
     }
 
     .current-indicator {
+        margin-left: auto;
         background: var(--game-accent);
         color: white;
-        padding: 0.2rem 0.6rem;
+        padding: 0.15rem 0.5rem;
         border-radius: 12px;
-        font-size: 0.7rem;
+        font-size: 0.65rem;
         font-weight: 600;
-    }
-
-    .slot-content {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
+        flex-shrink: 0;
     }
 
     .slot-avatar {
-        width: 36px;
-        height: 36px;
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
         font-weight: 700;
-        font-size: 0.875rem;
+        font-size: 0.75rem;
         color: #fff;
         flex-shrink: 0;
     }
 
-    .slot-info {
-        display: flex;
-        flex-direction: column;
-        gap: 0.2rem;
-    }
-
     .player-name {
         font-weight: 600;
-        font-size: 1rem;
+        font-size: 0.9rem;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .player-slot.disabled .player-name {
@@ -155,7 +144,7 @@
         display: flex;
         align-items: center;
         gap: 0.25rem;
-        font-size: 0.68rem;
+        font-size: 0.75rem;
         color: var(--color-success);
         font-weight: 600;
     }

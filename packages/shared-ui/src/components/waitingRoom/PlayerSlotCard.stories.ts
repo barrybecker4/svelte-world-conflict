@@ -20,7 +20,7 @@ export const OpenSlot: Story = {
         slotIndex: 0,
         slotInfo: {
             type: 'open',
-            name: 'Waiting...',
+            name: 'Join',
             color: '#3b82f6',
             isCurrentPlayer: false
         }

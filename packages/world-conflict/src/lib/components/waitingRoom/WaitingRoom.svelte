@@ -145,7 +145,13 @@
 
             currentPlayerId = result.player.slotIndex;
             isCreator = false;
-            // Don't save game creator info when joining - only the creator saves it when creating the game
+            manager.setCurrentPlayerId(result.player.slotIndex);
+            saveGameCreator(currentGameId, {
+                playerId: result.player.slotIndex.toString(),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name,
+                isCreator: false
+            });
 
             // Refresh game state - if game auto-started, WebSocket will notify us
             await manager.loadGameState({ showLoading: false });
@@ -340,7 +346,7 @@
     .player-slots {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 1rem;
+        gap: 0.5rem;
     }
 
     .action-buttons {
