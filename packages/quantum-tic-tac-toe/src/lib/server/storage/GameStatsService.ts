@@ -76,6 +76,9 @@ function updateTurnStats(stats: DailyGameStats, turns: number): void {
 }
 
 function determineEndReason(game: GameRecord): 'ELIMINATION' | 'TURN_LIMIT' | 'RESIGNATION' | null {
+    if (game.endReason === 'RESIGNATION') {
+        return 'RESIGNATION';
+    }
     const w = game.quantumState.winner;
     if (w === 'draw') {
         return null;

@@ -90,4 +90,13 @@ export class GameApiClient {
         });
         return handleResponse(res, 'resolve loop');
     }
+
+    async resign(playerSlotIndex: number): Promise<{ gameState: QuantumTTTState; status: string }> {
+        const res = await fetch(`/api/game/${this.gameId}/resign`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerSlotIndex })
+        });
+        return handleResponse(res, 'resign');
+    }
 }

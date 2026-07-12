@@ -63,6 +63,8 @@ export interface Player {
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 
+export type GameEndReason = 'RESIGNATION';
+
 export interface GameRecord {
     gameId: string;
     status: GameStatus;
@@ -73,6 +75,8 @@ export interface GameRecord {
     currentPlayerSlot: number;
     /** Slot index of the player who created the game (for lobby / UI). */
     hostSlotIndex?: 0 | 1;
+    /** Set when the game ended by resignation (opponent wins). */
+    endReason?: GameEndReason;
 }
 
 export interface OpenGameInfo {

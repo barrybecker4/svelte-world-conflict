@@ -2,6 +2,7 @@
     import { onMount, tick } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
+    import { base } from '$app/paths';
     import {
         LoadingState,
         Button,
@@ -9,15 +10,21 @@
         NameInput,
         PlayerSlotCard,
         WaitingRoomStatusMessage,
-        useWaitingRoomSync
+        useWaitingRoomSync,
+        CollapsibleSidePanel,
+        GameInstructionsModal,
+        ConfirmationModal
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import QuantumBoard from '$lib/components/QuantumBoard.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { GameRecord, QuantumTTTState } from '$lib/game/types';
     import { chooseAiMove } from '$lib/game/ai';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
 
     const storage = createClientStorage({ prefix: 'qttt_' });
 
@@ -32,7 +39,20 @@
     let aiVeryHardThinking = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
+    let sidePanelOpen = $state(false);
+    let showInstructionsModal = $state(false);
+    let showResignConfirm = $state(false);
     const gameId = $derived($page.params.gameId as string);
+
+    const activeSlot = $derived.by((): number | null => {
+        if (!quantumState || quantumState.winner !== null || quantumState.phase === 'completed') {
+            return null;
+        }
+        if (quantumState.phase === 'collapse_choice') {
+            return quantumState.chooserSlot ?? null;
+        }
+        return quantumState.currentPlayer;
+    });
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (phase === 'waiting') return 'waiting';
@@ -198,6 +218,22 @@
         }
     }
 
+    async function confirmResign() {
+        showResignConfirm = false;
+        if (game?.status !== 'ACTIVE' || mySlotIndex === null) return;
+        error = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const res = await api.resign(mySlotIndex);
+            if (game) {
+                game = { ...game, endReason: 'RESIGNATION' };
+            }
+            afterMoveResult(res);
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Resign failed';
+        }
+    }
+
     $effect(() => {
         const g = game;
         const qs = quantumState;
@@ -289,6 +325,29 @@
     });
 </script>
 
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Quantum tic-tac-toe"
+        subtitle="Linked pairs and loop resolutions"
+        version={VERSION}
+        assetBase={base}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    />
+{/if}
+
+{#if showResignConfirm}
+    <ConfirmationModal
+        isOpen={showResignConfirm}
+        title="Resign?"
+        message="Are you sure you want to resign? Your opponent will win the game."
+        confirmText="Resign"
+        onconfirm={confirmResign}
+        oncancel={() => (showResignConfirm = false)}
+    />
+{/if}
+
 {#if phase === 'loading'}
     <div class="game-page">
         <LoadingState loading={true} loadingText="Loading game..." />
@@ -329,25 +388,46 @@
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && quantumState}
-    <div class="game-page" data-testid="game-interface">
+    {@const g = game}
+    {@const qs = quantumState}
+    {@const isGameOver = phase === 'completed'}
+    <div class="game-interface" data-testid="game-interface">
         {#if error}
             <p class="error-banner">{error}</p>
         {/if}
-        <QuantumBoard
-            {quantumState}
-            mySlotIndex={mySlotIndex ?? -1}
-            players={game.players}
-            disabled={phase === 'completed'}
-            {aiVeryHardThinking}
-            onSpooky={handleSpooky}
-            onCollapse={handleCollapse}
-        >
-            {#snippet footer()}
-                <Button variant="secondary" onclick={() => goto('/')}>
-                    {phase === 'completed' ? 'Play again' : 'Back to home'}
-                </Button>
+        <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="qtt-game-main">
+            {#snippet panel()}
+                <GameInfoPanel
+                    game={g}
+                    {mySlotIndex}
+                    isConnected={wsConnected}
+                    {isGameOver}
+                    {activeSlot}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
+                    onResign={() => {
+                        sidePanelOpen = false;
+                        showResignConfirm = true;
+                    }}
+                    onLeave={() => goto('/')}
+                />
             {/snippet}
-        </QuantumBoard>
+            {#snippet main()}
+                <div class="play-area">
+                    <QuantumBoard
+                        quantumState={qs}
+                        mySlotIndex={mySlotIndex ?? -1}
+                        players={g.players}
+                        disabled={isGameOver}
+                        {aiVeryHardThinking}
+                        onSpooky={handleSpooky}
+                        onCollapse={handleCollapse}
+                    />
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
     </div>
 {:else}
     <div class="game-page">
@@ -364,14 +444,49 @@
         align-items: center;
         gap: 1.5rem;
     }
+    .game-interface {
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg-page, #0f172a);
+        position: relative;
+    }
+    .game-interface :global(.collapsible-root),
+    .game-interface :global(.collapsible-layout),
+    .game-interface :global(.qtt-game-main) {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
+    }
+    .play-area {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        width: 100%;
+        min-height: 100%;
+        padding: 1rem;
+        box-sizing: border-box;
+        overflow: auto;
+    }
     .error {
         color: #f87171;
         margin: 0;
     }
     .error-banner {
+        position: absolute;
+        top: 0.5rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 20;
         color: #fca5a5;
         margin: 0;
         font-size: 0.95rem;
+        background: rgba(15, 23, 42, 0.9);
+        padding: 0.35rem 0.75rem;
+        border-radius: 4px;
     }
     .slots {
         display: flex;

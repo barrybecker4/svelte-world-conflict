@@ -1,5 +1,4 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte';
     import { onDestroy } from 'svelte';
     import { Spinner } from 'shared-ui';
     import {
@@ -33,7 +32,6 @@
         aiVeryHardThinking?: boolean;
         onSpooky: (a: number, b: number) => void;
         onCollapse: (optionIndex: 0 | 1) => void;
-        footer?: Snippet;
     }
 
     let {
@@ -43,8 +41,7 @@
         disabled = false,
         aiVeryHardThinking = false,
         onSpooky,
-        onCollapse,
-        footer
+        onCollapse
     }: Props = $props();
 
     let selectedCell = $state<number | null>(null);
@@ -256,7 +253,7 @@
 </script>
 
 <div class="wrap" data-testid="quantum-board">
-    <div class="layout-main" class:layout-main--solo={layoutSolo} class:layout-main--has-footer={footer !== undefined}>
+    <div class="layout-main" class:layout-main--solo={layoutSolo}>
         <QuantumBoardStatus {quantumState} {mySlotIndex} {players} {canPickSpooky} {isChooser} />
 
         {#if showRail}
@@ -354,12 +351,6 @@
                 </p>
             {/if}
         </div>
-
-        {#if footer}
-            <div class="g-left-footer">
-                {@render footer()}
-            </div>
-        {/if}
     </div>
 </div>
 
@@ -385,29 +376,16 @@
         justify-items: center;
         grid-template-columns: 1fr;
     }
-    .layout-main--solo:not(.layout-main--has-footer) {
+    .layout-main--solo {
         grid-template-areas:
             'status'
             'board';
     }
-    .layout-main--solo.layout-main--has-footer {
-        grid-template-areas:
-            'status'
-            'board'
-            'footer';
-    }
-    .layout-main:not(.layout-main--solo):not(.layout-main--has-footer) {
+    .layout-main:not(.layout-main--solo) {
         grid-template-areas:
             'status'
             'rail'
             'board';
-    }
-    .layout-main:not(.layout-main--solo).layout-main--has-footer {
-        grid-template-areas:
-            'status'
-            'rail'
-            'board'
-            'footer';
     }
     .g-board {
         grid-area: board;
@@ -417,14 +395,6 @@
         gap: 1rem;
         width: 100%;
         max-width: var(--board-size);
-    }
-    .g-left-footer {
-        grid-area: footer;
-        width: 100%;
-        max-width: var(--board-size);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
     }
     .g-rail {
         grid-area: rail;
@@ -440,21 +410,7 @@
         border: 1px solid #334155;
     }
     @media (min-width: 992px) {
-        .layout-main:not(.layout-main--solo).layout-main--has-footer {
-            grid-template-columns: var(--board-size) minmax(240px, 420px);
-            grid-template-rows: auto 1fr auto;
-            grid-template-areas:
-                'status rail'
-                'board rail'
-                'footer rail';
-            width: fit-content;
-            max-width: 100%;
-            justify-items: stretch;
-            align-items: stretch;
-            column-gap: 1.25rem;
-            row-gap: 1rem;
-        }
-        .layout-main:not(.layout-main--solo):not(.layout-main--has-footer) {
+        .layout-main:not(.layout-main--solo) {
             grid-template-columns: var(--board-size) minmax(240px, 420px);
             grid-template-rows: auto 1fr;
             grid-template-areas:
