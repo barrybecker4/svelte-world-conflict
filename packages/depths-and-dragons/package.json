@@ -1,14 +1,14 @@
 {
     "name": "depths-and-dragons",
     "private": true,
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "module",
     "scripts": {
         "dev": "vite dev --port 5176",
         "build:server": "vite build",
         "dev:wrangler": "npm run build:server && concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5176\" \"wrangler pages dev --local --port 5177 --persist-to .wrangler/depths-state --kv DND_KV --kv AUTH_KV --proxy 5176\"",
         "dev:wrangler:e2e": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5176\" \"wrangler pages dev --local --port 5177 --persist-to .wrangler/depths-state --kv DND_KV --kv AUTH_KV --proxy 5176\"",
-        "build": "vite build",
+        "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
@@ -20,7 +20,7 @@
         "test:e2e:concurrent": "playwright test concurrent-lobby-join --workers=1",
         "test:e2e:waiting-room": "playwright test waiting-room-sync --workers=1",
         "test:e2e:headed": "playwright test --headed",
-        "deploy": "npm run build && wrangler pages deploy dist",
+        "deploy": "npm run build:ci && wrangler pages deploy dist",
         "deploy:pages": "wrangler pages deploy dist",
         "deploy:worker": "cd worker && wrangler deploy --env production",
         "ingest:srd": "tsx scripts/ingest-srd.ts",
@@ -37,7 +37,8 @@
         "sync:scenario-assets": "tsx scripts/sync-scenario-assets.ts",
         "generate:scenario-registry": "tsx scripts/generate-scenario-registry.ts",
         "generate:map-tileset": "tsx scripts/generate-parchment-tileset.ts",
-        "generate:map-variants": "tsx scripts/generate-map-variants.ts"
+        "generate:map-variants": "tsx scripts/generate-map-variants.ts",
+        "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
         "@playwright/test": "^1.49.1",

@@ -1,19 +1,19 @@
 {
     "name": "galactic-conflict",
     "private": true,
-    "version": "1.3.0",
+    "version": "1.3.1",
     "type": "module",
     "scripts": {
         "dev": "vite dev",
         "dev:websocket": "cd ../multiplayer-framework/src/worker && npx wrangler dev --port 8787",
         "dev:all": "npm-run-all --parallel dev dev:websocket",
         "prebuild": "cd ../multiplayer-framework && npm run build",
-        "build": "vite build",
+        "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev --local --kv GALACTIC_CONFLICT_KV dist",
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
         "check:watch": "svelte-kit sync && svelte-check --tsconfig tsconfig.json --watch",
-        "test": "vitest",
+        "test": "vitest run",
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
         "test:e2e:concurrent": "playwright test concurrent-lobby-join --workers=1",
@@ -21,7 +21,8 @@
         "test:e2e:deep": "playwright test --grep-invert @smoke",
         "test:e2e:headed": "playwright test --headed",
         "test:e2e:debug": "playwright test --debug",
-        "deploy": "npm run build && wrangler pages deploy dist"
+        "deploy": "npm run build:ci && wrangler pages deploy dist",
+        "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
         "npm-run-all": "^4.1.5",

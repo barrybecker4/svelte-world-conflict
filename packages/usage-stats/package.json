@@ -1,18 +1,19 @@
 {
     "name": "usage-stats",
     "private": true,
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "module",
     "scripts": {
         "dev": "vite dev --port 5180",
         "dev:usage-stats": "npm run dev:wrangler",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5180\" \"wrangler pages dev --local --kv WORLD_CONFLICT_KV --kv GALACTIC_CONFLICT_KV --kv GALACTOPOLY_KV --kv INTO_THE_SINGULARITY_KV --kv FERMI_SHOWDOWN_KV --kv QUANTUM_TTT_KV --kv DND_KV --kv TANK_BATTLE_KV --kv SPACE_WAR_KV --kv BOGGLE_KV --kv CAPABLANCA_SHOGI_KV --kv SUDOKU_RACE_KV --proxy 5180\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
-        "build": "vite build",
+        "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
-        "deploy": "npm run build && wrangler pages deploy dist"
+        "deploy": "npm run build:ci && wrangler pages deploy dist",
+        "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
         "@sveltejs/adapter-cloudflare": "^7.2.0",

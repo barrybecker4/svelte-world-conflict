@@ -26,6 +26,11 @@
     import BoggleResults from '$lib/components/BoggleResults.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import { type BoardCell, wordFromPath } from '$lib/game/boardPath';
+    import {
+        isTextInputTarget,
+        playKeyAction,
+        shouldPreventPlayKeyDefault
+    } from '$lib/game/playKeyboard';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
     import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
     import {
@@ -149,6 +154,40 @@
     function handleWordDraftInput() {
         boardPath = [];
     }
+
+    function submitWordDraft() {
+        const word = wordDraft.trim();
+        if (!word || !canEnterWords) return;
+        wordDraft = '';
+        void handleAddWord(word);
+    }
+
+    function popBoardPathLetter() {
+        if (boardPath.length === 0) return;
+        handleBoardPathChange(boardPath.slice(0, -1));
+    }
+
+    function handlePlayKeydown(e: KeyboardEvent) {
+        if (!canEnterWords) return;
+        const isTextInputFocused = isTextInputTarget(e.target);
+        const hasDraft = wordDraft.trim().length > 0;
+        const hasPath = boardPath.length > 0;
+
+        if (shouldPreventPlayKeyDefault(e.key, { isTextInputFocused, hasPath })) {
+            e.preventDefault();
+        }
+
+        const action = playKeyAction(e.key, { isTextInputFocused, hasDraft, hasPath });
+        if (action === 'submit') submitWordDraft();
+        else if (action === 'popLetter') popBoardPathLetter();
+    }
+
+    $effect(() => {
+        if (typeof window === 'undefined') return;
+        if (!canEnterWords) return;
+        window.addEventListener('keydown', handlePlayKeydown, true);
+        return () => window.removeEventListener('keydown', handlePlayKeydown, true);
+    });
 
     $effect(() => {
         if (typeof window === 'undefined') return;
@@ -316,13 +355,6 @@
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-    }
-
-    .game-settings {
-        margin: 0;
-        font-size: 0.875rem;
-        color: #a1a1aa;
-        text-align: center;
     }
 
     .game-interface {
@@ -518,26 +550,6 @@
             --board-chrome: clamp(6.5rem, 24svh, 8rem);
             gap: 0.35rem;
         }
-    }
-
-    .slots {
-        display: grid;
-        gap: 0.5rem;
-        margin: 1rem 0;
-    }
-
-    .host-actions {
-        display: flex;
-        justify-content: center;
-        margin: 1rem 0;
-    }
-
-    .footer-actions {
-        display: flex;
-        gap: 0.5rem;
-        justify-content: center;
-        margin-top: auto;
-        padding-top: 1rem;
     }
 
     .error-panel {

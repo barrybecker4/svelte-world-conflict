@@ -1,18 +1,18 @@
 {
     "name": "galactopoly",
     "private": true,
-    "version": "1.3.0",
+    "version": "1.3.1",
     "type": "module",
     "scripts": {
         "dev": "vite dev",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5174\" \"wrangler pages dev --local --kv GALACTOPOLY_KV --proxy 5174\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
-        "build": "vite build",
+        "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
         "check:watch": "svelte-kit sync && svelte-check --tsconfig tsconfig.json --watch",
-        "test": "vitest",
+        "test": "vitest run",
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
         "test:e2e:waiting-room": "playwright test waiting-room-sync --workers=1",
@@ -22,7 +22,8 @@
         "test:e2e:prod": "playwright test --config=playwright.config.production.ts",
         "test:e2e:prod:headed": "playwright test --config=playwright.config.production.ts --headed",
         "test:e2e:prod:ui": "playwright test --config=playwright.config.production.ts --ui",
-        "deploy": "npm run build && wrangler pages deploy dist"
+        "deploy": "npm run build:ci && wrangler pages deploy dist",
+        "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
         "@eslint/compat": "^1.2.5",

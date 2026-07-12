@@ -1,7 +1,7 @@
 {
     "name": "tank-battle",
     "private": true,
-    "version": "1.0.8",
+    "version": "1.0.9",
     "type": "module",
     "scripts": {
         "dev": "npm run dev:wrangler",
@@ -12,19 +12,20 @@
         "dev:wrangler": "npm run dev:clean && concurrently -k -n VITE,WRANGLER,ROOM -c cyan,magenta,green \"vite dev --port 5178\" \"wrangler pages dev --local --kv TANK_BATTLE_KV --proxy 5178 --inspector-port 0\" \"npm run dev:room\"",
         "dev:full": "concurrently -k -n WS,APP -c green,magenta \"npm run dev:websocket --prefix ../..\" \"npm run dev:wrangler\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
-        "build": "vite build",
+        "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev --local --kv TANK_BATTLE_KV dist",
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
-        "test": "vitest",
+        "test": "vitest run",
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
         "test:e2e:concurrent": "playwright test concurrent-lobby-join --workers=1",
         "test:e2e:waiting-room": "playwright test waiting-room-sync --workers=1",
         "test:e2e:headed": "playwright test --headed",
         "test:e2e:debug": "playwright test --debug",
-        "deploy": "npm run deploy:room && npm run build && wrangler pages deploy dist --branch master",
-        "deploy:room": "wrangler deploy --env production -c worker/wrangler.toml"
+        "deploy": "npm run deploy:room && npm run build:ci && wrangler pages deploy dist --branch master",
+        "deploy:room": "wrangler deploy --env production -c worker/wrangler.toml",
+        "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
         "@playwright/test": "^1.49.1",

@@ -1,7 +1,7 @@
 {
     "name": "into-the-singularity",
     "private": true,
-    "version": "2.10.3",
+    "version": "2.10.4",
     "type": "module",
     "scripts": {
         "dev": "npm run dev:full",
@@ -11,12 +11,12 @@
         "dev:full": "concurrently -k -n WS,APP -c green,magenta \"npm run dev:websocket --prefix ../..\" \"npm run dev:wrangler\"",
         "dev:preview": "npm run build && concurrently -k -n BUILD,WRANGLER,WS,ROOM -c cyan,magenta,green,yellow \"vite build --watch\" \"wrangler pages dev --local dist\" \"cd ../multiplayer-framework/src/worker && wrangler dev --port 8787\" \"npm run dev:worker\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
-        "build": "vite build",
+        "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
         "check:watch": "svelte-kit sync && svelte-check --tsconfig tsconfig.json --watch",
-        "test": "vitest",
+        "test": "vitest run",
         "test:e2e": "playwright test",
         "test:e2e:smoke": "playwright test smoke --workers=1",
         "test:e2e:concurrent": "playwright test concurrent-lobby-join --workers=1",
@@ -25,8 +25,9 @@
         "test:e2e:headed": "playwright test --headed",
         "test:e2e:debug": "playwright test --debug",
         "simulate:singularity-report": "tsx scripts/singularity-batch-report.ts",
-        "deploy": "npm run deploy:room && npm run build && wrangler pages deploy dist",
-        "deploy:room": "wrangler deploy --env production -c worker/wrangler.toml"
+        "deploy": "npm run deploy:room && npm run build:ci && wrangler pages deploy dist",
+        "deploy:room": "wrangler deploy --env production -c worker/wrangler.toml",
+        "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
         "@eslint/compat": "^1.2.5",

@@ -272,29 +272,122 @@ npx wrangler tail
 
 This section explains how to set up separate Cloudflare Pages projects for each game, enabling automatic deployments and efficient builds.
 
+### Deploy-build test gates
+
+Each Pages package uses [`scripts/pages-build.mjs`](scripts/pages-build.mjs). When `CF_PAGES=1` (Cloudflare) or `VERIFY_BUILD=1` (`npm run build:ci`), the build:
+
+1. Installs Playwright Chromium (if the package has E2E scripts)
+2. Runs Vitest (`npm run test`) when defined — fails the deploy on failure
+3. For **depths-and-dragons**, also runs `npm run test -w @dnd/game-core` (includes integration tests)
+4. Runs `test:e2e:smoke` and `test:e2e:waiting-room` when defined — fails the deploy on failure
+5. Runs `vite build`
+
+Local `npm run build` (without those env vars) stays a plain Vite build. Use `npm run build:ci` for local parity with Pages. Manual `npm run deploy -w <pkg>` uses `build:ci`.
+
+### Cloudflare build settings (copy-paste)
+
+For every **game** Pages project:
+
+- **Build output directory:** `dist`
+- **Node version:** `20` (or `22`)
+- **Root directory:** `packages/<game>` (see per-project lines below)
+- **Build command:** install from the monorepo root, then `build:ci` in that package
+
+**world-conflict**
+
+- Root directory: `packages/world-conflict`
+- Build command: `cd ../.. && npm install && cd packages/world-conflict && npm run build:ci`
+
+**galactic-conflict**
+
+- Root directory: `packages/galactic-conflict`
+- Build command: `cd ../.. && npm install && cd packages/galactic-conflict && npm run build:ci`
+
+**galactopoly**
+
+- Root directory: `packages/galactopoly`
+- Build command: `cd ../.. && npm install && cd packages/galactopoly && npm run build:ci`
+
+**into-the-singularity**
+
+- Root directory: `packages/into-the-singularity`
+- Build command: `cd ../.. && npm install && cd packages/into-the-singularity && npm run build:ci`
+
+**fermi-showdown**
+
+- Root directory: `packages/fermi-showdown`
+- Build command: `cd ../.. && npm install && cd packages/fermi-showdown && npm run build:ci`
+
+**quantum-tic-tac-toe**
+
+- Root directory: `packages/quantum-tic-tac-toe`
+- Build command: `cd ../.. && npm install && cd packages/quantum-tic-tac-toe && npm run build:ci`
+
+**tic-tac-toe**
+
+- Root directory: `packages/tic-tac-toe`
+- Build command: `cd ../.. && npm install && cd packages/tic-tac-toe && npm run build:ci`
+
+**sudoku-race**
+
+- Root directory: `packages/sudoku-race`
+- Build command: `cd ../.. && npm install && cd packages/sudoku-race && npm run build:ci`
+
+**matchwise**
+
+- Root directory: `packages/matchwise`
+- Build command: `cd ../.. && npm install && cd packages/matchwise && npm run build:ci`
+
+**boggle**
+
+- Root directory: `packages/boggle`
+- Build command: `cd ../.. && npm install && cd packages/boggle && npm run build:ci`
+
+**depths-and-dragons**
+
+- Root directory: `packages/depths-and-dragons`
+- Build command: `cd ../.. && npm install && cd packages/depths-and-dragons && npm run build:ci`
+- Environment variables (Production + Preview): `E2E_DND_HOST_EMAIL`, `SESSION_SIGNING_SECRET` (same values as the GitHub Actions secrets — required for waiting-room E2E during the deploy build)
+
+**tank-battle**
+
+- Root directory: `packages/tank-battle`
+- Build command: `cd ../.. && npm install && cd packages/tank-battle && npm run build:ci`
+
+**space-war**
+
+- Root directory: `packages/space-war`
+- Build command: `cd ../.. && npm install && cd packages/space-war && npm run build:ci`
+
+**capablanca-shogi**
+
+- Root directory: `packages/capablanca-shogi`
+- Build command: `cd ../.. && npm install && cd packages/capablanca-shogi && npm run build:ci`
+
+**mastery-quest**
+
+- Root directory: `packages/mastery-quest`
+- Build command: `cd ../.. && npm install && cd packages/mastery-quest && npm run build:ci`
+
+**usage-stats** (repo-root install; different output path)
+
+- Root directory: `/` (leave blank if the dashboard has no leading-slash field)
+- Build command: `npm install && npm run build:ci -w usage-stats`
+- Build output directory: `packages/usage-stats/dist`
+
+Builds are longer than a Vite-only build (Playwright Chromium install + Vitest + smoke + waiting-room). If Chromium fails on missing OS libraries, change [`scripts/pages-build.mjs`](scripts/pages-build.mjs) to use `npx playwright install --with-deps chromium`.
+
 ### Step 1: Create Galactic Conflict Pages Project
 
 1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages**
 2. Click **Create application** → **Pages** → **Connect to Git**
 3. Connect your repository (GitHub/GitLab)
-4. Configure the project:
-   - **Project name**: `galactic-conflict`
-   - **Production branch**: `main` (or your default branch)
-   - **Root directory**: `packages/galactic-conflict`
-   - **Build command**: `npm install && npm run build`
-   - **Build output directory**: `dist`
-   - **Node version**: 18 or 20
+4. Configure the project using the [Cloudflare build settings](#cloudflare-build-settings-copy-paste) for `galactic-conflict`
 5. Click **Save and Deploy**
 
 ### Step 1b: Create Quantum Tic-Tac-Toe Pages Project
 
-Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with:
-
-- **Project name**: `quantum-tic-tac-toe` (sets default `*.pages.dev` host)
-- **Root directory**: `packages/quantum-tic-tac-toe`
-- **Build command**: `npm install && npm run build`
-- **Build output directory**: `dist`
-- **Node version**: 20 (or 18)
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with the [quantum-tic-tac-toe settings](#cloudflare-build-settings-copy-paste).
 
 The package [`packages/quantum-tic-tac-toe/package.json`](packages/quantum-tic-tac-toe/package.json) `prebuild` builds `multiplayer-framework`; the app depends on `shared-ui` via the workspace lockfile at the repo root, so the full repository must be connected (same as the other games).
 
@@ -305,13 +398,7 @@ Use this when setting up automatic deployments for the usage-stats dashboard. If
 1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages**
 2. Click **Create application** → **Pages** → **Connect to Git**
 3. Connect your repository (same repo as the game projects)
-4. Configure the project:
-   - **Project name**: `usage-stats` (sets default `usage-stats.pages.dev`)
-   - **Production branch**: `main` or `master` (your default branch)
-   - **Root directory**: `/` (repository root — leave blank if the dashboard has no leading slash)
-   - **Build command**: `npm install && npm run build -w usage-stats`
-   - **Build output directory**: `packages/usage-stats/dist`
-   - **Node version**: 20 (or 18)
+4. Configure the project using the [usage-stats settings](#cloudflare-build-settings-copy-paste) (repo root, not `packages/usage-stats`)
 5. Click **Save and Deploy**
 
 The package [`packages/usage-stats/package.json`](packages/usage-stats/package.json) `prebuild` builds `multiplayer-framework`; the app depends on `shared-ui` and workspace packages via the lockfile at the repo root. **Use monorepo-root build settings** (above), not `packages/usage-stats` as the root directory — the subdirectory approach is unreliable for this package because of workspace aliases and `prebuild` dependencies.
@@ -322,14 +409,7 @@ After the first Git-based deploy, configure [build watch paths](#for-usage-stats
 
 ### Step 1e: Create Sudoku Race Pages Project
 
-Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with:
-
-- **Project name**: `sudoku-race` (sets default `sudoku-race.pages.dev`)
-- **Production branch**: `main` or `master` (your default branch)
-- **Root directory**: `packages/sudoku-race`
-- **Build command**: `npm install && npm run build`
-- **Build output directory**: `dist`
-- **Node version**: 20 (or 18)
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with the [sudoku-race settings](#cloudflare-build-settings-copy-paste).
 
 Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes rebuild automatically. The package [`packages/sudoku-race/package.json`](packages/sudoku-race/package.json) `prebuild` builds `multiplayer-framework`; `shared-ui` is linked via the workspace lockfile at the repo root.
 
@@ -337,14 +417,7 @@ After the first Git-based deploy, configure [build watch paths](#for-sudoku-race
 
 ### Step 1f: Create Matchwise Pages Project
 
-Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with:
-
-- **Project name**: `matchwise` (sets default `matchwise.pages.dev`)
-- **Production branch**: `main` or `master` (your default branch)
-- **Root directory**: `packages/matchwise`
-- **Build command**: `npm install && npm run build`
-- **Build output directory**: `dist`
-- **Node version**: 20 (or 18)
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with the [matchwise settings](#cloudflare-build-settings-copy-paste).
 
 Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes rebuild automatically. The package [`packages/matchwise/package.json`](packages/matchwise/package.json) `prebuild` builds `multiplayer-framework`; `shared-ui` is linked via the workspace lockfile at the repo root.
 
@@ -584,7 +657,7 @@ npm run deploy -w galactopoly
 npm run deploy -w usage-stats
 ```
 
-Each workspace `deploy` script runs `npm run build && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). **Into the Singularity** and **Tank Battle** also deploy a separate room worker first (`deploy:room` / `deploy:singularity-game-room`); Git-connected Pages builds will fail with `Script … not found` until that worker exists in your Cloudflare account. With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
+Each workspace `deploy` script runs `npm run build:ci && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). `build:ci` runs Vitest plus Playwright smoke/waiting-room (when present) before Vite. **Into the Singularity**, **Tank Battle**, and **Space War** also deploy a separate room worker first (`deploy:room`); Git-connected Pages builds will fail with `Script … not found` until that worker exists in your Cloudflare account. With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
 
 ## 🚨 Troubleshooting
 
@@ -645,13 +718,13 @@ If players in different geographic locations (e.g., California and Japan) cannot
 
 **"Pages deployment failed":**
 - Check build output directory is `dist`
-- Verify `npm run build` works locally
-- Check build logs in Cloudflare dashboard
+- Verify `npm run build:ci` works locally in that package (runs tests + Vite)
+- Check build logs in Cloudflare dashboard — Vitest or Playwright failures fail the deploy by design
 
 **"Cannot find cwd: /opt/buildhome/repo/ … packages/usage-stats" (usage-stats):**
 - The **Root directory** in Pages → Settings → Builds has stray whitespace (often a tab before `packages/usage-stats`). Clear the field and re-enter exactly `/` (repo root) or leave it blank.
-- For **usage-stats**, prefer monorepo-root settings: root `/`, build `npm install && npm run build -w usage-stats`, output `packages/usage-stats/dist`.
-- Verify locally: `npm install && npm run build -w usage-stats` from the repository root.
+- For **usage-stats**, prefer monorepo-root settings: root `/`, build `npm install && npm run build:ci -w usage-stats`, output `packages/usage-stats/dist`.
+- Verify locally: `npm install && npm run build:ci -w usage-stats` from the repository root.
 
 **"Rolldown failed to resolve import \"uuid\" from … shared-ui" (usage-stats):**
 - `shared-ui` imports `uuid` in `utils/gameId.ts` and must declare it in [`packages/shared-ui/package.json`](packages/shared-ui/package.json) `dependencies`. A clean Pages install only installs declared workspace deps; other games may have masked the gap locally by hoisting their own `uuid` dependency.

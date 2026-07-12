@@ -1,18 +1,19 @@
 {
     "name": "mastery-quest",
     "private": true,
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "module",
     "scripts": {
         "dev": "vite dev --port 5178",
         "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5179\" \"wrangler pages dev --local --port 5178 --persist-to .wrangler/mq-state --kv MQ_KV --kv AUTH_KV --proxy 5179\"",
-        "build": "vite build",
+        "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
         "test": "vitest run --passWithNoTests",
-        "deploy": "npm run build && wrangler pages deploy dist"
+        "deploy": "npm run build:ci && wrangler pages deploy dist",
+        "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
         "@playwright/test": "^1.49.1",

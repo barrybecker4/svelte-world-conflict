@@ -98,15 +98,18 @@ npm run test:e2e -w world-conflict
 
 ## CI
 
-- [`.github/workflows/e2e-smoke.yml`](.github/workflows/e2e-smoke.yml) — 7-game smoke matrix on shared/game changes
-- [`.github/workflows/e2e-waiting-room.yml`](.github/workflows/e2e-waiting-room.yml) — 13-game waiting room sync matrix
+- [`.github/workflows/e2e-smoke.yml`](.github/workflows/e2e-smoke.yml) — smoke matrix on shared/game changes
+- [`.github/workflows/e2e-waiting-room.yml`](.github/workflows/e2e-waiting-room.yml) — waiting room sync matrix
+- **Cloudflare Pages deploy builds** — each game’s `npm run build:ci` (via [`scripts/pages-build.mjs`](../scripts/pages-build.mjs)) runs Vitest, then smoke + waiting-room E2E when those scripts exist, and fails the deploy on failure. See [DEPLOYMENT.md](../DEPLOYMENT.md#cloudflare-build-settings-copy-paste) for the exact Pages build command per project.
 
-GitHub secrets for Depths auth:
+GitHub secrets / Pages env vars for Depths auth:
 
-| Secret | Purpose |
+| Secret / env var | Purpose |
 |--------|---------|
 | `E2E_DND_HOST_EMAIL` | Allowlisted host email |
 | `SESSION_SIGNING_SECRET` | Session cookie signing (32+ chars) |
+
+Set the same two variables on the **depths-and-dragons** Pages project (Production + Preview), or waiting-room E2E will fail the deploy build.
 
 ## Adding a new game
 

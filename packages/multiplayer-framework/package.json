@@ -1,6 +1,6 @@
 {
     "name": "multiplayer-framework",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Minimal multiplayer WebSocket framework for games with Cloudflare infrastructure",
     "type": "module",
     "main": "./dist/index.js",
@@ -14,7 +14,7 @@
     },
     "scripts": {
         "build": "tsc",
-        "test": "vitest",
+        "test": "vitest run",
         "test:watch": "vitest --watch"
     },
     "keywords": [
