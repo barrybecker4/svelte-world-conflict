@@ -17,7 +17,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Enter words as you find them',
         content: [
             'Tap letters on the board in order, or type a word in the text box.',
-            'Press Enter or tap Add to submit. Tap the last letter again to undo one step.',
+            'Press Enter or tap Add to submit. Press Delete/Backspace or tap the last letter again to undo one step.',
             'Invalid words are rejected with a short message.',
             'Keep adding words until the timer runs out.'
         ]
