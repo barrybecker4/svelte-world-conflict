@@ -161,4 +161,34 @@ describe('combatPresenceSync', () => {
         expect(diff.mapUpdate?.entityStates).toEqual([{ entityId: monsterId, state: 'defeated' }]);
         expect(diff.mapUpdate?.present).toBeUndefined();
     });
+
+    it('reduces presence when beat plan lists a count>1 group but only one damage roll hits', () => {
+        const { game, roomId, monsterId } = gameWithTwoGoblins();
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [
+                { id: 'a1', label: 'attack', kind: 'attack', sheetId: '0', vsAc: 13 },
+                { id: 'd1', label: 'damage', kind: 'damage', expression: '1d8', onlyIfRollId: 'a1' }
+            ],
+            defeatedEntities: [monsterId]
+        };
+        const resolvedRolls: ResolvedRoll[] = [
+            { id: 'a1', label: 'attack', kind: 'attack', natural: 18, modifier: 3, total: 21, hit: true },
+            { id: 'd1', label: 'damage', kind: 'damage', modifier: 0, total: 6, expression: '1d8' }
+        ];
+
+        const { diff, entityIds } = mergeCombatDefeatsIntoBookkeepingDiff(
+            { deltas: [], events: [] },
+            game,
+            beatPlan,
+            resolvedRolls,
+            'main'
+        );
+
+        expect(entityIds).toEqual([monsterId]);
+        expect(diff.mapUpdate?.entityStates).toBeUndefined();
+        expect(diff.mapUpdate?.present).toEqual([
+            { entityId: 'goblin', label: 'Goblin', locationId: roomId, count: 1 }
+        ]);
+    });
 });

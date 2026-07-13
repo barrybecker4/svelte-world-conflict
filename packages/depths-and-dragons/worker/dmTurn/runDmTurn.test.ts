@@ -208,4 +208,53 @@ describe('executeDmTurn', () => {
             expect.anything()
         );
     });
+
+    it('falls back to map-derived scene art when the party changes rooms without an IMAGE tag', async () => {
+        const game = testGame();
+        game.dnd.explorationMap = {
+            locations: {
+                hall: { id: 'hall', label: 'Hall', x: 0, y: 0 },
+                crypt: { id: 'crypt', label: 'Crypt', x: 1, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'hall' },
+            exploredBySlot: { '0': ['hall'] }
+        };
+        const h = host();
+        vi.mocked(runBeatPlanPhase).mockResolvedValue({
+            done: false,
+            threadId: 'main',
+            beatPlan: { movement: { status: 'none' }, rolls: [] },
+            partyResult: { applied: false, groups: game.dnd.party!.groups }
+        });
+        vi.mocked(runMovementPhase).mockImplementation(async ctx => {
+            ctx.game.dnd.explorationMap!.positions['0'] = 'crypt';
+            ctx.game.dnd.explorationMap!.exploredBySlot!['0'] = ['hall', 'crypt'];
+            return {
+                beatPlan: { movement: { status: 'none' }, rolls: [] },
+                movementResolution: {} as never,
+                validatedMovement: { status: 'none' },
+                movementAlreadyApplied: false,
+                resolvedRolls: [],
+                rules: [],
+                lore: []
+            };
+        });
+        vi.mocked(runNarrativePhase).mockResolvedValue({
+            narrative: 'You step into the crypt.',
+            imagePrompt: null
+        });
+        vi.mocked(saveGameWithRetry).mockResolvedValue(undefined);
+
+        await executeDmTurn(h, 'g1', 'main', [playerMsg('go east')], async () => game, game);
+
+        expect(generateSceneImage).toHaveBeenCalledWith(
+            h,
+            'g1',
+            'main',
+            expect.stringContaining('Crypt'),
+            game,
+            expect.anything()
+        );
+    });
 });

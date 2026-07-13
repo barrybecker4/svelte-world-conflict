@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { isScenarioCoverSceneUrl, resolveDisplayedSceneUrl } from './displayedSceneUrl';
+import {
+    isScenarioCoverSceneUrl,
+    pickFresherSceneUrl,
+    resolveDisplayedSceneUrl,
+    shouldReplaceSceneUrl
+} from './displayedSceneUrl';
 
 describe('resolveDisplayedSceneUrl', () => {
     it('prefers thread scene url over pending and scenario starter', () => {
@@ -65,6 +70,54 @@ describe('resolveDisplayedSceneUrl', () => {
                 lastSceneUrl: hall
             })
         ).toBe(hall);
+    });
+
+    it('prefers fresher pending art over a stale thread cache after room change', () => {
+        expect(
+            resolveDisplayedSceneUrl({
+                threadSceneUrl: 'https://session.example/scene-images/g/100.jpeg',
+                pendingSceneUrl: 'https://session.example/scene-images/g/200.jpeg',
+                scenarioInitialSceneUrl: '/scenarios/sunless-citadel.webp',
+                lastSceneUrl: 'https://session.example/scene-images/g/100.jpeg'
+            })
+        ).toBe('https://session.example/scene-images/g/200.jpeg');
+    });
+});
+
+describe('pickFresherSceneUrl', () => {
+    it('picks the url with the later embedded timestamp', () => {
+        expect(
+            pickFresherSceneUrl(
+                'https://session.example/scene-images/g/100.jpeg',
+                'https://session.example/scene-images/g/200.jpeg'
+            )
+        ).toBe('https://session.example/scene-images/g/200.jpeg');
+    });
+
+    it('keeps the first url when recency is unknown', () => {
+        expect(pickFresherSceneUrl('/scene-images/a.webp', '/scene-images/b.webp')).toBe('/scene-images/a.webp');
+    });
+});
+
+describe('shouldReplaceSceneUrl', () => {
+    const cover = '/scenarios/sunless-citadel.webp';
+
+    it('upgrades from scenario cover to generated art', () => {
+        expect(shouldReplaceSceneUrl(cover, 'https://session.example/scene-images/g/100.jpeg', cover)).toBe(true);
+    });
+
+    it('never regresses to scenario cover', () => {
+        expect(shouldReplaceSceneUrl('https://session.example/scene-images/g/100.jpeg', cover, cover)).toBe(false);
+    });
+
+    it('replaces older generated art with fresher art', () => {
+        expect(
+            shouldReplaceSceneUrl(
+                'https://session.example/scene-images/g/100.jpeg',
+                'https://session.example/scene-images/g/200.jpeg',
+                cover
+            )
+        ).toBe(true);
     });
 });
 

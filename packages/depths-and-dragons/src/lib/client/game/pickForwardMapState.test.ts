@@ -31,7 +31,7 @@ function gameRecord(map?: ExplorationMap, lastUpdateAt = 1000): GameRecord {
 }
 
 describe('mergeSceneUrlPatch', () => {
-    it('adds missing thread urls without overwriting existing art', () => {
+    it('adds missing thread urls without overwriting equal-recency existing art', () => {
         expect(
             mergeSceneUrlPatch(
                 { main: 'https://example.com/crypt.jpeg' },
@@ -46,6 +46,30 @@ describe('mergeSceneUrlPatch', () => {
     it('skips empty patch urls', () => {
         expect(mergeSceneUrlPatch({ main: 'https://example.com/a.jpeg' }, { main: '  ' })).toEqual({
             main: 'https://example.com/a.jpeg'
+        });
+    });
+
+    it('upgrades to fresher generated scene art for the same thread', () => {
+        expect(
+            mergeSceneUrlPatch(
+                { main: 'https://session.example/scene-images/g/100.jpeg' },
+                { main: 'https://session.example/scene-images/g/200.jpeg' },
+                '/scenarios/test.webp'
+            )
+        ).toEqual({
+            main: 'https://session.example/scene-images/g/200.jpeg'
+        });
+    });
+
+    it('does not regress to the scenario cover', () => {
+        expect(
+            mergeSceneUrlPatch(
+                { main: 'https://session.example/scene-images/g/100.jpeg' },
+                { main: '/scenarios/test.webp' },
+                '/scenarios/test.webp'
+            )
+        ).toEqual({
+            main: 'https://session.example/scene-images/g/100.jpeg'
         });
     });
 });

@@ -1,6 +1,7 @@
 import type { CampaignLevelsState, ExplorationMap, GameRecord } from '@dnd/game-core/types';
 import { connectionKey } from '@dnd/game-core/map/directions/mapDirections';
 import { getLevelConstraints } from '@dnd/game-core/level/constraints/levelConstraints';
+import { shouldReplaceSceneUrl } from '$lib/client/game/displayedSceneUrl';
 
 function connectionDoorStates(map: ExplorationMap): Map<string, boolean | undefined> {
     const out = new Map<string, boolean | undefined>();
@@ -178,13 +179,18 @@ export function pickForwardMapState(
 
 export function mergeSceneUrlPatch(
     current: Record<string, string>,
-    patch: Record<string, string> | undefined
+    patch: Record<string, string> | undefined,
+    scenarioCoverUrl?: string | null
 ): Record<string, string> {
     if (!patch) return current;
     const next = { ...current };
+    let changed = false;
     for (const [threadId, url] of Object.entries(patch)) {
-        if (!url.trim() || next[threadId]) continue;
-        next[threadId] = url;
+        const trimmed = url.trim();
+        if (!trimmed) continue;
+        if (!shouldReplaceSceneUrl(next[threadId], trimmed, scenarioCoverUrl)) continue;
+        next[threadId] = trimmed;
+        changed = true;
     }
-    return next;
+    return changed ? next : current;
 }

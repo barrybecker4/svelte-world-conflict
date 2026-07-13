@@ -246,6 +246,66 @@ describe('validateBookkeepingDiff', () => {
         expect(warnings.some(w => w.code === 'defeated_entities_planned_not_in_diff')).toBe(false);
     });
 
+    it('no defeat warning when count>1 group was reduced via mapUpdate.present', () => {
+        const game = {
+            gameId: 'g',
+            status: 'ACTIVE' as const,
+            hostSlotIndex: 0,
+            maxPlayers: 1,
+            players: [{ slotIndex: 0, name: 'A', color: '#f00' }],
+            createdAt: Date.now(),
+            dnd: {
+                scenarioId: 'sunless-citadel',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: [],
+                campaignLevels: {
+                    mode: 'blueprint' as const,
+                    activeLevelId: 'l1',
+                    levelsById: {
+                        l1: {
+                            blueprint: {
+                                levelId: 'l1',
+                                rooms: [{ id: 'workshop', label: 'Workshop', x: 0, y: 0 }],
+                                connections: [],
+                                entities: [
+                                    {
+                                        id: 'workshop-monster-2',
+                                        kind: 'monster' as const,
+                                        roomId: 'workshop',
+                                        label: 'Orc',
+                                        count: 2,
+                                        entityId: 'orc'
+                                    }
+                                ]
+                            },
+                            revealState: {
+                                revealedRoomIds: ['workshop'],
+                                revealedBySlot: { '0': ['workshop'] },
+                                entityStates: { 'workshop-monster-2': 'active' as const },
+                                connectionDoorOpen: {}
+                            }
+                        }
+                    }
+                }
+            }
+        };
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            mapUpdate: {
+                present: [{ entityId: 'orc', label: 'Orc', locationId: 'workshop', count: 1 }]
+            }
+        };
+        const beatPlan: PlayerBeatPlan = {
+            movement: { status: 'none' },
+            rolls: [],
+            defeatedEntities: ['workshop-monster-2']
+        };
+        const warnings = validateBookkeepingDiff('', diff, { beatPlan, game });
+        expect(warnings.some(w => w.code === 'defeated_entities_planned_not_in_diff')).toBe(false);
+    });
+
     it('warns when combat rolls hit but bookkeeping omits defeated entityStates', () => {
         const diff: BookkeepingDiff = { deltas: [], events: [] };
         const beatPlan: PlayerBeatPlan = {

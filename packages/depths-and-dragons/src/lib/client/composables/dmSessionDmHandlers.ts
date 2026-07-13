@@ -1,5 +1,5 @@
 import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
-import { activeThreadIdForSlot } from '@dnd/game-core/party/partyLayout';
+import { activeThreadIdForSlot, MAIN_THREAD_ID } from '@dnd/game-core/party/partyLayout';
 import { filterIncomingGame } from '$lib/client/game/applyIncomingGameState';
 import type { DmSessionHandlerContext } from './dmSessionContext';
 
@@ -42,8 +42,9 @@ export function onSceneImageError(ctx: DmSessionHandlerContext, message: string)
 
 export function onSceneImage(ctx: DmSessionHandlerContext, url: string, _prompt: string, threadId?: string): void {
     const game = ctx.getGame();
-    if (!game?.dnd.party) return;
-    const tid = threadId ?? activeThreadIdForSlot(game.dnd.party, ctx.getPlayerSlot());
+    const tid =
+        threadId ??
+        (game?.dnd.party ? activeThreadIdForSlot(game.dnd.party, ctx.getPlayerSlot()) : MAIN_THREAD_ID);
     ctx.rememberSceneImage(url, tid);
     ctx.setSceneImageError(null);
 }

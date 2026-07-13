@@ -1,7 +1,7 @@
 import type { GameRecord } from '@dnd/game-core/types';
 import { scenarioCoverImageUrl } from '@dnd/game-core/scenario/scenarioAssets';
 import { pendingImagesMap } from '@dnd/game-core/sceneImage/state';
-import { isScenarioCoverSceneUrl } from '$lib/client/game/displayedSceneUrl';
+import { shouldReplaceSceneUrl } from '$lib/client/game/displayedSceneUrl';
 import { mergeSceneUrlPatch } from '$lib/client/game/pickForwardMapState';
 
 export function rememberSceneImagePatch(
@@ -25,15 +25,14 @@ export function applySceneUrlsPatch(
     if (!patch) {
         return { sceneUrlsByThread, lastSceneUrlByThread };
     }
-    const nextScene = mergeSceneUrlPatch(sceneUrlsByThread, patch);
     const cover = scenarioCoverImageUrl(scenarioId);
+    const nextScene = mergeSceneUrlPatch(sceneUrlsByThread, patch, cover);
     const nextLast = { ...lastSceneUrlByThread };
     let lastChanged = false;
     for (const [threadId, url] of Object.entries(patch)) {
-        if (!isScenarioCoverSceneUrl(url, cover) && !nextLast[threadId]) {
-            nextLast[threadId] = url;
-            lastChanged = true;
-        }
+        if (!shouldReplaceSceneUrl(nextLast[threadId], url, cover)) continue;
+        nextLast[threadId] = url.trim();
+        lastChanged = true;
     }
     return {
         sceneUrlsByThread: nextScene,
@@ -50,8 +49,8 @@ export function syncLastSceneUrlsFromGame(
     let changed = false;
     for (const [threadId, image] of Object.entries(pendingImagesMap(g.dnd))) {
         const url = image.url?.trim();
-        if (!url || url === cover || next[threadId]) continue;
-        next[threadId] = url;
+        if (!shouldReplaceSceneUrl(next[threadId], url, cover)) continue;
+        next[threadId] = url!;
         changed = true;
     }
     return changed ? next : lastSceneUrlByThread;

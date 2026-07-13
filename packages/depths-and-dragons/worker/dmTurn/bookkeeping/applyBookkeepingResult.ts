@@ -55,17 +55,22 @@ export async function applyBookkeepingResult(input: ApplyBroadcastInput): Promis
         resolvedRolls: input.resolvedRolls,
         oocOnlyBeat: input.oocOnlyBeat
     };
-    const warningsAfterPolicy = validateBookkeepingDiff(input.narrative, appliedDiff, validationCtx);
-    const warningsAfterMerge = validateBookkeepingDiff(input.narrative, appliedDiff, validationCtx);
+    const warningsAfterApply = validateBookkeepingDiff(input.narrative, appliedDiff, validationCtx);
+    const syncedDefeatIds = new Set(bookkeeping.combatDefeatEntityIds);
     const warningsToBroadcast = input.validationWarnings.filter(w => {
         if (w.code.startsWith('door_state')) {
-            return warningsAfterPolicy.some(remaining => remaining.code === w.code);
+            return warningsAfterApply.some(remaining => remaining.code === w.code);
         }
         if (w.code.startsWith('defeated_entities')) {
-            return warningsAfterMerge.some(remaining => remaining.code === w.code);
+            const plannedId = /includes "([^"]+)"/.exec(w.message)?.[1];
+            if (plannedId && syncedDefeatIds.has(plannedId)) return false;
+            if (w.code === 'defeated_entities_missing_after_combat' && syncedDefeatIds.size > 0) return false;
+            return warningsAfterApply.some(
+                remaining => remaining.code === w.code && remaining.message === w.message
+            );
         }
         if (w.code === 'pc_damage_roll_no_hp_delta') {
-            return warningsAfterMerge.some(remaining => remaining.code === w.code);
+            return warningsAfterApply.some(remaining => remaining.code === w.code);
         }
         return true;
     });
@@ -74,7 +79,7 @@ export async function applyBookkeepingResult(input: ApplyBroadcastInput): Promis
         host.broadcastToThread(
             gameId,
             threadId,
-            { type: 'sessionWorkerWarning', message: `Sheet sync warning: ${w.message}` },
+            { type: 'sessionWorkerWarning', message: `Bookkeeping warning: ${w.message}` },
             game
         );
     }

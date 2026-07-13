@@ -19,6 +19,11 @@ import { runNarrativePhase } from './narrativePhase';
 import { runBookkeepingPhase } from './bookkeeping/runBookkeepingPhase';
 import { runEpiloguePhase } from './epiloguePhase';
 import { captureHpAtTurnStart } from '@dnd/game-core/sheet/combat/pcDamageSync';
+import {
+    partyRoomIdsBySlot,
+    partyRoomsChanged,
+    resolveSceneImagePrompt
+} from '@dnd/game-core/sceneImage/roomChangeImage';
 import type { DmTurnCtx, DmTurnHost } from './types';
 
 export async function executeDmTurn(
@@ -73,6 +78,7 @@ export async function executeDmTurn(
     const oocOnlyBeat = userBatch.every(m => m.kind === 'ooc');
     const oocKnowledgeBeat = oocOnlyBeat && userBatch.every(m => m.oocIntent?.type === 'wwik');
     const blueprintMode = isBlueprintMode(game);
+    const roomsBefore = partyRoomIdsBySlot(game, presentSlots);
 
     const ctx: DmTurnCtx = {
         gameId,
@@ -138,11 +144,20 @@ export async function executeDmTurn(
         threadId: ctxAfterBeat.threadId
     });
 
-    if (narrative.imagePrompt) {
+    const roomsAfter = partyRoomIdsBySlot(game, presentSlotsForThread(game, ctxAfterBeat.threadId));
+    const imagePrompt = resolveSceneImagePrompt({
+        narrativePrompt: narrative.imagePrompt,
+        roomsChanged: !oocOnlyBeat && partyRoomsChanged(roomsBefore, roomsAfter),
+        game,
+        anchorSlot: presentSlotsForThread(game, ctxAfterBeat.threadId)[0] ?? presentSlots[0] ?? 0
+    });
+    if (imagePrompt) {
         dndLog(gameId, 'scene_image_start', {
-            promptChars: narrative.imagePrompt.length,
-            threadId: ctxAfterBeat.threadId
+            promptChars: imagePrompt.length,
+            threadId: ctxAfterBeat.threadId,
+            fromNarrative: Boolean(narrative.imagePrompt?.trim()),
+            roomsChanged: partyRoomsChanged(roomsBefore, roomsAfter)
         });
-        void generateSceneImage(host, gameId, ctxAfterBeat.threadId, narrative.imagePrompt, game, imageProvider);
+        void generateSceneImage(host, gameId, ctxAfterBeat.threadId, imagePrompt, game, imageProvider);
     }
 }

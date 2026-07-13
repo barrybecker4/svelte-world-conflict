@@ -32,7 +32,7 @@ describe('rememberSceneImagePatch', () => {
 });
 
 describe('applySceneUrlsPatch', () => {
-    it('does not overwrite existing thread urls', () => {
+    it('does not overwrite equal-recency existing thread urls', () => {
         const result = applySceneUrlsPatch(
             { main: 'https://example.com/existing.jpeg' },
             {},
@@ -42,11 +42,49 @@ describe('applySceneUrlsPatch', () => {
         expect(result.sceneUrlsByThread.main).toBe('https://example.com/existing.jpeg');
         expect(result.sceneUrlsByThread.side).toBe('https://example.com/side.jpeg');
     });
+
+    it('upgrades cached thread art when a fresher room image arrives', () => {
+        const result = applySceneUrlsPatch(
+            { main: 'https://session.example/scene-images/g/100.jpeg' },
+            { main: 'https://session.example/scene-images/g/100.jpeg' },
+            { main: 'https://session.example/scene-images/g/200.jpeg' },
+            'test'
+        );
+        expect(result.sceneUrlsByThread.main).toBe('https://session.example/scene-images/g/200.jpeg');
+        expect(result.lastSceneUrlByThread.main).toBe('https://session.example/scene-images/g/200.jpeg');
+    });
+
+    it('does not regress cached art to the scenario cover', () => {
+        const result = applySceneUrlsPatch(
+            { main: 'https://session.example/scene-images/g/100.jpeg' },
+            { main: 'https://session.example/scene-images/g/100.jpeg' },
+            { main: '/scenarios/test.webp' },
+            'test'
+        );
+        expect(result.sceneUrlsByThread.main).toBe('https://session.example/scene-images/g/100.jpeg');
+        expect(result.lastSceneUrlByThread.main).toBe('https://session.example/scene-images/g/100.jpeg');
+    });
 });
 
 describe('syncLastSceneUrlsFromGame', () => {
     it('adds pending thread images to last-scene map', () => {
         const result = syncLastSceneUrlsFromGame({}, game());
         expect(result.main).toBe('https://example.com/room.jpeg');
+    });
+
+    it('upgrades last-scene map when a fresher pending image arrives', () => {
+        const g = game();
+        g.dnd.pendingImagesByThread = {
+            main: {
+                url: 'https://session.example/scene-images/g/200.jpeg',
+                prompt: 'next room',
+                status: 'ready'
+            }
+        };
+        const result = syncLastSceneUrlsFromGame(
+            { main: 'https://session.example/scene-images/g/100.jpeg' },
+            g
+        );
+        expect(result.main).toBe('https://session.example/scene-images/g/200.jpeg');
     });
 });

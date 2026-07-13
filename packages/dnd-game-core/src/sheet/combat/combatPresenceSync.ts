@@ -40,7 +40,11 @@ function pcDamageRollCount(beatPlan: PlayerBeatPlan, resolvedRolls: ResolvedRoll
 
 /**
  * When a blueprint monster has count > 1, a single kill this beat should reduce map presence
- * count instead of marking the whole group defeated (unless the beat plan explicitly defeated it).
+ * count instead of marking the whole group defeated.
+ *
+ * Beat-plan `defeatedEntities` with no PC damage rolls still means a full wipe (declared defeat).
+ * If damage rolls land but do not cover the living count, reduce presence even when the beat plan
+ * listed the group id (LLMs often list the instance id after killing one of a pair).
  */
 export function adjustCountedMonsterDefeatsInDiff(
     game: GameRecord,
@@ -69,7 +73,7 @@ export function adjustCountedMonsterDefeatsInDiff(
         const entity = findBlueprintMonster(game, instanceId);
         const groupCount = Math.max(1, entity?.count ?? 1);
 
-        if (!entity || groupCount <= 1 || explicitDefeats.has(instanceId)) {
+        if (!entity || groupCount <= 1) {
             keptStates.push(entry);
             continue;
         }
@@ -77,7 +81,8 @@ export function adjustCountedMonsterDefeatsInDiff(
         const roomId = entity.roomId.trim();
         const key = presenceEntityId(entity);
         const current = presenceCountInRoom(game, roomId, key, groupCount);
-        const killsThisBeat = Math.max(1, damageCount || 1);
+        const declaredFullWipe = explicitDefeats.has(instanceId) && damageCount === 0;
+        const killsThisBeat = declaredFullWipe ? current : Math.max(1, damageCount || 1);
         const remaining = current - killsThisBeat;
 
         if (remaining <= 0) {
