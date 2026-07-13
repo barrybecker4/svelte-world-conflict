@@ -54,5 +54,10 @@ export default async function globalSetup() {
     // E2E stub LLM is passed via `dev:depths-session:e2e` (--var), not .dev.vars — avoids polluting normal dev.
     removeDevVarsKeys(path.join(packageRoot, 'worker', '.dev.vars'), ['E2E_STUB_LLM', 'DND_SKIP_BEAT_PLAN']);
 
-    execSync('npm run build', { cwd: packageRoot, stdio: 'inherit' });
+    // Vite-only: do not run `npm run build` (pages-build.mjs) — under CF_PAGES/VERIFY_BUILD that
+    // re-enters unit/e2e gates and leaves wrangler serving an empty dist (GET / → 404).
+    const env = { ...process.env };
+    delete env.CF_PAGES;
+    delete env.VERIFY_BUILD;
+    execSync('npm run build:server', { cwd: packageRoot, stdio: 'inherit', env });
 }

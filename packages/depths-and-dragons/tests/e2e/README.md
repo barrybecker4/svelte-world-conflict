@@ -2,7 +2,7 @@
 
 Smoke tests use three local servers (started automatically by Playwright):
 
-1. **Pages app** — `dev:wrangler:e2e` on port **5177** (wrangler + vite; global setup runs `npm run build` first so API routes match)
+1. **Pages app** — `dev:wrangler:e2e` on port **5177** (wrangler + vite; global setup runs `npm run build:server` first so API routes match)
 2. **Multiplayer worker** — port **8787**
 3. **Session worker** — `dev:depths-session:e2e` on port **8788** (stub LLM via wrangler `--var`, not `.dev.vars`)
 
@@ -22,7 +22,7 @@ npm run build -w multiplayer-framework
 npm run test:e2e:smoke -w depths-and-dragons
 ```
 
-`tests/e2e/global-setup.ts` merges auth E2E keys into `.dev.vars` and `worker/.dev.vars`, strips any stale `E2E_STUB_LLM` / `DND_SKIP_BEAT_PLAN` from the session worker `.dev.vars`, and runs `npm run build` before servers start.
+`tests/e2e/global-setup.ts` merges auth E2E keys into `.dev.vars` and `worker/.dev.vars`, strips any stale `E2E_STUB_LLM` / `DND_SKIP_BEAT_PLAN` from the session worker `.dev.vars`, and runs `npm run build:server` (`vite build` only) before servers start. It must not call `npm run build` / `build:ci`, which re-enter Pages verify gates under `CF_PAGES=1`.
 
 Optional overrides:
 
