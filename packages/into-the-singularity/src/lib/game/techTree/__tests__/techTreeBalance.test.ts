@@ -1,12 +1,16 @@
+/**
+ * Heavy Monte Carlo balance checks (many seeded timeline / full GameLoop runs).
+ * Excluded from default `npm test` / Pages deploy Vitest — run explicitly:
+ *   npm run test:balance -w into-the-singularity
+ * For larger batches: npm run simulate:singularity-report -w into-the-singularity -- --help
+ */
 import { describe, expect, it } from 'vitest';
 import {
     median,
     percentile,
     runSingularityFullSimulationScenario,
     runSingularityTimelineScenario as runScenario,
-    runSingularityTimelineToDays as runToSingularityDays,
-    summarizePathRows,
-    singularityResultCalendarYear
+    runSingularityTimelineToDays as runToSingularityDays
 } from '$lib/game/simulation/singularityTimelineBatchSimulation';
 
 describe('singularity timeline balance', () => {
@@ -127,19 +131,5 @@ describe('singularity timeline balance', () => {
             if (fast.endReason === 'singularity' && slow.endReason === 'singularity') bothSingularity++;
         }
         expect(bothSingularity).toBeGreaterThanOrEqual(6);
-    });
-
-    it('summarizePathRows aligns with naive medians per scenario', () => {
-        const rows = [
-            { scenario: 'none' as const, singularityDays: 100 },
-            { scenario: 'none' as const, singularityDays: 200 },
-            { scenario: 'fast-tech' as const, singularityDays: 120 }
-        ];
-        const s = summarizePathRows(rows);
-        expect(s.get('none')!.n).toBe(2);
-        expect(s.get('none')!.medianDays).toBe(150);
-        expect(s.get('fast-tech')!.n).toBe(1);
-        expect(singularityResultCalendarYear({ singularityDays: 365.25 })).toBeGreaterThan(2026.99);
-        expect(singularityResultCalendarYear({ singularityDays: 365.25 })).toBeLessThan(2028);
     });
 });

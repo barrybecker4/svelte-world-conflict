@@ -28,6 +28,8 @@ export default defineConfig({
 
     test: {
         include: ['src/**/*.{test,spec}.{js,ts}'],
+        // Monte Carlo singularity timeline / full-sim balance suite — run via `npm run test:balance`
+        exclude: ['**/techTreeBalance.test.ts'],
         environment: 'node',
         globals: true
     }

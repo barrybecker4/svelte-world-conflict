@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summarizePathRows } from '../singularityTimelineBatchStats';
+import { singularityResultCalendarYear, summarizePathRows } from '../singularityTimelineBatchStats';
 
 describe('summarizePathRows leading-company currency buckets', () => {
     it('keeps transitional leader books in USD aggregates', () => {
@@ -40,5 +40,21 @@ describe('summarizePathRows leading-company currency buckets', () => {
         expect(none?.runsLeadingCompanyBtcDisplayBook).toBe(0);
         expect(none?.avgLeadingNetWorthUsd).toBe(94_000_000_000);
         expect(none?.avgLeadingNetWorthBtc).toBeNull();
+    });
+});
+
+describe('summarizePathRows medians', () => {
+    it('aligns with naive medians per scenario', () => {
+        const rows = [
+            { scenario: 'none' as const, singularityDays: 100 },
+            { scenario: 'none' as const, singularityDays: 200 },
+            { scenario: 'fast-tech' as const, singularityDays: 120 }
+        ];
+        const s = summarizePathRows(rows);
+        expect(s.get('none')!.n).toBe(2);
+        expect(s.get('none')!.medianDays).toBe(150);
+        expect(s.get('fast-tech')!.n).toBe(1);
+        expect(singularityResultCalendarYear({ singularityDays: 365.25 })).toBeGreaterThan(2026.99);
+        expect(singularityResultCalendarYear({ singularityDays: 365.25 })).toBeLessThan(2028);
     });
 });
