@@ -2,7 +2,7 @@
 
 Smoke tests use three local servers (started automatically by Playwright):
 
-1. **Pages app** — `dev:wrangler:e2e` on port **5177** (wrangler serves `dist` from `build:server`; no Vite proxy — avoids CF CI 404s when the proxy target never becomes ready)
+1. **Pages app** — `dev:wrangler:e2e` on port **5177** (Vite on 5176 + wrangler proxy; global setup runs `npm run build:server` so functions match). Cloudflare Pages deploy builds skip Playwright (`CF_PAGES=1`); use this stack for local `build:ci` / GitHub Actions.
 2. **Multiplayer worker** — port **8787**
 3. **Session worker** — `dev:depths-session:e2e` on port **8788** (stub LLM via wrangler `--var`, not `.dev.vars`)
 
@@ -24,20 +24,17 @@ npm run test:e2e:smoke -w depths-and-dragons
 
 ### Match Cloudflare Pages (`build:ci`)
 
-Pages runs Vitest, then Playwright smoke + waiting-room, then `vite build`. Locally:
+On Cloudflare, `CF_PAGES=1` skips Playwright E2E (unit tests + `vite build` only). Locally, `build:ci` still runs E2E:
 
 ```bash
-# Full gate (same as CF) — needs Chromium + SESSION_SIGNING_SECRET / E2E_DND_HOST_EMAIL for waiting-room
+# Closest to what Pages runs now (unit tests + vite; E2E skipped if you also set CF_PAGES=1)
+CF_PAGES=1 npm run build:ci -w depths-and-dragons
+
+# Full local gate including smoke + waiting-room:
 npm run build:ci -w depths-and-dragons
 
-# Only the step that is failing on CF right now:
+# Only smoke:
 CI=true npm run test:e2e:smoke -w depths-and-dragons
-
-# Fast sanity: after build:server, wrangler must return 200 on /
-cd packages/depths-and-dragons
-npm run build:server
-npm run dev:wrangler:e2e
-# other terminal: curl -sI http://127.0.0.1:5177/   # expect HTTP/1.1 200
 ```
 
 `tests/e2e/global-setup.ts` merges auth E2E keys into `.dev.vars` and `worker/.dev.vars`, strips any stale `E2E_STUB_LLM` / `DND_SKIP_BEAT_PLAN` from the session worker `.dev.vars`, and runs `npm run build:server` (`vite build` only) before servers start. It must not call `npm run build` / `build:ci`, which re-enter Pages verify gates under `CF_PAGES=1`.

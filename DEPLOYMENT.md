@@ -276,13 +276,16 @@ This section explains how to set up separate Cloudflare Pages projects for each 
 
 Each Pages package uses [`scripts/pages-build.mjs`](scripts/pages-build.mjs). When `CF_PAGES=1` (Cloudflare) or `VERIFY_BUILD=1` (`npm run build:ci`), the build:
 
-1. Installs Playwright Chromium (if the package has E2E scripts)
-2. Runs Vitest (`npm run test`) when defined — fails the deploy on failure
-3. For **depths-and-dragons**, also runs `npm run test -w @dnd/game-core` (includes integration tests)
-4. Runs `test:e2e:smoke` and `test:e2e:waiting-room` when defined — fails the deploy on failure
-5. Runs `vite build`
+1. On **Cloudflare Pages only**: skips Playwright (wrangler-based E2E is unreliable in the Pages build VM — empty/`dist` 404s and multi-minute timeouts). Unit tests still run.
+2. Installs Playwright Chromium when E2E will run (local `VERIFY_BUILD=1` without `CF_PAGES`)
+3. Runs Vitest (`npm run test`) when defined — fails the deploy on failure
+4. For **depths-and-dragons**, also runs `npm run test -w @dnd/game-core` (includes integration tests)
+5. Locally (`VERIFY_BUILD=1`, not on Pages): runs `test:e2e:smoke` and `test:e2e:waiting-room` when defined
+6. Runs `vite build`
 
-Local `npm run build` (without those env vars) stays a plain Vite build. Use `npm run build:ci` for local parity with Pages. Manual `npm run deploy -w <pkg>` uses `build:ci`.
+Browser E2E for deploy confidence: [GitHub Actions smoke](.github/workflows/e2e-smoke.yml) / waiting-room workflows, or `npm run build:ci -w <pkg>` on a developer machine.
+
+Local `npm run build` (without those env vars) stays a plain Vite build. Manual `npm run deploy -w <pkg>` uses `build:ci` (includes E2E when not on Pages).
 
 ### Cloudflare build settings (copy-paste)
 

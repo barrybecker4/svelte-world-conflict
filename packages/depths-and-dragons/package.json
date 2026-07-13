@@ -7,7 +7,7 @@
         "dev": "vite dev --port 5176",
         "build:server": "vite build",
         "dev:wrangler": "npm run build:server && concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5176\" \"wrangler pages dev --local --port 5177 --persist-to .wrangler/depths-state --kv DND_KV --kv AUTH_KV --proxy 5176\"",
-        "dev:wrangler:e2e": "wrangler pages dev --local --port 5177 --persist-to .wrangler/depths-state --kv DND_KV --kv AUTH_KV",
+        "dev:wrangler:e2e": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5176 --strictPort\" \"wrangler pages dev --local --port 5177 --persist-to .wrangler/depths-state --kv DND_KV --kv AUTH_KV --proxy 5176\"",
         "build": "node ../../scripts/pages-build.mjs",
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",
