@@ -36,6 +36,8 @@
     // so thick borders leave a clear gap, especially on 3-symbol cards.
     const s = $derived(isOutline ? 0.92 : 1);
     const shapeStep = $derived(card.count === 2 ? 29 : 27);
+    // Crop empty SVG margins on mini tiles so glyphs read larger in match history.
+    const viewBox = $derived(size === 'mini' ? '14 6 52 88' : '0 0 80 100');
 </script>
 
 <button
@@ -52,7 +54,7 @@
     aria-pressed={selected}
     tabindex={readonly ? -1 : undefined}
 >
-    <svg viewBox="0 0 80 100" class="card-svg" aria-hidden="true">
+    <svg viewBox={viewBox} class="card-svg" aria-hidden="true">
         {#if isGlass}
             <defs>
                 <filter id={glowFilterId} x="-50%" y="-50%" width="200%" height="200%">
@@ -141,12 +143,9 @@
     }
 
     .card-tile.mini {
-        padding: 0.15rem;
-        border-radius: 0.4rem;
-    }
-
-    .card-tile.mini .card-svg {
-        max-height: 2.5rem;
+        /* Near-zero padding so the SVG (and glyphs) use the full tile. */
+        padding: 0.05rem;
+        border-radius: 0.35rem;
     }
 
     .card-tile.disabled {

@@ -18,7 +18,7 @@
         if (!open || !anchorEl) return 'display: none';
         const rect = anchorEl.getBoundingClientRect();
         const top = rect.bottom + 6;
-        const left = Math.min(rect.left, window.innerWidth - 220);
+        const left = Math.min(rect.left, window.innerWidth - 420);
         return `top: ${top}px; left: ${Math.max(8, left)}px`;
     });
 </script>
@@ -41,8 +41,10 @@
     .history-popover {
         position: fixed;
         z-index: 1100;
-        width: min(16rem, calc(100vw - 1rem));
-        max-height: min(14rem, 40dvh);
+        width: max-content;
+        min-width: 12rem;
+        max-width: calc(100vw - 1rem);
+        max-height: min(22rem, 56dvh);
         overflow: hidden;
         display: flex;
         flex-direction: column;
@@ -65,6 +67,6 @@
     .history-popover :global(.history-list-wrap.scrollable) {
         flex: 1;
         min-height: 0;
-        max-height: min(10rem, 32dvh);
+        max-height: min(18rem, 48dvh);
     }
 </style>

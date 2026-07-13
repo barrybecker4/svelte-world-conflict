@@ -27,7 +27,9 @@
                         {#each match.cardIds as cardId (cardId)}
                             {@const card = cardsById[cardId]}
                             {#if card}
-                                <MatchwiseCard {card} size="mini" readonly />
+                                <div class="history-card-wrap">
+                                    <MatchwiseCard {card} size="mini" readonly />
+                                </div>
                             {/if}
                         {/each}
                     </div>
@@ -67,8 +69,19 @@
 
     .history-triad {
         display: flex;
-        gap: 0.25rem;
+        gap: 0.4rem;
         justify-content: center;
+        align-items: stretch;
+    }
+
+    /* Explicit size — flex-fill + popover width was capping cards below max-width. */
+    .history-card-wrap {
+        flex: 0 0 auto;
+        width: 7.25rem;
+    }
+
+    .history-card-wrap :global(.card-tile) {
+        width: 100%;
     }
 
     .history-list-wrap.scrollable {

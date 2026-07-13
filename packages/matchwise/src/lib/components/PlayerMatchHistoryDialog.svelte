@@ -17,8 +17,8 @@
 <Modal
     isOpen={open}
     title="{playerName}'s matches"
-    width="min(22rem, calc(100vw - 2rem))"
-    height="min(26rem, 72dvh)"
+    width="min(26rem, calc(100vw - 2rem))"
+    height="min(28rem, 72dvh)"
     customClass="match-history-modal"
     onclose={onclose}
 >
@@ -44,7 +44,7 @@
     }
 
     .history-scroll-shell {
-        height: min(18rem, 52dvh);
+        height: min(20rem, 56dvh);
         min-height: 10rem;
         padding: 0.4rem;
         border: 1px solid #374151;
@@ -67,10 +67,6 @@
     }
 
     .history-scroll-shell :global(.history-triad) {
-        gap: 0.3rem;
-    }
-
-    .history-scroll-shell :global(.card-tile.mini) {
-        max-width: 3rem;
+        gap: 0.4rem;
     }
 </style>
