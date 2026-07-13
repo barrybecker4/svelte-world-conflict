@@ -1,6 +1,6 @@
 # Matchwise
 
-Multiplayer pattern-matching card game (1–12 players). Find triads where every trait is all alike or all different.
+Multiplayer pattern-matching card game (1–12 players). Find triples where every trait is all alike or all different.
 
 ## Development
 

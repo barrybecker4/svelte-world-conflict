@@ -1,6 +1,6 @@
 export const GAME_TITLE = 'Matchwise';
 export const GAME_TAGLINE = 'Real-time pattern-matching card race for 1–12 players';
-export const GAME_HOME_TAGLINE = 'Find triads where every trait is all alike or all different';
+export const GAME_HOME_TAGLINE = 'Find triples where every trait is all alike or all different';
 export const GAME_INSTRUCTIONS_SUBTITLE = 'Multiplayer pattern matching';
 
 export const GAME_IDENTIFIER = 'matchwise';
