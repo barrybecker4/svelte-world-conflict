@@ -370,7 +370,7 @@ describe('AiJailHandler', () => {
             expect(gameStorage.saveGameStrong).toHaveBeenCalled();
         });
 
-        it('should persist and notify after successful doubles escape', async () => {
+        it('should escape with doubles, store movement replay, and defer persist to processAiTurns', async () => {
             const playerSlot = 0;
             const playerName = 'AI 1';
             gameState.putPlayerInJail(playerSlot);
@@ -385,9 +385,23 @@ describe('AiJailHandler', () => {
 
             vi.spyOn(AiActionExecutor, 'handleNormalLanding').mockResolvedValue(undefined);
 
-            await AiJailHandler.processJailTurn(gameState, playerSlot, playerName, gameId, gameStorage, actions);
+            const result = await AiJailHandler.processJailTurn(
+                gameState,
+                playerSlot,
+                playerName,
+                gameId,
+                gameStorage,
+                actions
+            );
 
-            expect(gameStorage.saveGameStrong).toHaveBeenCalled();
+            // Successful escape leaves persistence to processAiTurns so clients animate
+            // the movement replay instead of jumping to the destination.
+            expect(gameStorage.saveGameStrong).not.toHaveBeenCalled();
+            expect(result.stillInJail).toBe(false);
+            expect(result.turnEnded).toBe(true);
+            expect(gameState.isPlayerInJail(playerSlot)).toBe(false);
+            expect(gameState.state.recentMovementReplays.length).toBeGreaterThan(0);
+            expect(actions.some(a => a.message?.includes('escapes prison'))).toBe(true);
         });
 
         it('should handle passing hyperwarp when escaping with doubles', async () => {
