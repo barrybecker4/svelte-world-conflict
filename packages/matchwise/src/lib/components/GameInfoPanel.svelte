@@ -6,6 +6,7 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { findAllMatches } from '$lib/game/logic';
     import Scoreboard from './Scoreboard.svelte';
+    import TriplesCountBadge from './TriplesCountBadge.svelte';
 
     interface Props {
         game: GameRecord;
@@ -15,6 +16,7 @@
         isConnected?: boolean;
         isGameOver?: boolean;
         highlightedSlot?: number | null;
+        triadPulseKey?: number;
         registerFlyTarget?: (slotIndex: number, el: HTMLElement | null) => void;
         onShowInstructions?: () => void;
         onShowTriads?: () => void;
@@ -30,6 +32,7 @@
         isConnected = false,
         isGameOver = false,
         highlightedSlot = null,
+        triadPulseKey = 0,
         registerFlyTarget = undefined,
         onShowInstructions = undefined,
         onShowTriads = undefined,
@@ -44,9 +47,6 @@
     );
     const showTriads = $derived(game.matchwise.settings?.showTriads === true);
     const triadCount = $derived(findAllMatches(game.matchwise).length);
-    const triadCountLabel = $derived(
-        triadCount === 1 ? '1 triple available' : `${triadCount} triples available`
-    );
 </script>
 
 <div class="panel">
@@ -67,19 +67,20 @@
 
     {#if !isGameOver}
         <div class="action-section">
-            {#if showTriads && onShowTriads}
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    onclick={onShowTriads}
-                    customClass="triads-btn"
-                    data-testid="show-triads-btn"
-                >
-                    Show triples ({triadCount})
-                </Button>
-            {:else}
-                <p class="triad-count" data-testid="triad-count">{triadCountLabel}</p>
-            {/if}
+            <div class="triad-row">
+                <TriplesCountBadge count={triadCount} pulseKey={triadPulseKey} />
+                {#if showTriads && onShowTriads}
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onclick={onShowTriads}
+                        customClass="triads-btn"
+                        data-testid="show-triads-btn"
+                    >
+                        Show list
+                    </Button>
+                {/if}
+            </div>
         </div>
     {/if}
 
@@ -134,15 +135,10 @@
         -webkit-text-fill-color: transparent;
     }
 
-    .deck-count,
-    .triad-count {
+    .deck-count {
         margin: 0 0 0.75rem;
         font-size: 0.85rem;
         color: #a1a1aa;
-    }
-
-    .triad-count {
-        margin: 0;
     }
 
     .action-section {
@@ -152,12 +148,20 @@
         margin-bottom: 0.75rem;
     }
 
+    .triad-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
     :global(.leave-btn) {
         width: 100%;
     }
 
     :global(.triads-btn) {
-        width: 100%;
+        flex: 1;
+        min-width: 6.5rem;
     }
 
     .icon-buttons {

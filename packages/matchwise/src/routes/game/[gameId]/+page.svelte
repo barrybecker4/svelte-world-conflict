@@ -26,6 +26,7 @@
     import MatchwiseBoard from '$lib/components/MatchwiseBoard.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import TriadsModal from '$lib/components/TriadsModal.svelte';
+    import TriplesCountBadge from '$lib/components/TriplesCountBadge.svelte';
     import ClaimFlyLayer from '$lib/components/ClaimFlyLayer.svelte';
     import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
     import { canClaimMatches, joinMatchwiseGame } from '$lib/client/playerSession';
@@ -53,6 +54,8 @@
     let showInstructionsModal = $state(false);
     let showTriadsModal = $state(false);
     let sidePanelOpen = $state(false);
+    let triadPulseKey = $state(0);
+    let lastTriadCount = $state<number | null>(null);
     let trackedLastScorerSlot = $state<number | null>(null);
     let scorerTrackingInitialized = $state(false);
     let gameOverSoundPlayed = $state(false);
@@ -112,6 +115,7 @@
     const practice = $derived(room.game ? isPracticeGame(room.game) : false);
     const deckRemaining = $derived(room.game?.matchwise.deckCardIds.length ?? 0);
     const showTriads = $derived(room.game?.matchwise.settings?.showTriads === true);
+    const triadCount = $derived(room.game ? findAllMatches(room.game.matchwise).length : 0);
     const triadsForModal = $derived.by(() => {
         if (!room.game || !showTriads) return [] as Array<[MatchwiseCard, MatchwiseCard, MatchwiseCard]>;
         const { cardsById } = room.game.matchwise;
@@ -119,6 +123,24 @@
             const cards = ids.map(id => cardsById[id]).filter((card): card is MatchwiseCard => !!card);
             return cards as [MatchwiseCard, MatchwiseCard, MatchwiseCard];
         }).filter(triad => triad.length === 3);
+    });
+
+    $effect(() => {
+        if (!room.game || room.uiPhase !== 'playing') {
+            lastTriadCount = null;
+            return;
+        }
+        const next = triadCount;
+        if (lastTriadCount === null) {
+            lastTriadCount = next;
+            return;
+        }
+        if (next !== lastTriadCount) {
+            lastTriadCount = next;
+            triadPulseKey += 1;
+            // Triples list is stale once the board count changes after a match.
+            showTriadsModal = false;
+        }
     });
 
     const displaySlotIds = $derived.by(() => {
@@ -441,6 +463,7 @@
                     isConnected={wsConnected}
                     {isGameOver}
                     highlightedSlot={highlightedClaimerSlot}
+                    {triadPulseKey}
                     registerFlyTarget={registerFlyTarget}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
@@ -459,6 +482,24 @@
             {/snippet}
             {#snippet main()}
                 <div class="play-area">
+                    {#if !isGameOver}
+                        <div class="triples-hud" data-testid="triples-hud">
+                            <TriplesCountBadge
+                                count={triadCount}
+                                pulseKey={triadPulseKey}
+                                size="sm"
+                                testId="triad-count-badge-hud"
+                                onclick={
+                                    showTriads
+                                        ? () => {
+                                              sidePanelOpen = false;
+                                              showTriadsModal = true;
+                                          }
+                                        : undefined
+                                }
+                            />
+                        </div>
+                    {/if}
                     <div class="play-content">
                         <MatchwiseBoard
                             slots={boardSlots}
@@ -599,9 +640,27 @@
         display: flex;
         flex-direction: column;
         align-items: center;
+        position: relative;
         padding: max(3rem, calc(0.5rem + env(safe-area-inset-top, 0px))) max(0.5rem, env(safe-area-inset-right, 0px))
             max(0.5rem, env(safe-area-inset-bottom, 0px)) max(0.5rem, env(safe-area-inset-left, 0px));
         box-sizing: border-box;
+    }
+
+    .triples-hud {
+        position: absolute;
+        top: max(0.75rem, env(safe-area-inset-top, 0px));
+        left: max(0.75rem, env(safe-area-inset-left, 0px));
+        z-index: 5;
+        pointer-events: auto;
+    }
+
+    @media (max-width: 1024px) {
+        .triples-hud {
+            position: fixed;
+            top: 1rem;
+            left: 3.75rem;
+            z-index: 1001;
+        }
     }
 
     .play-content {

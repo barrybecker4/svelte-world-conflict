@@ -15,8 +15,8 @@ import {
     isPracticeGame
 } from './logic';
 import { createNewGameRecord } from './initialState';
-import { INITIAL_VISIBLE_CARDS, PLAYER_COLORS } from './constants';
-import type { MatchwiseCard } from './types';
+import { CARDS_PER_REFILL, INITIAL_VISIBLE_CARDS, PLAYER_COLORS } from './constants';
+import type { MatchwiseCard, MatchwiseGameState } from './types';
 
 describe('createFullDeck', () => {
     it('creates 81 unique cards', () => {
@@ -99,6 +99,39 @@ describe('claimMatch', () => {
         return game;
     }
 
+    /** First three visible cards can be a valid triad after shuffle — search for a known-invalid one. */
+    function findInvalidTriad(state: MatchwiseGameState): [string, string, string] {
+        const visible = state.visibleCardIds.filter((id): id is string => id !== null);
+        for (let i = 0; i < visible.length; i++) {
+            for (let j = i + 1; j < visible.length; j++) {
+                for (let k = j + 1; k < visible.length; k++) {
+                    const triad: [string, string, string] = [visible[i]!, visible[j]!, visible[k]!];
+                    const cards = triad.map(id => state.cardsById[id]!) as [
+                        MatchwiseCard,
+                        MatchwiseCard,
+                        MatchwiseCard
+                    ];
+                    if (!isMatch(cards)) return triad;
+                }
+            }
+        }
+        throw new Error('expected an invalid triad among visible cards');
+    }
+
+    /** Prefer a base-sized board so collapse/auto-deal extras do not shift slot indices. */
+    function activeBaseBoardGame(maxPlayers = 2) {
+        for (let attempt = 0; attempt < 80; attempt++) {
+            const game = activeGame(maxPlayers);
+            if (
+                game.matchwise.visibleCardIds.length === INITIAL_VISIBLE_CARDS &&
+                findFirstMatch(game.matchwise)
+            ) {
+                return game;
+            }
+        }
+        throw new Error('expected a base-sized board with a match');
+    }
+
     it('awards a point for a valid triad', () => {
         const game = activeGame();
         const match = findFirstMatch(game.matchwise);
@@ -111,7 +144,7 @@ describe('claimMatch', () => {
     });
 
     it('preserves non-claimed slot positions after a valid claim', () => {
-        const game = activeGame();
+        const game = activeBaseBoardGame();
         const slotsBefore = [...game.matchwise.visibleCardIds];
         const match = findFirstMatch(game.matchwise)!;
 
@@ -126,7 +159,7 @@ describe('claimMatch', () => {
     });
 
     it('deals replacements into vacated slots', () => {
-        const game = activeGame();
+        const game = activeBaseBoardGame();
         const slotsBefore = [...game.matchwise.visibleCardIds];
         const match = findFirstMatch(game.matchwise)!;
         const vacatedIndices = match.map(id => slotsBefore.indexOf(id));
@@ -140,25 +173,42 @@ describe('claimMatch', () => {
         }
     });
 
-    it('returns to 12 cards after a claim on an expanded board', () => {
+    it('keeps deal invariants after a claim on an expanded board', () => {
         const game = activeGame();
         const state = game.matchwise;
-        const base = state.visibleCardIds.filter((id): id is string => id !== null);
-        const extras = state.deckCardIds.splice(0, 3);
-        state.visibleCardIds = [...base, ...extras];
-        expect(state.visibleCardIds).toHaveLength(15);
 
-        const match = findFirstMatch(state)!;
-        claimMatch(game, 0, match);
+        // autoDealIfNoMatch may already expand past 12 when the opening deal has no match
+        if (state.visibleCardIds.length <= INITIAL_VISIBLE_CARDS) {
+            const base = state.visibleCardIds.filter((id): id is string => id !== null);
+            const extras = state.deckCardIds.splice(0, CARDS_PER_REFILL);
+            expect(extras).toHaveLength(CARDS_PER_REFILL);
+            state.visibleCardIds = [...base, ...extras];
+        }
+        expect(state.visibleCardIds.length).toBeGreaterThan(INITIAL_VISIBLE_CARDS);
 
-        expect(state.visibleCardIds).toHaveLength(INITIAL_VISIBLE_CARDS);
-        expect(countVisibleCards(state)).toBe(INITIAL_VISIBLE_CARDS);
+        const match = findFirstMatch(state);
+        expect(match).not.toBeNull();
+        const claimed = new Set(match!);
+        claimMatch(game, 0, match!);
+
+        expect(game.matchwise.scores['0']).toBe(1);
+        for (const id of claimed) {
+            expect(state.visibleCardIds.includes(id)).toBe(false);
+        }
+
+        // Collapse may return to 12; if that leaves no match, autoDeal expands again.
+        // Either way: if cards remain in the deck, a match must exist on the board.
+        if (!isGameOver(state) && state.deckCardIds.length > 0) {
+            expect(findFirstMatch(state)).not.toBeNull();
+        }
+        if (state.visibleCardIds.length > INITIAL_VISIBLE_CARDS) {
+            expect(findFirstMatch(state)).not.toBeNull();
+        }
     });
 
     it('records lastClaim on invalid match', () => {
         const game = activeGame();
-        const visible = game.matchwise.visibleCardIds.filter((id): id is string => id !== null);
-        const wrong = visible.slice(0, 3);
+        const wrong = findInvalidTriad(game.matchwise);
         const result = claimMatch(game, 0, wrong);
         expect(result.ok).toBe(false);
         expect(game.matchwise.lastClaim?.valid).toBe(false);
@@ -169,8 +219,7 @@ describe('claimMatch', () => {
         const game = activeGame();
         const match = findFirstMatch(game.matchwise)!;
         claimMatch(game, 0, match);
-        const visible = game.matchwise.visibleCardIds.filter((id): id is string => id !== null);
-        const wrong = visible.slice(0, 3);
+        const wrong = findInvalidTriad(game.matchwise);
         const result = claimMatch(game, 0, wrong);
         expect(result.ok).toBe(false);
         expect(result.pointsDelta).toBe(-1);
@@ -179,8 +228,7 @@ describe('claimMatch', () => {
 
     it('does not penalize below zero', () => {
         const game = activeGame();
-        const visible = game.matchwise.visibleCardIds.filter((id): id is string => id !== null);
-        const result = claimMatch(game, 0, visible.slice(0, 3));
+        const result = claimMatch(game, 0, findInvalidTriad(game.matchwise));
         expect(result.ok).toBe(false);
         expect(game.matchwise.scores['0']).toBe(0);
     });
@@ -199,8 +247,7 @@ describe('claimMatch', () => {
 
     it('does not add invalid claims to found match history', () => {
         const game = activeGame();
-        const visible = game.matchwise.visibleCardIds.filter((id): id is string => id !== null);
-        claimMatch(game, 0, visible.slice(0, 3));
+        claimMatch(game, 0, findInvalidTriad(game.matchwise));
         expect(game.matchwise.foundMatchesBySlot['0'] ?? []).toHaveLength(0);
     });
 });
