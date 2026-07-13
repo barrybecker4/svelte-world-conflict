@@ -29,6 +29,8 @@ const samplePresentation: GalactopolyActionPresentation = {
     ]
 };
 
+const hasSessionStorage = typeof globalThis.sessionStorage !== 'undefined';
+
 describe('pendingOpeningPresentation', () => {
     beforeEach(() => {
         clearOpeningPresentation();
@@ -55,15 +57,18 @@ describe('pendingOpeningPresentation', () => {
         expect(takeOpeningPresentation('game-1')).not.toBeNull();
     });
 
-    it('recovers from sessionStorage when memory stash was lost', () => {
-        sessionStorage.setItem(
-            'galactopoly-opening-presentation:game-1',
-            JSON.stringify(samplePresentation)
-        );
+    it.skipIf(!hasSessionStorage)(
+        'recovers from sessionStorage when memory stash was lost',
+        () => {
+            sessionStorage.setItem(
+                'galactopoly-opening-presentation:game-1',
+                JSON.stringify(samplePresentation)
+            );
 
-        expect(takeOpeningPresentation('game-1')).toEqual(samplePresentation);
-        expect(takeOpeningPresentation('game-1')).toBeNull();
-    });
+            expect(takeOpeningPresentation('game-1')).toEqual(samplePresentation);
+            expect(takeOpeningPresentation('game-1')).toBeNull();
+        }
+    );
 
     it('does not re-stash after presentation was consumed', () => {
         stashOpeningPresentation('game-1', samplePresentation);

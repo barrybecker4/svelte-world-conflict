@@ -101,3 +101,62 @@ describe('GameStorage.fetchGame', () => {
         expect(game?.players.some(p => p.name === 'Joiner')).toBe(true);
     });
 });
+
+describe('GameStorage.saveGame ACTIVE version', () => {
+    it('uses caller expectedLastUpdateAt when provided', async () => {
+        const now = Date.now();
+        const active = activeGame(now);
+        const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
+        const { kv, remote } = storage as unknown as {
+            kv: { get: <T>(key: string) => Promise<T | null>; put: (key: string, value: unknown) => Promise<void> };
+            remote: {
+                loadGameMeta: (id: string) => Promise<number | null>;
+                saveGame: (id: string, game: GameRecord, expected?: number) => Promise<GameRecord>;
+            };
+        };
+
+        vi.spyOn(kv, 'get').mockImplementation(async (key: string) => {
+            if (key.includes('open_games')) return null;
+            return active;
+        });
+        const metaSpy = vi.spyOn(remote, 'loadGameMeta').mockResolvedValue(now + 10);
+        const saveSpy = vi.spyOn(remote, 'saveGame').mockImplementation(async (_id, game) => {
+            game.lastUpdateAt = now + 1;
+            return game;
+        });
+        vi.spyOn(kv, 'put').mockResolvedValue(undefined);
+
+        await storage.saveGame(active, now);
+
+        expect(metaSpy).not.toHaveBeenCalled();
+        expect(saveSpy).toHaveBeenCalledWith(GAME_ID, active, now);
+    });
+
+    it('falls back to DO meta when expectedLastUpdateAt is omitted', async () => {
+        const now = Date.now();
+        const active = activeGame(now);
+        const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
+        const { kv, remote } = storage as unknown as {
+            kv: { get: <T>(key: string) => Promise<T | null>; put: (key: string, value: unknown) => Promise<void> };
+            remote: {
+                loadGameMeta: (id: string) => Promise<number | null>;
+                saveGame: (id: string, game: GameRecord, expected?: number) => Promise<GameRecord>;
+            };
+        };
+
+        vi.spyOn(kv, 'get').mockImplementation(async (key: string) => {
+            if (key.includes('open_games')) return null;
+            return active;
+        });
+        vi.spyOn(remote, 'loadGameMeta').mockResolvedValue(now + 10);
+        const saveSpy = vi.spyOn(remote, 'saveGame').mockImplementation(async (_id, game) => {
+            game.lastUpdateAt = now + 11;
+            return game;
+        });
+        vi.spyOn(kv, 'put').mockResolvedValue(undefined);
+
+        await storage.saveGame(active);
+
+        expect(saveSpy).toHaveBeenCalledWith(GAME_ID, active, now + 10);
+    });
+});

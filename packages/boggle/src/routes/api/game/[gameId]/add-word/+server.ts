@@ -1,11 +1,10 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/GameStorage';
+import { addWordWithRetry } from '$lib/server/addWordWithRetry';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
-import { isPlayingPhase } from '$lib/game/phases';
-import { validateWordSubmission } from '$lib/game/pathValidation';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -26,50 +25,21 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.getGame(gameId!);
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
+        const outcome = await addWordWithRetry(storage, gameId!, slot, word);
+
+        if (outcome.kind === 'error') {
+            return json({ error: outcome.error }, { status: outcome.status });
         }
-        if (!isPlayingPhase(game)) {
-            return json({ error: 'Word entry is closed' }, { status: 400 });
-        }
-        if (Date.now() >= game.boggle.phaseEndsAt) {
-            return json({ error: 'Time is up' }, { status: 400 });
+        if (outcome.kind === 'rejected') {
+            return json({ ok: false, reason: outcome.reason });
         }
 
-        const player = game.players.find(p => p.slotIndex === slot);
-        if (!player?.name) {
-            return json({ error: 'Invalid player slot' }, { status: 403 });
-        }
-
-        const key = String(slot);
-        const existing = game.boggle.wordsBySlot[key] ?? [];
-        const validation = validateWordSubmission(game.boggle.grid, word);
-        if (!validation.ok) {
-            return json({ ok: false, reason: validation.reason });
-        }
-
-        if (existing.some(w => w.toUpperCase() === validation.word)) {
-            return json({ ok: false, reason: 'Already submitted' });
-        }
-
-        game.boggle.wordsBySlot[key] = [...existing, validation.word];
-
-        try {
-            await storage.saveGame(game);
-        } catch (e) {
-            if (e instanceof VersionConflictError) {
-                return json({ error: e.message }, { status: 409 });
-            }
-            throw e;
-        }
-
-        await WebSocketNotifications.gameUpdate(game);
+        await WebSocketNotifications.gameUpdate(outcome.game);
 
         return json({
             ok: true,
-            word: validation.word,
-            game: redactGameForApi(game, slot)
+            word: outcome.word,
+            game: redactGameForApi(outcome.game, slot)
         });
     } catch (error) {
         return handleApiError(error, 'adding word');

@@ -222,8 +222,10 @@ export class GameStorage {
 
         await this.recordRoundStatsIfNeeded(game, existing);
 
+        // Prefer caller-provided version so mutate-then-save retries detect conflicts
+        // instead of overwriting a newer DO body. Fall back to meta only for legacy callers.
         let remoteExpectedVersion = isLobbyActivation ? undefined : expectedLastUpdateAt;
-        if (game.status === 'ACTIVE' && !isLobbyActivation) {
+        if (game.status === 'ACTIVE' && !isLobbyActivation && expectedLastUpdateAt === undefined) {
             const metaVersion = await this.remote.loadGameMeta(game.gameId);
             if (metaVersion !== null) {
                 remoteExpectedVersion = metaVersion;

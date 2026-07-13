@@ -16,6 +16,8 @@ const STORAGE_PREFIX = 'galactopoly-opening-presentation:';
 const CONSUMED_PREFIX = 'galactopoly-opening-consumed:';
 
 let pending: { gameId: string; presentation: GalactopolyActionPresentation } | null = null;
+/** Same-process guard; sessionStorage mirrors for remounts when available. */
+const consumedGameIds = new Set<string>();
 
 function hasPresentationContent(presentation: GalactopolyActionPresentation): boolean {
     return (
@@ -32,6 +34,7 @@ function consumedKey(gameId: string): string {
 }
 
 function isConsumed(gameId: string): boolean {
+    if (consumedGameIds.has(gameId)) return true;
     if (typeof sessionStorage === 'undefined') return false;
     try {
         return sessionStorage.getItem(consumedKey(gameId)) === '1';
@@ -41,6 +44,7 @@ function isConsumed(gameId: string): boolean {
 }
 
 function markConsumed(gameId: string): void {
+    consumedGameIds.add(gameId);
     if (typeof sessionStorage === 'undefined') return;
     try {
         sessionStorage.setItem(consumedKey(gameId), '1');
@@ -136,5 +140,6 @@ export function clearOpeningPresentation(): void {
             // ignore
         }
     }
+    consumedGameIds.clear();
     pending = null;
 }
