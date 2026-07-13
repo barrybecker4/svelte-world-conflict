@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { Lobby, Button, OpenGameRow, type LobbyGameRow } from 'shared-ui';
+    import { Lobby, Button, OpenGameRow, type LobbyGameRow, type LobbyGamesManagerLike } from 'shared-ui';
     import { difficultyLabel } from '@dnd/game-core/game/difficulty';
     import { GAME_TITLE } from '$lib/config/gameBranding';
-    import type { OpenGamesManager, OpenGameDisplay } from '$lib/components/lobby/OpenGamesManager';
+    import type { OpenGameDisplay } from '$lib/components/lobby/OpenGamesManager';
 
     let {
         playerName,
@@ -25,7 +25,7 @@
         loading: boolean;
         error: string | null;
         wsConnected: boolean;
-        gamesManager: OpenGamesManager | null;
+        gamesManager: LobbyGamesManagerLike | null;
         onConfigureNewGame: () => void;
         onBackHome: () => void;
         onHowToPlay: () => void;
