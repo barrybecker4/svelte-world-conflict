@@ -6,6 +6,7 @@
         card: CardType;
         selected?: boolean;
         claimHighlight?: boolean;
+        claimGlow?: boolean;
         disabled?: boolean;
         readonly?: boolean;
         size?: 'normal' | 'mini';
@@ -16,6 +17,7 @@
         card,
         selected = false,
         claimHighlight = false,
+        claimGlow = false,
         disabled = false,
         readonly = false,
         size = 'normal',
@@ -45,6 +47,7 @@
     class="card-tile"
     class:selected
     class:claim-highlight={claimHighlight}
+    class:claim-glow={claimGlow}
     class:disabled
     class:readonly
     class:mini={size === 'mini'}
@@ -135,9 +138,15 @@
 
     .card-tile.claim-highlight {
         border-color: var(--card-selection, #fbbf24);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-selection, #fbbf24) 60%, transparent);
+        z-index: 1;
+    }
+
+    .card-tile.claim-glow {
+        border-color: var(--card-selection, #fbbf24);
         box-shadow:
             0 0 0 3px color-mix(in srgb, var(--card-selection, #fbbf24) 60%, transparent),
-            0 0 16px color-mix(in srgb, var(--card-selection, #fbbf24) 45%, transparent);
+            0 0 18px color-mix(in srgb, var(--card-selection, #fbbf24) 55%, transparent);
         transform: scale(1.04);
         z-index: 1;
     }

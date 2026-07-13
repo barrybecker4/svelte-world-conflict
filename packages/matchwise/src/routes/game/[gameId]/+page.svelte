@@ -162,10 +162,13 @@
     });
 
     const claimedIds = $derived(
-        claimAnimation.phase !== 'idle' && claimAnimation.snapshot
+        (claimAnimation.phase === 'glow' || claimAnimation.phase === 'highlight') &&
+            claimAnimation.snapshot
             ? [...claimAnimation.snapshot.claim.cardIds]
             : []
     );
+
+    const glowingClaim = $derived(claimAnimation.phase === 'glow');
 
     const highlightedClaimerSlot = $derived(
         claimAnimation.phase !== 'idle' && claimAnimation.snapshot
@@ -505,6 +508,7 @@
                             slots={boardSlots}
                             {selectedIds}
                             {claimedIds}
+                            {glowingClaim}
                             shaking={boardShaking}
                             {enteringSlotIndices}
                             disabled={!canClaim || isGameOver}

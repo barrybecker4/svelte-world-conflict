@@ -1,9 +1,12 @@
 import type { MatchwiseClaimEvent, MatchwiseGameState } from '$lib/game/types';
 
-export type ClaimAnimationPhase = 'idle' | 'highlight' | 'exit' | 'shake' | 'deal';
+export type ClaimAnimationPhase = 'idle' | 'glow' | 'highlight' | 'exit' | 'shake' | 'deal';
 
 export const CLAIM_ANIMATION_TIMING = {
-    highlightMs: 300,
+    /** Initial highlight + glow burst so other players notice the claim. */
+    glowMs: 400,
+    /** Hold just-highlighted cards before they exit. */
+    highlightMs: 2000,
     exitMs: 400,
     shakeMs: 400,
     dealStaggerMs: 175
@@ -75,7 +78,7 @@ export function getDisplaySlots(
     const { claim, slotsBefore, vacatedIndices, replacementBySlot } = snapshot;
     const claimed = new Set(claim.cardIds);
 
-    if (phase === 'highlight') {
+    if (phase === 'glow' || phase === 'highlight') {
         return [...slotsBefore];
     }
 
@@ -127,10 +130,13 @@ export async function runClaimAnimation(
         });
     };
 
-    setPhase('highlight');
-    await delay(reduced ? 80 : CLAIM_ANIMATION_TIMING.highlightMs);
+    setPhase('glow');
+    await delay(reduced ? 40 : CLAIM_ANIMATION_TIMING.glowMs);
 
     if (valid) {
+        setPhase('highlight');
+        await delay(reduced ? 40 : CLAIM_ANIMATION_TIMING.highlightMs);
+
         options.onBeforeExit?.(snapshot);
         setPhase('exit');
         await delay(reduced ? 0 : CLAIM_ANIMATION_TIMING.exitMs);

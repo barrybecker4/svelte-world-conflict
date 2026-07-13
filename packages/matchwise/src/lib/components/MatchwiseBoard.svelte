@@ -7,6 +7,7 @@
         slots: (CardType | null)[];
         selectedIds?: string[];
         claimedIds?: string[];
+        glowingClaim?: boolean;
         shaking?: boolean;
         enteringSlotIndices?: number[];
         disabled?: boolean;
@@ -19,6 +20,7 @@
         slots,
         selectedIds = [],
         claimedIds = [],
+        glowingClaim = false,
         shaking = false,
         enteringSlotIndices = [],
         disabled = false,
@@ -57,6 +59,7 @@
                     {card}
                     selected={selectedIds.includes(card.id)}
                     claimHighlight={claimedIds.includes(card.id)}
+                    claimGlow={glowingClaim && claimedIds.includes(card.id)}
                     {disabled}
                     onclick={() => ontoggle(card.id)}
                 />

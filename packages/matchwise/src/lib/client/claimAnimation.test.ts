@@ -30,6 +30,11 @@ function makeSnapshot(overrides: Partial<ClaimAnimationSnapshot> = {}): ClaimAni
 }
 
 describe('getDisplaySlots', () => {
+    it('shows claimed cards during glow', () => {
+        const snapshot = makeSnapshot();
+        expect(getDisplaySlots(snapshot, 'glow', [])).toEqual(snapshot.slotsBefore);
+    });
+
     it('shows claimed cards during highlight', () => {
         const snapshot = makeSnapshot();
         expect(getDisplaySlots(snapshot, 'highlight', [])).toEqual(snapshot.slotsBefore);
