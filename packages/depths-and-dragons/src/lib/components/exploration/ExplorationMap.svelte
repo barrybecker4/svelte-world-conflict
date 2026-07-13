@@ -129,13 +129,6 @@
         scale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale * factor));
     }
 
-    function onWheel(e: WheelEvent): void {
-        e.preventDefault();
-        userAdjusted = true;
-        const factor = e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
-        zoomBy(factor);
-    }
-
     function onPointerDown(e: PointerEvent): void {
         if (e.button !== 0) return;
         dragging = true;
@@ -337,7 +330,6 @@
                 style:aspect-ratio={displayAspect}
                 role="img"
                 aria-label="Exploration map — hover a room for its name"
-                onwheel={onWheel}
                 onpointerdown={onPointerDown}
                 onpointermove={onPointerMove}
                 onpointerup={onPointerUp}
@@ -451,13 +443,14 @@
     }
 
     .zoom-btn {
-        background: #0a0f1a;
-        border: 1px solid #0d1526;
-        color: #1e3a5f;
+        background: rgba(59, 130, 246, 0.12);
+        border: 1px solid rgba(96, 165, 250, 0.45);
+        color: #93c5fd;
         border-radius: 3px;
-        font-size: 0.58rem;
-        width: 18px;
-        height: 18px;
+        font-size: 0.65rem;
+        font-weight: 600;
+        width: 22px;
+        height: 22px;
         padding: 0;
         cursor: pointer;
         display: flex;
@@ -466,9 +459,20 @@
         font-family: inherit;
     }
 
+    .zoom-btn:hover {
+        background: rgba(59, 130, 246, 0.22);
+        border-color: rgba(96, 165, 250, 0.7);
+        color: #bfdbfe;
+    }
+
+    .zoom-btn:focus-visible {
+        outline: 2px solid #60a5fa;
+        outline-offset: 1px;
+    }
+
     .zoom-btn-fit {
         width: auto;
-        padding: 0 5px;
+        padding: 0 6px;
     }
 
     .dir-btns {
