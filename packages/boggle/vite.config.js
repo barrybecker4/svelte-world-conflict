@@ -19,7 +19,8 @@ export default defineConfig({
             'multiplayer-framework/client': resolve(__dirname, '../multiplayer-framework/dist/client/index.js'),
             'multiplayer-framework/server': resolve(__dirname, '../multiplayer-framework/dist/server/index.js'),
             'multiplayer-framework/worker': resolve(__dirname, '../multiplayer-framework/dist/worker/index.js'),
-            'shared-ui': resolve(__dirname, '../shared-ui/src/index.ts')
+            'shared-ui': resolve(__dirname, '../shared-ui/src/index.ts'),
+            'word-dictionary': resolve(__dirname, '../word-dictionary/src/index.ts')
         }
     },
     test: {

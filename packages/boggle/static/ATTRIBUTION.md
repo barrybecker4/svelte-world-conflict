@@ -12,7 +12,7 @@ The 4×4 letter-dice distribution used in Word Shake matches the standard commer
 
 ## Dictionary
 
-Word validation uses [English OpenList](https://huggingface.co/datasets/ryanjosephkamp/english-openlist) (MIT). Words follow Merriam-Webster’s Collegiate Dictionary criteria; acronyms, abbreviations, and proper nouns are excluded. Regenerate `src/lib/game/data/words.txt` with `npm run update-dictionary -w boggle`.
+Word validation uses [English OpenList](https://huggingface.co/datasets/ryanjosephkamp/english-openlist) (MIT) via the shared `word-dictionary` package (length 3–12). See `packages/word-dictionary/ATTRIBUTION.md`. Regenerate with `npm run update-dictionary -w word-dictionary`.
 
 ## Software
 

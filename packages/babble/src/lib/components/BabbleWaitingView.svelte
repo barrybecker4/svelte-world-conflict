@@ -1,0 +1,113 @@
+<script lang="ts">
+    import {
+        Button,
+        GameInfoHeader,
+        NameInput,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage
+    } from 'shared-ui';
+    import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
+    import type { GameRecord } from '$lib/game/types';
+    import type { useNamedSeatGameRoom } from 'shared-ui';
+
+    type GameRoom = ReturnType<typeof useNamedSeatGameRoom<GameRecord>>;
+
+    let {
+        room,
+        game,
+        joinedCount,
+        wsConnected,
+        isHost,
+        starting,
+        storage,
+        onHostStart,
+        onShowHelp,
+        onShowQuit
+    }: {
+        room: GameRoom;
+        game: GameRecord;
+        joinedCount: number;
+        wsConnected: boolean;
+        isHost: boolean;
+        starting: boolean;
+        storage: { loadPlayerName(): string | null };
+        onHostStart: () => void;
+        onShowHelp: () => void;
+        onShowQuit: () => void;
+    } = $props();
+
+    const modeLabel = $derived(game.babble.playMode === 'async' ? 'All at once' : 'Turns');
+    const timerLabel = $derived(
+        game.babble.turnSeconds == null
+            ? 'no turn timer'
+            : `${Math.round(game.babble.turnSeconds / 60)} min turns`
+    );
+</script>
+
+<div data-testid="waiting-room">
+    <GameInfoHeader
+        gameId={game.gameId}
+        playerCount={joinedCount}
+        maxPlayers={game.maxPlayers}
+        isConnected={wsConnected}
+    />
+    <WaitingRoomStatusMessage
+        openSlotsCount={game.maxPlayers - joinedCount}
+        gameId={game.gameId}
+        waitingText="The host can start early, or the game auto-starts when every seat is filled."
+    />
+    <p class="game-settings" data-testid="waiting-room-settings">
+        {modeLabel} · {timerLabel}{#if game.babble.hintsEnabled} · hints on{/if}
+    </p>
+    {#if room.mySlotIndex === null && joinedCount < game.maxPlayers}
+        <NameInput
+            title="Join this game"
+            buttonText="Join game"
+            initialName={storage.loadPlayerName() ?? ''}
+            loading={room.joining}
+            error={room.joinError}
+            onsubmit={({ name }) => room.handleJoinFromDeepLink(name)}
+        />
+    {/if}
+    <div class="slots">
+        {#each Array.from({ length: game.maxPlayers }, (_, i) => i) as slotIndex (slotIndex)}
+            <PlayerSlotCard
+                {slotIndex}
+                slotInfo={getWaitingRoomSlotInfo(game, slotIndex, room.mySlotIndex, room.myPlayerName)}
+            />
+        {/each}
+    </div>
+    {#if isHost}
+        <div class="host-actions">
+            <Button variant="primary" onclick={onHostStart} disabled={starting || joinedCount < 1}>
+                {starting ? 'Starting…' : 'Start game'}
+            </Button>
+        </div>
+    {/if}
+    <div class="footer-actions">
+        <Button variant="ghost" onclick={onShowHelp}>How to play</Button>
+        <Button variant="ghost" onclick={onShowQuit}>Leave</Button>
+    </div>
+</div>
+
+<style>
+    .game-settings {
+        margin: 0.5rem 0 1rem;
+        color: #94a3b8;
+        font-size: 0.875rem;
+    }
+
+    .slots {
+        display: grid;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .host-actions,
+    .footer-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 0.75rem;
+    }
+</style>

@@ -1,0 +1,35 @@
+import type { TutorialCard } from 'shared-ui';
+
+export const TUTORIAL_CARDS: TutorialCard[] = [
+    {
+        title: 'Place connected words',
+        content: [
+            'Drag tiles from your rack onto the board, then Submit.',
+            'Words must be at least 2 letters and connect to existing tiles (first play covers the center).',
+            'All new words formed — including crosswords — must be valid.'
+        ]
+    },
+    {
+        title: 'Turns or all at once',
+        content: [
+            'Turn mode: classic one player at a time.',
+            'Async mode: everyone may submit anytime. Private drafts stay hidden; first valid submit wins conflicts.',
+            'Solo games always use async — try to maximize your score.'
+        ]
+    },
+    {
+        title: 'Blanks, pass, and exchange',
+        content: [
+            'Blank tiles can be any letter; they show that letter once played (worth 0 points).',
+            'Pass if you cannot play. Exchange returns tiles to the bag (costs your turn in turn mode).',
+            'The game ends when the bag is empty and a player clears their rack, or after a full round of passes.'
+        ]
+    },
+    {
+        title: 'Hints (optional)',
+        content: [
+            'If the host enables hints, you see the top 5 highest-scoring legal placements.',
+            'Preview highlights the board; Apply fills your private draft — you still click Submit.'
+        ]
+    }
+];

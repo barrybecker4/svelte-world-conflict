@@ -17,7 +17,7 @@
         "test:e2e:concurrent": "playwright test concurrent-lobby-join --workers=1",
         "test:e2e:waiting-room": "playwright test waiting-room-sync --workers=1",
         "test:e2e:headed": "playwright test --headed",
-        "update-dictionary": "node scripts/update-dictionary.mjs",
+        "update-dictionary": "npm run update-dictionary -w word-dictionary",
         "deploy": "npm run build:ci && wrangler pages deploy dist",
         "build:ci": "VERIFY_BUILD=1 npm run build"
     },
@@ -41,6 +41,7 @@
         "@cloudflare/workers-types": "^4.20250614.0",
         "multiplayer-framework": "*",
         "shared-ui": "*",
+        "word-dictionary": "*",
         "wrangler": "^4.20.0"
     },
     "license": "AGPL-3.0-only"

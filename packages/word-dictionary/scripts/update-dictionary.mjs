@@ -1,23 +1,25 @@
 #!/usr/bin/env node
 /**
- * Regenerate src/lib/game/data/words.txt from English OpenList.
+ * Regenerate length-split word lists from English OpenList.
  * Source: https://huggingface.co/datasets/ryanjosephkamp/english-openlist (MIT)
- * Words are Merriam-Webster Collegiate–aligned; acronyms and abbreviations excluded.
- * Additional proper nouns and acronyms are removed via word-exclusions.txt.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const MIN_LEN = 3;
-const MAX_LEN = 12;
 const SOURCE_URL =
     'https://huggingface.co/datasets/ryanjosephkamp/english-openlist/resolve/main/data/merged_valid_words.txt';
-const dataDir = join(dirname(fileURLToPath(import.meta.url)), '../src/lib/game/data');
-const outPath = join(dataDir, 'words.txt');
+const dataDir = join(dirname(fileURLToPath(import.meta.url)), '../src/data');
 const exclusionsPath = join(dataDir, 'word-exclusions.txt');
 
+const buckets = [
+    { min: 2, max: 2, out: join(dataDir, 'words-2.txt') },
+    { min: 3, max: 12, out: join(dataDir, 'words-3-12.txt') },
+    { min: 13, max: 15, out: join(dataDir, 'words-13-15.txt') }
+];
+
 function loadExclusions() {
+    if (!existsSync(exclusionsPath)) return new Set();
     const text = readFileSync(exclusionsPath, 'utf8');
     const excluded = new Set();
     for (const line of text.split('\n')) {
@@ -35,18 +37,25 @@ if (!res.ok) {
 }
 
 const exclusions = loadExclusions();
-const words = new Set();
+const sets = buckets.map(() => new Set());
+
 for (const line of (await res.text()).split('\n')) {
     const w = line.trim().toLowerCase();
-    if (w.length < MIN_LEN || w.length > MAX_LEN) continue;
     if (!/^[a-z]+$/.test(w)) continue;
     const upper = w.toUpperCase();
     if (exclusions.has(upper)) continue;
-    words.add(upper);
+    for (let i = 0; i < buckets.length; i++) {
+        const { min, max } = buckets[i];
+        if (w.length >= min && w.length <= max) {
+            sets[i].add(upper);
+        }
+    }
 }
 
-const sorted = [...words].sort();
-writeFileSync(outPath, sorted.join('\n') + '\n');
-console.log(
-    `Wrote ${sorted.length} words to ${outPath} (excluded ${exclusions.size} proper nouns/acronyms)`
-);
+for (let i = 0; i < buckets.length; i++) {
+    const sorted = [...sets[i]].sort();
+    writeFileSync(buckets[i].out, sorted.join('\n') + (sorted.length ? '\n' : ''));
+    console.log(`Wrote ${sorted.length} words to ${buckets[i].out}`);
+}
+
+console.log(`Excluded ${exclusions.size} proper nouns/acronyms`);

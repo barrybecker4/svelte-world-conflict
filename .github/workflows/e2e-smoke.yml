@@ -13,6 +13,8 @@ on:
             - 'packages/fermi-showdown/**'
             - 'packages/quantum-tic-tac-toe/**'
             - 'packages/boggle/**'
+            - 'packages/babble/**'
+            - 'packages/word-dictionary/**'
             - 'packages/sudoku-race/**'
             - 'packages/matchwise/**'
             - 'packages/depths-and-dragons/**'
@@ -40,6 +42,7 @@ jobs:
                     - fermi-showdown
                     - quantum-tic-tac-toe
                     - boggle
+                    - babble
                     - sudoku-race
                     - matchwise
                     - depths-and-dragons

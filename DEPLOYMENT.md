@@ -346,6 +346,12 @@ For every **game** Pages project:
 - Root directory: `packages/boggle`
 - Build command: `cd ../.. && npm install && cd packages/boggle && npm run build:ci`
 
+**babble**
+
+- Root directory: `packages/babble`
+- Build command: `cd ../.. && npm install && cd packages/babble && npm run build:ci`
+- Create a Cloudflare KV namespace for production and set its id in `packages/babble/wrangler.toml` under `[env.production]` for `BABBLE_KV`
+
 **depths-and-dragons**
 
 - Root directory: `packages/depths-and-dragons`

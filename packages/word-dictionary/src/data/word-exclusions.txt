@@ -1,0 +1,1 @@
+# Optional proper nouns / acronyms to exclude (one word per line)

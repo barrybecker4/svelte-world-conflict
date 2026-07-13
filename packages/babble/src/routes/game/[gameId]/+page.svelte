@@ -1,0 +1,528 @@
+<script lang="ts">
+    import { onMount } from 'svelte';
+    import { page } from '$app/stores';
+    import { goto } from '$app/navigation';
+    import {
+        LoadingState,
+        Button,
+        CollapsibleSidePanel,
+        ConfirmationModal,
+        GameInstructionsModal,
+        useNamedSeatGameRoom,
+        useWaitingRoomSync
+    } from 'shared-ui';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
+    import { GAME_INSTRUCTIONS_SUBTITLE, GAME_TITLE } from '$lib/config/gameBranding';
+    import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '$lib/GameApiClient';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import type { GameRecord, PlacementTile, Tile } from '$lib/game/types';
+    import BabbleBoard from '$lib/components/BabbleBoard.svelte';
+    import BabbleRack from '$lib/components/BabbleRack.svelte';
+    import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    import HintsPanel from '$lib/components/HintsPanel.svelte';
+    import { findTopPlays, type HintPlay } from '$lib/game/moveFinder';
+    import { canAct, joinBabbleGame } from '$lib/client/playerSession';
+    import { getErrorMessage } from '$lib/errorMessage';
+    import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+
+    const storage = createClientStorage({ prefix: 'babble_' });
+
+    let wsConnected = $state(false);
+    let starting = $state(false);
+    let actionError = $state<string | null>(null);
+    let toast = $state<string | null>(null);
+    let showQuitConfirm = $state(false);
+    let showInstructionsModal = $state(false);
+    let sidePanelOpen = $state(false);
+    let exchanging = $state(false);
+
+    /** Private draft: cell key -> tile + blankAs */
+    let draft = $state<Record<string, { tile: Tile; blankAs?: string }>>({});
+    let selectedIds = $state<string[]>([]);
+    let dragTileId = $state<string | null>(null);
+    let blankPrompt = $state<{ row: number; col: number; tile: Tile } | null>(null);
+    let blankLetter = $state('A');
+
+    let hints = $state<HintPlay[]>([]);
+    let hintIndex = $state<number | null>(null);
+
+    const gameId = $derived($page.params.gameId as string);
+
+    const room = useNamedSeatGameRoom<GameRecord>({
+        gameId: () => gameId,
+        storage,
+        fetchGame: slot => new GameApiClient(gameId).getGameState(slot ?? 0),
+        joinGame: (id, name) => joinBabbleGame(storage, id, name).then(r => ({ player: r.player })),
+        persistSlotOnNameMatch: true,
+        getErrorMessage,
+        onAfterLoad: ({ uiPhase, previousUiPhase, game }) => {
+            if (previousUiPhase === 'waiting' && uiPhase === 'playing') {
+                playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+            }
+            reconcileDraft(game);
+            refreshHints(game);
+        }
+    });
+
+    const isHost = $derived(
+        room.game != null && room.mySlotIndex !== null && room.mySlotIndex === room.game.hostSlotIndex
+    );
+    const joinedCount = $derived(room.game?.players.filter(p => p.name).length ?? 0);
+    const myRack = $derived(
+        room.game && room.mySlotIndex !== null
+            ? (room.game.babble.racks[String(room.mySlotIndex)] ?? [])
+            : []
+    );
+    const canPlay = $derived(
+        room.game && room.mySlotIndex !== null ? canAct(room.game, room.mySlotIndex) : false
+    );
+    const preview = $derived(hintIndex != null && hints[hintIndex] ? hints[hintIndex].placements : null);
+
+    useWaitingRoomSync({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
+        enabled: () => room.uiPhase === 'waiting' || room.uiPhase === 'playing',
+        pollMode: () => room.syncPollMode(),
+        fetchState: () => {
+            void room.loadGame({ silent: true });
+        },
+        onConnectionChange: connected => {
+            wsConnected = connected;
+        }
+    });
+
+    function rackAvailable(): Tile[] {
+        const used = new Set(Object.values(draft).map(d => d.tile.id));
+        return myRack.filter(t => !used.has(t.id));
+    }
+
+    function reconcileDraft(game: GameRecord) {
+        const next: typeof draft = {};
+        let cleared = 0;
+        for (const [key, d] of Object.entries(draft)) {
+            const [rs, cs] = key.split(',');
+            const r = Number(rs);
+            const c = Number(cs);
+            if (game.babble.board[r]?.[c]?.letter) {
+                cleared += 1;
+                continue;
+            }
+            const stillMine = game.babble.racks[String(room.mySlotIndex)]?.some(t => t.id === d.tile.id);
+            if (!stillMine) {
+                cleared += 1;
+                continue;
+            }
+            next[key] = d;
+        }
+        draft = next;
+        if (cleared > 0) {
+            toast = 'Board updated — some tiles returned to your rack';
+            setTimeout(() => (toast = null), 2500);
+        }
+    }
+
+    function refreshHints(game: GameRecord | null = room.game) {
+        if (!game?.babble.hintsEnabled || room.mySlotIndex === null || game.status !== 'ACTIVE') {
+            hints = [];
+            return;
+        }
+        const rack = game.babble.racks[String(room.mySlotIndex)] ?? [];
+        hints = findTopPlays(game.babble.board, game.babble.premiums, rack, 5);
+        hintIndex = null;
+    }
+
+    function onDragStart(tileId: string) {
+        dragTileId = tileId;
+        if (!selectedIds.includes(tileId)) selectedIds = [tileId];
+    }
+
+    function onSelectTile(tileId: string) {
+        if (selectedIds.includes(tileId)) {
+            selectedIds = selectedIds.filter(id => id !== tileId);
+        } else if (exchanging) {
+            selectedIds = [...selectedIds, tileId];
+        } else {
+            selectedIds = [tileId];
+        }
+    }
+
+    function placeOnCell(row: number, col: number) {
+        if (!canPlay || !room.game) return;
+        const key = `${row},${col}`;
+        if (room.game.babble.board[row][col].letter || draft[key]) return;
+
+        const tileId = dragTileId ?? selectedIds[0];
+        if (!tileId) return;
+        const tile = rackAvailable().find(t => t.id === tileId) ?? myRack.find(t => t.id === tileId);
+        if (!tile) return;
+
+        if (tile.letter === ' ') {
+            blankPrompt = { row, col, tile };
+            blankLetter = 'A';
+            return;
+        }
+
+        draft = { ...draft, [key]: { tile } };
+        selectedIds = selectedIds.filter(id => id !== tile.id);
+        dragTileId = null;
+        hintIndex = null;
+    }
+
+    function confirmBlank() {
+        if (!blankPrompt) return;
+        const { row, col, tile } = blankPrompt;
+        const key = `${row},${col}`;
+        draft = { ...draft, [key]: { tile, blankAs: blankLetter.toUpperCase() } };
+        selectedIds = selectedIds.filter(id => id !== tile.id);
+        blankPrompt = null;
+        dragTileId = null;
+    }
+
+    function recall() {
+        draft = {};
+        selectedIds = [];
+        hintIndex = null;
+    }
+
+    function reshuffle() {
+        // Client-only aesthetic reshuffle of rack display order doesn't mutate server.
+        // Leave no-op beyond clearing selection.
+        selectedIds = [];
+    }
+
+    function applyHint(index: number) {
+        const hint = hints[index];
+        if (!hint) return;
+        const next: typeof draft = {};
+        for (const p of hint.placements) {
+            const tile = myRack.find(t => t.id === p.tileId);
+            if (!tile) continue;
+            next[`${p.row},${p.col}`] = { tile, blankAs: p.blankAs };
+        }
+        draft = next;
+        selectedIds = [];
+        hintIndex = index;
+    }
+
+    async function submitPlay() {
+        if (!room.game || room.mySlotIndex === null) return;
+        actionError = null;
+        const placements: PlacementTile[] = Object.entries(draft).map(([key, d]) => {
+            const [r, c] = key.split(',').map(Number);
+            return { row: r, col: c, tileId: d.tile.id, blankAs: d.blankAs };
+        });
+        try {
+            const res = await new GameApiClient(gameId).place({
+                playerSlotIndex: room.mySlotIndex,
+                placements
+            });
+            if (!res.ok) {
+                actionError = res.reason ?? 'Invalid play';
+                return;
+            }
+            draft = {};
+            selectedIds = [];
+            playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+            await room.loadGame({ silent: true });
+            refreshHints();
+        } catch (e) {
+            actionError = getErrorMessage(e) || 'Failed to submit';
+        }
+    }
+
+    async function passTurn() {
+        if (room.mySlotIndex === null) return;
+        actionError = null;
+        try {
+            await new GameApiClient(gameId).pass({ playerSlotIndex: room.mySlotIndex });
+            draft = {};
+            await room.loadGame({ silent: true });
+            refreshHints();
+        } catch (e) {
+            actionError = getErrorMessage(e) || 'Failed to pass';
+        }
+    }
+
+    async function exchangeTiles() {
+        if (room.mySlotIndex === null || selectedIds.length === 0) return;
+        actionError = null;
+        try {
+            const res = await new GameApiClient(gameId).exchange({
+                playerSlotIndex: room.mySlotIndex,
+                tileIds: selectedIds
+            });
+            if (!res.ok) {
+                actionError = res.reason ?? 'Exchange failed';
+                return;
+            }
+            draft = {};
+            selectedIds = [];
+            exchanging = false;
+            await room.loadGame({ silent: true });
+            refreshHints();
+        } catch (e) {
+            actionError = getErrorMessage(e) || 'Failed to exchange';
+        }
+    }
+
+    async function handleHostStart() {
+        if (!isHost || room.mySlotIndex === null) return;
+        starting = true;
+        try {
+            await new GameApiClient(gameId).start(room.mySlotIndex);
+            await room.loadGame({ silent: true });
+        } catch (e) {
+            room.error = getErrorMessage(e) || 'Failed to start';
+        } finally {
+            starting = false;
+        }
+    }
+
+    onMount(() => {
+        void room.loadGame();
+    });
+</script>
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle={GAME_TITLE}
+        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
+        userName={room.myPlayerName || undefined}
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    >
+        {#snippet legalFooter()}
+            <LegalFooter />
+        {/snippet}
+    </GameInstructionsModal>
+{/if}
+
+{#if showQuitConfirm}
+    <ConfirmationModal
+        isOpen={showQuitConfirm}
+        title="Leave game?"
+        message="You can rejoin later with the same name if a seat is still open."
+        confirmText="Leave"
+        onconfirm={() => goto('/')}
+        oncancel={() => (showQuitConfirm = false)}
+    />
+{/if}
+
+{#if blankPrompt}
+    <div class="blank-modal" role="dialog" aria-modal="true">
+        <div class="blank-card">
+            <h3>Choose blank letter</h3>
+            <input maxlength="1" bind:value={blankLetter} data-testid="blank-letter-input" />
+            <div class="blank-actions">
+                <Button variant="secondary" onclick={() => (blankPrompt = null)}>Cancel</Button>
+                <Button variant="primary" onclick={confirmBlank}>OK</Button>
+            </div>
+        </div>
+    </div>
+{/if}
+
+{#if room.uiPhase === 'loading' && !room.game}
+    <LoadingState loading={true} loadingText="Loading Babble…" />
+{:else if room.uiPhase === 'error' && !room.game}
+    <div class="error">{room.error}</div>
+{:else if room.game && room.uiPhase === 'waiting'}
+    <BabbleWaitingView
+        {room}
+        game={room.game}
+        {joinedCount}
+        {wsConnected}
+        {isHost}
+        {starting}
+        {storage}
+        onHostStart={handleHostStart}
+        onShowHelp={() => (showInstructionsModal = true)}
+        onShowQuit={() => (showQuitConfirm = true)}
+    />
+{:else if room.game && (room.uiPhase === 'playing' || room.uiPhase === 'completed')}
+    {@const g = room.game}
+    <div class="play" data-testid="game-interface">
+        {#if toast}
+            <div class="toast" data-testid="draft-toast">{toast}</div>
+        {/if}
+        <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="babble-game-main">
+            {#snippet panel()}
+                <GameInfoPanel game={g} mySlotIndex={room.mySlotIndex} />
+            {/snippet}
+            {#snippet main()}
+                <header class="top">
+                    <h1>{GAME_TITLE}</h1>
+                    <div class="top-actions">
+                        <Button variant="ghost" onclick={() => (showInstructionsModal = true)}>Help</Button>
+                        <Button variant="ghost" onclick={() => (showQuitConfirm = true)}>Leave</Button>
+                        <Button variant="ghost" onclick={() => (sidePanelOpen = !sidePanelOpen)}>Scores</Button>
+                    </div>
+                </header>
+
+                <div class="main">
+                    <BabbleBoard
+                        board={g.babble.board}
+                        premiums={g.babble.premiums}
+                        {draft}
+                        {preview}
+                        onCellDrop={placeOnCell}
+                        onCellClick={placeOnCell}
+                    />
+                    <BabbleRack
+                        rack={rackAvailable()}
+                        {selectedIds}
+                        disabled={!canPlay || g.status !== 'ACTIVE'}
+                        onSelect={onSelectTile}
+                        onDragStart={onDragStart}
+                    />
+                    {#if actionError}
+                        <p class="err" data-testid="play-error">{actionError}</p>
+                    {/if}
+                    <div class="actions">
+                        <Button
+                            variant="primary"
+                            disabled={!canPlay || Object.keys(draft).length === 0}
+                            onclick={submitPlay}
+                        >
+                            Submit
+                        </Button>
+                        <Button variant="secondary" disabled={!canPlay} onclick={passTurn}>Pass</Button>
+                        <Button
+                            variant="secondary"
+                            disabled={!canPlay || g.babble.bag.length === 0}
+                            onclick={() => {
+                                exchanging = !exchanging;
+                                selectedIds = [];
+                            }}
+                        >
+                            {exchanging ? 'Cancel exchange' : 'Exchange'}
+                        </Button>
+                        {#if exchanging}
+                            <Button variant="primary" disabled={selectedIds.length === 0} onclick={exchangeTiles}>
+                                Confirm exchange
+                            </Button>
+                        {/if}
+                        <Button variant="ghost" onclick={recall}>Recall</Button>
+                        <Button variant="ghost" onclick={reshuffle}>Clear selection</Button>
+                    </div>
+                    {#if g.babble.hintsEnabled}
+                        <HintsPanel
+                            {hints}
+                            selectedIndex={hintIndex}
+                            onSelect={i => (hintIndex = i)}
+                            onApply={applyHint}
+                        />
+                    {/if}
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
+    </div>
+{/if}
+
+<style>
+    .play {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 0.75rem;
+    }
+
+    .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        color: #22d3ee;
+        text-shadow: 0 0 18px #22d3ee55;
+    }
+
+    .top-actions {
+        display: flex;
+        gap: 0.25rem;
+        flex-wrap: wrap;
+    }
+
+    .main {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        justify-content: center;
+    }
+
+    .err {
+        color: #fb7185;
+        margin: 0;
+        font-size: 0.875rem;
+    }
+
+    .toast {
+        position: sticky;
+        top: 0.5rem;
+        z-index: 5;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+        background: #14532d;
+        color: #bbf7d0;
+        margin-bottom: 0.5rem;
+    }
+
+    .error {
+        padding: 2rem;
+        color: #fb7185;
+    }
+
+    .blank-modal {
+        position: fixed;
+        inset: 0;
+        background: #00000088;
+        display: grid;
+        place-items: center;
+        z-index: 40;
+    }
+
+    .blank-card {
+        background: #0f172a;
+        border: 1px solid #22d3ee55;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        min-width: 16rem;
+    }
+
+    .blank-card input {
+        font-size: 1.5rem;
+        text-align: center;
+        text-transform: uppercase;
+        background: #020617;
+        border: 1px solid #334155;
+        color: #f8fafc;
+        border-radius: 0.4rem;
+        padding: 0.35rem;
+    }
+
+    .blank-actions {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+    }
+</style>
