@@ -60,4 +60,11 @@ export default async function globalSetup() {
     delete env.CF_PAGES;
     delete env.VERIFY_BUILD;
     execSync('npm run build:server', { cwd: packageRoot, stdio: 'inherit', env });
+
+    const workerJs = path.join(packageRoot, 'dist', '_worker.js');
+    if (!fs.existsSync(workerJs)) {
+        throw new Error(
+            `E2E globalSetup: missing ${workerJs} after build:server — wrangler would 404 on GET /`
+        );
+    }
 }
