@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { HintPlay } from '$lib/game/moveFinder';
+    import type { HintPlay } from '$lib/game/hints/moveFinder';
     import { Button } from 'shared-ui';
 
     interface Props {

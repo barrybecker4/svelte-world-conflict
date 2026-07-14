@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { activateGameFromLobby, canHostStart } from '$lib/game/startFromLobby';
+import { activateGameFromLobby, canHostStart } from '$lib/game/lobby/startFromLobby';
 import { redactGameForSlot } from '$lib/game/redact';
 import { requirePlatform } from 'multiplayer-framework/server';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGameRecord } from '$lib/game/initialState';
-import { activateGameFromLobby } from '$lib/game/startFromLobby';
+import { createNewGameRecord } from '$lib/game/lobby/initialState';
+import { activateGameFromLobby } from '$lib/game/lobby/startFromLobby';
 
 function makeGame(id = 'babble-join-1') {
     return createNewGameRecord(id, 'Host', {

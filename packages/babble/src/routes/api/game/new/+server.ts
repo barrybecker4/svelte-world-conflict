@@ -2,11 +2,11 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
-import { createNewGameRecord } from '$lib/game/initialState';
+import { createNewGameRecord } from '$lib/game/lobby/initialState';
 import { handleApiError, generateGameId } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { resolveCreateGameOptions } from '$lib/game/gameOptions';
-import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
+import { resolveCreateGameOptions } from '$lib/game/lobby/gameOptions';
+import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/lobby/startFromLobby';
 import { redactGameForSlot } from '$lib/game/redact';
 import { requirePlatform } from 'multiplayer-framework/server';
 

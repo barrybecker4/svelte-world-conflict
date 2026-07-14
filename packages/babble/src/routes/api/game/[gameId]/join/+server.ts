@@ -6,7 +6,7 @@ import type { GameRecord, Player } from '$lib/game/types';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { redactGameForSlot } from '$lib/game/redact';
-import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
+import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/lobby/startFromLobby';
 
 function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Player {
     const newPlayer: Player = {

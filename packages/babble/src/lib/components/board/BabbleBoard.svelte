@@ -6,8 +6,8 @@
         displayAt,
         premiumTitle,
         type CellDisplay
-    } from '$lib/game/displayCell';
-    import type { HintPreviewCell } from '$lib/game/hintPreview';
+    } from '$lib/game/ui/displayCell';
+    import type { HintPreviewCell } from '$lib/game/hints/hintPreview';
     import type { BoardCell, DraftCell } from '$lib/game/types';
 
     interface Props {

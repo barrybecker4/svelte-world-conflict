@@ -23,8 +23,8 @@
     import BabbleRack from '$lib/components/board/BabbleRack.svelte';
     import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
     import GameInfoPanel from '$lib/components/panels/GameInfoPanel.svelte';
-    import { findTopPlays, type HintPlay } from '$lib/game/moveFinder';
-    import { isSameHintPlay, matchHintIndex, resolveHintPreview } from '$lib/game/hintPreview';
+    import { findTopPlays, type HintPlay } from '$lib/game/hints/moveFinder';
+    import { isSameHintPlay, matchHintIndex, resolveHintPreview } from '$lib/game/hints/hintPreview';
     import { canAct, joinBabbleGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';

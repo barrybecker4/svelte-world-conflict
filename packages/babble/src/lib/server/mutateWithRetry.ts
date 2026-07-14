@@ -4,7 +4,7 @@ import {
     applyPass,
     applyPlace,
     applyTurnTimeoutPass
-} from '$lib/game/play';
+} from '$lib/game/play/apply';
 import type { GameRecord, PlacementTile } from '$lib/game/types';
 
 const DEFAULT_MAX_ATTEMPTS = 5;

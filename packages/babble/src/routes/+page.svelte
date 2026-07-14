@@ -10,7 +10,7 @@
         MAX_PLAYERS,
         type PlayMode
     } from '$lib/game/constants';
-    import { resolveCreateGameOptions } from '$lib/game/gameOptions';
+    import { resolveCreateGameOptions } from '$lib/game/lobby/gameOptions';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';

@@ -9,7 +9,7 @@ import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isBabbleGameRecord } from '$lib/game/guards';
-import { applyTurnTimeoutPass } from '$lib/game/play';
+import { applyTurnTimeoutPass } from '$lib/game/play/apply';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 

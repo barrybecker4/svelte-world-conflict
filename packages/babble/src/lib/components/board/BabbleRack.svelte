@@ -2,7 +2,7 @@
     import './babble-tile.css';
     import type { Tile } from '$lib/game/types';
     import { letterValue } from '$lib/game/constants';
-    import { blankDisplayLetter } from '$lib/game/displayCell';
+    import { blankDisplayLetter } from '$lib/game/ui/displayCell';
 
     interface Props {
         rack: Tile[];

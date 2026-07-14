@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { GameRecord } from '$lib/game/types';
-    import type { HintPlay } from '$lib/game/moveFinder';
+    import type { HintPlay } from '$lib/game/hints/moveFinder';
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { VERSION } from '$lib/version';
     import {
