@@ -1,6 +1,7 @@
 <script lang="ts">
     import { BOARD_SIZE, letterValue, type Premium } from '$lib/game/constants';
-    import type { BoardCell, PlacementTile, Tile } from '$lib/game/types';
+    import type { HintPreviewCell } from '$lib/game/hintPreview';
+    import type { BoardCell, Tile } from '$lib/game/types';
 
     interface DraftCell {
         tile: Tile;
@@ -11,7 +12,7 @@
         board: BoardCell[][];
         premiums: Premium[][];
         draft: Record<string, DraftCell>;
-        preview?: PlacementTile[] | null;
+        preview?: HintPreviewCell[] | null;
         onCellDrop?: (row: number, col: number) => void;
         onCellClick?: (row: number, col: number) => void;
     }
@@ -50,8 +51,8 @@
         const prev = preview?.find(p => p.row === r && p.col === c);
         if (prev) {
             return {
-                letter: prev.blankAs ?? '·',
-                isBlank: !!prev.blankAs,
+                letter: prev.letter,
+                isBlank: prev.isBlank,
                 drafted: false,
                 ghost: true
             };
@@ -120,6 +121,8 @@
         border-radius: 0.75rem;
         box-shadow: 0 0 40px #22d3ee22;
         box-sizing: border-box;
+        container-type: inline-size;
+        container-name: babble-board;
     }
 
     .cell {
@@ -132,7 +135,8 @@
         min-height: 0;
         cursor: pointer;
         color: #94a3b8;
-        font-size: clamp(0.4rem, 1.4vw, 0.75rem);
+        /* Premium labels (DL/DW/TL/TW) inherit this; sized vs board width. */
+        font-size: clamp(0.55rem, 3.6cqi, 1.45rem);
     }
 
     .cell.dl {
@@ -152,14 +156,16 @@
     }
 
     .prem {
-        opacity: 0.55;
+        opacity: 0.7;
         font-weight: 700;
         letter-spacing: 0.02em;
+        line-height: 1;
     }
 
     .star {
         color: #22d3ee;
-        font-size: 0.75rem;
+        font-size: clamp(0.75rem, 4.8cqi, 2.2rem);
+        line-height: 1;
     }
 
     .tile {
@@ -171,11 +177,13 @@
         background: linear-gradient(160deg, #1e293b, #0f172a);
         color: #e2e8f0;
         font-weight: 800;
-        font-size: clamp(0.55rem, 2.2vw, 1.15rem);
+        /* High max so large boards keep filling most of each cell. */
+        font-size: clamp(0.75rem, 5.5cqi, 2.85rem);
         border-radius: 3px;
         border: 1px solid #22d3ee66;
         position: relative;
         text-shadow: 0 0 8px #22d3ee55;
+        line-height: 1;
     }
 
     .tile.draft {

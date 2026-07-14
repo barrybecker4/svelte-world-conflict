@@ -19,9 +19,9 @@ test.describe('Board layout', () => {
 
         const box = await board.boundingBox();
         expect(box).not.toBeNull();
-        // Previously capped at 560px; grow with viewport when there is room.
-        expect(box!.width).toBeGreaterThan(600);
-        expect(box!.height).toBeGreaterThan(600);
+        // Height-limited: ~800svh minus rack/actions chrome — no legacy 560/56rem cap.
+        expect(box!.width).toBeGreaterThan(650);
+        expect(box!.height).toBeGreaterThan(650);
         expect(Math.abs(box!.width - box!.height)).toBeLessThan(4);
     });
 });

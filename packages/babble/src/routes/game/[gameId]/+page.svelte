@@ -24,6 +24,7 @@
     import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import { findTopPlays, type HintPlay } from '$lib/game/moveFinder';
+    import { isSameHintPlay, matchHintIndex, resolveHintPreview } from '$lib/game/hintPreview';
     import { canAct, joinBabbleGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
@@ -47,7 +48,8 @@
     let blankLetter = $state('A');
 
     let hints = $state<HintPlay[]>([]);
-    let hintIndex = $state<number | null>(null);
+    /** Selected top-play preview; kept as the play itself so WS polls don't wipe it. */
+    let selectedHint = $state<HintPlay | null>(null);
 
     const gameId = $derived($page.params.gameId as string);
 
@@ -79,7 +81,8 @@
     const canPlay = $derived(
         room.game && room.mySlotIndex !== null ? canAct(room.game, room.mySlotIndex) : false
     );
-    const preview = $derived(hintIndex != null && hints[hintIndex] ? hints[hintIndex].placements : null);
+    const hintIndex = $derived(matchHintIndex(hints, selectedHint));
+    const preview = $derived(resolveHintPreview(selectedHint, myRack));
 
     useWaitingRoomSync({
         gameId: () => gameId,
@@ -128,15 +131,29 @@
     function refreshHints(game: GameRecord | null = room.game) {
         if (!game?.babble.hintsEnabled || room.mySlotIndex === null || game.status !== 'ACTIVE') {
             hints = [];
+            selectedHint = null;
             return;
         }
         const rack = game.babble.racks[String(room.mySlotIndex)] ?? [];
         hints = findTopPlays(game.babble.board, game.babble.premiums, rack, 5);
-        hintIndex = null;
+        // Drop preview only when those rack tiles are no longer available.
+        if (selectedHint) {
+            const ids = new Set(rack.map(t => t.id));
+            if (!selectedHint.placements.every(p => ids.has(p.tileId))) {
+                selectedHint = null;
+            }
+        }
+    }
+
+    function selectHint(index: number) {
+        const hint = hints[index];
+        if (!hint) return;
+        selectedHint = isSameHintPlay(selectedHint, hint) ? null : hint;
     }
 
     function onDragStart(tileId: string) {
         dragTileId = tileId;
+        selectedHint = null;
         if (!selectedIds.includes(tileId)) selectedIds = [tileId];
     }
 
@@ -169,7 +186,7 @@
         draft = { ...draft, [key]: { tile } };
         selectedIds = selectedIds.filter(id => id !== tile.id);
         dragTileId = null;
-        hintIndex = null;
+        selectedHint = null;
     }
 
     function confirmBlank() {
@@ -185,7 +202,7 @@
     function recall() {
         draft = {};
         selectedIds = [];
-        hintIndex = null;
+        selectedHint = null;
     }
 
     function reshuffle() {
@@ -205,7 +222,7 @@
         }
         draft = next;
         selectedIds = [];
-        hintIndex = index;
+        selectedHint = hint;
     }
 
     async function submitPlay() {
@@ -357,7 +374,7 @@
                     {isGameOver}
                     {hints}
                     {hintIndex}
-                    onSelectHint={i => (hintIndex = i)}
+                    onSelectHint={selectHint}
                     onApplyHint={applyHint}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
@@ -503,9 +520,17 @@
             align-items: center;
             align-self: stretch;
             gap: 1rem;
-            --board-chrome: clamp(9rem, 22vh, 12rem);
-            /* No percentage: cyclic % against indefinite parents collapses the board. */
-            --board-max: min(82svh, 56rem, calc(100svw - 320px - 3rem));
+            /* Leave room for rack + actions; let the board use the rest of the viewport. */
+            --board-chrome: clamp(8rem, 18vh, 11rem);
+            /* No percentage: cyclic % against indefinite parents collapses the board.
+               No rem hard-cap — wide/tall windows should grow the board. */
+            --board-max: min(
+                calc(
+                    100svh - var(--board-chrome) - env(safe-area-inset-top, 0px) -
+                        env(safe-area-inset-bottom, 0px)
+                ),
+                calc(100svw - 300px - 2rem)
+            );
         }
     }
 
