@@ -24,6 +24,7 @@ npm run dev:wrangler -w into-the-singularity        # Singularity stack only (no
 npm run dev -w fermi-showdown
 npm run dev -w sudoku-race                           # Multiplayer sudoku (port 5183)
 npm run dev:wrangler -w matchwise                     # Pattern-matching card race (port 5184)
+npm run dev:wrangler -w babble                        # Scrabble-inspired word placement (port 5185)
 npm run dev -w depths-and-dragons
 npm run dev -w tank-battle
 npm run dev -w mastery-quest                         # Mastery Quest AI teaching game (port 5178)
@@ -62,6 +63,7 @@ npm run deploy -w mastery-quest                       # Mastery Quest Pages app
 npm run deploy:mastery-quest-session                  # Mastery Quest session worker
 npm run deploy -w sudoku-race
 npm run deploy -w matchwise
+npm run deploy -w babble
 ```
 
 For **fermi-showdown** production, create a Cloudflare KV namespace and set its id in [packages/fermi-showdown/wrangler.toml](packages/fermi-showdown/wrangler.toml) under `[env.production]` for `FERMI_SHOWDOWN_KV` (the repo uses a placeholder id until you replace it).
@@ -69,6 +71,8 @@ For **fermi-showdown** production, create a Cloudflare KV namespace and set its 
 For **sudoku-race** production, create `SUDOKU_RACE_KV` and set its id in [packages/sudoku-race/wrangler.toml](packages/sudoku-race/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 For **matchwise** production, create `MATCHWISE_KV` and set its id in [packages/matchwise/wrangler.toml](packages/matchwise/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+For **babble** production, create `BABBLE_KV` and set its id in [packages/babble/wrangler.toml](packages/babble/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Code Quality
 ```bash
@@ -135,6 +139,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **fermi-showdown/**: Fermi estimation party game (calibration scoring)
 - **sudoku-race/**: Multiplayer competitive/collaborative sudoku (Norvig-style puzzles)
 - **matchwise/**: Multiplayer pattern-matching card race (1–12 players; find triads where every trait is all alike or all different)
+- **babble/**: Scrabble-inspired multiplayer word placement on a shared 15×15 board
 - **tank-battle/**: Real-time neon tank arena combat (up to 6 players, human or AI) inspired by classic arcade tank games
 - **capablanca-shogi/**: Capablanca Shogi Chess — hybrid game combining Shogi drops/capture-king rules with Capablanca pieces (Archbishop, Chancellor) on a 10×8 board; random back row (king between rooks, bishops opposite colors); client-side minimax AI (easy/medium/hard)
 - **mastery-quest/**: Mastery Quest — AI teaching game where students race to mastery on configurable topics (LLM session worker + per-student adaptive instruction). **State updates are LLM-only:** see [packages/mastery-quest/AGENTS.md](packages/mastery-quest/AGENTS.md) — do not infer mastery from narrative text; update prompts instead.

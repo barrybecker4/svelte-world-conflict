@@ -16,6 +16,7 @@ The deployment consists of:
    - Quantum Tic-Tac-Toe: `https://quantum-tic-tac-toe.pages.dev/` (package `quantum-tic-tac-toe`, binding `QUANTUM_TTT_KV`)
    - Sudoku Race: `https://sudoku-race.pages.dev/` (package `sudoku-race`, binding `SUDOKU_RACE_KV`)
    - Matchwise: `https://matchwise.pages.dev/` (package `matchwise`, binding `MATCHWISE_KV`)
+   - Babble: `https://babble.pages.dev/` (package `babble`, binding `BABBLE_KV`)
    - Usage Stats: `https://usage-stats.pages.dev/` (package `usage-stats`, read-only dashboard — not a game)
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).
@@ -28,9 +29,8 @@ The `usage-stats` package is a **read-only** Cloudflare Pages app that aggregate
 - **Local dev**: `npm run dev:usage-stats` (from monorepo root) or `npm run dev:wrangler -w usage-stats`
 - **Deploy (automatic)**: Connect a Cloudflare Pages project to Git — see [Create Usage Stats Pages Project](#step-1c-create-usage-stats-pages-project). Pushes that touch `packages/usage-stats/**` (or its shared dependencies) trigger a rebuild.
 - **Deploy (manual)**: `npm run deploy -w usage-stats` — uploads `dist` via Wrangler CLI. Does **not** enable automatic rebuilds on git push. Use only for one-off or emergency deploys when Git integration is unavailable.
-- **KV bindings**: The Pages project must bind **all 7** game KV namespaces (see `packages/usage-stats/wrangler.toml`). After the first deploy, verify bindings under Pages → Settings → Functions → KV namespace bindings:
-  - `WORLD_CONFLICT_KV`, `GALACTIC_CONFLICT_KV`, `GALACTOPOLY_KV`, `INTO_THE_SINGULARITY_KV`, `FERMI_SHOWDOWN_KV`, `QUANTUM_TTT_KV`, `DND_KV`
-- **Data source**: Each game writes daily blobs at `{prefix}{YYYY-MM-DD}` (e.g. `wc_stats:2026-06-09`). Usage stats reads these keys across namespaces; no new KV namespace is required.
+- **KV bindings**: The Pages project must bind **all** game KV namespaces listed in `packages/usage-stats/wrangler.toml`. After the first deploy, verify bindings under Pages → Settings → Functions → KV namespace bindings (including `BABBLE_KV` for Babble).
+- **Data source**: Each game writes daily blobs at `{prefix}{YYYY-MM-DD}` (e.g. `wc_stats:2026-06-09`, `babble_stats:2026-07-14`). Usage stats reads these keys across namespaces; no new KV namespace is required beyond each game’s own.
 
 If you previously created `usage-stats` with `npm run deploy -w usage-stats` (direct upload), delete that project and recreate it via **Connect to Git** so it behaves like the game projects.
 
@@ -350,7 +350,7 @@ For every **game** Pages project:
 
 - Root directory: `packages/babble`
 - Build command: `cd ../.. && npm install && cd packages/babble && npm run build:ci`
-- Create a Cloudflare KV namespace for production and set its id in `packages/babble/wrangler.toml` under `[env.production]` for `BABBLE_KV`
+- Production KV namespace `BABBLE_KV` is set in `packages/babble/wrangler.toml` under `[env.production]` (create via `npx wrangler kv namespace create "BABBLE_KV"` if missing)
 
 **depths-and-dragons**
 
@@ -432,6 +432,14 @@ Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes
 
 After the first Git-based deploy, configure [build watch paths](#for-matchwise-project) and the [KV binding](#for-matchwise) below.
 
+### Step 1g: Create Babble Pages Project
+
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with the [babble settings](#cloudflare-build-settings-copy-paste).
+
+Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes rebuild automatically. The package [`packages/babble/package.json`](packages/babble/package.json) `prebuild` builds `multiplayer-framework`; `shared-ui` and `word-dictionary` are linked via the workspace lockfile at the repo root.
+
+After the first Git-based deploy, configure [build watch paths](#for-babble-project) and the [KV binding](#for-babble) below.
+
 ### Step 2: Configure Build Watch Paths
 
 Configure build watch paths so each project only rebuilds when its own code changes.
@@ -497,6 +505,20 @@ Configure build watch paths so each project only rebuilds when its own code chan
      - `packages/matchwise/**`
      - `packages/multiplayer-framework/**` (shared dependency)
      - `packages/shared-ui/**` (lobby / waiting room components)
+   - **Exclude paths:**
+     - `packages/*/node_modules/**`
+     - `.git/**`
+
+#### For Babble Project:
+
+1. Go to your **babble** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/babble/**`
+     - `packages/multiplayer-framework/**` (shared dependency)
+     - `packages/shared-ui/**` (lobby / waiting room components)
+     - `packages/word-dictionary/**` (shared word list)
    - **Exclude paths:**
      - `packages/*/node_modules/**`
      - `.git/**`
@@ -581,9 +603,22 @@ Each Pages project needs its KV namespace bound in the dashboard.
 5. **KV namespace**: select the production namespace (repeat for Preview with the preview namespace if you use preview deployments)
 6. **WebSocket URL**: already set in [`packages/matchwise/src/lib/websocket-config.ts`](packages/matchwise/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
 
+#### For Babble:
+
+1. Create KV namespaces if needed:
+   ```bash
+   npx wrangler kv namespace create "BABBLE_KV"
+   npx wrangler kv namespace create "BABBLE_KV" --preview
+   ```
+2. Put the production namespace id into [`packages/babble/wrangler.toml`](packages/babble/wrangler.toml) under `[env.production]` (already done for the account that created `BABBLE_KV` / `BABBLE_KV_preview`).
+3. In the **babble** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**
+4. **Variable name**: `BABBLE_KV` (must match [`packages/babble/src/lib/server/KVStorage.ts`](packages/babble/src/lib/server/KVStorage.ts))
+5. **KV namespace**: select `BABBLE_KV` for Production (and `BABBLE_KV_preview` for Preview if you use preview deployments)
+6. **WebSocket URL**: already set in [`packages/babble/src/lib/websocket-config.ts`](packages/babble/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
+
 #### For Usage Stats:
 
-Usage stats reads from **all 7** game KV namespaces. Bind each in the **usage-stats** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**. Variable names must match [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml):
+Usage stats reads from **each game's** production KV namespace. Bind each in the **usage-stats** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**. Variable names must match [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml):
 
 - `WORLD_CONFLICT_KV` — World Conflict daily stats
 - `GALACTIC_CONFLICT_KV` — Galactic Conflict daily stats
@@ -592,6 +627,12 @@ Usage stats reads from **all 7** game KV namespaces. Bind each in the **usage-st
 - `FERMI_SHOWDOWN_KV` — Fermi Showdown daily stats
 - `QUANTUM_TTT_KV` — Quantum Tic-Tac-Toe daily stats
 - `DND_KV` — Depths & Dragons daily stats
+- `TANK_BATTLE_KV` — Tank Battle daily stats
+- `SPACE_WAR_KV` — Space War daily stats
+- `BOGGLE_KV` — Word Shake (Boggle) daily stats
+- `BABBLE_KV` — Babble daily stats
+- `CAPABLANCA_SHOGI_KV` — Capablanca Shogi Chess daily stats
+- `SUDOKU_RACE_KV` — Sudoku Race daily stats
 
 For each binding, select the **production** KV namespace used by that game. Repeat for **Preview** if you use preview deployments. Production namespace IDs are listed under `[env.production]` in `packages/usage-stats/wrangler.toml` for local `wrangler pages deploy` parity.
 
@@ -658,6 +699,9 @@ npm run deploy -w sudoku-race
 
 # Matchwise
 npm run deploy -w matchwise
+
+# Babble
+npm run deploy -w babble
 
 # Galactopoly
 npm run deploy -w galactopoly

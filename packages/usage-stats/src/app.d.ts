@@ -13,6 +13,7 @@ declare global {
                 TANK_BATTLE_KV: import('@cloudflare/workers-types').KVNamespace;
                 SPACE_WAR_KV: import('@cloudflare/workers-types').KVNamespace;
                 BOGGLE_KV: import('@cloudflare/workers-types').KVNamespace;
+                BABBLE_KV: import('@cloudflare/workers-types').KVNamespace;
                 CAPABLANCA_SHOGI_KV: import('@cloudflare/workers-types').KVNamespace;
                 SUDOKU_RACE_KV: import('@cloudflare/workers-types').KVNamespace;
             };

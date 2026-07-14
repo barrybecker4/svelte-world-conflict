@@ -23,3 +23,11 @@ Port: **5185**.
 ## Dictionary
 
 Shared `word-dictionary` package (English OpenList, lengths 2–15).
+
+## Deploy
+
+Production KV namespace `BABBLE_KV` is configured in [`wrangler.toml`](wrangler.toml). Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](../../DEPLOYMENT.md#step-1g-create-babble-pages-project).
+
+```bash
+npm run deploy -w babble   # manual one-off deploy (Git integration preferred)
+```

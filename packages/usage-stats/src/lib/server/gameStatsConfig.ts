@@ -9,6 +9,7 @@ export type GameKvBinding =
     | 'TANK_BATTLE_KV'
     | 'SPACE_WAR_KV'
     | 'BOGGLE_KV'
+    | 'BABBLE_KV'
     | 'CAPABLANCA_SHOGI_KV'
     | 'SUDOKU_RACE_KV';
 
@@ -100,6 +101,14 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         kvBinding: 'BOGGLE_KV',
         statsPrefix: 'boggle_stats:',
         color: '#34d399',
+        mergeStartedNames: true
+    },
+    {
+        id: 'babble',
+        label: 'Babble',
+        kvBinding: 'BABBLE_KV',
+        statsPrefix: 'babble_stats:',
+        color: '#f59e0b',
         mergeStartedNames: true
     },
     {
