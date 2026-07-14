@@ -33,6 +33,14 @@
         return p;
     }
 
+    function premiumTitle(p: Premium): string | undefined {
+        if (p === 'DL') return 'Double Letter Score';
+        if (p === 'TL') return 'Triple Letter Score';
+        if (p === 'DW') return 'Double Word Score';
+        if (p === 'TW') return 'Triple Word Score';
+        return undefined;
+    }
+
     function displayAt(r: number, c: number): { letter: string; isBlank: boolean; drafted: boolean; ghost: boolean } | null {
         const key = `${r},${c}`;
         const d = draft[key];
@@ -85,6 +93,7 @@
                 class:tw={prem === 'TW'}
                 class:preview={previewKeys.has(`${r},${c}`)}
                 data-testid={`babble-cell-${r}-${c}`}
+                title={shown ? undefined : premiumTitle(prem)}
                 ondragover={handleDragOver}
                 ondrop={e => handleDrop(e, r, c)}
                 onclick={() => onCellClick?.(r, c)}
