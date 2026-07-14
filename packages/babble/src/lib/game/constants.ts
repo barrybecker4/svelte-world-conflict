@@ -20,6 +20,9 @@ export const MAX_TURN_SECONDS = 600;
 
 export const DEFAULT_HINTS_ENABLED = false;
 
+/** Glyph for an unassigned blank on board or rack. */
+export const BLANK_GLYPH = '□';
+
 export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
 /** Classic English Scrabble letter counts. */

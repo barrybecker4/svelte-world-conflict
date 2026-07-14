@@ -1,6 +1,8 @@
 <script lang="ts">
+    import './babble-tile.css';
     import type { Tile } from '$lib/game/types';
     import { letterValue } from '$lib/game/constants';
+    import { blankDisplayLetter } from '$lib/game/displayCell';
 
     interface Props {
         rack: Tile[];
@@ -17,7 +19,7 @@
     {#each rack as tile (tile.id)}
         <button
             type="button"
-            class="tile"
+            class="babble-tile babble-tile--rack"
             class:selected={selectedIds.includes(tile.id)}
             class:blank={tile.letter === ' '}
             draggable={!disabled}
@@ -26,8 +28,8 @@
             ondragstart={() => onDragStart(tile.id)}
             onclick={() => onSelect(tile.id)}
         >
-            <span class="letter">{tile.letter === ' ' ? '□' : tile.letter}</span>
-            <span class="val">{letterValue(tile.letter, tile.letter === ' ')}</span>
+            <span class="letter">{blankDisplayLetter(tile.letter)}</span>
+            <span class="babble-tile-val">{letterValue(tile.letter, tile.letter === ' ')}</span>
         </button>
     {/each}
 </div>
@@ -45,39 +47,19 @@
         border: 1px solid #334155;
     }
 
-    .tile {
-        position: relative;
+    :global(.babble-tile--rack) {
         width: 2.75rem;
         height: 2.75rem;
         border-radius: 0.4rem;
-        border: 1px solid #22d3ee88;
-        background: linear-gradient(160deg, #1e293b, #0f172a);
-        color: #f8fafc;
-        font-weight: 800;
         font-size: 1.25rem;
+        color: #f8fafc;
         cursor: grab;
-        box-shadow: 0 0 10px #22d3ee22;
+        box-shadow: 0 0 10px color-mix(in srgb, var(--game-accent-primary, #22d3ee) 13%, transparent);
+        border-color: color-mix(in srgb, var(--game-accent-primary, #22d3ee) 53%, transparent);
     }
 
-    .tile:disabled {
+    :global(.babble-tile--rack:disabled) {
         opacity: 0.45;
         cursor: not-allowed;
-    }
-
-    .tile.selected {
-        outline: 2px solid #a3e635;
-        box-shadow: 0 0 12px #a3e63566;
-    }
-
-    .tile.blank {
-        color: #fbbf24;
-    }
-
-    .val {
-        position: absolute;
-        right: 3px;
-        bottom: 1px;
-        font-size: 0.6rem;
-        opacity: 0.75;
     }
 </style>

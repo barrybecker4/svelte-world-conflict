@@ -15,6 +15,12 @@ export interface Tile {
     letter: string;
 }
 
+/** Draft placement waiting to be submitted. */
+export interface DraftCell {
+    tile: Tile;
+    blankAs?: string;
+}
+
 /** Committed board cell. */
 export interface BoardCell {
     letter: string | null;

@@ -31,11 +31,6 @@
             label: 'Avg Words Found',
             data: stats.map(s => avgWords(s.wordsFoundSum ?? 0, s.completedGames)),
             color: CHART_COLORS.cyan
-        },
-        {
-            label: 'Avg Possible Words',
-            data: stats.map(s => avgWords(s.possibleWordsSum ?? 0, s.completedGames)),
-            color: CHART_COLORS.orange
         }
     ]);
 
@@ -48,7 +43,7 @@
     </div>
 
     <div class="chart-cell">
-        <LineChart title="Valid Words per Round" labels={dateLabels} datasets={wordsDatasets} height="220px" />
+        <LineChart title="Words played" labels={dateLabels} datasets={wordsDatasets} height="220px" />
     </div>
 
     <PlayerHistoryTable rows={playerHistoryRows} />

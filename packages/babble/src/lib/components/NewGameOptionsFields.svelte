@@ -26,30 +26,37 @@
         layout = 'stack'
     }: Props = $props();
 
-    let turnSelect = $state<string>(
+    const turnSelectValue = $derived(
         turnSeconds == null ? 'unlimited' : String(Math.round(turnSeconds / 60))
     );
 
-    $effect(() => {
-        if (maxPlayers === 1) {
+    function onMaxPlayersChange(value: number) {
+        maxPlayers = value;
+        if (value === 1) {
             playMode = 'async';
         }
-    });
+    }
 
-    $effect(() => {
-        if (turnSelect === 'unlimited') {
+    function onTurnSelectChange(value: string) {
+        if (value === 'unlimited') {
             turnSeconds = null;
-        } else {
-            const mins = Number(turnSelect);
-            turnSeconds = Math.min(MAX_TURN_SECONDS, Math.max(MIN_TURN_SECONDS, mins * 60));
+            return;
         }
-    });
+        const mins = Number(value);
+        turnSeconds = Math.min(MAX_TURN_SECONDS, Math.max(MIN_TURN_SECONDS, mins * 60));
+    }
 </script>
 
 <div class:row={layout === 'row'} class:stack={layout === 'stack'}>
     <label>
         Player seats
-        <input type="number" min={MIN_PLAYERS} max={MAX_PLAYERS} bind:value={maxPlayers} />
+        <input
+            type="number"
+            min={MIN_PLAYERS}
+            max={MAX_PLAYERS}
+            value={maxPlayers}
+            oninput={e => onMaxPlayersChange(Number(e.currentTarget.value))}
+        />
     </label>
     <label>
         Play mode
@@ -61,7 +68,10 @@
     {#if playMode === 'turn'}
         <label>
             Turn timer
-            <select bind:value={turnSelect}>
+            <select
+                value={turnSelectValue}
+                onchange={e => onTurnSelectChange(e.currentTarget.value)}
+            >
                 <option value="unlimited">Unlimited</option>
                 {#each [1, 2, 3, 5, 10] as m (m)}
                     <option value={String(m)}>{m} min</option>

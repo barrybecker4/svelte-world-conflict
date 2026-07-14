@@ -1,3 +1,4 @@
+import { BLANK_GLYPH } from './constants';
 import type { HintPlay } from './moveFinder';
 import type { Tile } from './types';
 
@@ -38,7 +39,7 @@ export function resolveHintPreview(
     return hint.placements.map(p => {
         const tile = byId.get(p.tileId);
         const isBlank = tile?.letter === ' ' || !!p.blankAs;
-        const letter = p.blankAs ?? (tile && tile.letter !== ' ' ? tile.letter : '?');
+        const letter = p.blankAs ?? (tile && tile.letter !== ' ' ? tile.letter : BLANK_GLYPH);
         return { row: p.row, col: p.col, letter, isBlank };
     });
 }

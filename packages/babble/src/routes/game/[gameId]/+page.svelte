@@ -18,11 +18,11 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { GameRecord, PlacementTile, Tile } from '$lib/game/types';
-    import BabbleBoard from '$lib/components/BabbleBoard.svelte';
-    import BabbleRack from '$lib/components/BabbleRack.svelte';
+    import type { DraftCell, GameRecord, PlacementTile, Tile } from '$lib/game/types';
+    import BabbleBoard from '$lib/components/board/BabbleBoard.svelte';
+    import BabbleRack from '$lib/components/board/BabbleRack.svelte';
     import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    import GameInfoPanel from '$lib/components/panels/GameInfoPanel.svelte';
     import { findTopPlays, type HintPlay } from '$lib/game/moveFinder';
     import { isSameHintPlay, matchHintIndex, resolveHintPreview } from '$lib/game/hintPreview';
     import { canAct, joinBabbleGame } from '$lib/client/playerSession';
@@ -41,7 +41,7 @@
     let exchanging = $state(false);
 
     /** Private draft: cell key -> tile + blankAs */
-    let draft = $state<Record<string, { tile: Tile; blankAs?: string }>>({});
+    let draft = $state<Record<string, DraftCell>>({});
     let selectedIds = $state<string[]>([]);
     let dragTileId = $state<string | null>(null);
     let blankPrompt = $state<{ row: number; col: number; tile: Tile } | null>(null);

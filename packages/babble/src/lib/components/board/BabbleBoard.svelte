@@ -1,12 +1,14 @@
 <script lang="ts">
-    import { BOARD_SIZE, letterValue, type Premium } from '$lib/game/constants';
+    import './babble-tile.css';
+    import { BOARD_SIZE, CENTER, letterValue, type Premium } from '$lib/game/constants';
+    import {
+        buildPreviewMap,
+        displayAt,
+        premiumTitle,
+        type CellDisplay
+    } from '$lib/game/displayCell';
     import type { HintPreviewCell } from '$lib/game/hintPreview';
-    import type { BoardCell, Tile } from '$lib/game/types';
-
-    interface DraftCell {
-        tile: Tile;
-        blankAs?: string;
-    }
+    import type { BoardCell, DraftCell } from '$lib/game/types';
 
     interface Props {
         board: BoardCell[][];
@@ -26,46 +28,10 @@
         onCellClick
     }: Props = $props();
 
-    const previewKeys = $derived(new Set((preview ?? []).map(p => `${p.row},${p.col}`)));
+    const previewByKey = $derived(buildPreviewMap(preview));
 
-    function premiumLabel(p: Premium): string {
-        if (!p) return '';
-        return p;
-    }
-
-    function premiumTitle(p: Premium): string | undefined {
-        if (p === 'DL') return 'Double Letter Score';
-        if (p === 'TL') return 'Triple Letter Score';
-        if (p === 'DW') return 'Double Word Score';
-        if (p === 'TW') return 'Triple Word Score';
-        return undefined;
-    }
-
-    function displayAt(r: number, c: number): { letter: string; isBlank: boolean; drafted: boolean; ghost: boolean } | null {
-        const key = `${r},${c}`;
-        const d = draft[key];
-        if (d) {
-            return {
-                letter: d.tile.letter === ' ' ? (d.blankAs ?? '?') : d.tile.letter,
-                isBlank: d.tile.letter === ' ',
-                drafted: true,
-                ghost: false
-            };
-        }
-        const cell = board[r][c];
-        if (cell.letter) {
-            return { letter: cell.letter, isBlank: cell.isBlank, drafted: false, ghost: false };
-        }
-        const prev = preview?.find(p => p.row === r && p.col === c);
-        if (prev) {
-            return {
-                letter: prev.letter,
-                isBlank: prev.isBlank,
-                drafted: false,
-                ghost: true
-            };
-        }
-        return null;
+    function shownAt(r: number, c: number): CellDisplay | null {
+        return displayAt(r, c, board, draft, previewByKey);
     }
 
     function handleDragOver(e: DragEvent) {
@@ -82,8 +48,8 @@
     {#each board as row, r (r)}
         {#each row as _cell, c (c)}
             {@const prem = premiums[r][c]}
-            {@const shown = displayAt(r, c)}
-            {@const isCenter = r === 7 && c === 7}
+            {@const shown = shownAt(r, c)}
+            {@const isCenter = r === CENTER && c === CENTER}
             <button
                 type="button"
                 class="cell"
@@ -91,7 +57,7 @@
                 class:tl={prem === 'TL'}
                 class:dw={prem === 'DW'}
                 class:tw={prem === 'TW'}
-                class:preview={previewKeys.has(`${r},${c}`)}
+                class:preview={previewByKey.has(`${r},${c}`)}
                 data-testid={`babble-cell-${r}-${c}`}
                 title={shown ? undefined : premiumTitle(prem)}
                 ondragover={handleDragOver}
@@ -99,16 +65,23 @@
                 onclick={() => onCellClick?.(r, c)}
             >
                 {#if shown}
-                    <span class="tile" class:draft={shown.drafted} class:ghost={shown.ghost} class:blank={shown.isBlank}>
+                    <span
+                        class="babble-tile babble-tile--board"
+                        class:draft={shown.drafted}
+                        class:ghost={shown.ghost}
+                        class:blank={shown.isBlank}
+                    >
                         {shown.letter}
                         {#if !shown.ghost}
-                            <span class="val">{letterValue(shown.letter, shown.isBlank)}</span>
+                            <span class="babble-tile-val"
+                                >{letterValue(shown.letter, shown.isBlank)}</span
+                            >
                         {/if}
                     </span>
                 {:else if isCenter}
                     <span class="star">★</span>
                 {:else if prem}
-                    <span class="prem">{premiumLabel(prem)}</span>
+                    <span class="prem">{prem}</span>
                 {/if}
             </button>
         {/each}
@@ -126,9 +99,9 @@
         flex-shrink: 0;
         padding: 6px;
         background: linear-gradient(145deg, #0a0f14, #111827);
-        border: 1px solid #22d3ee44;
+        border: 1px solid color-mix(in srgb, var(--game-accent-primary, #22d3ee) 27%, transparent);
         border-radius: 0.75rem;
-        box-shadow: 0 0 40px #22d3ee22;
+        box-shadow: 0 0 40px color-mix(in srgb, var(--game-accent-primary, #22d3ee) 13%, transparent);
         box-sizing: border-box;
         container-type: inline-size;
         container-name: babble-board;
@@ -161,7 +134,7 @@
         background: #b91c1c66;
     }
     .cell.preview {
-        outline: 1px solid #a3e63588;
+        outline: 1px solid color-mix(in srgb, var(--game-accent-secondary, #a3e635) 53%, transparent);
     }
 
     .prem {
@@ -172,58 +145,25 @@
     }
 
     .star {
-        color: #22d3ee;
+        color: var(--game-accent-primary, #22d3ee);
         font-size: clamp(0.75rem, 4.8cqi, 2.2rem);
         line-height: 1;
     }
 
-    .cell:has(.tile:hover) {
+    .cell:has(.babble-tile:hover) {
         z-index: 2;
     }
 
-    .tile {
-        display: flex;
-        align-items: center;
-        justify-content: center;
+    :global(.babble-tile--board) {
         width: 100%;
         height: 100%;
-        background: linear-gradient(160deg, #1e293b, #0f172a);
-        color: #e2e8f0;
-        font-weight: 800;
+        border-radius: 3px;
         /* High max so large boards keep filling most of each cell. */
         font-size: clamp(0.75rem, 5.5cqi, 2.85rem);
-        border-radius: 3px;
-        border: 1px solid #22d3ee66;
-        position: relative;
-        text-shadow: 0 0 8px #22d3ee55;
-        line-height: 1;
         transition: transform 150ms ease;
     }
 
-    .tile:hover {
+    :global(.babble-tile--board:hover) {
         transform: scale(1.2);
-    }
-
-    .tile.draft {
-        border-color: #a3e635;
-        box-shadow: 0 0 8px #a3e63555;
-    }
-
-    .tile.ghost {
-        opacity: 0.45;
-        border-style: dashed;
-    }
-
-    .tile.blank {
-        color: #fbbf24;
-    }
-
-    .val {
-        position: absolute;
-        right: 1px;
-        bottom: 0;
-        font-size: 0.45em;
-        font-weight: 600;
-        opacity: 0.8;
     }
 </style>

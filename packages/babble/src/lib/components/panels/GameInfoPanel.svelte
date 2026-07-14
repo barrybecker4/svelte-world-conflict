@@ -150,7 +150,7 @@
     .section-title {
         margin: 0 0 0.5rem;
         font-size: 0.9rem;
-        color: #22d3ee;
+        color: var(--game-accent-primary, #22d3ee);
     }
 
     .scores {
@@ -181,13 +181,13 @@
     }
 
     .scores li.turn {
-        border-color: #a3e635;
-        background: rgba(163, 230, 53, 0.1);
-        box-shadow: 0 0 8px rgba(163, 230, 53, 0.3);
+        border-color: var(--game-accent-secondary, #a3e635);
+        background: color-mix(in srgb, var(--game-accent-secondary, #a3e635) 10%, transparent);
+        box-shadow: 0 0 8px color-mix(in srgb, var(--game-accent-secondary, #a3e635) 30%, transparent);
     }
 
     .scores li.turn .score {
-        color: #a3e635;
+        color: var(--game-accent-secondary, #a3e635);
         font-weight: 700;
     }
 
@@ -207,7 +207,7 @@
 
     .winner {
         margin-top: 0.75rem;
-        color: #a3e635;
+        color: var(--game-accent-secondary, #a3e635);
         font-weight: 700;
     }
 

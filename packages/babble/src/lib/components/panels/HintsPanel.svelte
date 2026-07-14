@@ -13,7 +13,7 @@
 </script>
 
 <div class="hints" data-testid="babble-hints">
-    <h3>Top plays</h3>
+    <h3 class="section-title">Top plays</h3>
     {#if hints.length === 0}
         <p class="empty">No plays found yet — try reshuffling or waiting for the board to open up.</p>
     {:else}
@@ -38,10 +38,10 @@
         background: transparent;
     }
 
-    h3 {
+    .section-title {
         margin: 0 0 0.5rem;
         font-size: 0.9rem;
-        color: #22d3ee;
+        color: var(--game-accent-primary, #22d3ee);
     }
 
     .empty {
@@ -66,7 +66,7 @@
     }
 
     li.selected .row {
-        border-color: #a3e635;
+        border-color: var(--game-accent-secondary, #a3e635);
     }
 
     .row {
@@ -88,7 +88,7 @@
     }
 
     .score {
-        color: #a3e635;
+        color: var(--game-accent-secondary, #a3e635);
         font-variant-numeric: tabular-nums;
     }
 </style>

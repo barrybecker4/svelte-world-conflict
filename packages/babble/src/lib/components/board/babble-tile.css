@@ -1,0 +1,49 @@
+/* Shared tile face chrome for board cells and rack tiles. */
+
+.babble-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: linear-gradient(160deg, #1e293b, #0f172a);
+    color: #e2e8f0;
+    font-weight: 800;
+    border: 1px solid color-mix(in srgb, var(--game-accent-primary, #22d3ee) 40%, transparent);
+    line-height: 1;
+    text-shadow: 0 0 8px color-mix(in srgb, var(--game-accent-primary, #22d3ee) 33%, transparent);
+}
+
+.babble-tile.blank {
+    color: #fbbf24;
+}
+
+.babble-tile.draft {
+    border-color: var(--game-accent-secondary, #a3e635);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--game-accent-secondary, #a3e635) 33%, transparent);
+}
+
+.babble-tile.ghost {
+    opacity: 0.45;
+    border-style: dashed;
+}
+
+.babble-tile.selected {
+    outline: 2px solid var(--game-accent-secondary, #a3e635);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--game-accent-secondary, #a3e635) 40%, transparent);
+}
+
+.babble-tile-val {
+    position: absolute;
+    right: 1px;
+    bottom: 0;
+    font-size: 0.45em;
+    font-weight: 600;
+    opacity: 0.8;
+}
+
+.babble-tile--rack .babble-tile-val {
+    right: 3px;
+    bottom: 1px;
+    font-size: 0.6rem;
+    opacity: 0.75;
+}
