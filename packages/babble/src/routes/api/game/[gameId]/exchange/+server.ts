@@ -2,9 +2,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { exchangeWithRetry } from '$lib/server/mutateWithRetry';
-import { redactGameForSlot } from '$lib/game/redact';
+import { jsonFromMutateOutcome } from '$lib/server/mutateHttp';
 import { handleApiError } from '$lib/server/api-utils';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -18,19 +17,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const storage = GameStorage.create(requirePlatform(platform));
         const outcome = await exchangeWithRetry(storage, gameId, slot, body.tileIds);
-
-        if (outcome.kind === 'error') {
-            return json({ error: outcome.error }, { status: outcome.status });
-        }
-        if (outcome.kind === 'rejected') {
-            return json({ ok: false, reason: outcome.reason }, { status: 200 });
-        }
-
-        await WebSocketNotifications.gameUpdate(outcome.game);
-        return json({
-            ok: true,
-            game: redactGameForSlot(outcome.game, slot)
-        });
+        return jsonFromMutateOutcome(outcome, { slot, gameId });
     } catch (error) {
         return handleApiError(error, 'exchanging tiles');
     }

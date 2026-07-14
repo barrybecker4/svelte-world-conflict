@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { activateGameFromLobby, canHostStart } from '$lib/game/lobby/startFromLobby';
@@ -13,7 +14,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const body = (await request.json()) as { playerSlotIndex?: number };
         const slot = body.playerSlotIndex;
 
-        const storage = GameStorage.create(requirePlatform(platform));
+        const plat = requirePlatform(platform);
+        const storage = GameStorage.create(plat);
         const game = await storage.getGame(gameId!);
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -32,6 +34,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         activateGameFromLobby(game, now);
 
         await storage.saveGame(game);
+        await GameStatsService.create(plat).recordGameStarted(game);
 
         await WebSocketNotifications.gameStarted(game);
         await WebSocketNotifications.gameUpdate(game);

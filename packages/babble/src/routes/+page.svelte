@@ -10,9 +10,7 @@
         MAX_PLAYERS,
         type PlayMode
     } from '$lib/game/constants';
-    import { resolveCreateGameOptions } from '$lib/game/lobby/gameOptions';
     import { createClientStorage } from 'multiplayer-framework/shared';
-    import { GameApiClient } from '$lib/GameApiClient';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
@@ -25,7 +23,9 @@
     } from '$lib/config/gameBranding';
     import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
     import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
-    import { joinBabbleGame, saveBabblePlayerSession } from '$lib/client/playerSession';
+    import { createBabbleGameAndGoto } from '$lib/client/createGameFlow';
+    import { joinBabbleGame } from '$lib/client/playerSession';
+    import { resolveCreateGameOptions } from '$lib/game/lobby/gameOptions';
     import { getErrorMessage } from '$lib/errorMessage';
 
     const storage = createClientStorage({ prefix: 'babble_' });
@@ -55,10 +55,8 @@
         hintsEnabled = opts.hintsEnabled;
         turnSeconds = opts.turnSeconds;
         try {
-            const result = await GameApiClient.createGame(lobby.playerName, opts);
+            await createBabbleGameAndGoto(storage, lobby.playerName, opts);
             showNewGameDialog = false;
-            saveBabblePlayerSession(storage, result.gameId, result.player);
-            await goto(`/game/${result.gameId}`);
         } catch (e) {
             lobby.error = getErrorMessage(e) || 'Failed to create game';
         }

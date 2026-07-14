@@ -18,13 +18,24 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { DraftCell, GameRecord, PlacementTile, Tile } from '$lib/game/types';
+    import type { GameRecord } from '$lib/game/types';
     import BabbleBoard from '$lib/components/board/BabbleBoard.svelte';
     import BabbleRack from '$lib/components/board/BabbleRack.svelte';
     import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
     import GameInfoPanel from '$lib/components/panels/GameInfoPanel.svelte';
-    import { findTopPlays, type HintPlay } from '$lib/game/hints/moveFinder';
+    import type { HintPlay } from '$lib/game/hints/moveFinder';
     import { isSameHintPlay, matchHintIndex, resolveHintPreview } from '$lib/game/hints/hintPreview';
+    import {
+        confirmBlankOnDraft,
+        draftFromHint,
+        draftToPlacements,
+        placeTileOnCell,
+        rackTilesAvailable,
+        reconcileDraft as reconcileDraftAgainstGame,
+        type BlankPrompt,
+        type DraftMap
+    } from '$lib/game/ui/draftBoard';
+    import { hintsForTurn, retainSelectedHint } from '$lib/game/ui/hintClient';
     import { canAct, joinBabbleGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
@@ -35,16 +46,17 @@
     let starting = $state(false);
     let actionError = $state<string | null>(null);
     let toast = $state<string | null>(null);
+    let toastTimer: ReturnType<typeof setTimeout> | null = null;
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
     let sidePanelOpen = $state(false);
     let exchanging = $state(false);
 
     /** Private draft: cell key -> tile + blankAs */
-    let draft = $state<Record<string, DraftCell>>({});
+    let draft = $state<DraftMap>({});
     let selectedIds = $state<string[]>([]);
     let dragTileId = $state<string | null>(null);
-    let blankPrompt = $state<{ row: number; col: number; tile: Tile } | null>(null);
+    let blankPrompt = $state<BlankPrompt | null>(null);
     let blankLetter = $state('A');
 
     let hints = $state<HintPlay[]>([]);
@@ -52,6 +64,7 @@
     let selectedHint = $state<HintPlay | null>(null);
 
     const gameId = $derived($page.params.gameId as string);
+    const blankLetterValid = $derived(/^[A-Za-z]$/.test(blankLetter.trim()));
 
     const room = useNamedSeatGameRoom<GameRecord>({
         gameId: () => gameId,
@@ -64,7 +77,7 @@
             if (previousUiPhase === 'waiting' && uiPhase === 'playing') {
                 playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
             }
-            reconcileDraft(game);
+            syncDraftFromGame(game);
             refreshHints(game);
         }
     });
@@ -98,51 +111,31 @@
         }
     });
 
-    function rackAvailable(): Tile[] {
-        const used = new Set(Object.values(draft).map(d => d.tile.id));
-        return myRack.filter(t => !used.has(t.id));
+    function showDraftToast(message: string) {
+        if (toastTimer) clearTimeout(toastTimer);
+        toast = message;
+        toastTimer = setTimeout(() => {
+            toast = null;
+            toastTimer = null;
+        }, 2500);
     }
 
-    function reconcileDraft(game: GameRecord) {
-        const next: typeof draft = {};
-        let cleared = 0;
-        for (const [key, d] of Object.entries(draft)) {
-            const [rs, cs] = key.split(',');
-            const r = Number(rs);
-            const c = Number(cs);
-            if (game.babble.board[r]?.[c]?.letter) {
-                cleared += 1;
-                continue;
-            }
-            const stillMine = game.babble.racks[String(room.mySlotIndex)]?.some(t => t.id === d.tile.id);
-            if (!stillMine) {
-                cleared += 1;
-                continue;
-            }
-            next[key] = d;
-        }
-        draft = next;
-        if (cleared > 0) {
-            toast = 'Board updated — some tiles returned to your rack';
-            setTimeout(() => (toast = null), 2500);
+    function syncDraftFromGame(game: GameRecord) {
+        const rack = game.babble.racks[String(room.mySlotIndex)] ?? [];
+        const result = reconcileDraftAgainstGame(draft, game.babble.board, rack);
+        draft = result.draft;
+        if (result.clearedCount > 0) {
+            showDraftToast('Board updated — some tiles returned to your rack');
         }
     }
 
     function refreshHints(game: GameRecord | null = room.game) {
-        if (!game?.babble.hintsEnabled || room.mySlotIndex === null || game.status !== 'ACTIVE') {
-            hints = [];
-            selectedHint = null;
-            return;
-        }
-        const rack = game.babble.racks[String(room.mySlotIndex)] ?? [];
-        hints = findTopPlays(game.babble.board, game.babble.premiums, rack, 5);
-        // Drop preview only when those rack tiles are no longer available.
-        if (selectedHint) {
-            const ids = new Set(rack.map(t => t.id));
-            if (!selectedHint.placements.every(p => ids.has(p.tileId))) {
-                selectedHint = null;
-            }
-        }
+        hints = hintsForTurn(game, room.mySlotIndex);
+        const rack =
+            game && room.mySlotIndex !== null
+                ? (game.babble.racks[String(room.mySlotIndex)] ?? [])
+                : [];
+        selectedHint = retainSelectedHint(selectedHint, rack);
     }
 
     function selectHint(index: number) {
@@ -168,35 +161,38 @@
     }
 
     function placeOnCell(row: number, col: number) {
-        if (!canPlay || !room.game) return;
-        const key = `${row},${col}`;
-        if (room.game.babble.board[row][col].letter || draft[key]) return;
-
-        const tileId = dragTileId ?? selectedIds[0];
-        if (!tileId) return;
-        const tile = rackAvailable().find(t => t.id === tileId) ?? myRack.find(t => t.id === tileId);
-        if (!tile) return;
-
-        if (tile.letter === ' ') {
-            blankPrompt = { row, col, tile };
+        if (!canPlay || !room.game || exchanging) return;
+        const result = placeTileOnCell({
+            board: room.game.babble.board,
+            draft,
+            rack: myRack,
+            row,
+            col,
+            tileId: dragTileId ?? selectedIds[0]
+        });
+        if (result.kind === 'noop') return;
+        if (result.kind === 'blank') {
+            blankPrompt = result.prompt;
             blankLetter = 'A';
             return;
         }
-
-        draft = { ...draft, [key]: { tile } };
-        selectedIds = selectedIds.filter(id => id !== tile.id);
+        draft = result.draft;
+        selectedIds = selectedIds.filter(id => id !== result.placedTileId);
         dragTileId = null;
         selectedHint = null;
     }
 
     function confirmBlank() {
         if (!blankPrompt) return;
-        const { row, col, tile } = blankPrompt;
-        const key = `${row},${col}`;
-        draft = { ...draft, [key]: { tile, blankAs: blankLetter.toUpperCase() } };
-        selectedIds = selectedIds.filter(id => id !== tile.id);
-        blankPrompt = null;
-        dragTileId = null;
+        try {
+            draft = confirmBlankOnDraft(draft, blankPrompt, blankLetter);
+            selectedIds = selectedIds.filter(id => id !== blankPrompt!.tile.id);
+            blankPrompt = null;
+            dragTileId = null;
+            actionError = null;
+        } catch (e) {
+            actionError = getErrorMessage(e) || 'Invalid blank letter';
+        }
     }
 
     function recall() {
@@ -205,45 +201,45 @@
         selectedHint = null;
     }
 
-    function reshuffle() {
-        // Client-only aesthetic reshuffle of rack display order doesn't mutate server.
-        // Leave no-op beyond clearing selection.
+    function clearSelection() {
         selectedIds = [];
     }
 
     function applyHint(index: number) {
         const hint = hints[index];
         if (!hint) return;
-        const next: typeof draft = {};
-        for (const p of hint.placements) {
-            const tile = myRack.find(t => t.id === p.tileId);
-            if (!tile) continue;
-            next[`${p.row},${p.col}`] = { tile, blankAs: p.blankAs };
+        try {
+            draft = draftFromHint(hint, myRack);
+            selectedIds = [];
+            selectedHint = hint;
+            actionError = null;
+        } catch (e) {
+            actionError = getErrorMessage(e) || 'Cannot apply hint';
         }
-        draft = next;
-        selectedIds = [];
-        selectedHint = hint;
+    }
+
+    function rejectMessage(reason: string | undefined, invalidWords?: string[]): string {
+        if (invalidWords && invalidWords.length > 0) {
+            const words = invalidWords.join(', ');
+            return reason ? `${reason} (${words})` : `Invalid words: ${words}`;
+        }
+        return reason ?? 'Invalid play';
     }
 
     async function submitPlay() {
         if (!room.game || room.mySlotIndex === null) return;
         actionError = null;
-        const placements: PlacementTile[] = Object.entries(draft).map(([key, d]) => {
-            const [r, c] = key.split(',').map(Number);
-            return { row: r, col: c, tileId: d.tile.id, blankAs: d.blankAs };
-        });
         try {
             const res = await new GameApiClient(gameId).place({
                 playerSlotIndex: room.mySlotIndex,
-                placements
+                placements: draftToPlacements(draft)
             });
             if (!res.ok) {
-                actionError = res.reason ?? 'Invalid play';
+                actionError = rejectMessage(res.reason, res.invalidWords);
                 return;
             }
             draft = {};
             selectedIds = [];
-            playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
             await room.loadGame({ silent: true });
             refreshHints();
         } catch (e) {
@@ -338,7 +334,7 @@
             <input maxlength="1" bind:value={blankLetter} data-testid="blank-letter-input" />
             <div class="blank-actions">
                 <Button variant="secondary" onclick={() => (blankPrompt = null)}>Cancel</Button>
-                <Button variant="primary" onclick={confirmBlank}>OK</Button>
+                <Button variant="primary" disabled={!blankLetterValid} onclick={confirmBlank}>OK</Button>
             </div>
         </div>
     </div>
@@ -408,7 +404,7 @@
                             onCellClick={placeOnCell}
                         />
                         <BabbleRack
-                            rack={rackAvailable()}
+                            rack={rackTilesAvailable(myRack, draft)}
                             {selectedIds}
                             disabled={!canPlay || g.status !== 'ACTIVE'}
                             onSelect={onSelectTile}
@@ -446,7 +442,7 @@
                                 </Button>
                             {/if}
                             <Button variant="ghost" onclick={recall}>Recall</Button>
-                            <Button variant="ghost" onclick={reshuffle}>Clear selection</Button>
+                            <Button variant="ghost" onclick={clearSelection}>Clear selection</Button>
                         </div>
                     </div>
                 </div>
