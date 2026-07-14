@@ -1,23 +1,68 @@
 <script lang="ts">
     import type { GameRecord } from '$lib/game/types';
+    import type { HintPlay } from '$lib/game/moveFinder';
+    import { GAME_TITLE } from '$lib/config/gameBranding';
+    import { VERSION } from '$lib/version';
+    import {
+        AudioButton,
+        Button,
+        ConnectionStatus,
+        FeedbackButton,
+        FeedbackDialog,
+        IconButton
+    } from 'shared-ui';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import HintsPanel from './HintsPanel.svelte';
 
     interface Props {
         game: GameRecord;
         mySlotIndex: number | null;
+        isConnected?: boolean;
+        isGameOver?: boolean;
+        hints?: HintPlay[];
+        hintIndex?: number | null;
+        onSelectHint?: (index: number) => void;
+        onApplyHint?: (index: number) => void;
+        onShowInstructions?: () => void;
+        onResign?: () => void;
+        onLeave?: () => void;
     }
 
-    let { game, mySlotIndex }: Props = $props();
+    let {
+        game,
+        mySlotIndex,
+        isConnected = false,
+        isGameOver = false,
+        hints = [],
+        hintIndex = null,
+        onSelectHint = undefined,
+        onApplyHint = undefined,
+        onShowInstructions = undefined,
+        onResign = undefined,
+        onLeave = undefined
+    }: Props = $props();
 
+    let showFeedbackDialog = $state(false);
+
+    const localPlayer = $derived(
+        mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
+    );
     const currentName = $derived(
         game.players.find(p => p.slotIndex === game.babble.currentPlayerSlot)?.name ?? '—'
     );
 </script>
 
-<aside class="panel" data-testid="game-info-panel">
-    <h3>Scores</h3>
-    <ul>
+<div class="panel" data-testid="game-info-panel">
+    <h1 class="game-title">{isGameOver ? 'Game over' : GAME_TITLE}</h1>
+
+    <h3 class="section-title">Scores</h3>
+    <ul class="scores">
         {#each game.players.filter(p => p.name.trim()) as p (p.slotIndex)}
-            <li class:me={p.slotIndex === mySlotIndex} class:turn={game.babble.playMode === 'turn' && p.slotIndex === game.babble.currentPlayerSlot}>
+            <li
+                class:me={p.slotIndex === mySlotIndex}
+                class:turn={game.babble.playMode === 'turn' &&
+                    p.slotIndex === game.babble.currentPlayerSlot}
+            >
                 <span class="name" style:--c={p.color}>{p.name}</span>
                 <span class="score">{game.babble.scores[String(p.slotIndex)] ?? 0}</span>
             </li>
@@ -37,24 +82,83 @@
                 .join(', ')}
         </p>
     {/if}
-</aside>
+
+    {#if game.babble.hintsEnabled && onSelectHint && onApplyHint}
+        <div class="hints-wrap">
+            <HintsPanel
+                {hints}
+                selectedIndex={hintIndex}
+                onSelect={onSelectHint}
+                onApply={onApplyHint}
+            />
+        </div>
+    {/if}
+
+    {#if isGameOver && onLeave}
+        <div class="action-section">
+            <Button
+                variant="primary"
+                size="md"
+                onclick={onLeave}
+                customClass="leave-btn"
+                data-testid="leave-btn"
+            >
+                Play Again
+            </Button>
+        </div>
+    {/if}
+
+    <div class="icon-buttons">
+        <AudioButton {audioSystem} testSound={SOUNDS.GAME_STARTED} />
+        {#if onShowInstructions}
+            <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
+        {/if}
+        {#if onResign && !isGameOver}
+            <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
+        {/if}
+        <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
+    </div>
+
+    <div class="connection-status-bottom" data-testid="connection-status">
+        <ConnectionStatus {isConnected} size="sm" />
+    </div>
+</div>
+
+<FeedbackDialog
+    isOpen={showFeedbackDialog}
+    gameName={GAME_TITLE}
+    gameVersion={VERSION}
+    playerName={localPlayer?.name}
+    onclose={() => (showFeedbackDialog = false)}
+/>
 
 <style>
     .panel {
-        padding: 0.75rem;
-        border-radius: 0.75rem;
-        border: 1px solid #334155;
-        background: #0b1220;
-        min-width: 10rem;
+        padding: 1rem;
+        color: #e5e7eb;
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        box-sizing: border-box;
     }
 
-    h3 {
+    .game-title {
+        margin: 0 0 0.75rem;
+        font-size: 1.75rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--game-accent-soft), var(--game-accent));
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .section-title {
         margin: 0 0 0.5rem;
         font-size: 0.9rem;
         color: #22d3ee;
     }
 
-    ul {
+    .scores {
         list-style: none;
         margin: 0;
         padding: 0;
@@ -63,18 +167,18 @@
         gap: 0.35rem;
     }
 
-    li {
+    .scores li {
         display: flex;
         justify-content: space-between;
         gap: 0.75rem;
         font-size: 0.875rem;
     }
 
-    li.me .name {
+    .scores li.me .name {
         font-weight: 700;
     }
 
-    li.turn {
+    .scores li.turn {
         color: #a3e635;
     }
 
@@ -96,5 +200,37 @@
         margin-top: 0.75rem;
         color: #a3e635;
         font-weight: 700;
+    }
+
+    .hints-wrap {
+        margin-top: 0.75rem;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .action-section {
+        padding-top: 0.75rem;
+        border-top: 1px solid #374151;
+        margin-top: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    :global(.leave-btn) {
+        width: 100%;
+    }
+
+    .icon-buttons {
+        display: flex;
+        gap: 0.5rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid #374151;
+        margin-top: auto;
+    }
+
+    .connection-status-bottom {
+        margin-top: 0.75rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid #374151;
     }
 </style>

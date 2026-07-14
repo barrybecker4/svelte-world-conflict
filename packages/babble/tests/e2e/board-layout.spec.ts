@@ -6,8 +6,7 @@ import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 test.describe('Board layout', () => {
     test.setTimeout(120000);
 
-    test('board stays large on wide short viewports (no cyclic % collapse)', async ({ page }) => {
-        // Aspect ratio > 2:1 triggers side-by-side play-panel grid.
+    test('board grows past legacy 560px cap on wide short viewports', async ({ page }) => {
         await page.setViewportSize({ width: 1920, height: 800 });
         await page.goto('/');
         await skipInstructions(page);
@@ -20,9 +19,9 @@ test.describe('Board layout', () => {
 
         const box = await board.boundingBox();
         expect(box).not.toBeNull();
-        // Collapsed cyclic-% boards were ~20–40px; usable boards are hundreds of px.
-        expect(box!.width).toBeGreaterThan(200);
-        expect(box!.height).toBeGreaterThan(200);
+        // Previously capped at 560px; grow with viewport when there is room.
+        expect(box!.width).toBeGreaterThan(600);
+        expect(box!.height).toBeGreaterThan(600);
         expect(Math.abs(box!.width - box!.height)).toBeLessThan(4);
     });
 });

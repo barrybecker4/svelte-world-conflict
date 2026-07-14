@@ -23,7 +23,6 @@
     import BabbleRack from '$lib/components/BabbleRack.svelte';
     import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-    import HintsPanel from '$lib/components/HintsPanel.svelte';
     import { findTopPlays, type HintPlay } from '$lib/game/moveFinder';
     import { canAct, joinBabbleGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
@@ -347,78 +346,86 @@
     />
 {:else if room.game && (room.uiPhase === 'playing' || room.uiPhase === 'completed')}
     {@const g = room.game}
-    <div class="play" data-testid="game-interface">
-        {#if toast}
-            <div class="toast" data-testid="draft-toast">{toast}</div>
-        {/if}
+    {@const isGameOver = room.uiPhase === 'completed' || g.status === 'COMPLETED'}
+    <div class="game-interface" data-testid="game-interface">
         <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="babble-game-main">
             {#snippet panel()}
-                <GameInfoPanel game={g} mySlotIndex={room.mySlotIndex} />
+                <GameInfoPanel
+                    game={g}
+                    mySlotIndex={room.mySlotIndex}
+                    isConnected={wsConnected}
+                    {isGameOver}
+                    {hints}
+                    {hintIndex}
+                    onSelectHint={i => (hintIndex = i)}
+                    onApplyHint={applyHint}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
+                    onResign={() => {
+                        sidePanelOpen = false;
+                        showQuitConfirm = true;
+                    }}
+                    onLeave={() => goto('/')}
+                />
             {/snippet}
             {#snippet main()}
-                <header class="top">
-                    <h1>{GAME_TITLE}</h1>
-                    <div class="top-actions">
-                        <Button variant="ghost" onclick={() => (showInstructionsModal = true)}>Help</Button>
-                        <Button variant="ghost" onclick={() => (showQuitConfirm = true)}>Leave</Button>
-                        <Button variant="ghost" onclick={() => (sidePanelOpen = !sidePanelOpen)}>Scores</Button>
-                    </div>
-                </header>
-
-                <div class="main">
-                    <BabbleBoard
-                        board={g.babble.board}
-                        premiums={g.babble.premiums}
-                        {draft}
-                        {preview}
-                        onCellDrop={placeOnCell}
-                        onCellClick={placeOnCell}
-                    />
-                    <BabbleRack
-                        rack={rackAvailable()}
-                        {selectedIds}
-                        disabled={!canPlay || g.status !== 'ACTIVE'}
-                        onSelect={onSelectTile}
-                        onDragStart={onDragStart}
-                    />
-                    {#if actionError}
-                        <p class="err" data-testid="play-error">{actionError}</p>
+                <div class="play-area">
+                    {#if toast}
+                        <div class="toast" data-testid="draft-toast">{toast}</div>
                     {/if}
-                    <div class="actions">
-                        <Button
-                            variant="primary"
-                            disabled={!canPlay || Object.keys(draft).length === 0}
-                            onclick={submitPlay}
-                        >
-                            Submit
-                        </Button>
-                        <Button variant="secondary" disabled={!canPlay} onclick={passTurn}>Pass</Button>
-                        <Button
-                            variant="secondary"
-                            disabled={!canPlay || g.babble.bag.length === 0}
-                            onclick={() => {
-                                exchanging = !exchanging;
-                                selectedIds = [];
-                            }}
-                        >
-                            {exchanging ? 'Cancel exchange' : 'Exchange'}
-                        </Button>
-                        {#if exchanging}
-                            <Button variant="primary" disabled={selectedIds.length === 0} onclick={exchangeTiles}>
-                                Confirm exchange
-                            </Button>
-                        {/if}
-                        <Button variant="ghost" onclick={recall}>Recall</Button>
-                        <Button variant="ghost" onclick={reshuffle}>Clear selection</Button>
-                    </div>
-                    {#if g.babble.hintsEnabled}
-                        <HintsPanel
-                            {hints}
-                            selectedIndex={hintIndex}
-                            onSelect={i => (hintIndex = i)}
-                            onApply={applyHint}
+                    <div class="play-content">
+                        <BabbleBoard
+                            board={g.babble.board}
+                            premiums={g.babble.premiums}
+                            {draft}
+                            {preview}
+                            onCellDrop={placeOnCell}
+                            onCellClick={placeOnCell}
                         />
-                    {/if}
+                        <BabbleRack
+                            rack={rackAvailable()}
+                            {selectedIds}
+                            disabled={!canPlay || g.status !== 'ACTIVE'}
+                            onSelect={onSelectTile}
+                            onDragStart={onDragStart}
+                        />
+                        {#if actionError}
+                            <p class="err" data-testid="play-error">{actionError}</p>
+                        {/if}
+                        <div class="actions">
+                            <Button
+                                variant="primary"
+                                disabled={!canPlay || Object.keys(draft).length === 0}
+                                onclick={submitPlay}
+                            >
+                                Submit
+                            </Button>
+                            <Button variant="secondary" disabled={!canPlay} onclick={passTurn}>Pass</Button>
+                            <Button
+                                variant="secondary"
+                                disabled={!canPlay || g.babble.bag.length === 0}
+                                onclick={() => {
+                                    exchanging = !exchanging;
+                                    selectedIds = [];
+                                }}
+                            >
+                                {exchanging ? 'Cancel exchange' : 'Exchange'}
+                            </Button>
+                            {#if exchanging}
+                                <Button
+                                    variant="primary"
+                                    disabled={selectedIds.length === 0}
+                                    onclick={exchangeTiles}
+                                >
+                                    Confirm exchange
+                                </Button>
+                            {/if}
+                            <Button variant="ghost" onclick={recall}>Recall</Button>
+                            <Button variant="ghost" onclick={reshuffle}>Clear selection</Button>
+                        </div>
+                    </div>
                 </div>
             {/snippet}
         </CollapsibleSidePanel>
@@ -426,38 +433,80 @@
 {/if}
 
 <style>
-    .play {
-        max-width: 1100px;
-        margin: 0 auto;
-        padding: 0.75rem;
+    .game-interface {
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: #09090b;
     }
 
-    .top {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 0.75rem;
-        margin-bottom: 0.75rem;
+    .game-interface :global(.collapsible-root),
+    .game-interface :global(.collapsible-layout),
+    .game-interface :global(.babble-game-main) {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: hidden;
     }
 
-    h1 {
-        margin: 0;
-        font-size: 1.35rem;
-        color: #22d3ee;
-        text-shadow: 0 0 18px #22d3ee55;
-    }
-
-    .top-actions {
-        display: flex;
-        gap: 0.25rem;
-        flex-wrap: wrap;
-    }
-
-    .main {
+    .play-area {
+        flex: 1;
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        position: relative;
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
         align-items: center;
+        padding: max(3rem, calc(0.5rem + env(safe-area-inset-top, 0px)))
+            max(0.5rem, env(safe-area-inset-right, 0px)) max(0.5rem, env(safe-area-inset-bottom, 0px))
+            max(0.5rem, env(safe-area-inset-left, 0px));
+        box-sizing: border-box;
+    }
+
+    .play-content {
+        width: 100%;
+        max-width: 100%;
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: clamp(0.35rem, 1.5vh, 0.75rem);
+        box-sizing: border-box;
+        --board-chrome: clamp(10rem, 28svh, 14rem);
+        --board-max: min(
+            100%,
+            calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
+            calc(
+                100svh - var(--board-chrome) - env(safe-area-inset-top, 0px) -
+                    env(safe-area-inset-bottom, 0px)
+            )
+        );
+    }
+
+    @media (min-width: 1025px) {
+        .play-area {
+            align-items: stretch;
+            padding: 1rem 1.5rem 1.5rem;
+        }
+
+        .play-content {
+            max-width: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            align-items: center;
+            align-self: stretch;
+            gap: 1rem;
+            --board-chrome: clamp(9rem, 22vh, 12rem);
+            /* No percentage: cyclic % against indefinite parents collapses the board. */
+            --board-max: min(82svh, 56rem, calc(100svw - 320px - 3rem));
+        }
     }
 
     .actions {
@@ -474,14 +523,15 @@
     }
 
     .toast {
-        position: sticky;
-        top: 0.5rem;
+        position: absolute;
+        top: max(0.5rem, env(safe-area-inset-top, 0px));
+        left: 50%;
+        transform: translateX(-50%);
         z-index: 5;
         padding: 0.5rem 0.75rem;
         border-radius: 0.5rem;
         background: #14532d;
         color: #bbf7d0;
-        margin-bottom: 0.5rem;
     }
 
     .error {

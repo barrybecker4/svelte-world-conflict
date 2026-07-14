@@ -110,13 +110,16 @@
         display: grid;
         grid-template-columns: repeat(var(--n), minmax(0, 1fr));
         gap: 2px;
-        width: min(96vw, 560px);
+        width: var(--board-max, min(96vw, 560px));
+        max-width: 100%;
         aspect-ratio: 1;
+        flex-shrink: 0;
         padding: 6px;
         background: linear-gradient(145deg, #0a0f14, #111827);
         border: 1px solid #22d3ee44;
         border-radius: 0.75rem;
         box-shadow: 0 0 40px #22d3ee22;
+        box-sizing: border-box;
     }
 
     .cell {
@@ -129,7 +132,7 @@
         min-height: 0;
         cursor: pointer;
         color: #94a3b8;
-        font-size: clamp(0.4rem, 1.4vw, 0.65rem);
+        font-size: clamp(0.4rem, 1.4vw, 0.75rem);
     }
 
     .cell.dl {
@@ -168,7 +171,7 @@
         background: linear-gradient(160deg, #1e293b, #0f172a);
         color: #e2e8f0;
         font-weight: 800;
-        font-size: clamp(0.55rem, 2vw, 0.95rem);
+        font-size: clamp(0.55rem, 2.2vw, 1.15rem);
         border-radius: 3px;
         border: 1px solid #22d3ee66;
         position: relative;

@@ -4,6 +4,11 @@
 
 :root {
     --bg-page: #09090b;
+    --game-accent: #22d3ee;
+    --game-accent-strong: #06b6d4;
+    --game-accent-soft: #67e8f9;
+    --game-accent-glow: rgba(34, 211, 238, 0.45);
+    --game-accent-selection: rgba(34, 211, 238, 0.28);
     --game-accent-primary: #22d3ee;
     --game-accent-secondary: #a3e635;
 }

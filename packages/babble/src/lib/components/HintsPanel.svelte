@@ -33,15 +33,14 @@
 
 <style>
     .hints {
-        padding: 0.75rem;
-        border-radius: 0.75rem;
-        border: 1px solid #334155;
-        background: #0b1220;
+        padding: 0;
+        border: none;
+        background: transparent;
     }
 
     h3 {
         margin: 0 0 0.5rem;
-        font-size: 0.95rem;
+        font-size: 0.9rem;
         color: #22d3ee;
     }
 
