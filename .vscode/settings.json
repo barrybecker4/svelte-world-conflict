@@ -1,0 +1,33 @@
+{
+    "typescript.disableAutomaticTypeAcquisition": true,
+    "typescript.tsserver.maxTsServerMemory": 4096,
+    "files.watcherExclude": {
+        "**/.git/objects/**": true,
+        "**/.git/subtree-cache/**": true,
+        "**/node_modules/**": true,
+        "**/.wrangler/**": true,
+        "**/dist/**": true,
+        "**/build/**": true,
+        "**/.svelte-kit/output/**": true,
+        "**/node_modules/.mf/**": true,
+        "**/coverage/**": true,
+        "**/playwright-report/**": true,
+        "**/test-results/**": true,
+        "**/storybook-static/**": true
+    },
+    "search.exclude": {
+        "**/node_modules": true,
+        "**/.wrangler": true,
+        "**/dist": true,
+        "**/build": true,
+        "**/.svelte-kit/output": true,
+        "**/coverage": true,
+        "**/playwright-report": true,
+        "**/test-results": true,
+        "**/storybook-static": true
+    },
+    "files.exclude": {
+        "**/.wrangler": true,
+        "**/.svelte-kit/output": true
+    }
+}
