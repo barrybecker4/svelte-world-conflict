@@ -177,6 +177,10 @@
         line-height: 1;
     }
 
+    .cell:has(.tile:hover) {
+        z-index: 2;
+    }
+
     .tile {
         display: flex;
         align-items: center;
@@ -193,6 +197,11 @@
         position: relative;
         text-shadow: 0 0 8px #22d3ee55;
         line-height: 1;
+        transition: transform 150ms ease;
+    }
+
+    .tile:hover {
+        transform: scale(1.2);
     }
 
     .tile.draft {
