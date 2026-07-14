@@ -9,6 +9,8 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { requirePlatform } from 'multiplayer-framework/server';
 
+// Not using createNamedSeatJoinHandler: storage has no getLobbyGame / versioned save
+// (lastMoveAt only), and the response includes gameStarted for clients.
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;

@@ -83,6 +83,10 @@ _Avoid_: SyncClient (unless naming a game-specific wrapper), reducer (when you m
 Shared HTTP helpers for lobby/CRUD routes used by named-seat **Game packages** (`handleApiResponse`, `fetchNamedSeatGameState`, `postNamedSeatCreate`, `postNamedSeatJoin`, `postNamedSeatStart`, etc. in `shared/client/namedSeatGameApi.ts`). Per-game mutations stay in each package's `GameApiClient`.
 _Avoid_: GameApiClient (that is the game-facing class), REST client (generic)
 
+**Named-seat route factories**:
+Server request-handler factories in `server/routes/` for common lobby shells: open games, admin stats, feedback, game-state GET, named-seat join, host start (`createHostStartHandler`), pending disconnect player-event (`createPendingDisconnectPlayerEventHandler`), and arena leave (`createLeavePendingGameHandler`). **Game packages** supply storage, redact/activate/canStart, and notify adapters.
+_Avoid_: copying start/player-event/leave HTTP shells across party games; putting game-action endpoints in the framework
+
 **Lobby merge factory**:
 Shared constructors for common open-games merge options (`createDefaultPendingLobbyMergeOptions`, `createSlotConfigLobbyMergeOptions` in `shared/lobby/lobbyMergeFactories.ts`). Display row mapping stays in the **Game package**.
 _Avoid_: OpenGamesManager (shared-ui orchestration), lobby reducer (prefer **Lobby update** + `reduceLobbyGames`)
