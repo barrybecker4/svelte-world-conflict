@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
@@ -25,7 +26,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'cardIds must contain exactly three card ids' }, { status: 400 });
         }
 
-        const storage = GameStorage.create(requirePlatform(platform));
+        const plat = requirePlatform(platform);
+        const storage = GameStorage.create(plat);
         const game = await storage.getGame(gameId!);
         if (!game) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -55,6 +57,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         await WebSocketNotifications.gameUpdate(game);
         if (completed) {
+            await GameStatsService.create(plat).recordGameCompleted(game);
             await WebSocketNotifications.lobbyGameRemoved(gameId!);
         }
 

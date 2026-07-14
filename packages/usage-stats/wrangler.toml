@@ -59,6 +59,11 @@ id = "local-dev-babble-kv"
 preview_id = "local-dev-babble-kv"
 
 [[kv_namespaces]]
+binding = "MATCHWISE_KV"
+id = "local-dev-matchwise-kv"
+preview_id = "local-dev-matchwise-kv"
+
+[[kv_namespaces]]
 binding = "CAPABLANCA_SHOGI_KV"
 id = "local-dev-storage-capablanca-shogi"
 preview_id = "local-dev-storage-capablanca-shogi"
@@ -81,6 +86,7 @@ kv_namespaces = [
     { binding = "SPACE_WAR_KV", id = "ede927ec9824480a826da32f105f4715" },
     { binding = "BOGGLE_KV", id = "d07db895fddd48eca11ce2f5ea4be83f" },
     { binding = "BABBLE_KV", id = "8fbb6da75e8a438283857314e394c9be" },
+    { binding = "MATCHWISE_KV", id = "a0b3ddbda7cc4b22bf7546aeb274f9ee" },
     { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" },
     { binding = "SUDOKU_RACE_KV", id = "local-dev-sudoku-race-kv" }
 ]
@@ -98,6 +104,7 @@ kv_namespaces = [
     { binding = "SPACE_WAR_KV", id = "fb7baf0757b144598f0bc3306201987c" },
     { binding = "BOGGLE_KV", id = "5cd4c61058c041a58101d894157a652b" },
     { binding = "BABBLE_KV", id = "5cee34333b32437f9a12c83d5de639a5" },
+    { binding = "MATCHWISE_KV", id = "cd4266faa8314206843c5a53bd6355b8" },
     { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" },
     { binding = "SUDOKU_RACE_KV", id = "5e5995a80c4546f5896b880f9dcddfe0" }
 ]

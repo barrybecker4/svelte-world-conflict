@@ -631,6 +631,7 @@ Usage stats reads from **each game's** production KV namespace. Bind each in the
 - `SPACE_WAR_KV` — Space War daily stats
 - `BOGGLE_KV` — Word Shake (Boggle) daily stats
 - `BABBLE_KV` — Babble daily stats
+- `MATCHWISE_KV` — Matchwise daily stats
 - `CAPABLANCA_SHOGI_KV` — Capablanca Shogi Chess daily stats
 - `SUDOKU_RACE_KV` — Sudoku Race daily stats
 

@@ -10,6 +10,7 @@ export type GameKvBinding =
     | 'SPACE_WAR_KV'
     | 'BOGGLE_KV'
     | 'BABBLE_KV'
+    | 'MATCHWISE_KV'
     | 'CAPABLANCA_SHOGI_KV'
     | 'SUDOKU_RACE_KV';
 
@@ -109,6 +110,14 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         kvBinding: 'BABBLE_KV',
         statsPrefix: 'babble_stats:',
         color: '#f59e0b',
+        mergeStartedNames: true
+    },
+    {
+        id: 'matchwise',
+        label: 'Matchwise',
+        kvBinding: 'MATCHWISE_KV',
+        statsPrefix: 'matchwise_stats:',
+        color: '#ec4899',
         mergeStartedNames: true
     },
     {

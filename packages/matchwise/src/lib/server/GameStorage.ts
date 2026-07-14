@@ -5,6 +5,7 @@ import {
     withPendingGameSaveLock
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
+import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isMatchwiseGameRecord } from '$lib/game/guards';
@@ -26,8 +27,10 @@ export class VersionConflictError extends FrameworkVersionConflictError {
 export class GameStorage {
     private kv: KVStorage;
     private remote: WebSocketWorkerGameRecordStore;
+    private platform: App.Platform;
 
     constructor(platform: App.Platform) {
+        this.platform = platform;
         this.kv = new KVStorage(platform);
         this.remote = new WebSocketWorkerGameRecordStore();
     }
@@ -282,5 +285,6 @@ export class GameStorage {
         } catch {
             /* ignore */
         }
+        await GameStatsService.create(this.platform).recordGameAbandoned(gameId);
     }
 }
