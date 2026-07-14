@@ -14,14 +14,6 @@ export function redactGameForSlot(game: GameRecord, forSlot: number | null): Gam
         }
     }
     clone.babble.racks = racks;
-    // Bag contents hidden; only count exposed via bag.length
     clone.babble.bag = clone.babble.bag.map(t => ({ id: t.id, letter: '?' }));
     return clone;
-}
-
-/** @deprecated alias — preferred name is redactGameForSlot */
-export const redactGameForApi = redactGameForSlot;
-
-export function isPlaying(game: GameRecord): boolean {
-    return game.status === 'ACTIVE';
 }

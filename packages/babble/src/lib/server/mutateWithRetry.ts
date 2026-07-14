@@ -1,6 +1,11 @@
-import { VersionConflictError, type GameStorage } from '$lib/server/GameStorage';
-import { applyExchange, applyPass, applyPlace, applyTurnTimeoutPass } from './play';
-import type { GameRecord, PlacementTile } from './types';
+import { VersionConflictError, type GameStorage } from './GameStorage';
+import {
+    applyExchange,
+    applyPass,
+    applyPlace,
+    applyTurnTimeoutPass
+} from '$lib/game/play';
+import type { GameRecord, PlacementTile } from '$lib/game/types';
 
 const DEFAULT_MAX_ATTEMPTS = 5;
 
@@ -23,10 +28,6 @@ async function mutateWithRetry(
 
         const now = Date.now();
         applyTurnTimeoutPass(game, now);
-
-        if (game.status === 'COMPLETED') {
-            // Timeout may have completed the game; still save if version allows
-        }
 
         const result = apply(game, now);
         if (!result.ok) {

@@ -5,8 +5,8 @@ import {
     resolveHintPreview,
     type HintPreviewCell
 } from './hintPreview';
-import type { HintPlay } from './moveFinder';
-import type { Tile } from './types';
+import type { HintPlay } from './types';
+import type { Tile } from '../types';
 
 const rack: Tile[] = [
     { id: 't1', letter: 'C' },

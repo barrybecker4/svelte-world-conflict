@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
-import { exchangeWithRetry } from '$lib/game/mutateWithRetry';
-import { redactGameForApi } from '$lib/game/redact';
+import { exchangeWithRetry } from '$lib/server/mutateWithRetry';
+import { redactGameForSlot } from '$lib/game/redact';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { requirePlatform } from 'multiplayer-framework/server';
@@ -29,7 +29,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         await WebSocketNotifications.gameUpdate(outcome.game);
         return json({
             ok: true,
-            game: redactGameForApi(outcome.game, slot)
+            game: redactGameForSlot(outcome.game, slot)
         });
     } catch (error) {
         return handleApiError(error, 'exchanging tiles');

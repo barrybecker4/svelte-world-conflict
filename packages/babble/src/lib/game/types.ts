@@ -84,7 +84,7 @@ export interface GameRecord {
 
 export interface OpenGameInfo {
     gameId: string;
-    status: string;
+    status: GameStatus;
     createdAt: number;
     playerCount: number;
     maxPlayers: number;

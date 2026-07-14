@@ -5,7 +5,7 @@ import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import type { GameRecord, Player } from '$lib/game/types';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
-import { redactGameForApi } from '$lib/game/redact';
+import { redactGameForSlot } from '$lib/game/redact';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 
 function applyJoin(game: GameRecord, playerName: string, joinSlot: number): Player {
@@ -28,6 +28,6 @@ export const POST: RequestHandler = createNamedSeatJoinHandler({
     onSuccess: async ({ game, platform }) => {
         await GameStatsService.create(platform as App.Platform).recordPlayersSeen(game);
     },
-    redactForResponse: (game, joinSlot, started) => (started ? redactGameForApi(game, joinSlot) : game),
+    redactForResponse: (game, joinSlot, started) => (started ? redactGameForSlot(game, joinSlot) : game),
     notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started)
 });

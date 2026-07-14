@@ -7,7 +7,7 @@ import { handleApiError, generateGameId } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { resolveCreateGameOptions } from '$lib/game/gameOptions';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
-import { redactGameForApi } from '$lib/game/redact';
+import { redactGameForSlot } from '$lib/game/redact';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
@@ -41,7 +41,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             gameId,
             playerSlotIndex: 0,
             player: game.players[0],
-            game: game.status === 'ACTIVE' ? redactGameForApi(game, 0) : game,
+            game: game.status === 'ACTIVE' ? redactGameForSlot(game, 0) : game,
             message: 'Game created'
         });
     } catch (error) {

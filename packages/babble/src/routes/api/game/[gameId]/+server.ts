@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
-import { redactGameForApi } from '$lib/game/redact';
+import { redactGameForSlot } from '$lib/game/redact';
 import { parseForSlotParam } from '$lib/server/parseForSlot';
 import { requirePlatform } from 'multiplayer-framework/server';
 
@@ -14,5 +14,5 @@ export const GET: RequestHandler = async ({ params, url, platform }) => {
     }
 
     const forSlot = parseForSlotParam(url.searchParams.get('forSlot'));
-    return json(redactGameForApi(game, forSlot));
+    return json(redactGameForSlot(game, forSlot));
 };

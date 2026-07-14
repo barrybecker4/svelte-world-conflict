@@ -4,7 +4,7 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { activateGameFromLobby, canHostStart } from '$lib/game/startFromLobby';
-import { redactGameForApi } from '$lib/game/redact';
+import { redactGameForSlot } from '$lib/game/redact';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -37,7 +37,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         await WebSocketNotifications.gameUpdate(game);
         await WebSocketNotifications.lobbyGameRemoved(gameId!);
 
-        return json({ success: true, game: redactGameForApi(game, slot) });
+        return json({ success: true, game: redactGameForSlot(game, slot) });
     } catch (error) {
         return handleApiError(error, 'starting game');
     }

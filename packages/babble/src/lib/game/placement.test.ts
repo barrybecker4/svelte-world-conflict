@@ -1,11 +1,11 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { resolveCreateGameOptions } from './gameOptions';
+import { resolveCreateGameOptions } from './lobby/gameOptions';
 import { setDictionaryForTests } from './dictionary';
-import { createNewGameRecord } from './initialState';
-import { activateGameFromLobby } from './startFromLobby';
-import { applyPlace, applyPass } from './play';
-import { resetTileSeqForTests, createTile } from './tiles';
-import { redactGameForApi } from './redact';
+import { createNewGameRecord } from './lobby/initialState';
+import { activateGameFromLobby } from './lobby/startFromLobby';
+import { applyPlace, applyPass } from './play/apply';
+import { resetTileSeqForTests, createTile } from './board/tiles';
+import { redactGameForSlot } from './redact';
 import { CENTER } from './constants';
 
 describe('resolveCreateGameOptions', () => {
@@ -40,7 +40,6 @@ describe('placement and play', () => {
             turnSeconds: null
         });
         activateGameFromLobby(game, 1000);
-        // Force rack to H,I and clear others
         game.babble.racks['0'] = [createTile('H'), createTile('I')];
         const h = game.babble.racks['0'][0];
         const i = game.babble.racks['0'][1];
@@ -114,8 +113,21 @@ describe('redact', () => {
         });
         game.players[1].name = 'Bob';
         activateGameFromLobby(game, 1000);
-        const for0 = redactGameForApi(game, 0);
+        const for0 = redactGameForSlot(game, 0);
         expect(for0.babble.racks['0'][0].letter).not.toBe('?');
         expect(for0.babble.racks['1'][0].letter).toBe('?');
+    });
+
+    it('hides all racks when forSlot is null', () => {
+        const game = createNewGameRecord('babble-t5', 'Alice', {
+            maxPlayers: 1,
+            playMode: 'async',
+            hintsEnabled: false,
+            turnSeconds: null
+        });
+        activateGameFromLobby(game, 1000);
+        const wire = redactGameForSlot(game, null);
+        expect(wire.babble.racks['0'][0].letter).toBe('?');
+        expect(wire.babble.bag[0].letter).toBe('?');
     });
 });

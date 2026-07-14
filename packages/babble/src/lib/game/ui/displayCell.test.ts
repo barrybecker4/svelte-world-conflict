@@ -7,8 +7,8 @@ import {
     displayAt,
     premiumTitle
 } from './displayCell';
-import type { HintPreviewCell } from './hintPreview';
-import type { BoardCell, DraftCell, Tile } from './types';
+import type { HintPreviewCell } from '../hints/hintPreview';
+import type { BoardCell, DraftCell, Tile } from '../types';
 
 function emptyCell(): BoardCell {
     return { letter: null, isBlank: false, tileId: null };
