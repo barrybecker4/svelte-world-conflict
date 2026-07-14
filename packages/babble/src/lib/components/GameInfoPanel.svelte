@@ -47,9 +47,6 @@
     const localPlayer = $derived(
         mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
     );
-    const currentName = $derived(
-        game.players.find(p => p.slotIndex === game.babble.currentPlayerSlot)?.name ?? '—'
-    );
 </script>
 
 <div class="panel" data-testid="game-info-panel">
@@ -69,9 +66,7 @@
         {/each}
     </ul>
     <p class="meta">Bag: {game.babble.bag.length}</p>
-    {#if game.babble.playMode === 'turn'}
-        <p class="meta">Turn: {currentName}</p>
-    {:else}
+    {#if game.babble.playMode !== 'turn'}
         <p class="meta">Mode: all at once</p>
     {/if}
     {#if game.status === 'COMPLETED' && game.babble.winners}
@@ -172,6 +167,13 @@
         justify-content: space-between;
         gap: 0.75rem;
         font-size: 0.875rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        border: 1px solid transparent;
+        transition:
+            border-color 0.2s ease,
+            background-color 0.2s ease,
+            box-shadow 0.2s ease;
     }
 
     .scores li.me .name {
@@ -179,7 +181,14 @@
     }
 
     .scores li.turn {
+        border-color: #a3e635;
+        background: rgba(163, 230, 53, 0.1);
+        box-shadow: 0 0 8px rgba(163, 230, 53, 0.3);
+    }
+
+    .scores li.turn .score {
         color: #a3e635;
+        font-weight: 700;
     }
 
     .name {

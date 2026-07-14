@@ -345,22 +345,28 @@
 {/if}
 
 {#if room.uiPhase === 'loading' && !room.game}
-    <LoadingState loading={true} loadingText="Loading Babble…" />
+    <div class="game-page">
+        <LoadingState loading={true} loadingText="Loading Babble…" />
+    </div>
 {:else if room.uiPhase === 'error' && !room.game}
-    <div class="error">{room.error}</div>
+    <div class="game-page">
+        <div class="error">{room.error}</div>
+    </div>
 {:else if room.game && room.uiPhase === 'waiting'}
-    <BabbleWaitingView
-        {room}
-        game={room.game}
-        {joinedCount}
-        {wsConnected}
-        {isHost}
-        {starting}
-        {storage}
-        onHostStart={handleHostStart}
-        onShowHelp={() => (showInstructionsModal = true)}
-        onShowQuit={() => (showQuitConfirm = true)}
-    />
+    <div class="game-page">
+        <BabbleWaitingView
+            {room}
+            game={room.game}
+            {joinedCount}
+            {wsConnected}
+            {isHost}
+            {starting}
+            {storage}
+            onHostStart={handleHostStart}
+            onShowHelp={() => (showInstructionsModal = true)}
+            onShowQuit={() => (showQuitConfirm = true)}
+        />
+    </div>
 {:else if room.game && (room.uiPhase === 'playing' || room.uiPhase === 'completed')}
     {@const g = room.game}
     {@const isGameOver = room.uiPhase === 'completed' || g.status === 'COMPLETED'}
@@ -450,6 +456,17 @@
 {/if}
 
 <style>
+    .game-page {
+        max-width: min(100%, 56rem);
+        margin: 0 auto;
+        padding: clamp(0.5rem, 2vw, 1rem);
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        box-sizing: border-box;
+    }
+
     .game-interface {
         width: 100%;
         max-width: 100%;

@@ -44,7 +44,7 @@
     );
 </script>
 
-<div data-testid="waiting-room">
+<div class="waiting-room" data-testid="waiting-room">
     <GameInfoHeader
         gameId={game.gameId}
         playerCount={joinedCount}
@@ -91,23 +91,36 @@
 </div>
 
 <style>
+    .waiting-room {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+
     .game-settings {
-        margin: 0.5rem 0 1rem;
-        color: #94a3b8;
         font-size: 0.875rem;
+        color: #a1a1aa;
+        margin: 0;
     }
 
     .slots {
         display: grid;
         gap: 0.5rem;
-        margin-bottom: 1rem;
+        margin: 1rem 0;
     }
 
-    .host-actions,
+    .host-actions {
+        display: flex;
+        justify-content: center;
+        margin: 1rem 0;
+    }
+
     .footer-actions {
         display: flex;
         gap: 0.5rem;
-        flex-wrap: wrap;
-        margin-top: 0.75rem;
+        justify-content: center;
+        margin-top: auto;
+        padding-top: 1rem;
     }
 </style>
