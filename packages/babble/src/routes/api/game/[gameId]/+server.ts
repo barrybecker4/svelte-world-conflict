@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { redactGameForSlot } from '$lib/game/redact';
-import { parseForSlotParam } from '$lib/server/parseForSlot';
+import { parseForSlotParam } from 'multiplayer-framework/shared';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const GET: RequestHandler = async ({ params, url, platform }) => {

@@ -1,13 +1,12 @@
-import { KVStorageAdapter, type StorageAdapter, type KVNamespace } from 'multiplayer-framework/server';
+import { createKvStorageFromBinding, type StorageAdapter } from 'multiplayer-framework/server';
 
 const BINDING_NAME = 'FERMI_SHOWDOWN_KV';
 
 export class KVStorage implements StorageAdapter {
-    private adapter: KVStorageAdapter;
+    private readonly adapter: StorageAdapter;
 
     constructor(platform: App.Platform) {
-        const kv = platform?.env?.[BINDING_NAME] as KVNamespace | undefined;
-        this.adapter = new KVStorageAdapter(kv, BINDING_NAME);
+        this.adapter = createKvStorageFromBinding(platform, BINDING_NAME);
     }
 
     async get<T = unknown>(key: string): Promise<T | null> {

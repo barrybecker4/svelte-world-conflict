@@ -1,3 +1,9 @@
+/**
+ * Not migrated to createRedactedGameWebSocketNotifier: wire is dual-channel
+ * (session worker + multiplayer worker, ADR 0011 waiting-room contract via
+ * joinGame.ts notify paths) and methods take NotifyEnv for service-auth /
+ * env-specific worker URLs — incompatible with the single-worker factory.
+ */
 import { createLobbyNotifier, getLobbyGameId } from 'multiplayer-framework/shared';
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
 import type { GameDifficulty, GameRecord } from '@dnd/game-core/types';

@@ -86,3 +86,23 @@ _Avoid_: GameApiClient (that is the game-facing class), REST client (generic)
 **Lobby merge factory**:
 Shared constructors for common open-games merge options (`createDefaultPendingLobbyMergeOptions`, `createSlotConfigLobbyMergeOptions` in `shared/lobby/lobbyMergeFactories.ts`). Display row mapping stays in the **Game package**.
 _Avoid_: OpenGamesManager (shared-ui orchestration), lobby reducer (prefer **Lobby update** + `reduceLobbyGames`)
+
+**KV binding storage**:
+Factory `createKvStorageFromBinding(platform, bindingName)` in `server/storage/createKvStorageFromBinding.ts` that returns a **Storage adapter** for a Cloudflare KV binding name (memory fallback in local dev). **Game packages** keep a thin class wrapping their binding name.
+_Avoid_: per-game reimplementation of `KVStorageAdapter` construction
+
+**Worker game-record store**:
+HTTP client for the **Shared game-state store** (`GET` / `PUT` / `DELETE` `/state?gameId=`) via `WorkerGameRecordStore` / `createWorkerGameRecordStore` in `shared/storage/workerGameRecordStore.ts`. **Game packages** pass `websocketConfig` (and optional `useLocal`) in a thin subclass or factory call.
+_Avoid_: WebSocketWorkerGameRecordStore as a long-lived domain name (legacy alias only), inventing per-game `/state` clients
+
+**Named-seat lobby summary**:
+Shared mapper `gameRecordToNamedSeatLobbySummary` in `shared/lobby/namedSeatLobbySummary.ts` from a seated-name **Game** record to `LobbyGameSummary`. Arena/strategy games that add extra summary fields keep local wrappers.
+_Avoid_: inventing divergent lobby summary field names for party games
+
+**Open/active games cache helpers**:
+Parameterized KV list caches for PENDING open games and ACTIVE game IDs (`createOpenGamesCacheHelpers`, `createActiveGamesCacheHelpers`, `GameCacheCoordinator`, `deleteStaleGames` in `shared/storage/`). **Game packages** supply cache key strings, `createGameInfo`, and `shouldKeepInOpenCache`.
+_Avoid_: duplicating cache coordinator logic; OpenGamesManager (client)
+
+**Daily game stats service**:
+Shared lifecycle for admin/historical daily aggregates (`createDailyGameStatsService` in `shared/storage/dailyGameStatsService.ts`): key prefix, start/complete/abandon/error recording, and date-range reads. **Game packages** supply empty-stats shape and metric hooks (`onGameStarted`, `onGameCompleted`, …).
+_Avoid_: one universal `DailyGameStats` type for all games; putting stats UI types in the framework

@@ -1,17 +1,6 @@
-import type { LobbyGameSummary } from 'multiplayer-framework/shared';
+import { gameRecordToNamedSeatLobbySummary } from 'multiplayer-framework/shared';
 import type { GameRecord } from '$lib/game/types';
 
-function countSeatedPlayers(players: GameRecord['players']): number {
-    return players.filter(p => p.name.trim().length > 0).length;
-}
-
-export function gameRecordToLobbySummary(game: GameRecord): LobbyGameSummary {
-    return {
-        gameId: game.gameId,
-        status: game.status,
-        playerCount: countSeatedPlayers(game.players),
-        maxPlayers: game.maxPlayers,
-        createdAt: game.createdAt,
-        players: game.players
-    };
+export function gameRecordToLobbySummary(game: GameRecord) {
+    return gameRecordToNamedSeatLobbySummary(game);
 }

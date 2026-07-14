@@ -1,22 +1,12 @@
-/**
- * World Conflict-specific wrapper around the framework KVStorageAdapter
- * This maintains backward compatibility with existing code
- */
-import { KVStorageAdapter, type StorageAdapter, type KVNamespace } from 'multiplayer-framework/server';
-import { logger } from 'multiplayer-framework/shared';
+import { createKvStorageFromBinding, type StorageAdapter } from 'multiplayer-framework/server';
 
 const BINDING_NAME = 'WORLD_CONFLICT_KV';
 
-/**
- * KVStorage for World Conflict
- * Wraps the framework KVStorageAdapter with World Conflict-specific configuration
- */
 export class KVStorage implements StorageAdapter {
-    private adapter: KVStorageAdapter;
+    private readonly adapter: StorageAdapter;
 
     constructor(platform: App.Platform) {
-        const kv = platform?.env?.[BINDING_NAME] as KVNamespace | undefined;
-        this.adapter = new KVStorageAdapter(kv, BINDING_NAME);
+        this.adapter = createKvStorageFromBinding(platform, BINDING_NAME);
     }
 
     async get<T = unknown>(key: string): Promise<T | null> {
@@ -24,7 +14,6 @@ export class KVStorage implements StorageAdapter {
     }
 
     async put(key: string, value: unknown): Promise<void> {
-        logger.debug(`KV write: ${key}`);
         return this.adapter.put(key, value);
     }
 
@@ -36,7 +25,7 @@ export class KVStorage implements StorageAdapter {
         return this.adapter.list(prefix);
     }
 
-    getStorageInfo(): { type: string; keyCount?: number } {
+    getStorageInfo(): { type: string } {
         return this.adapter.getStorageInfo();
     }
 }

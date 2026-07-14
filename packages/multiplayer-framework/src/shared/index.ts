@@ -13,4 +13,5 @@ export * from './lobby';
 export * from './pending';
 export * from './sync';
 export * from './speech';
+export * from './storage';
 export * from './auth/types';

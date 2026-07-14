@@ -1,21 +1,12 @@
-/**
- * Galactopoly-specific wrapper around the framework KVStorageAdapter
- */
-import { KVStorageAdapter, type StorageAdapter, type KVNamespace } from 'multiplayer-framework/server';
-import { logger } from 'multiplayer-framework/shared';
+import { createKvStorageFromBinding, type StorageAdapter } from 'multiplayer-framework/server';
 
 const BINDING_NAME = 'GALACTOPOLY_KV';
 
-/**
- * KVStorage for Galactopoly
- * Wraps the framework KVStorageAdapter with Galactopoly-specific configuration
- */
 export class KVStorage implements StorageAdapter {
-    private adapter: KVStorageAdapter;
+    private readonly adapter: StorageAdapter;
 
     constructor(platform: App.Platform) {
-        const kv = platform?.env?.[BINDING_NAME] as KVNamespace | undefined;
-        this.adapter = new KVStorageAdapter(kv, BINDING_NAME);
+        this.adapter = createKvStorageFromBinding(platform, BINDING_NAME);
     }
 
     async get<T = unknown>(key: string): Promise<T | null> {
@@ -34,7 +25,7 @@ export class KVStorage implements StorageAdapter {
         return this.adapter.list(prefix);
     }
 
-    getStorageInfo(): { type: string; keyCount?: number } {
+    getStorageInfo(): { type: string } {
         return this.adapter.getStorageInfo();
     }
 }
