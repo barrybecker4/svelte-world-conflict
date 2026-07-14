@@ -6,7 +6,7 @@
         PlayerSlotCard,
         WaitingRoomStatusMessage
     } from 'shared-ui';
-    import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
+    import { getWaitingRoomSlotInfo } from 'shared-ui';
     import type { GameRecord } from '$lib/game/types';
     import type { useNamedSeatGameRoom } from 'shared-ui';
 

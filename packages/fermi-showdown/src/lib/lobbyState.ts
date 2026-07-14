@@ -1,10 +1,9 @@
 import type { OpenGameDisplay } from '$lib/OpenGamesManager';
 import type { OpenGameInfo } from '$lib/game/types';
 import {
-    defaultIsPendingLobby,
-    defaultPreserveLobbySummaryFields,
-    mergeFetchedWithExisting,
-    type LobbyGameSummary,
+    createDefaultPendingLobbyMergeOptions,
+    mergeFetchedNamedSeatOpenGamesWithExisting,
+    summaryToNamedSeatLobbyRow,
     type LobbyMergeOptions
 } from 'multiplayer-framework/shared';
 
@@ -20,39 +19,17 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
     };
 }
 
-export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDisplay {
-    const players = (summary.players as OpenGameDisplay['players']) ?? [];
-    return {
-        gameId: summary.gameId,
-        status: summary.status,
-        creator: players[0]?.name ?? '—',
-        playerCount: summary.playerCount,
-        maxPlayers: summary.maxPlayers,
-        createdAt: summary.createdAt,
-        players
-    };
+export function summaryToOpenGameDisplay(summary: Parameters<typeof summaryToNamedSeatLobbyRow>[0]): OpenGameDisplay {
+    return summaryToNamedSeatLobbyRow(summary);
 }
 
 export function createFermiLobbyMergeOptions(): LobbyMergeOptions<OpenGameDisplay> {
-    return {
-        isStillInLobby: defaultIsPendingLobby,
-        sortGames: games => [...games].sort((a, b) => b.createdAt - a.createdAt),
-        summaryToGame: summaryToOpenGameDisplay,
-        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers,
-        preserveOnUpdate: (prev, updated) =>
-            defaultPreserveLobbySummaryFields(
-                prev as OpenGameDisplay & LobbyGameSummary,
-                updated as OpenGameDisplay & LobbyGameSummary
-            ) as OpenGameDisplay
-    };
+    return createDefaultPendingLobbyMergeOptions({ summaryToGame: summaryToOpenGameDisplay });
 }
 
 export function mergeFetchedOpenGamesWithExisting(
     current: OpenGameDisplay[],
     fetched: OpenGameDisplay[]
 ): OpenGameDisplay[] {
-    return mergeFetchedWithExisting(current, fetched, {
-        sortGames: games => [...games].sort((a, b) => b.createdAt - a.createdAt),
-        shouldKeepFetchedExtra: game => game.playerCount < game.maxPlayers
-    });
+    return mergeFetchedNamedSeatOpenGamesWithExisting(current, fetched);
 }

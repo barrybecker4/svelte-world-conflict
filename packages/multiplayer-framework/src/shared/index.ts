@@ -7,7 +7,6 @@ export * from './platform';
 export * from './game';
 export * from './client';
 export * from './api';
-export { resolveGameLoad, type GameUiPhase, type GamePollMode, type ResolvedGameLoad } from './client/resolveGameLoad';
 export * from './audio';
 export * from './notify';
 export * from './lobby';

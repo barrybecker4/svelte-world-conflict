@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createNewGameRecord } from '$lib/game/initialState';
 import { PLAYER_COLORS } from '$lib/game/constants';
-import { getWaitingRoomSlotInfo } from './waitingRoomSlotInfo';
+import { getWaitingRoomSlotInfo } from 'shared-ui';
 
 describe('getWaitingRoomSlotInfo', () => {
     const game = createNewGameRecord('boggle-test', 'Alice', 2, PLAYER_COLORS, 180_000);

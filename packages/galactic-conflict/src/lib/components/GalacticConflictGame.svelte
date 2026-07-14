@@ -251,13 +251,41 @@
 
         // Connect to WebSocket for real-time updates
         try {
-            wsClient.onGameUpdate(gameState => {
-                if (gameState.status === 'ACTIVE') {
-                    syncClient.reset(gameState, gameState.actionSeq ?? 0);
-                } else {
-                    updateGameState(gameState, 'websocket:lifecycle');
+            const isStaleGameState = (stateGameId: string | null | undefined, msgGameId?: string | null) =>
+                (stateGameId != null && stateGameId !== gameId) ||
+                (msgGameId != null && msgGameId !== gameId);
+
+            const applyLifecycleState = (
+                state: GalacticGameStateData | null | undefined,
+                source: string,
+                message?: { gameId?: string }
+            ) => {
+                if (!state) return;
+                const msgGameId = message?.gameId ?? null;
+                if (isStaleGameState(state.gameId, msgGameId)) {
+                    logger.warn(`Blocked WS ${source}: client=${gameId} state=${state.gameId} msg=${msgGameId}`);
+                    return;
                 }
+                if (state.status === 'ACTIVE' && source === 'gameStarted') {
+                    syncClient.reset(state, state.actionSeq ?? 0);
+                    return;
+                }
+                if (state.status === 'ACTIVE') {
+                    logger.debug(`Ignoring legacy ${source} for ACTIVE play (action-sync)`);
+                    return;
+                }
+                updateGameState(state, 'websocket:lifecycle');
+            };
+
+            wsClient.onGameUpdate((state, message) => {
+                const msgGameId =
+                    message && 'gameId' in message ? (message.gameId as string | undefined) : undefined;
+                applyLifecycleState(state, 'gameUpdate', msgGameId != null ? { gameId: msgGameId } : undefined);
             });
+            wsClient.onGameStarted(state => applyLifecycleState(state, 'gameStarted'));
+            wsClient.onPlayerJoined(state => applyLifecycleState(state, 'playerJoined'));
+            wsClient.onGameEnded(state => applyLifecycleState(state, 'gameEnded'));
+
             wsClient.onGameSnapshot(msg => {
                 syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
             });
@@ -275,6 +303,7 @@
             });
 
             await wsClient.connect(gameId);
+            wsClient.startKeepAlive(30000);
         } catch (error) {
             const errorMsg =
                 'WebSocket connection failed. Make sure the WebSocket worker is running: npm run dev:websocket';

@@ -1,17 +1,16 @@
 import type { AiDifficulty, CSCState, GameRecord, OpenGameInfo, PieceType } from '$lib/game/types';
+import {
+    postNamedSeatCreate,
+    fetchGameById,
+    fetchOpenGames,
+    postNamedSeatJoin,
+    postJson
+} from 'multiplayer-framework/shared';
 
 export type CreateGameSeat =
     | { kind: 'human'; name: string }
     | { kind: 'open' }
     | { kind: 'ai'; difficulty: AiDifficulty };
-
-async function handleResponse<T>(res: Response, op: string): Promise<T> {
-    if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error ?? `Failed to ${op}`);
-    }
-    return res.json() as Promise<T>;
-}
 
 export interface CreateGameResponse {
     gameId: string;
@@ -24,35 +23,22 @@ export class GameApiClient {
     constructor(private gameId: string) {}
 
     async getGameState(): Promise<GameRecord> {
-        const res = await fetch(`/api/game/${this.gameId}`);
-        return handleResponse(res, 'load game');
+        return fetchGameById(this.gameId);
     }
 
     static async createGame(seats: CreateGameSeat[]): Promise<CreateGameResponse> {
-        const res = await fetch('/api/game/new', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ seats })
-        });
-        return handleResponse(res, 'create game');
+        return postNamedSeatCreate({ seats });
     }
 
     static async getOpenGames(): Promise<OpenGameInfo[]> {
-        const res = await fetch('/api/games/open');
-        const data = await handleResponse<{ games: OpenGameInfo[] }>(res, 'load open games');
-        return data.games;
+        return fetchOpenGames();
     }
 
     static async joinGame(
         gameId: string,
         playerName: string
     ): Promise<{ success: boolean; player: { slotIndex: number; name: string }; game: GameRecord }> {
-        const res = await fetch(`/api/game/${gameId}/join`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName })
-        });
-        return handleResponse(res, 'join game');
+        return postNamedSeatJoin(gameId, playerName);
     }
 
     async move(
@@ -60,24 +46,14 @@ export class GameApiClient {
         to: [number, number],
         playerSlotIndex: number
     ): Promise<{ gameState: CSCState; status: string }> {
-        const res = await fetch(`/api/game/${this.gameId}/move`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ from, to, playerSlotIndex })
-        });
-        return handleResponse(res, 'move');
+        return postJson(`/api/game/${this.gameId}/move`, { from, to, playerSlotIndex }, 'move');
     }
 
     async castle(
         side: 'kingside' | 'queenside',
         playerSlotIndex: number
     ): Promise<{ gameState: CSCState; status: string }> {
-        const res = await fetch(`/api/game/${this.gameId}/move`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ castle: { side }, playerSlotIndex })
-        });
-        return handleResponse(res, 'castle');
+        return postJson(`/api/game/${this.gameId}/move`, { castle: { side }, playerSlotIndex }, 'castle');
     }
 
     async drop(
@@ -85,29 +61,18 @@ export class GameApiClient {
         to: [number, number],
         playerSlotIndex: number
     ): Promise<{ gameState: CSCState; status: string }> {
-        const res = await fetch(`/api/game/${this.gameId}/drop`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pieceType, to, playerSlotIndex })
-        });
-        return handleResponse(res, 'drop');
+        return postJson(`/api/game/${this.gameId}/drop`, { pieceType, to, playerSlotIndex }, 'drop');
     }
 
     async pawnReplace(pieceType: PieceType, playerSlotIndex: number): Promise<{ gameState: CSCState; status: string }> {
-        const res = await fetch(`/api/game/${this.gameId}/pawn-replace`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pieceType, playerSlotIndex })
-        });
-        return handleResponse(res, 'pawn replace');
+        return postJson(
+            `/api/game/${this.gameId}/pawn-replace`,
+            { pieceType, playerSlotIndex },
+            'pawn replace'
+        );
     }
 
     async resign(playerSlotIndex: number): Promise<{ gameState: CSCState; status: string }> {
-        const res = await fetch(`/api/game/${this.gameId}/resign`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerSlotIndex })
-        });
-        return handleResponse(res, 'resign');
+        return postJson(`/api/game/${this.gameId}/resign`, { playerSlotIndex }, 'resign');
     }
 }

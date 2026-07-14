@@ -1,0 +1,50 @@
+import type { SoundConfig } from './audioTypes';
+import { BaseAudioSystem, type BaseAudioSystemOptions } from './BaseAudioSystem';
+import { logger } from '../platform/logger';
+
+export interface ConfigDrivenAudioSystemOptions extends BaseAudioSystemOptions {
+    /** Resume a suspended AudioContext before playing (tank-battle / space-war). */
+    resumeIfSuspended?: boolean;
+}
+
+/**
+ * Thin AudioSystem for games whose sounds are a flat SoundType → SoundConfig map.
+ */
+export class ConfigDrivenAudioSystem<TSound extends string> extends BaseAudioSystem {
+    private readonly configs: Partial<Record<TSound, SoundConfig>>;
+    private readonly resumeIfSuspended: boolean;
+
+    constructor(configs: Partial<Record<TSound, SoundConfig>>, options?: ConfigDrivenAudioSystemOptions) {
+        super(options);
+        this.configs = configs;
+        this.resumeIfSuspended = options?.resumeIfSuspended ?? false;
+    }
+
+    async playSound(soundType: TSound | string): Promise<void> {
+        if (!this.getIsEnabled()) return;
+
+        await this.initializeAudio();
+
+        if (this.resumeIfSuspended && this.audioContext?.state === 'suspended') {
+            try {
+                await this.audioContext.resume();
+            } catch {
+                return;
+            }
+        }
+
+        const config = this.configs[soundType as TSound];
+        if (config) {
+            this.playSoundConfig(config);
+        } else {
+            logger.warn(`Unknown sound type: ${soundType}`);
+        }
+    }
+}
+
+export function createConfigDrivenAudioSystem<TSound extends string>(
+    configs: Partial<Record<TSound, SoundConfig>>,
+    options?: ConfigDrivenAudioSystemOptions
+): ConfigDrivenAudioSystem<TSound> {
+    return new ConfigDrivenAudioSystem(configs, options);
+}

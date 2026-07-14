@@ -1,12 +1,11 @@
 import type { GameRecord, TTTState, OpenGameInfo } from '$lib/game/types';
-
-async function handleResponse<T>(res: Response, op: string): Promise<T> {
-    if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        throw new Error(data.error ?? `Failed to ${op}`);
-    }
-    return res.json() as Promise<T>;
-}
+import {
+    postNamedSeatCreate,
+    fetchGameById,
+    fetchOpenGames,
+    postNamedSeatJoin,
+    postJson
+} from 'multiplayer-framework/shared';
 
 export interface CreateGameResponse {
     gameId: string;
@@ -23,23 +22,15 @@ export class GameApiClient {
     constructor(private gameId: string) {}
 
     async getGameState(): Promise<GameRecord> {
-        const res = await fetch(`/api/game/${this.gameId}`);
-        return handleResponse(res, 'load game');
+        return fetchGameById(this.gameId);
     }
 
     static async createGame(playerName: string): Promise<CreateGameResponse> {
-        const res = await fetch('/api/game/new', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName })
-        });
-        return handleResponse(res, 'create game');
+        return postNamedSeatCreate({ playerName });
     }
 
     static async getOpenGames(): Promise<OpenGameInfo[]> {
-        const res = await fetch('/api/games/open');
-        const data = await handleResponse<OpenGamesResponse>(res, 'load open games');
-        return data.games;
+        return fetchOpenGames();
     }
 
     static async joinGame(
@@ -47,20 +38,10 @@ export class GameApiClient {
         playerName: string,
         _preferredSlot?: number
     ): Promise<{ success: boolean; player: { slotIndex: number; name: string }; game: GameRecord }> {
-        const res = await fetch(`/api/game/${gameId}/join`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerName })
-        });
-        return handleResponse(res, 'join game');
+        return postNamedSeatJoin(gameId, playerName);
     }
 
     async place(cell: number, playerSlotIndex: number): Promise<{ gameState: TTTState; status: string }> {
-        const res = await fetch(`/api/game/${this.gameId}/place`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cell, playerSlotIndex })
-        });
-        return handleResponse(res, 'place move');
+        return postJson(`/api/game/${this.gameId}/place`, { cell, playerSlotIndex }, 'place move');
     }
 }

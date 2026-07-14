@@ -8,7 +8,7 @@
 
 import type { GameStateData, GameState } from '$lib/game/types';
 import type { SingularityWireAction, SingularityActionPresentation } from '$lib/game/actions/types';
-import { detectSeqGap, shouldApplySnapshot } from 'multiplayer-framework/shared';
+import { createActionSyncClient, type ActionSyncClient } from 'multiplayer-framework/shared';
 import { serializeGameState } from '$lib/game/state/gameStateSerializer';
 import { applyPolicySyncPresentationToData } from '$lib/game/state/policySyncPresentation';
 
@@ -51,40 +51,40 @@ function toWireGameStateData(state: GameStateData | GameState): GameStateData {
 }
 
 export class SingularitySyncClient {
-    private syncState: SingularitySyncState = {
-        state: null,
-        localSeq: 0,
-        prevState: null
-    };
-
-    private onChange:
-        | ((state: GameStateData, prev: GameStateData | null, action?: SingularityWireAction) => void)
-        | null = null;
+    private readonly client: ActionSyncClient<GameStateData, SingularityWireAction> = createActionSyncClient({
+        reduce: () => {
+            /* presentation / seq-only — see applyActionToState */
+        },
+        clone: cloneGameStateData,
+        prevMode: 'clone',
+        reportStale: true,
+        applyActionToState: (next, action, seq) => {
+            if (action.type === 'advanceSimulation' && action.presentation) {
+                applySimulationPresentationToData(next, action.presentation);
+            }
+            next.actionSeq = seq;
+        },
+        onDuplicate: ({ action, seq, state, prevState, localSeq, notify }) => {
+            if (action.type === 'advanceSimulation' && action.presentation && state) {
+                applySimulationPresentationToData(state, action.presentation);
+                notify(state, prevState, action);
+            }
+            return seq < localSeq ? 'stale' : 'duplicate';
+        }
+    });
 
     getSnapshot(): SingularitySyncState {
-        return this.syncState;
+        return this.client.getSnapshot();
     }
 
     onStateChange(
         callback: (state: GameStateData, prev: GameStateData | null, action?: SingularityWireAction) => void
     ): void {
-        this.onChange = callback;
+        this.client.onStateChange(callback);
     }
 
     applySnapshot(gameState: GameStateData, seq: number, lastUpdateAt?: number): void {
-        if (!gameState) return;
-
-        if (this.syncState.state && !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)) {
-            return;
-        }
-
-        const prev = this.syncState.state;
-        this.syncState = {
-            state: cloneGameStateData(gameState),
-            localSeq: seq,
-            prevState: prev ? cloneGameStateData(prev) : null
-        };
-        this.onChange?.(this.syncState.state!, prev);
+        this.client.applySnapshot(gameState, seq, lastUpdateAt);
     }
 
     applyAction(
@@ -92,58 +92,17 @@ export class SingularitySyncClient {
         action: SingularityWireAction,
         lastUpdateAt?: number
     ): 'ok' | 'duplicate' | 'stale' | 'gap' | 'no_state' {
-        const gap = detectSeqGap(this.syncState.localSeq, seq);
-        if (gap.kind === 'duplicate') {
-            // Even duplicate actions should apply presentation if present (Galactopoly lesson)
-            if (action.type === 'advanceSimulation' && action.presentation && this.syncState.state) {
-                applySimulationPresentationToData(this.syncState.state, action.presentation);
-                this.onChange?.(this.syncState.state, this.syncState.prevState, action);
-            }
-            return seq < this.syncState.localSeq ? 'stale' : 'duplicate';
-        }
-        if (gap.kind === 'gap') {
-            return 'gap';
-        }
-
-        if (!this.syncState.state) {
-            return 'no_state';
-        }
-
-        void lastUpdateAt;
-
-        const prev = cloneGameStateData(this.syncState.state);
-        const next = cloneGameStateData(this.syncState.state);
-
-        if (action.type === 'advanceSimulation' && action.presentation) {
-            applySimulationPresentationToData(next, action.presentation);
-        }
-        // Player and proposal actions: seq-tracked only; state unchanged until next snapshot/tick
-
-        next.actionSeq = seq;
-        this.syncState.state = next;
-        this.syncState.localSeq = seq;
-        this.syncState.prevState = prev;
-        this.onChange?.(next, prev, action);
-        return 'ok';
+        return this.client.applyAction(seq, action, lastUpdateAt);
     }
 
     async resyncFromRoom(
         loadGame: (gameId: string) => Promise<{ gameState?: GameStateData; actionSeq?: number } | null>,
         gameId: string
     ): Promise<void> {
-        const loaded = await loadGame(gameId);
-        const gs = loaded?.gameState;
-        if (!gs) return;
-        this.applySnapshot(gs, loaded?.actionSeq ?? gs.actionSeq ?? 0);
+        await this.client.resyncFromRoom(loadGame, gameId);
     }
 
     reset(initial: GameStateData | GameState, seq?: number): void {
-        const wire = toWireGameStateData(initial);
-        this.syncState = {
-            state: wire,
-            localSeq: seq ?? wire.actionSeq ?? 0,
-            prevState: null
-        };
-        this.onChange?.(this.syncState.state!, null);
+        this.client.reset(toWireGameStateData(initial), seq);
     }
 }

@@ -1,11 +1,10 @@
 import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
 import type { GalacticConflictAction } from '$lib/game/actions/types';
 import { reduceGalacticConflict } from '$lib/game/actions/reduce';
-import { detectSeqGap, shouldApplySnapshot } from 'multiplayer-framework/shared';
-
-function cloneGameState(state: GalacticGameStateData): GalacticGameStateData {
-    return JSON.parse(JSON.stringify(state)) as GalacticGameStateData;
-}
+import {
+    createActionSyncClient,
+    type ActionSyncClient
+} from 'multiplayer-framework/shared';
 
 export interface GalacticConflictSyncState {
     state: GalacticGameStateData | null;
@@ -13,33 +12,23 @@ export interface GalacticConflictSyncState {
 }
 
 export class GalacticConflictSyncClient {
-    private syncState: GalacticConflictSyncState = {
-        state: null,
-        localSeq: 0
-    };
-
-    private onChange: ((state: GalacticGameStateData, action?: GalacticConflictAction) => void) | null = null;
+    private readonly client: ActionSyncClient<GalacticGameStateData, GalacticConflictAction> =
+        createActionSyncClient({
+            reduce: reduceGalacticConflict,
+            prevMode: 'none'
+        });
 
     getSnapshot(): GalacticConflictSyncState {
-        return this.syncState;
+        const snap = this.client.getSnapshot();
+        return { state: snap.state, localSeq: snap.localSeq };
     }
 
     onStateChange(callback: (state: GalacticGameStateData, action?: GalacticConflictAction) => void): void {
-        this.onChange = callback;
+        this.client.onStateChange((state, _prev, action) => callback(state, action));
     }
 
     applySnapshot(gameState: GalacticGameStateData, seq: number, lastUpdateAt?: number): void {
-        if (!gameState) return;
-
-        if (this.syncState.state && !shouldApplySnapshot(this.syncState.localSeq, seq, lastUpdateAt, undefined)) {
-            return;
-        }
-
-        this.syncState = {
-            state: cloneGameState(gameState),
-            localSeq: seq
-        };
-        this.onChange?.(this.syncState.state!);
+        this.client.applySnapshot(gameState, seq, lastUpdateAt);
     }
 
     applyAction(
@@ -47,42 +36,18 @@ export class GalacticConflictSyncClient {
         action: GalacticConflictAction,
         lastUpdateAt?: number
     ): 'ok' | 'duplicate' | 'gap' | 'no_state' {
-        const gap = detectSeqGap(this.syncState.localSeq, seq);
-        if (gap.kind === 'duplicate') {
-            return 'duplicate';
-        }
-        if (gap.kind === 'gap') {
-            return 'gap';
-        }
-
-        if (!this.syncState.state) {
-            return 'no_state';
-        }
-
-        const next = cloneGameState(this.syncState.state);
-        reduceGalacticConflict(next, action);
-        this.syncState.state = next;
-        this.syncState.localSeq = seq;
-        void lastUpdateAt;
-        this.onChange?.(next, action);
-        return 'ok';
+        const result = this.client.applyAction(seq, action, lastUpdateAt);
+        return result === 'stale' ? 'duplicate' : result;
     }
 
     async resyncFromRoom(
         loadGame: (gameId: string) => Promise<{ gameState?: GalacticGameStateData; actionSeq?: number } | null>,
         gameId: string
     ): Promise<void> {
-        const loaded = await loadGame(gameId);
-        const gs = loaded?.gameState;
-        if (!gs) return;
-        this.applySnapshot(gs, loaded.actionSeq ?? gs.actionSeq ?? 0);
+        await this.client.resyncFromRoom(loadGame, gameId);
     }
 
     reset(initial: GalacticGameStateData, seq?: number): void {
-        this.syncState = {
-            state: cloneGameState(initial),
-            localSeq: seq ?? initial.actionSeq ?? 0
-        };
-        this.onChange?.(this.syncState.state!);
+        this.client.reset(initial, seq);
     }
 }

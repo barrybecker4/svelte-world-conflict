@@ -74,3 +74,15 @@ _Avoid_: event (generic), patch, move (when you mean the wire command)
 **seq**:
 Monotonic per-game action sequence number. Snapshots (`gameSnapshot`) carry the seq they reflect; incremental updates use `gameAction.seq`. Clients ignore duplicates and request a snapshot on gap. Utilities live in `shared/sync/seq.ts`.
 _Avoid_: tick (tank-battle sim step — related but not identical), lastUpdateAt alone (version timestamp complements seq)
+
+**Action sync client**:
+Generic client-side shell (`createActionSyncClient` / `ActionSyncClient` in `shared/sync/actionSyncClient.ts`) that applies `gameSnapshot` / `gameAction` using **seq** helpers; **Game packages** supply `reduce` (and optional clone / presentation hooks) via thin typed wrappers.
+_Avoid_: SyncClient (unless naming a game-specific wrapper), reducer (when you mean the whole shell)
+
+**Named-seat game API helpers**:
+Shared HTTP helpers for lobby/CRUD routes used by named-seat **Game packages** (`handleApiResponse`, `fetchNamedSeatGameState`, `postNamedSeatCreate`, `postNamedSeatJoin`, `postNamedSeatStart`, etc. in `shared/client/namedSeatGameApi.ts`). Per-game mutations stay in each package's `GameApiClient`.
+_Avoid_: GameApiClient (that is the game-facing class), REST client (generic)
+
+**Lobby merge factory**:
+Shared constructors for common open-games merge options (`createDefaultPendingLobbyMergeOptions`, `createSlotConfigLobbyMergeOptions` in `shared/lobby/lobbyMergeFactories.ts`). Display row mapping stays in the **Game package**.
+_Avoid_: OpenGamesManager (shared-ui orchestration), lobby reducer (prefer **Lobby update** + `reduceLobbyGames`)

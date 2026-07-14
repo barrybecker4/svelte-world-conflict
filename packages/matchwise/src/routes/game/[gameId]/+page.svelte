@@ -28,7 +28,7 @@
     import TriadsModal from '$lib/components/TriadsModal.svelte';
     import TriplesCountBadge from '$lib/components/TriplesCountBadge.svelte';
     import ClaimFlyLayer from '$lib/components/ClaimFlyLayer.svelte';
-    import { getWaitingRoomSlotInfo } from '$lib/client/waitingRoomSlotInfo';
+    import { getWaitingRoomSlotInfo } from 'shared-ui';
     import { canClaimMatches, joinMatchwiseGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
     import { isPracticeGame, findAllMatches, normalizeMatchwiseState, describeInvalidMatch } from '$lib/game/logic';
