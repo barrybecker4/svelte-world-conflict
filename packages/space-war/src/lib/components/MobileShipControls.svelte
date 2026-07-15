@@ -48,6 +48,19 @@
         onControl({ rotate, thrust, cloak, shiftEnergy });
     }
 
+    function holdDown(e: PointerEvent, apply: () => void) {
+        if (disabled) return;
+        e.preventDefault();
+        apply();
+        emit();
+    }
+
+    function holdUp(e: PointerEvent, apply: () => void) {
+        e.preventDefault();
+        apply();
+        emit();
+    }
+
     function toggleCloak() {
         if (disabled) return;
         cloak = !cloak;
@@ -73,40 +86,64 @@
             <button
                 type="button"
                 {disabled}
-                onpointerdown={() => {
-                    rotate = 'left';
-                    emit();
-                }}
-                onpointerup={() => {
-                    rotate = 'straight';
-                    emit();
-                }}
+                onpointerdown={e =>
+                    holdDown(e, () => {
+                        rotate = 'left';
+                    })}
+                onpointerup={e =>
+                    holdUp(e, () => {
+                        rotate = 'straight';
+                    })}
+                onpointercancel={e =>
+                    holdUp(e, () => {
+                        rotate = 'straight';
+                    })}
+                onpointerleave={e =>
+                    holdUp(e, () => {
+                        rotate = 'straight';
+                    })}
                 data-testid="mobile-left">Left</button
             >
             <button
                 type="button"
                 {disabled}
-                onpointerdown={() => {
-                    thrust = true;
-                    emit();
-                }}
-                onpointerup={() => {
-                    thrust = false;
-                    emit();
-                }}
+                onpointerdown={e =>
+                    holdDown(e, () => {
+                        thrust = true;
+                    })}
+                onpointerup={e =>
+                    holdUp(e, () => {
+                        thrust = false;
+                    })}
+                onpointercancel={e =>
+                    holdUp(e, () => {
+                        thrust = false;
+                    })}
+                onpointerleave={e =>
+                    holdUp(e, () => {
+                        thrust = false;
+                    })}
                 data-testid="mobile-thrust">Thrust</button
             >
             <button
                 type="button"
                 {disabled}
-                onpointerdown={() => {
-                    rotate = 'right';
-                    emit();
-                }}
-                onpointerup={() => {
-                    rotate = 'straight';
-                    emit();
-                }}
+                onpointerdown={e =>
+                    holdDown(e, () => {
+                        rotate = 'right';
+                    })}
+                onpointerup={e =>
+                    holdUp(e, () => {
+                        rotate = 'straight';
+                    })}
+                onpointercancel={e =>
+                    holdUp(e, () => {
+                        rotate = 'straight';
+                    })}
+                onpointerleave={e =>
+                    holdUp(e, () => {
+                        rotate = 'straight';
+                    })}
                 data-testid="mobile-right">Right</button
             >
         </div>
@@ -114,28 +151,44 @@
             <button
                 type="button"
                 {disabled}
-                onpointerdown={() => {
-                    shiftEnergy = 'toWeapon';
-                    emit();
-                }}
-                onpointerup={() => {
-                    shiftEnergy = 'none';
-                    emit();
-                }}
+                onpointerdown={e =>
+                    holdDown(e, () => {
+                        shiftEnergy = 'toWeapon';
+                    })}
+                onpointerup={e =>
+                    holdUp(e, () => {
+                        shiftEnergy = 'none';
+                    })}
+                onpointercancel={e =>
+                    holdUp(e, () => {
+                        shiftEnergy = 'none';
+                    })}
+                onpointerleave={e =>
+                    holdUp(e, () => {
+                        shiftEnergy = 'none';
+                    })}
                 data-testid="mobile-weapon">Weapon+</button
             >
             <button type="button" {disabled} onclick={onHyperspace} data-testid="mobile-hyperspace">Hyperspace</button>
             <button
                 type="button"
                 {disabled}
-                onpointerdown={() => {
-                    shiftEnergy = 'toShield';
-                    emit();
-                }}
-                onpointerup={() => {
-                    shiftEnergy = 'none';
-                    emit();
-                }}
+                onpointerdown={e =>
+                    holdDown(e, () => {
+                        shiftEnergy = 'toShield';
+                    })}
+                onpointerup={e =>
+                    holdUp(e, () => {
+                        shiftEnergy = 'none';
+                    })}
+                onpointercancel={e =>
+                    holdUp(e, () => {
+                        shiftEnergy = 'none';
+                    })}
+                onpointerleave={e =>
+                    holdUp(e, () => {
+                        shiftEnergy = 'none';
+                    })}
                 data-testid="mobile-shield">Shield+</button
             >
         </div>
@@ -153,6 +206,10 @@
         gap: 0.5rem;
         padding: 0.5rem;
         background: rgba(15, 23, 42, 0.9);
+        touch-action: manipulation;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
     }
     @media (pointer: coarse) {
         .mobile-controls {
@@ -186,6 +243,9 @@
         background: rgba(30, 41, 59, 0.9);
         color: var(--text-primary);
         font-size: 0.75rem;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
         touch-action: manipulation;
     }
     button.active {

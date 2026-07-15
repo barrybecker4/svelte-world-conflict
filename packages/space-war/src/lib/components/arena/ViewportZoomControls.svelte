@@ -49,6 +49,9 @@
         color: var(--text-primary);
         font-size: 1.25rem;
         line-height: 1;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
         touch-action: manipulation;
     }
     .zoom-btn:disabled {
