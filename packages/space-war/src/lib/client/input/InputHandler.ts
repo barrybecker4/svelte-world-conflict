@@ -12,12 +12,15 @@ const PREVENT_DEFAULT_KEYS = new Set([
     'z',
     'x',
     'c',
+    'escape',
     'arrowleft',
     'arrowright',
     'arrowup',
     'arrowdown',
     ' '
 ]);
+
+const HYPERSPACE_KEYS = new Set(['x', 'escape']);
 
 export interface InputChange {
     control: ShipControl;
@@ -85,15 +88,15 @@ export class InputHandler {
     }
 
     private onKeyDown(e: KeyboardEvent): void {
-        if (e.repeat && e.key.toLowerCase() !== 'x') return;
-        this.maybeUnlock();
         const key = e.key.toLowerCase();
+        if (e.repeat && !HYPERSPACE_KEYS.has(key)) return;
+        this.maybeUnlock();
         if (PREVENT_DEFAULT_KEYS.has(key)) {
             e.preventDefault();
         }
         const firePhaser = key === 'q' || key === 'arrowdown';
         const firePhoton = key === 'e' || key === ' ';
-        const hyperspace = key === 'x';
+        const hyperspace = HYPERSPACE_KEYS.has(key);
         this.keys.add(key);
         if (this.enabled) {
             this.emit(firePhaser, firePhoton, hyperspace);

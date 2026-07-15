@@ -28,5 +28,6 @@ describe('keysToShipControl', () => {
         expect(keysFirePhoton(new Set(['e']))).toBe(true);
         expect(keysFirePhoton(new Set([' ']))).toBe(true);
         expect(keysHyperspace(new Set(['x']))).toBe(true);
+        expect(keysHyperspace(new Set(['escape']))).toBe(true);
     });
 });

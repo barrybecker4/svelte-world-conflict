@@ -23,5 +23,5 @@ export function keysFirePhoton(keys: ReadonlySet<string>): boolean {
 }
 
 export function keysHyperspace(keys: ReadonlySet<string>): boolean {
-    return keys.has('x');
+    return keys.has('x') || keys.has('escape');
 }
