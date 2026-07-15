@@ -1,9 +1,7 @@
-import { getSlotInfoFromGame, type BaseSlotInfo } from 'shared-ui';
+import { createPendingSlotInfoBuilder, type ShellPlayerSlotInfo } from 'shared-ui';
 import type { PendingGameData } from '$lib/game/entities/gameTypes';
 
-export interface WaitingRoomSlotInfo extends BaseSlotInfo {
-    color: string;
-}
+export type WaitingRoomSlotInfo = ShellPlayerSlotInfo;
 
 export interface WaitingRoomSlotInfoOptions {
     currentPlayerId: number | null;
@@ -17,15 +15,11 @@ export function buildWaitingRoomSlotInfo(
     slotIndex: number,
     options: WaitingRoomSlotInfoOptions
 ): WaitingRoomSlotInfo {
-    const slotInfo = getSlotInfoFromGame(game, slotIndex, {
+    return createPendingSlotInfoBuilder({
+        maxPlayers: options.maxPlayers,
+        getPlayerColor: options.getPlayerColor
+    })(game, slotIndex, {
         currentPlayerId: options.currentPlayerId,
-        currentPlayerName: options.currentPlayerName,
-        getPlayerColor: options.getPlayerColor,
-        maxPlayers: options.maxPlayers
+        currentPlayerName: options.currentPlayerName ?? null
     });
-
-    return {
-        ...slotInfo,
-        color: slotInfo.color ?? options.getPlayerColor(slotIndex)
-    };
 }

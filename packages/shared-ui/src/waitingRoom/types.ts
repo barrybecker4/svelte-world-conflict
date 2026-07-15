@@ -1,0 +1,88 @@
+import type { WebSocketConfig } from 'multiplayer-framework/shared';
+import type { BaseSlotInfo } from '../utils/slotUtils';
+
+/** Structural minimum for a PENDING Game at the Waiting Room Shell seam. */
+export type PendingGameLike = {
+    status: string;
+    players?: Array<{ slotIndex: number; name?: string | null }>;
+    pendingConfiguration?: {
+        playerSlots?: Array<{
+            slotIndex: number;
+            type: string;
+            name?: string;
+            defaultName?: string;
+        }>;
+        settings?: unknown;
+    };
+};
+
+export type WaitingRoomCreatorRecord = {
+    playerId: string;
+    playerSlotIndex: number;
+    playerName: string;
+    isCreator: boolean;
+};
+
+export interface WaitingRoomSeatStorage {
+    loadGameCreator(gameId: string): WaitingRoomCreatorRecord | null;
+    saveGameCreator(gameId: string, record: WaitingRoomCreatorRecord): void;
+    clearGameCreator(): void;
+    loadPlayerName(): string | null;
+    savePlayerName(name: string): void;
+}
+
+export type JoinGameResult = {
+    success?: boolean;
+    player?: { slotIndex: number; name: string };
+    gameStarted?: boolean;
+    error?: string;
+};
+
+export interface WaitingRoomGamePort<TPending extends PendingGameLike> {
+    getGame(gameId: string): Promise<{ status: string } & TPending>;
+    joinGame(gameId: string, name: string): Promise<JoinGameResult>;
+    startGame(gameId: string): Promise<void>;
+    leaveGame(gameId: string, slotIndex: number): Promise<void>;
+}
+
+export type WaitingRoomSlotContext = {
+    currentPlayerId: number | null;
+    currentPlayerName: string | null;
+};
+
+/** Slot display for PlayerSlotCard (color required). Distinct from getWaitingRoomSlotInfo's union. */
+export type ShellPlayerSlotInfo = BaseSlotInfo & { color: string };
+
+export type WaitingRoomSlotBuilder<TPending extends PendingGameLike> = (
+    game: TPending | null,
+    slotIndex: number,
+    ctx: WaitingRoomSlotContext
+) => ShellPlayerSlotInfo;
+
+export type WaitingRoomSettingsLine<TPending extends PendingGameLike> = (
+    game: TPending | null
+) => { prefix: string; text: string };
+
+export type WaitingRoomCopy = {
+    loadingText: string;
+    joinTitle: string;
+    namePlaceholder: string;
+    startLabel: string;
+    startAnywayLabel: string;
+    startAnywayHint: string;
+    leaveLabel: string;
+};
+
+/** Game Adapter at the Waiting Room Shell Seam. */
+export interface WaitingRoomAdapter<TPending extends PendingGameLike> {
+    maxPlayers: number;
+    waitingPollMs: number;
+    wsConfig: WebSocketConfig;
+    storage: WaitingRoomSeatStorage;
+    game: WaitingRoomGamePort<TPending>;
+    buildSlotInfo: WaitingRoomSlotBuilder<TPending>;
+    settingsLine: WaitingRoomSettingsLine<TPending>;
+    copy: WaitingRoomCopy;
+    /** Default true — Host can start with open slots (AI fill). */
+    hostCanStartWithOpenSlots?: boolean;
+}

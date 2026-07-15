@@ -81,6 +81,21 @@ export { default as PlayerSlotCard } from './components/waitingRoom/PlayerSlotCa
 export { default as WaitingRoomStatusMessage } from './components/waitingRoom/WaitingRoomStatusMessage.svelte';
 export { default as GameInfoHeader } from './components/waitingRoom/GameInfoHeader.svelte';
 export { default as InviteLinkButton } from './components/waitingRoom/InviteLinkButton.svelte';
+export { default as WaitingRoomShell } from './components/waitingRoom/WaitingRoomShell.svelte';
+export { createPendingSlotInfoBuilder } from './waitingRoom/createPendingSlotInfoBuilder';
+export type {
+    PendingGameLike,
+    ShellPlayerSlotInfo,
+    WaitingRoomAdapter,
+    WaitingRoomCopy,
+    WaitingRoomCreatorRecord,
+    WaitingRoomGamePort,
+    WaitingRoomSeatStorage,
+    WaitingRoomSettingsLine,
+    WaitingRoomSlotBuilder,
+    WaitingRoomSlotContext,
+    JoinGameResult
+} from './waitingRoom/types';
 
 // Utils
 export * from './utils/currencyScaleTooltip';

@@ -67,6 +67,10 @@ _Avoid_: polling-only lobby, bare `gameUpdated` without summary for slot UI
 **Waiting room notify**:
 On roster changes while `PENDING`, always push to both the in-game channel (`gameId`) and the lobby channel. Use `notifyLobbyRosterChange()` in `shared/lobbyRosterNotify.ts`. ADR: [0011-waiting-room-notify-contract](../../docs/adr/0011-waiting-room-notify-contract.md).
 
+**Waiting Room Shell**:
+Shared **PENDING** overlay UI in `shared-ui` (`WaitingRoomShell`) for arena-style named-seat lobbies: hydrate seat from client storage, refresh/join/start/leave via a game Adapter, auto-claim open seat, slot grid, Host start (including start-with-open-slots), and `useWaitingRoomSync` wiring. **Game packages** supply constants, copy, `settingsLine`, colors, and thin `GameApiClient` / storage Adapters (Tank Battle and Space War today). Not open-games home lobby UI; not party `*WaitingView`; not strategy WaitingRooms with embedded settings editors.
+_Avoid_: duplicating Tank/Space WaitingRoom shells; conflating with lobby **Host** vs **Tick Room Host**
+
 **Action**:
 A typed, deterministic command (e.g. `tickFrame`, `attack_region`) that the authoritative server validates and applies via a game-specific reducer; broadcast to clients as `gameAction` with monotonic **seq** so clients replay the same transitions without full state diffs.
 _Avoid_: event (generic), patch, move (when you mean the wire command)
