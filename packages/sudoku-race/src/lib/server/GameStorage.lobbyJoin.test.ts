@@ -115,7 +115,7 @@ describe('GameStorage lobby join', () => {
         vi.spyOn(kv, 'get').mockResolvedValue(kvPending);
         vi.spyOn(remote, 'deleteGame').mockResolvedValue(undefined);
         vi.spyOn(remote, 'saveGame').mockRejectedValue(
-            new Error('[WebSocketWorkerGameRecordStore] saveGame fetch failed for game sudoku-lobby-join: fetch failed')
+            new Error('[WorkerGameRecordStore] saveGame fetch failed for game sudoku-lobby-join: fetch failed')
         );
         const putSpy = vi.spyOn(kv, 'put').mockResolvedValue(undefined);
 

@@ -4,7 +4,9 @@
 
 export interface PendingSeatPlayer {
     slotIndex: number;
-    name?: string;
+    name?: string | null;
+    color?: string;
+    isAI?: boolean;
 }
 
 export interface PendingGameLike {

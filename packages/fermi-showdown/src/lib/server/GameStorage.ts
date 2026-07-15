@@ -2,16 +2,18 @@ import {
     logger,
     assertPendingVersionUnchanged,
     VersionConflictError as FrameworkVersionConflictError,
-    withPendingGameSaveLock
+    withPendingGameSaveLock,
+    createWorkerGameRecordStore,
+    type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
-import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isFermiGameRecord } from '$lib/game/guards';
 import { advanceFermiPhases } from '$lib/game/phases';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 const OPEN_GAMES_KEY = 'fermi_open_games';
 const GAME_PREFIX = 'fermi_game:';
@@ -27,13 +29,16 @@ export class VersionConflictError extends FrameworkVersionConflictError {
 
 export class GameStorage {
     private kv: KVStorage;
-    private remote: WebSocketWorkerGameRecordStore;
+    private remote: WorkerGameRecordStore<GameRecord>;
     private platform: App.Platform;
 
     constructor(platform: App.Platform) {
         this.platform = platform;
         this.kv = new KVStorage(platform);
-        this.remote = new WebSocketWorkerGameRecordStore();
+        this.remote = createWorkerGameRecordStore<GameRecord>({
+            websocketConfig: WEBSOCKET_CONFIG,
+            useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
     }
 
     static create(platform: App.Platform): GameStorage {

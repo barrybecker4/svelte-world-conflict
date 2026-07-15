@@ -2,7 +2,9 @@ import {
     logger,
     assertPendingVersionUnchanged,
     VersionConflictError as FrameworkVersionConflictError,
-    withPendingGameSaveLock
+    withPendingGameSaveLock,
+    createWorkerGameRecordStore,
+    type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
@@ -10,7 +12,7 @@ import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isMatchwiseGameRecord } from '$lib/game/guards';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 const GAME_PREFIX = 'matchwise_game:';
 const OPEN_GAMES_KEY = 'matchwise_open_games';
@@ -26,13 +28,16 @@ export class VersionConflictError extends FrameworkVersionConflictError {
 
 export class GameStorage {
     private kv: KVStorage;
-    private remote: WebSocketWorkerGameRecordStore;
+    private remote: WorkerGameRecordStore<GameRecord>;
     private platform: App.Platform;
 
     constructor(platform: App.Platform) {
         this.platform = platform;
         this.kv = new KVStorage(platform);
-        this.remote = new WebSocketWorkerGameRecordStore();
+        this.remote = createWorkerGameRecordStore<GameRecord>({
+            websocketConfig: WEBSOCKET_CONFIG,
+            useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
     }
 
     static create(platform: App.Platform): GameStorage {

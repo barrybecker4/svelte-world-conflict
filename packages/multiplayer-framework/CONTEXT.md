@@ -99,6 +99,10 @@ _Avoid_: GameApiClient (that is the game-facing class), REST client (generic)
 Server request-handler factories in `server/routes/` for common lobby shells: open games, admin stats, feedback, game-state GET, named-seat join, host start (`createHostStartHandler`), pending disconnect player-event (`createPendingDisconnectPlayerEventHandler`), and arena leave (`createLeavePendingGameHandler`). **Game packages** supply storage, redact/activate/canStart, and notify adapters.
 _Avoid_: copying start/player-event/leave HTTP shells across party games; putting game-action endpoints in the framework
 
+**Named Seat Party Route Kit**:
+`createNamedSeatPartyRouteKit` (+ `createNamedSeatLobbyReadyApplyJoin` / color-seat helpers) bundles join and optional pending-disconnect `player-event` for colored named-seat party Games. **Game packages** keep one thin adapter module that supplies storage, colors, `applyJoin` (or lobby-ready helper), redact, notify, and optional `onSuccess` / rejoin / verifyMode — not twin copy-paste `+server.ts` files.
+_Avoid_: empty per-game `WebSocketWorkerGameRecordStore` subclasses (use `createWorkerGameRecordStore`); re-inlining identical player-event adapters
+
 **Lobby merge factory**:
 Shared constructors for common open-games merge options (`createDefaultPendingLobbyMergeOptions`, `createSlotConfigLobbyMergeOptions` in `shared/lobby/lobbyMergeFactories.ts`). Display row mapping stays in the **Game package**.
 _Avoid_: OpenGamesManager (shared-ui orchestration), lobby reducer (prefer **Lobby update** + `reduceLobbyGames`)
@@ -108,8 +112,8 @@ Factory `createKvStorageFromBinding(platform, bindingName)` in `server/storage/c
 _Avoid_: per-game reimplementation of `KVStorageAdapter` construction
 
 **Worker game-record store**:
-HTTP client for the **Shared game-state store** (`GET` / `PUT` / `DELETE` `/state?gameId=`) via `WorkerGameRecordStore` / `createWorkerGameRecordStore` in `shared/storage/workerGameRecordStore.ts`. **Game packages** pass `websocketConfig` (and optional `useLocal`) in a thin subclass or factory call.
-_Avoid_: WebSocketWorkerGameRecordStore as a long-lived domain name (legacy alias only), inventing per-game `/state` clients
+HTTP client for the **Shared game-state store** (`GET` / `PUT` / `DELETE` `/state?gameId=`) via `WorkerGameRecordStore` / `createWorkerGameRecordStore` in `shared/storage/workerGameRecordStore.ts`. **Game packages** call the factory with `websocketConfig` (and optional `useLocal`); do not mint empty subclasses.
+_Avoid_: WebSocketWorkerGameRecordStore as a long-lived domain name (legacy alias / custom DO clients only — e.g. Singularity, Depths), inventing per-game `/state` clients
 
 **Named-seat lobby summary**:
 Shared mapper `gameRecordToNamedSeatLobbySummary` in `shared/lobby/namedSeatLobbySummary.ts` from a seated-name **Game** record to `LobbyGameSummary`. Arena/strategy games that add extra summary fields keep local wrappers.

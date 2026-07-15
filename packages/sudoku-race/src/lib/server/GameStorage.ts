@@ -1,7 +1,9 @@
 import {
     logger,
     assertPendingVersionUnchanged,
-    VersionConflictError as FrameworkVersionConflictError
+    VersionConflictError as FrameworkVersionConflictError,
+    createWorkerGameRecordStore,
+    type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
@@ -10,7 +12,7 @@ import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isSudokuGameRecord } from '$lib/game/guards';
 import { advanceSudokuPhases } from '$lib/game/actions';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { isConnectionError } from './networkUtils';
 
 const GAME_PREFIX = 'sudoku_race_game:';
@@ -26,13 +28,16 @@ export class VersionConflictError extends FrameworkVersionConflictError {
 
 export class GameStorage {
     private kv: KVStorage;
-    private remote: WebSocketWorkerGameRecordStore;
+    private remote: WorkerGameRecordStore<GameRecord>;
     private platform: App.Platform;
 
     constructor(platform: App.Platform) {
         this.platform = platform;
         this.kv = new KVStorage(platform);
-        this.remote = new WebSocketWorkerGameRecordStore();
+        this.remote = createWorkerGameRecordStore<GameRecord>({
+            websocketConfig: WEBSOCKET_CONFIG,
+            useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
     }
 
     static create(platform: App.Platform): GameStorage {

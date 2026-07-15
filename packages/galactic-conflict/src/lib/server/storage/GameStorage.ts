@@ -11,7 +11,9 @@ import {
     assertPendingVersionUnchanged,
     bumpPendingLastUpdateAt,
     VersionConflictError as FrameworkVersionConflictError,
-    withPendingGameSaveLock
+    withPendingGameSaveLock,
+    createWorkerGameRecordStore,
+    type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
 import {
@@ -30,7 +32,7 @@ import {
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
 import { GameStatusHandler } from './GameStatusHandler';
-import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 const GAME_KEY_PREFIX = 'gc_game:';
 
@@ -41,12 +43,15 @@ export class GameStorage {
     private platform: App.Platform;
     private cacheCoordinator: GameCacheCoordinator;
     private statusHandler: GameStatusHandler;
-    private remoteStore: WebSocketWorkerGameRecordStore;
+    private remoteStore: WorkerGameRecordStore<GameRecord>;
 
     constructor(platform: App.Platform) {
         this.storage = new KVStorage(platform);
         this.platform = platform;
-        this.remoteStore = new WebSocketWorkerGameRecordStore();
+        this.remoteStore = createWorkerGameRecordStore<GameRecord>({
+            websocketConfig: WEBSOCKET_CONFIG,
+            useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
 
         // Initialize cache coordinator and status handler
         this.cacheCoordinator = new GameCacheCoordinator(this.storage);

@@ -3,6 +3,8 @@ export * from './openGames';
 export * from './gameStateGet';
 export * from './feedbackRoute';
 export * from './namedSeatJoin';
+export * from './namedSeatColorSeat';
+export * from './namedSeatPartyRouteKit';
 export * from './hostStart';
 export * from './pendingDisconnectPlayerEvent';
 export * from './leavePendingGame';

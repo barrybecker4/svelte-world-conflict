@@ -10,7 +10,9 @@ import {
     assertPendingVersionUnchanged,
     bumpPendingLastUpdateAt,
     VersionConflictError as FrameworkVersionConflictError,
-    withPendingGameSaveLock
+    withPendingGameSaveLock,
+    createWorkerGameRecordStore,
+    type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
 import {
@@ -29,9 +31,9 @@ import {
 } from './GameRecordOperations';
 import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
-import { WebSocketWorkerGameRecordStore } from './WebSocketWorkerGameRecordStore';
 import { SpaceWarRoomClient } from '$lib/server/room/SpaceWarRoomClient';
 import { recordGameStatsAfterSave } from './gameStatsAfterSave';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 const GAME_KEY_PREFIX = 'sw_game:';
 
@@ -41,12 +43,15 @@ export class GameStorage {
     private storage: KVStorage;
     private platform: App.Platform;
     private cacheCoordinator: GameCacheCoordinator;
-    private remoteStore: WebSocketWorkerGameRecordStore;
+    private remoteStore: WorkerGameRecordStore<GameRecord>;
 
     constructor(platform: App.Platform) {
         this.storage = new KVStorage(platform);
         this.platform = platform;
-        this.remoteStore = new WebSocketWorkerGameRecordStore();
+        this.remoteStore = createWorkerGameRecordStore<GameRecord>({
+            websocketConfig: WEBSOCKET_CONFIG,
+            useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
         this.cacheCoordinator = new GameCacheCoordinator(this.storage);
     }
 
