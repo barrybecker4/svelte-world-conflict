@@ -11,6 +11,9 @@ export interface DailyGameStats {
     whiteWins: number;
     blackWins: number;
     draws: number;
+    /** Human names from games that became ACTIVE (including unfinished). */
+    startedPlayerNames: string[];
+    /** Human names from games that completed. */
     uniquePlayerNames: string[];
 }
 
@@ -22,8 +25,23 @@ function createEmptyStats(date: string): DailyGameStats {
         whiteWins: 0,
         blackWins: 0,
         draws: 0,
+        startedPlayerNames: [],
         uniquePlayerNames: []
     };
+}
+
+function mergeHumanPlayerNames(
+    stats: DailyGameStats,
+    game: GameRecord,
+    field: 'startedPlayerNames' | 'uniquePlayerNames'
+): void {
+    const namesSet = new Set(stats[field] ?? []);
+    for (const player of game.players) {
+        if (!player.isAI && player.name?.trim()) {
+            namesSet.add(player.name.trim());
+        }
+    }
+    stats[field] = Array.from(namesSet);
 }
 
 function getTodayDateKey(): string {
@@ -57,6 +75,8 @@ export class GameStatsService {
             existing.whiteWins ??= 0;
             existing.blackWins ??= 0;
             existing.draws ??= 0;
+            existing.startedPlayerNames ??= [];
+            existing.uniquePlayerNames ??= [];
             return existing;
         }
         return createEmptyStats(date);
@@ -77,24 +97,21 @@ export class GameStatsService {
             else if (winner === 1) stats.blackWins++;
             else stats.draws++;
 
-            const namesSet = new Set(stats.uniquePlayerNames);
-            for (const player of game.players) {
-                if (!player.isAI && player.name?.trim()) {
-                    namesSet.add(player.name.trim());
-                }
-            }
-            stats.uniquePlayerNames = Array.from(namesSet);
+            mergeHumanPlayerNames(stats, game, 'uniquePlayerNames');
             await this.saveStats(stats);
         } catch (error) {
             logger.error('Error recording CSC game completion stats:', error);
         }
     }
 
-    async recordGameStarted(): Promise<void> {
+    async recordGameStarted(game?: GameRecord): Promise<void> {
         try {
             const date = getTodayDateKey();
             const stats = await this.getOrCreateStats(date);
             stats.gamesStarted++;
+            if (game) {
+                mergeHumanPlayerNames(stats, game, 'startedPlayerNames');
+            }
             await this.saveStats(stats);
         } catch (error) {
             logger.error('Error recording CSC game started stats:', error);
@@ -103,7 +120,15 @@ export class GameStatsService {
 
     async getDailyStats(date: string): Promise<DailyGameStats | null> {
         try {
-            return await this.kv.get<DailyGameStats>(this.getStatsKey(date));
+            const stats = await this.kv.get<DailyGameStats>(this.getStatsKey(date));
+            if (stats) {
+                stats.whiteWins ??= 0;
+                stats.blackWins ??= 0;
+                stats.draws ??= 0;
+                stats.startedPlayerNames ??= [];
+                stats.uniquePlayerNames ??= [];
+            }
+            return stats;
         } catch (error) {
             logger.error(`Error getting daily stats for ${date}:`, error);
             return null;

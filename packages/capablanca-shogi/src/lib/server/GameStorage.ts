@@ -38,7 +38,7 @@ export class GameStorage {
 
             const statsService = GameStatsService.create(this.platform);
             if (game.status === 'ACTIVE') {
-                await statsService.recordGameStarted();
+                await statsService.recordGameStarted(game);
             } else if (game.status === 'COMPLETED' && previous?.status !== 'COMPLETED') {
                 await statsService.recordGameCompleted(game);
             }
