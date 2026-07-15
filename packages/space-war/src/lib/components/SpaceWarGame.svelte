@@ -323,9 +323,7 @@
                         {impactSpawns}
                         zoom={viewportZoom}
                     />
-                    <div class="hud-overlay">
-                        <GameHUD gameState={latestState} {localSlotIndex} {countdownText} />
-                    </div>
+                    <GameHUD gameState={latestState} {localSlotIndex} {countdownText} />
                     <MobileShipControls
                         disabled={!canControl}
                         cloakActive={localControl.cloak}
@@ -381,13 +379,6 @@
         min-height: 0;
         display: flex;
         flex-direction: column;
-    }
-    .hud-overlay {
-        position: absolute;
-        top: 0.75rem;
-        right: 0.75rem;
-        z-index: 2;
-        pointer-events: none;
     }
     .room-error-container {
         padding: 2rem;

@@ -27,6 +27,13 @@ export function formatRespawnCountdown(ticksRemaining: number): string {
     return `${sec}s`;
 }
 
+/** Progress from 0–100 while waiting to respawn (100 means ready to spawn). */
+export function respawnProgressPercent(ticksRemaining: number, respawnDelaySec: number): number {
+    const totalTicks = Math.max(1, respawnDelaySec * SPACE_WAR_CONSTANTS.TICK_RATE_HZ);
+    const elapsed = totalTicks - ticksRemaining;
+    return Math.min(100, Math.max(0, (elapsed / totalTicks) * 100));
+}
+
 export function didPhaseJustFinish(prevPhase: GamePhase, newPhase: GamePhase): boolean {
     return newPhase === 'finished' && prevPhase !== 'finished';
 }

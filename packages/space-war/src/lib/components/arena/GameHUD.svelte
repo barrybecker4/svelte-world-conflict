@@ -4,7 +4,8 @@
     import {
         formatCountdownText,
         formatMatchTimeRemaining,
-        formatRespawnCountdown
+        formatRespawnCountdown,
+        respawnProgressPercent
     } from '$lib/client/gameSession/spaceWarSession';
 
     interface Props {
@@ -22,63 +23,92 @@
         countdownText || formatCountdownText(gameState.phase, gameState.countdownTicksRemaining)
     );
 
-    const respawnText = $derived(
-        myShip && myShip.respawnTicksRemaining > 0 ? formatRespawnCountdown(myShip.respawnTicksRemaining) : null
+    const respawnTicks = $derived(myShip?.respawnTicksRemaining ?? 0);
+    const isRespawning = $derived(respawnTicks > 0);
+    const respawnProgress = $derived(
+        isRespawning
+            ? respawnProgressPercent(respawnTicks, gameState.gameplaySettings.respawnDelaySec)
+            : 0
     );
+    const respawnText = $derived(isRespawning ? formatRespawnCountdown(respawnTicks) : null);
 
     const lowEnergy = $derived(myShip && myShip.weaponEnergy < SPACE_WAR_CONSTANTS.LOW_ENERGY_WARNING_THRESHOLD);
     const lowShield = $derived(myShip && myShip.shieldEnergy < SPACE_WAR_CONSTANTS.LOW_SHIELD_WARNING_THRESHOLD);
 </script>
 
-<div class="hud" data-testid="game-hud">
-    {#if gameState.phase === 'countdown'}
-        <div class="countdown" data-testid="countdown">{countdown}</div>
-    {/if}
+<div class="hud-layer" data-testid="game-hud">
+    <div class="hud-panel">
+        {#if gameState.phase === 'countdown'}
+            <div class="countdown" data-testid="countdown">{countdown}</div>
+        {/if}
 
-    <div class="hud-row">
-        <span class="label">Time</span>
-        <span class="value" data-testid="match-time">{matchTime}</span>
+        <div class="hud-row">
+            <span class="label">Time</span>
+            <span class="value" data-testid="match-time">{matchTime}</span>
+        </div>
+
+        {#if myShip && myShip.alive && myShip.respawnTicksRemaining <= 0}
+            <div class="bars">
+                <div class="bar-row" class:warning={lowEnergy}>
+                    <span>Energy</span>
+                    <div class="bar">
+                        <div
+                            class="fill energy"
+                            style="width: {(myShip.weaponEnergy / myShip.weaponCapacity) * 100}%"
+                        ></div>
+                    </div>
+                    <span>{Math.round(myShip.weaponEnergy)}/{Math.round(myShip.weaponCapacity)}</span>
+                </div>
+                <div class="bar-row" class:warning={lowShield}>
+                    <span>Shield</span>
+                    <div class="bar">
+                        <div
+                            class="fill shield"
+                            style="width: {(myShip.shieldEnergy / myShip.shieldCapacity) * 100}%"
+                        ></div>
+                    </div>
+                    <span>{Math.round(myShip.shieldEnergy)}/{Math.round(myShip.shieldCapacity)}</span>
+                </div>
+            </div>
+        {/if}
+
+        {#if gameState.phase === 'finished' && gameState.winnerId !== undefined}
+            {@const winner = gameState.players.find(p => p.slotIndex === gameState.winnerId)}
+            <div class="winner" data-testid="winner-banner">
+                {winner?.name ?? 'Unknown'} wins!
+            </div>
+        {/if}
     </div>
 
-    {#if respawnText}
-        <div class="respawn" data-testid="respawn-countdown">Respawn in {respawnText}</div>
-    {/if}
-
-    {#if myShip && myShip.alive && myShip.respawnTicksRemaining <= 0}
-        <div class="bars">
-            <div class="bar-row" class:warning={lowEnergy}>
-                <span>Energy</span>
-                <div class="bar">
-                    <div
-                        class="fill energy"
-                        style="width: {(myShip.weaponEnergy / myShip.weaponCapacity) * 100}%"
-                    ></div>
-                </div>
-                <span>{Math.round(myShip.weaponEnergy)}/{Math.round(myShip.weaponCapacity)}</span>
+    {#if isRespawning}
+        <div class="respawn-overlay" data-testid="respawn-countdown" aria-live="polite">
+            <div class="respawn-label">Respawning</div>
+            <div
+                class="respawn-track"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(respawnProgress)}
+                aria-label="Respawn progress"
+            >
+                <div class="respawn-fill" style="width: {respawnProgress}%"></div>
             </div>
-            <div class="bar-row" class:warning={lowShield}>
-                <span>Shield</span>
-                <div class="bar">
-                    <div
-                        class="fill shield"
-                        style="width: {(myShip.shieldEnergy / myShip.shieldCapacity) * 100}%"
-                    ></div>
-                </div>
-                <span>{Math.round(myShip.shieldEnergy)}/{Math.round(myShip.shieldCapacity)}</span>
-            </div>
-        </div>
-    {/if}
-
-    {#if gameState.phase === 'finished' && gameState.winnerId !== undefined}
-        {@const winner = gameState.players.find(p => p.slotIndex === gameState.winnerId)}
-        <div class="winner" data-testid="winner-banner">
-            {winner?.name ?? 'Unknown'} wins!
+            <div class="respawn-meta">{Math.round(respawnProgress)}% · {respawnText}</div>
         </div>
     {/if}
 </div>
 
 <style>
-    .hud {
+    .hud-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+    }
+    .hud-panel {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
@@ -105,11 +135,6 @@
     .value {
         color: var(--game-accent);
         font-variant-numeric: tabular-nums;
-    }
-    .respawn {
-        text-align: center;
-        color: #fbbf24;
-        font-weight: 600;
     }
     .bars {
         display: flex;
@@ -147,5 +172,46 @@
         font-weight: 700;
         color: var(--game-accent);
         margin-top: 0.5rem;
+    }
+    .respawn-overlay {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.65rem;
+        width: min(20rem, calc(100% - 2rem));
+        padding: 1.1rem 1.35rem;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid color-mix(in srgb, var(--game-accent) 45%, transparent);
+        border-radius: 10px;
+        box-shadow: 0 0 24px color-mix(in srgb, var(--game-accent-glow) 55%, transparent);
+    }
+    .respawn-label {
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--game-accent-soft);
+    }
+    .respawn-track {
+        width: 100%;
+        height: 12px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    .respawn-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--game-accent-strong), var(--game-accent-soft));
+        box-shadow: 0 0 10px var(--game-accent-glow);
+        transition: width 0.08s linear;
+    }
+    .respawn-meta {
+        font-size: 0.8rem;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-secondary);
     }
 </style>
