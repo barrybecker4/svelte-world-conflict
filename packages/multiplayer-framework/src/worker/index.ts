@@ -200,7 +200,8 @@ async function getGameIdFromRequest(request: Request): Promise<string | null> {
     return gameId;
 }
 
-// Export Durable Object classes (wrangler discovers them by class_name)
+// Export Durable Object classes only (wrangler entry — non-handler exports break the worker).
+// Tick Room Host for game packages: import from 'multiplayer-framework/worker/tickRoomHost'.
 export { WebSocketServer, type WebSocketServerEnv } from './WebSocketServer';
 export { SharedGameStateDO } from './SharedGameStateDO';
 export { SessionManager, type SessionInfo, type SessionRemovalResult } from './SessionManager';

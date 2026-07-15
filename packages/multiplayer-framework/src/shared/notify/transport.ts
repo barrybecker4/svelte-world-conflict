@@ -2,7 +2,7 @@
  * Shared HTTP POST transport for WebSocket worker /notify.
  */
 
-import { getWorkerHttpUrl, isLocalDevelopment, type WebSocketConfig } from '../platform/config';
+import { getWorkerHttpUrl, shouldUseLocalWebSocketWorker, type WebSocketConfig } from '../platform/config';
 import { logger } from '../platform/logger';
 import type { BaseMessage, NotificationPayload, NotificationResponse } from '../protocol';
 
@@ -28,7 +28,7 @@ export function resolveNotifyUrl(
     if (!options.config) {
         throw new Error('resolveNotifyUrl requires workerUrl or config');
     }
-    const shouldUseLocal = options.useLocal ?? (isLocalDevelopment() && !!options.config.localHost);
+    const shouldUseLocal = options.useLocal ?? shouldUseLocalWebSocketWorker(options.config);
     return `${getWorkerHttpUrl(options.config, shouldUseLocal)}/notify`;
 }
 

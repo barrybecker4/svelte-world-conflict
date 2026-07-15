@@ -79,6 +79,14 @@ _Avoid_: tick (tank-battle sim step — related but not identical), lastUpdateAt
 Generic client-side shell (`createActionSyncClient` / `ActionSyncClient` in `shared/sync/actionSyncClient.ts`) that applies `gameSnapshot` / `gameAction` using **seq** helpers; **Game packages** supply `reduce` (and optional clone / presentation hooks) via thin typed wrappers.
 _Avoid_: SyncClient (unless naming a game-specific wrapper), reducer (when you mean the whole shell)
 
+**Tick Room Host**:
+Alarm-driven Durable Object runtime for ACTIVE realtime **Games** that apply `tickFrame` **Actions** at a fixed tick rate, accept room **WebSocket sessions** (`submitAction`), and broadcast `gameAction` / `gameSnapshot` with **seq** (room WS always; shared-worker **Notification** skipped for `tickFrame`). Import from `multiplayer-framework/worker/tickRoomHost` (`defineTickRoomDurableObject` / `createTickRoomHost`); do not re-export from the Cloudflare worker entry (`worker/index.ts`) — non-handler exports break wrangler. **Game packages** supply a thin adapter: `reduce`, quiescence, `parseClientAction`, `validateResign`, KV binding/prefix, optional `migrateRecord` / `onGameCompleted`. Not the lobby **Host** player; not Singularity’s interval **GameRoom** (HTTP-proxied mutations).
+_Avoid_: copying Tank Battle / Space War room DO shells; putting physics or reduce into the framework; stretching this Module to cover turn-based Pages-authoritative games
+
+**Tick Room WebSocket client**:
+Client shell (`createTickRoomWebSocketClient` in `multiplayer-framework/client`) that connects to a **Tick Room Host** worker, ping/RTT, and sends `submitAction` for control **Actions**. **Game packages** pass config + action types via a thin wrapper.
+_Avoid_: per-game reimplementation of subscribe/reconnect/ping for arena room sockets
+
 **Named-seat game API helpers**:
 Shared HTTP helpers for lobby/CRUD routes used by named-seat **Game packages** (`handleApiResponse`, `fetchNamedSeatGameState`, `postNamedSeatCreate`, `postNamedSeatJoin`, `postNamedSeatStart`, etc. in `shared/client/namedSeatGameApi.ts`). Per-game mutations stay in each package's `GameApiClient`.
 _Avoid_: GameApiClient (that is the game-facing class), REST client (generic)

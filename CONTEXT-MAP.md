@@ -42,3 +42,4 @@ These ADRs record *why* the platform is shaped this way; they are not duplicated
 | 0003 | [shared-game-state-durable-object](docs/adr/0003-shared-game-state-durable-object.md) | Shared game-state store keyed by `gameId` |
 | 0004 | [local-dev-single-websocket-do](docs/adr/0004-local-dev-single-websocket-do.md) | Single WebSocket DO in local dev |
 | 0011 | [waiting-room-notify-contract](docs/adr/0011-waiting-room-notify-contract.md) | Dual-channel notify for waiting room roster sync |
+| 0013 | [tick-room-host](docs/adr/0013-tick-room-host.md) | Shared alarm-driven Tick Room Host for arena games |

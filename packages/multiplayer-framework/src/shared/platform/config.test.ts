@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildWebSocketUrl, getWorkerHttpUrl, isLocalDevelopment, type WebSocketConfig } from './config';
+import {
+    buildWebSocketUrl,
+    getWorkerHttpUrl,
+    isLocalDevelopment,
+    shouldUseLocalWebSocketWorker,
+    type WebSocketConfig
+} from './config';
 
 const prodConfig: WebSocketConfig = {
     workerUrl: 'https://worker.example.workers.dev',
@@ -103,6 +109,27 @@ describe('isLocalDevelopment', () => {
                 (globalThis as Record<string, unknown>).process = originalProc;
             }
         });
+    });
+});
+
+// ─── shouldUseLocalWebSocketWorker ────────────────────────────────────────────
+
+describe('shouldUseLocalWebSocketWorker', () => {
+    it('returns false when localHost is missing', () => {
+        expect(shouldUseLocalWebSocketWorker({ workerUrl: 'https://worker.example.workers.dev' })).toBe(false);
+    });
+
+    it('returns true under Vite DEV even when NODE_ENV is not development', () => {
+        // Vitest sets import.meta.env.DEV; this models wrangler pages API routes.
+        type NodeEnvLike = { env?: { NODE_ENV?: string } };
+        const proc = (globalThis as { process?: NodeEnvLike }).process!;
+        const original = proc.env?.NODE_ENV;
+        if (proc.env) proc.env.NODE_ENV = 'production';
+        try {
+            expect(shouldUseLocalWebSocketWorker(prodConfig)).toBe(true);
+        } finally {
+            if (proc.env) proc.env.NODE_ENV = original;
+        }
     });
 });
 

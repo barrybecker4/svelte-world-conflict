@@ -10,6 +10,7 @@
         "./client": "./dist/client/index.js",
         "./server": "./dist/server/index.js",
         "./worker": "./dist/worker/index.js",
+        "./worker/tickRoomHost": "./dist/worker/tickRoomHost/index.js",
         "./shared": "./dist/shared/index.js"
     },
     "scripts": {

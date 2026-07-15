@@ -1,0 +1,87 @@
+/**
+ * Tick Room Host — alarm-driven ACTIVE Game DO runtime (ADR 0013).
+ */
+
+export interface TickRoomGameState {
+    actionSeq: number;
+    phase: string;
+}
+
+export interface TickRoomRecord<TState extends TickRoomGameState> {
+    gameId: string;
+    status: 'PENDING' | 'ACTIVE' | 'COMPLETED' | string;
+    gameState?: TState;
+    lastUpdateAt: number;
+}
+
+export type TickRoomActionBase = { type: string; slotIndex?: number };
+
+export type ValidateResignResult<TAction> =
+    | { ok: true; action: TAction }
+    | { ok: false; status: number; error: string };
+
+/** Game-owned rules + wiring for one Tick Room Host. */
+export interface TickRoomAdapter<
+    TEnv,
+    TRecord extends TickRoomRecord<TState>,
+    TState extends TickRoomGameState,
+    TAction extends TickRoomActionBase
+> {
+    roomName: string;
+    tickMs: number;
+    kvThrottleMs?: number;
+    alarmJitterWarnMs?: number;
+
+    reduce(state: TState, action: TAction): void;
+    isQuiescent(state: TState): boolean;
+    createTickAction(): TAction;
+    parseClientAction(raw: unknown): TAction | null;
+    validateResign(record: TRecord, slotIndex: number): ValidateResignResult<TAction>;
+
+    getKvNamespace(env: TEnv): { put(key: string, value: string): Promise<void> };
+    kvKeyPrefix: string;
+    getNotifyWorkerUrl(env: TEnv): string;
+
+    migrateRecord?(record: TRecord): void;
+    onGameCompleted?(ctx: { record: TRecord; env: TEnv }): Promise<void>;
+}
+
+export interface TickRoomDoStoragePort {
+    get<T>(key: string): Promise<T | undefined>;
+    put(key: string, value: unknown): Promise<void>;
+    delete(key: string): Promise<void>;
+    getAlarm(): Promise<number | null>;
+    setAlarm(whenMs: number): Promise<void>;
+    deleteAlarm(): Promise<void>;
+}
+
+export interface TickRoomNotifyPort<TState, TAction> {
+    gameSnapshot(
+        gameId: string,
+        gameState: TState,
+        seq: number,
+        lastUpdateAt: number
+    ): Promise<void>;
+    gameAction(gameId: string, seq: number, action: TAction, lastUpdateAt: number): Promise<void>;
+    gameEnded(gameId: string, gameState: TState): Promise<void>;
+}
+
+export interface TickRoomKvPort {
+    put(key: string, value: string): Promise<void>;
+}
+
+export interface TickRoomHostPorts<TState extends TickRoomGameState, TAction> {
+    gameId: string;
+    doStorage: TickRoomDoStoragePort;
+    kv: TickRoomKvPort;
+    notifier: TickRoomNotifyPort<TState, TAction>;
+    now?: () => number;
+    createWebSocketPair?: () => { client: WebSocket; server: WebSocket };
+}
+
+export interface TickRoomHost {
+    fetch(request: Request): Promise<Response>;
+    alarm(): Promise<void>;
+}
+
+export const TICK_ROOM_STORAGE_KEY = 'gameRecord';

@@ -1,0 +1,135 @@
+import { WebSocketClient } from './WebSocketClient';
+import type { BaseMessage, WebSocketConfig } from '../shared';
+import type { GameActionMessage, GameSnapshotMessage } from '../shared/sync';
+
+export interface TickRoomSubmitActionMessage<TAction> extends BaseMessage {
+    type: 'submitAction';
+    action: TAction;
+}
+
+export type TickRoomOutgoingMessage<TAction> = TickRoomSubmitActionMessage<TAction> | BaseMessage;
+
+/**
+ * Client shell for a Tick Room Host WebSocket (subscribe, ping/RTT, submitAction).
+ */
+export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
+    private client: WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction>>;
+    private gameId: string | null = null;
+    private slotIndex: number | null = null;
+    private wasDisconnected = false;
+    private snapshotCallback: ((msg: GameSnapshotMessage<TGameState>) => void) | null = null;
+    private actionCallback: ((msg: GameActionMessage<TAction>) => void) | null = null;
+    private connectionCallback: ((connected: boolean) => void) | null = null;
+    private rttCallback: ((rttMs: number) => void) | null = null;
+    private pingIntervalId: ReturnType<typeof setInterval> | null = null;
+
+    constructor(config: WebSocketConfig) {
+        this.client = new WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction>>(
+            config,
+            undefined,
+            false
+        );
+        this.setupEventHandlers();
+    }
+
+    private setupEventHandlers(): void {
+        this.client.on('gameSnapshot', (message: GameSnapshotMessage<TGameState>) => {
+            this.snapshotCallback?.(message);
+        });
+
+        this.client.on('gameAction', (message: GameActionMessage<TAction>) => {
+            this.actionCallback?.(message);
+        });
+
+        this.client.on('pong', (message: { timestamp?: number }) => {
+            if (typeof message.timestamp === 'number') {
+                this.rttCallback?.(performance.now() - message.timestamp);
+            }
+        });
+
+        this.client.onConnectionChange(connected => {
+            if (connected) {
+                if (this.wasDisconnected && this.gameId !== null && this.slotIndex !== null) {
+                    void this.connect(this.gameId, this.slotIndex);
+                }
+                this.wasDisconnected = false;
+            } else {
+                this.wasDisconnected = true;
+            }
+            this.connectionCallback?.(connected);
+        });
+    }
+
+    async connect(gameId: string, slotIndex: number | null): Promise<void> {
+        this.gameId = gameId;
+        this.slotIndex = slotIndex;
+        const extras = slotIndex !== null ? { slotIndex: String(slotIndex) } : undefined;
+        await this.client.connect(gameId, extras);
+    }
+
+    disconnect(): void {
+        this.stopPingInterval();
+        this.gameId = null;
+        this.slotIndex = null;
+        this.wasDisconnected = false;
+        this.snapshotCallback = null;
+        this.actionCallback = null;
+        this.connectionCallback = null;
+        this.rttCallback = null;
+        this.client.disconnect();
+    }
+
+    startPingInterval(intervalMs = 3000): void {
+        this.stopPingInterval();
+        this.pingIntervalId = setInterval(() => {
+            if (this.isConnected()) {
+                this.client.send({
+                    type: 'ping',
+                    timestamp: performance.now()
+                } as TickRoomOutgoingMessage<TAction>);
+            }
+        }, intervalMs);
+    }
+
+    stopPingInterval(): void {
+        if (this.pingIntervalId !== null) {
+            clearInterval(this.pingIntervalId);
+            this.pingIntervalId = null;
+        }
+    }
+
+    onRttMeasured(callback: (rttMs: number) => void): void {
+        this.rttCallback = callback;
+    }
+
+    submitAction(action: TAction): void {
+        if (this.slotIndex === null || !this.isConnected()) return;
+        this.client.send({
+            type: 'submitAction',
+            action
+        });
+    }
+
+    onGameSnapshot(callback: (msg: GameSnapshotMessage<TGameState>) => void): void {
+        this.snapshotCallback = callback;
+    }
+
+    onGameAction(callback: (msg: GameActionMessage<TAction>) => void): void {
+        this.actionCallback = callback;
+    }
+
+    onConnectionChange(callback: (connected: boolean) => void): void {
+        this.connectionCallback = callback;
+        callback(this.isConnected());
+    }
+
+    isConnected(): boolean {
+        return this.client.isConnected();
+    }
+}
+
+export function createTickRoomWebSocketClient<TGameState = unknown, TAction = unknown>(
+    config: WebSocketConfig
+): TickRoomWebSocketClient<TGameState, TAction> {
+    return new TickRoomWebSocketClient(config);
+}

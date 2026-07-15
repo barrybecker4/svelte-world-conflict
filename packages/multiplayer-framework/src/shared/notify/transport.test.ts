@@ -44,6 +44,11 @@ describe('resolveNotifyUrl', () => {
     it('strips trailing slash from workerUrl override', () => {
         expect(resolveNotifyUrl({ workerUrl: 'http://room-worker:8792/' })).toBe('http://room-worker:8792/notify');
     });
+
+    it('defaults to local worker when useLocal is omitted under Vite DEV', () => {
+        // Models space-war/tank-battle createGameNotifier without explicit useLocal.
+        expect(resolveNotifyUrl({ config })).toBe('http://localhost:8787/notify');
+    });
 });
 
 describe('postNotification', () => {

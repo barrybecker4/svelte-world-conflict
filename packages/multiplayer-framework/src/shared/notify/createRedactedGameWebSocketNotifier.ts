@@ -1,6 +1,6 @@
 import type { WebSocketConfig } from '../platform/config';
 import type { LobbyGameSummary } from '../protocol';
-import { isLocalDevelopment } from '../platform/config';
+import { shouldUseLocalWebSocketWorker } from '../platform/config';
 import { createGameNotifier } from './gameNotifier';
 import { createLobbyNotifier } from './lobbyNotifier';
 import { notifyLobbyRosterChange } from './lobbyRosterNotify';
@@ -16,22 +16,15 @@ export type CreateRedactedGameWebSocketNotifierOptions<TGame extends { gameId: s
     wrapStartedPayload?: boolean;
 };
 
-function defaultUseLocalWorker(config: WebSocketConfig): boolean {
-    const inBrowser = typeof window !== 'undefined';
-    const nodeEnv = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV;
-    const inDevServer = !inBrowser && nodeEnv === 'development';
-    return !!config.localHost && (isLocalDevelopment() || inDevServer);
-}
-
 export function createRedactedGameWebSocketNotifier<TGame extends { gameId: string }, TWire>(
     options: CreateRedactedGameWebSocketNotifierOptions<TGame, TWire>
 ) {
     const timeout = options.timeout ?? DEFAULT_TIMEOUT;
-    const useLocal = () => defaultUseLocalWorker(options.websocketConfig);
+    const useLocal = shouldUseLocalWebSocketWorker(options.websocketConfig);
 
     const gameNotifier = createGameNotifier<TWire>({
         config: options.websocketConfig,
-        useLocal: useLocal(),
+        useLocal,
         timeout
     });
 
@@ -39,7 +32,7 @@ export function createRedactedGameWebSocketNotifier<TGame extends { gameId: stri
         gameIdentifier: options.gameIdentifier,
         config: options.websocketConfig,
         toSummary: game => options.toLobbySummary(game as TGame),
-        useLocal: useLocal(),
+        useLocal,
         timeout
     });
 

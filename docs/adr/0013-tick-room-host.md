@@ -1,0 +1,27 @@
+---
+status: accepted
+---
+
+# Tick Room Host in multiplayer-framework
+
+## Context
+
+Tank Battle and Space War each ship nearly identical alarm-driven Durable Object “room” classes (~500 lines) plus twin room WebSocket clients. Game-specific surface is small (`reduce`, quiescence, parse, resign validation, KV prefix, optional migrate/stats). Duplicating the host caused drift risk on tick notify policy, quiescence, and finish lifecycle.
+
+ADR 0005 already defines action-sync and the Tank Battle room-DO authority model. Singularity’s GameRoom (ADR 0010) uses interval ticks and HTTP-proxied mutations — a different authority shape.
+
+## Decision
+
+1. Extract a shared **Tick Room Host** Module into `multiplayer-framework` at import path `multiplayer-framework/worker/tickRoomHost` (not the Cloudflare worker entry `worker/index.ts` — wrangler rejects non-handler exports): `defineTickRoomDurableObject` for production DO classes and `createTickRoomHost` with injectable ports for tests.
+
+2. **Game packages** supply adapters: `reduce`, `isQuiescent`, `parseClientAction`, `validateResign`, tick ms, KV binding/prefix, notify URL, optional `migrateRecord` / `onGameCompleted`.
+
+3. Extract a shared **Tick Room WebSocket client** (`createTickRoomWebSocketClient`) for subscribe / reconnection / ping / `submitAction`.
+
+4. **Out of scope:** Singularity GameRoom, Pages-authoritative turn games, LLM snapshot games, shared physics.
+
+## Consequences
+
+- Tick/notify/quiescence bugs fixed once for arena games
+- Tank Battle and Space War room DOs become thin adapters
+- Room DO fail-fast (ADR 0005) unchanged — no KV-side simulation fallback

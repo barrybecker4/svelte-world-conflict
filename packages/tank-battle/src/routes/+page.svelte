@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { GameInstructionsModal, Lobby, NameInput, useLobbyWebSocket } from 'shared-ui';
+    import { GameInstructionsModal, Lobby, NameInput, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
@@ -69,9 +69,19 @@
         onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () => (currentView === 'home' || currentView === 'lobby') && !showNameInput,
+        enabled: () =>
+            (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager,
         onConnectionChange: connected => {
             gamesManager?.wsConnected.set(connected);
+        }
+    });
+
+    useLobbyPolling({
+        pollInterval: 4000,
+        onPoll: () => {
+            if ((currentView === 'home' || currentView === 'lobby') && gamesManager) {
+                void gamesManager.loadOpenGames();
+            }
         }
     });
 

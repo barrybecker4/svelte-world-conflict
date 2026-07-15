@@ -1,7 +1,14 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { GameInstructionsModal, Lobby, NameInput, useLobbyWebSocket, Button } from 'shared-ui';
+    import {
+        GameInstructionsModal,
+        Lobby,
+        NameInput,
+        useLobbyPolling,
+        useLobbyWebSocket,
+        Button
+    } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
@@ -71,9 +78,20 @@
         onUpdate: message => {
             gamesManager?.handleLobbyUpdate(message);
         },
-        enabled: () => (currentView === 'home' || currentView === 'lobby') && !showNameInput,
+        enabled: () =>
+            (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager,
         onConnectionChange: connected => {
             gamesManager?.wsConnected.set(connected);
+        }
+    });
+
+    // Fallback when the shared WebSocket worker is down (local notify cannot push).
+    useLobbyPolling({
+        pollInterval: 4000,
+        onPoll: () => {
+            if ((currentView === 'home' || currentView === 'lobby') && gamesManager) {
+                void gamesManager.loadOpenGames();
+            }
         }
     });
 

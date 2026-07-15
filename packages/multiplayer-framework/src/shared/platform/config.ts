@@ -48,6 +48,32 @@ export interface WebSocketConfig {
 }
 
 /**
+ * Whether server-side notify / state HTTP should target `config.localHost`.
+ *
+ * Browser clients already use {@link isLocalDevelopment} via `window.location`.
+ * API routes under `wrangler pages dev` often have neither `window` nor
+ * `NODE_ENV=development`, so also honor Vite `import.meta.env.DEV` (same signal
+ * game packages use for `WebSocketWorkerGameRecordStore`).
+ */
+export function shouldUseLocalWebSocketWorker(config: WebSocketConfig): boolean {
+    if (!config.localHost) {
+        return false;
+    }
+    if (isLocalDevelopment()) {
+        return true;
+    }
+    const viteDev = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV;
+    if (viteDev) {
+        return true;
+    }
+    const nodeEnv = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env?.NODE_ENV;
+    if (typeof window === 'undefined' && nodeEnv === 'development') {
+        return true;
+    }
+    return false;
+}
+
+/**
  * Build WebSocket URL for a specific game
  * @param gameId - The game ID to connect to
  * @param config - WebSocket configuration

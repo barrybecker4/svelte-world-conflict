@@ -1,13 +1,22 @@
 import type { BaseMessage } from 'multiplayer-framework/shared';
 import type { SpaceWarState, Player } from '$lib/game/entities/gameTypes';
 import type { SpaceWarAction } from '$lib/game/actions/types';
-import { createGameNotifier, createLobbyNotifier, getLobbyGameId, logger } from 'multiplayer-framework/shared';
+import {
+    createGameNotifier,
+    createLobbyNotifier,
+    getLobbyGameId,
+    logger,
+    shouldUseLocalWebSocketWorker
+} from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import type { GameRecord } from '$lib/server/storage/types';
 import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
 
+const useLocalWorker = shouldUseLocalWebSocketWorker(WEBSOCKET_CONFIG);
+
 const gameNotifier = createGameNotifier<SpaceWarState, SpaceWarAction>({
-    config: WEBSOCKET_CONFIG
+    config: WEBSOCKET_CONFIG,
+    useLocal: useLocalWorker
 });
 
 class WebSocketNotifier {
@@ -64,6 +73,7 @@ class WebSocketNotifier {
         return createLobbyNotifier({
             gameIdentifier: 'space-war',
             config: WEBSOCKET_CONFIG,
+            useLocal: useLocalWorker,
             toSummary: game => gameRecordToLobbySummary(game as GameRecord),
             sendLobbyMessage: message => gameNotifier.notify(getLobbyGameId('space-war'), message as BaseMessage)
         });
