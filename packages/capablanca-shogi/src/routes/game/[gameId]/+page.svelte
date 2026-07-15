@@ -448,6 +448,8 @@
                 pendingAiFrom = null;
 
                 // Animate the piece flying from source to destination.
+                // Keep pendingAiAnim until after the board updates — clearing it first
+                // snaps the piece back to the source square for a frame.
                 if (move.type === 'move') {
                     const m = move as NormalMove;
                     pendingAiAnim = { from: m.from, to: m.to };
@@ -457,7 +459,6 @@
                 }
                 if (pendingAiAnim) {
                     await new Promise(r => setTimeout(r, 420));
-                    pendingAiAnim = null;
                 }
 
                 if (move.type === 'drop') {
@@ -487,6 +488,7 @@
             } catch (e) {
                 error = e instanceof Error ? e.message : 'AI move failed';
             } finally {
+                pendingAiAnim = null;
                 aiBusy = false;
             }
         })();
