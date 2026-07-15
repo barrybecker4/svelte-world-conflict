@@ -6,6 +6,7 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { battleAnimations } from '$lib/client/stores/battleAnimationStore';
     import { isConnected as isConnectedStore } from '$lib/client/stores/gameStateStore';
+    import { VERSION } from '$lib/version';
     import PlayerStatsDisplay from './info-panel/PlayerStatsDisplay.svelte';
     import Leaderboard from './info-panel/Leaderboard.svelte';
     import GameResultModal from './modals/GameResultModal.svelte';
@@ -221,7 +222,7 @@
 <FeedbackDialog
     isOpen={showFeedbackDialog}
     gameName="Galactic Conflict™"
-    gameVersion="1.0.2"
+    gameVersion={VERSION}
     playerName={currentPlayer?.name}
     onclose={() => (showFeedbackDialog = false)}
 />

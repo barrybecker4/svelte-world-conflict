@@ -19,5 +19,9 @@ interface ImportMeta {
 declare global {
     interface Window {
         adsbygoogle?: any[];
+        __APP_VERSION__?: string;
     }
+
+    /** Injected by each game's Vite `define` from package.json version. */
+    const __APP_VERSION__: string | undefined;
 }

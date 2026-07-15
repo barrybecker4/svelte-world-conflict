@@ -9,6 +9,7 @@
     import { SYMBOLS } from '$lib/game/constants/symbols';
     import { getRegionCount } from '$lib/game/utils/GameStateUtils';
     import { IDLE, SELECT_SOURCE, ADJUST_SOLDIERS, SELECT_TARGET, BUILD } from '$lib/game/mechanics/moveConstants';
+    import { VERSION } from '$lib/version';
 
     interface Props {
         gameState?: GameStateData | null;
@@ -274,7 +275,7 @@
 <FeedbackDialog
     isOpen={showFeedbackDialog}
     gameName="World Conflict™"
-    gameVersion="1.0.1"
+    gameVersion={VERSION}
     playerName={myPlayer?.name}
     onclose={() => (showFeedbackDialog = false)}
 />

@@ -3,6 +3,7 @@
     import { sortPlayersByCaptured } from '$lib/game/ui/leaderboard';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { VERSION } from '$lib/version';
     import PlayerLeaderboard from './info-panel/PlayerLeaderboard.svelte';
 
     interface Props {
@@ -62,6 +63,7 @@
 <FeedbackDialog
     isOpen={showFeedbackDialog}
     gameName="Capablanca Shogi Chess"
+    gameVersion={VERSION}
     playerName={localPlayer?.name}
     onclose={() => (showFeedbackDialog = false)}
 />

@@ -1130,7 +1130,7 @@
         <FeedbackDialog
             isOpen={showFeedbackDialog}
             gameName="Into the Singularity™"
-            gameVersion="1.0.0"
+            gameVersion={VERSION}
             playerName={myPlayerName}
             onclose={() => {
                 playClick();

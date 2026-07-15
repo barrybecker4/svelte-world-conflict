@@ -40,18 +40,20 @@ export function getGameName(): string {
 
 /**
  * Get game version
- * This should be injected at build time via Vite's define option
- * Each game can define APP_VERSION in their vite.config.js
+ * Prefer the Vite `define` value (`__APP_VERSION__` from package.json) that each
+ * game injects at build time. Games should still pass `gameVersion` explicitly.
  */
 export function getGameVersion(): string {
-    // Check if version is injected at build time
+    if (typeof __APP_VERSION__ !== 'undefined' && __APP_VERSION__) {
+        return __APP_VERSION__;
+    }
+
     if (typeof import.meta !== 'undefined' && (import.meta as any).env?.APP_VERSION) {
         return (import.meta as any).env.APP_VERSION;
     }
 
-    // Fallback: try to get from a global variable if set
-    if (typeof window !== 'undefined' && (window as any).__APP_VERSION__) {
-        return (window as any).__APP_VERSION__;
+    if (typeof window !== 'undefined' && window.__APP_VERSION__) {
+        return window.__APP_VERSION__;
     }
 
     return 'Unknown';

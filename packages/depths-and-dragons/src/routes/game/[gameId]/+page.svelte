@@ -8,6 +8,7 @@
     import GamePlayingView from '$lib/components/session/GamePlayingView.svelte';
     import { useGamePageSession } from '$lib/client/composables/useGamePageSession.svelte';
     import { GAME_TITLE } from '$lib/config/gameBranding';
+    import { VERSION } from '$lib/version';
 
     const gameId = $derived($page.params.gameId as string);
     const session = useGamePageSession(() => gameId);
@@ -87,7 +88,7 @@
     <FeedbackDialog
         isOpen={session.showFeedbackDialog}
         gameName={GAME_TITLE}
-        gameVersion="1.0.1"
+        gameVersion={VERSION}
         playerName={session.feedbackPlayerName}
         onclose={() => (session.showFeedbackDialog = false)}
     />
