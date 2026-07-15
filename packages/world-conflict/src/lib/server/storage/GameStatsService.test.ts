@@ -315,12 +315,39 @@ describe('GameStatsService', () => {
 
     describe('recordGameAbandoned', () => {
         it('should increment incompleteGames counter', async () => {
-            await statsService.recordGameAbandoned('test-game-1');
+            const game = createMockGameRecord({ status: 'PENDING', turnNumber: 0 });
+            await statsService.recordGameAbandoned(game);
 
             const todayKey = new Date().toISOString().split('T')[0];
             const stats = await statsService.getDailyStats(todayKey);
 
             expect(stats!.incompleteGames).toBe(1);
+        });
+
+        it('should record human player names and turn counts for incomplete games', async () => {
+            const game = createMockGameRecord({
+                status: 'ACTIVE',
+                turnNumber: 7,
+                players: [
+                    createMockPlayer({ slotIndex: 0, name: 'Alice', isAI: false }),
+                    createMockPlayer({ slotIndex: 1, name: 'Bob', isAI: false }),
+                    createMockPlayer({ slotIndex: 2, name: 'AI Bot', isAI: true })
+                ]
+            });
+
+            await statsService.recordGameAbandoned(game);
+
+            const todayKey = new Date().toISOString().split('T')[0];
+            const stats = await statsService.getDailyStats(todayKey);
+
+            expect(stats!.incompleteGames).toBe(1);
+            expect(stats!.uniquePlayerNames).toEqual(['Alice', 'Bob']);
+            expect(stats!.totalHumanPlayers).toBe(2);
+            expect(stats!.totalAiPlayers).toBe(1);
+            expect(stats!.gamesWithMultipleHumans).toBe(1);
+            expect(stats!.totalTurns).toBe(7);
+            expect(stats!.minTurns).toBe(7);
+            expect(stats!.maxTurns).toBe(7);
         });
     });
 

@@ -214,7 +214,7 @@ export class GameStorage {
             if (game.status !== 'COMPLETED') {
                 const statsService = this.getStatsService();
                 if (statsService) {
-                    await statsService.recordGameAbandoned(gameId);
+                    await statsService.recordGameAbandoned(game);
                 }
             }
 

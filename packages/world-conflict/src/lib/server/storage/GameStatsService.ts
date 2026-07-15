@@ -221,15 +221,17 @@ export class GameStatsService {
     }
 
     /**
-     * Record when a game is abandoned/quit
+     * Record when a game is abandoned/quit (includes player names and turn counts)
      */
-    async recordGameAbandoned(gameId: string): Promise<void> {
+    async recordGameAbandoned(game: GameRecord): Promise<void> {
         try {
             const date = getTodayDateKey();
             const stats = await this.getOrCreateStats(date);
             stats.incompleteGames++;
+            updatePlayerCounts(stats, game);
+            updateTurnStats(stats, game.worldConflictState.turnNumber);
             await this.saveStats(stats);
-            logger.debug(`Recorded game abandoned for ${date}: ${gameId}`);
+            logger.debug(`Recorded game abandoned for ${date}: ${game.gameId}`);
         } catch (error) {
             logger.error('Error recording game abandoned stats:', error);
         }
