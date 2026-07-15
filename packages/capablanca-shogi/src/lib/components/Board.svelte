@@ -229,13 +229,13 @@
         return flipBoard ? rows.reverse() : rows;
     }
 
+    // Files always read a→j left to right for both seats; only ranks flip with the board.
     function displayCols(): number[] {
-        const cols = Array.from({ length: BOARD_COLS }, (_, i) => i);
-        return flipBoard ? cols.reverse() : cols;
+        return Array.from({ length: BOARD_COLS }, (_, i) => i);
     }
 
     const boardWidth = $derived(sqSize * BOARD_COLS);
-    const rankLabel = (row: number) => (flipBoard ? RANK_LABELS[row] : RANK_LABELS[row]);
+    const rankLabel = (row: number) => RANK_LABELS[row];
     const fileLabel = (col: number) => FILE_LABELS[col];
 
     // Flying piece animation
@@ -264,8 +264,7 @@
 
     function squarePixelPos(row: number, col: number): { x: number; y: number } {
         const dr = flipBoard ? BOARD_ROWS - 1 - row : row;
-        const dc = flipBoard ? BOARD_COLS - 1 - col : col;
-        return { x: dc * sqSize, y: dr * sqSize };
+        return { x: col * sqSize, y: dr * sqSize };
     }
 </script>
 

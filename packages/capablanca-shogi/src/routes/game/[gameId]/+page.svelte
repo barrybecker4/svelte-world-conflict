@@ -34,7 +34,7 @@
     import type { DropMove } from '$lib/game/logic/drops';
     import { legalCastleMoves } from '$lib/game/logic/castling';
     import type { CastleMove } from '$lib/game/logic/castling';
-    import { BOARD_ROWS, BOARD_COLS } from '$lib/game/constants';
+    import { BOARD_ROWS } from '$lib/game/constants';
 
     const storage = createClientStorage({ prefix: 'csc_' });
 
@@ -240,7 +240,7 @@
         const boardRect = boardContainerEl.getBoundingClientRect();
         const flipBoard = mySlotIndex === 0;
         const dr = flipBoard ? BOARD_ROWS - 1 - captureSquare[0] : captureSquare[0];
-        const dc = flipBoard ? BOARD_COLS - 1 - captureSquare[1] : captureSquare[1];
+        const dc = captureSquare[1];
         const startX = boardRect.left + dc * boardSqSize + boardSqSize / 2;
         const startY = boardRect.top + dr * boardSqSize + boardSqSize / 2;
 
