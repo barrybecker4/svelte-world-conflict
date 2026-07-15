@@ -1,7 +1,7 @@
 import type { AggregatedDataPoint } from './macroHistory';
 import type { MacroState } from '$lib/game/types';
 import { collapseDualAxisDatasetsIfSingleUnit } from '$lib/game/charts/dualAxisCollapse';
-import type { Dataset } from 'shared-ui';
+import type { Dataset } from '$lib/game/charts/chartViewTypes';
 import { parseMacroTransitionDate } from './bitcoinStandardTransitionDate';
 import { buildDualAxisAssetDatasets } from './marketsChartDualAxis';
 import { ASSET_KEYS, ASSET_LABELS, CHART_COLORS, type AssetPriceKey } from './marketsChartAssets';

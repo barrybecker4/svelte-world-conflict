@@ -1,5 +1,5 @@
 import type { Writable } from 'svelte/store';
-import type { ITurnManager } from '$lib/game/mechanics/TurnManager';
+import type { ITurnManager } from '$lib/client/stores/TurnManager';
 import type { MoveSystem } from '$lib/game/mechanics/MoveSystem';
 import { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
 import { waitForNextFrame } from '$lib/client/feedback/utils';

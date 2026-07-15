@@ -2,8 +2,9 @@
  * Client-side sync client for Into the Singularity (ADR 0009).
  *
  * Applies `gameAction` messages incrementally or replaces state on `gameSnapshot`.
- * For `advanceSimulation` actions, applies presentation deltas to the serialized state.
- * For player/proposal actions, tracks seq only — full state arrives via tick HTTP poll.
+ * For `advanceSimulation`, applies presentation deltas only (Phase 5b will full-reduce via
+ * the pure kernel once day-pipeline RNG is deterministic). Player/proposal actions are
+ * seq-tracked; authoritative state arrives via `gameSnapshot` / resync.
  */
 
 import type { GameStateData, GameState } from '$lib/game/types';

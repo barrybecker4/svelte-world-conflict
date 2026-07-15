@@ -1,5 +1,5 @@
 import { writable, derived } from 'svelte/store';
-import { TurnManager } from '$lib/game/mechanics/TurnManager';
+import { TurnManager } from '$lib/client/stores/TurnManager';
 import { MoveSystem } from '$lib/game/mechanics/MoveSystem';
 import type { MoveState } from '$lib/game/mechanics/moveTypes';
 import { MoveReplayer } from '$lib/client/feedback/MoveReplayer';

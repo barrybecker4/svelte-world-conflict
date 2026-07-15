@@ -3,11 +3,10 @@
  *
  * Works on both client and server:
  * - Server: pass `serverContext` with injected handlers (executePlayerAction, executeAdvanceSimulation).
- * - Client: omit context; `advanceSimulation` applies presentation deltas only, player actions
- *   are seq-tracked without state mutation (full state arrives via tick HTTP responses).
- *
- * The pure simulation kernel lives in `lib/game/simulation/advanceSimulation.ts` (ADR 0009 §Phase 5).
- * Client-side replay applies presentation deltas only; the server runs the full kernel.
+ *   Simulation ticks call the pure kernel in `lib/game/simulation/advanceSimulation.ts` (ADR 0009 Phase 5).
+ * - Client: omit context; `advanceSimulation` applies presentation deltas only; player actions are
+ *   seq-tracked without state mutation (full state via snapshot). Do not full-reduce on the client
+ *   until Phase 5b closes day-pipeline `Math.random` behind `simulationRng`.
  */
 
 import type { GameState, GameRecord, PlayerRecord } from '$lib/game/types';
@@ -136,7 +135,7 @@ export function reduceSingularity(
                     winnerCompanyId: result.winnerCompanyId
                 };
             } else {
-                // Client path: apply presentation deltas only (no simulation kernel yet)
+                // Client path (Phase 5b pending): presentation deltas only — not full kernel replay.
                 if (action.presentation) {
                     applySimulationDeltas(state, action.presentation);
                 }

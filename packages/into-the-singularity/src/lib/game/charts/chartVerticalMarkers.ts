@@ -1,7 +1,7 @@
 import type { AggregatedDataPoint } from '$lib/game/macro/macroHistory';
 import type { GameEvent, MacroState } from '$lib/game/types';
 import { TECH_MILESTONES } from '$lib/game/techTree/techTreeMilestonesData';
-import type { VerticalChartMarker } from 'shared-ui';
+import type { VerticalChartMarker } from '$lib/game/charts/chartViewTypes';
 
 const COLORS = {
     blackSwanBad: '#f87171',

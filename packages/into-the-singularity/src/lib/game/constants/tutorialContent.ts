@@ -1,4 +1,10 @@
-import type { TutorialCard } from 'shared-ui';
+export interface TutorialCard {
+    title: string;
+    icon?: string;
+    content: string[];
+    image?: string;
+    imageAlt?: string;
+}
 
 export const TUTORIAL_CARDS: TutorialCard[] = [
     {

@@ -4,7 +4,7 @@ import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForSlot } from '$lib/game/redact';
 import { PLAYER_COLORS } from '$lib/game/constants';
-import { applyJoin } from '$lib/game/lobby/applyJoin';
+import { applyJoin } from '$lib/server/lobby/applyJoin';
 import { handleApiError } from '$lib/server/api-utils';
 
 export const namedSeatRoutes = createNamedSeatPartyRouteKit({

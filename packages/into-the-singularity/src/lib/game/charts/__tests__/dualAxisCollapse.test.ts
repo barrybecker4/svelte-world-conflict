@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { collapseDualAxisDatasetsIfSingleUnit } from '../dualAxisCollapse';
-import type { Dataset } from 'shared-ui';
+import type { Dataset } from '$lib/game/charts/chartViewTypes';
 
 describe('collapseDualAxisDatasetsIfSingleUnit', () => {
     const usd: Dataset = { label: 'A ($)', data: [1, null], color: '#000', yAxisID: 'y' };

@@ -72,6 +72,12 @@ _Avoid_: slice, dominance percent
 Implied company worth from earnings, growth, tech, and **Monetary standard** rules.
 _Avoid_: market cap (unless UI says cap)
 
+## Simulation kernel (ADR 0009 Phase 5)
+
+**Simulation kernel**:
+Pure calendar advance in `lib/game/simulation/advanceSimulation` (and day/weekly/macro modules). GameRoom invokes it via `reduceSingularity` — sole ACTIVE tick writer (ADR 0010). Client does **not** full-reduce yet; see **SingularitySyncClient**.
+_Avoid_: GameLoop (removed), advanceSimulationTick (removed wrapper name)
+
 ## Action-sync protocol (ADR 0009)
 
 **Action** (wire):
@@ -91,5 +97,5 @@ Full-state checkpoint broadcast on join, reconnect, game end, or after a sequenc
 _Avoid_: full state push (old term), gameUpdate (legacy WS message)
 
 **SingularitySyncClient**:
-Client-side class that applies `gameAction` messages (with `SingularityWireAction` + presentation) and `gameSnapshot` messages to maintain local `GameStateData`, detect gaps, and fire state-change callbacks.
-_Avoid_: sync store, WS state manager
+Client-side class that applies `gameAction` messages (with `SingularityWireAction` + **Presentation**) and `gameSnapshot` messages to maintain local `GameStateData`, detect gaps, and fire state-change callbacks. For `advanceSimulation`, applies presentation deltas only until Phase 5b wires remaining `Math.random` through `simulationRng` for deterministic client replay.
+_Avoid_: sync store, WS state manager; pretending the client full-reduces the **Simulation kernel** today

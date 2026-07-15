@@ -1,4 +1,4 @@
-import type { ITurnManager } from '$lib/game/mechanics/TurnManager';
+import type { ITurnManager } from '$lib/client/stores/TurnManager';
 import type { MoveReplayer } from '$lib/client/feedback/MoveReplayer';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { audioSystem } from '$lib/client/audio/AudioSystem';

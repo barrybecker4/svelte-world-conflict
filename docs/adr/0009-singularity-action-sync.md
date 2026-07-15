@@ -20,7 +20,7 @@ Adopt ADR 0005 action-sync protocol for Into the Singularity, mirroring the Gala
 
 **Phases 1–4:** Wrap existing `GameLoop`/`advanceSimulationTick` rather than rewriting to a pure simulation kernel. The `advanceSimulation` action carries **presentation deltas** (new event log entries, macro history entries, tick/date cursors) in its wire payload. Clients apply these deltas; full state arrives via `gameSnapshot` on join/reconnect/end and tick HTTP responses.
 
-**Phase 5 (separate track):** Rewrite simulation to pure `(state, rng) → state` functions in `lib/game/simulation/` so client replay of `advanceSimulation` is deterministic without `GameLoop`. See plan file.
+**Phase 5 (pure kernel — done for server path):** Simulation tick orchestration lives in pure `lib/game/simulation/advanceSimulation` (and day/weekly/macro modules under the same tree). GameRoom is the sole ACTIVE writer (ADR 0010); `GameLoop` / Pages `GameLoopService` are removed. The client `SingularitySyncClient` still applies **presentation deltas only** for `advanceSimulation` until remaining `Math.random` call sites on the day pipeline are wired through `simulationRng` — do not pretend client full-reduce until that determinism seam is closed (follow-on: Phase 5b client replay).
 
 ### Architecture
 
@@ -69,4 +69,4 @@ Dual broadcast during transition (env flag `SINGULARITY_ACTION_SYNC_ONLY`). Lega
 - Removes `mergeEventLogsForUpdate` and `mergePendingPolicyVotes` (Phase 4 cleanup)
 - Removes history-tail trim constants for WS path
 - Enables correct ordering for multi-instance Pages deployments
-- Phase 5 (pure kernel) required for deterministic client replay of simulation actions
+- Phase 5 pure kernel is the single server mutation path for calendar ticks; Phase 5b (seeded RNG + client full-reduce) remains for deterministic client replay of `advanceSimulation`

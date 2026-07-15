@@ -114,9 +114,9 @@ Serialization of rich types (Maps, dates) for wire/storage: [gameStateSerializer
 
 ## Directory map
 
-- **`src/lib/game/`** — Domain logic and data: `types/`, `constants/`, company formulas, market, macro, tech tree, policy queues, events, proposals, AI heuristics. Prefer **no** Cloudflare or `$app` imports here so unit tests stay fast and portable.
+- **`src/lib/game/`** — Domain logic and data (pure rules fence): `types/`, `constants/`, company formulas, market, macro, tech tree, policy queues, events, proposals, AI heuristics, and the Phase 5 simulation kernel under `simulation/`. No Svelte, `shared-ui`, `$app`/`$env`, or `$lib/{client,components,server}` (ESLint `no-restricted-imports`). Canvas paint helpers under `game/rendering/` are excluded until moved client-side.
 
-- **`src/lib/server/game/`** — Authoritative simulation glue: [GameLoop.ts](../src/lib/server/game/loop/GameLoop.ts), [CompanyUpdater.ts](../src/lib/server/game/loop/CompanyUpdater.ts), **`weekly/`** ([WeeklyUpdateProcessor.ts](../src/lib/server/game/weekly/WeeklyUpdateProcessor.ts) plus modular `weekly*.ts`; see [06-SYSTEM-MODEL.md](06-SYSTEM-MODEL.md)), [EventGenerator.ts](../src/lib/server/game/loop/EventGenerator.ts), lifecycle ([gameStartHelpers.ts](../src/lib/server/game/lifecycle/gameStartHelpers.ts), [gameEndChecks.ts](../src/lib/server/game/lifecycle/gameEndChecks.ts)), **GameRoom** Durable Object, and [activeGameMutations/](../src/lib/server/game/room/activeGameMutations/) (player action / proposal / player-event apply + persist).
+- **`src/lib/server/game/`** — Authoritative ACTIVE orchestration: **GameRoom** Durable Object (sole writer, ADR 0010), thin loop helpers under `loop/` wrapping `lib/game/simulation`, lifecycle helpers, and [activeGameMutations/](../src/lib/server/game/room/activeGameMutations/) (player action / proposal / player-event apply + persist).
 
 - **`src/lib/server/storage/`** — `GameStorage`, KV/DO bridges, open-games cache, stats, version conflict types.
 
