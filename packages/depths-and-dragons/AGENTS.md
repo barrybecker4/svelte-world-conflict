@@ -15,7 +15,7 @@ ADR: [0002-dnd-game-core-boundary.md](docs/adr/0002-dnd-game-core-boundary.md). 
 
 **Do not infer or repair game state from DM prose, player chat, or event text using regular expressions, keyword lists, or other string heuristics.**
 
-Structured turns use four LLM calls per beat (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync). Bookkeeping returns Zod-validated `BookkeepingDiff` JSON for world state (map, events, objectives); a dedicated sheet-sync call interprets player turns and narrative into `deltas` (inventory, currency, HP, etc.). The server applies both deterministically.
+Structured turns use four LLM calls per beat (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync). Bookkeeping returns Zod-validated `BookkeepingDiff` JSON for world state (map, events, objectives); a dedicated sheet-sync call interprets player turns and narrative into `deltas` (inventory, currency, HP, etc.). The session worker generates/corrects LLM JSON; **Bookkeeping integrity** (`@dnd/game-core/bookkeeping/integrity/bookkeepingIntegrity`) soft-validates, enforces policy, merges combat/objectives/TPK, and applies.
 
 | OK in TypeScript                                                                               | Not OK in TypeScript                                                        |
 | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -23,7 +23,7 @@ Structured turns use four LLM calls per beat (PlayerBeatPlan → Narrative → B
 | Deterministic mechanics (pathfinding, dice, spell-slot caps, XP split from entity transitions) | “Repair” missing bookkeeping fields by parsing narration                    |
 | Policy guards (strip unauthorized spell slots, merge beat-plan door states already in JSON)    | New fallbacks that guess intent from free text when the LLM omitted a field |
 
-If bookkeeping omits a change, fix the **prompt**, **schema hint**, or **validation warnings** — not TypeScript prose parsers.
+If bookkeeping omits a change, fix the **prompt**, **schema hint**, or **soft-validation warnings** (integrity) — not TypeScript prose parsers.
 
 Freeform vertical map floors use `mapUpdate.discover[].levelDelta` (`"up"` | `"down"` | `"same"`) from bookkeeping JSON — not label regex in TypeScript. Blueprint mode uses structured `levelTransition` instead.
 
@@ -34,8 +34,8 @@ ADRs: [0001-llm-only-game-state.md](docs/adr/0001-llm-only-game-state.md), [0003
 When saved state does not match what players asked for (party split, map, HP, inventory, objectives):
 
 1. Trace the **structured turn pipeline** (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync) — see which LLM owns the missing field.
-2. Check whether that LLM was **skipped** (e.g. OOC-only beat plan) or its JSON was **stripped by policy**.
-3. Fix **prompts**, **schema hints**, **validation warnings**, or **pipeline conditions** — never add `*_PATTERN` / keyword matching on player chat or DM narrative to infer intent.
+2. Check whether that LLM was **skipped** (e.g. OOC-only beat plan) or its JSON was **stripped by Bookkeeping integrity** (policy / merges).
+3. Fix **prompts**, **schema hints**, **soft-validation warnings**, or **pipeline conditions** — never add `*_PATTERN` / keyword matching on player chat or DM narrative to infer intent.
 4. Regression guards: [`../dnd-game-core/src/party/partyLayoutFromText.guard.test.ts`](../dnd-game-core/src/party/partyLayoutFromText.guard.test.ts) and [`../dnd-game-core/src/map/core/levels/mapLevelInference.guard.test.ts`](../dnd-game-core/src/map/core/levels/mapLevelInference.guard.test.ts) fail if new `*_PATTERN` constants are added for NL intent.
 
 Cursor rule: `.cursor/rules/dnd-llm-only-bugfixes.mdc`.

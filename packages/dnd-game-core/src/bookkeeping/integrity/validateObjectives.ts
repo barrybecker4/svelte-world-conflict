@@ -1,6 +1,6 @@
-import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
-import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
-import { isPrimaryCompletionGateSatisfied } from '@dnd/game-core/scenario/primaryCompletionGate';
+import type { BookkeepingDiff } from '../schema';
+import { getScenarioById } from '../../scenario/scenarios';
+import { isPrimaryCompletionGateSatisfied } from '../../scenario/primaryCompletionGate';
 import type { BookkeepingValidationContext, BookkeepingValidationWarning } from './types';
 
 export function validateObjectives(

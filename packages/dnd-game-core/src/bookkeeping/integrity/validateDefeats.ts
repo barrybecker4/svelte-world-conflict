@@ -1,9 +1,9 @@
-import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
-import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
-import { resolvePcDamageTargetSheetKey } from '@dnd/game-core/sheet/combat/pcDamageSync';
-import { normalizeBeatPlanDefeatedEntities } from '@dnd/game-core/sheet/combat/combatDefeatSync';
-import { getActiveLevelState, isBlueprintMode } from '@dnd/game-core/level/levelState';
-import { pcAttackRollCount } from '@dnd/game-core/turn/combat/combatBeatPlanUtils';
+import type { BookkeepingDiff } from '../schema';
+import { resolveSheetKey } from '../../sheet/sheetKeys';
+import { resolvePcDamageTargetSheetKey } from '../../sheet/combat/pcDamageSync';
+import { normalizeBeatPlanDefeatedEntities } from '../../sheet/combat/combatDefeatSync';
+import { getActiveLevelState, isBlueprintMode } from '../../level/levelState';
+import { pcAttackRollCount } from '../../turn/combat/combatBeatPlanUtils';
 import type { BookkeepingValidationContext, BookkeepingValidationWarning } from './types';
 
 export function validateSheetDeltas(

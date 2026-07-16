@@ -1,7 +1,7 @@
-import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
-import { connectionKey } from '@dnd/game-core/map/directions/mapDirections';
-import { normalizeBeatPlanDoorStates } from '@dnd/game-core/turn/doors/applyDoorStatesFromBeatPlan';
-import { mergeBeatPlanDoorStatesIntoPlan } from '@dnd/game-core/turn/doors/beatPlanDoors';
+import type { BookkeepingDiff } from '../schema';
+import { connectionKey } from '../../map/directions/mapDirections';
+import { normalizeBeatPlanDoorStates } from '../../turn/doors/applyDoorStatesFromBeatPlan';
+import { mergeBeatPlanDoorStatesIntoPlan } from '../../turn/doors/beatPlanDoors';
 import type { BookkeepingValidationContext, BookkeepingValidationWarning } from './types';
 
 export function validateDoors(

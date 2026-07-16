@@ -1,6 +1,6 @@
-import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
-import { isEffectivelyNoMovement } from '@dnd/game-core/turn/plan/playerBeatPlan';
-import { resolveSheetKey } from '@dnd/game-core/sheet/sheetKeys';
+import type { BookkeepingDiff } from '../schema';
+import { isEffectivelyNoMovement } from '../../turn/plan/playerBeatPlan';
+import { resolveSheetKey } from '../../sheet/sheetKeys';
 import type { BookkeepingValidationContext, BookkeepingValidationWarning } from './types';
 
 export function validateMovementAndSpells(

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { GameRecord } from '@dnd/game-core/types';
 import type { LevelUpChange } from '@dnd/game-core/sheet/progression/levelAdvancement';
-import type { StructuredBookkeepingApplyResult } from '@dnd/game-core/turn/server/structuredBookkeepingPhase';
+import type { BookkeepingIntegrityResult } from '@dnd/game-core/bookkeeping/integrity/bookkeepingIntegrity';
+import { buildBookkeepingIntegrityContext } from '@dnd/game-core/bookkeeping/integrity/bookkeepingIntegrity';
 import { createStarterSheet } from '@dnd/game-core/lifecycle/phases';
 import { applyBookkeepingResult } from './applyBookkeepingResult';
 import type { DmTurnHost } from '../types';
@@ -11,7 +12,7 @@ vi.mock('../../compressThreadLog', () => ({
     compressThreadLog: vi.fn(async () => undefined)
 }));
 
-function emptyBookkeeping(levelUps: LevelUpChange[] = []): StructuredBookkeepingApplyResult {
+function emptyBookkeeping(levelUps: LevelUpChange[] = []): BookkeepingIntegrityResult {
     return {
         appliedDiff: { deltas: [], events: [] },
         policyStats: {
@@ -22,7 +23,8 @@ function emptyBookkeeping(levelUps: LevelUpChange[] = []): StructuredBookkeeping
             sanitizedObjective: false,
             mergedBeatPlanDoorStates: 0,
             strippedUnauthorizedDefeats: 0,
-            strippedPendingLevelUpFields: 0
+            strippedPendingLevelUpFields: 0,
+            strippedOocObjectiveCompletion: false
         },
         combatDefeatEntityIds: [],
         pcDamageSheetIds: [],
@@ -80,6 +82,11 @@ describe('applyBookkeepingResult', () => {
             broadcastToGame: vi.fn()
         } as unknown as DmTurnHost;
         const preview = levelUpChange('0', 'Hero');
+        const integrityCtx = buildBookkeepingIntegrityContext({
+            game,
+            beatPlan: { movement: { status: 'none' }, rolls: [] },
+            presentSlots: [0]
+        });
 
         await applyBookkeepingResult({
             host,
@@ -87,15 +94,7 @@ describe('applyBookkeepingResult', () => {
             threadId: 'main',
             game,
             narrative: 'Victory.',
-            userBatch: [],
-            beatPlan: { movement: { status: 'none' }, rolls: [] },
-            anchorSlot: 0,
-            movementSource: undefined,
-            regroupAlreadyApplied: false,
-            partyGroupCount: 1,
-            difficulty: 'medium',
-            resolvedRolls: [],
-            oocOnlyBeat: false,
+            integrityCtx,
             validationWarnings: [],
             provider: {} as LLMProvider,
             bookkeeping: emptyBookkeeping([preview]),

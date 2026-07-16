@@ -1,15 +1,15 @@
-import type { ChatMessage, GameRecord } from '@dnd/game-core/types';
+import type { GameRecord } from '@dnd/game-core/types';
 import { appendLevelUpNarrative, pendingLevelUpEventPayload } from '@dnd/game-core/sheet/progression/levelUpNarrative';
 import { shouldCompressLogForThread } from '@dnd/game-core/event/compressedLog';
+import type {
+    BookkeepingIntegrityContext,
+    BookkeepingIntegrityResult,
+    BookkeepingValidationWarning
+} from '@dnd/game-core/bookkeeping/integrity/bookkeepingIntegrity';
+import { softValidateBookkeepingDiff } from '@dnd/game-core/bookkeeping/integrity/bookkeepingIntegrity';
 import { collectInvalidatedEntityReferenceIds, deleteEntityReferenceImages } from '../../image/entityReferenceImage';
-import { validateBookkeepingDiff } from '../../validation/validateBookkeepingDiff';
-import {
-    mergeClientMovementIntoBeatPlan,
-    movementIntentFromBatch
-} from '@dnd/game-core/turn/plan/clientMovementIntent';
 import { compressThreadLog } from '../../compressThreadLog';
 import { dndLog, dndWarn } from '../../dndLog';
-import type { BookkeepingValidationWarning } from '../../validation/types';
 import type { DmTurnHost } from '../types';
 import type { LLMProvider } from '../../llm';
 
@@ -19,43 +19,20 @@ type ApplyBroadcastInput = {
     threadId: string;
     game: GameRecord;
     narrative: string;
-    userBatch: ChatMessage[];
-    beatPlan: Parameters<typeof mergeClientMovementIntoBeatPlan>[0];
-    anchorSlot: number | undefined;
-    movementSource: Parameters<typeof validateBookkeepingDiff>[2]['movementSource'];
-    regroupAlreadyApplied: boolean;
-    partyGroupCount: number;
-    difficulty: Parameters<typeof validateBookkeepingDiff>[2]['difficulty'];
-    resolvedRolls: Parameters<typeof validateBookkeepingDiff>[2]['resolvedRolls'];
-    oocOnlyBeat: boolean;
+    integrityCtx: BookkeepingIntegrityContext;
     validationWarnings: BookkeepingValidationWarning[];
     provider: LLMProvider;
-    bookkeeping: Awaited<
-        ReturnType<
-            typeof import('@dnd/game-core/turn/server/applyStructuredServerBeat').applyStructuredBookkeepingPhase
-        >
-    >;
+    bookkeeping: BookkeepingIntegrityResult;
     diffCompressNow: boolean | undefined;
 };
 
 export async function applyBookkeepingResult(input: ApplyBroadcastInput): Promise<void> {
-    const { host, gameId, threadId, game, bookkeeping } = input;
+    const { host, gameId, threadId, game, bookkeeping, integrityCtx } = input;
     const { appliedDiff, policyStats } = bookkeeping;
 
-    const validationCtx = {
-        sheets: game.dnd.sheets,
-        beatPlan: mergeClientMovementIntoBeatPlan(input.beatPlan, input.userBatch, game, input.anchorSlot),
-        game,
-        anchorSlot: input.anchorSlot,
-        clientMovementIntent: movementIntentFromBatch(input.userBatch, game, input.anchorSlot),
-        movementSource: input.movementSource,
-        regroupAlreadyApplied: input.regroupAlreadyApplied,
-        partyGroupCount: input.partyGroupCount,
-        difficulty: input.difficulty,
-        resolvedRolls: input.resolvedRolls,
-        oocOnlyBeat: input.oocOnlyBeat
-    };
-    const warningsAfterApply = validateBookkeepingDiff(input.narrative, appliedDiff, validationCtx);
+    const warningsAfterApply = softValidateBookkeepingDiff(appliedDiff, integrityCtx, {
+        narrative: input.narrative
+    });
     const syncedDefeatIds = new Set(bookkeeping.combatDefeatEntityIds);
     const warningsToBroadcast = input.validationWarnings.filter(w => {
         if (w.code.startsWith('door_state')) {
@@ -140,7 +117,7 @@ export function logBookkeepingDone(
     gameId: string,
     threadId: string,
     started: number,
-    bookkeeping: ApplyBroadcastInput['bookkeeping']
+    bookkeeping: BookkeepingIntegrityResult
 ): void {
     const { appliedDiff, policyStats } = bookkeeping;
     const policyStripped =

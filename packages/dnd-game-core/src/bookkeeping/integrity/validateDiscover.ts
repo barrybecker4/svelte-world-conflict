@@ -1,6 +1,6 @@
-import type { BookkeepingDiff } from '@dnd/game-core/bookkeeping/schema';
-import { isBlueprintMode } from '@dnd/game-core/level/levelState';
-import type { ExplorationMap } from '@dnd/game-core/types';
+import type { BookkeepingDiff } from '../schema';
+import { isBlueprintMode } from '../../level/levelState';
+import type { ExplorationMap } from '../../types';
 import type { BookkeepingValidationContext, BookkeepingValidationWarning } from './types';
 
 function hasStairsLandmark(map: ExplorationMap, locationId: string): boolean {

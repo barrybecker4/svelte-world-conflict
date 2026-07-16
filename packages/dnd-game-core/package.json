@@ -59,6 +59,11 @@
             "workerd": "./src/bookkeeping/policy/bookkeepingPolicy.ts",
             "default": "./src/bookkeeping/policy/bookkeepingPolicy.ts"
         },
+        "./bookkeeping/integrity/bookkeepingIntegrity": {
+            "types": "./src/bookkeeping/integrity/bookkeepingIntegrity.ts",
+            "workerd": "./src/bookkeeping/integrity/bookkeepingIntegrity.ts",
+            "default": "./src/bookkeeping/integrity/bookkeepingIntegrity.ts"
+        },
         "./turn/doors/beatPlanDoors": {
             "types": "./src/turn/doors/beatPlanDoors.ts",
             "workerd": "./src/turn/doors/beatPlanDoors.ts",

@@ -1,11 +1,14 @@
 import { applySheetSyncToBookkeepingDiff } from '@dnd/game-core/bookkeeping/sync/sheetSync';
+import {
+    applyBookkeepingIntegrity,
+    buildBookkeepingIntegrityContext
+} from '@dnd/game-core/bookkeeping/integrity/bookkeepingIntegrity';
 import { extractSheetSync } from '../../sheetSync/extractSheetSync';
 import { isBlueprintMode } from '@dnd/game-core/level/levelState';
 import { formatPlayerTurnsForBookkeeping } from '../../narrative/formatChatForLlm';
 import { resolveDifficulty } from '@dnd/game-core/game/difficulty';
 import { prepareBlueprintLevelTransitions } from '../../blueprintLevelLifecycle';
 import { dndLog, dndWarn, dndError } from '../../dndLog';
-import { applyStructuredBookkeepingPhase } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
 import { StructuredLlmParseError, structuredParseErrorDetail } from '../../llm/structuredLlmDebug';
 import type { BeatPlanReady, DmTurnCtx, MovementPhaseResult, NarrativePhaseResult } from '../types';
 import { generateAndValidateBookkeepingDiff } from './generateAndValidateDiff';
@@ -26,24 +29,29 @@ export async function runBookkeepingPhase(
     dndLog(gameId, 'bookkeeping_start', { threadId });
     const bookkeepingStarted = Date.now();
     try {
-        const difficulty = resolveDifficulty(game.dnd);
-        const anchorSlot = presentSlots[0];
+        const integrityCtx = buildBookkeepingIntegrityContext({
+            game,
+            beatPlan,
+            userBatch,
+            presentSlots,
+            resolvedRolls,
+            oocOnlyBeat,
+            oocKnowledgeBeat,
+            movementSource: movementResolution.source,
+            regroupAlreadyApplied: partyResult.regrouped,
+            partyGroupCount: game.dnd.party?.groups.length ?? 1,
+            difficulty: resolveDifficulty(game.dnd),
+            skipSheetDeltaChecks: true
+        });
+
         const { diff: rawDiff, validationWarnings } = await generateAndValidateBookkeepingDiff({
             gameId,
             threadId,
             game,
             narrative,
             userBatch,
-            beatPlan,
-            provider,
-            oocOnlyBeat,
-            oocKnowledgeBeat,
-            difficulty,
-            anchorSlot,
-            movementSource: movementResolution.source,
-            regroupAlreadyApplied: partyResult.regrouped,
-            partyGroupCount: game.dnd.party?.groups.length ?? 1,
-            resolvedRolls
+            integrityCtx,
+            provider
         });
 
         let diff = rawDiff;
@@ -51,7 +59,7 @@ export async function runBookkeepingPhase(
             const sheetSync = await extractSheetSync(gameId, provider, narrative, userBatch, game, presentSlots, {
                 oocOnlyBeat,
                 oocKnowledgeBeat,
-                beatPlan,
+                beatPlan: integrityCtx.beatPlan,
                 threadId
             });
             diff = applySheetSyncToBookkeepingDiff(diff, sheetSync);
@@ -73,23 +81,21 @@ export async function runBookkeepingPhase(
         const validatedLevelTransition =
             validatedMovement.status === 'accepted' ? validatedMovement.mapUpdate.levelTransition : undefined;
 
-        const bookkeeping = await applyStructuredBookkeepingPhase({
+        // After sheet sync, re-enable sheet-delta soft checks for post-apply warning filter.
+        const applyCtx = { ...integrityCtx, skipSheetDeltaChecks: false };
+
+        const bookkeeping = await applyBookkeepingIntegrity({
             game,
             diff,
-            beatPlan,
-            userBatch,
-            presentSlots,
+            ctx: applyCtx,
             threadId,
-            oocOnlyBeat,
-            oocKnowledgeBeat,
             narrative,
             playerTurns: formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets),
             validatedMovement,
             movementAlreadyApplied,
-            resolvedRolls,
-            partyRegrouped: partyResult.regrouped,
             hpAtTurnStart: ctx.hpAtTurnStart,
             scenario,
+            userBatch,
             beforeApply: async appliedDiff => {
                 const bookkeepingLevelTransition = appliedDiff.mapUpdate?.levelTransition;
                 const levelTransitionForPrep = validatedLevelTransition ?? bookkeepingLevelTransition;
@@ -119,15 +125,7 @@ export async function runBookkeepingPhase(
             threadId,
             game,
             narrative,
-            userBatch,
-            beatPlan,
-            anchorSlot,
-            movementSource: movementResolution.source,
-            regroupAlreadyApplied: partyResult.regrouped,
-            partyGroupCount: game.dnd.party?.groups.length ?? 1,
-            difficulty,
-            resolvedRolls,
-            oocOnlyBeat,
+            integrityCtx: applyCtx,
             validationWarnings,
             provider,
             bookkeeping,

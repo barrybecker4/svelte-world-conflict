@@ -50,6 +50,10 @@ _Avoid_: recall check (ambiguous), knowledge turn
 Server guards that strip or enforce LLM fields after validation (fail closed); not repair from narrative text.
 _Avoid_: sanitizer (generic)
 
+**Bookkeeping integrity**:
+Pure game-core seam: soft-validate **Bookkeeping diff** against the **Player beat plan**, enforce **Bookkeeping policy**, run combat/objective/TPK merges, then apply. LLM generate/correct and **Sheet sync** stay in the session worker.
+_Avoid_: bookkeeping pipeline (ambiguous with the four-call turn), apply sandwich
+
 ## World and party
 
 **Blueprint**:

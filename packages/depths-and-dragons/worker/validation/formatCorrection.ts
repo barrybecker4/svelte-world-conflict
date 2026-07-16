@@ -1,4 +1,4 @@
-import type { BookkeepingValidationWarning } from './types';
+import type { BookkeepingValidationWarning } from '@dnd/game-core/bookkeeping/integrity/bookkeepingIntegrity';
 
 export function formatBookkeepingCorrectionBlock(warnings: BookkeepingValidationWarning[]): string {
     if (warnings.length === 0) return '';

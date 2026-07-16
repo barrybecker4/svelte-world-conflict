@@ -42,6 +42,10 @@ _Avoid_: beat plan (when the full pipeline is meant), intent blob
 Validated JSON shape for world updates (map, entities, objectives) the server merges into **Exploration map** and scenario progress.
 _Avoid_: world patch, map json (generic)
 
+**Bookkeeping integrity**:
+Deep module owning soft validation of a **Bookkeeping diff** against the **Player beat plan**, policy enforcement, combat/objective/TPK merges, apply, and auto-XP. Does not call LLMs.
+_Avoid_: bookkeeping phase (worker orchestration), policy (when the full seam is meant)
+
 **Sheet delta**:
 Validated per-character change list (HP, items, currency, etc.) applied to a **Character sheet**.
 _Avoid_: inventory patch, character diff (generic)
