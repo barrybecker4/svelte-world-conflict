@@ -82,13 +82,44 @@
 
     const visibleMessages = $derived(visibleChatMessages(messages));
 
+    const NEAR_BOTTOM_PX = 80;
+
     let logEl = $state<HTMLDivElement | undefined>();
+    let pinnedToBottom = $state(true);
+    let showJumpToLatest = $state(false);
+
+    function distanceFromBottom(el: HTMLDivElement): number {
+        return el.scrollHeight - el.scrollTop - el.clientHeight;
+    }
+
+    function isNearBottom(el: HTMLDivElement): boolean {
+        return distanceFromBottom(el) <= NEAR_BOTTOM_PX;
+    }
+
+    function onLogScroll() {
+        if (!logEl) return;
+        pinnedToBottom = isNearBottom(logEl);
+        if (pinnedToBottom) showJumpToLatest = false;
+    }
+
+    function scrollToLatest() {
+        if (!logEl) return;
+        logEl.scrollTo({ top: logEl.scrollHeight });
+        pinnedToBottom = true;
+        showJumpToLatest = false;
+    }
 
     $effect(() => {
         messages.length;
         streamingText;
         void tick().then(() => {
-            logEl?.scrollTo({ top: logEl.scrollHeight });
+            if (!logEl) return;
+            if (pinnedToBottom) {
+                logEl.scrollTo({ top: logEl.scrollHeight });
+                showJumpToLatest = false;
+            } else {
+                showJumpToLatest = true;
+            }
         });
     });
 
@@ -99,52 +130,61 @@
         if (m.kind === 'ooc') return 'whisper';
         return 'say';
     }
+
+    const jumpLabel = $derived(displayStreamingText ? 'Latest ↓' : 'New messages ↓');
 </script>
 
 <div class="chat-panel" data-testid="chat-panel">
-    <div bind:this={logEl} class="narrative-log" role="log">
-        {#each visibleMessages as m (m.id)}
-            {#if m.authorSlot === 'DM'}
-                {@const suffix = chatAuthorSuffix(m, dmModel)}
-                <div class="gm-entry">
+    <div class="log-wrap">
+        <div bind:this={logEl} class="narrative-log" role="log" onscroll={onLogScroll}>
+            {#each visibleMessages as m (m.id)}
+                {#if m.authorSlot === 'DM'}
+                    {@const suffix = chatAuthorSuffix(m, dmModel)}
+                    <div class="gm-entry">
+                        <div class="entry-bar gm-bar"></div>
+                        <div class="entry-body">
+                            <div class="entry-speaker gm-speaker">
+                                <span class="speaker-label">Game Master</span>
+                                {#if suffix}
+                                    <span class="model-chip">{suffix}</span>
+                                {/if}
+                            </div>
+                            <p class="gm-text">{displayMessageText(m)}</p>
+                        </div>
+                    </div>
+                {:else}
+                    {@const badge = messageBadge(m)}
+                    <div class="player-entry">
+                        <div class="entry-bar player-bar"></div>
+                        <div class="entry-body">
+                            <div class="entry-speaker player-speaker">
+                                <span class="speaker-label">{chatAuthorLabel(m, players)}</span>
+                                <span class="action-badge">{badge}</span>
+                            </div>
+                            <p class="player-text">{displayMessageText(m)}</p>
+                        </div>
+                    </div>
+                {/if}
+            {/each}
+            {#if displayStreamingText}
+                <div class="gm-entry streaming">
                     <div class="entry-bar gm-bar"></div>
                     <div class="entry-body">
                         <div class="entry-speaker gm-speaker">
                             <span class="speaker-label">Game Master</span>
-                            {#if suffix}
-                                <span class="model-chip">{suffix}</span>
+                            {#if streamingModelLabel}
+                                <span class="model-chip">{streamingModelLabel}</span>
                             {/if}
                         </div>
-                        <p class="gm-text">{displayMessageText(m)}</p>
-                    </div>
-                </div>
-            {:else}
-                {@const badge = messageBadge(m)}
-                <div class="player-entry">
-                    <div class="entry-bar player-bar"></div>
-                    <div class="entry-body">
-                        <div class="entry-speaker player-speaker">
-                            <span class="speaker-label">{chatAuthorLabel(m, players)}</span>
-                            <span class="action-badge">{badge}</span>
-                        </div>
-                        <p class="player-text">{displayMessageText(m)}</p>
+                        <p class="gm-text">{displayStreamingText}</p>
                     </div>
                 </div>
             {/if}
-        {/each}
-        {#if displayStreamingText}
-            <div class="gm-entry streaming">
-                <div class="entry-bar gm-bar"></div>
-                <div class="entry-body">
-                    <div class="entry-speaker gm-speaker">
-                        <span class="speaker-label">Game Master</span>
-                        {#if streamingModelLabel}
-                            <span class="model-chip">{streamingModelLabel}</span>
-                        {/if}
-                    </div>
-                    <p class="gm-text">{displayStreamingText}</p>
-                </div>
-            </div>
+        </div>
+        {#if showJumpToLatest}
+            <button type="button" class="jump-to-latest" onclick={scrollToLatest}>
+                {jumpLabel}
+            </button>
         {/if}
     </div>
 
@@ -192,12 +232,51 @@
         background: #05090f;
     }
 
+    .log-wrap {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
     .narrative-log {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
         padding: 1.25rem 1.5rem;
+    }
+
+    .jump-to-latest {
+        position: absolute;
+        bottom: 0.75rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2;
+        background: rgba(124, 58, 237, 0.92);
+        color: #fff;
+        border: 1px solid rgba(167, 139, 250, 0.45);
+        border-radius: 20px;
+        padding: 6px 14px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        white-space: nowrap;
+        transition:
+            background 0.15s,
+            box-shadow 0.15s;
+    }
+
+    .jump-to-latest:hover {
+        background: rgba(139, 92, 246, 0.98);
+        box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+    }
+
+    .jump-to-latest:focus-visible {
+        outline: 2px solid #a78bfa;
+        outline-offset: 2px;
     }
 
     .gm-entry,
