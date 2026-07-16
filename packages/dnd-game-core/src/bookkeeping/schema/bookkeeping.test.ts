@@ -140,6 +140,65 @@ describe('bookkeeping', () => {
         expect(diff!.visualEntities![0]!.id).toBe('goblin-scout');
     });
 
+    it('drops visualEntities missing appearance and keeps complete entries', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            visualEntities: [
+                { id: 'incomplete', label: 'Incomplete' },
+                {
+                    id: 'goblin-scout',
+                    label: 'Goblin scout',
+                    appearance: 'Small green humanoid in rusted leather.'
+                }
+            ]
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.visualEntities).toEqual([
+            {
+                id: 'goblin-scout',
+                label: 'Goblin scout',
+                appearance: 'Small green humanoid in rusted leather.'
+            }
+        ]);
+    });
+
+    it('accepts name as label alias for visualEntities', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            visualEntities: [
+                {
+                    id: 'goblin-scout',
+                    name: 'Goblin scout',
+                    appearance: 'Small green humanoid in rusted leather.'
+                }
+            ]
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.visualEntities).toEqual([
+            {
+                id: 'goblin-scout',
+                label: 'Goblin scout',
+                appearance: 'Small green humanoid in rusted leather.'
+            }
+        ]);
+    });
+
+    it('parses when all visualEntities are incomplete and keeps sibling fields', () => {
+        const diff = parseBookkeepingDiff({
+            deltas: [],
+            events: [],
+            visualEntities: [{ id: 'incomplete', label: 'Incomplete' }],
+            mapUpdate: {
+                entityStates: [{ entityId: 'goblin-scout', state: 'defeated' }]
+            }
+        });
+        expect(diff).not.toBeNull();
+        expect(diff!.visualEntities).toEqual([]);
+        expect(diff!.mapUpdate?.entityStates).toEqual([{ entityId: 'goblin-scout', state: 'defeated' }]);
+    });
+
     it('merges visualEntities into game state', () => {
         const game = minimalGame();
         const diff = parseBookkeepingDiff({
