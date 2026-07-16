@@ -2,9 +2,8 @@
     import { Modal } from 'shared-ui';
     import type { PlayerSetup } from '@dnd/game-core/types';
     import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
-    import { CHARACTER_GENDERS, CHARACTER_RACES } from '@dnd/game-core/character/characterOptions';
     import { allowedClassesForRace } from '@dnd/game-core/character/raceClassRestrictions';
-    import CharacterPortrait from '../character/CharacterPortrait.svelte';
+    import CharacterIdentityFields from '../character/CharacterIdentityFields.svelte';
 
     interface Props {
         isOpen?: boolean;
@@ -98,36 +97,18 @@
                 />
             </div>
 
-            <div class="character-grid">
-                <label for="race" class="character-field-label">Race</label>
-                <label for="charClass" class="character-field-label">Class</label>
-                <label for="gender" class="character-field-label">Gender</label>
-                <span class="character-portrait-gap" aria-hidden="true"></span>
-
-                <select id="race" bind:value={selectedRace} class="select">
-                    {#each CHARACTER_RACES as race}
-                        <option value={race}>{race}</option>
-                    {/each}
-                </select>
-                <select id="charClass" bind:value={selectedClass} class="select">
-                    {#each allowedClasses as charClass}
-                        <option value={charClass}>{charClass}</option>
-                    {/each}
-                </select>
-                <select id="gender" bind:value={selectedGender} class="select">
-                    {#each CHARACTER_GENDERS as gender}
-                        <option value={gender}>{gender}</option>
-                    {/each}
-                </select>
-                <div class="character-portrait-slot">
-                    <CharacterPortrait
-                        race={selectedRace}
-                        charClass={selectedClass}
-                        gender={selectedGender}
-                        {characterName}
-                    />
-                </div>
-            </div>
+            <CharacterIdentityFields
+                bind:selectedRace
+                bind:selectedClass
+                bind:selectedGender
+                {allowedClasses}
+                {characterName}
+                tooltipPlacement="bottom"
+                raceSelectId="race"
+                classSelectId="charClass"
+                genderSelectId="gender"
+                selectClass="select"
+            />
 
             <div class="form-actions">
                 <button type="button" class="btn btn-cancel" onclick={handleCancel}>Cancel</button>
@@ -164,49 +145,13 @@
         gap: 0.5rem;
     }
 
-    .character-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-        grid-template-rows: auto auto;
-        column-gap: 1rem;
-        row-gap: 0.5rem;
-        align-items: center;
-    }
-
-    .character-field-label {
-        display: block;
-        margin: 0;
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: #d6d3d1;
-    }
-
-    .character-portrait-gap {
-        grid-column: 4;
-        grid-row: 1;
-    }
-
-    .character-portrait-slot {
-        grid-column: 4;
-        grid-row: 2;
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
-    }
-
-    .character-grid .select {
-        width: 100%;
-        min-width: 0;
-    }
-
     label {
         font-size: 0.875rem;
         font-weight: 500;
         color: #d6d3d1;
     }
 
-    .input,
-    .select {
+    .input {
         padding: 0.75rem;
         background: rgba(0, 0, 0, 0.35);
         border: 1px solid #57534e;
@@ -216,14 +161,25 @@
         font-family: inherit;
     }
 
-    .input:focus,
-    .select:focus {
+    .input:focus {
         outline: none;
         border-color: #d97706;
     }
 
-    .select {
+    .join-form :global(select.select) {
+        padding: 0.75rem;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid #57534e;
+        border-radius: 8px;
+        color: #fafaf9;
+        font-size: 1rem;
+        font-family: inherit;
         cursor: pointer;
+    }
+
+    .join-form :global(select.select:focus) {
+        outline: none;
+        border-color: #d97706;
     }
 
     .form-actions {

@@ -195,6 +195,16 @@ export function startingLanguages(race: string): string[] {
     return ['Common', ...extra];
 }
 
+/** Unresolved race feature names for creation tooltips (no fighting-style / ancestry rolls). */
+export function raceFeatureNames(race: string): string[] {
+    return [...(RACE_FEATURES[classKey(race)] ?? [])];
+}
+
+/** Unresolved class feature names for creation tooltips. */
+export function classFeatureNames(charClass: string): string[] {
+    return [...(CLASS_FEATURES[classKey(charClass)] ?? [])];
+}
+
 export function startingFeatures(charClass: string, race: string, rng: () => number = Math.random): string[] {
     const classFeats = (CLASS_FEATURES[classKey(charClass)] ?? []).map(feat =>
         resolveStarterFeature(feat, { charClass }, rng)
