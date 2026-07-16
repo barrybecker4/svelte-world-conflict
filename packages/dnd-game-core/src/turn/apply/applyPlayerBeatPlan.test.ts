@@ -637,6 +637,37 @@ describe('validateAndResolveMovement', () => {
         expect(game.dnd.party!.groups).toHaveLength(1);
     });
 
+    it('splits when one PC goes through a door while allies remain', () => {
+        const game = ravineGame();
+        game.dnd.sheets['0']!.name = 'Fifi';
+        game.dnd.sheets['1'] = {
+            ...game.dnd.sheets['0']!,
+            id: 'sheet-1',
+            ownerSlot: 1,
+            name: 'Bar'
+        };
+        game.dnd.party = createUnifiedPartyLayout([0, 1]);
+        const batch = [actionMessage('go through the door', 0)];
+        const result = applyPartyLayoutFromPlan(
+            game,
+            {
+                movement: { destinationRoomId: 'guardian-hall', slots: ['0'] },
+                rolls: [],
+                partyLayout: {
+                    split: {
+                        groups: [
+                            { sheetIds: ['0'], actionText: 'Fifi goes through the door into guardian-hall' },
+                            { sheetIds: ['1'], actionText: 'Bar remains in current room' }
+                        ]
+                    }
+                }
+            },
+            batch
+        );
+        expect(result.changed).toBe(true);
+        expect(game.dnd.party!.groups).toHaveLength(2);
+    });
+
     it('does not regroup from player text without beat plan regroup flag', () => {
         const game = ravineGame();
         game.dnd.sheets['0']!.name = 'Fifi';

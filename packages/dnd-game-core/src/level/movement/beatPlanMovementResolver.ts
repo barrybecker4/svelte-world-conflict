@@ -1,4 +1,5 @@
-import type { CharacterSheet, ChatMessage, GameRecord } from '../../types';
+import type { CharacterSheet, ChatMessage, GameRecord, PartyLayout } from '../../types';
+import { getGroupForSlot } from '../../party/partyLayout';
 import {
     isMovementNone,
     type MovementIntent,
@@ -35,7 +36,26 @@ function movingSlotsFromSplitPlan(
     return undefined;
 }
 
+/** True when movers are already partitioned away from other witnesses (party split applied). */
+function moversSeparatedFromOtherWitnesses(
+    party: PartyLayout | undefined,
+    movers: number[],
+    witnessingSlots: number[]
+): boolean {
+    if (!party) return false;
+    const moverSet = new Set(movers);
+    const others = witnessingSlots.filter(s => !moverSet.has(s));
+    if (others.length === 0) return true;
+    for (const slot of movers) {
+        const group = getGroupForSlot(party, slot);
+        if (!group) return false;
+        if (others.some(o => group.memberSlots.includes(o))) return false;
+    }
+    return true;
+}
+
 function movingSlotsFromBeatPlan(
+    game: GameRecord,
     movement: MovementIntent,
     witnessingSlots: number[],
     plan?: PlayerBeatPlan,
@@ -44,11 +64,26 @@ function movingSlotsFromBeatPlan(
     if (movement.slots?.length) {
         const want = new Set(movement.slots);
         const filtered = witnessingSlots.filter(s => want.has(String(s)));
-        if (filtered.length > 0) return filtered;
+        if (filtered.length > 0) {
+            // Subset slots while the party is still unified desync map tokens from "Together".
+            if (
+                filtered.length < witnessingSlots.length &&
+                !moversSeparatedFromOtherWitnesses(game.dnd.party, filtered, witnessingSlots)
+            ) {
+                return witnessingSlots;
+            }
+            return filtered;
+        }
     }
 
     const fromSplit = movingSlotsFromSplitPlan(plan, playerMessages, witnessingSlots);
-    if (fromSplit?.length) return fromSplit;
+    if (
+        fromSplit?.length &&
+        (fromSplit.length === witnessingSlots.length ||
+            moversSeparatedFromOtherWitnesses(game.dnd.party, fromSplit, witnessingSlots))
+    ) {
+        return fromSplit;
+    }
 
     return witnessingSlots;
 }
@@ -66,7 +101,7 @@ export function resolveMovementFromBeatPlan(
         return { status: 'none' };
     }
 
-    const movingSlots = movingSlotsFromBeatPlan(movement, witnessingSlots, plan, playerMessages);
+    const movingSlots = movingSlotsFromBeatPlan(game, movement, witnessingSlots, plan, playerMessages);
     if (movingSlots.length === 0) {
         return { status: 'none' };
     }

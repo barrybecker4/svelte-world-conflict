@@ -13,7 +13,12 @@ describe('partyLayoutFromText NL intent guard', () => {
         const source = readFileSync(path, 'utf8');
         const found = [...source.matchAll(/\bconst (\w+_PATTERN)\s*=/g)].map(m => m[1]!);
         /** Beat-plan split actionText only (splitPlanHasGeographicDivergence) — not player chat. */
-        const allowed = new Set(['GEO_DIRECTION_PATTERN', 'GEO_MOVE_PATTERN']);
+        const allowed = new Set([
+            'GEO_DIRECTION_PATTERN',
+            'GEO_MOVE_PATTERN',
+            'GEO_PASSAGE_PATTERN',
+            'GEO_ENTER_PATTERN'
+        ]);
         const unexpected = found.filter(name => !allowed.has(name));
         expect(unexpected, `Remove or allowlist: ${unexpected.join(', ')}`).toEqual([]);
     });

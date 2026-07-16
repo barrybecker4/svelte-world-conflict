@@ -38,6 +38,10 @@ _Avoid_: stat block (paper SRD sense)
 Validated JSON shape for planned doors, movement, rolls, casts, and **Party layout** before narrative runs.
 _Avoid_: beat plan (when the full pipeline is meant), intent blob
 
+**Player beat plan finalizer**:
+Deep module that finalizes a raw **Player beat plan** (movement merge, door enrich, regroup, combat inject) and resolves door lifecycle timing. Does not call LLMs.
+_Avoid_: prepareBeatPlanForServer (compat wrapper), ensure* combat helpers (internals)
+
 **Bookkeeping diff**:
 Validated JSON shape for world updates (map, entities, objectives) the server merges into **Exploration map** and scenario progress.
 _Avoid_: world patch, map json (generic)

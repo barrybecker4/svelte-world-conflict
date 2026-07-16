@@ -34,7 +34,7 @@ ADRs: [0001-llm-only-game-state.md](docs/adr/0001-llm-only-game-state.md), [0003
 When saved state does not match what players asked for (party split, map, HP, inventory, objectives):
 
 1. Trace the **structured turn pipeline** (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync) — see which LLM owns the missing field.
-2. Check whether that LLM was **skipped** (e.g. OOC-only beat plan) or its JSON was **stripped by Bookkeeping integrity** (policy / merges).
+2. Check whether that LLM was **skipped** (e.g. OOC-only beat plan) or its JSON was **stripped by Bookkeeping integrity** (policy / merges). For missing combat rolls, doors, or regroup prep after a plan returned, check **Player beat plan finalizer** (`@dnd/game-core/turn/finalize/playerBeatPlanFinalizer`) before prompts.
 3. Fix **prompts**, **schema hints**, **soft-validation warnings**, or **pipeline conditions** — never add `*_PATTERN` / keyword matching on player chat or DM narrative to infer intent.
 4. Regression guards: [`../dnd-game-core/src/party/partyLayoutFromText.guard.test.ts`](../dnd-game-core/src/party/partyLayoutFromText.guard.test.ts) and [`../dnd-game-core/src/map/core/levels/mapLevelInference.guard.test.ts`](../dnd-game-core/src/map/core/levels/mapLevelInference.guard.test.ts) fail if new `*_PATTERN` constants are added for NL intent.
 

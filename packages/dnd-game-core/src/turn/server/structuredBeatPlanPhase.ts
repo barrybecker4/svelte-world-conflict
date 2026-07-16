@@ -3,9 +3,9 @@ import { getScenarioById } from '../../scenario/scenarios';
 import { memberSlotsFromSheets } from '../../sheet/memberSlots';
 import type { ChatMessage, GameRecord, Scenario } from '../../types';
 import { applyPartyLayoutFromPlan, type BeatPlanPartyResult } from '../apply/applyPlayerBeatPlan';
-import { applyBeatPlanDoorsAtBeat } from '../doors/beatPlanDoors';
+import { resolveDoorLifecycle } from '../finalize/doorLifecycle';
+import { finalizePlayerBeatPlan } from '../finalize/finalizePlayerBeatPlan';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
-import { prepareBeatPlanForServer } from './prepareBeatPlan';
 
 export interface StructuredBeatPlanApplyInput {
     game: GameRecord;
@@ -35,17 +35,24 @@ export function applyStructuredBeatPlanPhase(input: StructuredBeatPlanApplyInput
 
     let beatPlan = input.skipPrepare
         ? input.beatPlan
-        : prepareBeatPlanForServer(game, input.beatPlan, {
+        : finalizePlayerBeatPlan(game, input.beatPlan, {
               oocOnlyBeat,
               userBatch,
               anchorSlot,
               presentSlots
-          });
+          }).plan;
 
     const partyResult = applyPartyLayoutFromPlan(game, beatPlan, userBatch);
 
-    const doorsAppliedAtBeat =
-        !oocOnlyBeat && anchorSlot != null && applyBeatPlanDoorsAtBeat(game, beatPlan, presentSlots, anchorSlot);
+    let doorsAppliedAtBeat = false;
+    if (!oocOnlyBeat && anchorSlot != null) {
+        const doors = resolveDoorLifecycle(game, beatPlan, {
+            phase: 'beat',
+            presentSlots,
+            anchorSlot
+        });
+        doorsAppliedAtBeat = doors.doorsApplied;
+    }
 
     return { beatPlan, partyResult, doorsAppliedAtBeat };
 }

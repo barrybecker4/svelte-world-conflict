@@ -254,12 +254,28 @@ const PASSIVE_SPLIT_ACTION_PREFIXES = [
     'observe'
 ];
 
+/** Single-word stems whose conjugations count as passive (remains, stays, waiting…). */
+const PASSIVE_VERB_STEMS = new Set(['wait', 'watch', 'stay', 'remain', 'guard', 'observe']);
+
+function passiveActionStem(token: string): string {
+    if (token.length > 5 && token.endsWith('ing')) return token.slice(0, -3);
+    if (token.length > 4 && token.endsWith('ed')) return token.slice(0, -2);
+    return singularizeToken(token);
+}
+
 /** True when beat-plan split group actionText is a passive "allies wait nearby" task. */
 export function isPassiveSplitGroupAction(normalizedCore: string): boolean {
     if (!normalizedCore) return false;
-    return PASSIVE_SPLIT_ACTION_PREFIXES.some(
-        prefix => normalizedCore === prefix || normalizedCore.startsWith(`${prefix} `)
-    );
+    if (
+        PASSIVE_SPLIT_ACTION_PREFIXES.some(
+            prefix => normalizedCore === prefix || normalizedCore.startsWith(`${prefix} `)
+        )
+    ) {
+        return true;
+    }
+    const first = normalizedCore.split(' ')[0];
+    if (!first) return false;
+    return PASSIVE_VERB_STEMS.has(passiveActionStem(first));
 }
 
 /**
@@ -288,11 +304,20 @@ export function splitPlanIsSoloTaskWithWaitingAllies(
 
 const GEO_DIRECTION_PATTERN = /\b(?:north|south|east|west|northeast|northwest|southeast|southwest|up|down|stairs)\b/;
 const GEO_MOVE_PATTERN =
-    /\b(?:go|goes|head|heads|walk|walks|travel|travels|enter|enters|leave|leaves|run|runs|move|moves)\w*\b/;
+    /\b(?:go|goes|head|heads|walk|walks|travel|travels|enter|enters|leave|leaves|run|runs|move|moves|step|steps|stepped|slip|slips|slipped)\w*\b/;
+/** Through a door/passage — compass optional (e.g. "go through the door"). Beat-plan actionText only. */
+const GEO_PASSAGE_PATTERN =
+    /\b(?:through|thru)\b[\w\s]{0,24}\b(?:door|doorway|passage|portal|gate|threshold|opening)\b|\b(?:door|doorway|passage|portal|gate)\b[\w\s]{0,24}\b(?:through|thru)\b/;
+/** Enter another space without compass (e.g. "enter the corridor"). Beat-plan actionText only. */
+const GEO_ENTER_PATTERN =
+    /\b(?:enter|enters|entered)\b[\w\s]{0,32}\b(?:room|corridor|hall|hallway|chamber|passage|tunnel|alcove|stair)\w*\b/;
 
 /** True when beat-plan actionText describes directed travel away from the current room. */
 export function actionCoreHasGeographicDeparture(core: string): boolean {
-    return GEO_DIRECTION_PATTERN.test(core) && GEO_MOVE_PATTERN.test(core);
+    if (GEO_DIRECTION_PATTERN.test(core) && GEO_MOVE_PATTERN.test(core)) return true;
+    if (GEO_PASSAGE_PATTERN.test(core) && GEO_MOVE_PATTERN.test(core)) return true;
+    if (GEO_ENTER_PATTERN.test(core)) return true;
+    return false;
 }
 
 /** True when split groups describe movement to different locations (e.g. east vs west). */

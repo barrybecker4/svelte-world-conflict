@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createExplorationMap } from '../explorationMap';
 import { anchorLocationForWitnesses } from './mapWitnesses';
-import { validateAndResolveMovement } from '../../turn/apply/applyPlayerBeatPlan';
+import {
+    applyPartyLayoutFromPlan,
+    validateAndResolveMovement
+} from '../../turn/apply/applyPlayerBeatPlan';
 import { ensureCampaignLevelsState } from '../../level/levelState';
 import type { GameRecord, Scenario } from '../../types';
 import { createUnifiedPartyLayout } from '../../party/partyLayout';
@@ -92,21 +95,49 @@ describe('mapWitnesses', () => {
         expect(anchorLocationForWitnesses(map, [0, 1])).toBe('a');
     });
 
-    it('movement.slots scopes movers in a split party beat plan', () => {
+    it('movement.slots scopes movers only after the party split is applied', () => {
+        const game = twoPcRavineGame();
+        const batch = [
+            {
+                id: 'msg-1',
+                t: Date.now(),
+                authorSlot: 0,
+                kind: 'action' as const,
+                text: 'Barry goes east',
+                threadId: 'main'
+            }
+        ];
+        const plan = {
+            movement: { steps: ['e'] as const, slots: ['0'] },
+            rolls: [],
+            partyLayout: {
+                split: {
+                    groups: [
+                        { sheetIds: ['0'], actionText: 'Barry goes east' },
+                        { sheetIds: ['1'], actionText: 'Withers remains in current room' }
+                    ]
+                }
+            }
+        };
+        const party = applyPartyLayoutFromPlan(game, plan, batch);
+        expect(party.changed).toBe(true);
+        expect(game.dnd.party!.groups).toHaveLength(2);
+
+        const { resolution } = validateAndResolveMovement(game, plan, [0, 1], batch);
+        expect(resolution.status).toBe('accepted');
+        if (resolution.status === 'accepted') {
+            expect(resolution.movingSlots).toEqual([0]);
+            expect(resolution.toRoomId).toBe('twisted-grove');
+        }
+    });
+
+    it('ignores subset movement.slots while the party is still unified', () => {
         const game = twoPcRavineGame();
         const { resolution } = validateAndResolveMovement(
             game,
             {
                 movement: { steps: ['e'], slots: ['0'] },
-                rolls: [],
-                partyLayout: {
-                    split: {
-                        groups: [
-                            { sheetIds: ['0'], actionText: 'Barry goes east' },
-                            { sheetIds: ['1'], actionText: 'Withers studies the tome' }
-                        ]
-                    }
-                }
+                rolls: []
             },
             [0, 1],
             [
@@ -115,15 +146,14 @@ describe('mapWitnesses', () => {
                     t: Date.now(),
                     authorSlot: 0,
                     kind: 'action',
-                    text: 'Barry goes east',
+                    text: 'go east',
                     threadId: 'main'
                 }
             ]
         );
         expect(resolution.status).toBe('accepted');
         if (resolution.status === 'accepted') {
-            expect(resolution.movingSlots).toEqual([0]);
-            expect(resolution.toRoomId).toBe('twisted-grove');
+            expect(resolution.movingSlots).toEqual([0, 1]);
         }
     });
 });

@@ -1,10 +1,8 @@
 import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
 import { scenarioUsesBlueprintLevels } from '@dnd/game-core/level/levelState';
 import { emptyBeatPlan, parsePlayerBeatPlan } from '@dnd/game-core/turn/plan/playerBeatPlan';
-import {
-    applyStructuredBeatPlanPhase,
-    prepareBeatPlanForServer
-} from '@dnd/game-core/turn/server/applyStructuredServerBeat';
+import { applyStructuredBeatPlanPhase } from '@dnd/game-core/turn/server/applyStructuredServerBeat';
+import { finalizePlayerBeatPlan } from '@dnd/game-core/turn/finalize/playerBeatPlanFinalizer';
 import { tryInterimPersist } from './interimSave';
 import { buildPlayerBeatPlanSystem, buildPlayerBeatPlanUser, PLAYER_BEAT_PLAN_SCHEMA_HINT } from '../prompts';
 import {
@@ -42,6 +40,14 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
     const hasBlockedDoorExits = anchorSlot != null && blockedClosedDoorExitsForSlot(game, anchorSlot).length > 0;
     const skipBeatPlanLlm =
         host.env.DND_SKIP_BEAT_PLAN === 'true' || (oocOnlyBeat && !partySplit && !hasBlockedDoorExits);
+    const difficulty = resolveDifficulty(game.dnd);
+    const finalizeOpts = {
+        oocOnlyBeat,
+        userBatch,
+        anchorSlot,
+        presentSlots,
+        difficulty
+    };
 
     function broadcastBeatPlanWarnings(warnings: BeatPlanValidationWarning[]): void {
         for (const w of warnings) {
@@ -56,7 +62,6 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
     }
 
     if (!skipBeatPlanLlm) {
-        const difficulty = resolveDifficulty(game.dnd);
         const beatPlanSystem = buildPlayerBeatPlanSystem({ blueprintMode, oocOnlyBeat, difficulty });
         const beatPlanUser = buildPlayerBeatPlanUser(game, userBatch, presentSlots, threadId);
         try {
@@ -92,14 +97,7 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
                     if (corrected) rawPlan = corrected;
                 }
             }
-            beatPlan = oocOnlyBeat
-                ? rawPlan
-                : prepareBeatPlanForServer(game, rawPlan, {
-                      userBatch,
-                      anchorSlot,
-                      presentSlots,
-                      difficulty
-                  });
+            beatPlan = finalizePlayerBeatPlan(game, rawPlan, finalizeOpts).plan;
             if (anchorSlot != null) {
                 const finalWarnings = validateBeatPlan(game, beatPlan, anchorSlot, {
                     difficulty,
@@ -132,25 +130,14 @@ export async function runBeatPlanPhase(ctx: DmTurnCtx): Promise<BeatPlanPhaseRes
                     game
                 );
             }
-            beatPlan = oocOnlyBeat
-                ? beatPlan
-                : prepareBeatPlanForServer(game, beatPlan, {
-                      userBatch,
-                      anchorSlot,
-                      presentSlots
-                  });
+            beatPlan = finalizePlayerBeatPlan(game, beatPlan, finalizeOpts).plan;
         }
     } else if (oocKnowledgeBeat) {
-        const difficulty = resolveDifficulty(game.dnd);
         const slot = wwikRequestingSlot(userBatch);
         const sheet = slot != null ? game.dnd.sheets[String(slot)] : game.dnd.sheets[String(presentSlots[0])];
         beatPlan = sheet ? buildWwikBeatPlan({ userBatch, sheet, difficulty }) : emptyBeatPlan();
     } else if (!oocOnlyBeat) {
-        beatPlan = prepareBeatPlanForServer(game, beatPlan, {
-            userBatch,
-            anchorSlot,
-            presentSlots
-        });
+        beatPlan = finalizePlayerBeatPlan(game, beatPlan, finalizeOpts).plan;
     }
 
     dndLog(gameId, 'beat_plan_done', {

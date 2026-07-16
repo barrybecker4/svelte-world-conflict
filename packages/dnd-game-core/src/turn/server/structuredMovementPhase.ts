@@ -10,7 +10,7 @@ import {
     validateAndResolveMovement,
     type MovementResolutionResult
 } from '../apply/applyPlayerBeatPlan';
-import { applyBeatPlanDoorsAtMovement } from '../doors/beatPlanDoors';
+import { resolveDoorLifecycle } from '../finalize/doorLifecycle';
 import type { PlayerBeatPlan } from '../plan/playerBeatPlan';
 
 export interface StructuredMovementApplyInput {
@@ -69,8 +69,13 @@ export async function applyStructuredMovementPhase(
 
     let doorsAppliedAtMovement = false;
     if (!skipMechanicsForOoc && anchorSlot != null) {
-        const doorResult = applyBeatPlanDoorsAtMovement(game, beatPlan, anchorSlot, presentSlots, resolvedRolls);
-        beatPlan = doorResult.beatPlan;
+        const doorResult = resolveDoorLifecycle(game, beatPlan, {
+            phase: 'movement',
+            presentSlots,
+            anchorSlot,
+            resolvedRolls
+        });
+        beatPlan = doorResult.plan;
         doorsAppliedAtMovement = doorResult.doorsApplied;
     }
 

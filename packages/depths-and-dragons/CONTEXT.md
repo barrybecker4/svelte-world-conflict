@@ -18,6 +18,10 @@ _Avoid_: round (generic), chat turn
 First LLM JSON in the pipeline: doors, movement, rolls, party layout, spell casts; applied before narrative.
 _Avoid_: beat plan (ambiguous), plan phase
 
+**Player beat plan finalizer**:
+Pure game-core seam that turns a raw **Player beat plan** into the server-ready plan (client movement, door enrich, regroup, combat roll injection) and owns door apply timing across beat / movement / bookkeeping.
+_Avoid_: prepareBeatPlan (legacy name), beat-plan ensure helpers (internals)
+
 **Narrative**:
 Second LLM output: DM prose for display and chat; not authoritative for saved state.
 _Avoid_: story, flavor text (as state source)

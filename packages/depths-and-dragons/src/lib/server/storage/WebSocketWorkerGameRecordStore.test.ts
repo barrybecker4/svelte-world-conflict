@@ -46,6 +46,14 @@ describe('WebSocketWorkerGameRecordStore.loadGame', () => {
         await expect(store.loadGame('dnd-test')).rejects.toBeInstanceOf(WorkerUnreachableError);
     });
 
+    it('throws WorkerUnreachableError on AbortSignal timeout', async () => {
+        vi.mocked(fetch).mockRejectedValue(
+            new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+        );
+        const store = new WebSocketWorkerGameRecordStore();
+        await expect(store.loadGame('dnd-test')).rejects.toBeInstanceOf(WorkerUnreachableError);
+    });
+
     it('returns gameRecord from ok response', async () => {
         const game = minimalGame();
         vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ gameRecord: game }), { status: 200 }));

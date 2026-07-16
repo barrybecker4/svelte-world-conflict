@@ -6,6 +6,14 @@ describe('isConnectionError', () => {
         expect(isConnectionError(new DOMException('aborted', 'AbortError'))).toBe(true);
     });
 
+    it('detects TimeoutError from AbortSignal.timeout', () => {
+        expect(
+            isConnectionError(
+                new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+            )
+        ).toBe(true);
+    });
+
     it('detects fetch failed message', () => {
         expect(isConnectionError(new TypeError('fetch failed'))).toBe(true);
     });

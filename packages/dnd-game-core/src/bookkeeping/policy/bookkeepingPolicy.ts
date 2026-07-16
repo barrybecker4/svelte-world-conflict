@@ -15,7 +15,7 @@ import { connectionKey } from '../../map/directions/mapDirections';
 import { stripMovementFromMapUpdate } from '../../map/core/stripMovementFromMapUpdate';
 import { mergeDoorStates, normalizeBeatPlanDoorStates } from '../../turn/doors/applyDoorStatesFromBeatPlan';
 import { inferDoorStatesForBeatPlanMovement } from '../../turn/doors/inferDoorStatesForBeatPlanMovement';
-import { mergeBeatPlanDoorStatesIntoPlan } from '../../turn/doors/beatPlanDoors';
+import { resolveDoorLifecycle } from '../../turn/finalize/doorLifecycle';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
 
 const GARBAGE_CUSTOM_OBJECTIVE = /^(?:objective|quest|goal|mission|task)s?$/i;
@@ -51,7 +51,12 @@ function resolveBeatPlanForDoorMerge(
     resolvedRolls?: ResolvedRoll[]
 ): PlayerBeatPlan {
     if (anchorSlot == null) return beatPlan;
-    return mergeBeatPlanDoorStatesIntoPlan(game, beatPlan, anchorSlot, resolvedRolls).plan;
+    return resolveDoorLifecycle(game, beatPlan, {
+        phase: 'bookkeeping',
+        presentSlots: [anchorSlot],
+        anchorSlot,
+        resolvedRolls
+    }).plan;
 }
 
 function plannedDoorStatesFromBeatPlan(

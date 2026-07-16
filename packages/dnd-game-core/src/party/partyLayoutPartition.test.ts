@@ -124,6 +124,8 @@ describe('partyLayoutFromText partition helpers', () => {
 
     it('isPassiveSplitGroupAction detects wait nearby', () => {
         expect(isPassiveSplitGroupAction('wait at the stall')).toBe(true);
+        expect(isPassiveSplitGroupAction('remains in current room')).toBe(true);
+        expect(isPassiveSplitGroupAction('stays put')).toBe(true);
         expect(isPassiveSplitGroupAction('buy bread for the party')).toBe(false);
     });
 
@@ -187,5 +189,20 @@ describe('partyLayoutFromText partition helpers', () => {
         };
         expect(splitPlanIsSoloTaskWithWaitingAllies(split, sheets)).toBe(true);
         expect(splitPlanHasGeographicDivergence(split, sheets)).toBe(false);
+    });
+
+    it('allows one-sided departure through a door without a compass word', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Fifi' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Bar' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'Fifi goes through the door into the corridor' },
+                { sheetIds: ['1'], actionText: 'Bar remains in current room' }
+            ]
+        };
+        expect(splitPlanIsSoloTaskWithWaitingAllies(split, sheets)).toBe(false);
+        expect(splitPlanHasGeographicDivergence(split, sheets)).toBe(true);
     });
 });

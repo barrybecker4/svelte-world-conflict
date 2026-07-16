@@ -36,6 +36,12 @@ export {
     applyStructuredBookkeepingPhase
 };
 
+export {
+    finalizePlayerBeatPlan,
+    resolveDoorLifecycle
+} from '../finalize/playerBeatPlanFinalizer';
+
+
 export interface ApplyStructuredServerBeatInput {
     game: GameRecord;
     beatPlan: PlayerBeatPlan;

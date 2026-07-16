@@ -74,6 +74,11 @@
             "workerd": "./src/turn/server/applyStructuredServerBeat.ts",
             "default": "./src/turn/server/applyStructuredServerBeat.ts"
         },
+        "./turn/finalize/playerBeatPlanFinalizer": {
+            "types": "./src/turn/finalize/playerBeatPlanFinalizer.ts",
+            "workerd": "./src/turn/finalize/playerBeatPlanFinalizer.ts",
+            "default": "./src/turn/finalize/playerBeatPlanFinalizer.ts"
+        },
         "./*": {
             "types": "./src/*.ts",
             "workerd": "./src/*.ts",
