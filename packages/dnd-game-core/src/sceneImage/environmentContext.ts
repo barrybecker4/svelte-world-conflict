@@ -71,6 +71,56 @@ function levelContextPhrase(game: GameRecord, roomId: string): string | undefine
     return findLevelDefinition(pack, levelId)?.label;
 }
 
+function roomAppearance(
+    map: NonNullable<GameRecord['dnd']['explorationMap']>,
+    roomId: string
+): MapRegionAppearance {
+    return appearanceForLocation(map, roomId) ?? map.regionAppearance?.[roomId] ?? 'dungeon';
+}
+
+function isIndoorMappedRoom(
+    map: NonNullable<GameRecord['dnd']['explorationMap']>,
+    roomId: string
+): boolean {
+    const appearance = roomAppearance(map, roomId);
+    if (appearance === 'outdoor') return false;
+    return (
+        shouldTreatAsIndoorLocation(map, roomId) ||
+        appearance === 'dungeon' ||
+        appearance === 'circle' ||
+        appearance === 'cavern' ||
+        (map.locationLevels?.[roomId] ?? 0) < 0
+    );
+}
+
+/** Outdoor surface cues that must not appear in indoor/underground scene composition. */
+const OUTDOOR_COMPOSITION_CONFLICT =
+    /\b(?:open\s+sky|moon(?:light)?|sun(?:light|lit)?|stars?\b|daylight|clouds?|rain|storm|weather|heat\s+shimmer|sunken\s+stair|burned\s+(?:away|hills)|cracked\s+(?:and\s+)?bare|ash\s+drifts|under\s+open\s+sky|grassy|meadow|hills?\b|wind(?:y)?\s+(?:smells|howls)|scorched\s+hills)\b/i;
+
+/**
+ * When the mapped party room is indoor, drop DM composition that describes outdoor
+ * surface settings so Flux follows the authoritative environment block instead.
+ */
+export function sanitizeDmCompositionForRoom(
+    game: GameRecord,
+    anchorSlot: number,
+    dmPrompt: string
+): string {
+    const trimmed = dmPrompt.trim();
+    if (!trimmed) return '';
+
+    const map = game.dnd.explorationMap;
+    const roomId = resolveAnchorRoomId(game, anchorSlot);
+    if (!map || !roomId || !isIndoorMappedRoom(map, roomId)) {
+        return trimmed;
+    }
+
+    if (OUTDOOR_COMPOSITION_CONFLICT.test(trimmed)) {
+        return '';
+    }
+    return trimmed;
+}
+
 /** Authoritative environment block for Flux scene prompts. */
 export function formatSceneEnvironmentForImage(game: GameRecord, anchorSlot: number): string | undefined {
     const map = game.dnd.explorationMap;
@@ -79,7 +129,7 @@ export function formatSceneEnvironmentForImage(game: GameRecord, anchorSlot: num
 
     const loc = map.locations[roomId]!;
     const label = loc.label.trim() || roomId;
-    const appearance = appearanceForLocation(map, roomId) ?? map.regionAppearance?.[roomId] ?? 'dungeon';
+    const appearance = roomAppearance(map, roomId);
     const settingType = APPEARANCE_LABEL[appearance] ?? appearance;
     const depth = depthPhrase(map.locationLevels?.[roomId]);
     const dims = dimensionPhrase(game, roomId);
@@ -93,7 +143,10 @@ export function formatSceneEnvironmentForImage(game: GameRecord, anchorSlot: num
         depth,
         dims ? `, ${dims}` : '',
         `. ${lighting}`,
-        `Current room: ${roomId} (${label}).`
+        `Current room: ${roomId} (${label}).`,
+        isIndoorMappedRoom(map, roomId)
+            ? ' Depict only this indoor mapped room; do not show outdoor surface approaches, hills, or open sky.'
+            : ''
     ];
     return parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 }

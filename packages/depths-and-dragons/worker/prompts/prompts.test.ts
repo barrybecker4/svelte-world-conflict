@@ -341,9 +341,11 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('objectiveUpdate.objectiveRevealIds');
         expect(prompt).toContain('subquestComplete');
         expect(prompt).toContain('check off');
+        expect(prompt).toContain('Never set primaryComplete or scenarioFailed on OOC-only beats');
         expect(prompt).toContain('xpAdd');
         expect(prompt).toContain('mapUpdate.doorStates');
         expect(prompt).not.toContain('Never set objectiveUpdate on OOC-only beats');
+        expect(prompt).not.toContain('primaryComplete true for the primary id');
     });
 
     it('forbids objective updates on mixed beats in bookkeeping system prompt', () => {

@@ -28,6 +28,8 @@ export interface ScenarioFailureCondition {
 export interface PrimaryCompletionGate {
     /** Party activeLevelId must be one of these (e.g. surface levels after escaping a dungeon). */
     requiredActiveLevelIds?: string[];
+    /** At least one occupied PC position must be one of these room ids. */
+    requiredRoomIds?: string[];
     /** At least one PC inventory item id or name must contain this substring (case-insensitive). */
     requiredInventoryContains?: string;
 }

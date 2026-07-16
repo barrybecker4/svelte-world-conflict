@@ -26,6 +26,7 @@ type SpellCast = NonNullable<PlayerBeatPlan['spellCasts']>[number];
 
 export interface EnforceBookkeepingPolicyOptions {
     oocOnlyBeat?: boolean;
+    oocKnowledgeBeat?: boolean;
     userBatch?: ChatMessage[];
     anchorSlot?: number;
     resolvedRolls?: ResolvedRoll[];
@@ -40,6 +41,7 @@ export interface BookkeepingPolicyStats {
     mergedBeatPlanSpellSlotUses: number;
     strippedUnauthorizedDefeats: number;
     strippedPendingLevelUpFields: number;
+    strippedOocObjectiveCompletion: boolean;
 }
 
 function resolveBeatPlanForDoorMerge(
@@ -483,6 +485,40 @@ function applyObjectivePolicy(
     };
 }
 
+/**
+ * WWIK beats must not mutate objectives. Plain OOC beats may reveal/check off
+ * subquests but cannot win or fail the campaign via primaryComplete/scenarioFailed.
+ */
+export function stripOocObjectiveCompletions(
+    diff: BookkeepingDiff,
+    options: { oocOnlyBeat?: boolean; oocKnowledgeBeat?: boolean }
+): { diff: BookkeepingDiff; stripped: boolean } {
+    const update = diff.objectiveUpdate;
+    if (!update) return { diff, stripped: false };
+
+    if (options.oocKnowledgeBeat) {
+        if (!objectiveUpdateHasContent(update)) return { diff, stripped: false };
+        return {
+            diff: { ...diff, objectiveUpdate: undefined },
+            stripped: true
+        };
+    }
+
+    if (options.oocOnlyBeat) {
+        if (!update.primaryComplete && !update.scenarioFailed && !update.failureConditionId) {
+            return { diff, stripped: false };
+        }
+        const { primaryComplete: _p, scenarioFailed: _f, failureConditionId: _fc, ...rest } = update;
+        const nextUpdate = objectiveUpdateHasContent(rest as ObjectiveUpdate) ? (rest as ObjectiveUpdate) : undefined;
+        return {
+            diff: { ...diff, objectiveUpdate: nextUpdate },
+            stripped: true
+        };
+    }
+
+    return { diff, stripped: false };
+}
+
 function createEmptyPolicyStats(): BookkeepingPolicyStats {
     return {
         strippedSpellSlotUses: 0,
@@ -492,7 +528,8 @@ function createEmptyPolicyStats(): BookkeepingPolicyStats {
         mergedBeatPlanDoorStates: 0,
         mergedBeatPlanSpellSlotUses: 0,
         strippedUnauthorizedDefeats: 0,
-        strippedPendingLevelUpFields: 0
+        strippedPendingLevelUpFields: 0,
+        strippedOocObjectiveCompletion: false
     };
 }
 
@@ -538,6 +575,16 @@ export function enforceBookkeepingPolicy(
     const objective = applyObjectivePolicy(next, scenario);
     next = objective.diff;
     stats.sanitizedObjective = objective.sanitized;
+
+    const oocObjectives = stripOocObjectiveCompletions(next, {
+        oocOnlyBeat: options.oocOnlyBeat,
+        oocKnowledgeBeat: options.oocKnowledgeBeat
+    });
+    next = oocObjectives.diff;
+    stats.strippedOocObjectiveCompletion = oocObjectives.stripped;
+    if (oocObjectives.stripped) {
+        stats.sanitizedObjective = true;
+    }
 
     next = filterBookkeepingXp(next, { oocOnlyBeat: options.oocOnlyBeat });
 

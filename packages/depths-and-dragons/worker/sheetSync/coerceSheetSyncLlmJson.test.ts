@@ -70,4 +70,36 @@ describe('coerceSheetSyncLlmJson', () => {
         const parsed = parseSheetSyncDiff(coerced);
         expect(parsed?.deltas[0]).toEqual({ sheetId: '0', inventoryRemove: ['javelin'] });
     });
+
+    it('wraps bare currency delta object with sheetId', () => {
+        const coerced = coerceSheetSyncLlmJson({ sheetId: '0', goldAdd: 0, silverAdd: -9 }, ['0', '1', '2']);
+        expect(coerced).toEqual({
+            deltas: [{ sheetId: '0', goldAdd: 0, silverAdd: -9 }]
+        });
+        const parsed = parseSheetSyncDiff(coerced);
+        expect(parsed?.deltas[0]).toEqual({ sheetId: '0', goldAdd: 0, silverAdd: -9 });
+    });
+
+    it('wraps bare currency fields for a sole witness without sheetId', () => {
+        expect(coerceSheetSyncLlmJson({ silverAdd: -9 }, ['0'])).toEqual({
+            deltas: [{ sheetId: '0', silverAdd: -9 }]
+        });
+    });
+
+    it('wraps a top-level array of delta objects', () => {
+        expect(
+            coerceSheetSyncLlmJson(
+                [
+                    { sheetId: '0', silverAdd: -9 },
+                    { sheetId: '1', goldAdd: 5 }
+                ],
+                ['0', '1']
+            )
+        ).toEqual({
+            deltas: [
+                { sheetId: '0', silverAdd: -9 },
+                { sheetId: '1', goldAdd: 5 }
+            ]
+        });
+    });
 });

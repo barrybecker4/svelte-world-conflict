@@ -265,6 +265,7 @@ export function isPassiveSplitGroupAction(normalizedCore: string): boolean {
 /**
  * True when beat-plan split is one active PC and allies only wait nearby (lock pick, shopping, NPC talk).
  * The party stays colocated — do not split threads.
+ * Directed travel while allies wait ("leave the others behind") is a real geographic split, not this case.
  */
 export function splitPlanIsSoloTaskWithWaitingAllies(
     split: NonNullable<PartyLayoutIntent['split']>,
@@ -279,12 +280,20 @@ export function splitPlanIsSoloTaskWithWaitingAllies(
     if (groupsWithCores.length !== 2) return false;
     const passive = groupsWithCores.filter(g => isPassiveSplitGroupAction(g.core));
     const active = groupsWithCores.filter(g => !isPassiveSplitGroupAction(g.core));
-    return passive.length === 1 && active.length === 1;
+    if (passive.length !== 1 || active.length !== 1) return false;
+    // Geographic departure while allies wait is a valid party split.
+    if (actionCoreHasGeographicDeparture(active[0]!.core)) return false;
+    return true;
 }
 
 const GEO_DIRECTION_PATTERN = /\b(?:north|south|east|west|northeast|northwest|southeast|southwest|up|down|stairs)\b/;
 const GEO_MOVE_PATTERN =
     /\b(?:go|goes|head|heads|walk|walks|travel|travels|enter|enters|leave|leaves|run|runs|move|moves)\w*\b/;
+
+/** True when beat-plan actionText describes directed travel away from the current room. */
+export function actionCoreHasGeographicDeparture(core: string): boolean {
+    return GEO_DIRECTION_PATTERN.test(core) && GEO_MOVE_PATTERN.test(core);
+}
 
 /** True when split groups describe movement to different locations (e.g. east vs west). */
 export function splitPlanHasGeographicDivergence(
@@ -293,10 +302,19 @@ export function splitPlanHasGeographicDivergence(
 ): boolean {
     const cores = splitPlanGroupActionCores(split, sheets);
     if (cores.length < 2) return false;
-    const directed = cores.filter(c => GEO_DIRECTION_PATTERN.test(c) && GEO_MOVE_PATTERN.test(c));
-    if (directed.length < 2) return false;
-    const directions = directed.map(c => c.match(GEO_DIRECTION_PATTERN)?.[0]).filter((d): d is string => Boolean(d));
-    return new Set(directions).size >= 2;
+    const directed = cores.filter(c => actionCoreHasGeographicDeparture(c));
+    if (directed.length >= 2) {
+        const directions = directed
+            .map(c => c.match(GEO_DIRECTION_PATTERN)?.[0])
+            .filter((d): d is string => Boolean(d));
+        return new Set(directions).size >= 2;
+    }
+    // One-sided departure: one group travels away while allies stay/remain behind.
+    if (directed.length === 1 && cores.length === 2) {
+        const other = cores.find(c => !actionCoreHasGeographicDeparture(c));
+        return Boolean(other && isPassiveSplitGroupAction(other));
+    }
+    return false;
 }
 
 export function partitionDiffersFromGroup(currentMemberSlots: number[], groups: number[][]): boolean {

@@ -45,6 +45,10 @@
         "success": "Hammer-rings echo through thawing halls. The forge fires burn again under dwarven hands—or the party's allies. Orc banners lie trampled; survivors flee into the pass. The glacier citadel has a new legend.",
         "failure": "The cold wins. The party retreats from the pass or perishes in the dark while orcs and duergar tighten their grip. The forge stays silent; the dragon's rumor grows louder."
     },
+    "primaryCompletionGate": {
+        "requiredActiveLevelIds": ["forge_l3"],
+        "requiredRoomIds": ["great-forge"]
+    },
     "failureConditions": [
         {
             "id": "tpk",

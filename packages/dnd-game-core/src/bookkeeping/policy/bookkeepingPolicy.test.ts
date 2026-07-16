@@ -251,4 +251,44 @@ describe('enforceBookkeepingPolicy', () => {
         });
         expect(out.mapUpdate?.doorStates).toEqual(beatPlan.doorStates);
     });
+
+    it('strips all objectiveUpdate on WWIK knowledge beats', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            objectiveUpdate: {
+                primaryComplete: true,
+                objectiveRevealIds: ['recover-sapling']
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const { diff: out, stats } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan, {
+            oocOnlyBeat: true,
+            oocKnowledgeBeat: true
+        });
+        expect(out.objectiveUpdate).toBeUndefined();
+        expect(stats.strippedOocObjectiveCompletion).toBe(true);
+    });
+
+    it('strips primaryComplete on OOC-only beats but keeps subquest check-off', () => {
+        const diff: BookkeepingDiff = {
+            deltas: [],
+            events: [],
+            objectiveUpdate: {
+                primaryComplete: true,
+                subquestComplete: 'belaks-journal',
+                scenarioFailed: true,
+                failureConditionId: 'tpk'
+            }
+        };
+        const beatPlan: PlayerBeatPlan = { movement: { status: 'none' }, rolls: [] };
+        const { diff: out, stats } = enforceBookkeepingPolicy(diff, minimalGame(), beatPlan, {
+            oocOnlyBeat: true
+        });
+        expect(out.objectiveUpdate?.primaryComplete).toBeUndefined();
+        expect(out.objectiveUpdate?.scenarioFailed).toBeUndefined();
+        expect(out.objectiveUpdate?.failureConditionId).toBeUndefined();
+        expect(out.objectiveUpdate?.subquestComplete).toBe('belaks-journal');
+        expect(stats.strippedOocObjectiveCompletion).toBe(true);
+    });
 });

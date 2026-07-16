@@ -1,8 +1,45 @@
+const SHEET_DELTA_FIELD_KEYS = new Set([
+    'hp',
+    'inventoryAdd',
+    'inventoryRemove',
+    'conditionAdd',
+    'conditionRemove',
+    'level',
+    'xp',
+    'xpAdd',
+    'gold',
+    'goldAdd',
+    'silver',
+    'silverAdd',
+    'notesAppend',
+    'spellSlotUse',
+    'longRest',
+    'spellAdd',
+    'spellRemove',
+    'languageAdd',
+    'languageRemove',
+    'featureAdd',
+    'featureRemove',
+    'abilityAdd',
+    'hpGainMode'
+]);
+
 /** Common sheet-sync LLM shape mistakes fixed before Zod (worker-only). */
 export function coerceSheetSyncLlmJson(raw: unknown, witnessSheetIds: string[]): unknown {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
-    const o = raw as Record<string, unknown>;
     const soleSheetId = witnessSheetIds.length === 1 ? witnessSheetIds[0] : undefined;
+
+    if (Array.isArray(raw)) {
+        if (raw.length === 0) return { deltas: [] };
+        if (raw.every(entry => looksLikeBareSheetDelta(entry) || looksLikeBareInventoryItem(asRecord(entry) ?? {}))) {
+            return {
+                deltas: raw.map(entry => coerceSheetDeltaEntry(entry, soleSheetId))
+            };
+        }
+        return raw;
+    }
+
+    if (!raw || typeof raw !== 'object') return raw;
+    const o = raw as Record<string, unknown>;
 
     if (looksLikeBareHp(o) && soleSheetId) {
         return { deltas: [{ sheetId: soleSheetId, hp: pickHpFields(o) }] };
@@ -16,10 +53,33 @@ export function coerceSheetSyncLlmJson(raw: unknown, witnessSheetIds: string[]):
         return { deltas: [inventoryItemToDelta(soleSheetId, o)] };
     }
 
+    // LLM often returns a single delta object instead of { deltas: [...] }.
+    if (looksLikeBareSheetDelta(o) && !Array.isArray(o.deltas) && (o.sheetId != null || soleSheetId)) {
+        return { deltas: [coerceSheetDeltaEntry(o, soleSheetId)] };
+    }
+
     if (!Array.isArray(o.deltas)) return raw;
 
     const deltas = o.deltas.map(entry => coerceSheetDeltaEntry(entry, soleSheetId));
     return { ...o, deltas };
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+    return value as Record<string, unknown>;
+}
+
+/** True when object looks like one sheet delta (has sheetId and/or known delta fields). */
+function looksLikeBareSheetDelta(raw: unknown): boolean {
+    const o = asRecord(raw);
+    if (!o || Array.isArray(o.deltas)) return false;
+    const keys = Object.keys(o);
+    if (keys.length === 0) return false;
+    const hasDeltaField = keys.some(k => SHEET_DELTA_FIELD_KEYS.has(k));
+    if (!hasDeltaField) return false;
+    if (o.sheetId != null) return true;
+    // Currency/notes-only objects without sheetId still look like a delta when sole witness wraps later.
+    return keys.every(k => k === 'sheetId' || SHEET_DELTA_FIELD_KEYS.has(k));
 }
 
 function looksLikeBareHp(o: Record<string, unknown>): boolean {

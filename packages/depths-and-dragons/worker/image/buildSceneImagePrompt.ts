@@ -4,7 +4,8 @@ import { entityMatchesPrompt } from '@dnd/game-core/visual/visualRegistry';
 import {
     formatPriorLocationSceneNote,
     formatSceneEnvironmentForImage,
-    resolveAnchorRoomId
+    resolveAnchorRoomId,
+    sanitizeDmCompositionForRoom
 } from '@dnd/game-core/sceneImage/environmentContext';
 import {
     formatCreatureHeadcountConstraint,
@@ -130,7 +131,7 @@ function buildReferencePrompt(
               ? 'Place only the subject from input_image_0 in the scene—no additional human adventurers. '
               : '';
     const namePlacement = presentSheets.length > 0 ? `Present: ${presentSheets.map(s => s.name).join(', ')}. ` : '';
-    const scene = dmPrompt.trim() || 'cinematic fantasy scene';
+    const scene = sanitizeDmCompositionForRoom(game, anchorSlot, dmPrompt) || 'cinematic fantasy scene';
     const headcount = formatCreatureHeadcountConstraint(game, anchorSlot);
     const locationParts = locationContextParts(game, anchorSlot);
     const fixed = [
@@ -202,7 +203,7 @@ export function buildSceneImagePrompt(
         }
     }
 
-    const sceneText = dmPrompt.trim();
+    const sceneText = sanitizeDmCompositionForRoom(game, anchorSlot, dmPrompt);
     if (sceneText) {
         if (headcount) {
             trimmable.push(

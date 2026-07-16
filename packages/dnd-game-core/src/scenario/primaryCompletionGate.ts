@@ -12,6 +12,17 @@ export function isPrimaryCompletionGateSatisfied(game: GameRecord, gate: Primary
         }
     }
 
+    if (gate.requiredRoomIds?.length) {
+        const positions = game.dnd.explorationMap?.positions ?? {};
+        const occupied = Object.values(positions)
+            .map(roomId => roomId?.trim())
+            .filter((roomId): roomId is string => Boolean(roomId));
+        const required = new Set(gate.requiredRoomIds);
+        if (!occupied.some(roomId => required.has(roomId))) {
+            return false;
+        }
+    }
+
     if (gate.requiredInventoryContains) {
         const needle = gate.requiredInventoryContains.toLowerCase();
         const hasItem = Object.values(game.dnd.sheets).some(sheet =>
@@ -66,6 +77,9 @@ export function formatPrimaryCompletionGateForPrompt(scenario: Scenario | undefi
     }
     if (gate.requiredActiveLevelIds?.length) {
         parts.push(`the party must be on level id(s): ${gate.requiredActiveLevelIds.join(', ')}`);
+    }
+    if (gate.requiredRoomIds?.length) {
+        parts.push(`at least one PC must occupy room id(s): ${gate.requiredRoomIds.join(', ')}`);
     }
     if (parts.length === 0) return '';
 

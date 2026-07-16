@@ -78,3 +78,61 @@ describe('primaryCompletionGate', () => {
         expect(diff.objectiveUpdate?.primaryComplete).toBeUndefined();
     });
 });
+
+describe('crypt primaryCompletionGate', () => {
+    const cryptScenario = getScenarioById('crypt-of-the-ember-king')!;
+
+    function cryptGame(activeLevelId: string, roomId: string): GameRecord {
+        const dnd = createInitialDndState('crypt-of-the-ember-king', [
+            { slotIndex: 0, name: 'Hero', color: '#f00' }
+        ]);
+        dnd.campaignLevels = {
+            activeLevelId,
+            mode: 'blueprint',
+            levelsById: {}
+        };
+        dnd.explorationMap = {
+            locations: {
+                [roomId]: { id: roomId, label: roomId, x: 0, y: 0 }
+            },
+            connections: [],
+            positions: { '0': roomId },
+            exploredBySlot: { '0': [roomId] }
+        };
+        return {
+            createdAt: 0,
+            hostSlotIndex: 0,
+            maxPlayers: 0,
+            players: [],
+            gameId: 'crypt-test',
+            status: 'ACTIVE',
+            lastUpdateAt: Date.now(),
+            dnd
+        };
+    }
+
+    it('blocks primary completion in ash-antechamber on crypt_l1', () => {
+        const game = cryptGame('crypt_l1', 'ash-antechamber');
+        expect(isPrimaryCompletionGateSatisfied(game, cryptScenario.primaryCompletionGate)).toBe(false);
+    });
+
+    it('allows primary completion only in ember-heart-chamber on crypt_l3', () => {
+        const game = cryptGame('crypt_l3', 'ember-heart-chamber');
+        expect(isPrimaryCompletionGateSatisfied(game, cryptScenario.primaryCompletionGate)).toBe(true);
+    });
+
+    it('strips premature primaryComplete while party is in ash-antechamber', () => {
+        const game = cryptGame('crypt_l1', 'ash-antechamber');
+        const { diff, stripped } = stripUnmetPrimaryCompletion(
+            {
+                deltas: [],
+                events: [],
+                objectiveUpdate: { primaryComplete: true }
+            },
+            game,
+            cryptScenario
+        );
+        expect(stripped).toBe(true);
+        expect(diff.objectiveUpdate?.primaryComplete).toBeUndefined();
+    });
+});

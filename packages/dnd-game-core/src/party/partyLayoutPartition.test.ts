@@ -157,4 +157,35 @@ describe('partyLayoutFromText partition helpers', () => {
         };
         expect(splitPlanHasGeographicDivergence(split, sheets)).toBe(true);
     });
+
+    it('allows one-sided departure while allies remain behind', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Barry' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Ricky Boy' } as CharacterSheet,
+            '2': { ownerSlot: 2, name: 'Carolin' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'Barry travels west and leaves the others behind' },
+                { sheetIds: ['1', '2'], actionText: 'remain in current room' }
+            ]
+        };
+        expect(splitPlanIsSoloTaskWithWaitingAllies(split, sheets)).toBe(false);
+        expect(splitPlanHasGeographicDivergence(split, sheets)).toBe(true);
+    });
+
+    it('still treats lockpick with waiting allies as a non-split solo task', () => {
+        const sheets: Record<string, CharacterSheet> = {
+            '0': { ownerSlot: 0, name: 'Barry' } as CharacterSheet,
+            '1': { ownerSlot: 1, name: 'Ricky Boy' } as CharacterSheet
+        };
+        const split = {
+            groups: [
+                { sheetIds: ['0'], actionText: 'pick the lock on the sealed doors' },
+                { sheetIds: ['1'], actionText: 'wait nearby' }
+            ]
+        };
+        expect(splitPlanIsSoloTaskWithWaitingAllies(split, sheets)).toBe(true);
+        expect(splitPlanHasGeographicDivergence(split, sheets)).toBe(false);
+    });
 });

@@ -17,7 +17,9 @@ const BEAT_PLAN_JSON_LINE =
     /^\s*["']?(?:movement|rolls|doorStates|spellCasts|partyLayout|defeatedEntities|attacks|damage|status)["']?\s*:/i;
 const LEAKED_KIND_LABEL_LINE = /^(?:Action|Speech|Ooc)\s*$/i;
 const COMPASS_EXIT_LINE = /^\s*(?:north|south|east|west)\s*(?:->|→)\s*[\w-]+\s*\([^)]+\)\s*\[(?:open|blocked[^\]]*)]/i;
-const COMPASS_NAV_STATUS_LINE = /^\s*(?:north|south|east|west)\s*:\s*(?:no passage|open|blocked)\b/i;
+/** Mechanical COMPASS NAV dump lines only — not conversational OOC answers like "West: no passage on the map". */
+const COMPASS_NAV_STATUS_LINE =
+    /^\s*(?:north|south|east|west)\s*:\s*(?:no passage|open|blocked)\b(?:\s*(?:—|-|–|\u2014).*(?:solid wall|dead-end|do not describe|map button)|\s*(?:→|->)\s*[\w-]+\s*\()/i;
 const TRAILING_DM_PROMPT_LINE = /^(?:please proceed\.?|what do you do next\??|how do you proceed\??)\s*$/i;
 const PC_JSON_STAT_LINE = /^pc-\d+\s*:\s*\{/i;
 const MAP_DUMP_LINE =
@@ -84,10 +86,37 @@ function stripTrailingLeakedLabels(lines: string[]): string[] {
     return out;
 }
 
+/** Drop leading dump headers/status lines; keep the first conversational line onward. */
+function stripLeadingDumpLines(lines: string[]): string[] {
+    let i = 0;
+    while (i < lines.length) {
+        const trimmed = lines[i]!.trim();
+        if (!trimmed) {
+            i++;
+            continue;
+        }
+        if (isInternalSectionHeader(lines[i]!) || isInternalLeakLine(trimmed)) {
+            i++;
+            continue;
+        }
+        break;
+    }
+    return lines.slice(i);
+}
+
+function stripDumpLinesAfterHeader(lines: string[], headerIndex: number): string[] {
+    const kept = lines.slice(0, headerIndex);
+    return [...kept, ...stripLeadingDumpLines(lines.slice(headerIndex + 1))];
+}
+
 function stripInlineInternalLeak(text: string): string {
     const match = INLINE_INTERNAL_LEAK.exec(text);
     if (!match || match.index === undefined) return text;
-    return text.slice(0, match.index).trimEnd();
+    const before = text.slice(0, match.index).trimEnd();
+    if (before.length > 0) return before;
+    // Entire message started with a dump header (common on OOC map answers). Strip dump
+    // lines only; keep any conversational remainder after the mechanical block.
+    return stripLeadingDumpLines(splitLines(text)).join('\n').trim();
 }
 
 function isDescriptorLine(trimmed: string): boolean {
@@ -99,7 +128,12 @@ function isDescriptorLine(trimmed: string): boolean {
 
 function truncateAtInternalSection(lines: string[]): string[] {
     const idx = lines.findIndex(line => isInternalSectionHeader(line));
-    return idx >= 0 ? lines.slice(0, idx) : lines;
+    if (idx < 0) return lines;
+    // Prose before a leaked dump: keep only the prose (dump was appended).
+    if (idx > 0) return lines.slice(0, idx);
+    // Message starts with a dump header (OOC map answers often do): drop mechanical
+    // dump lines but keep conversational explanation that follows.
+    return stripDumpLinesAfterHeader(lines, idx);
 }
 
 function stripDescriptorLines(lines: string[]): string[] {

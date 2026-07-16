@@ -59,6 +59,29 @@ Map creature tokens (icons on the player map):
         expect(stripLeakedScenePromptForDisplay(text)).toBe(text);
     });
 
+    it('keeps conversational OOC map answers about no-passage directions', () => {
+        const text =
+            'West has no passage from this room on the map — that is correct, not a bug. The open corridor leads east toward the Guardian Hall.';
+        expect(stripLeakedScenePromptForDisplay(text)).toBe(text);
+    });
+
+    it('keeps OOC direction answers that use West: no passage phrasing without dump markers', () => {
+        const text =
+            'West: no passage on the map from here. East is open toward Guardian Hall. Your memory of a west corridor does not match the current room.';
+        expect(stripLeakedScenePromptForDisplay(text)).toBe(text);
+    });
+
+    it('keeps prose when a COMPASS NAV dump is the whole message prefix with explanation after', () => {
+        const text = `COMPASS NAV (matches player map buttons — same-level horizontal travel only):
+ west: no passage — solid wall or dead-end within this room; do not describe as an exit, door, or route
+ east: open → guardian-hall (Guardian Hall) [map button active]
+
+West is not open from this room; the corridor leads east to the Guardian Hall.`;
+        expect(stripLeakedScenePromptForDisplay(text)).toBe(
+            'West is not open from this room; the corridor leads east to the Guardian Hall.'
+        );
+    });
+
     it('removes inline map prompt leak appended to narration on the same line', () => {
         const text = `The room is dominated by a massive fungal growth, its tendrils stretching up towards the ceiling like ghostly fingers. The air is thick with the smell of decay, and the sound of scuttling creatures echoes up from the depths. <Fungus Grove> MAP CREATURE TOKENS AT PARTY ROOM: - None MAP CREATURE TOKENS: - Fungus Grove: Zombie ×2 (entityId: zombie)
 - Fungus Grove: Zombie [monster, active] (entityId: fungus-grove-monster-1)

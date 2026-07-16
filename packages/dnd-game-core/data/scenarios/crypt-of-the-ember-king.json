@@ -46,6 +46,10 @@
         "success": "The ember heart gutters out. Ash settles over cold stone. The hills cool; travelers no longer see heat-shimmer above the barrow. The party emerges singed but victorious with relics and tale-worthy spoils.",
         "failure": "Living flame spreads through the barrow. The party retreats or falls while the ember king's influence strengthens. The doors seal behind them—or never open again for the living."
     },
+    "primaryCompletionGate": {
+        "requiredActiveLevelIds": ["crypt_l3"],
+        "requiredRoomIds": ["ember-heart-chamber"]
+    },
     "failureConditions": [
         {
             "id": "tpk",

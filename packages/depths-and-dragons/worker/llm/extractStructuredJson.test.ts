@@ -96,6 +96,26 @@ describe('extractStructuredJson', () => {
         });
     });
 
+    it('repairs missing comma with no whitespace (combat sheet-sync shape)', () => {
+        // Exact V8 error: position 24 (line 2 column 23)
+        const raw = extractJsonFromText('{\n"deltas":[{"sheetId":0"hp":{"current":8}}]}');
+        expect(raw).toEqual({ deltas: [{ sheetId: 0, hp: { current: 8 } }] });
+    });
+
+    it('repairs missing comma between adjacent string values', () => {
+        const raw = extractJsonFromText('{"deltas":[{"sheetId":"0""hp":{"current":8}}]}');
+        expect(raw).toEqual({ deltas: [{ sheetId: '0', hp: { current: 8 } }] });
+    });
+
+    it('repairs unicode minus and leading plus on numbers', () => {
+        expect(extractJsonFromText('{"deltas":[{"sheetId":"0","silverAdd":\u22129}]}')).toEqual({
+            deltas: [{ sheetId: '0', silverAdd: -9 }]
+        });
+        expect(extractJsonFromText('{"deltas":[{"sheetId":"0","goldAdd":+5}]}')).toEqual({
+            deltas: [{ sheetId: '0', goldAdd: 5 }]
+        });
+    });
+
     it('prefers the largest balanced object when LLM prefixes an empty object', () => {
         const raw = extractJsonFromText(
             '{}\n{"deltas":[],"events":[],"objectiveUpdate":{"subquestComplete":"belaks-journal"}}'

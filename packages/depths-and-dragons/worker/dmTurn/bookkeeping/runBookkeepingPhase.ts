@@ -81,6 +81,7 @@ export async function runBookkeepingPhase(
             presentSlots,
             threadId,
             oocOnlyBeat,
+            oocKnowledgeBeat,
             narrative,
             playerTurns: formatPlayerTurnsForBookkeeping(userBatch, game.dnd.sheets),
             validatedMovement,

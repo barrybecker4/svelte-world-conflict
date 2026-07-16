@@ -1,5 +1,9 @@
 import { applyBookkeepingDiff } from '../../bookkeeping/apply/applyBookkeepingDiff';
-import { enforceBookkeepingPolicy, type BookkeepingPolicyStats } from '../../bookkeeping/policy/bookkeepingPolicy';
+import {
+    enforceBookkeepingPolicy,
+    stripOocObjectiveCompletions,
+    type BookkeepingPolicyStats
+} from '../../bookkeeping/policy/bookkeepingPolicy';
 import type { BookkeepingDiff } from '../../bookkeeping/schema';
 import type { ResolvedRoll } from '../../dice/resolveRolls';
 import { resolveDifficulty } from '../../game/difficulty';
@@ -8,7 +12,7 @@ import { pickOocAllowedMapUpdate } from '../../map/applyGameMapUpdate';
 import { mergeObjectiveCompletionsIntoBookkeepingDiff } from '../../scenario/objectiveSync';
 import { stripUnmetPrimaryCompletion } from '../../scenario/primaryCompletionGate';
 import { getScenarioById } from '../../scenario/scenarios';
-import { mergeTpkObjectiveIfNeeded } from '../../scenario/tpkPolicy';
+import { mergeTpkObjectiveIfNeeded, stripUnauthorizedScenarioFailure } from '../../scenario/tpkPolicy';
 import { adjustCountedMonsterDefeatsInDiff } from '../../sheet/combat/combatPresenceSync';
 import { mergeCombatDefeatsIntoBookkeepingDiff } from '../../sheet/combat/combatDefeatSync';
 import { captureHpAtTurnStart, mergePcDamageIntoBookkeepingDiff } from '../../sheet/combat/pcDamageSync';
@@ -32,6 +36,7 @@ export interface StructuredBookkeepingApplyInput {
     presentSlots: number[];
     threadId: string;
     oocOnlyBeat?: boolean;
+    oocKnowledgeBeat?: boolean;
     narrative?: string;
     playerTurns?: string;
     validatedMovement?: PlayerMovementResolution;
@@ -70,6 +75,7 @@ export async function applyStructuredBookkeepingPhase(
         presentSlots,
         threadId,
         oocOnlyBeat,
+        oocKnowledgeBeat,
         narrative = '',
         playerTurns = '',
         validatedMovement,
@@ -85,6 +91,7 @@ export async function applyStructuredBookkeepingPhase(
 
     const { diff: policyDiff, stats: policyStats } = enforceBookkeepingPolicy(input.diff, game, beatPlan, {
         oocOnlyBeat,
+        oocKnowledgeBeat,
         userBatch,
         anchorSlot,
         resolvedRolls
@@ -115,13 +122,27 @@ export async function applyStructuredBookkeepingPhase(
         policyStats.sanitizedObjective = true;
     }
 
+    const oocObjectives = stripOocObjectiveCompletions(appliedDiff, { oocOnlyBeat, oocKnowledgeBeat });
+    appliedDiff = oocObjectives.diff;
+    if (oocObjectives.stripped) {
+        policyStats.strippedOocObjectiveCompletion = true;
+        policyStats.sanitizedObjective = true;
+    }
+
     const pcDamageMerge = mergePcDamageIntoBookkeepingDiff(appliedDiff, game, beatPlan, resolvedRolls, {
         difficulty,
         hpAtTurnStart
     });
     appliedDiff = pcDamageMerge.diff;
 
-    appliedDiff = mergeTpkObjectiveIfNeeded(appliedDiff, game, scenario, { difficulty });
+    const tpkOpts = { difficulty, hpAtTurnStart, beatPlan, resolvedRolls };
+    const tpkStrip = stripUnauthorizedScenarioFailure(appliedDiff, game, tpkOpts);
+    appliedDiff = tpkStrip.diff;
+    if (tpkStrip.stripped) {
+        policyStats.sanitizedObjective = true;
+    }
+
+    appliedDiff = mergeTpkObjectiveIfNeeded(appliedDiff, game, scenario, tpkOpts);
 
     if (input.beforeApply) {
         const next = await input.beforeApply(appliedDiff, game);

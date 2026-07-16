@@ -59,7 +59,8 @@ export function formatDifficultyBookkeepingBlock(difficulty: GameDifficulty): st
         case 'hard':
             return `
 - DIFFICULTY (Hard): REQUIRED PC damage hp deltas same as Medium.
-- When every PC sheet would be at 0 HP after applying deltas, set objectiveUpdate.scenarioFailed true and failureConditionId "tpk".`;
+- When every PC would be at 0 HP from SERVER ROLLS damage this beat (not from enemy defeats), set objectiveUpdate.scenarioFailed true and failureConditionId "tpk". Never set tpk when monsters are slain and PCs remain above 0 HP.
+- A single PC (or any subset less than the whole party) dropping to 0 HP — from combat, drowning, falling, poison, or any other cause — is that PC becoming unconscious or dying, NOT a scenario failure. Surviving PCs may still act, retreat, or attempt to stabilize/resurrect the downed PC. Never set scenarioFailed or any failureConditionId while at least one PC is above 0 HP.`;
     }
 }
 

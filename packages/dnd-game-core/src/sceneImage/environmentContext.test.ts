@@ -4,7 +4,8 @@ import {
     buildLocationSceneNote,
     formatPriorLocationSceneNote,
     formatSceneEnvironmentForImage,
-    recordLocationSceneNote
+    recordLocationSceneNote,
+    sanitizeDmCompositionForRoom
 } from './environmentContext';
 
 function gameWithMap(map: ExplorationMap, scenarioId = 'sunless-citadel'): GameRecord {
@@ -74,6 +75,41 @@ describe('formatSceneEnvironmentForImage', () => {
         const block = formatSceneEnvironmentForImage(game, 0)!;
         expect(block).toContain('Open sky');
         expect(block).not.toContain('No visible sky');
+    });
+});
+
+describe('sanitizeDmCompositionForRoom', () => {
+    it('drops outdoor surface composition when party is in an indoor dungeon room', () => {
+        const game = gameWithMap({
+            locations: {
+                'ash-antechamber': { id: 'ash-antechamber', label: 'Ash Antechamber', x: 1, y: 1 }
+            },
+            connections: [],
+            positions: { '0': 'ash-antechamber' },
+            exploredBySlot: { '0': ['ash-antechamber'] },
+            regionAppearance: { 'ash-antechamber': 'dungeon' },
+            locationLevels: { 'ash-antechamber': -1 }
+        });
+        const outdoor =
+            'Heat shimmers above a sunken stair sealed by stone doors; ash drifts on a wind that smells of charcoal.';
+        expect(sanitizeDmCompositionForRoom(game, 0, outdoor)).toBe('');
+        expect(formatSceneEnvironmentForImage(game, 0)).toContain('Ash Antechamber');
+        expect(formatSceneEnvironmentForImage(game, 0)).toContain('indoor mapped room');
+    });
+
+    it('keeps indoor composition for dungeon rooms', () => {
+        const game = gameWithMap({
+            locations: {
+                hall: { id: 'hall', label: 'Entry Hall', x: 0, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'hall' },
+            exploredBySlot: { '0': ['hall'] },
+            regionAppearance: { hall: 'dungeon' },
+            locationLevels: { hall: -1 }
+        });
+        const indoor = 'Torchlit stone chamber with ash-stained walls and a low vaulted ceiling.';
+        expect(sanitizeDmCompositionForRoom(game, 0, indoor)).toBe(indoor);
     });
 });
 

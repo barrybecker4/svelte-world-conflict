@@ -177,10 +177,34 @@ describe('buildSceneImagePrompt', () => {
             regionAppearance: { 'kobold-lair': 'dungeon' },
             locationLevels: { 'kobold-lair': -2 }
         });
-        const prompt = buildSceneImagePrompt(game, 'Moonlit battle', [0]);
+        const prompt = buildSceneImagePrompt(game, 'Torchlit skirmish in the chamber', [0]);
         expect(prompt).toContain('Scene setting (authoritative)');
         expect(prompt).toContain('No visible sky');
-        expect(prompt).toContain('Moonlit battle');
+        expect(prompt).toContain('indoor mapped room');
+        expect(prompt).toContain('Torchlit skirmish in the chamber');
+    });
+
+    it('drops outdoor surface composition when the mapped room is indoor', () => {
+        const game = gameWithMap({
+            locations: {
+                'ash-antechamber': { id: 'ash-antechamber', label: 'Ash Antechamber', x: 0, y: 0 }
+            },
+            connections: [],
+            positions: { '0': 'ash-antechamber' },
+            exploredBySlot: { '0': ['ash-antechamber'] },
+            regionAppearance: { 'ash-antechamber': 'dungeon' },
+            locationLevels: { 'ash-antechamber': -1 }
+        });
+        const prompt = buildSceneImagePrompt(
+            game,
+            'Heat shimmers above a sunken stair; ash drifts on a wind under open sky.',
+            [0]
+        );
+        expect(prompt).toContain('Ash Antechamber');
+        expect(prompt).toContain('indoor mapped room');
+        expect(prompt).not.toContain('sunken stair');
+        expect(prompt).not.toContain('Heat shimmers');
+        expect(prompt).not.toContain('ash drifts');
     });
 
     it('injects outdoor environment and omits underground sky ban', () => {

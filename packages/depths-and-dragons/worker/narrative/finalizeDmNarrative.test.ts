@@ -258,6 +258,31 @@ Please proceed.`;
         ).toBe('As Bari begins to descend the staircase, the air grows colder.');
     });
 
+    it('keeps OOC whisper answers about map corridor directions', () => {
+        const userBatch: ChatMessage[] = [
+            {
+                id: '1',
+                t: 0,
+                authorSlot: 0,
+                kind: 'ooc',
+                text: 'In which direction does the corridor lead? I thought it was west, but the map says that way is not open',
+                threadId: 'main'
+            }
+        ];
+        const raw =
+            'West has no passage from this room on the map — that is correct. The open corridor leads east toward the Guardian Hall.';
+        expect(
+            finalizeDmNarrative(raw, {
+                userBatch,
+                sheets,
+                presentSlots: [0],
+                recentPlayerSlots: [0]
+            })
+        ).toBe(
+            'West has no passage from this room on the map — that is correct.\n\nThe open corridor leads east toward the Guardian Hall.'
+        );
+    });
+
     it('strips trailing descriptors and exploration map leak after narration', () => {
         const userBatch: ChatMessage[] = [{ id: '1', t: 0, authorSlot: 1, kind: 'action', text: 'go north' }];
         const raw = `As Blob heads north along the ravine, the air grows colder.
