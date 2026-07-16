@@ -9,11 +9,26 @@
 
     let { url = null, alt = 'Scene illustration', locationName = null }: Props = $props();
 
+    const PREVIEW_LEAVE_DELAY_MS = 175;
+
     let imgEl = $state<HTMLImageElement | undefined>();
     let canExpand = $state(false);
     let showPreview = $state(false);
     let naturalW = $state(0);
     let naturalH = $state(0);
+    let leaveTimeout: ReturnType<typeof setTimeout> | undefined;
+
+    function clearLeaveTimeout(): void {
+        if (leaveTimeout !== undefined) {
+            clearTimeout(leaveTimeout);
+            leaveTimeout = undefined;
+        }
+    }
+
+    function hidePreview(): void {
+        clearLeaveTimeout();
+        showPreview = false;
+    }
 
     function updateCanExpand(): void {
         if (!imgEl) {
@@ -33,16 +48,26 @@
         updateCanExpand();
     }
 
-    function onMouseEnter(): void {
-        if (canExpand) showPreview = true;
+    function onHoverEnter(): void {
+        if (!canExpand) return;
+        clearLeaveTimeout();
+        showPreview = true;
     }
 
-    function onMouseLeave(): void {
-        showPreview = false;
+    function onHoverLeave(): void {
+        clearLeaveTimeout();
+        leaveTimeout = setTimeout(() => {
+            leaveTimeout = undefined;
+            showPreview = false;
+        }, PREVIEW_LEAVE_DELAY_MS);
+    }
+
+    function onBlur(): void {
+        hidePreview();
     }
 
     function onKeyDown(e: KeyboardEvent): void {
-        if (e.key === 'Escape') showPreview = false;
+        if (e.key === 'Escape') hidePreview();
     }
 
     $effect(() => {
@@ -52,6 +77,10 @@
         const ro = new ResizeObserver(() => updateCanExpand());
         ro.observe(imgEl);
         return () => ro.disconnect();
+    });
+
+    $effect(() => {
+        return () => clearLeaveTimeout();
     });
 </script>
 
@@ -63,10 +92,10 @@
             type="button"
             class="scene-image-wrap scene-image-expand shrink-0"
             aria-label="Expand scene illustration"
-            onmouseenter={onMouseEnter}
-            onmouseleave={onMouseLeave}
-            onfocus={onMouseEnter}
-            onblur={onMouseLeave}
+            onmouseenter={onHoverEnter}
+            onmouseleave={onHoverLeave}
+            onfocus={onHoverEnter}
+            onblur={onBlur}
         >
             <img bind:this={imgEl} src={url} {alt} class="scene-image w-full cursor-zoom-in" onload={onLoad} />
             {#if locationName}
@@ -88,20 +117,15 @@
         </div>
     {/if}
     {#if showPreview && canExpand}
-        <div
-            class="scene-preview-backdrop"
-            role="dialog"
-            aria-label="Full size scene"
-            tabindex="-1"
-            onmouseenter={onMouseEnter}
-            onmouseleave={onMouseLeave}
-        >
+        <div class="scene-preview-backdrop" role="dialog" aria-label="Full size scene" tabindex="-1">
             <img
                 src={url}
                 {alt}
                 class="scene-preview-img"
                 style:max-width="min(90vw, {naturalW}px)"
                 style:max-height="90vh"
+                onmouseenter={onHoverEnter}
+                onmouseleave={onHoverLeave}
             />
         </div>
     {/if}
@@ -200,7 +224,7 @@
         justify-content: center;
         padding: 1rem;
         background: rgba(12, 10, 9, 0.85);
-        pointer-events: auto;
+        pointer-events: none;
     }
     .scene-preview-img {
         object-fit: contain;
@@ -209,5 +233,6 @@
         border-radius: 0.5rem;
         border: 1px solid #44403c;
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        pointer-events: auto;
     }
 </style>
