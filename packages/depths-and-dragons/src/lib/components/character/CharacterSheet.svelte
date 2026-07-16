@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { CharacterSheet } from '@dnd/game-core/types';
+    import { MetricTooltip } from 'shared-ui';
     import CharacterPortrait from './CharacterPortrait.svelte';
     import CollapsibleSection from '../shared/CollapsibleSection.svelte';
     import { abilityEntries } from '@dnd/game-core/ability/abilityLabels';
@@ -19,6 +20,15 @@
         cantrips,
         leveledSpells
     } from '@dnd/game-core/sheet/display/sheetDisplay';
+    import {
+        AC_TOOLTIP,
+        abilityStatTooltip,
+        GP_TOOLTIP,
+        HP_TOOLTIP,
+        LEVEL_TOOLTIP,
+        SP_TOOLTIP,
+        xpStatTooltip
+    } from '@dnd/game-core/sheet/display/sheetStatTooltips';
 
     interface Props {
         sheet: CharacterSheet;
@@ -52,6 +62,7 @@
 
     const ac = $derived(sheet.ac);
     const acPct = $derived(Math.max(0, Math.min(100, ((ac - 10) / 15) * 100)));
+    const xpTooltip = $derived(xpStatTooltip(xpCurrent, sheet.level));
 
     const primaryAbility = $derived(classAbilityPriority(sheet.class)[0] as AbilityKey);
     const isSpellcaster = $derived(showsSpellList(sheet));
@@ -112,7 +123,9 @@
             <span class="sheet-subtitle">{subtitle}</span>
         </div>
         <div class="level-badge">
-            <span class="level-label">Level</span>
+            <MetricTooltip text={LEVEL_TOOLTIP}>
+                <span class="level-label tip-label">Level</span>
+            </MetricTooltip>
             <span class="level-value">{sheet.level}</span>
         </div>
     </div>
@@ -120,14 +133,18 @@
     <!-- Inline stat bars: HP, XP, AC -->
     <div class="stat-bars">
         <div class="stat-row">
-            <span class="stat-name hp-name">HP</span>
+            <MetricTooltip text={HP_TOOLTIP}>
+                <span class="stat-name hp-name tip-label">HP</span>
+            </MetricTooltip>
             <div class="bar-track">
                 <div class="bar-fill hp-fill" style:width="{hpPct}%" style:transition="width 0.3s ease"></div>
             </div>
             <span class="stat-value hp-value">{hpCurrent}<span class="stat-denom">/{hpMax}</span></span>
         </div>
         <div class="stat-row">
-            <span class="stat-name xp-name">XP</span>
+            <MetricTooltip text={xpTooltip}>
+                <span class="stat-name xp-name tip-label">XP</span>
+            </MetricTooltip>
             <div class="bar-track">
                 <div class="bar-fill xp-fill" style:width="{xpPct}%" style:transition="width 0.3s ease"></div>
             </div>
@@ -136,7 +153,9 @@
             >
         </div>
         <div class="stat-row">
-            <span class="stat-name ac-name">AC</span>
+            <MetricTooltip text={AC_TOOLTIP}>
+                <span class="stat-name ac-name tip-label">AC</span>
+            </MetricTooltip>
             <div class="bar-track">
                 <div class="bar-fill ac-fill" style:width="{acPct}%" style:transition="width 0.3s ease"></div>
             </div>
@@ -148,7 +167,11 @@
     <div class="abilities-grid">
         {#each abilities as { key, label, score } (key)}
             <div class="ability-cell">
-                <span class="ability-abbr {abilityHighlightClass(key)}">{label.slice(0, 3).toUpperCase()}</span>
+                <MetricTooltip text={abilityStatTooltip(key)}>
+                    <span class="ability-abbr tip-label {abilityHighlightClass(key)}"
+                        >{label.slice(0, 3).toUpperCase()}</span
+                    >
+                </MetricTooltip>
                 <span class="ability-score">{score}</span>
                 <span class="ability-mod {modClass(score)}">{abilityMod(score)}</span>
             </div>
@@ -159,10 +182,14 @@
     {#if (sheet.gold ?? 0) > 0 || (sheet.silver ?? 0) > 0}
         <div class="money-row">
             <span class="coin-icon" aria-hidden="true">⬡</span>
-            <span class="gold-value">{sheet.gold ?? 0}gp</span>
+            <MetricTooltip text={GP_TOOLTIP}>
+                <span class="gold-value tip-label">{sheet.gold ?? 0}gp</span>
+            </MetricTooltip>
             {#if (sheet.silver ?? 0) > 0}
                 <span class="money-sep">·</span>
-                <span class="silver-value">{sheet.silver}sp</span>
+                <MetricTooltip text={SP_TOOLTIP}>
+                    <span class="silver-value tip-label">{sheet.silver}sp</span>
+                </MetricTooltip>
             {/if}
         </div>
     {/if}
@@ -335,6 +362,14 @@
         font-size: 1rem;
         font-weight: 800;
         color: #f8fafc;
+    }
+
+    .tip-label {
+        cursor: help;
+        text-decoration: underline;
+        text-decoration-style: dotted;
+        text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+        text-underline-offset: 2px;
     }
 
     /* Stat bars */
