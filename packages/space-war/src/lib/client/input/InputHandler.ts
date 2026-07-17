@@ -40,11 +40,13 @@ export class InputHandler {
     private boundKeyDown: (e: KeyboardEvent) => void;
     private boundKeyUp: (e: KeyboardEvent) => void;
     private boundFocusLoss: () => void;
+    private boundVisibilityChange: () => void;
 
     constructor() {
         this.boundKeyDown = this.onKeyDown.bind(this);
         this.boundKeyUp = this.onKeyUp.bind(this);
         this.boundFocusLoss = this.handleFocusLoss.bind(this);
+        this.boundVisibilityChange = this.handleVisibilityChange.bind(this);
     }
 
     start(callback: InputCallback): void {
@@ -52,7 +54,7 @@ export class InputHandler {
         window.addEventListener('keydown', this.boundKeyDown);
         window.addEventListener('keyup', this.boundKeyUp);
         window.addEventListener('blur', this.boundFocusLoss);
-        document.addEventListener('visibilitychange', this.boundFocusLoss);
+        document.addEventListener('visibilitychange', this.boundVisibilityChange);
     }
 
     stop(): void {
@@ -60,7 +62,7 @@ export class InputHandler {
         window.removeEventListener('keydown', this.boundKeyDown);
         window.removeEventListener('keyup', this.boundKeyUp);
         window.removeEventListener('blur', this.boundFocusLoss);
-        document.removeEventListener('visibilitychange', this.boundFocusLoss);
+        document.removeEventListener('visibilitychange', this.boundVisibilityChange);
         this.keys.clear();
         this.callback = null;
         this.didUnlock = false;
@@ -114,6 +116,13 @@ export class InputHandler {
         if (!this.enabled) return;
         this.keys.clear();
         this.emitControl(NEUTRAL_SHIP_CONTROL);
+    }
+
+    /** Only clear held keys when the tab is actually hidden — not on every visibilitychange. */
+    private handleVisibilityChange(): void {
+        if (document.hidden) {
+            this.handleFocusLoss();
+        }
     }
 
     getCurrentControl(): ShipControl {

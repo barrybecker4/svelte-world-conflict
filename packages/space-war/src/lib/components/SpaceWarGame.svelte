@@ -10,6 +10,7 @@
     import { SpaceWarSyncClient, cloneGameState } from '$lib/client/sync/SpaceWarSyncClient';
     import { InputHandler } from '$lib/client/input/InputHandler';
     import { shouldApplyControlWhileDisabled } from '$lib/client/input/controlSubmit';
+    import { isKeyboardInputBlocked } from '$lib/client/input/focusGate';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { VERSION } from '$lib/version';
@@ -64,6 +65,8 @@
     let lastSentControl: ShipControl = { ...NEUTRAL_SHIP_CONTROL };
     let localControl = $state<ShipControl>({ ...NEUTRAL_SHIP_CONTROL });
     let viewportZoom = $state(1);
+    let windowFocused = $state(typeof document === 'undefined' ? true : document.hasFocus());
+    let documentHidden = $state(typeof document === 'undefined' ? false : document.hidden);
     let warningInterval: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -79,6 +82,12 @@
             latestState.ships[localSlotIndex]?.alive &&
             (latestState.ships[localSlotIndex]?.respawnTicksRemaining ?? 0) <= 0 &&
             !hasResigned
+    );
+    const showFocusOverlay = $derived(
+        latestState.phase === 'playing' &&
+            localSlotIndex !== null &&
+            !hasResigned &&
+            isKeyboardInputBlocked(windowFocused, documentHidden)
     );
     const myPlayerName = $derived(
         localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
@@ -147,6 +156,27 @@
             stepViewportZoom('in');
             e.preventDefault();
         }
+    }
+
+    function onWindowFocus() {
+        windowFocused = true;
+    }
+
+    function onWindowBlur() {
+        windowFocused = false;
+    }
+
+    function onVisibilityChange() {
+        documentHidden = document.hidden;
+        if (!document.hidden) {
+            windowFocused = document.hasFocus();
+        }
+    }
+
+    function resumeWindowFocus() {
+        windowFocused = true;
+        documentHidden = document.hidden;
+        window.focus();
     }
 
     function scheduleResultOverlay() {
@@ -269,6 +299,11 @@
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(handleInputChange);
         window.addEventListener('keydown', onZoomKey);
+        window.addEventListener('focus', onWindowFocus);
+        window.addEventListener('blur', onWindowBlur);
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        windowFocused = document.hasFocus();
+        documentHidden = document.hidden;
         roomClient.startPingInterval();
 
         warningInterval = setInterval(() => {
@@ -288,6 +323,9 @@
         if (warningInterval) clearInterval(warningInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         window.removeEventListener('keydown', onZoomKey);
+        window.removeEventListener('focus', onWindowFocus);
+        window.removeEventListener('blur', onWindowBlur);
+        document.removeEventListener('visibilitychange', onVisibilityChange);
         inputHandler.stop();
         roomClient.disconnect();
     });
@@ -360,6 +398,19 @@
                         zoom={viewportZoom}
                     />
                     <GameHUD gameState={latestState} {localSlotIndex} {countdownText} bind:showResultOverlay />
+                    {#if showFocusOverlay}
+                        <button
+                            type="button"
+                            class="focus-overlay"
+                            data-testid="focus-overlay"
+                            onclick={resumeWindowFocus}
+                        >
+                            <span class="focus-overlay-title">Click to resume controls</span>
+                            <span class="focus-overlay-hint"
+                                >Window lost focus (e.g. OBS Start Recording). Click here, then fly.</span
+                            >
+                        </button>
+                    {/if}
                     <MobileShipControls
                         disabled={!canControl}
                         cloakActive={localControl.cloak}
@@ -415,6 +466,41 @@
         min-height: 0;
         display: flex;
         flex-direction: column;
+    }
+    .focus-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        margin: 0;
+        border: none;
+        padding: 1.5rem;
+        background: rgba(2, 6, 23, 0.72);
+        color: var(--text-primary);
+        cursor: pointer;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    .focus-overlay:focus-visible {
+        outline: 2px solid var(--game-accent);
+        outline-offset: -4px;
+    }
+    .focus-overlay-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--game-accent-soft);
+    }
+    .focus-overlay-hint {
+        max-width: 22rem;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        text-align: center;
     }
     .room-error-container {
         padding: 2rem;
