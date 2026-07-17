@@ -12,9 +12,11 @@
         gameState: SpaceWarState;
         localSlotIndex: number | null;
         countdownText?: string;
+        showResultOverlay?: boolean;
     }
 
-    let { gameState, localSlotIndex, countdownText = '' }: Props = $props();
+    let { gameState, localSlotIndex, countdownText = '', showResultOverlay = $bindable(false) }: Props =
+        $props();
 
     const myShip = $derived(localSlotIndex !== null ? gameState.ships[localSlotIndex] : null);
 
@@ -34,6 +36,12 @@
 
     const lowEnergy = $derived(myShip && myShip.weaponEnergy < SPACE_WAR_CONSTANTS.LOW_ENERGY_WARNING_THRESHOLD);
     const lowShield = $derived(myShip && myShip.shieldEnergy < SPACE_WAR_CONSTANTS.LOW_SHIELD_WARNING_THRESHOLD);
+
+    const winner = $derived(
+        gameState.winnerId !== undefined
+            ? gameState.players.find(p => p.slotIndex === gameState.winnerId)
+            : null
+    );
 </script>
 
 <div class="hud-layer" data-testid="game-hud">
@@ -72,13 +80,37 @@
             </div>
         {/if}
 
-        {#if gameState.phase === 'finished' && gameState.winnerId !== undefined}
-            {@const winner = gameState.players.find(p => p.slotIndex === gameState.winnerId)}
+        {#if gameState.phase === 'finished' && !showResultOverlay}
             <div class="winner" data-testid="winner-banner">
-                {winner?.name ?? 'Unknown'} wins!
+                {#if winner}
+                    {winner.name} wins!
+                {:else}
+                    Draw!
+                {/if}
             </div>
         {/if}
     </div>
+
+    {#if gameState.phase === 'finished' && showResultOverlay}
+        <div
+            class="result-overlay"
+            role="button"
+            tabindex="0"
+            aria-label="Dismiss result"
+            data-testid="result-overlay"
+            onclick={() => (showResultOverlay = false)}
+            onkeydown={e => (e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null)}
+        >
+            <div class="result-card">
+                {#if winner}
+                    <h2 data-testid="winner-banner">{winner.name} wins!</h2>
+                {:else}
+                    <h2 data-testid="winner-banner">Draw!</h2>
+                {/if}
+                <p class="dismiss-hint">Click anywhere to dismiss</p>
+            </div>
+        </div>
+    {/if}
 
     {#if isRespawning}
         <div class="respawn-overlay" data-testid="respawn-countdown" aria-live="polite">
@@ -172,6 +204,55 @@
         font-weight: 700;
         color: var(--game-accent);
         margin-top: 0.5rem;
+    }
+    .result-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.6);
+        cursor: pointer;
+        pointer-events: auto;
+        animation: result-fade-in 0.25s ease;
+    }
+    .result-card {
+        background: #1e293b;
+        border: 2px solid var(--game-accent);
+        border-radius: 12px;
+        padding: 2rem 3rem;
+        text-align: center;
+        box-shadow: 0 0 40px var(--game-accent-glow);
+        animation: result-pop-in 0.35s ease;
+    }
+    .result-card h2 {
+        color: var(--game-accent);
+        font-size: 1.75rem;
+        margin: 0 0 0.75rem;
+    }
+    .dismiss-hint {
+        color: #6b7280;
+        font-size: 0.8rem;
+        margin: 0;
+    }
+    @keyframes result-fade-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+    @keyframes result-pop-in {
+        from {
+            opacity: 0;
+            transform: scale(0.92);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
     }
     .respawn-overlay {
         position: absolute;

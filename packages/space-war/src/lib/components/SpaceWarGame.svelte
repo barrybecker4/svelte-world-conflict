@@ -36,6 +36,7 @@
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { stepZoom } from '$lib/client/camera/viewportZoom';
 
+    const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the space war room worker, run from the repo root:\nnpm run dev -w space-war\nThen refresh this page.';
 
@@ -48,6 +49,7 @@
 
     let latestState = $state<SpaceWarState>(untrack(() => cloneGameState(initialState)));
     let localSlotIndex = $state<number | null>(null);
+    let showResultOverlay = $state(false);
     let showResignConfirmModal = $state(false);
     let showInstructionsModal = $state(false);
     let hasResigned = $state(false);
@@ -62,6 +64,7 @@
     let localControl = $state<ShipControl>({ ...NEUTRAL_SHIP_CONTROL });
     let viewportZoom = $state(1);
     let warningInterval: ReturnType<typeof setInterval> | null = null;
+    let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
 
     const roomClient = new SpaceWarRoomWebSocketClient();
     const syncClient = new SpaceWarSyncClient();
@@ -145,6 +148,16 @@
         }
     }
 
+    function scheduleResultOverlay() {
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        showResultOverlay = false;
+        resultDelayTimer = setTimeout(() => {
+            showResultOverlay = true;
+            audioSystem.playSound(SOUNDS.VICTORY);
+            resultDelayTimer = null;
+        }, RESULT_OVERLAY_DELAY_MS);
+    }
+
     function handleInputChange(change: {
         control: ShipControl;
         firePhaser: boolean;
@@ -185,7 +198,12 @@
             }
         }
         latestState = newState;
-        if (!prev) return;
+        if (!prev) {
+            if (newState.phase === 'finished') {
+                scheduleResultOverlay();
+            }
+            return;
+        }
         const effects = computeStateUpdateEffects(prev, newState, localSlotIndex);
         if (effects.playPhaserSound) audioSystem.playSound(SOUNDS.PHASER);
         if (effects.playPhotonSound) audioSystem.playSound(SOUNDS.PHOTON);
@@ -193,7 +211,9 @@
         if (effects.playHitSound) audioSystem.playSound(SOUNDS.HIT);
         if (effects.playHyperspaceSound) audioSystem.playSound(SOUNDS.HYPERSPACE);
         if (effects.playWarningSound) audioSystem.playSound(SOUNDS.WARNING);
-        if (effects.justFinished) audioSystem.playSound(SOUNDS.VICTORY);
+        if (effects.justFinished) {
+            scheduleResultOverlay();
+        }
     }
 
     onMount(async () => {
@@ -201,6 +221,10 @@
         if (creator) localSlotIndex = creator.playerSlotIndex;
 
         await audioSystem.enable();
+
+        if (initialState.phase === 'finished') {
+            showResultOverlay = true;
+        }
 
         syncClient.onStateChange((newState, prev) => handleAuthoritativeUpdate(newState, prev));
         syncClient.reset(initialState);
@@ -256,6 +280,7 @@
 
     onDestroy(() => {
         if (warningInterval) clearInterval(warningInterval);
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
         window.removeEventListener('keydown', onZoomKey);
         inputHandler.stop();
         roomClient.disconnect();
@@ -323,7 +348,7 @@
                         {impactSpawns}
                         zoom={viewportZoom}
                     />
-                    <GameHUD gameState={latestState} {localSlotIndex} {countdownText} />
+                    <GameHUD gameState={latestState} {localSlotIndex} {countdownText} bind:showResultOverlay />
                     <MobileShipControls
                         disabled={!canControl}
                         cloakActive={localControl.cloak}

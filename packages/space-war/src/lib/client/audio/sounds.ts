@@ -65,12 +65,17 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.VICTORY]: {
         type: 'note',
         frequencies: [
+            // Ascending fanfare
             { t: 0, p: 440, d: 1.5 },
-            { t: 0.15, p: 554, d: 1.5 },
-            { t: 0.3, p: 659, d: 2 }
+            { t: 0.12, p: 554, d: 1.5 },
+            { t: 0.24, p: 659, d: 2 },
+            // Resolving chord
+            { t: 0.4, p: 523, d: 1 },
+            { t: 0.4, p: 659, d: 2 },
+            { t: 0.4, p: 784, d: 3 }
         ],
         volume: VICTORY_VOLUME,
-        length: 0.5
+        length: 0.85
     },
     [SOUNDS.CLICK]: {
         type: 'note',
