@@ -1,4 +1,5 @@
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
 import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
 import { consumeLastAttacker } from '$lib/game/simulation/collisions';
 import { computePhaserBeam, isPhotonInBeam } from '$lib/game/simulation/phaserBeam';
@@ -59,6 +60,10 @@ export function destroyShip(state: SpaceWarState, slotIndex: number): void {
     ship.hyperspaceOriginX = null;
     ship.hyperspaceOriginY = null;
     ship.hyperspaceOriginAngle = null;
+    ship.control = { ...NEUTRAL_SHIP_CONTROL };
+    ship.firePhaserPending = false;
+    ship.firePhotonPending = false;
+    ship.hyperspacePending = false;
     ship.respawnTicksRemaining = state.gameplaySettings.respawnDelaySec * SPACE_WAR_CONSTANTS.TICK_RATE_HZ;
 
     const player = state.players.find(p => p.slotIndex === slotIndex);

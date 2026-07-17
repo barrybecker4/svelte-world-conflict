@@ -9,6 +9,7 @@
     import { SpaceWarRoomWebSocketClient } from '$lib/client/websocket/SpaceWarRoomWebSocketClient';
     import { SpaceWarSyncClient, cloneGameState } from '$lib/client/sync/SpaceWarSyncClient';
     import { InputHandler } from '$lib/client/input/InputHandler';
+    import { shouldApplyControlWhileDisabled } from '$lib/client/input/controlSubmit';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { VERSION } from '$lib/version';
@@ -165,9 +166,14 @@
         hyperspace: boolean;
     }) {
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
-        if (!canControl) return;
+        // Allow NEUTRAL releases while dead/disabled so lastSent edge state cannot stick
+        // (same pattern as tank-battle). Active controls and fires still require canControl.
+        if (!canControl && !shouldApplyControlWhileDisabled(change.control)) {
+            return;
+        }
         localControl = change.control;
         submitControl(change.control);
+        if (!canControl) return;
         if (change.firePhaser) {
             firePhaserWithVisual();
         }
@@ -287,7 +293,12 @@
     });
 
     $effect(() => {
-        inputHandler.setEnabled(!!canControl);
+        const enabled = !!canControl;
+        inputHandler.setEnabled(enabled);
+        if (!enabled) {
+            lastSentControl = { ...NEUTRAL_SHIP_CONTROL };
+            localControl = { ...NEUTRAL_SHIP_CONTROL };
+        }
     });
 
     function handleNewGame() {

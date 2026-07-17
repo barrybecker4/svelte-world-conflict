@@ -1,4 +1,5 @@
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
 import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
 import { findRandomSafePosition } from '$lib/game/planets/generatePlanets';
 import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
@@ -131,6 +132,10 @@ function processShipRespawn(state: SpaceWarState, ship: ShipState): void {
     ship.hyperspaceOriginX = null;
     ship.hyperspaceOriginY = null;
     ship.hyperspaceOriginAngle = null;
+    ship.control = { ...NEUTRAL_SHIP_CONTROL };
+    ship.firePhaserPending = false;
+    ship.firePhotonPending = false;
+    ship.hyperspacePending = false;
 
     consumeLastAttacker(ship.slotIndex);
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { ShipControl } from '$lib/game/entities/gameTypes';
     import type { RotateDirection, ShiftEnergyDirection } from '$lib/game/actions/types';
+    import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
     import ViewportZoomControls from '$lib/components/arena/ViewportZoomControls.svelte';
 
     interface Props {
@@ -31,20 +32,27 @@
     let thrust = $state(false);
     let cloak = $state(false);
     let shiftEnergy: ShiftEnergyDirection = $state('none');
+    let prevDisabled = false;
 
     $effect(() => {
         if (disabled) {
-            rotate = 'straight';
-            thrust = false;
-            cloak = false;
-            shiftEnergy = 'none';
+            if (!prevDisabled) {
+                rotate = 'straight';
+                thrust = false;
+                cloak = false;
+                shiftEnergy = 'none';
+                // Release held controls on disable (death/respawn). pointerup is often lost
+                // when the button becomes disabled mid-hold.
+                onControl({ ...NEUTRAL_SHIP_CONTROL });
+            }
+            prevDisabled = true;
             return;
         }
+        prevDisabled = false;
         cloak = cloakActive;
     });
 
     function emit() {
-        if (disabled) return;
         onControl({ rotate, thrust, cloak, shiftEnergy });
     }
 
