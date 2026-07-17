@@ -8,6 +8,7 @@ import {
     formatMapCreatureTokensForPrompt,
     formatExitsForPrompt,
     formatCompassNavForPrompt,
+    formatSpatialLockForPrompt,
     listCompassNavSlotsForRoom,
     listRoomExitsForRoom,
     type RoomExitView
@@ -209,6 +210,71 @@ describe('formatCompassNavForPrompt', () => {
         expect(block).toMatch(/north:|south:|east:|west:/);
         expect(block).toContain('[map button active]');
         expect(block).toContain('[map button shown but disabled — not passable]');
+    });
+});
+
+describe('formatSpatialLockForPrompt', () => {
+    it('lists solid-wall bearings separately from passable exits', () => {
+        const game = ravineStairsGame();
+        ensureLevelGenerated(game, sunlessScenario, 'citadel_l1', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'citadel_l1';
+        projectActiveBlueprintMap(game, [0], { '0': 'armory' });
+        const block = formatSpatialLockForPrompt(game, 0);
+        expect(block).toContain('SPATIAL LOCK for armory');
+        expect(block).toMatch(/Solid walls only \(never doors/);
+        expect(block).toContain('Passable now:');
+        expect(block).toContain(
+            'If the player opens or travels a solid-wall bearing, narrate failure against stone'
+        );
+        const slots = listCompassNavSlotsForRoom(game, 'armory');
+        for (const slot of slots) {
+            if (slot.status === 'no_passage') {
+                expect(block.toLowerCase()).toContain(
+                    slot.direction === 'n'
+                        ? 'north'
+                        : slot.direction === 's'
+                          ? 'south'
+                          : slot.direction === 'e'
+                            ? 'east'
+                            : 'west'
+                );
+            }
+        }
+    });
+
+    it('marks east as solid wall from Supply Hall in Dwarven Outpost', () => {
+        const game: GameRecord = {
+            gameId: 'supply-hall-spatial-lock',
+            status: 'ACTIVE',
+            hostSlotIndex: 0,
+            maxPlayers: 1,
+            players: [{ slotIndex: 0, name: 'Fifi', color: '#f00' }],
+            createdAt: Date.now(),
+            dnd: {
+                scenarioId: 'forge-of-fury',
+                sheets: {},
+                log: { compressedSummary: '', recentEvents: [] },
+                chatTail: [],
+                party: { groups: [{ id: 'g0', memberSlots: [0] }], pcToGroup: { '0': 'g0' } }
+            }
+        };
+        const scenario = {
+            id: 'forge-of-fury',
+            useBlueprintLevels: true,
+            startingLevelId: 'dwarven_outpost'
+        } as Scenario;
+        ensureCampaignLevelsState(game, scenario, [0]);
+        ensureLevelGenerated(game, scenario, 'dwarven_outpost', [0], undefined, 'a');
+        game.dnd.campaignLevels!.activeLevelId = 'dwarven_outpost';
+        projectActiveBlueprintMap(game, [0], { '0': 'supply-hall' });
+
+        const block = formatSpatialLockForPrompt(game, 0);
+        expect(block).toContain('SPATIAL LOCK for supply-hall (Supply Hall)');
+        expect(block.toLowerCase()).toMatch(/solid walls only[^:]*:.*east/);
+        expect(block.toLowerCase()).not.toMatch(/passable now:.*east/);
+
+        const east = listCompassNavSlotsForRoom(game, 'supply-hall').find(s => s.direction === 'e');
+        expect(east?.status).toBe('no_passage');
     });
 });
 

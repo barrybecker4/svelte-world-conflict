@@ -33,6 +33,44 @@ export function formatCompassNavForPrompt(game: GameRecord, playerSlot: number):
     ].join('\n');
 }
 
+/**
+ * Compact hard constraint for narrative models (especially small/fast ones) that
+ * otherwise invent doors for no-passage bearings despite COMPASS NAV detail lines.
+ */
+export function formatSpatialLockForPrompt(game: GameRecord, playerSlot: number): string {
+    const map = game.dnd.explorationMap;
+    if (!map) return '(no map)';
+    const roomId = map.positions[String(playerSlot)];
+    if (!roomId) return '(party position unknown)';
+    const levelState = getActiveLevelState(game);
+    const roomLabel = map.locations[roomId]?.label ?? roomId;
+    const slots = listCompassNavSlots(game, playerSlot);
+
+    const solidWall: string[] = [];
+    const passable: string[] = [];
+    const blocked: string[] = [];
+    for (const slot of slots) {
+        const dir = DIR_LABEL[slot.direction];
+        if (slot.status === 'no_passage') {
+            solidWall.push(dir);
+            continue;
+        }
+        const dests = slot.exits
+            .map(e => `${e.roomId} (${exitLabelForPrompt(map, levelState, e.roomId)})`)
+            .join(', ');
+        if (slot.status === 'open') passable.push(`${dir} → ${dests}`);
+        else blocked.push(`${dir} → ${dests}`);
+    }
+
+    return [
+        `SPATIAL LOCK for ${roomId} (${roomLabel}) — overrides any prior narration that invented exits:`,
+        `- Solid walls only (never doors, seams, ajar openings, or routes): ${solidWall.length ? solidWall.join(', ') : '(none)'}`,
+        `- Passable now: ${passable.length ? passable.join('; ') : '(none)'}`,
+        `- Blocked doors/passages (present but not passable): ${blocked.length ? blocked.join('; ') : '(none)'}`,
+        '- If the player opens or travels a solid-wall bearing, narrate failure against stone and keep them in this room — do not invent a chamber beyond.'
+    ].join('\n');
+}
+
 export function formatExitsForPrompt(game: GameRecord, playerSlot: number): string {
     const map = game.dnd.explorationMap;
     if (!map) return '(no map)';

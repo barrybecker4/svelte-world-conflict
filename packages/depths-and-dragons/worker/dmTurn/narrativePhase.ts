@@ -6,6 +6,7 @@ import {
     NARRATIVE_TOKEN_BATCH_WORDS
 } from '@dnd/game-core/turn/sessionConstants';
 import { formatCombatSceneAuthorityForPrompt } from '@dnd/game-core/turn/combat/combatSceneAuthority';
+import { formatSpatialLockForPrompt } from '@dnd/game-core/map/view/explorationMapFormat';
 import { buildDmSystemPrompt, selectHistoryForPrompt } from '../prompts';
 import { verbosityMaxTokens, truncateToVerbosityLimit } from '../prompts/verbosityPrompts';
 import { resolveNarrativeVerbosity } from '@dnd/game-core/game/narrativeVerbosity';
@@ -78,6 +79,10 @@ export async function runNarrativePhase(
                 presentSlots[0],
                 resolvedRolls.length > 0 ? resolvedRolls : undefined
             ),
+            spatialLock:
+                presentSlots[0] != null && game.dnd.explorationMap?.positions[String(presentSlots[0])]
+                    ? formatSpatialLockForPrompt(game, presentSlots[0])
+                    : undefined,
             maxTokens: verbosityMaxTokens(verbosity)
         }),
         {

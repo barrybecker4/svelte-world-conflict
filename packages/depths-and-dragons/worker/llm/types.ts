@@ -17,6 +17,8 @@ export interface NarrativeRequest {
     resolvedRolls?: ResolvedRoll[];
     /** Combat scene mandate (party room + in-room enemies); duplicated in user content for small models. */
     combatSceneAuthority?: string;
+    /** Compact exit lock from COMPASS NAV; duplicated in user content for small models. */
+    spatialLock?: string;
     /** Hard token ceiling for this request; derived from NarrativeVerbosity. Overrides provider defaults. */
     maxTokens?: number;
 }

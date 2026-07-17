@@ -15,6 +15,7 @@ import {
     formatExplorationMapForPrompt,
     formatExitsForPrompt,
     formatCompassNavForPrompt,
+    formatSpatialLockForPrompt,
     formatBlueprintEntitiesForPrompt,
     formatMapCreatureTokensAtRoom,
     formatMapCreatureTokensForPrompt
@@ -121,6 +122,8 @@ export function buildDmSystemPrompt(game: GameRecord, rules: RagSnippet[], ctx?:
     const blueprintEntitiesBlock = blueprintMode ? formatBlueprintEntitiesForPrompt(game) : undefined;
     const exitsBlock = anchorSlot != null ? formatExitsForPrompt(game, anchorSlot) : '(unknown)';
     const compassNavBlock = anchorSlot != null ? formatCompassNavForPrompt(game, anchorSlot) : '(unknown)';
+    const spatialLockBlock =
+        anchorSlot != null && partyRoomId ? formatSpatialLockForPrompt(game, anchorSlot) : undefined;
     const partyRoomLabel =
         partyRoomId && map?.locations[partyRoomId]?.label ? map.locations[partyRoomId].label : undefined;
     const movementBlock = ctx?.validatedMovement
@@ -272,7 +275,7 @@ ${compassNavBlock}
 
 ROOM EXITS FROM PARTY POSITION (authoritative — never describe travel into a direction not listed as passable):
 ${exitsBlock}
-
+${spatialLockBlock ? `\n${spatialLockBlock}\n` : ''}
 ${movementBlock}
 ${ctx?.beatPlan && !ctx.oocOnlyBeat ? `\nAUTHORITATIVE PLAYER BEAT PLAN (server-validated — narration must match; doors listed here open/close on the map when applied):\n${formatBeatPlanForPrompt(ctx.beatPlan)}\n` : ''}
 STYLE GUIDE:
@@ -321,8 +324,8 @@ ${verbosityStyleLine}
   - SCENE CONSISTENCY (narration, <IMAGE> prompt, and generated scene art must agree with CURRENT EXPLORATION MAP and ROOM EXITS FROM PARTY POSITION): match the current room's indoor/outdoor setting and depth. Do not describe open sky, moon, sun, stars, weather, or surface landmarks when the party is in a mapped indoor or underground room. Outdoor and surface scenes may include sky and natural light.
   - REQUIRED when the party's mapped room changes this beat (they enter a new location on CURRENT EXPLORATION MAP): end with a JSON tag on its own line using exact format: <IMAGE>{"prompt":"your scene description here"}</IMAGE> (valid JSON, double quotes around prompt). Also emit <IMAGE> for dramatic combat starts or important NPC reveals in the same place. The IMAGE prompt must name the mapped room and use a setting class consistent with the map (e.g. enclosed dungeon corridor, open ravine clearing)—composition, action, pose, lighting, scale (e.g. narrow 5-foot corridor), and compass layout when relevant. Use mood-rich realistic fantasy environments (torchlight, stone, mist, weather outdoors) rather than cartoon or stylized settings; intensity may include blood or wounds; do not reinvent PC or creature looks already in VISUAL REGISTRY. Refer to PCs by name; locked pc-{slot} appearances are added automatically. In IMAGE prompts, name only creatures from MAP CREATURE TOKENS AT PARTY ROOM (type and count)—never add orcs or other types because the room label sounds like them. On first introduction of a recurring creature or NPC, include a vivid physical description in the narrative so bookkeeping can lock their appearance.
 - Never modify character sheets in prose or list PC/enemy stats; the system handles bookkeeping and players see HP on their sheet panel.
-- Never append COMPASS NAV, CURRENT EXPLORATION MAP, ROOM EXITS FROM PARTY POSITION, Current Room exit lists, compass exit lines (e.g. "north: open → room-id (Label) [map button active]" or "north -> room-id (Label) [open]"), CURRENT VISUAL REGISTRY, pc-{slot} appearance lines, pc-{slot} JSON stat blocks, entity registry lines, bare {"prompt":...} JSON, "Please proceed", or any bookkeeping to narration. Those are server-only context—use them to stay consistent, not to quote back to players.
-
+- Never append COMPASS NAV, SPATIAL LOCK, CURRENT EXPLORATION MAP, ROOM EXITS FROM PARTY POSITION, Current Room exit lists, compass exit lines (e.g. "north: open → room-id (Label) [map button active]" or "north -> room-id (Label) [open]"), CURRENT VISUAL REGISTRY, pc-{slot} appearance lines, pc-{slot} JSON stat blocks, entity registry lines, bare {"prompt":...} JSON, "Please proceed", or any bookkeeping to narration. Those are server-only context—use them to stay consistent, not to quote back to players.
+${spatialLockBlock ? `\nFINAL SPATIAL CHECK (read before writing):\n${spatialLockBlock}\n` : ''}
 ECONOMY (5e SRD–style; state prices clearly when money changes hands):
 - Common ale or a simple meal: 4 cp–1 sp each. A round of drinks for one person: about 2–4 sp.
 - Modest inn room (one night): 5 sp. Comfortable room: 8 sp–1 gp. Wealthy lodging: 2 gp+.

@@ -10,6 +10,7 @@ export function buildNarrativeUserContent(req: NarrativeRequest): string {
     const batch = req.userBatch.map(format).join('\n');
     const rollsBlock = req.resolvedRolls?.length ? `\n\n${formatResolvedRollsForPrompt(req.resolvedRolls)}` : '';
     const combatBlock = req.combatSceneAuthority?.trim() ? `${req.combatSceneAuthority.trim()}\n\n` : '';
+    const spatialBlock = req.spatialLock?.trim() ? `${req.spatialLock.trim()}\n\n` : '';
     const loreBlock = lore ? `RELEVANT LORE:\n${lore}\n\n` : '';
-    return `${combatBlock}${loreBlock}RELEVANT RULES:\n${rules}\n\nRECENT CHAT:\n${history}\n\nPLAYER TURN(S):\n${batch}${rollsBlock}`;
+    return `${combatBlock}${spatialBlock}${loreBlock}RELEVANT RULES:\n${rules}\n\nRECENT CHAT:\n${history}\n\nPLAYER TURN(S):\n${batch}${rollsBlock}`;
 }

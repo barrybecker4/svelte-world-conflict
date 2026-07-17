@@ -47,4 +47,16 @@ describe('buildNarrativeUserContent', () => {
         expect(content.indexOf('COMBAT SCENE AUTHORITY')).toBeLessThan(content.indexOf('PLAYER TURN(S)'));
         expect(content).toContain('Beast Pens');
     });
+
+    it('prepends spatial lock before player turns for small models', () => {
+        const lock =
+            'SPATIAL LOCK for supply-hall (Supply Hall) — overrides any prior narration that invented exits:\n- Solid walls only (never doors, seams, ajar openings, or routes): east, north, west';
+        const content = buildNarrativeUserContent({
+            ...baseReq,
+            spatialLock: lock
+        });
+        expect(content.indexOf('SPATIAL LOCK')).toBeLessThan(content.indexOf('PLAYER TURN(S)'));
+        expect(content).toContain('Solid walls only');
+        expect(content).toContain('east, north, west');
+    });
 });

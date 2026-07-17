@@ -18,6 +18,7 @@ export {
 export {
     formatExitsForPrompt,
     formatCompassNavForPrompt,
+    formatSpatialLockForPrompt,
     formatBlueprintEntitiesForPrompt,
     formatMapCreatureTokensForPrompt,
     formatMapCreatureTokensAtRoom,

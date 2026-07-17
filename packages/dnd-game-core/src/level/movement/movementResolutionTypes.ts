@@ -43,7 +43,7 @@ export function movementBlockMessage(
     const dir = direction ? DIR_LABEL[direction] : 'that way';
     switch (reason) {
         case 'level_edge':
-            return `You cannot go ${dir} — there is no passage or door that way.`;
+            return `You cannot go ${dir} — solid wall only; there is no passage or door that way (map shows no passage).`;
         case 'closed_door':
             return `The way ${dir} is blocked by a closed door.`;
         case 'secret_passage':
@@ -74,7 +74,11 @@ export function formatMovementResolutionForPrompt(
         return 'VALIDATED MOVE: (none this beat — do not move the party on the map unless a future beat includes explicit player travel.)';
     }
     if (resolution.status === 'rejected') {
-        return `BLOCKED MOVE: ${resolution.message}${stayPut} Narrate that the party cannot enter that way this beat. Do NOT describe them inside the destination room. The map position does not change.`;
+        const noDoor =
+            resolution.reason === 'level_edge'
+                ? ' There is no door or opening on that bearing — describe only a solid wall or dead-end, never a chamber beyond.'
+                : '';
+        return `BLOCKED MOVE: ${resolution.message}${stayPut}${noDoor} Narrate that the party cannot enter that way this beat. Do NOT describe them inside a destination room. The map position does not change.`;
     }
     const dir = resolution.direction ? DIR_LABEL[resolution.direction] : 'via route';
     const transition = resolution.mapUpdate.levelTransition
