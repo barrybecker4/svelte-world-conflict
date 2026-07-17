@@ -4,7 +4,7 @@ import type { NarrativeVerbosity } from '@dnd/game-core/game/narrativeVerbosity'
 export function formatVerbosityLeadLine(verbosity: NarrativeVerbosity): string {
     switch (verbosity) {
         case 'terse':
-            return 'RESPONSE LENGTH: TERSE — one tight paragraph, 40–100 words maximum. Resolve the action and stop. No atmosphere, no purple prose.';
+            return 'RESPONSE STYLE: TERSE (caveman) — drop articles (a/an/the), filler (just/really/basically/actually/simply), hedging, and pleasantries. Fragments OK. Short synonyms. Keep PC names, place names, and spell/item names exact. 40–100 words. Resolve action and stop. No atmosphere, no purple prose.';
         case 'normal':
             return 'RESPONSE LENGTH: NORMAL — one to two short paragraphs, 80–180 words. Resolve the action and a brief scene reaction, then stop.';
         case 'expressive':
@@ -15,7 +15,7 @@ export function formatVerbosityLeadLine(verbosity: NarrativeVerbosity): string {
 export function formatVerbosityStyleLine(verbosity: NarrativeVerbosity): string {
     switch (verbosity) {
         case 'terse':
-            return '- One beat per turn. Target 40–100 words. Lead with action; skip atmosphere, purple prose, and redundant adjectives. One tight paragraph is usually enough.';
+            return '- Caveman narration: no a/an/the; no filler (just/really/basically/actually/simply); no hedging or pleasantries. Fragments OK. Short synonyms. Keep PC names, place names, and spell/item names exact. Target 40–100 words. Lead with action; skip atmosphere and purple prose. Not: "The goblin lunges at the fighter with a rusty blade." Yes: "Goblin lunges at Fighter. Rusty blade flashes."';
         case 'normal':
             return "- One beat per turn: resolve the players' actions, a brief enemy or scene reaction, then stop. Aim for roughly 80–180 words.";
         case 'expressive':

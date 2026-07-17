@@ -61,7 +61,7 @@
                 <span class="radio-name">{narrativeVerbosityLabel(level)}</span>
                 <span class="radio-hint">
                     {#if level === 'terse'}
-                        Short beats, 40–100 words. Action first, no purple prose.
+                        Caveman compression: no articles or filler, 40–100 words. Action first.
                     {:else if level === 'normal'}
                         Balanced narration, 80–180 words per beat.
                     {:else}
