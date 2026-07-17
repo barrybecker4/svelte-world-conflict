@@ -56,6 +56,27 @@ describe('extractStructuredJson', () => {
         ).toThrow(StructuredLlmParseError);
     });
 
+    it('passes through bare inventory fragment for sheet-sync coercers', () => {
+        expect(normalizeStructuredLlmResponse({ id: 'dagger', name: 'Dagger' })).toEqual({
+            id: 'dagger',
+            name: 'Dagger'
+        });
+    });
+
+    it('unwraps response-wrapped bare inventory fragment', () => {
+        expect(
+            normalizeStructuredLlmResponse({
+                response: '{"id":"dagger","name":"Dagger"}'
+            })
+        ).toEqual({ id: 'dagger', name: 'Dagger' });
+    });
+
+    it('passes through top-level delta arrays', () => {
+        expect(normalizeStructuredLlmResponse([{ sheetId: '0', silverAdd: -9 }])).toEqual([
+            { sheetId: '0', silverAdd: -9 }
+        ]);
+    });
+
     it('unwraps bookkeeping wrapper key', () => {
         const raw = normalizeStructuredLlmResponse({
             bookkeeping: {

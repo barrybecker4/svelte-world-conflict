@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseSheetSyncDiff } from '@dnd/game-core/bookkeeping/sync/sheetSync';
+import { parseStructuredResponse } from '../llm/parseStructuredResponse';
 import { coerceSheetSyncLlmJson } from './coerceSheetSyncLlmJson';
 
 describe('coerceSheetSyncLlmJson', () => {
@@ -52,11 +53,93 @@ describe('coerceSheetSyncLlmJson', () => {
         });
     });
 
-    it('does not wrap bare inventory item when multiple witnesses', () => {
+    it('does not wrap bare inventory item when multiple witnesses and no ownership index', () => {
         expect(coerceSheetSyncLlmJson({ id: 'javelin', name: 'Javelin' }, ['0', '1'])).toEqual({
             id: 'javelin',
             name: 'Javelin'
         });
+    });
+
+    it('attributes bare inventory item to the unique owner among witnesses', () => {
+        expect(
+            coerceSheetSyncLlmJson(
+                { id: 'dagger', name: 'Dagger' },
+                {
+                    witnessSheetIds: ['0', '1'],
+                    inventoryBySheetId: {
+                        '0': [{ id: 'dagger', name: 'Dagger' }],
+                        '1': [{ id: 'longsword', name: 'Longsword' }]
+                    }
+                }
+            )
+        ).toEqual({
+            deltas: [{ sheetId: '0', inventoryRemove: ['dagger'] }]
+        });
+    });
+
+    it('attributes bare inventory item by unique name when id is wrong', () => {
+        expect(
+            coerceSheetSyncLlmJson(
+                { id: 'thrown-dagger', name: 'Dagger' },
+                {
+                    witnessSheetIds: ['0', '1'],
+                    inventoryBySheetId: {
+                        '0': [{ id: 'dagger', name: 'Dagger' }],
+                        '1': [{ id: 'longsword', name: 'Longsword' }]
+                    }
+                }
+            )
+        ).toEqual({
+            deltas: [{ sheetId: '0', inventoryRemove: ['dagger'] }]
+        });
+    });
+
+    it('does not wrap bare inventory when multiple witnesses own the same item id', () => {
+        expect(
+            coerceSheetSyncLlmJson(
+                { id: 'dagger', name: 'Dagger' },
+                {
+                    witnessSheetIds: ['0', '1'],
+                    inventoryBySheetId: {
+                        '0': [{ id: 'dagger', name: 'Dagger' }],
+                        '1': [{ id: 'dagger', name: 'Dagger' }]
+                    }
+                }
+            )
+        ).toEqual({ id: 'dagger', name: 'Dagger' });
+    });
+
+    it('parses goblin-fight style bare dagger through Zod with multi-witness ownership', () => {
+        const coerced = coerceSheetSyncLlmJson(
+            { id: 'dagger', name: 'Dagger' },
+            {
+                witnessSheetIds: ['0', '1'],
+                inventoryBySheetId: {
+                    '0': [{ id: 'dagger', name: 'Dagger' }],
+                    '1': [{ id: 'shield', name: 'Shield' }]
+                }
+            }
+        );
+        const parsed = parseSheetSyncDiff(coerced);
+        expect(parsed?.deltas[0]).toEqual({ sheetId: '0', inventoryRemove: ['dagger'] });
+    });
+
+    it('applies Workers AI response-wrapped bare dagger through the production parse path', () => {
+        // Exact failure shape from player toast: payload {"id":"dagger","name":"Dagger"}
+        const parsed = parseStructuredResponse(
+            { response: '{"id":"dagger","name":"Dagger"}' },
+            raw =>
+                parseSheetSyncDiff(
+                    coerceSheetSyncLlmJson(raw, {
+                        witnessSheetIds: ['0', '1'],
+                        inventoryBySheetId: {
+                            '0': [{ id: 'dagger', name: 'Dagger' }],
+                            '1': [{ id: 'longsword', name: 'Longsword' }]
+                        }
+                    })
+                )
+        );
+        expect(parsed.deltas).toEqual([{ sheetId: '0', inventoryRemove: ['dagger'] }]);
     });
 
     it('wraps bare inventory item inside deltas array', () => {
