@@ -5,6 +5,7 @@ export const SOUNDS = {
     FIRE: 'fire',
     ARTILLERY: 'artillery',
     EXPLOSION: 'explosion',
+    EXPLOSION_LARGE: 'explosionLarge',
     BUILD_COMPLETE: 'buildComplete',
     UNIT_READY: 'unitReady',
     RESEARCH_COMPLETE: 'researchComplete',
@@ -35,11 +36,16 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         length: 0.25
     },
     [SOUNDS.EXPLOSION]: {
-        type: 'sliding',
-        startFreq: 180,
-        endFreq: 25,
-        volume: EFFECT_VOLUME * 1.1,
-        length: 0.7
+        type: 'noise',
+        volume: VICTORY_VOLUME * 1.35,
+        length: 0.55,
+        rumble: 0.7
+    },
+    [SOUNDS.EXPLOSION_LARGE]: {
+        type: 'noise',
+        volume: VICTORY_VOLUME * 1.55,
+        length: 0.9,
+        rumble: 0.82
     },
     [SOUNDS.BUILD_COMPLETE]: {
         type: 'note',

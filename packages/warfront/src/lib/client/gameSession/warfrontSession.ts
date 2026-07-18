@@ -18,6 +18,8 @@ export interface StateUpdateEffects {
     playFireSound: boolean;
     playArtillerySound: boolean;
     playExplosionSound: boolean;
+    /** Largest new explosion this update, if any. */
+    explosionSize: 'small' | 'medium' | 'large' | null;
     playBuildCompleteSound: boolean;
     playUnitReadySound: boolean;
     playResearchCompleteSound: boolean;
@@ -31,7 +33,13 @@ export function computeStateUpdateEffects(
     next: WarfrontState,
     localSlotIndex: number | null
 ): StateUpdateEffects {
-    const newExplosion = next.explosions.some(e => !prev.explosions.some(p => p.id === e.id));
+    let explosionSize: 'small' | 'medium' | 'large' | null = null;
+    for (const e of next.explosions) {
+        if (prev.explosions.some(p => p.id === e.id)) continue;
+        if (!explosionSize || sizeRank(e.size) > sizeRank(explosionSize)) {
+            explosionSize = e.size;
+        }
+    }
     const newTracer = next.tracers.length > 0 && next.tick > prev.tick && next.tracers.some(t => t.ticksRemaining >= 1);
     const newProjectile = next.projectiles.some(p => p.ticksElapsed === 0) && next.tick > prev.tick;
 
@@ -68,7 +76,8 @@ export function computeStateUpdateEffects(
     return {
         playFireSound: newTracer,
         playArtillerySound: newProjectile,
-        playExplosionSound: newExplosion,
+        playExplosionSound: explosionSize !== null,
+        explosionSize,
         playBuildCompleteSound,
         playUnitReadySound,
         playResearchCompleteSound,
@@ -76,6 +85,10 @@ export function computeStateUpdateEffects(
         justFinished: next.phase === 'finished' && prev.phase !== 'finished',
         justEliminated: !!nextMe?.eliminated && !prevMe?.eliminated
     };
+}
+
+function sizeRank(size: 'small' | 'medium' | 'large'): number {
+    return size === 'large' ? 3 : size === 'medium' ? 2 : 1;
 }
 
 export interface ConnectRoomResult {

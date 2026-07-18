@@ -37,7 +37,7 @@ export interface NoteSoundConfig {
 }
 
 /**
- * Configuration for sliding pitch sounds (whooshes, explosions)
+ * Configuration for sliding pitch sounds (whooshes, impacts)
  */
 export interface SlidingSoundConfig {
     type: 'sliding';
@@ -48,9 +48,20 @@ export interface SlidingSoundConfig {
 }
 
 /**
+ * Configuration for noise bursts (explosions, debris).
+ * `rumble` 0 = bright white noise; 1 = dark lowpassed boom.
+ */
+export interface NoiseSoundConfig {
+    type: 'noise';
+    volume: number;
+    length: number;
+    rumble?: number;
+}
+
+/**
  * Union type for all sound configurations
  */
-export type SoundConfig = NoteSoundConfig | SlidingSoundConfig;
+export type SoundConfig = NoteSoundConfig | SlidingSoundConfig | NoiseSoundConfig;
 
 /**
  * Standard volume levels for different sound categories

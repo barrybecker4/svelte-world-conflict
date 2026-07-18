@@ -125,7 +125,11 @@
             lastFireSoundAt = now;
         }
         if (effects.playArtillerySound) audioSystem.playSound(SOUNDS.ARTILLERY);
-        if (effects.playExplosionSound) audioSystem.playSound(SOUNDS.EXPLOSION);
+        if (effects.playExplosionSound) {
+            audioSystem.playSound(
+                effects.explosionSize === 'large' ? SOUNDS.EXPLOSION_LARGE : SOUNDS.EXPLOSION
+            );
+        }
         if (effects.playBuildCompleteSound) audioSystem.playSound(SOUNDS.BUILD_COMPLETE);
         if (effects.playUnitReadySound) audioSystem.playSound(SOUNDS.UNIT_READY);
         if (effects.playResearchCompleteSound) audioSystem.playSound(SOUNDS.RESEARCH_COMPLETE);

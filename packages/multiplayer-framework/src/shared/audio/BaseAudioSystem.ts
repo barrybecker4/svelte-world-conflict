@@ -125,6 +125,48 @@ export class BaseAudioSystem {
     }
 
     /**
+     * Creates a filtered noise burst for explosions / debris.
+     * `rumble` 0 = bright crack; 1 = dark boom.
+     */
+    createNoiseBuffer(volume: number, length: number, rumble = 0.65): AudioBuffer | null {
+        if (!this.audioContext) return null;
+
+        const sampleRate = this.audioContext.sampleRate;
+        const samples = Math.floor(sampleRate * length);
+        const buffer = this.audioContext.createBuffer(1, samples, sampleRate);
+        const data = buffer.getChannelData(0);
+
+        const attackTime = 0.008;
+        const decayTime = Math.max(0.05, length * 0.35);
+        const releaseTime = Math.max(0.08, length * 0.45);
+        const sustainTime = Math.max(0, length - attackTime - decayTime - releaseTime);
+        const envelopeParams: EnvelopeParams = {
+            attackTime,
+            decayTime,
+            sustainTime,
+            releaseTime,
+            sustainLevel: 0.35
+        };
+
+        const clampedRumble = Math.max(0, Math.min(1, rumble));
+        const filterCoef = 1 - clampedRumble * 0.92;
+        let low = 0;
+        let mid = 0;
+
+        for (let i = 0; i < samples; i++) {
+            const time = i / sampleRate;
+            const white = Math.random() * 2 - 1;
+            // Two-pole lowpass so high rumble stays a boom, not hiss.
+            low += filterCoef * (white - low);
+            mid += filterCoef * (low - mid);
+            const envelope = calculateEnvelope(time, envelopeParams);
+            data[i] = mid * envelope * volume * this.volume;
+        }
+
+        return buffer;
+    }
+
+    /**
      * Play a buffer through the audio context
      */
     playBuffer(buffer: AudioBuffer | null): void {
@@ -150,6 +192,8 @@ export class BaseAudioSystem {
             buffer = this.createNoteBuffer(config.frequencies, config.volume, config.length);
         } else if (config.type === 'sliding') {
             buffer = this.createSlidingBuffer(config.startFreq, config.endFreq, config.volume, config.length);
+        } else if (config.type === 'noise') {
+            buffer = this.createNoiseBuffer(config.volume, config.length, config.rumble);
         }
 
         this.playBuffer(buffer);

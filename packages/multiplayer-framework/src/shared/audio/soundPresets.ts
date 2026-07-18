@@ -11,11 +11,10 @@ const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
 
 export function getExplosionSoundConfig(): SoundConfig {
     return {
-        type: 'sliding',
-        startFreq: 120,
-        endFreq: 32,
+        type: 'noise',
         volume: VICTORY_VOLUME * 1.1,
-        length: 1.5
+        length: 0.85,
+        rumble: 0.75
     };
 }
 

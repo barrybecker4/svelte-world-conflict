@@ -92,6 +92,8 @@ export class WarfrontRenderer {
     private mineSprites = new Map<string, Container>();
     private projectileSprites = new Map<string, Container>();
     private fxGraphics = new Graphics();
+    private explosionGlowLayer = new Container();
+    private explosionGlows = new Map<string, Sprite>();
     private rangePreview = new Graphics();
     private placementGhost: Container | null = null;
     private rallyGraphics = new Graphics();
@@ -147,6 +149,7 @@ export class WarfrontRenderer {
         this.world.addChild(this.unitLayer);
         this.world.addChild(this.projectileLayer);
         this.world.addChild(this.fxLayer);
+        this.fxLayer.addChild(this.explosionGlowLayer);
         this.fxLayer.addChild(this.fxGraphics);
         this.world.addChild(this.rangePreview);
         this.buildFog(state);
@@ -505,7 +508,7 @@ export class WarfrontRenderer {
             if (this.seenExplosions.has(explosion.id)) continue;
             this.seenExplosions.add(explosion.id);
             const scale =
-                (explosion.size === 'large' ? 2.2 : explosion.size === 'medium' ? 1.2 : 0.55) * DECAL_RESOLUTION;
+                (explosion.size === 'large' ? 2.2 : explosion.size === 'medium' ? 1.2 : 0.75) * DECAL_RESOLUTION;
             const stamp = new Sprite(this.scorchTexture);
             stamp.anchor.set(0.5);
             stamp.position.set(explosion.x * DECAL_RESOLUTION, explosion.y * DECAL_RESOLUTION);
@@ -714,19 +717,49 @@ export class WarfrontRenderer {
                 .stroke({ width: iconMode ? 3 : 1.5, color: 0xffe08a, alpha: 0.45 * tracer.ticksRemaining });
         }
 
+        const liveGlows = new Set<string>();
         for (const explosion of state.explosions) {
             if (fogOn && this.vision && !isPointVisible(this.vision, explosion.x, explosion.y)) continue;
-            const maxRadius = explosion.size === 'large' ? 52 : explosion.size === 'medium' ? 26 : 13;
+            const maxRadius = explosion.size === 'large' ? 64 : explosion.size === 'medium' ? 34 : 22;
             const total = explosion.size === 'large' ? 12 : 6;
             const life = 1 - explosion.ticksRemaining / total;
-            const radius = maxRadius * (0.4 + life * 0.6);
-            g.circle(explosion.x, explosion.y, radius).fill({ color: 0xff8c3b, alpha: 0.5 * (1 - life) });
-            g.circle(explosion.x, explosion.y, radius * 0.55).fill({ color: 0xffe08a, alpha: 0.7 * (1 - life) });
+            const radius = maxRadius * (0.35 + life * 0.65);
+            const fade = 1 - life;
+
+            liveGlows.add(explosion.id);
+            let glow = this.explosionGlows.get(explosion.id);
+            if (!glow) {
+                glow = new Sprite(this.glowTexture);
+                glow.anchor.set(0.5);
+                this.explosionGlowLayer.addChild(glow);
+                this.explosionGlows.set(explosion.id, glow);
+            }
+            glow.position.set(explosion.x, explosion.y);
+            // Texture is 64px; scale so soft edge matches the blast radius.
+            glow.scale.set((radius * 2.4) / 32);
+            glow.tint = life < 0.2 ? 0xffffff : life < 0.55 ? 0xffc14d : 0xff6a2a;
+            glow.alpha = fade * (life < 0.25 ? 0.95 : 0.55);
+
+            g.circle(explosion.x, explosion.y, radius).fill({ color: 0xff8c3b, alpha: 0.45 * fade });
+            g.circle(explosion.x, explosion.y, radius * 0.5).fill({ color: 0xffe08a, alpha: 0.75 * fade });
+            g.circle(explosion.x, explosion.y, radius * (0.7 + life * 0.5)).stroke({
+                width: 2.2 * fade,
+                color: 0xffb347,
+                alpha: 0.55 * fade
+            });
+        }
+
+        for (const [id, glow] of this.explosionGlows) {
+            if (liveGlows.has(id)) continue;
+            glow.destroy();
+            this.explosionGlows.delete(id);
         }
     }
 
     destroy(): void {
         this.destroyed = true;
+        for (const glow of this.explosionGlows.values()) glow.destroy();
+        this.explosionGlows.clear();
         if (this.app.renderer) {
             this.app.destroy(true, { children: true, texture: true });
         }
