@@ -52,7 +52,7 @@
                 {/each}
             </select>
         </label>
-        <Button class="mt-4" variant="primary" disabled={!canAdd(plus2Stat, 2)} onclick={commitPlus2}>
+        <Button customClass="mt-4 w-full" size="lg" variant="primary" disabled={!canAdd(plus2Stat, 2)} onclick={commitPlus2}>
             Confirm ASI
         </Button>
     {:else}
@@ -77,7 +77,8 @@
             </label>
         </div>
         <Button
-            class="mt-4"
+            customClass="mt-4 w-full"
+            size="lg"
             variant="primary"
             disabled={plus1A === plus1B || !canAdd(plus1A, 1) || !canAdd(plus1B, 1)}
             onclick={commitPlus1}

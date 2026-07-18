@@ -19,6 +19,7 @@
     let selected = $state<string[]>([]);
 
     const filtered = $derived(options.filter(s => s.name.toLowerCase().includes(query.trim().toLowerCase())));
+    const ready = $derived(selected.length === pickCount);
 
     function toggle(id: string) {
         if (selected.includes(id)) {
@@ -38,14 +39,15 @@
 <div class="level-up-step">
     <h3 class="text-lg font-semibold text-amber-100">Learn spells</h3>
     <p class="mt-2 text-sm text-stone-300">
-        Choose {pickCount} spell{pickCount === 1 ? '' : 's'} for your spellbook or known spells.
+        Choose {pickCount} spell{pickCount === 1 ? '' : 's'} for your spellbook or known spells, then confirm
+        below.
     </p>
     <input
         class="mt-3 w-full rounded border border-stone-600 bg-stone-900 p-2 text-sm"
         placeholder="Search spells…"
         bind:value={query}
     />
-    <ul class="mt-3 max-h-48 space-y-1 overflow-y-auto">
+    <ul class="spell-list">
         {#each filtered as spell (spell.id)}
             <li>
                 <button
@@ -60,15 +62,47 @@
             </li>
         {/each}
     </ul>
-    <Button class="mt-4" variant="primary" disabled={selected.length !== pickCount} onclick={confirm}>
-        Confirm spells ({selected.length}/{pickCount})
-    </Button>
+
+    <div class="confirm-footer">
+        <p class="confirm-hint" class:ready>
+            {#if ready}
+                Selection complete — press Confirm to continue.
+            {:else}
+                Selected {selected.length} of {pickCount}. Pick {pickCount - selected.length} more, then
+                confirm.
+            {/if}
+        </p>
+        <Button
+            variant={ready ? 'success' : 'primary'}
+            size="lg"
+            disabled={!ready}
+            customClass="confirm-btn"
+            onclick={confirm}
+        >
+            Confirm spells ({selected.length}/{pickCount})
+        </Button>
+    </div>
 </div>
 
 <style>
     .level-up-step {
         width: 100%;
+        display: flex;
+        flex-direction: column;
     }
+
+    .spell-list {
+        margin-top: 0.75rem;
+        max-height: 12rem;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        list-style: none;
+        padding: 0;
+        margin-bottom: 0;
+    }
+
     .spell-option {
         width: 100%;
         text-align: left;
@@ -78,9 +112,36 @@
         background: rgb(28 25 23);
         color: rgb(250 250 249);
         font-size: 0.875rem;
+        cursor: pointer;
     }
+
     .spell-option.selected {
         border-color: rgb(217 119 6);
         background: rgb(68 32 6 / 0.45);
+    }
+
+    .confirm-footer {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgb(87 83 78);
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+
+    .confirm-hint {
+        margin: 0;
+        font-size: 0.8rem;
+        color: rgb(168 162 158);
+    }
+
+    .confirm-hint.ready {
+        color: rgb(167 243 208);
+        font-weight: 600;
+    }
+
+    :global(.confirm-btn) {
+        width: 100%;
+        min-height: 3rem;
     }
 </style>
