@@ -48,7 +48,11 @@
             {#if gameState.phase === 'countdown' && countdownText}
                 Starting in {countdownText}
             {:else if isFinished}
-                Battle over
+                {#if gameState.winnerId !== undefined}
+                    {gameState.players.find(p => p.slotIndex === gameState.winnerId)?.name ?? 'Commander'} wins
+                {:else}
+                    Battle over
+                {/if}
             {:else}
                 {aliveCount} commander{aliveCount === 1 ? '' : 's'} standing
             {/if}

@@ -97,12 +97,12 @@
         renderer?.setVision(vision);
     }
 
-    function scheduleResultOverlay(): void {
+    function scheduleResultOverlay(won: boolean): void {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         showResultOverlay = false;
         resultDelayTimer = setTimeout(() => {
             showResultOverlay = true;
-            audioSystem.playSound(localWon ? SOUNDS.VICTORY : SOUNDS.DEFEAT);
+            audioSystem.playSound(won ? SOUNDS.VICTORY : SOUNDS.DEFEAT);
             resultDelayTimer = null;
         }, RESULT_OVERLAY_DELAY_MS);
     }
@@ -114,7 +114,10 @@
         controller?.refreshSelection();
 
         if (!prev) {
-            if (newState.phase === 'finished') showResultOverlay = true;
+            if (newState.phase === 'finished') {
+                renderer?.clearGhosts();
+                showResultOverlay = true;
+            }
             return;
         }
 
@@ -134,7 +137,16 @@
         if (effects.playUnitReadySound) audioSystem.playSound(SOUNDS.UNIT_READY);
         if (effects.playResearchCompleteSound) audioSystem.playSound(SOUNDS.RESEARCH_COMPLETE);
         if (effects.playWarningSound) audioSystem.playSound(SOUNDS.WARNING);
-        if (effects.justFinished) scheduleResultOverlay();
+        if (effects.justFinished) {
+            renderer?.clearGhosts();
+            // Capture win/loss now — localWon is derived from latestState already assigned above.
+            const won = newState.winnerId !== undefined && newState.winnerId === localSlotIndex;
+            // Ensure a decisive boom even if explosion detection was skipped (e.g. snapshot jump).
+            if (!effects.playExplosionSound) {
+                audioSystem.playSound(SOUNDS.EXPLOSION_LARGE);
+            }
+            scheduleResultOverlay(won);
+        }
     }
 
     onMount(async () => {
@@ -347,15 +359,17 @@
                             <div class="result-card">
                                 <h2 class:victory={localWon}>
                                     {#if localSlotIndex === null}
-                                        {winnerName ? `${winnerName} wins` : 'Battle over'}
+                                        Battle over
                                     {:else if localWon}
                                         Victory
                                     {:else}
                                         Defeat
                                     {/if}
                                 </h2>
-                                {#if winnerName && !localWon}
-                                    <p>{winnerName} conquered the battlefield.</p>
+                                {#if winnerName}
+                                    <p class="winner-line" data-testid="result-winner">
+                                        {winnerName} conquered the battlefield.
+                                    </p>
                                 {/if}
                                 <button class="result-btn" onclick={handleNewGame} data-testid="result-new-game">
                                     New Game

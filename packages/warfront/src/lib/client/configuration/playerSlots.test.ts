@@ -5,25 +5,26 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 describe('playerSlots', () => {
     it('finds next unused slot index', () => {
         const slots = createDefaultSlots('Pilot');
-        expect(getNextSlotIndex(slots)).toBe(1);
+        expect(getNextSlotIndex(slots)).toBe(2);
     });
 
-    it('creates default solo human slot', () => {
+    it('creates default human + AI so matches are winnable out of the box', () => {
         const slots = createDefaultSlots('Pilot');
-        expect(slots).toHaveLength(1);
+        expect(slots).toHaveLength(2);
         expect(slots[0]).toMatchObject({ slotIndex: 0, type: 'Set', name: 'Pilot' });
+        expect(slots[1]).toMatchObject({ slotIndex: 1, type: 'AI' });
     });
 
     it('adds AI as a new slot', () => {
         const slots = createDefaultSlots('Pilot');
         const withAi = addAISlot(slots);
-        expect(withAi).toHaveLength(2);
-        expect(withAi?.[1]?.type).toBe('AI');
+        expect(withAi).toHaveLength(3);
+        expect(withAi?.[2]?.type).toBe('AI');
     });
 
     it('adds open and AI slots up to max players', () => {
         let slots = createDefaultSlots('Pilot');
-        for (let i = 0; i < WARFRONT_CONSTANTS.MAX_PLAYERS - 1; i++) {
+        while (slots.length < WARFRONT_CONSTANTS.MAX_PLAYERS) {
             const next = addOpenSlot(slots);
             expect(next).not.toBeNull();
             slots = next!;
@@ -35,13 +36,15 @@ describe('playerSlots', () => {
     it('protects slot 0 and minimum player count on remove', () => {
         const slots = createDefaultSlots('Pilot');
         expect(removeSlot(slots, 0)).toBeNull();
-        expect(removeSlot(slots, 1)).toBeNull();
+        const solo = removeSlot(slots, 1);
+        expect(solo).toHaveLength(1);
+        expect(removeSlot(solo!, 0)).toBeNull();
     });
 
     it('removes non-host slots when above minimum', () => {
         const slots = createDefaultSlots('Pilot');
         const withOpen = addOpenSlot(slots)!;
-        const removed = removeSlot(withOpen, 1);
-        expect(removed).toHaveLength(1);
+        const removed = removeSlot(withOpen, 2);
+        expect(removed).toHaveLength(2);
     });
 });

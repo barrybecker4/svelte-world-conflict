@@ -673,13 +673,18 @@ export class WarfrontRenderer {
     }
 
     private dropGhost(id: string): void {
-        // Keep the ghost after the live structure dies only if we never saw it die.
         const ghost = this.ghosts.get(id);
         if (!ghost) return;
-        if (this.vision && isPointVisible(this.vision, ghost.x, ghost.y)) {
+        ghost.sprite.destroy({ children: true });
+        this.ghosts.delete(id);
+    }
+
+    /** Drop fog memory of enemy buildings (e.g. when the match ends). */
+    clearGhosts(): void {
+        for (const ghost of this.ghosts.values()) {
             ghost.sprite.destroy({ children: true });
-            this.ghosts.delete(id);
         }
+        this.ghosts.clear();
     }
 
     private renderProjectiles(state: WarfrontState, t: number, iconMode: boolean): void {
@@ -719,12 +724,13 @@ export class WarfrontRenderer {
 
         const liveGlows = new Set<string>();
         for (const explosion of state.explosions) {
-            if (fogOn && this.vision && !isPointVisible(this.vision, explosion.x, explosion.y)) continue;
+            // Always draw explosions — after an HQ kill, vision can shrink and would
+            // otherwise hide the blast that just decided the match.
             const maxRadius = explosion.size === 'large' ? 64 : explosion.size === 'medium' ? 34 : 22;
-            const total = explosion.size === 'large' ? 12 : 6;
+            const total = explosion.size === 'large' ? 18 : explosion.size === 'medium' ? 6 : 6;
             const life = 1 - explosion.ticksRemaining / total;
             const radius = maxRadius * (0.35 + life * 0.65);
-            const fade = 1 - life;
+            const fade = Math.max(0, 1 - life);
 
             liveGlows.add(explosion.id);
             let glow = this.explosionGlows.get(explosion.id);

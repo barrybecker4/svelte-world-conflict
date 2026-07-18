@@ -11,7 +11,10 @@ export function getNextSlotIndex(slots: PlayerSlot[]): number {
 }
 
 export function createDefaultSlots(playerName: string): PlayerSlot[] {
-    return [{ slotIndex: 0, type: 'Set', name: playerName }];
+    return [
+        { slotIndex: 0, type: 'Set', name: playerName },
+        { slotIndex: 1, type: 'AI', name: getPlayerDefaultName(1), difficulty: 'easy' }
+    ];
 }
 
 export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {

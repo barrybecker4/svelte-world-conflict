@@ -11,7 +11,8 @@ export function spawnExplosion(state: WarfrontState, x: number, y: number, size:
         x,
         y,
         size,
-        ticksRemaining: size === 'large' ? EXPLOSION_TICKS * 2 : EXPLOSION_TICKS
+        // HQ blasts last longer so the kill is visible through the victory beat.
+        ticksRemaining: size === 'large' ? EXPLOSION_TICKS * 3 : EXPLOSION_TICKS
     });
 }
 

@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { applyDamageToStructure } from '$lib/game/simulation/damage';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { makeTestState } from '$lib/game/state/testStateFactory';
+
+function makePlayingState(playerCount = 2): WarfrontState {
+    const state = makeTestState(playerCount);
+    state.phase = 'playing';
+    state.countdownTicksRemaining = 0;
+    return state;
+}
+
+function hqOf(state: WarfrontState, owner: number) {
+    return Object.values(state.structures).find(s => s.owner === owner && s.type === 'hq')!;
+}
+
+describe('HQ destruction win', () => {
+    it('combat kill of enemy HQ eliminates them, explodes, and finishes the match', () => {
+        const state = makePlayingState(2);
+        const hq = hqOf(state, 1);
+        const hp = hq.hp;
+
+        applyDamageToStructure(state, hq, hp, 0);
+
+        expect(state.structures[hq.id]).toBeUndefined();
+        expect(state.players[1]!.eliminated).toBe(true);
+        expect(state.phase).toBe('finished');
+        expect(state.winnerId).toBe(0);
+        expect(state.explosions.some(e => e.size === 'large' && e.ticksRemaining >= 12)).toBe(true);
+    });
+
+    it('does not finish a 3-player match until only one remains', () => {
+        const state = makePlayingState(3);
+        applyDamageToStructure(state, hqOf(state, 1), 99999, 0);
+        expect(state.phase).toBe('playing');
+        expect(state.winnerId).toBeUndefined();
+        applyDamageToStructure(state, hqOf(state, 2), 99999, 0);
+        expect(state.phase).toBe('finished');
+        expect(state.winnerId).toBe(0);
+    });
+});
