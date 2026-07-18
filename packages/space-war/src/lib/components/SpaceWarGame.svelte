@@ -32,16 +32,13 @@
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import { shouldPushRenderSnapshot } from '$lib/client/interpolation/renderSnapshot';
     import {
+        advanceRenderSnapshots,
         createRenderPositionsRef,
-        lerpPositionSnapshot,
+        sampleRenderSnapshot,
         stateToPositionSnapshot,
-        type PositionSnapshot
+        type TimedPositionSnapshot
     } from '$lib/client/interpolation/snapshotInterpolation';
-    import {
-        NetworkDiagnostics,
-        resolveLerpStartSnapshot,
-        type DiagSnapshot
-    } from 'multiplayer-framework/client';
+    import { NetworkDiagnostics, type DiagSnapshot } from 'multiplayer-framework/client';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -62,8 +59,13 @@
 
     let latestState = $state<SpaceWarState>(untrack(() => cloneGameState(initialState)));
     const renderPositionsRef = createRenderPositionsRef();
-    let positionSnapshotA: { state: PositionSnapshot; time: number } | null = null;
-    let positionSnapshotB: { state: PositionSnapshot; time: number } | null = null;
+    /** Mutable world size for toroidal lerp in the rAF loop (avoids closing over $state). */
+    const worldBoundsRef = {
+        width: untrack(() => initialState.worldWidth),
+        height: untrack(() => initialState.worldHeight)
+    };
+    let positionSnapshotA: TimedPositionSnapshot | null = null;
+    let positionSnapshotB: TimedPositionSnapshot | null = null;
     let rafId: number | null = null;
     let localSlotIndex = $state<number | null>(null);
     let showResultOverlay = $state(false);
@@ -211,17 +213,17 @@
 
     function pushRenderSnapshots(prev: SpaceWarState, next: SpaceWarState) {
         diagnostics.recordUpdate(_currentLerpT, next.tick);
-        const now = performance.now();
-        const start = resolveLerpStartSnapshot(
-            renderPositionsRef.current,
-            positionSnapshotB?.state,
-            stateToPositionSnapshot(prev)
-        );
-        positionSnapshotA = { state: start, time: now };
-        positionSnapshotB = {
-            state: stateToPositionSnapshot(next),
-            time: now
-        };
+        const advanced = advanceRenderSnapshots({
+            prevA: positionSnapshotA,
+            prevB: positionSnapshotB,
+            currentRender: renderPositionsRef.current,
+            fallbackPrev: stateToPositionSnapshot(prev),
+            next: stateToPositionSnapshot(next),
+            now: performance.now(),
+            tickMs: SPACE_WAR_CONSTANTS.TICK_MS
+        });
+        positionSnapshotA = advanced.a;
+        positionSnapshotB = advanced.b;
     }
 
     function handleAuthoritativeUpdate(newState: SpaceWarState, prev: SpaceWarState | null) {
@@ -243,6 +245,8 @@
             }
         }
         latestState = newState;
+        worldBoundsRef.width = newState.worldWidth;
+        worldBoundsRef.height = newState.worldHeight;
         if (!prev) {
             if (newState.phase === 'finished') {
                 scheduleResultOverlay();
@@ -331,13 +335,15 @@
 
         function renderLoop() {
             if (enableRenderInterpolation && positionSnapshotB) {
-                const elapsed = performance.now() - positionSnapshotB.time;
-                const t = positionSnapshotA ? Math.min(1, elapsed / SPACE_WAR_CONSTANTS.TICK_MS) : 1;
-                const interpolated = positionSnapshotA
-                    ? lerpPositionSnapshot(positionSnapshotA.state, positionSnapshotB.state, t)
-                    : positionSnapshotB.state;
-                renderPositionsRef.current = interpolated;
-                _currentLerpT = t;
+                const sampled = sampleRenderSnapshot(
+                    positionSnapshotA,
+                    positionSnapshotB,
+                    performance.now(),
+                    SPACE_WAR_CONSTANTS.TICK_MS,
+                    worldBoundsRef
+                );
+                renderPositionsRef.current = sampled.snapshot;
+                _currentLerpT = sampled.t;
             } else {
                 renderPositionsRef.current = null;
             }

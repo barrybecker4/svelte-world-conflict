@@ -96,7 +96,7 @@ describe('renderArenaFrame', () => {
         renderArenaFrame(ctx, minimalGameState(), [], [], '', 0, {
             tick: 2,
             entities: { 0: { x: 50, y: 60, angle: 1.5, vx: 0, vy: 0 } },
-            projectiles: [{ id: 'b1', x: 70, y: 80 }]
+            projectiles: [{ id: 'b1', x: 70, y: 80, vx: 0, vy: 0 }]
         });
 
         expect(drawTank).toHaveBeenCalledWith(ctx, 50, 60, 1.5, '#f00', expect.any(String), expect.any(String), 0);

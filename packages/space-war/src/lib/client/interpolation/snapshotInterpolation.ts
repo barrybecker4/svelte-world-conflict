@@ -1,14 +1,16 @@
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import type { EntityPose, PositionSnapshot } from 'multiplayer-framework/client';
 
-export type { PositionSnapshot, RenderPositionsRef } from 'multiplayer-framework/client';
+export type { PositionSnapshot, RenderPositionsRef, TimedPositionSnapshot } from 'multiplayer-framework/client';
 
 export {
+    advanceRenderSnapshots,
     createRenderPositionsRef,
     lerpPositionSnapshot,
     resolveEntityRenderPose as resolveShipRenderPose,
     resolveLerpStartSnapshot,
-    resolveProjectileRenderPos as resolvePhotonRenderPos
+    resolveProjectileRenderPos as resolvePhotonRenderPos,
+    sampleRenderSnapshot
 } from 'multiplayer-framework/client';
 
 /** Extract render positions from an authoritative game state. */
@@ -26,6 +28,6 @@ export function stateToPositionSnapshot(state: SpaceWarState): PositionSnapshot 
     return {
         tick: state.tick,
         entities,
-        projectiles: state.photons.map(p => ({ id: p.id, x: p.x, y: p.y }))
+        projectiles: state.photons.map(p => ({ id: p.id, x: p.x, y: p.y, vx: p.vx, vy: p.vy }))
     };
 }

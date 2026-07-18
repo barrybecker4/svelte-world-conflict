@@ -83,8 +83,8 @@ describe('tankBattleSession', () => {
             tick: 5,
             entities: { 0: { x: 50, y: 60, angle: 1.5, vx: 2, vy: 3 } },
             projectiles: [
-                { id: 'b1', x: 10, y: 20 },
-                { id: 'b2', x: 30, y: 40 }
+                { id: 'b1', x: 10, y: 20, vx: 0, vy: 0 },
+                { id: 'b2', x: 30, y: 40, vx: 0, vy: 0 }
             ]
         };
 

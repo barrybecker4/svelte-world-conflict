@@ -11,15 +11,20 @@ export {
 } from './tickRoomWebSocketClient';
 export { NetworkDiagnostics, type DiagSnapshot, type UpdateRecord } from './diagnostics/NetworkDiagnostics';
 export {
+    advanceRenderSnapshots,
     createRenderPositionsRef,
+    extrapolatePositionSnapshot,
     lerpPositionSnapshot,
     resolveEntityRenderPose,
     resolveLerpStartSnapshot,
     resolveProjectileRenderPos,
+    sampleRenderSnapshot,
     type EntityPose,
     type PositionSnapshot,
     type ProjectilePose,
-    type RenderPositionsRef
+    type RenderPositionsRef,
+    type SnapshotWorld,
+    type TimedPositionSnapshot
 } from './interpolation/snapshotInterpolation';
 export { shouldPushRenderSnapshot } from './interpolation/renderSnapshot';
 // Note: MessageHandler is an internal implementation detail of WebSocketClient.

@@ -6,14 +6,16 @@ import {
     type PositionSnapshot
 } from 'multiplayer-framework/client';
 
-export type { PositionSnapshot, RenderPositionsRef } from 'multiplayer-framework/client';
+export type { PositionSnapshot, RenderPositionsRef, TimedPositionSnapshot } from 'multiplayer-framework/client';
 
 export {
+    advanceRenderSnapshots,
     createRenderPositionsRef,
     lerpPositionSnapshot,
     resolveEntityRenderPose as resolveTankRenderPose,
     resolveLerpStartSnapshot,
-    resolveProjectileRenderPos as resolveBulletRenderPos
+    resolveProjectileRenderPos as resolveBulletRenderPos,
+    sampleRenderSnapshot
 } from 'multiplayer-framework/client';
 
 /** Extract render positions from an authoritative game state. */
@@ -31,7 +33,7 @@ export function stateToPositionSnapshot(state: TankBattleState): PositionSnapsho
     return {
         tick: state.tick,
         entities,
-        projectiles: state.bullets.map(b => ({ id: b.id, x: b.x, y: b.y }))
+        projectiles: state.bullets.map(b => ({ id: b.id, x: b.x, y: b.y, vx: b.vx, vy: b.vy }))
     };
 }
 

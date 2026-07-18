@@ -10,7 +10,7 @@ describe('stateToPositionSnapshot', () => {
                 0: { x: 10, y: 20, angle: 1, vx: 2, vy: 3 },
                 1: { x: 40, y: 50, angle: 0, vx: 0, vy: 0 }
             },
-            photons: [{ id: 'p1', x: 7, y: 8 }]
+            photons: [{ id: 'p1', x: 7, y: 8, vx: 1, vy: -1 }]
         } as unknown as SpaceWarState;
 
         expect(stateToPositionSnapshot(state)).toEqual({
@@ -19,7 +19,7 @@ describe('stateToPositionSnapshot', () => {
                 0: { x: 10, y: 20, angle: 1, vx: 2, vy: 3 },
                 1: { x: 40, y: 50, angle: 0, vx: 0, vy: 0 }
             },
-            projectiles: [{ id: 'p1', x: 7, y: 8 }]
+            projectiles: [{ id: 'p1', x: 7, y: 8, vx: 1, vy: -1 }]
         });
     });
 });

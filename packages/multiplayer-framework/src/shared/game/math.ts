@@ -2,6 +2,24 @@ export function lerp(a: number, b: number, t: number): number {
     return a + (b - a) * t;
 }
 
+/** Wrap into [0, size). */
+export function wrapCoord(value: number, size: number): number {
+    if (!(size > 0)) return value;
+    let v = value % size;
+    if (v < 0) v += size;
+    return v;
+}
+
+/** Lerp on a 1D torus, taking the shortest wrapped path. */
+export function lerpToroidal(a: number, b: number, t: number, size: number): number {
+    if (!(size > 0)) return lerp(a, b, t);
+    const from = wrapCoord(a, size);
+    const to = wrapCoord(b, size);
+    let d = to - from;
+    d = ((((d + size / 2) % size) + size) % size) - size / 2;
+    return wrapCoord(from + d * t, size);
+}
+
 /** Lerp between two angles, always taking the shortest arc. */
 export function lerpAngle(a: number, b: number, t: number): number {
     let diff = b - a;

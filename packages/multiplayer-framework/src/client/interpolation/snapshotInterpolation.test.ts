@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+    advanceRenderSnapshots,
     createRenderPositionsRef,
+    extrapolatePositionSnapshot,
     lerpPositionSnapshot,
     resolveEntityRenderPose,
     resolveLerpStartSnapshot,
     resolveProjectileRenderPos,
+    sampleRenderSnapshot,
     type EntityPose,
     type PositionSnapshot,
     type ProjectilePose
@@ -16,7 +19,7 @@ function makeEntity(overrides: Partial<EntityPose> = {}): EntityPose {
 }
 
 function makeProjectile(overrides: Partial<ProjectilePose> = {}): ProjectilePose {
-    return { id: 'b1', x: 0, y: 0, ...overrides };
+    return { id: 'b1', x: 0, y: 0, vx: 0, vy: 0, ...overrides };
 }
 
 function makeSnapshot(
@@ -148,7 +151,7 @@ describe('resolveProjectileRenderPos', () => {
         const positions: PositionSnapshot = {
             tick: 1,
             entities: {},
-            projectiles: [{ id: 'b1', x: 99, y: 88 }]
+            projectiles: [{ id: 'b1', x: 99, y: 88, vx: 0, vy: 0 }]
         };
         expect(resolveProjectileRenderPos(projectile, positions)).toEqual({ x: 99, y: 88 });
     });
@@ -158,7 +161,7 @@ describe('resolveProjectileRenderPos', () => {
         const positions: PositionSnapshot = {
             tick: 1,
             entities: {},
-            projectiles: [{ id: 'b1', x: 99, y: 88 }]
+            projectiles: [{ id: 'b1', x: 99, y: 88, vx: 0, vy: 0 }]
         };
         expect(resolveProjectileRenderPos(projectile, positions)).toEqual({ x: 10, y: 20 });
     });
@@ -207,5 +210,98 @@ describe('resolveLerpStartSnapshot', () => {
 
     it('falls back to previous authoritative extract when no B exists', () => {
         expect(resolveLerpStartSnapshot(null, null, fallback)).toBe(fallback);
+    });
+});
+
+describe('extrapolatePositionSnapshot', () => {
+    it('coasts by per-tick velocity scaled to wall time', () => {
+        const snap = makeSnapshot({ 0: makeEntity({ x: 0, y: 0, vx: 10, vy: -4 }) }, [], 1);
+        const result = extrapolatePositionSnapshot(snap, 50, 50);
+        expect(result.entities[0].x).toBeCloseTo(10);
+        expect(result.entities[0].y).toBeCloseTo(-4);
+    });
+
+    it('extrapolates projectiles', () => {
+        const snap = makeSnapshot({}, [makeProjectile({ id: 'p1', x: 0, y: 0, vx: 5, vy: 0 })], 1);
+        const result = extrapolatePositionSnapshot(snap, 25, 50);
+        expect(result.projectiles[0].x).toBeCloseTo(2.5);
+    });
+
+    it('wraps coasted positions on a toroidal world', () => {
+        const snap = makeSnapshot({ 0: makeEntity({ x: 90, y: 10, vx: 20, vy: 0 }) }, [], 1);
+        const result = extrapolatePositionSnapshot(snap, 50, 50, { width: 100, height: 100 });
+        expect(result.entities[0].x).toBeCloseTo(10);
+    });
+});
+
+describe('lerpPositionSnapshot toroidal', () => {
+    it('takes the short path across the world wrap', () => {
+        const a = makeSnapshot({ 0: makeEntity({ x: 90, y: 50 }) });
+        const b = makeSnapshot({ 0: makeEntity({ x: 10, y: 50 }) });
+        const mid = lerpPositionSnapshot(a, b, 0.5, { width: 100, height: 100 });
+        // Short path 90 → 10 is +20, midpoint 0 — not 50 across the long way
+        expect(mid.entities[0].x).toBeCloseTo(0);
+        expect(mid.entities[0].y).toBeCloseTo(50);
+    });
+});
+
+describe('sampleRenderSnapshot', () => {
+    it('lerps within the tick window', () => {
+        const a = { state: makeSnapshot({ 0: makeEntity({ x: 0, y: 0 }) }), time: 0 };
+        const b = { state: makeSnapshot({ 0: makeEntity({ x: 100, y: 0 }) }), time: 1000 };
+        const { snapshot, t } = sampleRenderSnapshot(a, b, 1025, 50);
+        expect(t).toBeCloseTo(0.5);
+        expect(snapshot.entities[0].x).toBeCloseTo(50);
+    });
+
+    it('extrapolates when the next tick is late', () => {
+        const a = { state: makeSnapshot({ 0: makeEntity({ x: 0, y: 0 }) }), time: 0 };
+        const b = {
+            state: makeSnapshot({ 0: makeEntity({ x: 100, y: 0, vx: 10, vy: 0 }) }),
+            time: 1000
+        };
+        const { snapshot, t } = sampleRenderSnapshot(a, b, 1100, 50);
+        expect(t).toBe(1);
+        // 50ms overdue after the lerp window → 1 tick of coasting
+        expect(snapshot.entities[0].x).toBeCloseTo(110);
+    });
+});
+
+describe('advanceRenderSnapshots', () => {
+    it('retargets B during a burst without resetting the lerp start', () => {
+        const a = { state: makeSnapshot({ 0: makeEntity({ x: 0, y: 0 }) }), time: 1000 };
+        const b = { state: makeSnapshot({ 0: makeEntity({ x: 10, y: 0 }) }), time: 1000 };
+        const next = makeSnapshot({ 0: makeEntity({ x: 50, y: 0 }) }, [], 3);
+        const advanced = advanceRenderSnapshots({
+            prevA: a,
+            prevB: b,
+            currentRender: null,
+            fallbackPrev: a.state,
+            next,
+            now: 1010,
+            tickMs: 50
+        });
+        expect(advanced.a).toBe(a);
+        expect(advanced.b.time).toBe(1000);
+        expect(advanced.b.state.entities[0].x).toBe(50);
+    });
+
+    it('starts a fresh lerp outside the burst window', () => {
+        const a = { state: makeSnapshot({ 0: makeEntity({ x: 0, y: 0 }) }), time: 1000 };
+        const b = { state: makeSnapshot({ 0: makeEntity({ x: 10, y: 0 }) }), time: 1000 };
+        const onScreen = makeSnapshot({ 0: makeEntity({ x: 8, y: 0 }) });
+        const next = makeSnapshot({ 0: makeEntity({ x: 50, y: 0 }) }, [], 3);
+        const advanced = advanceRenderSnapshots({
+            prevA: a,
+            prevB: b,
+            currentRender: onScreen,
+            fallbackPrev: a.state,
+            next,
+            now: 1060,
+            tickMs: 50
+        });
+        expect(advanced.a.state).toBe(onScreen);
+        expect(advanced.b.time).toBe(1060);
+        expect(advanced.b.state.entities[0].x).toBe(50);
     });
 });

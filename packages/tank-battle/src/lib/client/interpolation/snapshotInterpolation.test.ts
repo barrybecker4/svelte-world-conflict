@@ -51,7 +51,7 @@ describe('stateToPositionSnapshot', () => {
         expect(stateToPositionSnapshot(state)).toEqual({
             tick: 7,
             entities: { 0: { x: 10, y: 20, angle: 1, vx: 2, vy: 3 } },
-            projectiles: [{ id: 'b1', x: 5, y: 6 }]
+            projectiles: [{ id: 'b1', x: 5, y: 6, vx: 1, vy: 0 }]
         });
     });
 });
@@ -91,7 +91,7 @@ describe('resolveBulletRenderPos', () => {
         const positions: PositionSnapshot = {
             tick: 1,
             entities: {},
-            projectiles: [{ id: 'b1', x: 99, y: 88 }]
+            projectiles: [{ id: 'b1', x: 99, y: 88, vx: 0, vy: 0 }]
         };
         expect(resolveBulletRenderPos(bullet, positions)).toEqual({ x: 99, y: 88 });
     });
@@ -106,7 +106,7 @@ describe('mergeRenderState', () => {
         const position: PositionSnapshot = {
             tick: 5,
             entities: { 0: { x: 50, y: 60, angle: 1.5, vx: 2, vy: 3 } },
-            projectiles: [{ id: 'b1', x: 30, y: 40 }]
+            projectiles: [{ id: 'b1', x: 30, y: 40, vx: 0, vy: 0 }]
         };
 
         const merged = mergeRenderState(event, position);
