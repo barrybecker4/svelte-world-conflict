@@ -11,11 +11,6 @@ const LASSO_THRESHOLD = 5;
 const DOUBLE_CLICK_MS = 350;
 const PAN_SPEED = 900;
 const GROUP_COUNT = 5;
-/**
- * Mac trackpad secondary-click often fires `click` before `contextmenu`.
- * Delay empty-ground clear so a late contextmenu can cancel the deselect.
- */
-const EMPTY_CLEAR_DELAY_MS = 250;
 
 export interface ControllerHooks {
     getState: () => WarfrontState;
@@ -28,6 +23,14 @@ export interface ControllerHooks {
 
 type Mode = { kind: 'normal' } | { kind: 'attackMove' } | { kind: 'placing'; structureType: StructureTypeId };
 
+/**
+ * Map input: select / lasso / attack-move / place.
+ *
+ * Trackpads often cannot tell left from right-click (both arrive as button-0 + click).
+ * Settled UX: with units selected, empty-ground click attack-moves; Escape (or double-click
+ * empty) deselects. Real mouse right-click / contextmenu still runs the richer command path
+ * (attack enemy, rally, etc.) and must not steal HUD right-clicks (factory auto-build).
+ */
 export class CommandController {
     selection = new Set<string>();
     mode: Mode = { kind: 'normal' };
@@ -48,23 +51,15 @@ export class CommandController {
     private rafId: number | null = null;
     private lastFrame = 0;
     private lastContextCommandAt = 0;
-    /** True after a secondary order this gesture; suppresses a following synthesized `click` clear. */
+    /** Ignore the synthesized `click` that follows a real secondary order. */
     private suppressNextClick = false;
-    /** Selection at pointerdown — restored if a late secondary arrives after a mistaken clear. */
-    private gestureSelection: string[] | null = null;
-    /** True when this gesture used the secondary button (trackpad two-finger / mouse right). */
-    private secondaryPointerDown = false;
-    private secondaryArmedAt = 0;
-    /** Last pointer position over the canvas — used when contextmenu coords are unreliable. */
-    private lastCanvasPoint = { x: 0, y: 0, at: 0 };
-    /** Empty-ground primary awaiting the `click` event (right-click must not clear). */
-    private pendingEmptyClick: { clientX: number; clientY: number; shiftKey: boolean } | null = null;
-    private emptyClearTimer: ReturnType<typeof setTimeout> | null = null;
-    /** MouseEvent button 0 seen this gesture (confident left-click). */
-    private sawPrimaryMouse = false;
-    /** MouseEvent button 2 or contextmenu seen this gesture. */
-    private sawSecondaryMouse = false;
-    /** Last empty-ground attack-move from click (for double-click deselect in move mode). */
+    /** Mouse button-2 seen this gesture (PointerEvents may still say button 0). */
+    private secondaryArmed = false;
+    /** Last map pointer — fallback when contextmenu coords miss the canvas. */
+    private lastCanvasPoint = { x: 0, y: 0 };
+    /** Empty-ground pointerup waiting for the following `click`. */
+    private pendingEmpty: { clientX: number; clientY: number; shiftKey: boolean } | null = null;
+    /** For double-click-empty deselect after an attack-move click. */
     private lastEmptyMoveAt = 0;
 
     private detachFns: Array<() => void> = [];
@@ -87,7 +82,7 @@ export class CommandController {
 
     destroy(): void {
         if (this.rafId !== null) cancelAnimationFrame(this.rafId);
-        this.cancelEmptyClear();
+        this.pendingEmpty = null;
         for (const detach of this.detachFns) detach();
     }
 
@@ -161,7 +156,7 @@ export class CommandController {
 
     /** Right-click-style command issued from the minimap. */
     commandAtWorld(x: number, y: number, queue: boolean): void {
-        this.issueGroundCommand(x, y, 'attackMove', queue);
+        this.issueGroundCommand(x, y, queue);
     }
 
     private emitSelection(): void {
@@ -181,59 +176,28 @@ export class CommandController {
     }
 
     private attach(): void {
-        const on = <K extends keyof HTMLElementEventMap>(
-            target: HTMLElement | Window | Document,
-            type: K | string,
-            fn: (e: never) => void,
+        const on = (
+            target: HTMLElement | Window,
+            type: string,
+            fn: EventListener,
             options?: AddEventListenerOptions
         ) => {
-            target.addEventListener(type as string, fn as EventListener, options);
-            this.detachFns.push(() => target.removeEventListener(type as string, fn as EventListener, options));
+            target.addEventListener(type, fn, options);
+            this.detachFns.push(() => target.removeEventListener(type, fn, options));
         };
 
-        // Map contextmenu: window capture so we still see it if the target isn't the canvas,
-        // but only when the pointer is over the canvas (HUD right-click must pass through).
-        on(window, 'contextmenu', (e: MouseEvent) => this.onWindowContextMenu(e), { capture: true });
-        on(this.canvas, 'contextmenu', (e: MouseEvent) => this.onContextMenu(e));
-        on(this.canvas, 'click', (e: MouseEvent) => this.onClick(e));
-        on(window, 'auxclick', (e: MouseEvent) => this.onAuxClick(e), { capture: true });
-        // Mac trackpads often report button 2 on mouse events while PointerEvents say button 0.
-        on(window, 'mousedown', (e: MouseEvent) => this.onMouseDown(e), { capture: true });
-        on(window, 'mouseup', (e: MouseEvent) => this.onMouseUp(e), { capture: true });
-        on(this.canvas, 'pointerdown', (e: PointerEvent) => this.onPointerDown(e));
-        on(window, 'pointermove', (e: PointerEvent) => this.onPointerMove(e));
-        on(window, 'pointerup', (e: PointerEvent) => this.onPointerUp(e));
-        on(this.canvas, 'wheel', (e: WheelEvent) => this.onWheel(e), { passive: false });
-        on(window, 'keydown', (e: KeyboardEvent) => this.onKeyDown(e));
-        on(window, 'keyup', (e: KeyboardEvent) => this.keys.delete(e.key.toLowerCase()));
+        on(window, 'contextmenu', e => this.onContextMenu(e as MouseEvent), { capture: true });
+        on(this.canvas, 'click', e => this.onClick(e as MouseEvent));
+        on(window, 'auxclick', e => this.onAuxClick(e as MouseEvent), { capture: true });
+        on(window, 'mousedown', e => this.onMouseDown(e as MouseEvent), { capture: true });
+        on(window, 'mouseup', e => this.onMouseUp(e as MouseEvent), { capture: true });
+        on(this.canvas, 'pointerdown', e => this.onPointerDown(e as PointerEvent));
+        on(window, 'pointermove', e => this.onPointerMove(e as PointerEvent));
+        on(window, 'pointerup', e => this.onPointerUp(e as PointerEvent));
+        on(this.canvas, 'wheel', e => this.onWheel(e as WheelEvent), { passive: false });
+        on(window, 'keydown', e => this.onKeyDown(e as KeyboardEvent));
+        on(window, 'keyup', e => this.keys.delete((e as KeyboardEvent).key.toLowerCase()));
         on(window, 'blur', () => this.keys.clear());
-    }
-
-    private cancelEmptyClear(): void {
-        this.pendingEmptyClick = null;
-        if (this.emptyClearTimer !== null) {
-            clearTimeout(this.emptyClearTimer);
-            this.emptyClearTimer = null;
-        }
-    }
-
-    private scheduleEmptyClear(pending: { clientX: number; clientY: number; shiftKey: boolean }): void {
-        this.pendingEmptyClick = pending;
-        if (this.emptyClearTimer !== null) clearTimeout(this.emptyClearTimer);
-        // When units were selected at gesture start, wait for a possible late contextmenu.
-        const delay = (this.gestureSelection?.length ?? 0) > 0 ? EMPTY_CLEAR_DELAY_MS : 0;
-        this.emptyClearTimer = setTimeout(() => {
-            this.emptyClearTimer = null;
-            if (this.suppressNextClick || this.isSecondaryArmed()) {
-                this.suppressNextClick = false;
-                this.pendingEmptyClick = null;
-                this.clearSecondaryArm();
-                return;
-            }
-            const p = this.pendingEmptyClick;
-            this.pendingEmptyClick = null;
-            if (p) this.clickSelectAt(p.clientX, p.clientY, p.shiftKey);
-        }, delay);
     }
 
     private isOverCanvas(clientX: number, clientY: number): boolean {
@@ -241,187 +205,124 @@ export class CommandController {
         return clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
     }
 
-    /** Map orders only — never steal HUD / panel secondary clicks. */
-    private isMapSecondaryEvent(e: Event, clientX: number, clientY: number): boolean {
-        if (this.isOverCanvas(clientX, clientY)) return true;
-        const t = e.target;
-        return t === this.canvas || (typeof Node !== 'undefined' && t instanceof Node && this.canvas.contains(t));
-    }
-
-    private armSecondary(): void {
-        this.secondaryPointerDown = true;
-        this.secondaryArmedAt = performance.now();
-    }
-
-    private isSecondaryArmed(): boolean {
-        return this.secondaryPointerDown && performance.now() - this.secondaryArmedAt < 800;
-    }
-
-    private clearSecondaryArm(): void {
-        this.secondaryPointerDown = false;
-    }
-
-    private onMouseDown(e: MouseEvent): void {
-        if (e.button === 0) {
-            if (this.isOverCanvas(e.clientX, e.clientY)) this.sawPrimaryMouse = true;
-            return;
-        }
-        if (e.button !== 2) return;
-        if (!this.isMapSecondaryEvent(e, e.clientX, e.clientY)) return;
-        this.sawSecondaryMouse = true;
-        this.armSecondary();
-        if (this.gestureSelection === null) this.gestureSelection = [...this.selection];
-    }
-
-    private onMouseUp(e: MouseEvent): void {
-        if (e.button !== 2) return;
-        if (!this.isMapSecondaryEvent(e, e.clientX, e.clientY)) return;
-        this.handleSecondaryClick(e.clientX, e.clientY, e.shiftKey);
-    }
-
-    private onAuxClick(e: MouseEvent): void {
-        if (e.button !== 2) return;
-        if (!this.isMapSecondaryEvent(e, e.clientX, e.clientY)) return;
-        e.preventDefault();
-        this.handleSecondaryClick(e.clientX, e.clientY, e.shiftKey);
-    }
-
-    private isHudEventTarget(target: EventTarget | null): boolean {
-        // Node vitest has no DOM Element; treat non-Elements as non-HUD.
+    private isHudTarget(target: EventTarget | null): boolean {
         if (typeof Element === 'undefined' || !(target instanceof Element)) return false;
         if (target === this.canvas || this.canvas.contains(target)) return false;
         return Boolean(target.closest('button, a, input, textarea, select, [role="button"], label'));
     }
 
-    private hasCommandableUnits(ids: Iterable<string> = this.selection): boolean {
+    private isMapSecondary(e: Event, clientX: number, clientY: number): boolean {
+        if (this.isHudTarget(e.target)) return false;
+        if (this.isOverCanvas(clientX, clientY)) return true;
+        const t = e.target;
+        return t === this.canvas || (typeof Node !== 'undefined' && t instanceof Node && this.canvas.contains(t));
+    }
+
+    private hasSelectedUnits(): boolean {
         const state = this.hooks.getState();
-        for (const id of ids) {
+        for (const id of this.selection) {
             if (state.units[id]) return true;
         }
         return false;
     }
 
-    private onWindowContextMenu(e: MouseEvent): void {
-        // Never steal HUD right-clicks (factory auto-build, etc.).
-        if (this.isHudEventTarget(e.target)) return;
-        const over = this.isOverCanvas(e.clientX, e.clientY);
-        const recentMap =
-            this.hasCommandableUnits() ||
-            this.hasCommandableUnits(this.gestureSelection ?? []) ||
-            performance.now() - this.lastCanvasPoint.at < 2000;
-        // Accept map orders even when contextmenu coords miss the canvas (Mac quirk),
-        // as long as this wasn't a HUD target and we recently used the map.
-        if (!over && !recentMap) return;
-        this.onContextMenu(e);
+    private onMouseDown(e: MouseEvent): void {
+        if (e.button !== 2 || !this.isMapSecondary(e, e.clientX, e.clientY)) return;
+        this.secondaryArmed = true;
+    }
+
+    private onMouseUp(e: MouseEvent): void {
+        if (e.button !== 2 || !this.isMapSecondary(e, e.clientX, e.clientY)) return;
+        this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
+    }
+
+    private onAuxClick(e: MouseEvent): void {
+        if (e.button !== 2 || !this.isMapSecondary(e, e.clientX, e.clientY)) return;
+        e.preventDefault();
+        this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
     }
 
     private onContextMenu(e: MouseEvent): void {
+        if (!this.isMapSecondary(e, e.clientX, e.clientY) && !this.hasSelectedUnits()) return;
+        if (this.isHudTarget(e.target)) return;
         e.preventDefault();
         e.stopPropagation();
-        this.handleSecondaryClick(e.clientX, e.clientY, e.shiftKey);
+        this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
     }
 
     private onClick(e: MouseEvent): void {
         if (!this.isOverCanvas(e.clientX, e.clientY)) return;
 
-        // Trackpad secondary synthesizes click after contextmenu — never clear then.
-        if (this.suppressNextClick || this.isSecondaryArmed() || this.sawSecondaryMouse) {
+        if (this.suppressNextClick || this.secondaryArmed) {
             this.suppressNextClick = false;
-            this.cancelEmptyClear();
-            this.clearSecondaryArm();
+            this.secondaryArmed = false;
+            this.pendingEmpty = null;
             return;
         }
 
-        // Some browsers report secondary as click with button 2.
         if (e.button === 2) {
-            this.handleSecondaryClick(e.clientX, e.clientY, e.shiftKey);
+            this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
             return;
         }
 
-        // Empty-ground click armed by pointerup. Trailing click after lasso has no pending.
-        const pending = this.pendingEmptyClick;
+        const pending = this.pendingEmpty;
         if (!pending) return;
+        this.pendingEmpty = null;
 
         if (pending.shiftKey) {
-            this.cancelEmptyClear();
-            this.selection.clear();
-            this.emitSelection();
-            this.lastEmptyMoveAt = 0;
+            this.clearSelection();
             return;
         }
 
-        const unitsSelected =
-            this.hasCommandableUnits() || this.hasCommandableUnits(this.gestureSelection ?? []);
-
-        // Trackpads often cannot tell left from right-click. With units selected, empty-ground
-        // click attack-moves; Escape (or double-click empty) deselects. Real button-2 /
-        // contextmenu still issues the richer ground command path.
-        if (unitsSelected) {
+        if (this.hasSelectedUnits()) {
             const now = performance.now();
             if (now - this.lastEmptyMoveAt < DOUBLE_CLICK_MS) {
-                this.cancelEmptyClear();
-                this.selection.clear();
-                this.emitSelection();
-                this.lastEmptyMoveAt = 0;
+                this.clearSelection();
                 return;
             }
-            this.cancelEmptyClear();
-            this.restoreGestureSelectionIfNeeded();
             const world = this.toWorld(pending.clientX, pending.clientY);
-            this.issueGroundCommand(world.x, world.y, 'attackMove', false);
+            this.issueGroundCommand(world.x, world.y, false);
             this.lastEmptyMoveAt = now;
-            this.suppressNextClick = true;
             return;
         }
 
-        this.scheduleEmptyClear(pending);
+        this.clickSelectAt(pending.clientX, pending.clientY, pending.shiftKey);
     }
 
-    private handleSecondaryClick(clientX: number, clientY: number, queue: boolean): void {
-        this.cancelEmptyClear();
+    private handleSecondary(clientX: number, clientY: number, queue: boolean): void {
+        this.pendingEmpty = null;
         this.suppressNextClick = true;
-        this.sawSecondaryMouse = true;
-        this.armSecondary();
-        this.restoreGestureSelectionIfNeeded();
+        this.secondaryArmed = false;
 
-        const x = this.isOverCanvas(clientX, clientY) ? clientX : this.lastCanvasPoint.x;
-        const y = this.isOverCanvas(clientX, clientY) ? clientY : this.lastCanvasPoint.y;
+        const over = this.isOverCanvas(clientX, clientY);
+        const x = over ? clientX : this.lastCanvasPoint.x;
+        const y = over ? clientY : this.lastCanvasPoint.y;
 
         if (this.mode.kind === 'placing') {
             this.cancelMode();
-            this.clearSecondaryArm();
             return;
         }
         this.contextCommandAt(x, y, queue);
-        // Drop arm after issuing so the next left-click clear is not treated as secondary.
-        this.clearSecondaryArm();
     }
 
-    private restoreGestureSelectionIfNeeded(): void {
-        if (this.selection.size > 0 || !this.gestureSelection || this.gestureSelection.length === 0) return;
-        this.selection = new Set(this.gestureSelection);
+    private clearSelection(): void {
+        this.selection.clear();
         this.emitSelection();
+        this.mode = { kind: 'normal' };
+        this.lastEmptyMoveAt = 0;
     }
 
     private onPointerDown(e: PointerEvent): void {
         this.canvas.focus?.();
-        this.gestureSelection = [...this.selection];
-        this.lastCanvasPoint = { x: e.clientX, y: e.clientY, at: performance.now() };
-        this.cancelEmptyClear();
-        this.sawPrimaryMouse = false;
-        this.sawSecondaryMouse = false;
+        this.lastCanvasPoint = { x: e.clientX, y: e.clientY };
+        this.pendingEmpty = null;
+        this.suppressNextClick = false;
 
         if (e.button === 2 || (e.buttons & 2) !== 0) {
-            this.sawSecondaryMouse = true;
-            this.armSecondary();
-            this.suppressNextClick = false;
-        } else if (e.button === 0) {
-            // Fresh primary: drop stale secondary unless mousedown(2) just armed this gesture.
-            if ((e.buttons & 2) === 0 && performance.now() - this.secondaryArmedAt > 40) {
-                this.clearSecondaryArm();
-            }
-            this.suppressNextClick = false;
+            this.secondaryArmed = true;
         }
+        // Do not clear secondaryArmed on button-0: Mac mousedown(2) may already have armed it.
+
         if (e.button === 1) {
             e.preventDefault();
             this.panDrag = { x: e.clientX, y: e.clientY };
@@ -434,7 +335,7 @@ export class CommandController {
     private onPointerMove(e: PointerEvent): void {
         this.cursor = { x: e.clientX, y: e.clientY };
         if (this.isOverCanvas(e.clientX, e.clientY)) {
-            this.lastCanvasPoint = { x: e.clientX, y: e.clientY, at: performance.now() };
+            this.lastCanvasPoint = { x: e.clientX, y: e.clientY };
         }
 
         if (this.panDrag) {
@@ -476,42 +377,24 @@ export class CommandController {
         this.renderer.setLasso(null);
         if (!down) return;
 
-        // Ignore pointer-ups that started outside the canvas.
         const rect = this.canvas.getBoundingClientRect();
         if (down.x < rect.left || down.x > rect.right || down.y < rect.top || down.y > rect.bottom) return;
 
         const button = down.button;
-        const isSecondary =
-            button === 2 || e.button === 2 || this.isSecondaryArmed() || this.suppressNextClick || e.ctrlKey;
+        const isSecondary = button === 2 || e.button === 2 || this.secondaryArmed;
 
         if (this.mode.kind === 'placing') {
-            if (isSecondary) {
-                this.cancelMode();
-                this.suppressNextClick = false;
-                this.clearSecondaryArm();
-            } else if (button === 0) {
-                this.confirmPlacement(e.shiftKey);
-            }
+            if (isSecondary) this.cancelMode();
+            else if (button === 0) this.confirmPlacement(e.shiftKey);
             return;
         }
 
-        if (isSecondary && !e.ctrlKey) {
-            if (!this.suppressNextClick && (button === 2 || e.button === 2 || this.isSecondaryArmed())) {
-                this.handleSecondaryClick(e.clientX, e.clientY, e.shiftKey);
-            } else {
-                this.cancelEmptyClear();
-            }
-            this.clearSecondaryArm();
+        if (isSecondary) {
+            if (!this.suppressNextClick) this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
             return;
         }
 
-        if (button !== 0) return;
-
-        // Ctrl-click: contextmenu follows — do not select/clear on pointerup.
-        if (e.ctrlKey) {
-            this.cancelEmptyClear();
-            return;
-        }
+        if (button !== 0 || e.ctrlKey) return;
 
         if (this.lassoActive) {
             this.finishLasso(down, e.clientX, e.clientY, e.shiftKey);
@@ -520,9 +403,7 @@ export class CommandController {
 
         if (this.mode.kind === 'attackMove') {
             if (e.shiftKey) {
-                this.selection.clear();
-                this.emitSelection();
-                this.mode = { kind: 'normal' };
+                this.clearSelection();
                 return;
             }
             const world = this.toWorld(e.clientX, e.clientY);
@@ -534,13 +415,11 @@ export class CommandController {
                 this.mode = { kind: 'normal' };
                 return;
             }
-            this.issueGroundCommand(world.x, world.y, 'attackMove', false);
+            this.issueGroundCommand(world.x, world.y, false);
             this.mode = { kind: 'normal' };
             return;
         }
 
-        // Hit a unit/structure: select immediately. Empty ground: wait for `click` so a
-        // misreported trackpad secondary (contextmenu next) cannot clear the selection.
         const world = this.toWorld(e.clientX, e.clientY);
         const picked = pickAt(
             this.hooks.getState(),
@@ -553,7 +432,7 @@ export class CommandController {
             this.clickSelectAt(e.clientX, e.clientY, e.shiftKey);
             return;
         }
-        this.pendingEmptyClick = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey };
+        this.pendingEmpty = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey };
     }
 
     private finishLasso(down: { x: number; y: number }, clientX: number, clientY: number, shiftKey: boolean): void {
@@ -576,10 +455,7 @@ export class CommandController {
         this.lastClickId = picked?.id ?? null;
 
         if (!picked) {
-            if (!shiftKey) {
-                this.selection.clear();
-                this.emitSelection();
-            }
+            if (!shiftKey) this.clearSelection();
             return;
         }
 
@@ -623,7 +499,6 @@ export class CommandController {
 
         const { unitIds, structureIds } = splitSelection(state, this.selection);
 
-        // Factory selected (no units): right click sets the rally point.
         if (unitIds.length === 0 && structureIds.length > 0) {
             for (const id of structureIds) {
                 const s = state.structures[id];
@@ -668,18 +543,17 @@ export class CommandController {
             }
         }
 
-        // Default ground order is attack-move; without Shift this replaces any prior orders.
-        this.issueGroundCommand(world.x, world.y, 'attackMove', queue);
+        this.issueGroundCommand(world.x, world.y, queue);
         this.mode = { kind: 'normal' };
     }
 
-    private issueGroundCommand(x: number, y: number, kind: 'move' | 'attackMove', queue: boolean): void {
+    private issueGroundCommand(x: number, y: number, queue: boolean): void {
         if (!this.hooks.canCommand()) return;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
         const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
         if (unitIds.length === 0) return;
-        this.hooks.submit({ type: 'command', slotIndex: slot, unitIds, order: { kind, x, y }, queue });
+        this.hooks.submit({ type: 'command', slotIndex: slot, unitIds, order: { kind: 'attackMove', x, y }, queue });
     }
 
     private refreshPlacementPreview(): void {
@@ -714,8 +588,6 @@ export class CommandController {
 
     private onWheel(e: WheelEvent): void {
         e.preventDefault();
-        // Mac pinch-to-zoom synthesizes wheel + ctrlKey; mouse wheels use line/page deltas.
-        // Two-finger trackpad scroll uses pixel deltas without ctrl — pan instead of zoom.
         const isZoomGesture =
             e.ctrlKey || e.metaKey || e.deltaMode === WheelEvent.DOM_DELTA_LINE || e.deltaMode === WheelEvent.DOM_DELTA_PAGE;
 
@@ -744,7 +616,6 @@ export class CommandController {
         if (typeof e.key !== 'string') return;
         const key = e.key.toLowerCase();
 
-        // Control groups.
         if (key >= '1' && key <= String(GROUP_COUNT)) {
             const group = Number(key);
             if (e.ctrlKey || e.metaKey) {
@@ -767,15 +638,9 @@ export class CommandController {
             case 's':
                 this.stopSelected();
                 break;
-                case 'escape':
-                if (this.mode.kind === 'placing') {
-                    this.cancelMode();
-                } else {
-                    this.cancelEmptyClear();
-                    this.selection.clear();
-                    this.emitSelection();
-                    this.mode = { kind: 'normal' };
-                }
+            case 'escape':
+                if (this.mode.kind === 'placing') this.cancelMode();
+                else this.clearSelection();
                 break;
             case 'f':
                 this.centerOnHome();
