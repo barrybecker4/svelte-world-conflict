@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { buildSpatialHash } from '$lib/game/simulation/spatialHash';
+import { stepStructureCombat } from '$lib/game/simulation/structures';
+import { makeTestState } from '$lib/game/state/testStateFactory';
+
+function addTower(state: WarfrontState, owner: number, x: number, y: number): StructureState {
+    const structure: StructureState = {
+        id: `s_tower_${state.nextEntityId++}`,
+        owner,
+        type: 'tower',
+        x,
+        y,
+        hp: STRUCTURE_TYPES.tower.maxHp,
+        buildProgress: 1,
+        buildQueue: [],
+        production: null,
+        autoBuild: null,
+        rallyX: null,
+        rallyY: null,
+        mineId: null,
+        researchProjectId: null,
+        targetId: null,
+        fireCooldown: 0,
+        scanCooldown: 0,
+        heading: 0,
+        blockedCells: []
+    };
+    state.structures[structure.id] = structure;
+    return structure;
+}
+
+function addEnemyScout(state: WarfrontState, owner: number, x: number, y: number): UnitState {
+    const unit: UnitState = {
+        id: `u_scout_${state.nextEntityId++}`,
+        owner,
+        type: 'scout',
+        x,
+        y,
+        heading: 0,
+        hp: UNIT_TYPES.scout.maxHp,
+        path: null,
+        orders: [],
+        targetId: null,
+        fireCooldown: 0,
+        scanCooldown: 0
+    };
+    state.units[unit.id] = unit;
+    return unit;
+}
+
+describe('stepStructureCombat', () => {
+    it('aims the turret heading at the current target', () => {
+        const state = makeTestState(2);
+        state.phase = 'playing';
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        const tower = addTower(state, 0, hq.x + 80, hq.y);
+        const enemy = addEnemyScout(state, 1, tower.x + 60, tower.y + 40);
+
+        const hash = buildSpatialHash(state);
+        stepStructureCombat(state, tower, hash, 0.1);
+
+        expect(tower.targetId).toBe(enemy.id);
+        expect(tower.heading).toBeCloseTo(Math.atan2(enemy.y - tower.y, enemy.x - tower.x), 5);
+    });
+});

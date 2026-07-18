@@ -8,7 +8,7 @@ import {
     TilingSprite
 } from 'pixi.js';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
+import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
@@ -338,10 +338,20 @@ export class WarfrontRenderer {
             const s = state.structures[id]!;
             let visual = this.visuals.get(id);
             if (!visual) {
-                visual = this.createVisual(id, 'structure', s.type, s.owner, s.x, s.y, 0);
+                visual = this.createVisual(id, 'structure', s.type, s.owner, s.x, s.y, s.heading);
             }
-            visual.curX = s.x;
-            visual.curY = s.y;
+            if (tickAdvanced) {
+                visual.prevX = visual.curX;
+                visual.prevY = visual.curY;
+                visual.prevHeading = visual.curHeading;
+                visual.curX = s.x;
+                visual.curY = s.y;
+                visual.curHeading = s.heading;
+                visual.lastTick = state.tick;
+            } else {
+                visual.curX = s.x;
+                visual.curY = s.y;
+            }
             this.updateStructureVisual(visual, s);
             if (tickAdvanced) this.rememberGhost(s);
         }
@@ -620,7 +630,7 @@ export class WarfrontRenderer {
             const y = visual.prevY + (visual.curY - visual.prevY) * t;
             visual.root.position.set(x, y);
 
-            if (visual.kind === 'unit') {
+            if (visual.kind === 'unit' || (visual.kind === 'structure' && structureHasAimingTurret(visual.type as StructureTypeId))) {
                 const heading = lerpAngle(visual.prevHeading, visual.curHeading, t);
                 visual.detail.rotation = heading;
             }

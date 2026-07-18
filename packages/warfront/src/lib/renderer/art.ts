@@ -116,7 +116,7 @@ export function drawUnit(type: UnitTypeId, teamColor: number): Graphics {
     return g;
 }
 
-/** Structures are drawn facing up (no heading). */
+/** Structures are drawn facing +x when they have an aiming turret; others face up. */
 export function drawStructure(type: StructureTypeId, teamColor: number): Graphics {
     const g = new Graphics();
     const s = ART_SCALE;
@@ -178,32 +178,32 @@ export function drawStructure(type: StructureTypeId, teamColor: number): Graphic
             g.regularPoly(0, 0, r * s, 4, Math.PI / 4).fill(HULL_DARK);
             g.regularPoly(0, 0, r * 0.7 * s, 4, Math.PI / 4).fill(HULL);
             g.circle(0, 0, r * 0.46 * s).fill(team).stroke({ width: s, color: teamDark });
-            g.rect(-1.2 * s, -r * 1.05 * s, 2.4 * s, r * 1.05 * s).fill(BARREL);
+            g.rect(0, -1.2 * s, r * 1.05 * s, 2.4 * s).fill(BARREL);
             break;
         }
         case 'heavyTower': {
             g.regularPoly(0, 0, r * s, 4, Math.PI / 4).fill(HULL_DARK);
             g.regularPoly(0, 0, r * 0.78 * s, 4, Math.PI / 4).fill(HULL);
             g.circle(0, 0, r * 0.52 * s).fill(team).stroke({ width: 1.2 * s, color: teamDark });
-            g.rect(-3 * s, -r * 1.15 * s, 2.2 * s, r * 1.15 * s).fill(BARREL);
-            g.rect(0.8 * s, -r * 1.15 * s, 2.2 * s, r * 1.15 * s).fill(BARREL);
+            g.rect(0, -3 * s, r * 1.15 * s, 2.2 * s).fill(BARREL);
+            g.rect(0, 0.8 * s, r * 1.15 * s, 2.2 * s).fill(BARREL);
             break;
         }
         case 'artillery': {
             g.circle(0, 0, r * s).fill(HULL_DARK);
             g.circle(0, 0, r * 0.74 * s).fill(HULL);
-            g.roundRect(-r * 0.3 * s, -r * 1.35 * s, r * 0.6 * s, r * 1.5 * s, 2 * s).fill(BARREL);
-            g.rect(-r * 0.4 * s, -r * 1.35 * s, r * 0.8 * s, r * 0.22 * s).fill(HULL_LIGHT);
+            g.roundRect(0, -r * 0.3 * s, r * 1.5 * s, r * 0.6 * s, 2 * s).fill(BARREL);
+            g.rect(r * 1.28 * s, -r * 0.4 * s, r * 0.22 * s, r * 0.8 * s).fill(HULL_LIGHT);
             g.circle(0, 0, r * 0.32 * s).fill(team).stroke({ width: s, color: teamDark });
             break;
         }
         case 'heavyArtillery': {
             g.circle(0, 0, r * s).fill(HULL_DARK);
             g.regularPoly(0, 0, r * 0.85 * s, 8, 0).fill(HULL);
-            g.roundRect(-r * 0.24 * s, -r * 1.55 * s, r * 0.48 * s, r * 1.7 * s, 2 * s).fill(BARREL);
-            g.roundRect(-r * 0.4 * s, -r * 0.5 * s, r * 0.8 * s, r * s, 2 * s).fill(teamDark);
+            g.roundRect(0, -r * 0.24 * s, r * 1.7 * s, r * 0.48 * s, 2 * s).fill(BARREL);
+            g.roundRect(-r * 0.5 * s, -r * 0.4 * s, r * s, r * 0.8 * s, 2 * s).fill(teamDark);
             g.circle(0, 0, r * 0.3 * s).fill(team);
-            g.rect(-r * 0.5 * s, -r * 1.55 * s, r * s, r * 0.2 * s).fill(HULL_LIGHT);
+            g.rect(r * 1.5 * s, -r * 0.5 * s, r * 0.2 * s, r * s).fill(HULL_LIGHT);
             break;
         }
         case 'researchPlant': {

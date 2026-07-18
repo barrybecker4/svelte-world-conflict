@@ -129,6 +129,8 @@ export interface StructureState {
     targetId: string | null;
     fireCooldown: number;
     scanCooldown: number;
+    /** Radians; turret aim direction for combat structures (art faces +x). */
+    heading: number;
     /** Walkability cell indices this structure blocked (restored on destruction). */
     blockedCells: number[];
 }

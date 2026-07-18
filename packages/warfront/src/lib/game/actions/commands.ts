@@ -136,6 +136,7 @@ export function applyPlaceStructure(
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
+        heading: 0,
         blockedCells: []
     };
     structure.blockedCells = blockStructureCells(state, placement.x, placement.y, structureType);

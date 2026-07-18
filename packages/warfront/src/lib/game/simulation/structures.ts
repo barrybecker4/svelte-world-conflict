@@ -30,6 +30,10 @@ export function stepStructureCombat(state: WarfrontState, structure: StructureSt
     }
 
     if (structure.targetId) {
-        fireAt(state, structure, weapon, structure.targetId, structure);
+        const target = getEntity(state, structure.targetId);
+        if (target) {
+            structure.heading = Math.atan2(target.y - structure.y, target.x - structure.x);
+            fireAt(state, structure, weapon, structure.targetId, structure);
+        }
     }
 }

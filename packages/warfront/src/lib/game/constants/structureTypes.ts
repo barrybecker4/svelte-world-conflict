@@ -286,6 +286,11 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
 
 export const STRUCTURE_TYPE_IDS = Object.keys(STRUCTURE_TYPES) as StructureTypeId[];
 
+/** Defense structures whose sprite includes a barrel that should track targets. */
+export function structureHasAimingTurret(type: StructureTypeId): boolean {
+    return type === 'tower' || type === 'heavyTower' || type === 'artillery' || type === 'heavyArtillery';
+}
+
 /** Structures a player can place via the build palette (HQ excluded). */
 export const BUILDABLE_STRUCTURES: StructureTypeId[] = [
     'extractor',

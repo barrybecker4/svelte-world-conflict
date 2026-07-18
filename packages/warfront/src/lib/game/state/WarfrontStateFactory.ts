@@ -95,6 +95,7 @@ function spawnHqWithEngineers(state: WarfrontState, owner: number, x: number, y:
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
+        heading: 0,
         blockedCells: []
     };
     hq.blockedCells = blockStructureCells(state, x, y, 'hq');
