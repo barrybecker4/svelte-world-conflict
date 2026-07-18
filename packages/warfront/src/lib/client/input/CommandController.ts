@@ -407,16 +407,28 @@ export class CommandController {
 
     private onWheel(e: WheelEvent): void {
         e.preventDefault();
-        const rect = this.canvas.getBoundingClientRect();
-        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-        zoomAt(
-            this.renderer.camera,
-            factor,
-            e.clientX - rect.left,
-            e.clientY - rect.top,
-            this.renderer.viewWidth,
-            this.renderer.viewHeight
-        );
+        // Mac pinch-to-zoom synthesizes wheel + ctrlKey; mouse wheels use line/page deltas.
+        // Two-finger trackpad scroll uses pixel deltas without ctrl — pan instead of zoom.
+        const isZoomGesture =
+            e.ctrlKey || e.metaKey || e.deltaMode === WheelEvent.DOM_DELTA_LINE || e.deltaMode === WheelEvent.DOM_DELTA_PAGE;
+
+        if (isZoomGesture) {
+            const rect = this.canvas.getBoundingClientRect();
+            const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+            zoomAt(
+                this.renderer.camera,
+                factor,
+                e.clientX - rect.left,
+                e.clientY - rect.top,
+                this.renderer.viewWidth,
+                this.renderer.viewHeight
+            );
+            return;
+        }
+
+        const camera = this.renderer.camera;
+        camera.x += e.deltaX / camera.zoom;
+        camera.y += e.deltaY / camera.zoom;
     }
 
     private onKeyDown(e: KeyboardEvent): void {
