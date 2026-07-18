@@ -3,6 +3,7 @@ import {
     createRenderPositionsRef,
     lerpPositionSnapshot,
     resolveEntityRenderPose,
+    resolveLerpStartSnapshot,
     resolveProjectileRenderPos,
     type EntityPose,
     type PositionSnapshot,
@@ -188,5 +189,23 @@ describe('shouldPushRenderSnapshot', () => {
 
     it('returns true when tick advances', () => {
         expect(shouldPushRenderSnapshot({ tick: 5 }, { tick: 6 })).toBe(true);
+    });
+});
+
+describe('resolveLerpStartSnapshot', () => {
+    const fallback = makeSnapshot({ 0: makeEntity({ x: 0, y: 0 }) }, [], 1);
+    const previousB = makeSnapshot({ 0: makeEntity({ x: 100, y: 0 }) }, [], 2);
+    const onScreen = makeSnapshot({ 0: makeEntity({ x: 40, y: 0 }) }, [], 2);
+
+    it('prefers the pose currently on screen to avoid snap-back', () => {
+        expect(resolveLerpStartSnapshot(onScreen, previousB, fallback)).toBe(onScreen);
+    });
+
+    it('falls back to previous B when nothing is on screen yet', () => {
+        expect(resolveLerpStartSnapshot(null, previousB, fallback)).toBe(previousB);
+    });
+
+    it('falls back to previous authoritative extract when no B exists', () => {
+        expect(resolveLerpStartSnapshot(null, null, fallback)).toBe(fallback);
     });
 });

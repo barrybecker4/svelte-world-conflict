@@ -12,6 +12,7 @@ export {
     createRenderPositionsRef,
     lerpPositionSnapshot,
     resolveEntityRenderPose as resolveTankRenderPose,
+    resolveLerpStartSnapshot,
     resolveProjectileRenderPos as resolveBulletRenderPos
 } from 'multiplayer-framework/client';
 

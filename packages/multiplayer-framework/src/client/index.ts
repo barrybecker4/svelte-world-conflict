@@ -14,6 +14,7 @@ export {
     createRenderPositionsRef,
     lerpPositionSnapshot,
     resolveEntityRenderPose,
+    resolveLerpStartSnapshot,
     resolveProjectileRenderPos,
     type EntityPose,
     type PositionSnapshot,

@@ -91,3 +91,18 @@ export interface RenderPositionsRef {
 export function createRenderPositionsRef(): RenderPositionsRef {
     return { current: null };
 }
+
+/**
+ * Pick snapshot A when a new authoritative tick arrives.
+ *
+ * Prefer the pose currently on screen so mid-lerp arrivals do not snap back to the
+ * previous endpoint (the classic early-arrival "lurch"). Fall back to the prior B,
+ * then to the previous authoritative extract.
+ */
+export function resolveLerpStartSnapshot(
+    currentRender: PositionSnapshot | null | undefined,
+    previousB: PositionSnapshot | null | undefined,
+    fallbackPrev: PositionSnapshot
+): PositionSnapshot {
+    return currentRender ?? previousB ?? fallbackPrev;
+}

@@ -7,6 +7,7 @@ export {
     createRenderPositionsRef,
     lerpPositionSnapshot,
     resolveEntityRenderPose as resolveShipRenderPose,
+    resolveLerpStartSnapshot,
     resolveProjectileRenderPos as resolvePhotonRenderPos
 } from 'multiplayer-framework/client';
 

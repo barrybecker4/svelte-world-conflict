@@ -37,7 +37,11 @@
         stateToPositionSnapshot,
         type PositionSnapshot
     } from '$lib/client/interpolation/snapshotInterpolation';
-    import { NetworkDiagnostics, type DiagSnapshot } from 'multiplayer-framework/client';
+    import {
+        NetworkDiagnostics,
+        resolveLerpStartSnapshot,
+        type DiagSnapshot
+    } from 'multiplayer-framework/client';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -207,17 +211,17 @@
 
     function pushRenderSnapshots(prev: SpaceWarState, next: SpaceWarState) {
         diagnostics.recordUpdate(_currentLerpT, next.tick);
-        positionSnapshotA = positionSnapshotB;
+        const now = performance.now();
+        const start = resolveLerpStartSnapshot(
+            renderPositionsRef.current,
+            positionSnapshotB?.state,
+            stateToPositionSnapshot(prev)
+        );
+        positionSnapshotA = { state: start, time: now };
         positionSnapshotB = {
             state: stateToPositionSnapshot(next),
-            time: performance.now()
+            time: now
         };
-        if (!positionSnapshotA) {
-            positionSnapshotA = {
-                state: stateToPositionSnapshot(prev),
-                time: performance.now() - SPACE_WAR_CONSTANTS.TICK_MS
-            };
-        }
     }
 
     function handleAuthoritativeUpdate(newState: SpaceWarState, prev: SpaceWarState | null) {
