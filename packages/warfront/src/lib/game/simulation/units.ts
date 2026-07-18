@@ -1,0 +1,191 @@
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { entityRadius, getEntity, dist } from '$lib/game/simulation/entityHelpers';
+import { acquireTarget, fireAt, unitWeapon } from '$lib/game/simulation/combat';
+import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/movement';
+import type { SpatialHash } from '$lib/game/simulation/spatialHash';
+
+const C = WARFRONT_CONSTANTS;
+const BUILD_RANGE_PAD = 14;
+/** Re-path toward a moving chase target when it strays this far from the path end. */
+const CHASE_REPATH_DIST = 60;
+
+export function stepUnit(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
+    if (unit.fireCooldown > 0) unit.fireCooldown -= dtSec;
+    if (unit.scanCooldown > 0) unit.scanCooldown -= 1;
+
+    const order = unit.orders[0];
+    if (!order) {
+        stepIdleUnit(state, unit, hash, dtSec);
+        return;
+    }
+
+    switch (order.kind) {
+        case 'move':
+            if (stepTravel(state, unit, hash, dtSec, order.x, order.y)) {
+                advanceOrder(state, unit);
+            }
+            break;
+        case 'attackMove':
+            stepAttackMove(state, unit, hash, dtSec, order.x, order.y);
+            break;
+        case 'attack':
+            stepAttackOrder(state, unit, hash, dtSec);
+            break;
+        case 'build':
+        case 'assist':
+            stepBuildOrder(state, unit, hash, dtSec);
+            break;
+    }
+}
+
+function advanceOrder(state: WarfrontState, unit: UnitState): void {
+    unit.orders.shift();
+    unit.path = null;
+    unit.targetId = null;
+    const next = unit.orders[0];
+    if (next && (next.kind === 'move' || next.kind === 'attackMove')) {
+        setUnitDestination(state, unit, next.x, next.y);
+    }
+}
+
+/** Move along path toward (x, y); true when arrived. */
+function stepTravel(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number, x: number, y: number): boolean {
+    if (unit.path === null) {
+        if (dist(unit.x, unit.y, x, y) <= C.ARRIVAL_BASE_DIST) return true;
+        setUnitDestination(state, unit, x, y);
+        if (unit.path === null) return true;
+    }
+    return stepUnitMovement(state, unit, hash, dtSec);
+}
+
+function stepAttackMove(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number, x: number, y: number): void {
+    const weapon = unitWeapon(unit);
+    if (!weapon) {
+        if (stepTravel(state, unit, hash, dtSec, x, y)) advanceOrder(state, unit);
+        return;
+    }
+
+    const def = UNIT_TYPES[unit.type];
+
+    if (!validTarget(state, unit)) {
+        unit.targetId = null;
+        if (unit.scanCooldown <= 0) {
+            unit.scanCooldown = C.TARGET_SCAN_INTERVAL_TICKS;
+            unit.targetId = acquireTarget(state, hash, unit.x, unit.y, unit.owner, Math.max(def.visionRange, weapon.range));
+        }
+    }
+
+    if (unit.targetId) {
+        const target = getEntity(state, unit.targetId)!;
+        const range = weapon.range + entityRadius(target);
+        const d = dist(unit.x, unit.y, target.x, target.y);
+        if (d <= range) {
+            unit.path = null;
+            unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
+            fireAt(state, unit, weapon, unit.targetId, unit);
+            return;
+        }
+        chase(state, unit, target.x, target.y);
+        stepUnitMovement(state, unit, hash, dtSec);
+        return;
+    }
+
+    if (stepTravel(state, unit, hash, dtSec, x, y)) advanceOrder(state, unit);
+}
+
+function stepAttackOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
+    const order = unit.orders[0]!;
+    const target = order.targetId ? getEntity(state, order.targetId) : null;
+    if (!target) {
+        advanceOrder(state, unit);
+        return;
+    }
+    const weapon = unitWeapon(unit);
+    if (!weapon) {
+        advanceOrder(state, unit);
+        return;
+    }
+    const range = weapon.range + entityRadius(target);
+    const d = dist(unit.x, unit.y, target.x, target.y);
+    if (d <= range) {
+        unit.path = null;
+        unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
+        unit.targetId = order.targetId!;
+        fireAt(state, unit, weapon, order.targetId!, unit);
+        return;
+    }
+    chase(state, unit, target.x, target.y);
+    stepUnitMovement(state, unit, hash, dtSec);
+}
+
+function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
+    const order = unit.orders[0]!;
+    const target = order.targetId ? state.structures[order.targetId] : null;
+    if (!target) {
+        advanceOrder(state, unit);
+        return;
+    }
+    if (order.kind === 'build' && target.buildProgress >= 1) {
+        advanceOrder(state, unit);
+        return;
+    }
+
+    const buildRange = entityRadius(target) + UNIT_TYPES[unit.type].radius + BUILD_RANGE_PAD;
+    const d = dist(unit.x, unit.y, target.x, target.y);
+    if (d <= buildRange) {
+        // In range: stop; economy pass picks up this engineer's build power.
+        unit.path = null;
+        unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
+        return;
+    }
+    if (unit.path === null) {
+        setUnitDestination(state, unit, target.x, target.y);
+        if (unit.path === null) {
+            advanceOrder(state, unit);
+            return;
+        }
+    }
+    stepUnitMovement(state, unit, hash, dtSec);
+}
+
+/** Idle: armed units return fire on enemies in range but hold position. */
+function stepIdleUnit(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
+    const weapon = unitWeapon(unit);
+    if (weapon) {
+        if (!validTarget(state, unit)) {
+            unit.targetId = null;
+            if (unit.scanCooldown <= 0) {
+                unit.scanCooldown = C.TARGET_SCAN_INTERVAL_TICKS;
+                unit.targetId = acquireTarget(state, hash, unit.x, unit.y, unit.owner, weapon.range);
+            }
+        }
+        if (unit.targetId) {
+            const target = getEntity(state, unit.targetId)!;
+            const range = weapon.range + entityRadius(target);
+            if (dist(unit.x, unit.y, target.x, target.y) <= range) {
+                unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
+                fireAt(state, unit, weapon, unit.targetId, unit);
+                return;
+            }
+            unit.targetId = null;
+        }
+    }
+    stepIdleSeparation(state, unit, hash, dtSec);
+}
+
+function validTarget(state: WarfrontState, unit: UnitState): boolean {
+    if (!unit.targetId) return false;
+    const target = getEntity(state, unit.targetId);
+    if (!target || target.owner === unit.owner) return false;
+    return true;
+}
+
+function chase(state: WarfrontState, unit: UnitState, targetX: number, targetY: number): void {
+    if (unit.path && unit.path.length > 0) {
+        const end = unit.path[unit.path.length - 1]!;
+        if (dist(end.x, end.y, targetX, targetY) <= CHASE_REPATH_DIST) return;
+    }
+    setUnitDestination(state, unit, targetX, targetY);
+}

@@ -1,0 +1,48 @@
+export const WARFRONT_CONSTANTS = {
+    MAX_PLAYERS: 6,
+    MIN_PLAYERS: 1,
+
+    TICK_RATE_HZ: 10,
+    TICK_MS: 100,
+
+    /** Walkability grid cell size in world units (px at zoom 1). */
+    CELL_SIZE: 32,
+
+    COUNTDOWN_SECONDS: 3,
+
+    /** Per-player unit cap (tunable after profiling). */
+    UNIT_CAP: 100,
+
+    /** Starting resources. */
+    STARTING_MASS: 200,
+    STARTING_ENERGY: 500,
+    BASE_MASS_STORAGE: 600,
+    BASE_ENERGY_STORAGE: 2000,
+
+    /** Base trickle income from the HQ (per second). */
+    HQ_MASS_INCOME: 1.5,
+    HQ_ENERGY_INCOME: 12,
+
+    /** How often (in ticks) idle combat units scan for targets. */
+    TARGET_SCAN_INTERVAL_TICKS: 5,
+
+    /** Separation steering. */
+    SEPARATION_RADIUS: 22,
+    SEPARATION_PUSH: 1.4,
+
+    /** How close (world units) to a waypoint counts as reached. */
+    WAYPOINT_REACHED_DIST: 14,
+    /** How close to a final destination counts as arrived (larger for groups). */
+    ARRIVAL_BASE_DIST: 20,
+
+    CONFIG: {
+        GAME_SPEED: { min: 0.5, max: 2, step: 0.25, default: 1 },
+        UNIT_CAP: { min: 25, max: 200, step: 25, default: 100 }
+    },
+
+    STALE_GAME_TIMEOUT_MS: 60 * 60 * 1000,
+    ERROR_MESSAGE_TIMEOUT_MS: 3000,
+    WAITING_ROOM_POLL_INTERVAL_MS: 2000
+} as const;
+
+export type GamePhase = 'countdown' | 'playing' | 'finished';

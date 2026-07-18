@@ -1,0 +1,122 @@
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { RESEARCH_PROJECTS } from '$lib/game/constants/researchProjects';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { WarfrontAction } from '$lib/game/actions/types';
+import {
+    applyCommand,
+    applyPlaceStructure,
+    canProduce,
+    isPlaying,
+    ownedStructure,
+    ownedUnits
+} from '$lib/game/actions/commands';
+import { processWarfrontAI } from '$lib/game/ai/WarfrontAI';
+import { destroyStructure } from '$lib/game/simulation/damage';
+import { simulateTick } from '$lib/game/simulation/tick';
+import { checkWinCondition } from '$lib/game/simulation/winCondition';
+
+export function reduceWarfront(state: WarfrontState, action: WarfrontAction): WarfrontState {
+    switch (action.type) {
+        case 'command':
+            applyCommand(state, action.slotIndex, action.unitIds, action.order, action.queue);
+            break;
+        case 'stop':
+            for (const unit of ownedUnits(state, action.slotIndex, action.unitIds)) {
+                unit.orders = [];
+                unit.path = null;
+                unit.targetId = null;
+            }
+            break;
+        case 'placeStructure':
+            applyPlaceStructure(
+                state,
+                action.slotIndex,
+                action.structureType,
+                action.x,
+                action.y,
+                action.builderIds,
+                action.queue
+            );
+            break;
+        case 'cancelStructure': {
+            const structure = ownedStructure(state, action.slotIndex, action.structureId);
+            if (structure && structure.buildProgress < 1 && structure.type !== 'hq') {
+                destroyStructure(state, structure, action.slotIndex);
+            }
+            break;
+        }
+        case 'queueUnit': {
+            const structure = ownedStructure(state, action.slotIndex, action.structureId);
+            if (structure && canProduce(state, structure, action.slotIndex, action.unitType)) {
+                structure.buildQueue.push(action.unitType);
+            }
+            break;
+        }
+        case 'clearQueue': {
+            const structure = ownedStructure(state, action.slotIndex, action.structureId);
+            if (structure) {
+                structure.buildQueue = [];
+                structure.production = null;
+            }
+            break;
+        }
+        case 'setAutoBuild': {
+            const structure = ownedStructure(state, action.slotIndex, action.structureId);
+            if (
+                structure &&
+                (action.unitType === null || canProduce(state, structure, action.slotIndex, action.unitType))
+            ) {
+                structure.autoBuild = action.unitType;
+            }
+            break;
+        }
+        case 'setRally': {
+            const structure = ownedStructure(state, action.slotIndex, action.structureId);
+            if (structure && STRUCTURE_TYPES[structure.type].isFactory) {
+                structure.rallyX = action.x;
+                structure.rallyY = action.y;
+            }
+            break;
+        }
+        case 'setResearchProject': {
+            const structure = ownedStructure(state, action.slotIndex, action.structureId);
+            if (structure && STRUCTURE_TYPES[structure.type].researchRate > 0) {
+                const research = state.research[action.slotIndex];
+                const project = action.projectId ? RESEARCH_PROJECTS[action.projectId] : null;
+                const valid =
+                    action.projectId === null ||
+                    (!!project &&
+                        !research?.unlocked.includes(action.projectId) &&
+                        (project.requires === null || !!research?.unlocked.includes(project.requires)));
+                if (valid) structure.researchProjectId = action.projectId;
+            }
+            break;
+        }
+        case 'tickFrame':
+            processWarfrontAI(state);
+            simulateTick(state);
+            break;
+        case 'resign':
+            applyResign(state, action.slotIndex);
+            break;
+        default:
+            return state;
+    }
+    state.actionSeq++;
+    return state;
+}
+
+function applyResign(state: WarfrontState, slotIndex: number): void {
+    if (!isPlaying(state)) return;
+    const player = state.players.find(p => p.slotIndex === slotIndex);
+    if (!player || player.eliminated) return;
+    const hq = Object.keys(state.structures)
+        .map(id => state.structures[id]!)
+        .find(s => s.owner === slotIndex && s.type === 'hq');
+    if (hq) {
+        destroyStructure(state, hq, slotIndex);
+    } else {
+        player.eliminated = true;
+        checkWinCondition(state);
+    }
+}

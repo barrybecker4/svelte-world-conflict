@@ -1,0 +1,106 @@
+import type { BaseMessage } from 'multiplayer-framework/shared';
+import type { WarfrontState, Player } from '$lib/game/entities/gameTypes';
+import type { WarfrontAction } from '$lib/game/actions/types';
+import {
+    createGameNotifier,
+    createLobbyNotifier,
+    getLobbyGameId,
+    logger,
+    shouldUseLocalWebSocketWorker
+} from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import type { GameRecord } from '$lib/server/storage/types';
+import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
+
+const useLocalWorker = shouldUseLocalWebSocketWorker(WEBSOCKET_CONFIG);
+
+const gameNotifier = createGameNotifier<WarfrontState, WarfrontAction>({
+    config: WEBSOCKET_CONFIG,
+    useLocal: useLocalWorker
+});
+
+class WebSocketNotifier {
+    async gameSnapshot(gameId: string, gameState: WarfrontState, seq: number): Promise<void> {
+        await this.withErrorHandling('gameSnapshot', () => gameNotifier.gameSnapshot(gameId, gameState, seq));
+    }
+
+    async gameAction(gameId: string, seq: number, action: WarfrontAction): Promise<void> {
+        await this.withErrorHandling('gameAction', () => gameNotifier.gameAction(gameId, seq, action));
+    }
+
+    async gameUpdate(gameId: string, gameState: WarfrontState): Promise<void> {
+        await this.withErrorHandling('gameUpdate', () => gameNotifier.gameUpdate(gameId, gameState));
+    }
+
+    async playerJoined(gameId: string, player: Player): Promise<void> {
+        await this.withErrorHandling('playerJoined', () =>
+            gameNotifier.notify(gameId, {
+                type: 'playerJoined',
+                gameId,
+                player,
+                timestamp: Date.now()
+            } as BaseMessage)
+        );
+    }
+
+    async playerLeft(gameId: string, playerId: string, game: unknown): Promise<void> {
+        await gameNotifier.notify(gameId, {
+            type: 'playerLeft',
+            gameId,
+            playerId,
+            gameData: game,
+            timestamp: Date.now()
+        } as BaseMessage);
+    }
+
+    async gameStarted(gameId: string, gameState: WarfrontState): Promise<void> {
+        await this.withErrorHandling('gameStarted', () => gameNotifier.gameStarted(gameId, gameState));
+    }
+
+    async lobbyGameCreated(game: GameRecord): Promise<void> {
+        await this.getLobbyNotifier().lobbyGameCreated(game);
+    }
+
+    async lobbyGameUpdated(game: GameRecord): Promise<void> {
+        await this.getLobbyNotifier().lobbyGameUpdated(game);
+    }
+
+    async lobbyGameRemoved(gameId: string): Promise<void> {
+        await this.getLobbyNotifier().lobbyGameRemoved(gameId);
+    }
+
+    private getLobbyNotifier() {
+        return createLobbyNotifier({
+            gameIdentifier: 'warfront',
+            config: WEBSOCKET_CONFIG,
+            useLocal: useLocalWorker,
+            toSummary: game => gameRecordToLobbySummary(game as GameRecord),
+            sendLobbyMessage: message => gameNotifier.notify(getLobbyGameId('warfront'), message as BaseMessage)
+        });
+    }
+
+    private async withErrorHandling(type: string, fn: () => Promise<void>): Promise<void> {
+        try {
+            await fn();
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            logger.error(`[WebSocketNotifier] Failed to send ${type}: ${errorMessage}`);
+            throw error;
+        }
+    }
+}
+
+const notifier = new WebSocketNotifier();
+
+export const WebSocketNotifications = {
+    gameSnapshot: (gameId: string, gameState: WarfrontState, seq: number) =>
+        notifier.gameSnapshot(gameId, gameState, seq),
+    gameAction: (gameId: string, seq: number, action: WarfrontAction) => notifier.gameAction(gameId, seq, action),
+    gameUpdate: (gameId: string, gameState: WarfrontState) => notifier.gameUpdate(gameId, gameState),
+    playerJoined: (gameId: string, player: Player) => notifier.playerJoined(gameId, player),
+    playerLeft: (gameId: string, playerId: string, game: unknown) => notifier.playerLeft(gameId, playerId, game),
+    gameStarted: (gameId: string, gameState: WarfrontState) => notifier.gameStarted(gameId, gameState),
+    lobbyGameCreated: (game: GameRecord) => notifier.lobbyGameCreated(game),
+    lobbyGameUpdated: (game: GameRecord) => notifier.lobbyGameUpdated(game),
+    lobbyGameRemoved: (gameId: string) => notifier.lobbyGameRemoved(gameId)
+};

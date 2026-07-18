@@ -1,0 +1,151 @@
+import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
+import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { StructureState, UnitOrder, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { CommandOrder } from '$lib/game/actions/types';
+import { nextEntityId } from '$lib/game/simulation/entityHelpers';
+import { setUnitDestination } from '$lib/game/simulation/movement';
+import { blockStructureCells, validatePlacement } from '$lib/game/simulation/placement';
+
+export function isPlaying(state: WarfrontState): boolean {
+    return state.phase === 'playing';
+}
+
+export function ownedUnits(state: WarfrontState, slotIndex: number, unitIds: string[]): UnitState[] {
+    if (!isPlaying(state)) return [];
+    const units: UnitState[] = [];
+    for (const id of unitIds) {
+        const unit = state.units[id];
+        if (unit && unit.owner === slotIndex) units.push(unit);
+    }
+    return units;
+}
+
+export function ownedStructure(state: WarfrontState, slotIndex: number, structureId: string): StructureState | null {
+    if (!isPlaying(state)) return null;
+    const structure = state.structures[structureId];
+    if (!structure || structure.owner !== slotIndex) return null;
+    return structure;
+}
+
+export function canProduce(
+    state: WarfrontState,
+    structure: StructureState,
+    slotIndex: number,
+    unitType: UnitTypeId
+): boolean {
+    const def = UNIT_TYPES[unitType];
+    if (!def) return false;
+    const structDef = STRUCTURE_TYPES[structure.type];
+    if (!structDef.isFactory) return false;
+    // The HQ is a fallback factory: engineers only.
+    if (structure.type === 'hq' && unitType !== 'engineer') return false;
+    if (def.requiresResearch && !state.research[slotIndex]?.unlocked.includes(def.requiresResearch as never)) {
+        return false;
+    }
+    return true;
+}
+
+export function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queue: boolean): void {
+    if (queue && unit.orders.length > 0) {
+        unit.orders.push(order);
+        return;
+    }
+    unit.orders = [order];
+    unit.targetId = null;
+    unit.path = null;
+    if (order.kind === 'move' || order.kind === 'attackMove') {
+        setUnitDestination(state, unit, order.x, order.y);
+    }
+}
+
+export function applyCommand(
+    state: WarfrontState,
+    slotIndex: number,
+    unitIds: string[],
+    order: CommandOrder,
+    queue: boolean
+): void {
+    const units = ownedUnits(state, slotIndex, unitIds);
+    if (units.length === 0) return;
+
+    if ((order.kind === 'build' || order.kind === 'assist') && order.targetId) {
+        const target = state.structures[order.targetId];
+        if (!target || target.owner !== slotIndex) return;
+        for (const unit of units) {
+            if (UNIT_TYPES[unit.type].buildPower <= 0) continue;
+            pushOrder(state, unit, { kind: order.kind, x: target.x, y: target.y, targetId: order.targetId }, queue);
+        }
+        return;
+    }
+
+    if (order.kind === 'attack' && order.targetId) {
+        for (const unit of units) {
+            pushOrder(state, unit, { kind: 'attack', x: order.x, y: order.y, targetId: order.targetId }, queue);
+        }
+        return;
+    }
+
+    if (order.kind === 'move' || order.kind === 'attackMove') {
+        // Spread large groups around the destination so they don't fight for one point.
+        const spread = Math.ceil(Math.sqrt(units.length)) * 18;
+        units.forEach((unit, i) => {
+            const jitterAngle = (i / units.length) * Math.PI * 2;
+            const jitterDist = i === 0 ? 0 : spread * (0.3 + 0.7 * ((i % 3) / 3));
+            const tx = order.x + Math.cos(jitterAngle) * jitterDist;
+            const ty = order.y + Math.sin(jitterAngle) * jitterDist;
+            pushOrder(state, unit, { kind: order.kind, x: tx, y: ty }, queue);
+        });
+    }
+}
+
+/** Place a blueprint and send builders to it. Returns the structure or null when placement failed. */
+export function applyPlaceStructure(
+    state: WarfrontState,
+    slotIndex: number,
+    structureType: StructureTypeId,
+    x: number,
+    y: number,
+    builderIds: string[],
+    queue: boolean
+): StructureState | null {
+    if (!isPlaying(state)) return null;
+    const def = STRUCTURE_TYPES[structureType];
+    if (!def || def.unique) return null;
+    if (def.requiresResearch && !state.research[slotIndex]?.unlocked.includes(def.requiresResearch as never)) {
+        return null;
+    }
+
+    const placement = validatePlacement(state, structureType, x, y);
+    if (!placement.ok) return null;
+
+    const structure: StructureState = {
+        id: nextEntityId(state, 's'),
+        owner: slotIndex,
+        type: structureType,
+        x: placement.x,
+        y: placement.y,
+        hp: Math.max(1, def.maxHp * 0.1),
+        buildProgress: 0,
+        buildQueue: [],
+        production: null,
+        autoBuild: null,
+        rallyX: null,
+        rallyY: null,
+        mineId: placement.mine?.id ?? null,
+        researchProjectId: null,
+        targetId: null,
+        fireCooldown: 0,
+        scanCooldown: 0,
+        blockedCells: []
+    };
+    structure.blockedCells = blockStructureCells(state, placement.x, placement.y, structureType);
+    state.structures[structure.id] = structure;
+    if (placement.mine) placement.mine.extractorId = structure.id;
+
+    const builders = ownedUnits(state, slotIndex, builderIds);
+    for (const builder of builders) {
+        if (UNIT_TYPES[builder.type].buildPower <= 0) continue;
+        pushOrder(state, builder, { kind: 'build', x: structure.x, y: structure.y, targetId: structure.id }, queue);
+    }
+    return structure;
+}

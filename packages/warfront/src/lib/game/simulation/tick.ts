@@ -1,0 +1,46 @@
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { runEconomy } from '$lib/game/simulation/economy';
+import { sortedIds } from '$lib/game/simulation/entityHelpers';
+import { stepProjectiles } from '$lib/game/simulation/projectiles';
+import { buildSpatialHash } from '$lib/game/simulation/spatialHash';
+import { stepStructureCombat } from '$lib/game/simulation/structures';
+import { stepUnit } from '$lib/game/simulation/units';
+
+export function simulateTick(state: WarfrontState): void {
+    if (state.phase === 'countdown') {
+        state.countdownTicksRemaining--;
+        if (state.countdownTicksRemaining <= 0) {
+            state.phase = 'playing';
+        }
+        state.tick++;
+        return;
+    }
+
+    if (state.phase !== 'playing') {
+        state.tick++;
+        return;
+    }
+
+    const dtSec = (WARFRONT_CONSTANTS.TICK_MS / 1000) * state.gameplaySettings.gameSpeed;
+    const hash = buildSpatialHash(state);
+
+    // Deterministic order: sorted ids everywhere.
+    for (const id of sortedIds(state.units)) {
+        const unit = state.units[id];
+        if (unit) stepUnit(state, unit, hash, dtSec);
+    }
+
+    for (const id of sortedIds(state.structures)) {
+        const structure = state.structures[id];
+        if (structure) stepStructureCombat(state, structure, hash, dtSec);
+    }
+
+    stepProjectiles(state, hash);
+    runEconomy(state, dtSec);
+
+    state.tracers = state.tracers.filter(t => --t.ticksRemaining > 0);
+    state.explosions = state.explosions.filter(e => --e.ticksRemaining > 0);
+
+    state.tick++;
+}

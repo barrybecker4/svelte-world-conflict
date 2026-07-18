@@ -1,0 +1,107 @@
+import type { SoundConfig } from 'multiplayer-framework/shared';
+import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
+
+export const SOUNDS = {
+    FIRE: 'fire',
+    ARTILLERY: 'artillery',
+    EXPLOSION: 'explosion',
+    BUILD_COMPLETE: 'buildComplete',
+    UNIT_READY: 'unitReady',
+    RESEARCH_COMPLETE: 'researchComplete',
+    WARNING: 'warning',
+    VICTORY: 'victory',
+    DEFEAT: 'defeat',
+    CLICK: 'click'
+} as const;
+
+export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
+
+const EFFECT_VOLUME = VOLUME_LEVELS.EFFECT;
+const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
+
+export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
+    [SOUNDS.FIRE]: {
+        type: 'sliding',
+        startFreq: 900,
+        endFreq: 300,
+        volume: EFFECT_VOLUME * 0.5,
+        length: 0.05
+    },
+    [SOUNDS.ARTILLERY]: {
+        type: 'sliding',
+        startFreq: 300,
+        endFreq: 90,
+        volume: EFFECT_VOLUME * 0.8,
+        length: 0.25
+    },
+    [SOUNDS.EXPLOSION]: {
+        type: 'sliding',
+        startFreq: 180,
+        endFreq: 25,
+        volume: EFFECT_VOLUME * 1.1,
+        length: 0.7
+    },
+    [SOUNDS.BUILD_COMPLETE]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 523, d: 0.8 },
+            { t: 0.1, p: 784, d: 1.2 }
+        ],
+        volume: EFFECT_VOLUME * 0.7,
+        length: 0.3
+    },
+    [SOUNDS.UNIT_READY]: {
+        type: 'note',
+        frequencies: [{ t: 0, p: 660, d: 0.8 }],
+        volume: EFFECT_VOLUME * 0.45,
+        length: 0.12
+    },
+    [SOUNDS.RESEARCH_COMPLETE]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 587, d: 1 },
+            { t: 0.12, p: 740, d: 1 },
+            { t: 0.24, p: 988, d: 1.6 }
+        ],
+        volume: EFFECT_VOLUME * 0.8,
+        length: 0.5
+    },
+    [SOUNDS.WARNING]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 440, d: 0.8 },
+            { t: 0.2, p: 330, d: 0.8 }
+        ],
+        volume: EFFECT_VOLUME * 0.7,
+        length: 0.4
+    },
+    [SOUNDS.VICTORY]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 440, d: 1.5 },
+            { t: 0.12, p: 554, d: 1.5 },
+            { t: 0.24, p: 659, d: 2 },
+            { t: 0.4, p: 523, d: 1 },
+            { t: 0.4, p: 659, d: 2 },
+            { t: 0.4, p: 784, d: 3 }
+        ],
+        volume: VICTORY_VOLUME,
+        length: 0.85
+    },
+    [SOUNDS.DEFEAT]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 392, d: 1.6 },
+            { t: 0.25, p: 330, d: 1.6 },
+            { t: 0.5, p: 262, d: 2.4 }
+        ],
+        volume: VICTORY_VOLUME * 0.9,
+        length: 1
+    },
+    [SOUNDS.CLICK]: {
+        type: 'note',
+        frequencies: [{ t: 0, p: 880, d: 0.5 }],
+        volume: VOLUME_LEVELS.UI,
+        length: 0.08
+    }
+};

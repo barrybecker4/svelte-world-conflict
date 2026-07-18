@@ -1,0 +1,222 @@
+import type { GamePhase } from '$lib/game/constants/gameConstants';
+import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { StructureTypeId } from '$lib/game/constants/structureTypes';
+import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
+import type { ArenaId } from '$lib/game/maps/arenaDefs';
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+    difficulty?: AiDifficulty;
+    eliminated: boolean;
+    /** Stats for the results screen. */
+    unitsBuilt: number;
+    unitsLost: number;
+    unitsKilled: number;
+}
+
+export interface PlayerSlot {
+    slotIndex: number;
+    type: 'Set' | 'AI' | 'Open' | 'Disabled';
+    name?: string;
+    difficulty?: AiDifficulty;
+}
+
+export interface GameSettings {
+    arenaId?: ArenaId;
+    fogOfWar?: boolean;
+    gameSpeed?: number;
+    unitCap?: number;
+}
+
+export interface GameplaySettings {
+    arenaId: ArenaId;
+    fogOfWar: boolean;
+    gameSpeed: number;
+    unitCap: number;
+}
+
+export interface PendingGameConfiguration {
+    playerSlots: PlayerSlot[];
+    settings: GameSettings;
+}
+
+/** A mass deposit that an extractor can be built on. */
+export interface Mine {
+    id: string;
+    x: number;
+    y: number;
+    /** Structure id of the extractor built on this mine, if any. */
+    extractorId: string | null;
+}
+
+export interface ArenaState {
+    arenaId: ArenaId;
+    /** World size in pixels (cells * CELL_SIZE). */
+    width: number;
+    height: number;
+    /** Grid dimensions in cells. */
+    cols: number;
+    rows: number;
+    /** Walkability per cell, row-major; 0 = blocked, 1 = walkable. */
+    walkable: number[];
+    mines: Mine[];
+    /** Spawn position (HQ location) per slot index actually in use. */
+    spawns: Array<{ x: number; y: number }>;
+}
+
+export type OrderKind = 'move' | 'attackMove' | 'build' | 'assist' | 'attack';
+
+export interface UnitOrder {
+    kind: OrderKind;
+    x: number;
+    y: number;
+    /** Target structure (build/assist) or unit/structure (attack) id. */
+    targetId?: string;
+}
+
+export interface UnitState {
+    id: string;
+    owner: number;
+    type: UnitTypeId;
+    x: number;
+    y: number;
+    /** Radians; facing direction for rendering and turret alignment. */
+    heading: number;
+    hp: number;
+    /** Current path waypoints in world coords (from A*), consumed front to back. */
+    path: Array<{ x: number; y: number }> | null;
+    /** Queued orders; orders[0] is active. */
+    orders: UnitOrder[];
+    /** Current combat target entity id (unit or structure). */
+    targetId: string | null;
+    fireCooldown: number;
+    /** Ticks until this unit rescans for targets (staggered for CPU). */
+    scanCooldown: number;
+}
+
+export interface FactoryProduction {
+    unitType: UnitTypeId;
+    /** 0..1 build progress. */
+    progress: number;
+}
+
+export interface StructureState {
+    id: string;
+    owner: number;
+    type: StructureTypeId;
+    x: number;
+    y: number;
+    hp: number;
+    /** 0..1; < 1 means under construction (blueprint). */
+    buildProgress: number;
+    /** Factory: queued unit types (orders[0] is not included; current is `production`). */
+    buildQueue: UnitTypeId[];
+    production: FactoryProduction | null;
+    /** Factory: keep producing this type whenever idle. */
+    autoBuild: UnitTypeId | null;
+    rallyX: number | null;
+    rallyY: number | null;
+    /** Extractor: id of the mine it sits on. */
+    mineId: string | null;
+    /** Research plant: active project. */
+    researchProjectId: ResearchProjectId | null;
+    /** Tower/artillery combat state. */
+    targetId: string | null;
+    fireCooldown: number;
+    scanCooldown: number;
+    /** Walkability cell indices this structure blocked (restored on destruction). */
+    blockedCells: number[];
+}
+
+export interface EconomyState {
+    mass: number;
+    energy: number;
+    massStorage: number;
+    energyStorage: number;
+    /** Last tick's rates (per second), for the HUD. */
+    massIncome: number;
+    energyIncome: number;
+    massDrain: number;
+    energyDrain: number;
+    /** 0..1 build speed multiplier applied last tick when stalled. */
+    stallFactor: number;
+}
+
+export interface ResearchState {
+    /** Completed project ids. */
+    unlocked: ResearchProjectId[];
+    /** Progress per project id (0..1), for in-flight projects. */
+    progress: Partial<Record<ResearchProjectId, number>>;
+}
+
+/** Simulated arcing shell (artillery, rockets). Damage lands at (targetX, targetY). */
+export interface ProjectileState {
+    id: string;
+    owner: number;
+    x: number;
+    y: number;
+    startX: number;
+    startY: number;
+    targetX: number;
+    targetY: number;
+    ticksTotal: number;
+    ticksElapsed: number;
+    damage: number;
+    /** Area of effect radius in world units. */
+    aoe: number;
+}
+
+/** Short-lived cosmetic event, consumed by the renderer. */
+export interface TracerEvent {
+    id: string;
+    fromX: number;
+    fromY: number;
+    toX: number;
+    toY: number;
+    ticksRemaining: number;
+}
+
+export interface ExplosionEvent {
+    id: string;
+    x: number;
+    y: number;
+    /** Visual size category. */
+    size: 'small' | 'medium' | 'large';
+    ticksRemaining: number;
+}
+
+export interface WarfrontState {
+    gameId: string;
+    phase: GamePhase;
+    gameplaySettings: GameplaySettings;
+    countdownTicksRemaining: number;
+    arena: ArenaState;
+    players: Player[];
+    /** Keyed by slot index. */
+    economies: Record<number, EconomyState>;
+    research: Record<number, ResearchState>;
+    units: Record<string, UnitState>;
+    structures: Record<string, StructureState>;
+    projectiles: ProjectileState[];
+    tracers: TracerEvent[];
+    explosions: ExplosionEvent[];
+    winnerId?: number;
+    tick: number;
+    nextEntityId: number;
+    rngSeed: string;
+    rngState: unknown;
+    actionSeq: number;
+}
+
+export interface PendingGameData {
+    status: 'PENDING';
+    gameId: string;
+    players: Array<{ slotIndex: number; name: string }>;
+    pendingConfiguration?: PendingGameConfiguration;
+    createdAt?: number;
+}

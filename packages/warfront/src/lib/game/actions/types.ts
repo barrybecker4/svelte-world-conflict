@@ -1,0 +1,33 @@
+import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { StructureTypeId } from '$lib/game/constants/structureTypes';
+import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
+
+export type CommandKind = 'move' | 'attackMove' | 'attack' | 'build' | 'assist';
+
+export interface CommandOrder {
+    kind: CommandKind;
+    x: number;
+    y: number;
+    targetId?: string;
+}
+
+export type WarfrontAction =
+    | { type: 'command'; slotIndex: number; unitIds: string[]; order: CommandOrder; queue: boolean }
+    | { type: 'stop'; slotIndex: number; unitIds: string[] }
+    | {
+          type: 'placeStructure';
+          slotIndex: number;
+          structureType: StructureTypeId;
+          x: number;
+          y: number;
+          builderIds: string[];
+          queue: boolean;
+      }
+    | { type: 'cancelStructure'; slotIndex: number; structureId: string }
+    | { type: 'queueUnit'; slotIndex: number; structureId: string; unitType: UnitTypeId }
+    | { type: 'clearQueue'; slotIndex: number; structureId: string }
+    | { type: 'setAutoBuild'; slotIndex: number; structureId: string; unitType: UnitTypeId | null }
+    | { type: 'setRally'; slotIndex: number; structureId: string; x: number; y: number }
+    | { type: 'setResearchProject'; slotIndex: number; structureId: string; projectId: ResearchProjectId | null }
+    | { type: 'tickFrame' }
+    | { type: 'resign'; slotIndex: number };

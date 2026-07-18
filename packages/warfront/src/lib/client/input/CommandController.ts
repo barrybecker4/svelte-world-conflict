@@ -1,0 +1,510 @@
+import type { StructureTypeId } from '$lib/game/constants/structureTypes';
+import type { WarfrontAction } from '$lib/game/actions/types';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { validatePlacement } from '$lib/game/simulation/placement';
+import type { VisionGrid } from '$lib/game/simulation/vision';
+import { fitZoom, screenToWorld, zoomAt } from '$lib/client/camera/camera';
+import { pickAt, pickInRect, pickSameTypeInView, selectedEngineers, splitSelection } from '$lib/client/input/selection';
+import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
+
+const LASSO_THRESHOLD = 5;
+const DOUBLE_CLICK_MS = 350;
+const PAN_SPEED = 900;
+const GROUP_COUNT = 5;
+
+export interface ControllerHooks {
+    getState: () => WarfrontState;
+    getVision: () => VisionGrid | null;
+    getLocalSlot: () => number | null;
+    canCommand: () => boolean;
+    submit: (action: WarfrontAction) => void;
+    onSelectionChange: (ids: Set<string>) => void;
+}
+
+type Mode = { kind: 'normal' } | { kind: 'attackMove' } | { kind: 'placing'; structureType: StructureTypeId };
+
+export class CommandController {
+    selection = new Set<string>();
+    mode: Mode = { kind: 'normal' };
+
+    private renderer: WarfrontRenderer;
+    private hooks: ControllerHooks;
+    private canvas: HTMLCanvasElement;
+
+    private pointerDown: { x: number; y: number; button: number } | null = null;
+    private lassoActive = false;
+    private panDrag: { x: number; y: number } | null = null;
+    private lastClickAt = 0;
+    private lastClickId: string | null = null;
+    private cursor = { x: 0, y: 0 };
+    private keys = new Set<string>();
+    private groups = new Map<number, string[]>();
+    private savedZoom: number | null = null;
+    private rafId: number | null = null;
+    private lastFrame = 0;
+
+    private detachFns: Array<() => void> = [];
+
+    constructor(renderer: WarfrontRenderer, hooks: ControllerHooks) {
+        this.renderer = renderer;
+        this.hooks = hooks;
+        this.canvas = renderer.app.canvas;
+        this.attach();
+        this.lastFrame = performance.now();
+        const loop = (now: number) => {
+            this.updateCameraPan((now - this.lastFrame) / 1000);
+            this.lastFrame = now;
+            this.rafId = requestAnimationFrame(loop);
+        };
+        this.rafId = requestAnimationFrame(loop);
+    }
+
+    destroy(): void {
+        if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+        for (const detach of this.detachFns) detach();
+    }
+
+    startPlacing(structureType: StructureTypeId): void {
+        this.mode = { kind: 'placing', structureType };
+        this.refreshPlacementPreview();
+    }
+
+    cancelMode(): void {
+        this.mode = { kind: 'normal' };
+        this.renderer.setPlacementPreview(null, 0, 0, false);
+    }
+
+    setAttackMoveMode(): void {
+        if (this.selection.size > 0) this.mode = { kind: 'attackMove' };
+    }
+
+    stopSelected(): void {
+        const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
+        const slot = this.hooks.getLocalSlot();
+        if (unitIds.length > 0 && slot !== null) {
+            this.hooks.submit({ type: 'stop', slotIndex: slot, unitIds });
+        }
+    }
+
+    /** Prune dead entities from the selection; call after every authoritative update. */
+    refreshSelection(): void {
+        const state = this.hooks.getState();
+        let changed = false;
+        for (const id of this.selection) {
+            if (!state.units[id] && !state.structures[id]) {
+                this.selection.delete(id);
+                changed = true;
+            }
+        }
+        if (changed) this.emitSelection();
+    }
+
+    centerOnHome(): void {
+        const state = this.hooks.getState();
+        const slot = this.hooks.getLocalSlot();
+        for (const id of Object.keys(state.structures)) {
+            const s = state.structures[id]!;
+            if (s.type === 'hq' && s.owner === slot) {
+                this.renderer.camera.x = s.x;
+                this.renderer.camera.y = s.y;
+                return;
+            }
+        }
+    }
+
+    toggleOverview(): void {
+        const state = this.hooks.getState();
+        const camera = this.renderer.camera;
+        const overviewZoom = fitZoom(state.arena.width, state.arena.height, this.renderer.viewWidth, this.renderer.viewHeight);
+        if (this.savedZoom === null || camera.zoom > overviewZoom * 1.05) {
+            this.savedZoom = camera.zoom;
+            camera.zoom = overviewZoom;
+            camera.x = state.arena.width / 2;
+            camera.y = state.arena.height / 2;
+        } else {
+            camera.zoom = this.savedZoom;
+            this.savedZoom = null;
+        }
+    }
+
+    moveCameraTo(x: number, y: number): void {
+        this.renderer.camera.x = x;
+        this.renderer.camera.y = y;
+    }
+
+    /** Right-click-style command issued from the minimap. */
+    commandAtWorld(x: number, y: number, queue: boolean): void {
+        this.issueGroundCommand(x, y, 'move', queue);
+    }
+
+    private emitSelection(): void {
+        this.renderer.setSelection(this.selection);
+        this.hooks.onSelectionChange(new Set(this.selection));
+    }
+
+    private toWorld(clientX: number, clientY: number): { x: number; y: number } {
+        const rect = this.canvas.getBoundingClientRect();
+        return screenToWorld(
+            this.renderer.camera,
+            clientX - rect.left,
+            clientY - rect.top,
+            this.renderer.viewWidth,
+            this.renderer.viewHeight
+        );
+    }
+
+    private attach(): void {
+        const on = <K extends keyof HTMLElementEventMap>(
+            target: HTMLElement | Window,
+            type: K | string,
+            fn: (e: never) => void,
+            options?: AddEventListenerOptions
+        ) => {
+            target.addEventListener(type as string, fn as EventListener, options);
+            this.detachFns.push(() => target.removeEventListener(type as string, fn as EventListener));
+        };
+
+        on(this.canvas, 'contextmenu', (e: MouseEvent) => e.preventDefault());
+        on(this.canvas, 'pointerdown', (e: PointerEvent) => this.onPointerDown(e));
+        on(window, 'pointermove', (e: PointerEvent) => this.onPointerMove(e));
+        on(window, 'pointerup', (e: PointerEvent) => this.onPointerUp(e));
+        on(this.canvas, 'wheel', (e: WheelEvent) => this.onWheel(e), { passive: false });
+        on(window, 'keydown', (e: KeyboardEvent) => this.onKeyDown(e));
+        on(window, 'keyup', (e: KeyboardEvent) => this.keys.delete(e.key.toLowerCase()));
+        on(window, 'blur', () => this.keys.clear());
+    }
+
+    private onPointerDown(e: PointerEvent): void {
+        this.canvas.focus?.();
+        if (e.button === 1) {
+            e.preventDefault();
+            this.panDrag = { x: e.clientX, y: e.clientY };
+            return;
+        }
+        this.pointerDown = { x: e.clientX, y: e.clientY, button: e.button };
+        this.lassoActive = false;
+    }
+
+    private onPointerMove(e: PointerEvent): void {
+        this.cursor = { x: e.clientX, y: e.clientY };
+
+        if (this.panDrag) {
+            const camera = this.renderer.camera;
+            camera.x -= (e.clientX - this.panDrag.x) / camera.zoom;
+            camera.y -= (e.clientY - this.panDrag.y) / camera.zoom;
+            this.panDrag = { x: e.clientX, y: e.clientY };
+            return;
+        }
+
+        if (this.mode.kind === 'placing') {
+            this.refreshPlacementPreview();
+            return;
+        }
+
+        if (this.pointerDown && this.pointerDown.button === 0) {
+            const dx = e.clientX - this.pointerDown.x;
+            const dy = e.clientY - this.pointerDown.y;
+            if (this.lassoActive || Math.hypot(dx, dy) > LASSO_THRESHOLD) {
+                this.lassoActive = true;
+                const rect = this.canvas.getBoundingClientRect();
+                this.renderer.setLasso({
+                    x: Math.min(this.pointerDown.x, e.clientX) - rect.left,
+                    y: Math.min(this.pointerDown.y, e.clientY) - rect.top,
+                    w: Math.abs(dx),
+                    h: Math.abs(dy)
+                });
+            }
+        }
+    }
+
+    private onPointerUp(e: PointerEvent): void {
+        if (e.button === 1) {
+            this.panDrag = null;
+            return;
+        }
+        const down = this.pointerDown;
+        this.pointerDown = null;
+        this.renderer.setLasso(null);
+        if (!down) return;
+
+        // Ignore pointer-ups that started outside the canvas.
+        const rect = this.canvas.getBoundingClientRect();
+        if (down.x < rect.left || down.x > rect.right || down.y < rect.top || down.y > rect.bottom) return;
+
+        if (this.mode.kind === 'placing') {
+            if (e.button === 0) this.confirmPlacement(e.shiftKey);
+            else if (e.button === 2) this.cancelMode();
+            return;
+        }
+
+        if (e.button === 0) {
+            if (this.mode.kind === 'attackMove') {
+                const world = this.toWorld(e.clientX, e.clientY);
+                this.issueGroundCommand(world.x, world.y, 'attackMove', e.shiftKey);
+                this.mode = { kind: 'normal' };
+                return;
+            }
+            if (this.lassoActive) {
+                this.finishLasso(down, e);
+            } else {
+                this.clickSelect(e);
+            }
+            return;
+        }
+
+        if (e.button === 2) {
+            this.contextCommand(e);
+        }
+    }
+
+    private finishLasso(down: { x: number; y: number }, e: PointerEvent): void {
+        const a = this.toWorld(down.x, down.y);
+        const b = this.toWorld(e.clientX, e.clientY);
+        const ids = pickInRect(this.hooks.getState(), a.x, a.y, b.x, b.y, this.hooks.getLocalSlot());
+        if (!e.shiftKey) this.selection.clear();
+        for (const id of ids) this.selection.add(id);
+        this.emitSelection();
+    }
+
+    private clickSelect(e: PointerEvent): void {
+        const world = this.toWorld(e.clientX, e.clientY);
+        const state = this.hooks.getState();
+        const picked = pickAt(state, world.x, world.y, this.hooks.getLocalSlot(), this.hooks.getVision());
+
+        const now = performance.now();
+        const isDouble = picked && now - this.lastClickAt < DOUBLE_CLICK_MS && this.lastClickId === picked.id;
+        this.lastClickAt = now;
+        this.lastClickId = picked?.id ?? null;
+
+        if (!picked) {
+            if (!e.shiftKey) {
+                this.selection.clear();
+                this.emitSelection();
+            }
+            return;
+        }
+
+        if (isDouble && picked.kind === 'unit' && picked.owner === this.hooks.getLocalSlot()) {
+            const camera = this.renderer.camera;
+            const halfW = this.renderer.viewWidth / 2 / camera.zoom;
+            const halfH = this.renderer.viewHeight / 2 / camera.zoom;
+            const ids = pickSameTypeInView(
+                state,
+                picked.id,
+                this.hooks.getLocalSlot(),
+                camera.x - halfW,
+                camera.y - halfH,
+                camera.x + halfW,
+                camera.y + halfH
+            );
+            this.selection = new Set(ids);
+            this.emitSelection();
+            return;
+        }
+
+        if (e.shiftKey) {
+            if (this.selection.has(picked.id)) this.selection.delete(picked.id);
+            else this.selection.add(picked.id);
+        } else {
+            this.selection = new Set([picked.id]);
+        }
+        this.emitSelection();
+    }
+
+    private contextCommand(e: PointerEvent): void {
+        if (!this.hooks.canCommand()) return;
+        const world = this.toWorld(e.clientX, e.clientY);
+        const state = this.hooks.getState();
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+
+        const { unitIds, structureIds } = splitSelection(state, this.selection);
+
+        // Factory selected (no units): right click sets the rally point.
+        if (unitIds.length === 0 && structureIds.length > 0) {
+            for (const id of structureIds) {
+                const s = state.structures[id];
+                if (s && s.owner === slot) {
+                    this.hooks.submit({ type: 'setRally', slotIndex: slot, structureId: id, x: world.x, y: world.y });
+                }
+            }
+            this.renderer.setSelection(this.selection);
+            return;
+        }
+        if (unitIds.length === 0) return;
+
+        const picked = pickAt(state, world.x, world.y, slot, this.hooks.getVision());
+
+        if (picked && picked.owner !== slot) {
+            const target = state.units[picked.id] ?? state.structures[picked.id];
+            this.hooks.submit({
+                type: 'command',
+                slotIndex: slot,
+                unitIds,
+                order: { kind: 'attack', x: target?.x ?? world.x, y: target?.y ?? world.y, targetId: picked.id },
+                queue: e.shiftKey
+            });
+            return;
+        }
+
+        if (picked && picked.kind === 'structure' && picked.owner === slot) {
+            const engineers = selectedEngineers(state, unitIds);
+            if (engineers.length > 0) {
+                const target = state.structures[picked.id]!;
+                const kind = target.buildProgress < 1 ? 'build' : 'assist';
+                this.hooks.submit({
+                    type: 'command',
+                    slotIndex: slot,
+                    unitIds: engineers,
+                    order: { kind, x: target.x, y: target.y, targetId: picked.id },
+                    queue: e.shiftKey
+                });
+                return;
+            }
+        }
+
+        this.issueGroundCommand(world.x, world.y, 'move', e.shiftKey);
+    }
+
+    private issueGroundCommand(x: number, y: number, kind: 'move' | 'attackMove', queue: boolean): void {
+        if (!this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
+        if (unitIds.length === 0) return;
+        this.hooks.submit({ type: 'command', slotIndex: slot, unitIds, order: { kind, x, y }, queue });
+    }
+
+    private refreshPlacementPreview(): void {
+        if (this.mode.kind !== 'placing') return;
+        const world = this.toWorld(this.cursor.x, this.cursor.y);
+        const placement = validatePlacement(this.hooks.getState(), this.mode.structureType, world.x, world.y);
+        this.renderer.setPlacementPreview(this.mode.structureType, placement.x, placement.y, placement.ok);
+    }
+
+    private confirmPlacement(keepPlacing: boolean): void {
+        if (this.mode.kind !== 'placing' || !this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        const world = this.toWorld(this.cursor.x, this.cursor.y);
+        const state = this.hooks.getState();
+        const placement = validatePlacement(state, this.mode.structureType, world.x, world.y);
+        if (!placement.ok) return;
+
+        const { unitIds } = splitSelection(state, this.selection);
+        const builders = selectedEngineers(state, unitIds);
+        this.hooks.submit({
+            type: 'placeStructure',
+            slotIndex: slot,
+            structureType: this.mode.structureType,
+            x: placement.x,
+            y: placement.y,
+            builderIds: builders,
+            queue: keepPlacing
+        });
+        if (!keepPlacing) this.cancelMode();
+    }
+
+    private onWheel(e: WheelEvent): void {
+        e.preventDefault();
+        const rect = this.canvas.getBoundingClientRect();
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        zoomAt(
+            this.renderer.camera,
+            factor,
+            e.clientX - rect.left,
+            e.clientY - rect.top,
+            this.renderer.viewWidth,
+            this.renderer.viewHeight
+        );
+    }
+
+    private onKeyDown(e: KeyboardEvent): void {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        const key = e.key.toLowerCase();
+
+        // Control groups.
+        if (key >= '1' && key <= String(GROUP_COUNT)) {
+            const group = Number(key);
+            if (e.ctrlKey || e.metaKey) {
+                const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
+                this.groups.set(group, unitIds);
+                e.preventDefault();
+            } else {
+                const ids = this.groups.get(group) ?? [];
+                const state = this.hooks.getState();
+                this.selection = new Set(ids.filter(id => state.units[id]));
+                this.emitSelection();
+            }
+            return;
+        }
+
+        switch (key) {
+            case 'a':
+                this.setAttackMoveMode();
+                break;
+            case 's':
+                this.stopSelected();
+                break;
+            case 'escape':
+                if (this.mode.kind !== 'normal') this.cancelMode();
+                else {
+                    this.selection.clear();
+                    this.emitSelection();
+                }
+                break;
+            case 'f':
+                this.centerOnHome();
+                break;
+            case 'o':
+            case ' ':
+                this.toggleOverview();
+                e.preventDefault();
+                break;
+            case '=':
+            case '+':
+                this.zoomCenter(1.2);
+                break;
+            case '-':
+                this.zoomCenter(1 / 1.2);
+                break;
+            case 'arrowup':
+            case 'arrowdown':
+            case 'arrowleft':
+            case 'arrowright':
+            case 'w':
+                this.keys.add(key);
+                e.preventDefault();
+                break;
+            default:
+                this.keys.add(key);
+        }
+    }
+
+    private zoomCenter(factor: number): void {
+        zoomAt(
+            this.renderer.camera,
+            factor,
+            this.renderer.viewWidth / 2,
+            this.renderer.viewHeight / 2,
+            this.renderer.viewWidth,
+            this.renderer.viewHeight
+        );
+    }
+
+    private updateCameraPan(dtSec: number): void {
+        const camera = this.renderer.camera;
+        const speed = (PAN_SPEED * dtSec) / camera.zoom;
+        let dx = 0;
+        let dy = 0;
+        if (this.keys.has('arrowleft')) dx -= 1;
+        if (this.keys.has('arrowright')) dx += 1;
+        if (this.keys.has('arrowup')) dy -= 1;
+        if (this.keys.has('arrowdown')) dy += 1;
+        if (dx !== 0 || dy !== 0) {
+            camera.x += dx * speed;
+            camera.y += dy * speed;
+        }
+    }
+}

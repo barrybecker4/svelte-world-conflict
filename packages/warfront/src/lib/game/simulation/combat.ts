@@ -1,0 +1,124 @@
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { applyDamageToStructure, applyDamageToUnit } from '$lib/game/simulation/damage';
+import { dist, getEntity, nextEntityId } from '$lib/game/simulation/entityHelpers';
+import type { SpatialHash } from '$lib/game/simulation/spatialHash';
+import { isUnit } from '$lib/game/simulation/spatialHash';
+
+const TRACER_TICKS = 2;
+
+interface WeaponProfile {
+    weapon: 'direct' | 'arc';
+    range: number;
+    damage: number;
+    fireIntervalSec: number;
+    aoe: number;
+    projectileSpeed: number;
+}
+
+export function unitWeapon(unit: UnitState): WeaponProfile | null {
+    const def = UNIT_TYPES[unit.type];
+    if (def.weapon === 'none') return null;
+    return {
+        weapon: def.weapon,
+        range: def.weaponRange,
+        damage: def.weaponDamage,
+        fireIntervalSec: def.fireIntervalSec,
+        aoe: def.aoe,
+        projectileSpeed: def.projectileSpeed
+    };
+}
+
+export function structureWeapon(structure: StructureState): WeaponProfile | null {
+    const def = STRUCTURE_TYPES[structure.type];
+    if (def.weapon === 'none') return null;
+    return {
+        weapon: def.weapon,
+        range: def.weaponRange,
+        damage: def.weaponDamage,
+        fireIntervalSec: def.fireIntervalSec,
+        aoe: def.aoe,
+        projectileSpeed: def.projectileSpeed
+    };
+}
+
+/** Find an enemy within range; deterministic (nearest, id tie-break). */
+export function acquireTarget(
+    state: WarfrontState,
+    hash: SpatialHash,
+    x: number,
+    y: number,
+    owner: number,
+    range: number
+): string | null {
+    const enemy = hash.findNearestEnemy(x, y, range, owner);
+    return enemy ? enemy.id : null;
+}
+
+export function isTargetAlive(state: WarfrontState, targetId: string | null): boolean {
+    if (!targetId) return false;
+    return getEntity(state, targetId) !== null;
+}
+
+/**
+ * Fire at a target already known to be in range.
+ * Direct fire: instant damage plus a tracer for the renderer.
+ * Arc fire: spawns a simulated shell aimed with target lead; damage on landing.
+ */
+export function fireAt(
+    state: WarfrontState,
+    shooter: { x: number; y: number; owner: number },
+    weapon: WeaponProfile,
+    targetId: string,
+    cooldownRef: { fireCooldown: number }
+): void {
+    // Callers decrement fireCooldown once per tick.
+    if (cooldownRef.fireCooldown > 0) return;
+    const target = getEntity(state, targetId);
+    if (!target) return;
+
+    cooldownRef.fireCooldown = weapon.fireIntervalSec;
+
+    if (weapon.weapon === 'direct') {
+        state.tracers.push({
+            id: nextEntityId(state, 't'),
+            fromX: shooter.x,
+            fromY: shooter.y,
+            toX: target.x,
+            toY: target.y,
+            ticksRemaining: TRACER_TICKS
+        });
+        if (isUnit(target)) applyDamageToUnit(state, target, weapon.damage, shooter.owner);
+        else applyDamageToStructure(state, target, weapon.damage, shooter.owner);
+        return;
+    }
+
+    // Arc: lead moving units by their current heading and speed.
+    let aimX = target.x;
+    let aimY = target.y;
+    const flightDist = dist(shooter.x, shooter.y, target.x, target.y);
+    const flightSec = flightDist / weapon.projectileSpeed;
+    if (isUnit(target) && target.path && target.path.length > 0) {
+        const speed = UNIT_TYPES[target.type].speed;
+        aimX += Math.cos(target.heading) * speed * flightSec;
+        aimY += Math.sin(target.heading) * speed * flightSec;
+    }
+
+    const ticksTotal = Math.max(2, Math.round((flightSec * 1000) / WARFRONT_CONSTANTS.TICK_MS));
+    state.projectiles.push({
+        id: nextEntityId(state, 'p'),
+        owner: shooter.owner,
+        x: shooter.x,
+        y: shooter.y,
+        startX: shooter.x,
+        startY: shooter.y,
+        targetX: aimX,
+        targetY: aimY,
+        ticksTotal,
+        ticksElapsed: 0,
+        damage: weapon.damage,
+        aoe: weapon.aoe
+    });
+}

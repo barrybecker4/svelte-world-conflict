@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { reduceWarfront } from '$lib/game/actions/reduce';
+import { validatePlacement } from '$lib/game/simulation/placement';
+import { makeTestState } from '$lib/game/state/testStateFactory';
+
+function makePlayingState(playerCount = 2): WarfrontState {
+    const state = makeTestState(playerCount);
+    state.phase = 'playing';
+    state.countdownTicksRemaining = 0;
+    return state;
+}
+
+function firstUnitOf(state: WarfrontState, owner: number): string {
+    return Object.values(state.units).find(u => u.owner === owner)!.id;
+}
+
+function hqOf(state: WarfrontState, owner: number) {
+    return Object.values(state.structures).find(s => s.owner === owner && s.type === 'hq')!;
+}
+
+/** Scan outward from the HQ for a legal build spot. */
+function findBuildSpot(state: WarfrontState, type: 'powerPlant' | 'factory'): { x: number; y: number } {
+    const hq = hqOf(state, 0);
+    for (let r = 80; r < 400; r += 40) {
+        for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+            const x = hq.x + Math.cos(a) * r;
+            const y = hq.y + Math.sin(a) * r;
+            if (validatePlacement(state, type, x, y).ok) return { x, y };
+        }
+    }
+    throw new Error('No valid build spot found near HQ');
+}
+
+describe('reduceWarfront', () => {
+    it('applies a move command to owned units only', () => {
+        const state = makePlayingState();
+        const mine = firstUnitOf(state, 0);
+        const theirs = firstUnitOf(state, 1);
+
+        reduceWarfront(state, {
+            type: 'command',
+            slotIndex: 0,
+            unitIds: [mine, theirs],
+            order: { kind: 'move', x: 500, y: 500 },
+            queue: false
+        });
+
+        expect(state.units[mine]!.orders[0]?.kind).toBe('move');
+        expect(state.units[theirs]!.orders).toHaveLength(0);
+        expect(state.actionSeq).toBe(1);
+    });
+
+    it('ignores commands before the game starts', () => {
+        const state = makeTestState(2); // still in countdown
+        const mine = firstUnitOf(state, 0);
+        reduceWarfront(state, {
+            type: 'command',
+            slotIndex: 0,
+            unitIds: [mine],
+            order: { kind: 'move', x: 500, y: 500 },
+            queue: false
+        });
+        expect(state.units[mine]!.orders).toHaveLength(0);
+    });
+
+    it('places a blueprint and sends the builder to it', () => {
+        const state = makePlayingState();
+        const builder = firstUnitOf(state, 0);
+        const spot = findBuildSpot(state, 'powerPlant');
+        const structuresBefore = Object.keys(state.structures).length;
+
+        reduceWarfront(state, {
+            type: 'placeStructure',
+            slotIndex: 0,
+            structureType: 'powerPlant',
+            x: spot.x,
+            y: spot.y,
+            builderIds: [builder],
+            queue: false
+        });
+
+        const structures = Object.values(state.structures);
+        expect(structures.length).toBe(structuresBefore + 1);
+        const blueprint = structures.find(s => s.type === 'powerPlant')!;
+        expect(blueprint.buildProgress).toBe(0);
+        expect(blueprint.owner).toBe(0);
+        const order = state.units[builder]!.orders[0]!;
+        expect(order.kind).toBe('build');
+        expect(order.targetId).toBe(blueprint.id);
+    });
+
+    it('lets the HQ queue engineers but not tanks', () => {
+        const state = makePlayingState();
+        const hq = hqOf(state, 0);
+
+        reduceWarfront(state, { type: 'queueUnit', slotIndex: 0, structureId: hq.id, unitType: 'engineer' });
+        expect(hq.buildQueue).toEqual(['engineer']);
+
+        reduceWarfront(state, { type: 'queueUnit', slotIndex: 0, structureId: hq.id, unitType: 'tank' });
+        expect(hq.buildQueue).toEqual(['engineer']);
+    });
+
+    it('rejects research-locked unit types until unlocked', () => {
+        const state = makePlayingState();
+        const spot = findBuildSpot(state, 'factory');
+        reduceWarfront(state, {
+            type: 'placeStructure',
+            slotIndex: 0,
+            structureType: 'factory',
+            x: spot.x,
+            y: spot.y,
+            builderIds: [],
+            queue: false
+        });
+        const factory = Object.values(state.structures).find(s => s.type === 'factory')!;
+        factory.buildProgress = 1;
+
+        reduceWarfront(state, { type: 'queueUnit', slotIndex: 0, structureId: factory.id, unitType: 'heavyTank' });
+        expect(factory.buildQueue).toHaveLength(0);
+
+        state.research[0]!.unlocked.push('heavyVehicles');
+        reduceWarfront(state, { type: 'queueUnit', slotIndex: 0, structureId: factory.id, unitType: 'heavyTank' });
+        expect(factory.buildQueue).toEqual(['heavyTank']);
+    });
+
+    it('counts down and transitions to playing on tickFrame', () => {
+        const state = makeTestState(2);
+        expect(state.phase).toBe('countdown');
+        const totalTicks = WARFRONT_CONSTANTS.COUNTDOWN_SECONDS * WARFRONT_CONSTANTS.TICK_RATE_HZ;
+
+        for (let i = 0; i <= totalTicks; i++) {
+            reduceWarfront(state, { type: 'tickFrame' });
+        }
+
+        expect(state.phase).toBe('playing');
+        expect(state.tick).toBeGreaterThan(0);
+    });
+
+    it('resign destroys the HQ, eliminates the player, and awards the win', () => {
+        const state = makePlayingState(2);
+
+        reduceWarfront(state, { type: 'resign', slotIndex: 0 });
+
+        expect(state.players[0]!.eliminated).toBe(true);
+        expect(Object.values(state.structures).some(s => s.owner === 0 && s.type === 'hq')).toBe(false);
+        expect(state.phase).toBe('finished');
+        expect(state.winnerId).toBe(1);
+    });
+
+    it('is deterministic: same actions produce identical states', () => {
+        const run = () => {
+            const state = makeTestState(2);
+            for (let i = 0; i < 80; i++) {
+                reduceWarfront(state, { type: 'tickFrame' });
+            }
+            const unit = firstUnitOf(state, 0);
+            reduceWarfront(state, {
+                type: 'command',
+                slotIndex: 0,
+                unitIds: [unit],
+                order: { kind: 'move', x: 700, y: 700 },
+                queue: false
+            });
+            for (let i = 0; i < 80; i++) {
+                reduceWarfront(state, { type: 'tickFrame' });
+            }
+            return state;
+        };
+
+        expect(JSON.stringify(run())).toBe(JSON.stringify(run()));
+    });
+});

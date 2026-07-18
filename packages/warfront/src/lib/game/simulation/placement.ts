@@ -1,0 +1,120 @@
+import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
+import type { Mine, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { cellIndex, inBounds, worldToCol, worldToRow } from '$lib/game/maps/grid';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { distSq } from '$lib/game/simulation/entityHelpers';
+
+const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
+/** How close a click must be to a mine to snap an extractor onto it. */
+export const MINE_SNAP_DIST = 48;
+const STRUCTURE_GAP = 6;
+
+export interface PlacementResult {
+    ok: boolean;
+    x: number;
+    y: number;
+    mine: Mine | null;
+    reason?: string;
+}
+
+/** Validate (and snap) a structure placement. Shared by the reducer and the client ghost preview. */
+export function validatePlacement(state: WarfrontState, type: StructureTypeId, x: number, y: number): PlacementResult {
+    const def = STRUCTURE_TYPES[type];
+
+    if (def.requiresMine) {
+        let nearest: Mine | null = null;
+        let nearestD2 = MINE_SNAP_DIST * MINE_SNAP_DIST;
+        for (const mine of state.arena.mines) {
+            const d2 = distSq(mine.x, mine.y, x, y);
+            if (d2 <= nearestD2) {
+                nearestD2 = d2;
+                nearest = mine;
+            }
+        }
+        if (!nearest) return { ok: false, x, y, mine: null, reason: 'Must be placed on a mass deposit' };
+        if (nearest.extractorId) return { ok: false, x: nearest.x, y: nearest.y, mine: nearest, reason: 'Deposit occupied' };
+        x = nearest.x;
+        y = nearest.y;
+        const overlap = findStructureOverlap(state, x, y, def.radius);
+        if (overlap) return { ok: false, x, y, mine: nearest, reason: 'Blocked by structure' };
+        return { ok: true, x, y, mine: nearest };
+    }
+
+    if (
+        x - def.radius < 0 ||
+        y - def.radius < 0 ||
+        x + def.radius > state.arena.width ||
+        y + def.radius > state.arena.height
+    ) {
+        return { ok: false, x, y, mine: null, reason: 'Out of bounds' };
+    }
+
+    // All covered cells must be walkable terrain.
+    const minCol = worldToCol(x - def.radius);
+    const maxCol = worldToCol(x + def.radius);
+    const minRow = worldToRow(y - def.radius);
+    const maxRow = worldToRow(y + def.radius);
+    const r2 = def.radius * def.radius;
+    for (let row = minRow; row <= maxRow; row++) {
+        for (let col = minCol; col <= maxCol; col++) {
+            const cx = col * CELL + CELL / 2;
+            const cy = row * CELL + CELL / 2;
+            if (distSq(cx, cy, x, y) > r2) continue;
+            if (!inBounds(state.arena, col, row) || state.arena.walkable[cellIndex(state.arena, col, row)] !== 1) {
+                return { ok: false, x, y, mine: null, reason: 'Terrain blocked' };
+            }
+        }
+    }
+
+    // Keep clear of mines so deposits stay buildable.
+    for (const mine of state.arena.mines) {
+        if (distSq(mine.x, mine.y, x, y) < (def.radius + 20) * (def.radius + 20)) {
+            return { ok: false, x, y, mine: null, reason: 'Too close to a mass deposit' };
+        }
+    }
+
+    const overlap = findStructureOverlap(state, x, y, def.radius);
+    if (overlap) return { ok: false, x, y, mine: null, reason: 'Blocked by structure' };
+
+    return { ok: true, x, y, mine: null };
+}
+
+function findStructureOverlap(state: WarfrontState, x: number, y: number, radius: number): StructureState | null {
+    for (const id of Object.keys(state.structures)) {
+        const s = state.structures[id]!;
+        const minDist = radius + STRUCTURE_TYPES[s.type].radius + STRUCTURE_GAP;
+        if (distSq(s.x, s.y, x, y) < minDist * minDist) return s;
+    }
+    return null;
+}
+
+/** Block the cells a structure covers; returns the indices that were flipped (for restore on destroy). */
+export function blockStructureCells(state: WarfrontState, x: number, y: number, type: StructureTypeId): number[] {
+    const def = STRUCTURE_TYPES[type];
+    const flipped: number[] = [];
+    const minCol = worldToCol(x - def.radius);
+    const maxCol = worldToCol(x + def.radius);
+    const minRow = worldToRow(y - def.radius);
+    const maxRow = worldToRow(y + def.radius);
+    const r2 = def.radius * def.radius;
+    for (let row = minRow; row <= maxRow; row++) {
+        for (let col = minCol; col <= maxCol; col++) {
+            if (!inBounds(state.arena, col, row)) continue;
+            const cx = col * CELL + CELL / 2;
+            const cy = row * CELL + CELL / 2;
+            if (distSq(cx, cy, x, y) > r2) continue;
+            const idx = cellIndex(state.arena, col, row);
+            if (state.arena.walkable[idx] === 1) {
+                state.arena.walkable[idx] = 0;
+                flipped.push(idx);
+            }
+        }
+    }
+    return flipped;
+}
+
+export function unblockCells(state: WarfrontState, indices: number[]): void {
+    for (const idx of indices) {
+        state.arena.walkable[idx] = 1;
+    }
+}

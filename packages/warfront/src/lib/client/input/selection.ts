@@ -1,0 +1,123 @@
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
+import { distSq } from '$lib/game/simulation/entityHelpers';
+
+const PICK_PAD = 6;
+
+export interface PickResult {
+    id: string;
+    kind: 'unit' | 'structure';
+    owner: number;
+}
+
+/** Entity under the cursor: own units first, then structures, then visible enemies. */
+export function pickAt(
+    state: WarfrontState,
+    x: number,
+    y: number,
+    localSlot: number | null,
+    vision: VisionGrid | null
+): PickResult | null {
+    let best: PickResult | null = null;
+    let bestScore = Infinity;
+
+    const consider = (id: string, kind: 'unit' | 'structure', owner: number, ex: number, ey: number, radius: number) => {
+        const d2 = distSq(x, y, ex, ey);
+        const reach = radius + PICK_PAD;
+        if (d2 > reach * reach) return;
+        // Prefer own units, then own structures, then enemies; nearest within tier.
+        const tier = owner === localSlot ? (kind === 'unit' ? 0 : 1) : 2;
+        const score = tier * 1e9 + d2;
+        if (score < bestScore) {
+            bestScore = score;
+            best = { id, kind, owner };
+        }
+    };
+
+    const fogOn = state.gameplaySettings.fogOfWar && vision !== null && localSlot !== null;
+
+    for (const id of Object.keys(state.units)) {
+        const u = state.units[id]!;
+        if (fogOn && u.owner !== localSlot && !isPointVisible(vision!, u.x, u.y)) continue;
+        consider(id, 'unit', u.owner, u.x, u.y, UNIT_TYPES[u.type].radius);
+    }
+    for (const id of Object.keys(state.structures)) {
+        const s = state.structures[id]!;
+        if (fogOn && s.owner !== localSlot && !isPointVisible(vision!, s.x, s.y)) continue;
+        consider(id, 'structure', s.owner, s.x, s.y, STRUCTURE_TYPES[s.type].radius);
+    }
+    return best;
+}
+
+/** Own units inside a world-space rect; falls back to own structures when no units match. */
+export function pickInRect(
+    state: WarfrontState,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    localSlot: number | null
+): string[] {
+    if (localSlot === null) return [];
+    const minX = Math.min(x0, x1);
+    const maxX = Math.max(x0, x1);
+    const minY = Math.min(y0, y1);
+    const maxY = Math.max(y0, y1);
+
+    const units: string[] = [];
+    for (const id of Object.keys(state.units)) {
+        const u = state.units[id]!;
+        if (u.owner !== localSlot) continue;
+        if (u.x >= minX && u.x <= maxX && u.y >= minY && u.y <= maxY) units.push(id);
+    }
+    if (units.length > 0) return units;
+
+    for (const id of Object.keys(state.structures)) {
+        const s = state.structures[id]!;
+        if (s.owner !== localSlot) continue;
+        if (s.x >= minX && s.x <= maxX && s.y >= minY && s.y <= maxY) return [id];
+    }
+    return [];
+}
+
+/** All own units of the same type as `unitId` that are inside the current viewport. */
+export function pickSameTypeInView(
+    state: WarfrontState,
+    unitId: string,
+    localSlot: number | null,
+    viewMinX: number,
+    viewMinY: number,
+    viewMaxX: number,
+    viewMaxY: number
+): string[] {
+    const reference = state.units[unitId];
+    if (!reference || localSlot === null || reference.owner !== localSlot) return [unitId];
+    const ids: string[] = [];
+    for (const id of Object.keys(state.units)) {
+        const u = state.units[id]!;
+        if (u.owner !== localSlot || u.type !== reference.type) continue;
+        if (u.x >= viewMinX && u.x <= viewMaxX && u.y >= viewMinY && u.y <= viewMaxY) ids.push(id);
+    }
+    return ids;
+}
+
+/** Split a selection into commandable units vs structures. */
+export function splitSelection(state: WarfrontState, ids: Set<string>): { unitIds: string[]; structureIds: string[] } {
+    const unitIds: string[] = [];
+    const structureIds: string[] = [];
+    for (const id of ids) {
+        if (state.units[id]) unitIds.push(id);
+        else if (state.structures[id]) structureIds.push(id);
+    }
+    return { unitIds, structureIds };
+}
+
+/** Engineers among the selected units. */
+export function selectedEngineers(state: WarfrontState, unitIds: string[]): string[] {
+    return unitIds.filter(id => {
+        const u = state.units[id];
+        return u && UNIT_TYPES[u.type].buildPower > 0;
+    });
+}

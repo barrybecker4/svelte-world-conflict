@@ -19,6 +19,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - [Quantum Tic-Tac-Toe](./packages/quantum-tic-tac-toe/CONTEXT.md) — quantum marks and collapse
 - [Into the Singularity](./packages/into-the-singularity/CONTEXT.md) — grand-strategy economic simulation
 - [Tank Battle](./packages/tank-battle/CONTEXT.md) — real-time neon tank arena combat
+- [Warfront](./packages/warfront/CONTEXT.md) — Supreme Commander–inspired land RTS (streaming economy, HQ elimination)
 
 ## Relationships
 

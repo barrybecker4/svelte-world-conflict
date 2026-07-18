@@ -1,0 +1,40 @@
+name = "warfront"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ROOM_WORKER_URL = "http://127.0.0.1:8793"
+
+[[kv_namespaces]]
+binding = "WARFRONT_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[[services]]
+binding = "WARFRONT_ROOM_SERVICE"
+service = "warfront-room"
+
+[env.preview]
+vars = { ROOM_WORKER_URL = "https://warfront-room.barrybecker4.workers.dev" }
+
+[[env.preview.services]]
+binding = "WARFRONT_ROOM_SERVICE"
+service = "warfront-room"
+
+# Create with: npx wrangler kv namespace create "WARFRONT_KV" (placeholder id until replaced)
+[[env.preview.kv_namespaces]]
+binding = "WARFRONT_KV"
+id = "00000000000000000000000000000000"
+
+[env.production]
+vars = { ROOM_WORKER_URL = "https://warfront-room.barrybecker4.workers.dev" }
+
+[[env.production.services]]
+binding = "WARFRONT_ROOM_SERVICE"
+service = "warfront-room"
+
+# Create with: npx wrangler kv namespace create "WARFRONT_KV" (placeholder id until replaced)
+[[env.production.kv_namespaces]]
+binding = "WARFRONT_KV"
+id = "00000000000000000000000000000000"

@@ -1,0 +1,20 @@
+import type { Player, WarfrontState } from '$lib/game/entities/gameTypes';
+import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
+
+export function makeTestPlayer(slotIndex: number, isAI = false): Player {
+    return {
+        slotIndex,
+        name: `P${slotIndex}`,
+        color: '#3b82f6',
+        isAI,
+        eliminated: false,
+        unitsBuilt: 0,
+        unitsLost: 0,
+        unitsKilled: 0
+    };
+}
+
+export function makeTestState(playerCount = 2, settings?: Parameters<typeof createInitialState>[2]): WarfrontState {
+    const players = Array.from({ length: playerCount }, (_, i) => makeTestPlayer(i));
+    return createInitialState('test-game', players, settings);
+}

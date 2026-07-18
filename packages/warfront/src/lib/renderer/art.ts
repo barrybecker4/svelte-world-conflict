@@ -1,0 +1,286 @@
+import { Container, Graphics } from 'pixi.js';
+import type { StructureTypeId } from '$lib/game/constants/structureTypes';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+
+/**
+ * All art is procedural vector drawing (original, no external assets).
+ * Detailed art is drawn at 4x scale and rendered to a texture once per
+ * (type, team color); sprites scale it back down so zooming in stays crisp.
+ */
+export const ART_SCALE = 4;
+
+function darken(color: number, factor: number): number {
+    const r = Math.round(((color >> 16) & 0xff) * factor);
+    const g = Math.round(((color >> 8) & 0xff) * factor);
+    const b = Math.round((color & 0xff) * factor);
+    return (r << 16) | (g << 8) | b;
+}
+
+const HULL = 0x3d4148;
+const HULL_DARK = 0x2a2d33;
+const HULL_LIGHT = 0x565b64;
+const BARREL = 0x1e2126;
+const PANEL_LINE = 0x22252a;
+
+/** Body facing +x. Sized in world units * ART_SCALE. */
+export function drawUnit(type: UnitTypeId, teamColor: number): Graphics {
+    const g = new Graphics();
+    const s = ART_SCALE;
+    const team = teamColor;
+    const teamDark = darken(teamColor, 0.6);
+
+    switch (type) {
+        case 'engineer': {
+            // Compact dozer with a toolage arm.
+            g.roundRect(-8 * s, -6 * s, 16 * s, 12 * s, 2 * s).fill(HULL);
+            g.roundRect(-8 * s, -6 * s, 16 * s, 3 * s, 1.5 * s).fill(HULL_LIGHT);
+            g.roundRect(-6 * s, -4 * s, 9 * s, 8 * s, 1.5 * s).fill(team);
+            g.rect(-6 * s, -0.6 * s, 9 * s, 1.2 * s).fill(PANEL_LINE);
+            // Tracks
+            g.roundRect(-9 * s, -8 * s, 18 * s, 2.6 * s, 1.2 * s).fill(HULL_DARK);
+            g.roundRect(-9 * s, 5.4 * s, 18 * s, 2.6 * s, 1.2 * s).fill(HULL_DARK);
+            // Crane arm
+            g.rect(3 * s, -1.2 * s, 8 * s, 2.4 * s).fill(HULL_LIGHT);
+            g.circle(11 * s, 0, 2.4 * s).fill(teamDark).stroke({ width: s * 0.6, color: PANEL_LINE });
+            break;
+        }
+        case 'scout': {
+            // Fast wedge buggy.
+            g.poly([10 * s, 0, -7 * s, -6 * s, -4 * s, 0, -7 * s, 6 * s]).fill(HULL);
+            g.poly([8 * s, 0, -5 * s, -4 * s, -3 * s, 0, -5 * s, 4 * s]).fill(team);
+            g.circle(-5 * s, -6 * s, 2 * s).fill(HULL_DARK);
+            g.circle(-5 * s, 6 * s, 2 * s).fill(HULL_DARK);
+            g.circle(4 * s, 0, 1.4 * s).fill(0xcfe8ff);
+            break;
+        }
+        case 'tank': {
+            g.roundRect(-10 * s, -7 * s, 20 * s, 14 * s, 2.5 * s).fill(HULL);
+            // Tracks
+            g.roundRect(-11 * s, -9 * s, 22 * s, 3 * s, 1.4 * s).fill(HULL_DARK);
+            g.roundRect(-11 * s, 6 * s, 22 * s, 3 * s, 1.4 * s).fill(HULL_DARK);
+            for (let i = 0; i < 6; i++) {
+                g.rect((-10 + i * 3.6) * s, -9 * s, 1 * s, 3 * s).fill(PANEL_LINE);
+                g.rect((-10 + i * 3.6) * s, 6 * s, 1 * s, 3 * s).fill(PANEL_LINE);
+            }
+            // Hull plates
+            g.rect(-10 * s, -2 * s, 20 * s, 0.8 * s).fill(PANEL_LINE);
+            // Turret
+            g.circle(-1 * s, 0, 5.5 * s).fill(team).stroke({ width: s, color: teamDark });
+            g.rect(-1 * s, -1.2 * s, 13 * s, 2.4 * s).fill(BARREL);
+            g.rect(10.4 * s, -1.6 * s, 1.8 * s, 3.2 * s).fill(HULL_LIGHT);
+            break;
+        }
+        case 'heavyTank': {
+            g.roundRect(-13 * s, -9 * s, 26 * s, 18 * s, 3 * s).fill(HULL);
+            g.roundRect(-14 * s, -11.5 * s, 28 * s, 3.6 * s, 1.6 * s).fill(HULL_DARK);
+            g.roundRect(-14 * s, 7.9 * s, 28 * s, 3.6 * s, 1.6 * s).fill(HULL_DARK);
+            g.rect(-13 * s, -3 * s, 26 * s, 1 * s).fill(PANEL_LINE);
+            g.rect(-13 * s, 2 * s, 26 * s, 1 * s).fill(PANEL_LINE);
+            // Twin-barrel turret
+            g.circle(-2 * s, 0, 7.5 * s).fill(team).stroke({ width: 1.2 * s, color: teamDark });
+            g.rect(-2 * s, -3.4 * s, 16 * s, 2.4 * s).fill(BARREL);
+            g.rect(-2 * s, 1 * s, 16 * s, 2.4 * s).fill(BARREL);
+            g.circle(-2 * s, 0, 2.4 * s).fill(HULL_LIGHT);
+            break;
+        }
+        case 'mobileArtillery': {
+            g.roundRect(-10 * s, -7 * s, 20 * s, 14 * s, 2 * s).fill(HULL);
+            g.roundRect(-11 * s, -9 * s, 22 * s, 2.6 * s, 1.2 * s).fill(HULL_DARK);
+            g.roundRect(-11 * s, 6.4 * s, 22 * s, 2.6 * s, 1.2 * s).fill(HULL_DARK);
+            // Recoil bed + long tube raised at an angle (drawn foreshortened).
+            g.roundRect(-8 * s, -3.5 * s, 8 * s, 7 * s, 1.4 * s).fill(teamDark);
+            g.rect(-4 * s, -1.6 * s, 16 * s, 3.2 * s).fill(BARREL);
+            g.rect(11 * s, -2.2 * s, 2.4 * s, 4.4 * s).fill(HULL_LIGHT);
+            g.rect(-4 * s, -1.6 * s, 3 * s, 3.2 * s).fill(team);
+            break;
+        }
+        case 'rocketTruck': {
+            g.roundRect(-11 * s, -7 * s, 22 * s, 14 * s, 2 * s).fill(HULL);
+            g.roundRect(-12 * s, -9 * s, 24 * s, 2.6 * s, 1.2 * s).fill(HULL_DARK);
+            g.roundRect(-12 * s, 6.4 * s, 24 * s, 2.6 * s, 1.2 * s).fill(HULL_DARK);
+            // Cab
+            g.roundRect(6 * s, -5 * s, 5.5 * s, 10 * s, 1.4 * s).fill(team);
+            // Rocket rack: 2x3 tubes
+            g.roundRect(-9 * s, -5.5 * s, 13 * s, 11 * s, 1.4 * s).fill(teamDark);
+            for (let row = 0; row < 2; row++) {
+                for (let col = 0; col < 3; col++) {
+                    g.circle((-6.5 + col * 4) * s, (-2.6 + row * 5.2) * s, 1.7 * s)
+                        .fill(BARREL)
+                        .stroke({ width: 0.5 * s, color: HULL_LIGHT });
+                }
+            }
+            break;
+        }
+    }
+    return g;
+}
+
+/** Structures are drawn facing up (no heading). */
+export function drawStructure(type: StructureTypeId, teamColor: number): Graphics {
+    const g = new Graphics();
+    const s = ART_SCALE;
+    const r = STRUCTURE_TYPES[type].radius;
+    const team = teamColor;
+    const teamDark = darken(teamColor, 0.6);
+
+    switch (type) {
+        case 'hq': {
+            // Fortified command nexus: layered octagon with a glowing core.
+            g.regularPoly(0, 0, r * s, 8, Math.PI / 8).fill(HULL_DARK);
+            g.regularPoly(0, 0, r * 0.86 * s, 8, Math.PI / 8).fill(HULL);
+            g.regularPoly(0, 0, r * 0.62 * s, 8, Math.PI / 8).fill(teamDark).stroke({ width: s, color: PANEL_LINE });
+            g.regularPoly(0, 0, r * 0.4 * s, 4, Math.PI / 4).fill(team);
+            g.circle(0, 0, r * 0.18 * s).fill(0xffffff);
+            // Corner bastions
+            for (let i = 0; i < 4; i++) {
+                const angle = (Math.PI / 2) * i + Math.PI / 4;
+                const bx = Math.cos(angle) * r * 0.86 * s;
+                const by = Math.sin(angle) * r * 0.86 * s;
+                g.circle(bx, by, r * 0.16 * s).fill(HULL_LIGHT).stroke({ width: 0.8 * s, color: PANEL_LINE });
+            }
+            break;
+        }
+        case 'factory': {
+            g.roundRect(-r * s, -r * 0.85 * s, 2 * r * s, 1.7 * r * s, 3 * s).fill(HULL);
+            // Sawtooth roof
+            for (let i = 0; i < 3; i++) {
+                g.rect((-r + (i * 2 * r) / 3) * s, -r * 0.85 * s, (2 * r) / 3 * 0.55 * s, 1.7 * r * s).fill(HULL_LIGHT);
+            }
+            // Assembly bay door (front)
+            g.roundRect(-r * 0.55 * s, r * 0.25 * s, r * 1.1 * s, r * 0.55 * s, 1.5 * s).fill(teamDark);
+            g.rect(-r * 0.55 * s, r * 0.5 * s, r * 1.1 * s, 0.8 * s).fill(PANEL_LINE);
+            g.roundRect(-r * s, -r * 0.85 * s, 2 * r * s, r * 0.28 * s, 2 * s).fill(team);
+            break;
+        }
+        case 'powerPlant': {
+            g.circle(0, 0, r * s).fill(HULL);
+            g.circle(0, 0, r * 0.8 * s).fill(HULL_DARK);
+            // Reactor ring segments
+            for (let i = 0; i < 6; i++) {
+                const a0 = (i / 6) * Math.PI * 2;
+                g.moveTo(Math.cos(a0) * r * 0.78 * s, Math.sin(a0) * r * 0.78 * s)
+                    .arc(0, 0, r * 0.78 * s, a0, a0 + Math.PI / 6)
+                    .stroke({ width: 2.4 * s, color: team });
+            }
+            g.circle(0, 0, r * 0.34 * s).fill(0xfff1a8).stroke({ width: s, color: teamDark });
+            break;
+        }
+        case 'extractor': {
+            g.regularPoly(0, 0, r * s, 6, 0).fill(HULL);
+            g.regularPoly(0, 0, r * 0.72 * s, 6, 0).fill(teamDark);
+            // Drill head
+            g.circle(0, 0, r * 0.4 * s).fill(HULL_LIGHT).stroke({ width: s, color: PANEL_LINE });
+            g.circle(0, 0, r * 0.18 * s).fill(team);
+            break;
+        }
+        case 'tower': {
+            g.regularPoly(0, 0, r * s, 4, Math.PI / 4).fill(HULL_DARK);
+            g.regularPoly(0, 0, r * 0.7 * s, 4, Math.PI / 4).fill(HULL);
+            g.circle(0, 0, r * 0.46 * s).fill(team).stroke({ width: s, color: teamDark });
+            g.rect(-1.2 * s, -r * 1.05 * s, 2.4 * s, r * 1.05 * s).fill(BARREL);
+            break;
+        }
+        case 'heavyTower': {
+            g.regularPoly(0, 0, r * s, 4, Math.PI / 4).fill(HULL_DARK);
+            g.regularPoly(0, 0, r * 0.78 * s, 4, Math.PI / 4).fill(HULL);
+            g.circle(0, 0, r * 0.52 * s).fill(team).stroke({ width: 1.2 * s, color: teamDark });
+            g.rect(-3 * s, -r * 1.15 * s, 2.2 * s, r * 1.15 * s).fill(BARREL);
+            g.rect(0.8 * s, -r * 1.15 * s, 2.2 * s, r * 1.15 * s).fill(BARREL);
+            break;
+        }
+        case 'artillery': {
+            g.circle(0, 0, r * s).fill(HULL_DARK);
+            g.circle(0, 0, r * 0.74 * s).fill(HULL);
+            g.roundRect(-r * 0.3 * s, -r * 1.35 * s, r * 0.6 * s, r * 1.5 * s, 2 * s).fill(BARREL);
+            g.rect(-r * 0.4 * s, -r * 1.35 * s, r * 0.8 * s, r * 0.22 * s).fill(HULL_LIGHT);
+            g.circle(0, 0, r * 0.32 * s).fill(team).stroke({ width: s, color: teamDark });
+            break;
+        }
+        case 'heavyArtillery': {
+            g.circle(0, 0, r * s).fill(HULL_DARK);
+            g.regularPoly(0, 0, r * 0.85 * s, 8, 0).fill(HULL);
+            g.roundRect(-r * 0.24 * s, -r * 1.55 * s, r * 0.48 * s, r * 1.7 * s, 2 * s).fill(BARREL);
+            g.roundRect(-r * 0.4 * s, -r * 0.5 * s, r * 0.8 * s, r * s, 2 * s).fill(teamDark);
+            g.circle(0, 0, r * 0.3 * s).fill(team);
+            g.rect(-r * 0.5 * s, -r * 1.55 * s, r * s, r * 0.2 * s).fill(HULL_LIGHT);
+            break;
+        }
+        case 'researchPlant': {
+            g.roundRect(-r * s, -r * 0.8 * s, 2 * r * s, 1.6 * r * s, 4 * s).fill(HULL);
+            // Dome
+            g.circle(0, -r * 0.1 * s, r * 0.55 * s).fill(teamDark).stroke({ width: s, color: PANEL_LINE });
+            g.circle(0, -r * 0.1 * s, r * 0.3 * s).fill(0xbfe3ff);
+            // Antenna
+            g.rect(r * 0.5 * s, -r * 0.9 * s, 1.2 * s, r * 0.6 * s).fill(HULL_LIGHT);
+            g.circle(r * 0.52 * s, -r * 0.95 * s, 1.8 * s).fill(team);
+            break;
+        }
+    }
+    return g;
+}
+
+/** Flat strategic icon shown when zoomed far out; drawn at icon-space size ~12px. */
+export function drawUnitIcon(type: UnitTypeId, teamColor: number): Graphics {
+    const g = new Graphics();
+    const s = ART_SCALE;
+    switch (type) {
+        case 'engineer':
+            g.circle(0, 0, 5 * s).fill(teamColor).stroke({ width: 1.2 * s, color: 0x000000 });
+            g.rect(-2.4 * s, -0.8 * s, 4.8 * s, 1.6 * s).fill(0x000000);
+            g.rect(-0.8 * s, -2.4 * s, 1.6 * s, 4.8 * s).fill(0x000000);
+            break;
+        case 'scout':
+            g.poly([0, -5 * s, 4.4 * s, 3.6 * s, -4.4 * s, 3.6 * s]).fill(teamColor).stroke({ width: 1.2 * s, color: 0x000000 });
+            break;
+        case 'tank':
+        case 'heavyTank':
+            g.rect(-4.5 * s, -4.5 * s, 9 * s, 9 * s).fill(teamColor).stroke({ width: 1.2 * s, color: 0x000000 });
+            if (type === 'heavyTank') g.rect(-2 * s, -2 * s, 4 * s, 4 * s).fill(0x000000);
+            break;
+        case 'mobileArtillery':
+        case 'rocketTruck':
+            g.poly([0, -5.5 * s, 5 * s, 4 * s, -5 * s, 4 * s]).fill(teamColor).stroke({ width: 1.2 * s, color: 0x000000 });
+            g.circle(0, 0.8 * s, 1.6 * s).fill(0x000000);
+            break;
+    }
+    return g;
+}
+
+export function drawStructureIcon(type: StructureTypeId, teamColor: number): Graphics {
+    const g = new Graphics();
+    const s = ART_SCALE;
+    const size = type === 'hq' ? 10 : 7;
+    if (type === 'hq') {
+        g.regularPoly(0, 0, size * s, 5, 0).fill(teamColor).stroke({ width: 1.6 * s, color: 0x000000 });
+        g.regularPoly(0, 0, size * 0.45 * s, 5, 0).fill(0x000000);
+    } else {
+        g.rect(-size * s, -size * s, 2 * size * s, 2 * size * s)
+            .fill(teamColor)
+            .stroke({ width: 1.4 * s, color: 0x000000 });
+        if (type === 'factory') g.rect(-size * 0.5 * s, -size * 0.5 * s, size * s, size * s).fill(0x000000);
+        if (type === 'extractor') g.circle(0, 0, size * 0.45 * s).fill(0x000000);
+        if (type === 'tower' || type === 'heavyTower') {
+            g.poly([0, -size * 0.7 * s, size * 0.6 * s, size * 0.5 * s, -size * 0.6 * s, size * 0.5 * s]).fill(0x000000);
+        }
+        if (type === 'artillery' || type === 'heavyArtillery') {
+            g.rect(-size * 0.2 * s, -size * 0.85 * s, size * 0.4 * s, size * 1.1 * s).fill(0x000000);
+        }
+    }
+    return g;
+}
+
+/** Crystalline mass deposit marker. */
+export function drawMine(color: number, glow: number): Container {
+    const c = new Container();
+    const g = new Graphics();
+    const s = ART_SCALE;
+    g.regularPoly(0, 0, 13 * s, 6, Math.PI / 6).fill({ color, alpha: 0.18 });
+    g.poly([0, -9 * s, 6 * s, -2 * s, 3.4 * s, 7 * s, -3.4 * s, 7 * s, -6 * s, -2 * s]).fill(color).stroke({
+        width: s,
+        color: glow
+    });
+    g.poly([0, -9 * s, 2 * s, -2.4 * s, 0, 7 * s]).fill({ color: glow, alpha: 0.55 });
+    c.addChild(g);
+    return c;
+}
