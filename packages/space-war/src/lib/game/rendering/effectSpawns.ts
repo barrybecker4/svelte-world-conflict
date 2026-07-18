@@ -7,6 +7,7 @@ import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
 
 export interface PhaserFlashSpawn {
     slotIndex: number;
+    angle: number;
     beamLength: number;
 }
 
@@ -20,11 +21,13 @@ export function buildPhaserVisual(state: SpaceWarState, slotIndex: number, angle
     const ship = state.ships[slotIndex];
     if (!ship) return null;
 
-    const beam = computePhaserBeam(state, ship, angle ?? ship.angle);
+    const fireAngle = angle ?? ship.angle;
+    const beam = computePhaserBeam(state, ship, fireAngle);
     return {
         slotIndex,
         flash: {
             slotIndex,
+            angle: fireAngle,
             beamLength: beam.beamLength
         },
         impact: beam.hitX !== null && beam.hitY !== null ? { x: beam.hitX, y: beam.hitY, variant: 'phaser' } : null

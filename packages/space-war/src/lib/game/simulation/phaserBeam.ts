@@ -4,6 +4,8 @@ import { unwrapNearReference, wrappedDelta } from '$lib/game/simulation/toroidal
 
 export interface PhaserFlashDisplay {
     slotIndex: number;
+    /** Frozen heading at fire; origin follows the ship each frame. */
+    angle: number;
     beamLength: number;
     alpha: number;
 }
@@ -51,7 +53,7 @@ export function computePhaserBeam(state: SpaceWarState, ship: ShipState, angle =
             endY,
             other.x,
             other.y,
-            SPACE_WAR_CONSTANTS.SHIP_RADIUS,
+            SPACE_WAR_CONSTANTS.PHASER_SHIP_HIT_RADIUS,
             state.worldWidth,
             state.worldHeight
         );
@@ -117,7 +119,7 @@ export function isPhotonInBeam(
         endY,
         photon.x,
         photon.y,
-        SPACE_WAR_CONSTANTS.PHOTON_RADIUS,
+        SPACE_WAR_CONSTANTS.PHASER_PHOTON_HIT_RADIUS,
         width,
         height
     );

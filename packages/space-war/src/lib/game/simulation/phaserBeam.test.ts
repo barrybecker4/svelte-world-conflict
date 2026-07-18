@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
 import type { ShipState, SpaceWarState } from '$lib/game/entities/gameTypes';
-import { computePhaserBeam, phaserBeamDisplayEndpoints } from '$lib/game/simulation/phaserBeam';
+import {
+    computePhaserBeam,
+    isPhotonInBeam,
+    phaserBeamDisplayEndpoints
+} from '$lib/game/simulation/phaserBeam';
 import { unwrapNearReference } from '$lib/game/simulation/toroidal';
 
 function makeShip(overrides: Partial<ShipState> = {}): ShipState {
@@ -95,11 +99,25 @@ describe('computePhaserBeam', () => {
         const beam = computePhaserBeam(state, ship);
 
         expect(beam.beamLength).toBeCloseTo(
-            120 - SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET - SPACE_WAR_CONSTANTS.SHIP_RADIUS,
+            120 - SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET - SPACE_WAR_CONSTANTS.PHASER_SHIP_HIT_RADIUS,
             5
         );
         expect(beam.hitShip).toBe(target);
         expect(beam.hitX).not.toBeNull();
+    });
+
+    it('registers a glancing ship hit within the relaxed phaser radius', () => {
+        const ship = makeShip({ slotIndex: 0, x: 0, y: 0, angle: 0 });
+        const target = makeShip({
+            slotIndex: 1,
+            x: 120,
+            y: SPACE_WAR_CONSTANTS.PHASER_SHIP_HIT_RADIUS - 1
+        });
+        const state = makeState({ 0: ship, 1: target });
+
+        const beam = computePhaserBeam(state, ship);
+
+        expect(beam.hitShip).toBe(target);
     });
 
     it('stops at a planet before a ship behind it', () => {
@@ -117,6 +135,38 @@ describe('computePhaserBeam', () => {
         expect(beam.beamLength).toBeCloseTo(150 - SPACE_WAR_CONSTANTS.SHIP_NOSE_OFFSET - 80, 5);
         expect(beam.hitShip).toBeNull();
         expect(beam.hitX).not.toBeNull();
+    });
+});
+
+describe('isPhotonInBeam', () => {
+    it('hits photons near the beam within the relaxed phaser radius', () => {
+        const ship = makeShip({ x: 0, y: 0, angle: 0 });
+        const photon = {
+            id: 'p1',
+            x: 80,
+            y: SPACE_WAR_CONSTANTS.PHASER_PHOTON_HIT_RADIUS - 1,
+            vx: 0,
+            vy: 0,
+            ownerId: 1,
+            age: 0
+        };
+
+        expect(isPhotonInBeam(ship, photon, 300, 6000, 5000)).toBe(true);
+    });
+
+    it('misses photons outside the relaxed phaser radius', () => {
+        const ship = makeShip({ x: 0, y: 0, angle: 0 });
+        const photon = {
+            id: 'p1',
+            x: 80,
+            y: SPACE_WAR_CONSTANTS.PHASER_PHOTON_HIT_RADIUS + 2,
+            vx: 0,
+            vy: 0,
+            ownerId: 1,
+            age: 0
+        };
+
+        expect(isPhotonInBeam(ship, photon, 300, 6000, 5000)).toBe(false);
     });
 });
 

@@ -247,11 +247,10 @@ export function renderArenaFrame(
             const ship = state.ships[f.slotIndex];
             if (!ship || !ship.alive || ship.respawnTicksRemaining > 0) continue;
 
-            const isLocal = f.slotIndex === localSlotIndex;
-            const angle = isLocal && options.localPredictedAngle != null ? options.localPredictedAngle : ship.angle;
-
+            // Follow the rendered hull; keep fire-time angle so the flash does not sweep while turning.
+            const pose = resolveShipRenderPose(ship, ship.slotIndex, renderPositions);
             const { originX, originY, endX, endY } = phaserBeamDisplayEndpoints(
-                { shipX: ship.x, shipY: ship.y, angle, beamLength: f.beamLength },
+                { shipX: pose.x, shipY: pose.y, angle: f.angle, beamLength: f.beamLength },
                 refX,
                 refY,
                 worldWidth,

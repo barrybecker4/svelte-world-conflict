@@ -15,6 +15,10 @@ export const SPACE_WAR_CONSTANTS = {
     PLANET_RADIUS_MAX: 100,
     PLANET_MIN_SEPARATION: 300,
     PHOTON_RADIUS: 4,
+    /** Effective radius for phaser vs ship (wider than hull for playability). */
+    PHASER_SHIP_HIT_RADIUS: 18,
+    /** Effective radius for phaser vs photon (zero-thickness ray is too harsh at speed). */
+    PHASER_PHOTON_HIT_RADIUS: 12,
 
     TOTAL_ENERGY_CAPACITY: 100,
     POOL_CAPACITY_FLOOR_RATIO: 0.2,
