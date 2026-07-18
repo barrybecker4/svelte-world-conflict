@@ -103,7 +103,7 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     }
 
     submitAction(action: TAction): void {
-        if (this.slotIndex === null || !this.isConnected()) return;
+        if (!this.isConnected()) return;
         this.client.send({
             type: 'submitAction',
             action

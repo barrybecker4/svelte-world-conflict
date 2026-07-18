@@ -10,6 +10,7 @@
         selection: Set<string>;
         localSlotIndex: number | null;
         placingType: StructureTypeId | null;
+        attackMoveActive?: boolean;
         onPlaceStructure: (type: StructureTypeId) => void;
         onQueueUnit: (structureId: string, type: UnitTypeId) => void;
         onClearQueue: (structureId: string) => void;
@@ -25,6 +26,7 @@
         selection,
         localSlotIndex,
         placingType,
+        attackMoveActive = false,
         onPlaceStructure,
         onQueueUnit,
         onClearQueue,
@@ -78,7 +80,12 @@
                 {/each}
             </div>
             <div class="action-row">
-                <button class="cmd-btn" onclick={onAttackMove} title="Attack-move (A): left-click a point — same as right-click">
+                <button
+                    class="cmd-btn"
+                    class:active={attackMoveActive}
+                    onclick={onAttackMove}
+                    title="Attack-move (A): then click the ground. Clicking empty ground with units selected also attack-moves."
+                >
                     Attack Move
                 </button>
                 <button class="cmd-btn" onclick={onStop} title="Stop (S)">Stop</button>
@@ -235,6 +242,11 @@
     }
     .cmd-btn:hover {
         background: #1f2c4d;
+    }
+    .cmd-btn.active {
+        border-color: #38bdf8;
+        background: #0c4a6e;
+        color: #e0f2fe;
     }
     .cmd-btn:focus-visible {
         outline: 2px solid var(--game-accent, #38bdf8);

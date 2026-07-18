@@ -10,7 +10,7 @@
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { WarfrontRoomWebSocketClient } from '$lib/client/websocket/WarfrontRoomWebSocketClient';
     import { WarfrontSyncClient, cloneGameState } from '$lib/client/sync/WarfrontSyncClient';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { resolveLocalSlotIndex } from '$lib/client/stores/clientStorage';
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import {
@@ -45,6 +45,7 @@
     let localSlotIndex = $state<number | null>(null);
     let selection = $state<Set<string>>(new Set());
     let placingType = $state<StructureTypeId | null>(null);
+    let attackMoveActive = $state(false);
     let showResultOverlay = $state(false);
     let showResignConfirmModal = $state(false);
     let showInstructionsModal = $state(false);
@@ -150,8 +151,7 @@
     }
 
     onMount(async () => {
-        const creator = loadGameCreator(gameId);
-        if (creator) localSlotIndex = creator.playerSlotIndex;
+        localSlotIndex = resolveLocalSlotIndex(gameId, untrack(() => initialState.players));
 
         await audioSystem.enable();
 
@@ -210,6 +210,7 @@
         hudInterval = setInterval(() => {
             if (!renderer || !controller) return;
             placingType = controller.mode.kind === 'placing' ? controller.mode.structureType : null;
+            attackMoveActive = controller.mode.kind === 'attackMove';
             const state = syncClient.getSnapshot().state;
             if (minimap && state) {
                 minimap.draw(state, renderer.camera, renderer.viewWidth, renderer.viewHeight, localSlotIndex, vision);
@@ -336,6 +337,7 @@
                                 {selection}
                                 {localSlotIndex}
                                 {placingType}
+                                attackMoveActive={attackMoveActive}
                                 onPlaceStructure={handlePlaceStructure}
                                 onQueueUnit={handleQueueUnit}
                                 onClearQueue={handleClearQueue}

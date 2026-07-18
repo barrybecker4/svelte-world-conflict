@@ -1,0 +1,53 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+    clearGameCreator,
+    resolveLocalSlotIndex,
+    saveGameCreator,
+    savePlayerName
+} from '$lib/client/stores/clientStorage';
+
+describe('resolveLocalSlotIndex', () => {
+    beforeEach(() => {
+        clearGameCreator();
+        const store = new Map<string, string>();
+        vi.stubGlobal('localStorage', {
+            getItem: (k: string) => store.get(k) ?? null,
+            setItem: (k: string, v: string) => store.set(k, v),
+            removeItem: (k: string) => store.delete(k)
+        });
+    });
+
+    it('uses saved creator slot when present', () => {
+        saveGameCreator('g1', {
+            playerId: '0',
+            playerSlotIndex: 0,
+            playerName: 'Host',
+            isCreator: true
+        });
+        expect(
+            resolveLocalSlotIndex('g1', [
+                { slotIndex: 0, name: 'Host', isAI: false },
+                { slotIndex: 1, name: 'Bot', isAI: true }
+            ])
+        ).toBe(0);
+    });
+
+    it('falls back to matching player name', () => {
+        savePlayerName('Barry');
+        expect(
+            resolveLocalSlotIndex('g2', [
+                { slotIndex: 0, name: 'Other', isAI: false },
+                { slotIndex: 1, name: 'Barry', isAI: false }
+            ])
+        ).toBe(1);
+    });
+
+    it('falls back to the sole human player', () => {
+        expect(
+            resolveLocalSlotIndex('g3', [
+                { slotIndex: 0, name: 'Me', isAI: false },
+                { slotIndex: 1, name: 'Bot', isAI: true }
+            ])
+        ).toBe(0);
+    });
+});
