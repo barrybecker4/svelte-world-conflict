@@ -1,5 +1,13 @@
 # Depths & Dragons — agent coding hints
 
+**Scope:** This file applies only when working under `packages/depths-and-dragons` (and related `@dnd/game-core` work described below). It does not inherit or override [Mastery Quest AGENTS.md](../mastery-quest/AGENTS.md). Hierarchy: [../../AGENTS.md](../../AGENTS.md).
+
+## Overview
+
+Unofficial 5e-style multiplayer adventure with an LLM game master. Players chat; a structured turn pipeline (PlayerBeatPlan → Narrative → Bookkeeping → Sheet sync) produces Zod-validated JSON that the server applies to maps, objectives, and character sheets—never by parsing DM prose with regex.
+
+**Tech stack:** SvelteKit 2 / Svelte 5, TypeScript, Tailwind 4, Cloudflare Pages + Workers / Durable Objects, shared `multiplayer-framework` WebSockets, dedicated session worker for LLM + game WebSocket, pure rules in `@dnd/game-core` (`packages/dnd-game-core`).
+
 Domain glossary: [CONTEXT.md](./CONTEXT.md). Architecture decisions for this package: [0001-llm-only-game-state.md](docs/adr/0001-llm-only-game-state.md)–[0004-llm-json-normalization-in-worker.md](docs/adr/0004-llm-json-normalization-in-worker.md) (also listed in CONTEXT.md). Repo-wide ADRs: [CONTEXT-MAP.md](../../CONTEXT-MAP.md) ([0001-monorepo-shared-multiplayer-framework.md](../../docs/adr/0001-monorepo-shared-multiplayer-framework.md)–[0005-agpl-network-copyleft.md](../../docs/adr/0005-agpl-network-copyleft.md)).
 
 ## Module boundaries (`@dnd/game-core`)

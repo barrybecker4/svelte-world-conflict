@@ -1,5 +1,13 @@
 # Mastery Quest — Agent Instructions
 
+**Scope:** This file applies only when working under `packages/mastery-quest`. It does not inherit or override [Depths & Dragons AGENTS.md](../depths-and-dragons/AGENTS.md). Hierarchy: [../../AGENTS.md](../../AGENTS.md).
+
+## Overview
+
+AI teaching game where students race to mastery on a configurable topic. An LLM evaluation phase emits structured mastery deltas; a session worker runs per-student adaptive instruction over WebSockets.
+
+**Tech stack:** SvelteKit 2 / Svelte 5, TypeScript, Cloudflare Pages + Workers / Durable Objects, `multiplayer-framework`, Mastery Quest session worker (LLM), shared types/logic in `mastery-quest-core`.
+
 This file gives coding agents the critical rules they must follow when working in this package.
 
 ## LLM-Only Mastery State (Non-Negotiable)
