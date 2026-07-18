@@ -134,7 +134,7 @@ export class CommandController {
 
     /** Right-click-style command issued from the minimap. */
     commandAtWorld(x: number, y: number, queue: boolean): void {
-        this.issueGroundCommand(x, y, 'move', queue);
+        this.issueGroundCommand(x, y, 'attackMove', queue);
     }
 
     private emitSelection(): void {
@@ -344,6 +344,7 @@ export class CommandController {
                 order: { kind: 'attack', x: target?.x ?? world.x, y: target?.y ?? world.y, targetId: picked.id },
                 queue: e.shiftKey
             });
+            this.mode = { kind: 'normal' };
             return;
         }
 
@@ -359,11 +360,14 @@ export class CommandController {
                     order: { kind, x: target.x, y: target.y, targetId: picked.id },
                     queue: e.shiftKey
                 });
+                this.mode = { kind: 'normal' };
                 return;
             }
         }
 
-        this.issueGroundCommand(world.x, world.y, 'move', e.shiftKey);
+        // Default ground order is attack-move; without Shift this replaces any prior orders.
+        this.issueGroundCommand(world.x, world.y, 'attackMove', e.shiftKey);
+        this.mode = { kind: 'normal' };
     }
 
     private issueGroundCommand(x: number, y: number, kind: 'move' | 'attackMove', queue: boolean): void {

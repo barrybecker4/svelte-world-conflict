@@ -78,7 +78,7 @@
                 {/each}
             </div>
             <div class="action-row">
-                <button class="cmd-btn" onclick={onAttackMove} title="Attack-move (A): engage everything on the way">
+                <button class="cmd-btn" onclick={onAttackMove} title="Attack-move (A): left-click a point — same as right-click">
                     Attack Move
                 </button>
                 <button class="cmd-btn" onclick={onStop} title="Stop (S)">Stop</button>

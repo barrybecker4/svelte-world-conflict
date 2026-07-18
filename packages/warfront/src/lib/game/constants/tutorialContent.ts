@@ -3,8 +3,8 @@ export const TUTORIAL_CARDS = [
         title: 'Command Your Army',
         content: [
             'Left-click to select a unit; drag to lasso a group. Double-click selects all of the same type on screen.',
-            'Right-click to move. Right-click an enemy to attack. Press A then click to attack-move.',
-            'Hold Shift to queue orders. Ctrl+1–5 saves a control group; 1–5 recalls it.'
+            'Right-click to attack-move (engage on the way). Right-click again to change destination. Right-click an enemy to attack.',
+            'Hold Shift to queue orders. Press A then left-click for attack-move via the cursor. Ctrl+1–5 saves a control group; 1–5 recalls it.'
         ]
     },
     {
