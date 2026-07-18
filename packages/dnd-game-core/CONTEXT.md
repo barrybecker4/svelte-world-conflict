@@ -30,8 +30,16 @@ _Avoid_: adventure text blob (unversioned)
 Which characters are grouped together on the **Exploration map**; split and regroup come from **Player beat plan** JSON only. TypeScript may reject incoherent split `actionText` or skip apply when the beat plan signals door/check focus — it does not parse player chat for split, regroup, or door intent.
 _Avoid_: formation, party split (vague)
 
+**Companion**:
+Named traveling NPC on a roster (`dnd.companions`); auto-follows a party group; GM sheet in `dnd.companionSheets`. Not a PC seat in **Party layout**.
+_Avoid_: hireling, extra slot
+
+**Force**:
+Aggregate army/militia (`dnd.forces`) with count/quality/morale; auto-follows a party group; no soldier sheets.
+_Avoid_: companion swarm
+
 **Character sheet**:
-Per-PC rules state (abilities, HP, inventory, spell slots, etc.) updated via validated **Sheet delta** records.
+Per-PC rules state (abilities, HP, inventory, spell slots, etc.) updated via validated **Sheet delta** records. Companion sheets use the same shape under `dnd.companionSheets`.
 _Avoid_: stat block (paper SRD sense)
 
 **Player beat plan**:

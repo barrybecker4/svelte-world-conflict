@@ -6,6 +6,16 @@ export type { EventKind, GameEvent, EventLog } from './event/types';
 
 export type { PartyGroup, PartyLayout } from './party/types';
 
+export type { CompanionStatus, CompanionRecord, CompanionRoster } from './companion/types';
+
+export type {
+    ForceStatus,
+    ForceQuality,
+    ForceMorale,
+    ForceRecord,
+    ForceRoster
+} from './force/types';
+
 export type { ChatAuthor, ChatKind, ChatMessage } from './chat/types';
 
 export type {

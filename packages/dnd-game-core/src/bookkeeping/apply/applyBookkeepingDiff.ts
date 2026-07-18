@@ -2,6 +2,7 @@ import type { GameRecord } from '../../types';
 import type { BookkeepingDiff } from '../schema';
 import {
     appendBookkeepingLogEvents,
+    applyBookkeepingCompanionsAndForces,
     applyBookkeepingMapChanges,
     applyBookkeepingObjectiveProgress,
     applyBookkeepingPartyRegroup,
@@ -32,4 +33,5 @@ export function applyBookkeepingDiff(
     finalizeBookkeepingCampaignMap(game, scenario);
     applyBookkeepingPartyRegroup(game, diff, now, options);
     applyBookkeepingObjectiveProgress(game, diff, scenario);
+    applyBookkeepingCompanionsAndForces(game, diff, threadId);
 }

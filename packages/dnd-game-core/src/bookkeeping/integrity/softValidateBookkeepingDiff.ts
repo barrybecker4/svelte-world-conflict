@@ -10,6 +10,7 @@ import { validateDoors } from './validateDoors';
 import { validateSheetDeltas, validateDefeats } from './validateDefeats';
 import { validateObjectives } from './validateObjectives';
 import { validateDiscover } from './validateDiscover';
+import { validateCompanionsAndForces } from './validateCompanionsAndForces';
 
 export type SoftValidateBookkeepingOpts = {
     /** Unused; kept for call-site compatibility with the former worker signature. */
@@ -21,14 +22,16 @@ function runSoftValidate(
     diff: BookkeepingDiff,
     ctx: BookkeepingValidationContext
 ): BookkeepingValidationWarning[] {
-    if (!ctx.beatPlan) return [];
+    const companionForceWarnings = validateCompanionsAndForces(diff, ctx);
+    if (!ctx.beatPlan) return companionForceWarnings;
     return [
         ...validateMovementAndSpells(diff, ctx),
         ...validateDoors(diff, ctx),
         ...validateSheetDeltas(diff, ctx),
         ...validateDefeats(diff, ctx),
         ...validateObjectives(diff, ctx),
-        ...validateDiscover(diff, ctx)
+        ...validateDiscover(diff, ctx),
+        ...companionForceWarnings
     ];
 }
 

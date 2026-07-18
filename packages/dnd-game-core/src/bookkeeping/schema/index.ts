@@ -4,5 +4,7 @@ export * from './visualEntitySchema';
 export * from './mapUpdateSchema';
 export * from './eventDeltaSchema';
 export * from './objectiveUpdateSchema';
+export * from './companionUpdateSchema';
+export * from './forceUpdateSchema';
 export * from './bookkeepingDiffSchema';
 export * from './compressedSummarySchema';

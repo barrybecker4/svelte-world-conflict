@@ -32,6 +32,7 @@ import { formatVerbosityStyleLine, formatVerbosityLeadLine } from './verbosityPr
 import { resolveNarrativeVerbosity } from '@dnd/game-core/game/narrativeVerbosity';
 import type { DmPromptContext } from './types';
 import { visibleThreadIdsForActiveThread } from './threadContext';
+import { MAIN_PARTY_GROUP_ID } from '@dnd/game-core/party/partyLayout';
 
 export type { DmPromptContext } from './types';
 
@@ -42,6 +43,28 @@ function formatSheetLine(s: CharacterSheet): string {
         `${s.name} (${s.race} ${s.class} L${s.level}, ${gender}, ${pronouns}, HP ${s.hp.current}/${s.hp.max}, AC ${s.ac}` +
         `${s.conditions.length ? ', ' + s.conditions.join(', ') : ''})`
     );
+}
+
+function formatTravelingCastForPrompt(game: GameRecord, followGroupId: string): string {
+    const lines: string[] = [];
+    for (const c of Object.values(game.dnd.companions?.byId ?? {})) {
+        if (c.status !== 'active' || c.followGroupId !== followGroupId) continue;
+        const sheet = game.dnd.companionSheets?.[c.id];
+        if (sheet) {
+            lines.push(`Companion: ${formatSheetLine(sheet)} [id=${c.id}]`);
+        } else {
+            lines.push(`Companion: ${c.name} [id=${c.id}]`);
+        }
+    }
+    for (const f of Object.values(game.dnd.forces?.byId ?? {})) {
+        if (f.status !== 'active' || f.followGroupId !== followGroupId) continue;
+        lines.push(
+            `Force: ${f.label} (count ${f.count}` +
+                `${f.quality ? `, ${f.quality}` : ''}` +
+                `${f.morale ? `, morale ${f.morale}` : ''}) [id=${f.id}]`
+        );
+    }
+    return lines.join('\n');
 }
 
 function formatPlayerTurnParticipationForPrompt(
@@ -83,19 +106,37 @@ export function buildDmSystemPrompt(game: GameRecord, rules: RagSnippet[], ctx?:
     let presentBlock: string;
     let elsewhereBlock: string;
 
+    const presentGroupId =
+        ctx != null
+            ? (game.dnd.party!.groups.find(g => g.threadId === ctx.threadId)?.id ??
+              game.dnd.party!.groups.find(g => g.memberSlots.some(s => ctx.presentSlots.includes(s)))
+                  ?.id ??
+              MAIN_PARTY_GROUP_ID)
+            : (game.dnd.party!.groups[0]?.id ?? MAIN_PARTY_GROUP_ID);
+
     if (ctx && game.dnd.party!.groups.length > 1) {
         const presentSheets = ctx.presentSlots.map(slot => sheets[String(slot)]).filter(Boolean);
-        presentBlock = presentSheets.map(formatSheetLine).join('\n') || '(none)';
+        const travelerLines = formatTravelingCastForPrompt(game, presentGroupId);
+        presentBlock =
+            [presentSheets.map(formatSheetLine).join('\n'), travelerLines].filter(Boolean).join('\n') ||
+            '(none)';
 
         const elsewhereGroups = game.dnd.party!.groups.filter(
             g => !g.memberSlots.some(s => ctx.presentSlots.includes(s))
         );
         elsewhereBlock =
             elsewhereGroups
-                .map(g => `- ${groupLabel(g, sheets)} (separate scene; no knowledge of their actions)`)
+                .map(g => {
+                    const travelers = formatTravelingCastForPrompt(game, g.id);
+                    const base = `- ${groupLabel(g, sheets)} (separate scene; no knowledge of their actions)`;
+                    return travelers ? `${base}\n  ${travelers.replace(/\n/g, '\n  ')}` : base;
+                })
                 .join('\n') || '(none)';
     } else {
-        presentBlock = allSheets.map(formatSheetLine).join('\n') || '(forming party)';
+        const travelerLines = formatTravelingCastForPrompt(game, presentGroupId);
+        presentBlock =
+            [allSheets.map(formatSheetLine).join('\n'), travelerLines].filter(Boolean).join('\n') ||
+            '(forming party)';
         elsewhereBlock = '(everyone present)';
     }
 
@@ -297,7 +338,8 @@ ${verbosityStyleLine}
 - Use character names from PRESENT IN THIS SCENE; do not swap classes, races, or roles between PCs.
 - Never write "Combat Status" or append stat blocks (HP, AC, spell slots, XP) to narration. Describe wounds, fatigue, and recovery in prose only; players read HP and AC on their character sheets and the system updates sheets from bookkeeping. Do not mention XP totals or level numbers in combat beats — the server posts level-up summaries when characters advance.
 - Never output internal directive markers (<BEGIN ...>, <END ...>), enemy roster lists ("Enemies:" with counts), or SERVER ROLL lines in narration. Server rolls in the prompt are authoritative context only—weave results into prose without echoing roll labels or mechanical blocks.
-- Never reveal enemy or NPC mechanical stats (HP, AC, attack bonuses, save DCs). Describe how hurt or dangerous they look, not numbers.
+- Never reveal enemy or NPC mechanical stats (HP, AC, attack bonuses, save DCs). Describe how hurt or dangerous they look, not numbers. Companion sheets in PRESENT are GM-only context — do not dump their full stats to players in prose unless the party has learned those facts through inquiry.
+- TRAVELING CAST: Active companions and forces listed in PRESENT IN THIS SCENE travel with this group and stay colocated until fiction dismisses them, they die, or a force is disbanded/wiped. Keep them present in narration when they are traveling with the party. Never tell players to use an admin/GM "roster panel", "Add Character", or "Invite to Party" UI — recruitment and dismissal are handled by bookkeeping JSON from their chat.
 - SPATIAL ORIENTATION (concrete layout every beat where the party moves or explores—helps players orient and syncs the exploration map):
   - Use compass directions (north, south, east, west) for movement, passages, exits, and doors—not vague "ahead/behind/forward" alone. The room's own floor may extend in any direction (e.g. "the chamber stretches north into shadow"); that is interior space, NOT an exit. Only call a direction a passage, doorway, exit, or route when COMPASS NAV lists it as open or blocked for that bearing.
   - Keep bearings/exits consistent with COMPASS NAV, CURRENT EXPLORATION MAP, and ROOM EXITS FROM PARTY POSITION. Do not invent a north/east/west/south exit that contradicts mapped connections. COMPASS NAV is the authoritative truth table and mirrors the player's map buttons exactly.

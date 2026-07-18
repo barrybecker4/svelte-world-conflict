@@ -84,6 +84,22 @@ _Avoid_: quest flag, goal
 How the party is split or grouped on the map; regroup must come from beat-plan JSON, not chat keywords.
 _Avoid_: formation, group split
 
+**Companion**:
+Named traveling NPC attached to a party group until dismissed or dead; not a PC seat. Recruited via bookkeeping `companionUpdate`.
+_Avoid_: hireling slot, party member (when PC seat is meant)
+
+**Companion sheet**:
+GM-only full character sheet for a **Companion**; never broadcast to clients. Updated via **Sheet sync** **Deltas**.
+_Avoid_: NPC tab, shared sheet
+
+**Force**:
+Aggregate troop body (militia, army, warband) with headcount/quality/morale; no per-soldier sheets. Managed via bookkeeping `forceUpdate`.
+_Avoid_: companion army, NPC swarm (as individual sheets)
+
+**Known fact**:
+Player-visible discovery fragment about a **Companion** or **Force** (inquiry unlocks); not full sheet stats.
+_Avoid_: revealed sheet, fog unlock (map sense)
+
 **Movement intent**:
 Structured map UI payload for where a character moves; applied with beat plan, not inferred from free text.
 _Avoid_: click path, drag move

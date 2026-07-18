@@ -37,6 +37,8 @@ sequenceDiagram
 
 **OOC-only beats** skip beat-plan and strip most on-map bookkeeping (`visualEntities` and travel/discovery `mapUpdate` fields). The bookkeeping LLM reads player turns and narrative from its user prompt and must emit explicit `deltas`, `mapUpdate.entityStates`, or `objectiveUpdate` — the server does not infer OOC intent from text.
 
+**Companions and forces:** Named traveling NPCs use bookkeeping `companionUpdate` (GM sheets in `dnd.companionSheets`, hidden from clients). Armies/militias use `forceUpdate` aggregates (count/morale; no soldier sheets). Both auto-follow the party group after PC movement. Soft caps apply (~8 companions, ~5 forces). Never invent an admin “roster panel” — recruit/dismiss/raise/disband only via these JSON fields.
+
 **Emergency dev flag:** `DND_SKIP_BEAT_PLAN=true` skips the beat-plan LLM (empty plan). Movement is **not** inferred from player chat — use map UI `movementIntent` or fix beat-plan prompts when `movement_beat_plan_missing` appears in logs.
 
 ---

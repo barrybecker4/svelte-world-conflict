@@ -7,6 +7,8 @@ import type { CharacterSheet, PlayerSetup } from '../character/types';
 import type { ChatMessage, ChatKind } from '../chat/types';
 import type { EventLog } from '../event/types';
 import type { PartyLayout } from '../party/types';
+import type { CompanionRoster } from '../companion/types';
+import type { ForceRoster } from '../force/types';
 import type { CampaignLevelsState } from '../level/types';
 import type { ExplorationMap, PendingImage, VisualEntity } from '../map/types';
 import type { ScenarioObjectiveProgress } from '../scenario/types';
@@ -27,6 +29,12 @@ export interface DndGameState {
     difficulty?: GameDifficulty;
     objectiveProgress?: ScenarioObjectiveProgress;
     sheets: Record<string, CharacterSheet>;
+    /** Named traveling NPCs (not PC seats). */
+    companions?: CompanionRoster;
+    /** GM-only full sheets for companions; never sent to clients. */
+    companionSheets?: Record<string, CharacterSheet>;
+    /** Aggregate forces (armies / militias); no per-soldier sheets. */
+    forces?: ForceRoster;
     log: EventLog;
     chatTail: ChatMessage[];
     party?: PartyLayout;

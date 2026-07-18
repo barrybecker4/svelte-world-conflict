@@ -2,6 +2,8 @@ import type { ChatMessage, GameRecord } from '../types';
 import { ensurePartyLayout } from '../party/partyMigration';
 import { activeThreadIdForSlot, visibleThreadIdsForSlot } from '../party/partyLayout';
 import { pendingSceneImageForSlot, visiblePendingImagesForSlot } from '../sceneImage/state';
+import { clientSafeCompanions } from '../companion/companionVisibility';
+import { clientSafeForces } from '../force/forceVisibility';
 
 export function visibleThreadIdsForGame(game: GameRecord, slot: number): string[] {
     ensurePartyLayout(game.dnd);
@@ -34,7 +36,10 @@ export function filterGameRecordForSlot(game: GameRecord, slot: number): GameRec
             chatTail: visibleChatForSlot(game, slot),
             pendingImage,
             pendingImagesByThread: visiblePendingImagesForSlot(game.dnd, slot),
-            rollTheater
+            rollTheater,
+            companions: clientSafeCompanions(game.dnd.companions),
+            forces: clientSafeForces(game.dnd.forces),
+            companionSheets: undefined
         }
     };
 }

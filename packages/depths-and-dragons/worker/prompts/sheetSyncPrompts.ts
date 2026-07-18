@@ -13,9 +13,9 @@ export function buildSheetSyncSystem(ctx?: SheetSyncPromptContext): string {
           : '';
     return `You interpret player messages and DM narrative for a D&D 5e session. Output only valid JSON with a "deltas" array.
 
-Your only job: decide character sheet changes for the witnessing sheetIds listed in the user prompt.${oocNote}
+Your only job: decide character sheet changes for the witnessing sheetIds listed in the user prompt (PC slots and any active companion sheet ids).${oocNote}
 
-Read player turns for intent (loot, purchases, damage, healing, level-up requests, inventory questions, "my sheet still shows…", opening containers, etc.). Read the narrative for what happened in fiction. Compare every witnessing PC to CURRENT SHEETS.
+Read player turns for intent (loot, purchases, damage, healing, level-up requests, inventory questions, "my sheet still shows…", opening containers, etc.). Read the narrative for what happened in fiction. Compare every witnessing PC and listed companion to CURRENT SHEETS. Forces (armies) have no sheets — do not invent soldier sheetIds.
 
 Emit sheet deltas when fiction or the player indicates a change is needed:
 - goldAdd / silverAdd for coin gained or spent (positive to add, negative to spend; sp uses silverAdd)
@@ -25,7 +25,7 @@ Emit sheet deltas when fiction or the player indicates a change is needed:
 - spellSlotUse when AUTHORITATIVE PLAYER BEAT PLAN lists spellCasts for that PC
 - longRest: true after a long rest
 
-Use sheetId keys exactly as in CURRENT SHEETS (e.g. "0"). If no sheet changes are needed, return { "deltas": [] }.
+Use sheetId keys exactly as in CURRENT SHEETS (e.g. "0" for PCs, "npc-mira" for companions). If no sheet changes are needed, return { "deltas": [] }.
 
 Always wrap HP in a deltas entry with sheetId and an "hp" object — never return a bare {"current":N,"max":M} object at the top level or inside deltas without sheetId.
 
@@ -52,16 +52,18 @@ export function buildSheetSyncUser(
     beatPlan?: PlayerBeatPlan
 ): string {
     const sheetsBlock = formatSheetSnapshot(game);
-    const witness =
+    const pcWitness =
         presentSlots.length > 0
-            ? presentSlots.map(s => `"${s}"`).join(', ')
-            : Object.keys(game.dnd.sheets)
-                  .map(k => `"${k}"`)
-                  .join(', ');
+            ? presentSlots.map(s => `"${s}"`)
+            : Object.keys(game.dnd.sheets).map(k => `"${k}"`);
+    const companionWitness = Object.entries(game.dnd.companions?.byId ?? {})
+        .filter(([, c]) => c.status === 'active')
+        .map(([id]) => `"${id}"`);
+    const witness = [...pcWitness, ...companionWitness].join(', ');
     const beatPlanBlock = beatPlan
         ? `\n\nAUTHORITATIVE PLAYER BEAT PLAN (match spellCasts with spellSlotUse on the caster's sheetId):\n${formatBeatPlanForPrompt(beatPlan)}`
         : '';
-    return `Witnessing sheetIds (emit deltas only for these): ${witness}
+    return `Witnessing sheetIds (emit deltas only for these; companions use their npc id): ${witness || '(none)'}
 
 Narrative:
 """${narrative}"""

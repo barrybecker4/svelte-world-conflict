@@ -10,6 +10,13 @@ import { ensureExplorationMap, prepareExplorationMapForRender, slotsWitnessingTh
 import { hydrateCampaignLevels, scenarioUsesBlueprintLevels } from '../../level/levelState';
 import { applyGameMapUpdate, applyValidatedPlayerMovement, resolveGameMapUpdate } from '../../map/applyGameMapUpdate';
 import { applyObjectiveUpdate, ensureObjectiveProgress } from '../../scenario/objectiveProgress';
+import { applyCompanionUpdate } from '../../companion/applyCompanionUpdate';
+import { applyForceUpdate } from '../../force/applyForceUpdate';
+import {
+    autoFollowAfterPcMove,
+    followGroupIdForSlots,
+    autoFollowTravelersForGroup
+} from '../../party/followTravelers';
 
 export interface ApplyBookkeepingOptions {
     narrative?: string;
@@ -72,6 +79,10 @@ export function applyBookkeepingMapChanges(
     const witnessingSlots = slotsWitnessingThread(game, threadId);
     if (options?.validatedMovement?.status === 'accepted' && !options?.movementAlreadyApplied) {
         applyValidatedPlayerMovement(game, options.validatedMovement, witnessingSlots);
+        const dest = options.validatedMovement.mapUpdate.move?.[0]?.locationId;
+        if (dest) {
+            autoFollowAfterPcMove(game, witnessingSlots, dest);
+        }
     }
 
     const mapUpdate = resolveGameMapUpdate(game, diff.mapUpdate, {
@@ -84,6 +95,19 @@ export function applyBookkeepingMapChanges(
         validatedMovement: options?.validatedMovement,
         movementAlreadyApplied: options?.movementAlreadyApplied
     });
+
+    // Freeform / bookkeeping moves: follow to any destination in mapUpdate.move
+    const moveDest = mapUpdate?.move?.find(m => m.locationId.trim())?.locationId?.trim();
+    if (moveDest && options?.validatedMovement?.status !== 'accepted') {
+        const moveSlots = (mapUpdate?.move ?? [])
+            .map(m => parseInt(m.slot, 10))
+            .filter(n => !Number.isNaN(n));
+        if (moveSlots.length) {
+            autoFollowAfterPcMove(game, moveSlots, moveDest);
+        } else {
+            autoFollowTravelersForGroup(game, followGroupIdForSlots(game, witnessingSlots), moveDest);
+        }
+    }
 }
 
 export function finalizeBookkeepingCampaignMap(game: GameRecord, scenario: Scenario | undefined): void {
@@ -106,6 +130,29 @@ export function applyBookkeepingPartyRegroup(
     }
     if (options?.movementAlreadyApplied || (diff.mapUpdate?.move?.length ?? 0) > 0) {
         regroupIfAllPartySlotsCoLocated(game, now);
+    }
+}
+
+export function applyBookkeepingCompanionsAndForces(
+    game: GameRecord,
+    diff: BookkeepingDiff,
+    threadId: string
+): void {
+    applyCompanionUpdate(game, diff.companionUpdate, threadId);
+    applyForceUpdate(game, diff.forceUpdate, threadId);
+
+    // Place newly recruited travelers with their follow group if PCs have a map position.
+    const map = game.dnd.explorationMap;
+    if (!map) return;
+    const groupId = followGroupIdForSlots(
+        game,
+        slotsWitnessingThread(game, threadId)
+    );
+    const anchorSlot = slotsWitnessingThread(game, threadId)[0];
+    const loc =
+        anchorSlot != null ? map.positions[String(anchorSlot)]?.trim() : undefined;
+    if (loc) {
+        autoFollowTravelersForGroup(game, groupId, loc);
     }
 }
 

@@ -12,6 +12,7 @@ import {
 } from '../level/runtime/applyBlueprintMapUpdate';
 import { applyMapUpdate, hasMapUpdateContent } from './core/explorationMapUpdates';
 import { stripMovementFromMapUpdate } from './core/stripMovementFromMapUpdate';
+import { autoFollowAfterPcMove } from '../party/followTravelers';
 
 /** Map fields allowed on OOC-only beats (corrections, not travel/discovery). */
 export function pickOocAllowedMapUpdate(mapUpdate: MapUpdate | undefined): MapUpdate | undefined {
@@ -144,5 +145,9 @@ export function applyValidatedPlayerMovement(
         if (game.dnd.explorationMap) {
             prepareExplorationMapForRender(game.dnd.explorationMap);
         }
+    }
+    const dest = validated.mapUpdate.move?.[0]?.locationId?.trim();
+    if (dest) {
+        autoFollowAfterPcMove(game, witnessingSlots, dest);
     }
 }

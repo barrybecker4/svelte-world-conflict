@@ -2,6 +2,7 @@
     import type { GameRecord } from '@dnd/game-core/types';
     import { getGroupForSlot, groupLabel } from '@dnd/game-core/party/partyLayout';
     import { ensureGameParty } from '@dnd/game-core/party/partyMigration';
+    import { publicForceSize } from '@dnd/game-core/force/forceSizeBand';
 
     interface Props {
         game: GameRecord;
@@ -21,8 +22,24 @@
 
     const elsewhereSummary = $derived(otherGroups.map(g => groupLabel(g, game.dnd.sheets)).join('; '));
 
+    const groupCompanions = $derived(
+        Object.values(game.dnd.companions?.byId ?? {}).filter(
+            c => c.status === 'active' && c.followGroupId === myGroup?.id
+        )
+    );
+
+    const groupForces = $derived(
+        Object.values(game.dnd.forces?.byId ?? {}).filter(
+            f => f.status === 'active' && f.followGroupId === myGroup?.id
+        )
+    );
+
     function isAiSlot(slot: number): boolean {
         return game.players.find(p => p.slotIndex === slot)?.isAI === true;
+    }
+
+    function forceDisplaySize(force: (typeof groupForces)[number]): string {
+        return force.publicSize ?? publicForceSize(force);
     }
 </script>
 
@@ -45,7 +62,22 @@
                         <span class="name-member">{game.dnd.sheets[String(slot)]?.name ?? `Player ${slot}`}</span>
                     {/if}
                 {/each}
+                {#each groupCompanions as companion (companion.id)}
+                    <span class="name-sep">, </span>
+                    <span class="name-companion" title={companion.knownFacts.join(', ') || undefined}
+                        >{companion.name}</span
+                    >
+                {/each}
             </span>
+            {#if groupForces.length}
+                <span class="force-list">
+                    {#each groupForces as force (force.id)}
+                        <span class="force-chip" title={force.knownFacts.join(', ') || undefined}>
+                            {force.label} · {forceDisplaySize(force)}
+                        </span>
+                    {/each}
+                </span>
+            {/if}
         {/if}
         {#if multipleGroups && elsewhereSummary}
             <span class="elsewhere">· Elsewhere: {elsewhereSummary}</span>
@@ -112,6 +144,22 @@
     .name-companion {
         color: #c4b5fd;
         font-weight: 600;
+    }
+
+    .force-list {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0.25rem;
+    }
+
+    .force-chip {
+        font-size: 0.62rem;
+        font-weight: 600;
+        color: #a5b4fc;
+        background: rgba(99, 102, 241, 0.12);
+        border: 1px solid rgba(99, 102, 241, 0.25);
+        border-radius: 4px;
+        padding: 1px 6px;
     }
 
     .elsewhere {

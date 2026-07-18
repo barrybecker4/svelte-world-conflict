@@ -6,6 +6,7 @@ import { movementTargetRoomId } from '../turn/validation/beatPlanValidation';
 import type { PlayerBeatPlan } from '../turn/plan/playerBeatPlan';
 import { ensureGameParty } from './partyMigration';
 import { getGroupForSlot, mergeAllGroups, validatePartyLayout } from './partyLayout';
+import { rebindTravelersAfterRegroup } from './followTravelers';
 
 export function occupiedSlots(game: GameRecord): number[] {
     return Object.keys(game.dnd.sheets)
@@ -41,6 +42,7 @@ export function applyPartyRegroup(game: GameRecord, now: number, systemText: str
         text: systemText
     });
     shareExplorationOnPartyRegroup(game);
+    rebindTravelersAfterRegroup(game);
     return true;
 }
 

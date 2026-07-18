@@ -14,6 +14,7 @@ describe('buildDmSystemPrompt', () => {
             players: [{ slotIndex: 0, name: 'P', color: '#f00' }],
             dnd: {
                 scenarioId: 'sunless-citadel',
+                narrativeVerbosity: 'normal',
                 sheets: {
                     '0': {
                         id: 's',
@@ -52,6 +53,8 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('hands behind back');
         expect(prompt).toContain('Never contradict a turn');
         expect(prompt).toContain('One beat per turn');
+        expect(prompt).toContain('TRAVELING CAST');
+        expect(prompt).toContain('roster panel');
         expect(prompt).toContain('Never repeat, rephrase, or stack');
         expect(prompt).toContain('shared log every player reads');
         expect(prompt).toContain('he/him');
@@ -344,6 +347,8 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('Never set primaryComplete or scenarioFailed on OOC-only beats');
         expect(prompt).toContain('xpAdd');
         expect(prompt).toContain('mapUpdate.doorStates');
+        expect(prompt).toContain('companionUpdate');
+        expect(prompt).toContain('forceUpdate');
         expect(prompt).not.toContain('Never set objectiveUpdate on OOC-only beats');
         expect(prompt).not.toContain('primaryComplete true for the primary id');
     });
@@ -353,6 +358,8 @@ describe('buildDmSystemPrompt', () => {
         expect(prompt).toContain('Never set objectiveUpdate on OOC-only beats');
         expect(prompt).toContain('Never set subquestComplete to true or false');
         expect(prompt).toContain('CRITICAL: When narrative describes a creature as dead');
+        expect(prompt).toContain('COMPANIONS vs FORCES');
+        expect(prompt).toContain('roster panel');
     });
 
     it('instructs DM never to speak for player characters', () => {

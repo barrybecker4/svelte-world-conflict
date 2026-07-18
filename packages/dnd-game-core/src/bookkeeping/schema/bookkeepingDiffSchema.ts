@@ -4,6 +4,8 @@ import { visualEntityDeltaSchema, normalizeVisualEntityList } from './visualEnti
 import { mapUpdateSchema } from './mapUpdateSchema';
 import { eventDeltaSchema, normalizeEventList } from './eventDeltaSchema';
 import { objectiveUpdateSchema } from './objectiveUpdateSchema';
+import { companionUpdateSchema } from './companionUpdateSchema';
+import { forceUpdateSchema } from './forceUpdateSchema';
 
 export const bookkeepingDiffSchema = z.object({
     deltas: z.array(sheetDeltaSchema).default([]),
@@ -13,7 +15,9 @@ export const bookkeepingDiffSchema = z.object({
     compressNow: z.boolean().optional(),
     /** Set true when the party reunites at a rendezvous or shared location */
     partyRegroup: z.boolean().optional(),
-    objectiveUpdate: objectiveUpdateSchema.optional()
+    objectiveUpdate: objectiveUpdateSchema.optional(),
+    companionUpdate: companionUpdateSchema.optional(),
+    forceUpdate: forceUpdateSchema.optional()
 });
 
 export type BookkeepingDiff = z.infer<typeof bookkeepingDiffSchema>;
