@@ -48,6 +48,7 @@
     let shipThrustAccel = $state<number>(cfg.SHIP_THRUST_ACCEL.default);
     let respawnDelaySec = $state<number>(cfg.RESPAWN_DELAY_SEC.default);
     let matchMinutes = $state<number>(cfg.MATCH_MINUTES.default);
+    let enableRenderInterpolation = $state(true);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -64,6 +65,9 @@
             if (savedConfig.shipThrustAccel != null) shipThrustAccel = savedConfig.shipThrustAccel;
             if (savedConfig.respawnDelaySec != null) respawnDelaySec = savedConfig.respawnDelaySec;
             if (savedConfig.matchMinutes != null) matchMinutes = savedConfig.matchMinutes;
+            if (savedConfig.enableRenderInterpolation != null) {
+                enableRenderInterpolation = savedConfig.enableRenderInterpolation;
+            }
         }
         if (playerSlots.length === 0) {
             playerSlots = createDefaultSlots(currentName);
@@ -88,7 +92,8 @@
             shipMaxSpeed,
             shipThrustAccel,
             respawnDelaySec,
-            matchMinutes
+            matchMinutes,
+            enableRenderInterpolation
         });
     });
 
@@ -152,6 +157,7 @@
                         {shipThrustAccel}
                         {respawnDelaySec}
                         {matchMinutes}
+                        {enableRenderInterpolation}
                         onPlanetCountChange={v => (planetCount = v)}
                         onWorldWidthChange={v => (worldWidth = v)}
                         onWorldHeightChange={v => (worldHeight = v)}
@@ -161,6 +167,7 @@
                         onShipThrustAccelChange={v => (shipThrustAccel = v)}
                         onRespawnDelayChange={v => (respawnDelaySec = v)}
                         onMatchMinutesChange={v => (matchMinutes = v)}
+                        onEnableRenderInterpolationChange={v => (enableRenderInterpolation = v)}
                     />
                 </div>
             </details>

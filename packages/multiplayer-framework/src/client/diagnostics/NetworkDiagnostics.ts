@@ -1,13 +1,13 @@
 /**
- * Client-side network diagnostics for Tank Battle.
+ * Client-side network diagnostics for tick-room games.
  *
  * Tracks per-update timing, snapshot interpolation state, and round-trip time.
  * Use snapshot() / dumpJson() to get a report.
  *
  * Key fields per event:
  *   dt       – wall-clock ms between consecutive server state updates as seen
- *              by THIS client. Ideal = 50ms (one server tick). Bursting after
- *              a gap shows as many small dt values preceded by one large dt.
+ *              by THIS client. Ideal ≈ one server tick. Bursting after a gap
+ *              shows as many small dt values preceded by one large dt.
  *   t        – the lerp progress [0,1] that was active in the render loop when
  *              the update arrived. t≈1 is ideal (update lands right as the
  *              previous lerp window closes). t≈0 means the update arrived just
@@ -37,7 +37,7 @@ export interface DiagSnapshot {
     dtMinMs: number;
     dtMaxMs: number;
     dtStddevMs: number;
-    /** Fraction of updates where dt > 75ms (1.5× tick), indicating bursting or stall */
+    /** Fraction of updates where dt > 75ms (≈1.5× a 50ms tick), indicating bursting or stall */
     dtLargeFraction: number;
 
     /**

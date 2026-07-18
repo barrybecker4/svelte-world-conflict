@@ -36,6 +36,7 @@ export function createTickRoomHost<
     const storage = ports.doStorage;
     const now = ports.now ?? Date.now;
     const kvThrottleMs = adapter.kvThrottleMs ?? 1000;
+    const doStorageThrottleMs = adapter.doStorageThrottleMs ?? 250;
     const jitterWarnMs = adapter.alarmJitterWarnMs ?? 25;
     const log = adapter.roomName;
 
@@ -43,6 +44,7 @@ export function createTickRoomHost<
     let running = false;
     let lastTickMs = 0;
     let lastKvPersistAt = 0;
+    let lastDoPersistAt = 0;
     const sessions = new Map<string, RoomSession>();
 
     function json(body: unknown, status = 200): Response {
@@ -235,7 +237,10 @@ export function createTickRoomHost<
         adapter.reduce(state, action);
 
         gameRecord.lastUpdateAt = t;
-        await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+        if (lastDoPersistAt === 0 || t - lastDoPersistAt >= doStorageThrottleMs) {
+            lastDoPersistAt = t;
+            await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+        }
         if (t - lastKvPersistAt >= kvThrottleMs) {
             lastKvPersistAt = t;
             void persistToKv(gameRecord);
@@ -265,6 +270,7 @@ export function createTickRoomHost<
 
         gameRecord = incoming;
         await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+        lastDoPersistAt = now();
 
         if (!running) {
             running = true;
@@ -315,6 +321,7 @@ export function createTickRoomHost<
             await finishGame();
         } else {
             await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+            lastDoPersistAt = now();
             await persistToKv(gameRecord);
             broadcastGameAction(action, state.actionSeq);
             await scheduleNextTickIfActive();
@@ -357,8 +364,10 @@ export function createTickRoomHost<
 
         const state = gameRecord.gameState;
         adapter.reduce(state, action);
-        gameRecord.lastUpdateAt = now();
+        const t = now();
+        gameRecord.lastUpdateAt = t;
         await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+        lastDoPersistAt = t;
         broadcastGameAction(action, state.actionSeq);
         await scheduleNextTickIfActive();
     }

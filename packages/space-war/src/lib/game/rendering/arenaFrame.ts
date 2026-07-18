@@ -1,4 +1,5 @@
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
+import type { PositionSnapshot } from 'multiplayer-framework/client';
 import { getPlayerColor, getPlayerGlow } from '$lib/game/constants/playerConfigs';
 import { toroidalCopiesInView } from '$lib/game/simulation/toroidal';
 import { phaserBeamDisplayEndpoints, type PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
@@ -15,6 +16,7 @@ import { drawHyperspaceEffect, getHyperspaceShipAlpha } from '$lib/game/renderin
 import { hyperspacePhaseProgress } from '$lib/game/simulation/hyperspace';
 import { collectDamagingPlanetContacts } from '$lib/game/simulation/collisions';
 import { drawPlanetContactSparks } from '$lib/game/rendering/drawPlanetContactSparks';
+import { resolvePhotonRenderPos, resolveShipRenderPose } from '$lib/client/interpolation/snapshotInterpolation';
 
 export interface RenderArenaOptions {
     cameraX: number;
@@ -26,6 +28,7 @@ export interface RenderArenaOptions {
     phaserFlashes?: PhaserFlashDisplay[];
     localPredictedAngle?: number | null;
     now?: number;
+    renderPositions?: PositionSnapshot | null;
 }
 
 export interface RenderArenaFrameResult {
@@ -45,6 +48,7 @@ export function renderArenaFrame(
     const worldViewportWidth = viewportWidth / zoom;
     const worldViewportHeight = viewportHeight / zoom;
     const now = options.now ?? performance.now();
+    const renderPositions = options.renderPositions ?? null;
     const { worldWidth, worldHeight } = state;
     const refX = cameraX + worldViewportWidth / 2;
     const refY = cameraY + worldViewportHeight / 2;
@@ -90,9 +94,10 @@ export function renderArenaFrame(
     }
 
     for (const photon of state.photons) {
+        const photonPos = resolvePhotonRenderPos(photon, renderPositions);
         for (const { x, y } of toroidalCopiesInView(
-            photon.x,
-            photon.y,
+            photonPos.x,
+            photonPos.y,
             worldWidth,
             worldHeight,
             cameraX,
@@ -110,13 +115,15 @@ export function renderArenaFrame(
         if (ship.respawnTicksRemaining > 0) continue;
 
         const isLocal = ship.slotIndex === localSlotIndex;
-        const displayAngle = isLocal && options.localPredictedAngle != null ? options.localPredictedAngle : ship.angle;
+        const pose = resolveShipRenderPose(ship, ship.slotIndex, renderPositions);
+        const displayAngle =
+            isLocal && options.localPredictedAngle != null ? options.localPredictedAngle : pose.angle;
         if (ship.isCloaked && !isLocal && ship.hyperspacePhase === null) continue;
 
         if (ship.hyperspacePhase === 'out') {
-            const originX = ship.hyperspaceOriginX ?? ship.x;
-            const originY = ship.hyperspaceOriginY ?? ship.y;
-            const originAngle = ship.hyperspaceOriginAngle ?? ship.angle;
+            const originX = ship.hyperspaceOriginX ?? pose.x;
+            const originY = ship.hyperspaceOriginY ?? pose.y;
+            const originAngle = ship.hyperspaceOriginAngle ?? pose.angle;
 
             const color = getPlayerColor(ship.slotIndex);
             const glow = getPlayerGlow(ship.slotIndex);
@@ -151,8 +158,8 @@ export function renderArenaFrame(
         const glow = getPlayerGlow(ship.slotIndex);
 
         for (const { x, y } of toroidalCopiesInView(
-            ship.x,
-            ship.y,
+            pose.x,
+            pose.y,
             worldWidth,
             worldHeight,
             cameraX,

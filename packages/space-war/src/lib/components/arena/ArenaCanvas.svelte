@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { SpaceWarState } from '$lib/game/entities/gameTypes';
+    import type { RenderPositionsRef } from '$lib/client/interpolation/snapshotInterpolation';
     import { renderArenaFrame } from '$lib/game/rendering/arenaFrame';
     import type { PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
     import { updateCamera, type CameraState } from '$lib/client/camera/viewport';
@@ -20,6 +21,7 @@
         explosionSpawns?: ExplosionSpawn[];
         impactSpawns?: ImpactSpawn[];
         zoom?: number;
+        renderPositionsRef?: RenderPositionsRef;
     }
 
     let {
@@ -29,7 +31,8 @@
         phaserFlashes = [],
         explosionSpawns = [],
         impactSpawns = [],
-        zoom = 1
+        zoom = 1,
+        renderPositionsRef = undefined
     }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
@@ -38,13 +41,19 @@
     let consumedExplosionCount = 0;
     let consumedImpactCount = 0;
 
-    /** Mutable refs so the rAF loop always reads the latest props. */
-    const live = {
-        gameState,
-        localSlotIndex,
-        localPredictedAngle,
-        phaserFlashes: phaserFlashes as Props['phaserFlashes'],
-        zoom
+    /** Mutable refs so the rAF loop always reads the latest props (filled by $effect). */
+    const live: {
+        gameState: SpaceWarState | null;
+        localSlotIndex: number | null;
+        localPredictedAngle: number | null;
+        phaserFlashes: PhaserFlashDisplay[];
+        zoom: number;
+    } = {
+        gameState: null,
+        localSlotIndex: null,
+        localPredictedAngle: null,
+        phaserFlashes: [],
+        zoom: 1
     };
 
     $effect(() => {
@@ -56,7 +65,7 @@
     });
 
     let camera: CameraState = { x: 0, y: 0 };
-    let lastZoom = zoom;
+    let lastZoom = 1;
     let viewportWidth = 800;
     let viewportHeight = 600;
 
@@ -114,23 +123,23 @@
 
         let frameId: number;
         function draw() {
-            const now = performance.now();
             const state = live.gameState;
+            if (!state) {
+                frameId = requestAnimationFrame(draw);
+                return;
+            }
+
+            const now = performance.now();
             const slot = live.localSlotIndex;
             const currentZoom = live.zoom;
             const worldVW = worldViewportSize(viewportWidth, currentZoom);
             const worldVH = worldViewportSize(viewportHeight, currentZoom);
+            const renderPositions = renderPositionsRef?.current ?? null;
             const myShip = slot !== null ? state.ships[slot] : null;
             if (myShip && myShip.alive && myShip.respawnTicksRemaining <= 0) {
-                camera = updateCamera(
-                    camera,
-                    myShip.x,
-                    myShip.y,
-                    worldVW,
-                    worldVH,
-                    state.worldWidth,
-                    state.worldHeight
-                );
+                const camX = renderPositions?.entities[slot!]?.x ?? myShip.x;
+                const camY = renderPositions?.entities[slot!]?.y ?? myShip.y;
+                camera = updateCamera(camera, camX, camY, worldVW, worldVH, state.worldWidth, state.worldHeight);
             }
 
             const { remainingExplosions, remainingImpacts } = renderArenaFrame(
@@ -144,8 +153,9 @@
                     zoom: currentZoom,
                     localSlotIndex: slot,
                     localPredictedAngle: live.localPredictedAngle,
-                    phaserFlashes: live.phaserFlashes ?? [],
-                    now
+                    phaserFlashes: live.phaserFlashes,
+                    now,
+                    renderPositions
                 },
                 activeExplosions,
                 activeImpacts

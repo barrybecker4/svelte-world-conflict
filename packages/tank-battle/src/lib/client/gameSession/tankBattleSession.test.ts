@@ -81,8 +81,8 @@ describe('tankBattleSession', () => {
         });
         const position: PositionSnapshot = {
             tick: 5,
-            tanks: { 0: { x: 50, y: 60, angle: 1.5, vx: 2, vy: 3 } },
-            bullets: [
+            entities: { 0: { x: 50, y: 60, angle: 1.5, vx: 2, vy: 3 } },
+            projectiles: [
                 { id: 'b1', x: 10, y: 20 },
                 { id: 'b2', x: 30, y: 40 }
             ]
@@ -111,7 +111,7 @@ describe('tankBattleSession', () => {
                 } as TankState
             }
         });
-        const position: PositionSnapshot = { tick: 5, tanks: {}, bullets: [] };
+        const position: PositionSnapshot = { tick: 5, entities: {}, projectiles: [] };
 
         const merged = mergeRenderState(event, position);
         expect(merged.tanks[0]).toMatchObject({ x: 1, y: 1, health: 80 });

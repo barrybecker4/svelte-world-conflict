@@ -11,6 +11,7 @@
         shipThrustAccel: number;
         respawnDelaySec: number;
         matchMinutes: number;
+        enableRenderInterpolation: boolean;
         onPlanetCountChange: (v: number) => void;
         onWorldWidthChange: (v: number) => void;
         onWorldHeightChange: (v: number) => void;
@@ -20,6 +21,7 @@
         onShipThrustAccelChange: (v: number) => void;
         onRespawnDelayChange: (v: number) => void;
         onMatchMinutesChange: (v: number) => void;
+        onEnableRenderInterpolationChange: (v: boolean) => void;
     }
 
     let {
@@ -32,6 +34,7 @@
         shipThrustAccel,
         respawnDelaySec,
         matchMinutes,
+        enableRenderInterpolation,
         onPlanetCountChange,
         onWorldWidthChange,
         onWorldHeightChange,
@@ -40,7 +43,8 @@
         onShipMaxSpeedChange,
         onShipThrustAccelChange,
         onRespawnDelayChange,
-        onMatchMinutesChange
+        onMatchMinutesChange,
+        onEnableRenderInterpolationChange
     }: Props = $props();
 
     const cfg = SPACE_WAR_CONSTANTS.CONFIG;
@@ -173,6 +177,19 @@
         />
         <span>{matchMinutes} min</span>
     </div>
+
+    <label
+        class="setting-checkbox"
+        title="Smooth ship and photon positions between server ticks. Disable to compare raw tick-step rendering."
+    >
+        <input
+            type="checkbox"
+            checked={enableRenderInterpolation}
+            onchange={e => onEnableRenderInterpolationChange((e.target as HTMLInputElement).checked)}
+            data-testid="render-interpolation-checkbox"
+        />
+        Smooth movement (interpolation)
+    </label>
 </div>
 
 <style>
@@ -188,6 +205,17 @@
         gap: 0.5rem;
         font-size: 0.85rem;
         color: var(--text-secondary);
+    }
+    .setting-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        cursor: pointer;
+    }
+    .setting-checkbox input {
+        accent-color: var(--game-accent);
     }
     input[type='range'] {
         accent-color: var(--game-accent);

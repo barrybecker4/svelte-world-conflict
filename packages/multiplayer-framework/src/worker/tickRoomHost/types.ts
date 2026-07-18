@@ -30,6 +30,8 @@ export interface TickRoomAdapter<
     roomName: string;
     tickMs: number;
     kvThrottleMs?: number;
+    /** Throttle DO storage.put on pure ticks (default 250ms). Client actions / resign / finish always persist. */
+    doStorageThrottleMs?: number;
     alarmJitterWarnMs?: number;
 
     reduce(state: TState, action: TAction): void;

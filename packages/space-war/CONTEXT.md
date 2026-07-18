@@ -17,7 +17,7 @@
 
 ## Technical
 
-- Server tick: 30 Hz (`TICK_MS ≈ 33.33`)
+- Server tick: 20 Hz (`TICK_MS = 50`)
 - Package: `packages/space-war`
 - Room worker port (local): 8792
 - Vite port (local): 5182

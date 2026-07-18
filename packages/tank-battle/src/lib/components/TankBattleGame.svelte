@@ -30,7 +30,7 @@
         formatCountdownText,
         isPlayerSpectating
     } from '$lib/client/gameSession/tankBattleSession';
-    import { NetworkDiagnostics, type DiagSnapshot } from '$lib/client/diagnostics/NetworkDiagnostics';
+    import { NetworkDiagnostics, type DiagSnapshot } from 'multiplayer-framework/client';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';

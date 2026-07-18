@@ -98,7 +98,7 @@ describe('ship max speed cap', () => {
             }),
             { shipMaxSpeed: maxSpeed, shipThrustAccel: 0.5 }
         );
-        const maxObserved = maxSpeedAfterTicks(state, 30);
+        const maxObserved = maxSpeedAfterTicks(state, SPACE_WAR_CONSTANTS.TICK_RATE_HZ);
         expect(maxObserved).toBeGreaterThanOrEqual(maxSpeed - 0.05);
     });
 

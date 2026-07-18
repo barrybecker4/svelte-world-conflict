@@ -34,8 +34,37 @@ function makeRecord(overrides?: Partial<TestRecord> & { gameState?: Partial<Test
     };
 }
 
+function createFakeWebSocketPair(): {
+    client: WebSocket;
+    server: WebSocket;
+    sendToServer: (data: unknown) => Promise<void>;
+} {
+    type MessageHandler = (event: { data: string }) => void | Promise<void>;
+    let onMessage: MessageHandler | null = null;
+
+    const server = {
+        accept() {},
+        addEventListener(type: string, handler: MessageHandler) {
+            if (type === 'message') onMessage = handler;
+        },
+        send() {}
+    };
+
+    const client = {
+        send() {}
+    };
+
+    return {
+        client: client as unknown as WebSocket,
+        server: server as unknown as WebSocket,
+        async sendToServer(data: unknown) {
+            await onMessage?.({ data: JSON.stringify(data) });
+        }
+    };
+}
+
 describe('createTickRoomHost', () => {
-    function setup(opts?: { quiescent?: boolean }) {
+    function setup(opts?: { quiescent?: boolean; withWebSocket?: boolean }) {
         const doStorage = createFakeDoStorage();
         const kvPuts: string[] = [];
         const notifier: TickRoomNotifyPort<TestState, TestAction> = {
@@ -43,6 +72,7 @@ describe('createTickRoomHost', () => {
             gameAction: vi.fn(async () => {}),
             gameEnded: vi.fn(async () => {})
         };
+        const wsPair = opts?.withWebSocket ? createFakeWebSocketPair() : null;
 
         let clock = 10_000;
         const adapter: TickRoomAdapter<{ unused: true }, TestRecord, TestState, TestAction> = {
@@ -100,13 +130,23 @@ describe('createTickRoomHost', () => {
                     }
                 },
                 notifier,
-                now: () => clock
+                now: () => clock,
+                createWebSocketPair: wsPair
+                    ? () => ({ client: wsPair.client, server: wsPair.server })
+                    : undefined
             },
             adapter,
             { unused: true }
         );
 
-        return { host, doStorage, notifier, kvPuts, advance: (ms: number) => (clock += ms) };
+        return {
+            host,
+            doStorage,
+            notifier,
+            kvPuts,
+            wsPair,
+            advance: (ms: number) => (clock += ms)
+        };
     }
 
     it('starts room, runs tickFrame on alarm, skips shared-worker notify for ticks', async () => {
@@ -122,13 +162,45 @@ describe('createTickRoomHost', () => {
         expect(startRes.status).toBe(200);
         expect(doStorage.getAlarmAt()).not.toBeNull();
 
-        advance(50);
+        // Advance past default doStorageThrottleMs (250) so the tick persists to DO storage.
+        advance(250);
         await host.alarm();
 
         const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
         expect(stored?.gameState?.actionSeq).toBe(1);
         expect(stored?.gameState?.score).toBe(10);
         expect(notifier.gameAction).not.toHaveBeenCalled();
+    });
+
+    it('throttles DO storage puts across rapid ticks but always puts on client actions', async () => {
+        const { host, doStorage, advance, wsPair } = setup({ withWebSocket: true });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        const putsAfterStart = doStorage.putCount;
+
+        // Five ticks at 50ms — only one DO put expected within the 250ms throttle window after start.
+        for (let i = 0; i < 5; i++) {
+            advance(50);
+            await host.alarm();
+        }
+        expect(doStorage.putCount - putsAfterStart).toBe(1);
+
+        // Node Response rejects status 101; pair listeners are still wired before the throw.
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+
+        const putsBeforeAction = doStorage.putCount;
+        await wsPair!.sendToServer({
+            type: 'submitAction',
+            action: { type: 'bump', slotIndex: 0 }
+        });
+        expect(doStorage.putCount - putsBeforeAction).toBe(1);
+
+        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(stored?.gameState?.score).toBe(51); // 5 ticks × 10 + 1 bump
     });
 
     it('validateResign finishes the game and calls gameEnded', async () => {

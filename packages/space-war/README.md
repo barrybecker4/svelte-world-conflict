@@ -15,7 +15,7 @@ npm run dev -w space-war
 ## Architecture
 
 - **Lobby**: shared multiplayer worker (8787)
-- **In-match**: `SpaceWarRoom` Durable Object at 30 Hz (8792)
+- **In-match**: `SpaceWarRoom` Durable Object at 20 Hz (8792)
 - **Client**: per-player camera viewport, QWERTY controls (Q/W/E/A/S/D/Z/X/C)
 
 See [CONTEXT.md](CONTEXT.md) for domain terms.

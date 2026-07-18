@@ -20,6 +20,7 @@ export interface SpaceWarGameConfiguration {
     shipThrustAccel?: number;
     respawnDelaySec?: number;
     matchMinutes?: number;
+    enableRenderInterpolation?: boolean;
 }
 
 const CREATOR_KEY = 'sw_creator';

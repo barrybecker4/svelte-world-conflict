@@ -10,8 +10,7 @@
     import { SpaceWarSyncClient, cloneGameState } from '$lib/client/sync/SpaceWarSyncClient';
     import { InputHandler } from '$lib/client/input/InputHandler';
     import { shouldApplyControlWhileDisabled } from '$lib/client/input/controlSubmit';
-    import { isKeyboardInputBlocked } from '$lib/client/input/focusGate';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { loadGameCreator, loadGameConfiguration } from '$lib/client/stores/clientStorage';
     import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
@@ -31,6 +30,14 @@
     import type { PhaserFlashDisplay } from '$lib/game/simulation/phaserBeam';
     import type { ExplosionSpawn } from '$lib/game/rendering/drawExplosion';
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
+    import { shouldPushRenderSnapshot } from '$lib/client/interpolation/renderSnapshot';
+    import {
+        createRenderPositionsRef,
+        lerpPositionSnapshot,
+        stateToPositionSnapshot,
+        type PositionSnapshot
+    } from '$lib/client/interpolation/snapshotInterpolation';
+    import { NetworkDiagnostics, type DiagSnapshot } from 'multiplayer-framework/client';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -50,6 +57,10 @@
     let { gameId, initialState }: Props = $props();
 
     let latestState = $state<SpaceWarState>(untrack(() => cloneGameState(initialState)));
+    const renderPositionsRef = createRenderPositionsRef();
+    let positionSnapshotA: { state: PositionSnapshot; time: number } | null = null;
+    let positionSnapshotB: { state: PositionSnapshot; time: number } | null = null;
+    let rafId: number | null = null;
     let localSlotIndex = $state<number | null>(null);
     let showResultOverlay = $state(false);
     let showResignConfirmModal = $state(false);
@@ -65,10 +76,16 @@
     let lastSentControl: ShipControl = { ...NEUTRAL_SHIP_CONTROL };
     let localControl = $state<ShipControl>({ ...NEUTRAL_SHIP_CONTROL });
     let viewportZoom = $state(1);
-    let windowFocused = $state(typeof document === 'undefined' ? true : document.hasFocus());
-    let documentHidden = $state(typeof document === 'undefined' ? false : document.hidden);
     let warningInterval: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
+    let handleDiagKey: ((e: KeyboardEvent) => void) | null = null;
+
+    const diagnostics = new NetworkDiagnostics();
+    let diagEnabled = $state(false);
+    let diagSnapshot = $state<DiagSnapshot | null>(null);
+    let _currentLerpT = 0;
+    const enableRenderInterpolation = loadGameConfiguration()?.enableRenderInterpolation ?? true;
 
     const roomClient = new SpaceWarRoomWebSocketClient();
     const syncClient = new SpaceWarSyncClient();
@@ -82,12 +99,6 @@
             latestState.ships[localSlotIndex]?.alive &&
             (latestState.ships[localSlotIndex]?.respawnTicksRemaining ?? 0) <= 0 &&
             !hasResigned
-    );
-    const showFocusOverlay = $derived(
-        latestState.phase === 'playing' &&
-            localSlotIndex !== null &&
-            !hasResigned &&
-            isKeyboardInputBlocked(windowFocused, documentHidden)
     );
     const myPlayerName = $derived(
         localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
@@ -158,27 +169,6 @@
         }
     }
 
-    function onWindowFocus() {
-        windowFocused = true;
-    }
-
-    function onWindowBlur() {
-        windowFocused = false;
-    }
-
-    function onVisibilityChange() {
-        documentHidden = document.hidden;
-        if (!document.hidden) {
-            windowFocused = document.hasFocus();
-        }
-    }
-
-    function resumeWindowFocus() {
-        windowFocused = true;
-        documentHidden = document.hidden;
-        window.focus();
-    }
-
     function scheduleResultOverlay() {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         showResultOverlay = false;
@@ -212,6 +202,21 @@
         }
         if (change.hyperspace) {
             roomClient.submitAction({ type: 'hyperspace', slotIndex: localSlotIndex });
+        }
+    }
+
+    function pushRenderSnapshots(prev: SpaceWarState, next: SpaceWarState) {
+        diagnostics.recordUpdate(_currentLerpT, next.tick);
+        positionSnapshotA = positionSnapshotB;
+        positionSnapshotB = {
+            state: stateToPositionSnapshot(next),
+            time: performance.now()
+        };
+        if (!positionSnapshotA) {
+            positionSnapshotA = {
+                state: stateToPositionSnapshot(prev),
+                time: performance.now() - SPACE_WAR_CONSTANTS.TICK_MS
+            };
         }
     }
 
@@ -256,13 +261,33 @@
         const creator = loadGameCreator(gameId);
         if (creator) localSlotIndex = creator.playerSlotIndex;
 
+        diagEnabled = new URLSearchParams(location.search).has('diag');
+        if (diagEnabled) {
+            diagUpdateInterval = setInterval(() => {
+                diagSnapshot = diagnostics.snapshot();
+            }, 1000);
+        }
+
         await audioSystem.enable();
 
         if (initialState.phase === 'finished') {
             showResultOverlay = true;
         }
 
-        syncClient.onStateChange((newState, prev) => handleAuthoritativeUpdate(newState, prev));
+        syncClient.onStateChange((newState, prev) => {
+            if (enableRenderInterpolation) {
+                if (prev && shouldPushRenderSnapshot(prev, newState)) {
+                    pushRenderSnapshots(prev, newState);
+                } else if (!prev) {
+                    positionSnapshotB = {
+                        state: stateToPositionSnapshot(newState),
+                        time: performance.now()
+                    };
+                    positionSnapshotA = null;
+                }
+            }
+            handleAuthoritativeUpdate(newState, prev);
+        });
         syncClient.reset(initialState);
 
         roomClient.onGameSnapshot(msg => syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt));
@@ -284,6 +309,10 @@
             if (connected) roomError = null;
         });
 
+        roomClient.onRttMeasured(rttMs => {
+            diagnostics.recordRtt(rttMs);
+        });
+
         const connectResult = await connectSpaceWarRoom({
             gameId,
             localSlotIndex,
@@ -296,14 +325,42 @@
             logger.error('[SpaceWarGame]', roomError);
         }
 
+        function renderLoop() {
+            if (enableRenderInterpolation && positionSnapshotB) {
+                const elapsed = performance.now() - positionSnapshotB.time;
+                const t = positionSnapshotA ? Math.min(1, elapsed / SPACE_WAR_CONSTANTS.TICK_MS) : 1;
+                const interpolated = positionSnapshotA
+                    ? lerpPositionSnapshot(positionSnapshotA.state, positionSnapshotB.state, t)
+                    : positionSnapshotB.state;
+                renderPositionsRef.current = interpolated;
+                _currentLerpT = t;
+            } else {
+                renderPositionsRef.current = null;
+            }
+            rafId = requestAnimationFrame(renderLoop);
+        }
+        rafId = requestAnimationFrame(renderLoop);
+
+        handleDiagKey = (e: KeyboardEvent) => {
+            if (e.key === 'd' || e.key === 'D') {
+                const json = diagnostics.dumpJson();
+                console.log('[SW] diagnostics dump', json);
+                diagSnapshot = diagnostics.snapshot();
+                if (!diagEnabled) {
+                    diagEnabled = true;
+                }
+                if (!diagUpdateInterval) {
+                    diagUpdateInterval = setInterval(() => {
+                        diagSnapshot = diagnostics.snapshot();
+                    }, 1000);
+                }
+            }
+        };
+        document.addEventListener('keydown', handleDiagKey);
+
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(handleInputChange);
         window.addEventListener('keydown', onZoomKey);
-        window.addEventListener('focus', onWindowFocus);
-        window.addEventListener('blur', onWindowBlur);
-        document.addEventListener('visibilitychange', onVisibilityChange);
-        windowFocused = document.hasFocus();
-        documentHidden = document.hidden;
         roomClient.startPingInterval();
 
         warningInterval = setInterval(() => {
@@ -320,12 +377,12 @@
     });
 
     onDestroy(() => {
+        if (rafId !== null) cancelAnimationFrame(rafId);
         if (warningInterval) clearInterval(warningInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (diagUpdateInterval) clearInterval(diagUpdateInterval);
+        if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
         window.removeEventListener('keydown', onZoomKey);
-        window.removeEventListener('focus', onWindowFocus);
-        window.removeEventListener('blur', onWindowBlur);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
         inputHandler.stop();
         roomClient.disconnect();
     });
@@ -396,21 +453,9 @@
                         {explosionSpawns}
                         {impactSpawns}
                         zoom={viewportZoom}
+                        {renderPositionsRef}
                     />
                     <GameHUD gameState={latestState} {localSlotIndex} {countdownText} bind:showResultOverlay />
-                    {#if showFocusOverlay}
-                        <button
-                            type="button"
-                            class="focus-overlay"
-                            data-testid="focus-overlay"
-                            onclick={resumeWindowFocus}
-                        >
-                            <span class="focus-overlay-title">Click to resume controls</span>
-                            <span class="focus-overlay-hint"
-                                >Window lost focus (e.g. OBS Start Recording). Click here, then fly.</span
-                            >
-                        </button>
-                    {/if}
                     <MobileShipControls
                         disabled={!canControl}
                         cloakActive={localControl.cloak}
@@ -452,6 +497,43 @@
     oncancel={() => (showResignConfirmModal = false)}
 />
 
+{#if diagEnabled && diagSnapshot}
+    {@const s = diagSnapshot}
+    <div class="diag-overlay" role="status" aria-label="Network diagnostics">
+        <div class="diag-title">DIAGNOSTICS <span class="diag-hint">[D] dump JSON</span></div>
+        <div class="diag-row">
+            <span class="diag-label">RTT</span>
+            <span class="diag-val">
+                {s.rttLatestMs !== null ? `${Math.round(s.rttLatestMs)}ms` : '—'}
+                {#if s.rttAvgMs !== null}
+                    avg {Math.round(s.rttAvgMs)}ms [{Math.round(s.rttMinMs ?? 0)}–{Math.round(s.rttMaxMs ?? 0)}]
+                {/if}
+            </span>
+        </div>
+        <div class="diag-row">
+            <span class="diag-label">Update Δ</span>
+            <span class="diag-val">
+                avg {Math.round(s.dtAvgMs)}ms σ{Math.round(s.dtStddevMs)}
+                [{Math.round(s.dtMinMs)}–{Math.round(s.dtMaxMs)}]
+                {#if s.dtLargeFraction > 0.05}
+                    <span class="diag-warn">{Math.round(s.dtLargeFraction * 100)}% &gt;75ms</span>
+                {/if}
+            </span>
+        </div>
+        <div class="diag-row">
+            <span class="diag-label">t@arrival</span>
+            <span class="diag-val" class:diag-warn={s.tBelowHalfFraction > 0.2}>
+                avg {s.tAvg.toFixed(2)}
+                {Math.round(s.tBelowHalfFraction * 100)}% &lt;0.5
+            </span>
+        </div>
+        <div class="diag-row">
+            <span class="diag-label">Samples</span>
+            <span class="diag-val">{s.sampleCount}</span>
+        </div>
+    </div>
+{/if}
+
 <div class="version">v{VERSION}</div>
 
 <style>
@@ -467,41 +549,6 @@
         display: flex;
         flex-direction: column;
     }
-    .focus-overlay {
-        position: absolute;
-        inset: 0;
-        z-index: 4;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.5rem;
-        margin: 0;
-        border: none;
-        padding: 1.5rem;
-        background: rgba(2, 6, 23, 0.72);
-        color: var(--text-primary);
-        cursor: pointer;
-        -webkit-user-select: none;
-        user-select: none;
-    }
-    .focus-overlay:focus-visible {
-        outline: 2px solid var(--game-accent);
-        outline-offset: -4px;
-    }
-    .focus-overlay-title {
-        font-size: 1.25rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        color: var(--game-accent-soft);
-    }
-    .focus-overlay-hint {
-        max-width: 22rem;
-        font-size: 0.85rem;
-        color: var(--text-secondary);
-        text-align: center;
-    }
     .room-error-container {
         padding: 2rem;
         max-width: 40rem;
@@ -514,5 +561,46 @@
         font-size: 0.65rem;
         color: var(--text-secondary);
         opacity: 0.5;
+    }
+    .diag-overlay {
+        position: fixed;
+        bottom: 1rem;
+        right: 1rem;
+        z-index: 2000;
+        background: rgba(0, 0, 0, 0.82);
+        border: 1px solid #374151;
+        border-radius: 8px;
+        padding: 0.6rem 0.85rem;
+        font-family: monospace;
+        font-size: 0.72rem;
+        color: #94a3b8;
+        min-width: 320px;
+        pointer-events: none;
+    }
+    .diag-title {
+        color: #38bdf8;
+        font-weight: bold;
+        margin-bottom: 0.35rem;
+        letter-spacing: 0.05em;
+    }
+    .diag-row {
+        display: flex;
+        gap: 0.5rem;
+        line-height: 1.6;
+    }
+    .diag-label {
+        color: #64748b;
+        width: 100px;
+        flex-shrink: 0;
+    }
+    .diag-val {
+        color: #e2e8f0;
+    }
+    .diag-warn {
+        color: #fb923c;
+    }
+    .diag-hint {
+        color: #475569;
+        font-size: 0.65rem;
     }
 </style>

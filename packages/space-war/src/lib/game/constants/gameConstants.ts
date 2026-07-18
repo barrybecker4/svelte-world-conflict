@@ -2,8 +2,8 @@ export const SPACE_WAR_CONSTANTS = {
     MAX_PLAYERS: 6,
     MIN_PLAYERS: 1,
 
-    TICK_RATE_HZ: 30,
-    TICK_MS: 1000 / 30,
+    TICK_RATE_HZ: 20,
+    TICK_MS: 50,
 
     WORLD_WIDTH: 4000,
     WORLD_HEIGHT: 3000,

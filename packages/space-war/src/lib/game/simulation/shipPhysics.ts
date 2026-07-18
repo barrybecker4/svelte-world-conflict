@@ -99,7 +99,7 @@ export function integrateShipMotion(
     width: number,
     height: number
 ): void {
-    // Velocity and position are per simulation tick (30 Hz); gravity uses half-tick kicks.
+    // Velocity and position are per simulation tick (20 Hz); gravity uses half-tick kicks.
     const halfStep = 0.5;
 
     const g0 = computeGravityAccel(ship.x, ship.y, planets, gravityMultiplier, width, height);

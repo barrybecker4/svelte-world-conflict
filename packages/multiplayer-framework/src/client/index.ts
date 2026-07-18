@@ -9,6 +9,18 @@ export {
     type TickRoomOutgoingMessage,
     type TickRoomSubmitActionMessage
 } from './tickRoomWebSocketClient';
+export { NetworkDiagnostics, type DiagSnapshot, type UpdateRecord } from './diagnostics/NetworkDiagnostics';
+export {
+    createRenderPositionsRef,
+    lerpPositionSnapshot,
+    resolveEntityRenderPose,
+    resolveProjectileRenderPos,
+    type EntityPose,
+    type PositionSnapshot,
+    type ProjectilePose,
+    type RenderPositionsRef
+} from './interpolation/snapshotInterpolation';
+export { shouldPushRenderSnapshot } from './interpolation/renderSnapshot';
 // Note: MessageHandler is an internal implementation detail of WebSocketClient.
 // Exporting it encouraged apps to wire an outdated API (setMessageHandler/subscribe),
 // so we keep it private to avoid confusion. Use WebSocketClient's `onGameUpdate`, `onGameStarted`, etc.
