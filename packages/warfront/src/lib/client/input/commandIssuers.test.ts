@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { panDeltaFromKeys, PAN_SPEED } from '$lib/client/input/cameraPan';
 import {
+    buildContextCommand,
     buildGroundCommand,
     buildPlaceStructureAction,
     buildRallyActions
 } from '$lib/client/input/commandIssuers';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function firstUnit(state: WarfrontState, owner: number): UnitState {
@@ -14,6 +15,41 @@ function firstUnit(state: WarfrontState, owner: number): UnitState {
 
 function firstStructure(state: WarfrontState, owner: number) {
     return Object.values(state.structures).find(s => s.owner === owner)!;
+}
+
+function firstEngineer(state: WarfrontState, owner: number): UnitState {
+    return Object.values(state.units).find(u => u.owner === owner && u.type === 'engineer')!;
+}
+
+function addOwnStructure(
+    state: WarfrontState,
+    owner: number,
+    partial: Partial<StructureState> & Pick<StructureState, 'type' | 'x' | 'y'>
+): StructureState {
+    const id = `s_test_${state.nextEntityId++}`;
+    const structure: StructureState = {
+        id,
+        owner,
+        type: partial.type,
+        x: partial.x,
+        y: partial.y,
+        hp: 500,
+        buildProgress: partial.buildProgress ?? 1,
+        buildQueue: [],
+        production: null,
+        autoBuild: null,
+        rallyX: null,
+        rallyY: null,
+        mineId: null,
+        researchProjectId: null,
+        targetId: null,
+        fireCooldown: 0,
+        scanCooldown: 0,
+        heading: 0,
+        blockedCells: []
+    };
+    state.structures[id] = structure;
+    return structure;
 }
 
 describe('panDeltaFromKeys', () => {
@@ -77,5 +113,74 @@ describe('buildPlaceStructureAction', () => {
         // Place on top of HQ — invalid
         const action = buildPlaceStructureAction(state, new Set(), 0, 'powerPlant', hq.x, hq.y, false);
         expect(action).toBeNull();
+    });
+});
+
+describe('buildContextCommand', () => {
+    it('attacks an enemy under the cursor', () => {
+        const state = makeTestState(2);
+        const unit = firstUnit(state, 0);
+        const enemy = firstUnit(state, 1);
+        enemy.x = 200;
+        enemy.y = 200;
+
+        const result = buildContextCommand(state, new Set([unit.id]), 0, 200, 200, false, null);
+        expect(result).toMatchObject({
+            kind: 'action',
+            action: { order: { kind: 'attack', targetId: enemy.id, x: 200, y: 200 } }
+        });
+    });
+
+    it('orders engineers to build an incomplete own structure', () => {
+        const state = makeTestState(1);
+        const engineer = firstEngineer(state, 0);
+        const blueprint = addOwnStructure(state, 0, {
+            type: 'powerPlant',
+            x: 300,
+            y: 300,
+            buildProgress: 0.4
+        });
+
+        const result = buildContextCommand(state, new Set([engineer.id]), 0, 300, 300, false, null);
+        expect(result).toMatchObject({
+            kind: 'action',
+            action: {
+                order: { kind: 'build', targetId: blueprint.id, x: 300, y: 300 },
+                unitIds: [engineer.id]
+            }
+        });
+    });
+
+    it('orders engineers to assist a complete own structure', () => {
+        const state = makeTestState(1);
+        const engineer = firstEngineer(state, 0);
+        const plant = addOwnStructure(state, 0, {
+            type: 'powerPlant',
+            x: 300,
+            y: 300,
+            buildProgress: 1
+        });
+
+        const result = buildContextCommand(state, new Set([engineer.id]), 0, 300, 300, false, null);
+        expect(result).toMatchObject({
+            kind: 'action',
+            action: {
+                order: { kind: 'assist', targetId: plant.id, x: 300, y: 300 },
+                unitIds: [engineer.id]
+            }
+        });
+    });
+
+    it('returns rally for structures-only selection', () => {
+        const state = makeTestState(1);
+        const hq = firstStructure(state, 0);
+        expect(buildContextCommand(state, new Set([hq.id]), 0, 10, 10, false, null)).toEqual({
+            kind: 'rally'
+        });
+    });
+
+    it('returns null for empty selection', () => {
+        const state = makeTestState(1);
+        expect(buildContextCommand(state, new Set(), 0, 10, 10, false, null)).toBeNull();
     });
 });

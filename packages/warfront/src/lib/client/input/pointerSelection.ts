@@ -1,0 +1,146 @@
+import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { VisionGrid } from '$lib/game/simulation/vision';
+import {
+    pickAt,
+    pickInRect,
+    pickSameTypeInView,
+    splitSelection
+} from '$lib/client/input/selection';
+
+export const DOUBLE_CLICK_MS = 500;
+
+export interface CameraView {
+    x: number;
+    y: number;
+    zoom: number;
+}
+
+export interface ClickSelectMemory {
+    lastClickAt: number;
+    lastClickId: string | null;
+    lastClickUnitType: UnitTypeId | null;
+}
+
+export type EmptyGroundResult =
+    | { kind: 'clear' }
+    | { kind: 'attackMove' }
+    | { kind: 'rally' }
+    | { kind: 'select' };
+
+/** World-space AABB of the current camera viewport. */
+export function viewWorldBounds(
+    camera: CameraView,
+    viewWidth: number,
+    viewHeight: number
+): { minX: number; minY: number; maxX: number; maxY: number } {
+    const halfW = viewWidth / 2 / camera.zoom;
+    const halfH = viewHeight / 2 / camera.zoom;
+    return {
+        minX: camera.x - halfW,
+        minY: camera.y - halfH,
+        maxX: camera.x + halfW,
+        maxY: camera.y + halfH
+    };
+}
+
+export function applyLassoSelect(
+    state: WarfrontState,
+    selection: Set<string>,
+    worldA: { x: number; y: number },
+    worldB: { x: number; y: number },
+    localSlot: number | null,
+    shiftKey: boolean
+): Set<string> {
+    const ids = pickInRect(state, worldA.x, worldA.y, worldB.x, worldB.y, localSlot);
+    const next = shiftKey ? new Set(selection) : new Set<string>();
+    for (const id of ids) next.add(id);
+    return next;
+}
+
+/**
+ * Resolve a primary click on an entity (or empty after pendingEmpty cleared elsewhere).
+ * Mutates `memory` timestamps for double-click same-type detection.
+ */
+export function applyClickSelect(
+    state: WarfrontState,
+    selection: Set<string>,
+    worldX: number,
+    worldY: number,
+    localSlot: number | null,
+    vision: VisionGrid | null,
+    shiftKey: boolean,
+    now: number,
+    memory: ClickSelectMemory,
+    camera: CameraView,
+    viewWidth: number,
+    viewHeight: number
+): Set<string> {
+    const picked = pickAt(state, worldX, worldY, localSlot, vision);
+    const pickedUnit = picked?.kind === 'unit' ? state.units[picked.id] : undefined;
+    const isDouble =
+        !!picked &&
+        picked.kind === 'unit' &&
+        picked.owner === localSlot &&
+        now - memory.lastClickAt < DOUBLE_CLICK_MS &&
+        (memory.lastClickId === picked.id ||
+            (memory.lastClickUnitType !== null && pickedUnit?.type === memory.lastClickUnitType));
+
+    memory.lastClickAt = now;
+    memory.lastClickId = picked?.id ?? null;
+    memory.lastClickUnitType =
+        picked && picked.kind === 'unit' && picked.owner === localSlot && pickedUnit
+            ? pickedUnit.type
+            : null;
+
+    if (!picked) {
+        return shiftKey ? selection : new Set();
+    }
+
+    if (isDouble) {
+        const bounds = viewWorldBounds(camera, viewWidth, viewHeight);
+        const ids = pickSameTypeInView(
+            state,
+            picked.id,
+            localSlot,
+            bounds.minX,
+            bounds.minY,
+            bounds.maxX,
+            bounds.maxY
+        );
+        return new Set(ids);
+    }
+
+    if (shiftKey) {
+        const next = new Set(selection);
+        if (next.has(picked.id)) next.delete(picked.id);
+        else next.add(picked.id);
+        return next;
+    }
+    return new Set([picked.id]);
+}
+
+/**
+ * Empty-ground primary click after pointerup+click handshake.
+ * Shift clears (queues only on secondary). Double-empty within window deselects.
+ */
+export function emptyGroundIntent(
+    state: WarfrontState,
+    selection: Set<string>,
+    shiftKey: boolean,
+    now: number,
+    lastEmptyMoveAt: number
+): EmptyGroundResult {
+    if (shiftKey) return { kind: 'clear' };
+
+    const { unitIds, structureIds } = splitSelection(state, selection);
+    const hasUnits = unitIds.length > 0;
+    const hasStructures = structureIds.length > 0;
+
+    if ((hasUnits || hasStructures) && now - lastEmptyMoveAt < DOUBLE_CLICK_MS) {
+        return { kind: 'clear' };
+    }
+    if (hasUnits) return { kind: 'attackMove' };
+    if (hasStructures) return { kind: 'rally' };
+    return { kind: 'select' };
+}
