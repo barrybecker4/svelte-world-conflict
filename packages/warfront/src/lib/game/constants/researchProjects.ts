@@ -58,6 +58,35 @@ export const RESEARCH_PROJECT_IDS = Object.keys(RESEARCH_PROJECTS) as ResearchPr
 export const EXTRACTION_UPGRADE_MULTIPLIER = 1.5;
 export const POWER_UPGRADE_MULTIPLIER = 1.5;
 
+function unlockedSet(
+    unlocked: ReadonlySet<string> | readonly string[]
+): ReadonlySet<string> {
+    return unlocked instanceof Set ? unlocked : new Set(unlocked);
+}
+
+/** True when the player has unlocked this project. */
+export function hasResearch(
+    unlocked: ReadonlySet<string> | readonly string[],
+    projectId: ResearchProjectId
+): boolean {
+    return unlockedSet(unlocked).has(projectId);
+}
+
+/**
+ * True when the project exists, is not already unlocked, and its prerequisite
+ * (if any) is unlocked. Used by reduce, AI, economy, and HUD.
+ */
+export function canResearch(
+    unlocked: ReadonlySet<string> | readonly string[],
+    projectId: ResearchProjectId
+): boolean {
+    const project = RESEARCH_PROJECTS[projectId];
+    if (!project) return false;
+    const set = unlockedSet(unlocked);
+    if (set.has(projectId)) return false;
+    return project.requires === null || set.has(project.requires);
+}
+
 /** Economy research that boosts a structure type's income, if any. */
 export function economyUpgradeForStructure(
     type: 'extractor' | 'powerPlant' | string
@@ -73,7 +102,7 @@ export function isEconomyUpgradeActive(
 ): boolean {
     const projectId = economyUpgradeForStructure(type);
     if (!projectId) return false;
-    return (Array.isArray(unlocked) ? unlocked : [...unlocked]).includes(projectId);
+    return hasResearch(unlocked, projectId);
 }
 
 /** Toast copy when a research project finishes. */

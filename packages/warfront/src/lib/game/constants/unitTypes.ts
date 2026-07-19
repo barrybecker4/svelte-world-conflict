@@ -33,10 +33,28 @@ export interface UnitTypeDef {
     requiresResearch: ResearchProjectId | null;
 }
 
-const def = (d: UnitTypeDef) => d;
+type UnitOverrides = Pick<
+    UnitTypeDef,
+    'id' | 'name' | 'massCost' | 'energyCost' | 'buildTimeSec' | 'maxHp' | 'speed' | 'radius' | 'visionRange'
+> &
+    Partial<Omit<UnitTypeDef, 'id' | 'name' | 'massCost' | 'energyCost' | 'buildTimeSec' | 'maxHp' | 'speed' | 'radius' | 'visionRange'>>;
+
+function unit(partial: UnitOverrides): UnitTypeDef {
+    return {
+        weapon: 'none',
+        weaponRange: 0,
+        weaponDamage: 0,
+        fireIntervalSec: 0,
+        aoe: 0,
+        projectileSpeed: 0,
+        buildPower: 0,
+        requiresResearch: null,
+        ...partial
+    };
+}
 
 export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
-    engineer: def({
+    engineer: unit({
         id: 'engineer',
         name: 'Engineer',
         massCost: 30,
@@ -46,16 +64,9 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         speed: 55,
         radius: 9,
         visionRange: 180,
-        weapon: 'none',
-        weaponRange: 0,
-        weaponDamage: 0,
-        fireIntervalSec: 0,
-        aoe: 0,
-        projectileSpeed: 0,
-        buildPower: 1,
-        requiresResearch: null
+        buildPower: 1
     }),
-    scout: def({
+    scout: unit({
         id: 'scout',
         name: 'Scout',
         massCost: 15,
@@ -68,13 +79,9 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         weapon: 'direct',
         weaponRange: 90,
         weaponDamage: 4,
-        fireIntervalSec: 0.7,
-        aoe: 0,
-        projectileSpeed: 0,
-        buildPower: 0,
-        requiresResearch: null
+        fireIntervalSec: 0.7
     }),
-    tank: def({
+    tank: unit({
         id: 'tank',
         name: 'Tank',
         massCost: 45,
@@ -87,13 +94,9 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         weapon: 'direct',
         weaponRange: 130,
         weaponDamage: 14,
-        fireIntervalSec: 1.1,
-        aoe: 0,
-        projectileSpeed: 0,
-        buildPower: 0,
-        requiresResearch: null
+        fireIntervalSec: 1.1
     }),
-    mobileArtillery: def({
+    mobileArtillery: unit({
         id: 'mobileArtillery',
         name: 'Mobile Artillery',
         massCost: 70,
@@ -108,11 +111,9 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         weaponDamage: 30,
         fireIntervalSec: 4,
         aoe: 40,
-        projectileSpeed: 130,
-        buildPower: 0,
-        requiresResearch: null
+        projectileSpeed: 130
     }),
-    heavyTank: def({
+    heavyTank: unit({
         id: 'heavyTank',
         name: 'Heavy Tank',
         massCost: 110,
@@ -126,12 +127,9 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         weaponRange: 150,
         weaponDamage: 34,
         fireIntervalSec: 1.4,
-        aoe: 0,
-        projectileSpeed: 0,
-        buildPower: 0,
         requiresResearch: 'heavyVehicles'
     }),
-    rocketTruck: def({
+    rocketTruck: unit({
         id: 'rocketTruck',
         name: 'Rocket Truck',
         massCost: 130,
@@ -147,9 +145,6 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         fireIntervalSec: 2.2,
         aoe: 55,
         projectileSpeed: 170,
-        buildPower: 0,
         requiresResearch: 'heavyVehicles'
     })
 };
-
-export const UNIT_TYPE_IDS = Object.keys(UNIT_TYPES) as UnitTypeId[];

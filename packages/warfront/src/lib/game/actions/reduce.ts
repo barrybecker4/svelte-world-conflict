@@ -1,5 +1,5 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { RESEARCH_PROJECTS } from '$lib/game/constants/researchProjects';
+import { canResearch } from '$lib/game/constants/researchProjects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import {
@@ -81,13 +81,9 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
         case 'setResearchProject': {
             const structure = ownedStructure(state, action.slotIndex, action.structureId);
             if (structure && STRUCTURE_TYPES[structure.type].researchRate > 0) {
-                const research = state.research[action.slotIndex];
-                const project = action.projectId ? RESEARCH_PROJECTS[action.projectId] : null;
+                const unlocked = state.research[action.slotIndex]?.unlocked ?? [];
                 const valid =
-                    action.projectId === null ||
-                    (!!project &&
-                        !research?.unlocked.includes(action.projectId) &&
-                        (project.requires === null || !!research?.unlocked.includes(project.requires)));
+                    action.projectId === null || canResearch(unlocked, action.projectId);
                 if (valid) structure.researchProjectId = action.projectId;
             }
             break;

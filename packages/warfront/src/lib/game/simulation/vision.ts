@@ -1,7 +1,7 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
@@ -60,13 +60,4 @@ export function isPointVisible(grid: VisionGrid, x: number, y: number): boolean 
     const row = Math.floor(y / CELL);
     if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows) return false;
     return grid.visible[row * grid.cols + col] === 1;
-}
-
-/** Ghost memory of enemy structures the viewer has seen. */
-export interface StructureGhost {
-    id: string;
-    type: StructureState['type'];
-    owner: number;
-    x: number;
-    y: number;
 }

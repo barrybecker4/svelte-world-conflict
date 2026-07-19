@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER,
+    canResearch,
     economyUpgradeForStructure,
+    hasResearch,
     isEconomyUpgradeActive,
     researchCompleteToast
 } from '$lib/game/constants/researchProjects';
@@ -32,5 +34,22 @@ describe('economy research helpers', () => {
             message: 'Mass extractors produce 50% more mass.'
         });
         expect(researchCompleteToast('efficientPower').title).toBe('Efficient Power complete');
+    });
+});
+
+describe('canResearch / hasResearch', () => {
+    it('allows projects with no prerequisite', () => {
+        expect(canResearch([], 'heavyVehicles')).toBe(true);
+        expect(canResearch([], 'advancedDefense')).toBe(true);
+    });
+
+    it('blocks advancedArtillery until advancedDefense is unlocked', () => {
+        expect(canResearch([], 'advancedArtillery')).toBe(false);
+        expect(canResearch(['advancedDefense'], 'advancedArtillery')).toBe(true);
+    });
+
+    it('blocks already-unlocked projects', () => {
+        expect(canResearch(['heavyVehicles'], 'heavyVehicles')).toBe(false);
+        expect(hasResearch(['heavyVehicles'], 'heavyVehicles')).toBe(true);
     });
 });

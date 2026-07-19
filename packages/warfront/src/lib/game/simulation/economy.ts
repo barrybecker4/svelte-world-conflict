@@ -1,21 +1,22 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER,
+    canResearch,
     RESEARCH_PROJECTS
 } from '$lib/game/constants/researchProjects';
 import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
-import type { EconomyState, StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { isStructureComplete, nextEntityId, sortedIds } from '$lib/game/simulation/entityHelpers';
-import { setUnitDestination } from '$lib/game/simulation/movement';
-import { resolveRallyPoint } from '$lib/game/ui/rallyPoints';
+import type { EconomyState, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
+import { queueFactoryWork, type DrainRequest } from '$lib/game/simulation/factorySpawn';
 
-interface DrainRequest {
-    mass: number;
-    energy: number;
-    apply: (stall: number) => void;
+interface IncomeTotals {
+    massIncome: number;
+    energyIncome: number;
+    massStorage: number;
+    energyStorage: number;
 }
 
 /**
@@ -35,16 +36,54 @@ function runPlayerEconomy(state: WarfrontState, slot: number, dtSec: number): vo
     const research = state.research[slot]!;
     const unlocked = new Set(research.unlocked);
 
+    const structures = ownedStructures(state, slot);
+    const income = accumulateIncome(structures, unlocked);
+    applyAiIncomeMultiplier(state, slot, income);
+
+    economy.massStorage = Math.max(WARFRONT_CONSTANTS.BASE_MASS_STORAGE, income.massStorage);
+    economy.energyStorage = Math.max(WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE, income.energyStorage);
+
+    const buildPowerByTarget = collectBuildPower(state, slot);
+    const requests = collectDrainRequests(state, structures, buildPowerByTarget, unlocked, research, dtSec, slot);
+
+    const { stall, availableMass, availableEnergy, requestedMass, requestedEnergy } = computeStall(
+        economy,
+        income,
+        requests,
+        dtSec
+    );
+
+    for (const r of requests) {
+        r.apply(stall);
+    }
+
+    economy.mass = Math.min(economy.massStorage, availableMass - requestedMass * stall);
+    economy.energy = Math.min(economy.energyStorage, availableEnergy - requestedEnergy * stall);
+    economy.massIncome = income.massIncome;
+    economy.energyIncome = income.energyIncome;
+    economy.massDrain = requestedMass / dtSec;
+    economy.energyDrain = requestedEnergy / dtSec;
+    economy.stallFactor = stall;
+}
+
+function ownedStructures(state: WarfrontState, slot: number): StructureState[] {
+    const structures: StructureState[] = [];
+    for (const id of sortedIds(state.structures)) {
+        const s = state.structures[id]!;
+        if (s.owner === slot) structures.push(s);
+    }
+    return structures;
+}
+
+function accumulateIncome(
+    structures: StructureState[],
+    unlocked: ReadonlySet<string>
+): IncomeTotals {
     let massIncome = 0;
     let energyIncome = 0;
     let massStorage = 0;
     let energyStorage = 0;
-
-    const structures: StructureState[] = [];
-    for (const id of sortedIds(state.structures)) {
-        const s = state.structures[id]!;
-        if (s.owner !== slot) continue;
-        structures.push(s);
+    for (const s of structures) {
         if (!isStructureComplete(s)) continue;
         const def = STRUCTURE_TYPES[s.type];
         let mi = def.massIncome;
@@ -56,52 +95,49 @@ function runPlayerEconomy(state: WarfrontState, slot: number, dtSec: number): vo
         massStorage += def.massStorage;
         energyStorage += def.energyStorage;
     }
+    return { massIncome, energyIncome, massStorage, energyStorage };
+}
 
-    // AI difficulty handicap/boost.
+function applyAiIncomeMultiplier(state: WarfrontState, slot: number, income: IncomeTotals): void {
     const player = state.players.find(p => p.slotIndex === slot);
-    if (player?.isAI) {
-        const multiplier = getAiConfig(player.difficulty ?? 'medium').incomeMultiplier;
-        massIncome *= multiplier;
-        energyIncome *= multiplier;
-    }
+    if (!player?.isAI) return;
+    const multiplier = getAiConfig(player.difficulty ?? 'medium').incomeMultiplier;
+    income.massIncome *= multiplier;
+    income.energyIncome *= multiplier;
+}
 
-    economy.massStorage = Math.max(WARFRONT_CONSTANTS.BASE_MASS_STORAGE, massStorage);
-    economy.energyStorage = Math.max(WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE, energyStorage);
-
-    // Build-power contributions from engineers actively at a build/assist site.
+function collectBuildPower(state: WarfrontState, slot: number): Map<string, number> {
     const buildPowerByTarget = new Map<string, number>();
     for (const id of sortedIds(state.units)) {
         const unit = state.units[id]!;
         if (unit.owner !== slot) continue;
         const order = unit.orders[0];
         if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
-        if (unit.path !== null) continue; // still traveling
+        if (unit.path !== null) continue;
         const target = state.structures[order.targetId];
         if (!target) continue;
         const power = UNIT_TYPES[unit.type].buildPower;
         if (power <= 0) continue;
         buildPowerByTarget.set(order.targetId, (buildPowerByTarget.get(order.targetId) ?? 0) + power);
     }
+    return buildPowerByTarget;
+}
 
+function collectDrainRequests(
+    state: WarfrontState,
+    structures: StructureState[],
+    buildPowerByTarget: Map<string, number>,
+    unlocked: ReadonlySet<string>,
+    research: WarfrontState['research'][number],
+    dtSec: number,
+    slot: number
+): DrainRequest[] {
     const requests: DrainRequest[] = [];
-
     for (const s of structures) {
         const def = STRUCTURE_TYPES[s.type];
 
         if (!isStructureComplete(s)) {
-            const power = buildPowerByTarget.get(s.id) ?? 0;
-            if (power > 0) {
-                const rate = (power * dtSec) / def.buildTimeSec;
-                requests.push({
-                    mass: def.massCost * rate,
-                    energy: def.energyCost * rate,
-                    apply: stall => {
-                        s.buildProgress = Math.min(1, s.buildProgress + rate * stall);
-                        s.hp = Math.min(def.maxHp, s.hp + def.maxHp * rate * stall);
-                        if (s.buildProgress >= 1) s.hp = Math.max(s.hp, def.maxHp * 0.5);
-                    }
-                });
-            }
+            pushConstructionDrain(s, def, buildPowerByTarget.get(s.id) ?? 0, dtSec, requests);
             continue;
         }
 
@@ -114,135 +150,98 @@ function runPlayerEconomy(state: WarfrontState, slot: number, dtSec: number): vo
         }
 
         if (def.researchRate > 0 && s.researchProjectId) {
-            const projectId = s.researchProjectId;
-            if (unlocked.has(projectId)) {
-                s.researchProjectId = null;
-            } else {
-                const project = RESEARCH_PROJECTS[projectId];
-                const pointsPerSec = def.researchRate;
-                requests.push({
-                    mass: 0,
-                    energy: 0,
-                    apply: stall => {
-                        const current = research.progress[projectId] ?? 0;
-                        const next = current + ((pointsPerSec * dtSec) / project.cost) * stall;
-                        if (next >= 1) {
-                            research.unlocked.push(projectId);
-                            delete research.progress[projectId];
-                            clearCompletedProject(state, slot, projectId);
-                        } else {
-                            research.progress[projectId] = next;
-                        }
-                    }
-                });
-            }
+            pushResearchDrain(state, s, def.researchRate, unlocked, research, dtSec, slot, requests);
         }
     }
+    return requests;
+}
 
+function pushConstructionDrain(
+    s: StructureState,
+    def: (typeof STRUCTURE_TYPES)[StructureState['type']],
+    power: number,
+    dtSec: number,
+    requests: DrainRequest[]
+): void {
+    if (power <= 0) return;
+    const rate = (power * dtSec) / def.buildTimeSec;
+    requests.push({
+        mass: def.massCost * rate,
+        energy: def.energyCost * rate,
+        apply: stall => {
+            s.buildProgress = Math.min(1, s.buildProgress + rate * stall);
+            s.hp = Math.min(def.maxHp, s.hp + def.maxHp * rate * stall);
+            if (s.buildProgress >= 1) s.hp = Math.max(s.hp, def.maxHp * 0.5);
+        }
+    });
+}
+
+function pushResearchDrain(
+    state: WarfrontState,
+    s: StructureState,
+    researchRate: number,
+    unlocked: ReadonlySet<string>,
+    research: WarfrontState['research'][number],
+    dtSec: number,
+    slot: number,
+    requests: DrainRequest[]
+): void {
+    const projectId = s.researchProjectId!;
+    if (unlocked.has(projectId)) {
+        s.researchProjectId = null;
+        return;
+    }
+    if (!canResearch(unlocked, projectId)) {
+        s.researchProjectId = null;
+        return;
+    }
+    const project = RESEARCH_PROJECTS[projectId];
+    requests.push({
+        mass: 0,
+        energy: 0,
+        apply: stall => {
+            const current = research.progress[projectId] ?? 0;
+            const next = current + ((researchRate * dtSec) / project.cost) * stall;
+            if (next >= 1) {
+                research.unlocked.push(projectId);
+                delete research.progress[projectId];
+                clearCompletedProject(state, slot, projectId);
+            } else {
+                research.progress[projectId] = next;
+            }
+        }
+    });
+}
+
+function computeStall(
+    economy: EconomyState,
+    income: IncomeTotals,
+    requests: DrainRequest[],
+    dtSec: number
+): {
+    stall: number;
+    availableMass: number;
+    availableEnergy: number;
+    requestedMass: number;
+    requestedEnergy: number;
+} {
     let requestedMass = 0;
     let requestedEnergy = 0;
     for (const r of requests) {
         requestedMass += r.mass;
         requestedEnergy += r.energy;
     }
-
-    const availableMass = economy.mass + massIncome * dtSec;
-    const availableEnergy = economy.energy + energyIncome * dtSec;
+    const availableMass = economy.mass + income.massIncome * dtSec;
+    const availableEnergy = economy.energy + income.energyIncome * dtSec;
     const massFactor = requestedMass > 0 ? Math.min(1, availableMass / requestedMass) : 1;
     const energyFactor = requestedEnergy > 0 ? Math.min(1, availableEnergy / requestedEnergy) : 1;
-    const stall = Math.min(massFactor, energyFactor);
-
-    for (const r of requests) {
-        r.apply(stall);
-    }
-
-    economy.mass = Math.min(economy.massStorage, availableMass - requestedMass * stall);
-    economy.energy = Math.min(economy.energyStorage, availableEnergy - requestedEnergy * stall);
-    economy.massIncome = massIncome;
-    economy.energyIncome = energyIncome;
-    economy.massDrain = requestedMass / dtSec;
-    economy.energyDrain = requestedEnergy / dtSec;
-    economy.stallFactor = stall;
-}
-
-function queueFactoryWork(
-    state: WarfrontState,
-    factory: StructureState,
-    requests: DrainRequest[],
-    assistPower: number,
-    dtSec: number,
-    slot: number
-): void {
-    if (!factory.production) {
-        const queued = factory.buildQueue[0] ?? null;
-        const nextType = queued ?? factory.autoBuild;
-        if (nextType) {
-            if (isAtUnitCap(state, slot)) return;
-            if (queued) factory.buildQueue.shift();
-            factory.production = { unitType: nextType, progress: 0 };
-        }
-    }
-
-    const production = factory.production;
-    if (!production) return;
-
-    const def = UNIT_TYPES[production.unitType];
-    const power = 1 + assistPower;
-    const rate = (power * dtSec) / def.buildTimeSec;
-    requests.push({
-        mass: def.massCost * rate,
-        energy: def.energyCost * rate,
-        apply: stall => {
-            production.progress += rate * stall;
-            if (production.progress >= 1) {
-                factory.production = null;
-                if (!isAtUnitCap(state, slot)) {
-                    spawnUnitFromFactory(state, factory, production.unitType);
-                }
-            }
-        }
-    });
-}
-
-export function isAtUnitCap(state: WarfrontState, slot: number): boolean {
-    const cap = state.gameplaySettings.unitCap;
-    let count = 0;
-    for (const id of Object.keys(state.units)) {
-        if (state.units[id]!.owner === slot) count++;
-    }
-    return count >= cap;
-}
-
-function spawnUnitFromFactory(state: WarfrontState, factory: StructureState, unitType: UnitTypeId): void {
-    const def = UNIT_TYPES[unitType];
-    const structDef = STRUCTURE_TYPES[factory.type];
-    const rally = resolveRallyPoint(factory);
-    const angle = Math.atan2(rally.y - factory.y, rally.x - factory.x);
-    const spawnDist = structDef.radius + def.radius + 6;
-
-    const unit: UnitState = {
-        id: nextEntityId(state, 'u'),
-        owner: factory.owner,
-        type: unitType,
-        x: factory.x + Math.cos(angle) * spawnDist,
-        y: factory.y + Math.sin(angle) * spawnDist,
-        heading: angle,
-        hp: def.maxHp,
-        path: null,
-        orders: [],
-        targetId: null,
-        fireCooldown: 0,
-        scanCooldown: 0
+    return {
+        stall: Math.min(massFactor, energyFactor),
+        availableMass,
+        availableEnergy,
+        requestedMass,
+        requestedEnergy
     };
-    state.units[unit.id] = unit;
-
-    const player = state.players.find(p => p.slotIndex === factory.owner);
-    if (player) player.unitsBuilt++;
-
-    if (factory.rallyX !== null && factory.rallyY !== null) {
-        unit.orders.push({ kind: 'attackMove', x: factory.rallyX, y: factory.rallyY });
-        setUnitDestination(state, unit, factory.rallyX, factory.rallyY);
-    }
 }
 
 /** When a project completes, idle every plant that was researching it. */
@@ -268,3 +267,5 @@ export function createInitialEconomy(): EconomyState {
         stallFactor: 1
     };
 }
+
+export { isAtUnitCap } from '$lib/game/simulation/factorySpawn';

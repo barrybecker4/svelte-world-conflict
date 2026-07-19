@@ -1,0 +1,109 @@
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { countUnits, nextEntityId } from '$lib/game/simulation/entityHelpers';
+import { setUnitDestination } from '$lib/game/simulation/movement';
+
+export interface DrainRequest {
+    mass: number;
+    energy: number;
+    apply: (stall: number) => void;
+}
+
+/** Explicit rally, or the same default spawn offset used when a factory has none set. */
+export function resolveRallyPoint(structure: StructureState): { x: number; y: number } {
+    if (structure.rallyX !== null && structure.rallyY !== null) {
+        return { x: structure.rallyX, y: structure.rallyY };
+    }
+    const radius = STRUCTURE_TYPES[structure.type].radius;
+    return { x: structure.x, y: structure.y + radius + 40 };
+}
+
+export function isAtUnitCap(state: WarfrontState, slot: number): boolean {
+    return countUnits(state, slot) >= state.gameplaySettings.unitCap;
+}
+
+/**
+ * Queue / advance factory production. When a unit finishes at the cap, hold
+ * production at progress >= 1 (no further drain) until the cap frees.
+ */
+export function queueFactoryWork(
+    state: WarfrontState,
+    factory: StructureState,
+    requests: DrainRequest[],
+    assistPower: number,
+    dtSec: number,
+    slot: number
+): void {
+    if (!factory.production) {
+        const queued = factory.buildQueue[0] ?? null;
+        const nextType = queued ?? factory.autoBuild;
+        if (nextType) {
+            if (isAtUnitCap(state, slot)) return;
+            if (queued) factory.buildQueue.shift();
+            factory.production = { unitType: nextType, progress: 0 };
+        }
+    }
+
+    const production = factory.production;
+    if (!production) return;
+
+    if (production.progress >= 1) {
+        if (!isAtUnitCap(state, slot)) {
+            factory.production = null;
+            spawnUnitFromFactory(state, factory, production.unitType);
+        }
+        return;
+    }
+
+    const def = UNIT_TYPES[production.unitType];
+    const power = 1 + assistPower;
+    const rate = (power * dtSec) / def.buildTimeSec;
+    requests.push({
+        mass: def.massCost * rate,
+        energy: def.energyCost * rate,
+        apply: stall => {
+            production.progress = Math.min(1, production.progress + rate * stall);
+            if (production.progress >= 1 && !isAtUnitCap(state, slot)) {
+                factory.production = null;
+                spawnUnitFromFactory(state, factory, production.unitType);
+            }
+        }
+    });
+}
+
+export function spawnUnitFromFactory(
+    state: WarfrontState,
+    factory: StructureState,
+    unitType: UnitTypeId
+): void {
+    const def = UNIT_TYPES[unitType];
+    const structDef = STRUCTURE_TYPES[factory.type];
+    const rally = resolveRallyPoint(factory);
+    const angle = Math.atan2(rally.y - factory.y, rally.x - factory.x);
+    const spawnDist = structDef.radius + def.radius + 6;
+
+    const unit: UnitState = {
+        id: nextEntityId(state, 'u'),
+        owner: factory.owner,
+        type: unitType,
+        x: factory.x + Math.cos(angle) * spawnDist,
+        y: factory.y + Math.sin(angle) * spawnDist,
+        heading: angle,
+        hp: def.maxHp,
+        path: null,
+        orders: [],
+        targetId: null,
+        fireCooldown: 0,
+        scanCooldown: 0
+    };
+    state.units[unit.id] = unit;
+
+    const player = state.players.find(p => p.slotIndex === factory.owner);
+    if (player) player.unitsBuilt++;
+
+    if (factory.rallyX !== null && factory.rallyY !== null) {
+        unit.orders.push({ kind: 'attackMove', x: factory.rallyX, y: factory.rallyY });
+        setUnitDestination(state, unit, factory.rallyX, factory.rallyY);
+    }
+}

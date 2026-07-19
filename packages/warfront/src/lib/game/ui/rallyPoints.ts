@@ -1,14 +1,6 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-
-/** Explicit rally, or the same default spawn offset used when a factory has none set. */
-export function resolveRallyPoint(structure: StructureState): { x: number; y: number } {
-    if (structure.rallyX !== null && structure.rallyY !== null) {
-        return { x: structure.rallyX, y: structure.rallyY };
-    }
-    const radius = STRUCTURE_TYPES[structure.type].radius;
-    return { x: structure.x, y: structure.y + radius + 40 };
-}
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { resolveRallyPoint } from '$lib/game/simulation/factorySpawn';
 
 export interface RallyMarker {
     structureId: string;

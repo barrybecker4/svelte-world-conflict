@@ -47,10 +47,33 @@ export interface StructureTypeDef {
     unique: boolean;
 }
 
-const def = (d: StructureTypeDef) => d;
+type StructureOverrides = Pick<StructureTypeDef, 'id' | 'name' | 'massCost' | 'energyCost' | 'buildTimeSec' | 'maxHp' | 'radius' | 'visionRange'> &
+    Partial<Omit<StructureTypeDef, 'id' | 'name' | 'massCost' | 'energyCost' | 'buildTimeSec' | 'maxHp' | 'radius' | 'visionRange'>>;
+
+function structure(partial: StructureOverrides): StructureTypeDef {
+    return {
+        massIncome: 0,
+        energyIncome: 0,
+        massStorage: 0,
+        energyStorage: 0,
+        weapon: 'none',
+        weaponRange: 0,
+        weaponDamage: 0,
+        fireIntervalSec: 0,
+        aoe: 0,
+        projectileSpeed: 0,
+        energyUpkeep: 0,
+        requiresMine: false,
+        isFactory: false,
+        researchRate: 0,
+        requiresResearch: null,
+        unique: false,
+        ...partial
+    };
+}
 
 export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
-    hq: def({
+    hq: structure({
         id: 'hq',
         name: 'Command Nexus',
         massCost: 0,
@@ -67,16 +90,10 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         weaponRange: 210,
         weaponDamage: 20,
         fireIntervalSec: 1,
-        aoe: 0,
-        projectileSpeed: 0,
-        energyUpkeep: 0,
-        requiresMine: false,
         isFactory: true,
-        researchRate: 0,
-        requiresResearch: null,
         unique: true
     }),
-    factory: def({
+    factory: structure({
         id: 'factory',
         name: 'Land Factory',
         massCost: 120,
@@ -85,24 +102,9 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         maxHp: 900,
         radius: 26,
         visionRange: 180,
-        massIncome: 0,
-        energyIncome: 0,
-        massStorage: 0,
-        energyStorage: 0,
-        weapon: 'none',
-        weaponRange: 0,
-        weaponDamage: 0,
-        fireIntervalSec: 0,
-        aoe: 0,
-        projectileSpeed: 0,
-        energyUpkeep: 0,
-        requiresMine: false,
-        isFactory: true,
-        researchRate: 0,
-        requiresResearch: null,
-        unique: false
+        isFactory: true
     }),
-    powerPlant: def({
+    powerPlant: structure({
         id: 'powerPlant',
         name: 'Power Plant',
         massCost: 60,
@@ -111,24 +113,10 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         maxHp: 350,
         radius: 20,
         visionRange: 140,
-        massIncome: 0,
         energyIncome: 25,
-        massStorage: 0,
-        energyStorage: 400,
-        weapon: 'none',
-        weaponRange: 0,
-        weaponDamage: 0,
-        fireIntervalSec: 0,
-        aoe: 0,
-        projectileSpeed: 0,
-        energyUpkeep: 0,
-        requiresMine: false,
-        isFactory: false,
-        researchRate: 0,
-        requiresResearch: null,
-        unique: false
+        energyStorage: 400
     }),
-    extractor: def({
+    extractor: structure({
         id: 'extractor',
         name: 'Mass Extractor',
         massCost: 40,
@@ -138,23 +126,11 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         radius: 16,
         visionRange: 140,
         massIncome: 4,
-        energyIncome: 0,
         massStorage: 100,
-        energyStorage: 0,
-        weapon: 'none',
-        weaponRange: 0,
-        weaponDamage: 0,
-        fireIntervalSec: 0,
-        aoe: 0,
-        projectileSpeed: 0,
         energyUpkeep: 2,
-        requiresMine: true,
-        isFactory: false,
-        researchRate: 0,
-        requiresResearch: null,
-        unique: false
+        requiresMine: true
     }),
-    tower: def({
+    tower: structure({
         id: 'tower',
         name: 'Defense Tower',
         massCost: 80,
@@ -163,24 +139,13 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         maxHp: 500,
         radius: 14,
         visionRange: 240,
-        massIncome: 0,
-        energyIncome: 0,
-        massStorage: 0,
-        energyStorage: 0,
         weapon: 'direct',
         weaponRange: 200,
         weaponDamage: 18,
         fireIntervalSec: 0.9,
-        aoe: 0,
-        projectileSpeed: 0,
-        energyUpkeep: 1,
-        requiresMine: false,
-        isFactory: false,
-        researchRate: 0,
-        requiresResearch: null,
-        unique: false
+        energyUpkeep: 1
     }),
-    artillery: def({
+    artillery: structure({
         id: 'artillery',
         name: 'Artillery Emplacement',
         massCost: 180,
@@ -189,24 +154,15 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         maxHp: 400,
         radius: 18,
         visionRange: 200,
-        massIncome: 0,
-        energyIncome: 0,
-        massStorage: 0,
-        energyStorage: 0,
         weapon: 'arc',
         weaponRange: 480,
         weaponDamage: 45,
         fireIntervalSec: 5,
         aoe: 48,
         projectileSpeed: 150,
-        energyUpkeep: 3,
-        requiresMine: false,
-        isFactory: false,
-        researchRate: 0,
-        requiresResearch: null,
-        unique: false
+        energyUpkeep: 3
     }),
-    researchPlant: def({
+    researchPlant: structure({
         id: 'researchPlant',
         name: 'Research Plant',
         massCost: 100,
@@ -215,24 +171,10 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         maxHp: 400,
         radius: 20,
         visionRange: 140,
-        massIncome: 0,
-        energyIncome: 0,
-        massStorage: 0,
-        energyStorage: 0,
-        weapon: 'none',
-        weaponRange: 0,
-        weaponDamage: 0,
-        fireIntervalSec: 0,
-        aoe: 0,
-        projectileSpeed: 0,
         energyUpkeep: 8,
-        requiresMine: false,
-        isFactory: false,
-        researchRate: 1,
-        requiresResearch: null,
-        unique: false
+        researchRate: 1
     }),
-    heavyTower: def({
+    heavyTower: structure({
         id: 'heavyTower',
         name: 'Heavy Tower',
         massCost: 200,
@@ -241,24 +183,14 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         maxHp: 1100,
         radius: 17,
         visionRange: 280,
-        massIncome: 0,
-        energyIncome: 0,
-        massStorage: 0,
-        energyStorage: 0,
         weapon: 'direct',
         weaponRange: 260,
         weaponDamage: 42,
         fireIntervalSec: 1.1,
-        aoe: 0,
-        projectileSpeed: 0,
         energyUpkeep: 2,
-        requiresMine: false,
-        isFactory: false,
-        researchRate: 0,
-        requiresResearch: 'advancedDefense',
-        unique: false
+        requiresResearch: 'advancedDefense'
     }),
-    heavyArtillery: def({
+    heavyArtillery: structure({
         id: 'heavyArtillery',
         name: 'Heavy Artillery',
         massCost: 420,
@@ -267,10 +199,6 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         maxHp: 600,
         radius: 22,
         visionRange: 220,
-        massIncome: 0,
-        energyIncome: 0,
-        massStorage: 0,
-        energyStorage: 0,
         weapon: 'arc',
         weaponRange: 900,
         weaponDamage: 80,
@@ -278,15 +206,9 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         aoe: 64,
         projectileSpeed: 180,
         energyUpkeep: 6,
-        requiresMine: false,
-        isFactory: false,
-        researchRate: 0,
-        requiresResearch: 'advancedArtillery',
-        unique: false
+        requiresResearch: 'advancedArtillery'
     })
 };
-
-export const STRUCTURE_TYPE_IDS = Object.keys(STRUCTURE_TYPES) as StructureTypeId[];
 
 /** Defense structures whose sprite includes a barrel that should track targets. */
 export function structureHasAimingTurret(type: StructureTypeId): boolean {

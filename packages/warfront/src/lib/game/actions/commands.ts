@@ -1,4 +1,5 @@
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
+import { hasResearch } from '$lib/game/constants/researchProjects';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitOrder, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import type { CommandOrder } from '$lib/game/actions/types';
@@ -39,13 +40,13 @@ export function canProduce(
     if (!structDef.isFactory) return false;
     // The HQ is a fallback factory: engineers only.
     if (structure.type === 'hq' && unitType !== 'engineer') return false;
-    if (def.requiresResearch && !state.research[slotIndex]?.unlocked.includes(def.requiresResearch as never)) {
+    if (def.requiresResearch && !hasResearch(state.research[slotIndex]?.unlocked ?? [], def.requiresResearch)) {
         return false;
     }
     return true;
 }
 
-export function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queue: boolean): void {
+function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queue: boolean): void {
     if (queue && unit.orders.length > 0) {
         unit.orders.push(order);
         return;
@@ -111,7 +112,7 @@ export function applyPlaceStructure(
     if (!isPlaying(state)) return null;
     const def = STRUCTURE_TYPES[structureType];
     if (!def || def.unique) return null;
-    if (def.requiresResearch && !state.research[slotIndex]?.unlocked.includes(def.requiresResearch as never)) {
+    if (def.requiresResearch && !hasResearch(state.research[slotIndex]?.unlocked ?? [], def.requiresResearch)) {
         return null;
     }
 

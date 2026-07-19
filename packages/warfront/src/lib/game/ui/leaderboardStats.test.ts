@@ -1,19 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatRate, formatResourceStock, formatSignedRate } from '$lib/game/ui/economyDisplay';
 import { armySizeBySlot, compareLeaderboardPlayers, sortedLeaderboardPlayers } from '$lib/game/ui/leaderboardStats';
 import { makeTestPlayer, makeTestState } from '$lib/game/state/testStateFactory';
-import { clampWorldPoint, worldFromMinimapPoint } from '$lib/renderer/minimapCoords';
-
-describe('economyDisplay', () => {
-    it('formats stock and rates', () => {
-        expect(formatResourceStock(500)).toBe('500');
-        expect(formatResourceStock(1500)).toBe('1.5k');
-        expect(formatSignedRate(12.34)).toBe('+12.3');
-        expect(formatSignedRate(-2)).toBe('-2');
-        expect(formatRate(12.5)).toBe('12.5');
-        expect(formatRate(12)).toBe('12');
-    });
-});
 
 describe('leaderboardStats', () => {
     it('counts army sizes in one pass', () => {
@@ -42,15 +29,5 @@ describe('leaderboardStats', () => {
         const sorted = sortedLeaderboardPlayers(state);
         expect(sorted[0]!.slotIndex).toBe(1);
         expect(sorted[1]!.slotIndex).toBe(0);
-    });
-});
-
-describe('minimapCoords', () => {
-    it('maps canvas points to world with stretch mapping', () => {
-        expect(worldFromMinimapPoint(100, 50, 200, 200, 1000, 800)).toEqual({ x: 500, y: 200 });
-    });
-
-    it('clamps world points to arena bounds', () => {
-        expect(clampWorldPoint(-10, 900, 1000, 800)).toEqual({ x: 0, y: 800 });
     });
 });

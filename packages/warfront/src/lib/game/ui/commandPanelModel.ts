@@ -1,10 +1,11 @@
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import {
-    RESEARCH_PROJECTS,
     RESEARCH_PROJECT_IDS,
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER,
+    canResearch,
+    hasResearch,
     isEconomyUpgradeActive,
     type ResearchProjectId
 } from '$lib/game/constants/researchProjects';
@@ -27,7 +28,7 @@ export function producibleUnitsFor(
     if (structure.type === 'hq') return ['engineer'];
     return (Object.keys(UNIT_TYPES) as UnitTypeId[]).filter(t => {
         const req = UNIT_TYPES[t].requiresResearch;
-        return req === null || unlocked.has(req);
+        return req === null || hasResearch(unlocked, req);
     });
 }
 
@@ -38,11 +39,7 @@ export function availableProjectsFor(
     if (!structure || structure.type !== 'researchPlant' || structure.buildProgress < 1) {
         return [];
     }
-    return RESEARCH_PROJECT_IDS.filter(id => {
-        if (unlocked.has(id)) return false;
-        const req = RESEARCH_PROJECTS[id].requires;
-        return req === null || unlocked.has(req);
-    });
+    return RESEARCH_PROJECT_IDS.filter(id => canResearch(unlocked, id));
 }
 
 export function isStructureBuildable(
@@ -50,7 +47,7 @@ export function isStructureBuildable(
     unlocked: ReadonlySet<ResearchProjectId>
 ): boolean {
     const req = STRUCTURE_TYPES[type].requiresResearch;
-    return req === null || unlocked.has(req);
+    return req === null || hasResearch(unlocked, req);
 }
 
 export function projectProgressPercent(

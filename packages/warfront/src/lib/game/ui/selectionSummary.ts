@@ -1,4 +1,4 @@
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 
@@ -41,8 +41,4 @@ export function summarizeSelection(state: WarfrontState, ids: Set<string>): Sele
 
 export function countAlivePlayers(state: WarfrontState): number {
     return state.players.filter(p => !p.eliminated).length;
-}
-
-export function structureTypeName(type: StructureTypeId): string {
-    return STRUCTURE_TYPES[type].name;
 }

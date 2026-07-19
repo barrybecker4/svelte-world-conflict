@@ -69,11 +69,6 @@ export function acquireTarget(
     return bestId;
 }
 
-export function isTargetAlive(state: WarfrontState, targetId: string | null): boolean {
-    if (!targetId) return false;
-    return getEntity(state, targetId) !== null;
-}
-
 /**
  * Fire at a target already known to be in range.
  * Direct fire: instant damage plus a tracer for the renderer.
