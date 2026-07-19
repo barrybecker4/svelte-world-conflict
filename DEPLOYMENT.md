@@ -17,6 +17,8 @@ The deployment consists of:
    - Sudoku Race: `https://sudoku-race.pages.dev/` (package `sudoku-race`, binding `SUDOKU_RACE_KV`)
    - Matchwise: `https://matchwise.pages.dev/` (package `matchwise`, binding `MATCHWISE_KV`)
    - Babble: `https://babble.pages.dev/` (package `babble`, binding `BABBLE_KV`)
+   - Tank Battle: `https://tank-battle.pages.dev/` (package `tank-battle`, binding `TANK_BATTLE_KV`, room worker `tank-battle-room`)
+   - Warfront: `https://warfront.pages.dev/` (package `warfront`, binding `WARFRONT_KV`, room worker `warfront-room`)
    - Usage Stats: `https://usage-stats.pages.dev/` (package `usage-stats`, read-only dashboard — not a game)
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).
@@ -363,6 +365,13 @@ For every **game** Pages project:
 - Root directory: `packages/tank-battle`
 - Build command: `cd ../.. && npm install && cd packages/tank-battle && npm run build:ci`
 
+**warfront**
+
+- Root directory: `packages/warfront`
+- Build command: `cd ../.. && npm install && cd packages/warfront && npm run build:ci`
+- Production KV namespace `WARFRONT_KV` is set in `packages/warfront/wrangler.toml` under `[env.production]` (create via `npx wrangler kv namespace create "WARFRONT_KV"` if missing)
+- **Room worker required first:** deploy `warfront-room` before the first Pages build (`npm run deploy:warfront-room`), or the Pages service binding fails with `Script … not found`
+
 **space-war**
 
 - Root directory: `packages/space-war`
@@ -439,6 +448,30 @@ Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-p
 Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes rebuild automatically. The package [`packages/babble/package.json`](packages/babble/package.json) `prebuild` builds `multiplayer-framework`; `shared-ui` and `word-dictionary` are linked via the workspace lockfile at the repo root.
 
 After the first Git-based deploy, configure [build watch paths](#for-babble-project) and the [KV binding](#for-babble) below.
+
+### Step 1h: Create Warfront Pages Project
+
+Warfront needs **two** Cloudflare deployments (same pattern as Tank Battle / Space War):
+
+1. **Room worker** (`warfront-room`) — Durable Object that runs the 10 Hz simulation
+2. **Pages app** (`warfront`) — SvelteKit UI and API routes
+
+Deploy the room worker **before** connecting Pages to Git (or before the first successful Pages build):
+
+```bash
+npm run deploy:warfront-room
+# Or: npm run deploy -w warfront   # deploys room worker, then Pages via Wrangler CLI
+```
+
+Then create the Pages project:
+
+1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages**
+2. Click **Create application** → **Pages** → **Connect to Git**
+3. Connect the same monorepo repository
+4. Configure using the [warfront settings](#cloudflare-build-settings-copy-paste)
+5. Click **Save and Deploy**
+
+After the first Git-based deploy, configure [build watch paths](#for-warfront-project), [KV + service bindings](#for-warfront), and the `ROOM_WORKER_URL` variable below.
 
 ### Step 2: Configure Build Watch Paths
 
@@ -519,6 +552,19 @@ Configure build watch paths so each project only rebuilds when its own code chan
      - `packages/multiplayer-framework/**` (shared dependency)
      - `packages/shared-ui/**` (lobby / waiting room components)
      - `packages/word-dictionary/**` (shared word list)
+   - **Exclude paths:**
+     - `packages/*/node_modules/**`
+     - `.git/**`
+
+#### For Warfront Project:
+
+1. Go to your **warfront** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/warfront/**`
+     - `packages/multiplayer-framework/**` (shared dependency)
+     - `packages/shared-ui/**` (lobby / waiting room components)
    - **Exclude paths:**
      - `packages/*/node_modules/**`
      - `.git/**`
@@ -616,6 +662,28 @@ Each Pages project needs its KV namespace bound in the dashboard.
 5. **KV namespace**: select `BABBLE_KV` for Production (and `BABBLE_KV_preview` for Preview if you use preview deployments)
 6. **WebSocket URL**: already set in [`packages/babble/src/lib/websocket-config.ts`](packages/babble/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
 
+#### For Warfront:
+
+1. Create KV namespaces if needed (already done for the account that owns this repo’s IDs):
+   ```bash
+   npx wrangler kv namespace create "WARFRONT_KV"
+   npx wrangler kv namespace create "WARFRONT_KV" --preview
+   ```
+2. Put the production / preview namespace ids into [`packages/warfront/wrangler.toml`](packages/warfront/wrangler.toml) and [`packages/warfront/worker/wrangler.toml`](packages/warfront/worker/wrangler.toml) (already set: production `dcb4d3a79f30455daed828c5d46d3874`, preview `c0496e6f284943ada8051d4beb2d5189`).
+3. Deploy the room worker if not already live: `npm run deploy:warfront-room`
+4. In the **warfront** Pages project → **Settings** → **Bindings** (or **Functions** → bindings):
+   - **KV namespace binding**
+     - Variable name: `WARFRONT_KV`
+     - Namespace: `WARFRONT_KV` (Production); `WARFRONT_KV_preview` (Preview)
+   - **Service binding**
+     - Variable name: `WARFRONT_ROOM_SERVICE`
+     - Service: `warfront-room`
+   - **Environment variable**
+     - Name: `ROOM_WORKER_URL`
+     - Value: `https://warfront-room.barrybecker4.workers.dev` (Production + Preview)
+5. Redeploy the Pages project so bindings take effect.
+6. **Client WebSocket URLs** are already set in [`packages/warfront/src/lib/room-config.ts`](packages/warfront/src/lib/room-config.ts) (shared lobby worker + `warfront-room`).
+
 #### For Usage Stats:
 
 Usage stats reads from **each game's** production KV namespace. Bind each in the **usage-stats** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**. Variable names must match [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml):
@@ -704,6 +772,16 @@ npm run deploy -w matchwise
 # Babble
 npm run deploy -w babble
 
+# Tank Battle (Pages + room worker; deploy room worker first)
+npm run deploy -w tank-battle
+# Room worker only:
+npm run deploy:tank-battle-room
+
+# Warfront (Pages + room worker; deploy room worker first)
+npm run deploy -w warfront
+# Room worker only:
+npm run deploy:warfront-room
+
 # Galactopoly
 npm run deploy -w galactopoly
 
@@ -711,7 +789,7 @@ npm run deploy -w galactopoly
 npm run deploy -w usage-stats
 ```
 
-Each workspace `deploy` script runs `npm run build:ci && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). `build:ci` runs Vitest plus Playwright smoke/waiting-room (when present) before Vite. **Into the Singularity**, **Tank Battle**, and **Space War** also deploy a separate room worker first (`deploy:room`); Git-connected Pages builds will fail with `Script … not found` until that worker exists in your Cloudflare account. With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
+Each workspace `deploy` script runs `npm run build:ci && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). `build:ci` runs Vitest plus Playwright smoke/waiting-room (when present) before Vite. **Into the Singularity**, **Tank Battle**, **Space War**, and **Warfront** also deploy a separate room worker first (`deploy:room`); Git-connected Pages builds will fail with `Script … not found` until that worker exists in your Cloudflare account. With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
 
 ## 🚨 Troubleshooting
 

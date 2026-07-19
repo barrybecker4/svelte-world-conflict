@@ -22,10 +22,9 @@ vars = { ROOM_WORKER_URL = "https://warfront-room.barrybecker4.workers.dev" }
 binding = "WARFRONT_ROOM_SERVICE"
 service = "warfront-room"
 
-# Create with: npx wrangler kv namespace create "WARFRONT_KV" (placeholder id until replaced)
 [[env.preview.kv_namespaces]]
 binding = "WARFRONT_KV"
-id = "00000000000000000000000000000000"
+id = "c0496e6f284943ada8051d4beb2d5189"
 
 [env.production]
 vars = { ROOM_WORKER_URL = "https://warfront-room.barrybecker4.workers.dev" }
@@ -34,7 +33,6 @@ vars = { ROOM_WORKER_URL = "https://warfront-room.barrybecker4.workers.dev" }
 binding = "WARFRONT_ROOM_SERVICE"
 service = "warfront-room"
 
-# Create with: npx wrangler kv namespace create "WARFRONT_KV" (placeholder id until replaced)
 [[env.production.kv_namespaces]]
 binding = "WARFRONT_KV"
-id = "00000000000000000000000000000000"
+id = "dcb4d3a79f30455daed828c5d46d3874"

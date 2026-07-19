@@ -65,6 +65,8 @@ npm run deploy:mastery-quest-session                  # Mastery Quest session wo
 npm run deploy -w sudoku-race
 npm run deploy -w matchwise
 npm run deploy -w babble
+npm run deploy -w tank-battle
+npm run deploy -w warfront
 ```
 
 For **fermi-showdown** production, create a Cloudflare KV namespace and set its id in [packages/fermi-showdown/wrangler.toml](packages/fermi-showdown/wrangler.toml) under `[env.production]` for `FERMI_SHOWDOWN_KV` (the repo uses a placeholder id until you replace it).
@@ -74,6 +76,8 @@ For **sudoku-race** production, create `SUDOKU_RACE_KV` and set its id in [packa
 For **matchwise** production, create `MATCHWISE_KV` and set its id in [packages/matchwise/wrangler.toml](packages/matchwise/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 For **babble** production, create `BABBLE_KV` and set its id in [packages/babble/wrangler.toml](packages/babble/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+For **warfront** production, create `WARFRONT_KV` and set its id in [packages/warfront/wrangler.toml](packages/warfront/wrangler.toml) under `[env.production]`. Deploy the room worker first (`npm run deploy:warfront-room`), then connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Code Quality
 ```bash

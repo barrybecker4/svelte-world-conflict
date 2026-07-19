@@ -19,3 +19,29 @@ npm run dev -w warfront
 - **Client**: PixiJS camera (pan/zoom/LOD), lasso selection, attack-move, control groups, minimap
 
 See [CONTEXT.md](CONTEXT.md) for domain terms.
+
+## Deployment
+
+Warfront needs **two** Cloudflare Workers:
+
+1. **Pages app** (`warfront`) — SvelteKit UI and API routes
+2. **Room worker** (`warfront-room`) — Durable Object that runs the 10 Hz simulation
+
+The Pages app talks to the room worker via a **service binding** (`WARFRONT_ROOM_SERVICE` in `wrangler.toml`). Without the room worker deployed, game creation fails with `error code: 1042` / `Script … not found`.
+
+```bash
+# From repo root — deploy room worker, then Pages (uses wrangler.toml bindings)
+npm run deploy -w warfront
+
+# Or separately:
+npm run deploy:warfront-room   # room worker only
+npm run deploy -w warfront     # Pages only (still runs deploy:room first)
+```
+
+For automatic deploys on git push, connect a Cloudflare Pages project to Git — see [DEPLOYMENT.md](../../DEPLOYMENT.md) (warfront section). Deploy `warfront-room` once before the first Pages build.
+
+The shared WebSocket worker must also be running for lobby notifications:
+
+```bash
+npm run deploy:worker
+```

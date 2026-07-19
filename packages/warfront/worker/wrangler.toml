@@ -27,10 +27,9 @@ new_sqlite_classes = ["WarfrontRoom"]
 name = "warfront-room"
 vars = { SHARED_STATE_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev", LOG_LEVEL = "WARN" }
 
-# Create with: npx wrangler kv namespace create "WARFRONT_KV" (placeholder id until replaced)
 [[env.production.kv_namespaces]]
 binding = "WARFRONT_KV"
-id = "00000000000000000000000000000000"
+id = "dcb4d3a79f30455daed828c5d46d3874"
 
 [[env.production.durable_objects.bindings]]
 name = "WARFRONT_ROOM"
