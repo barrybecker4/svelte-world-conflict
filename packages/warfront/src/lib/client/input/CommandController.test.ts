@@ -527,3 +527,141 @@ describe('CommandController selectNextIdleEngineer', () => {
         expect([...controller.selection]).toEqual([engineers[0]!.id]);
     });
 });
+
+describe('CommandController selectNextIdleFactory', () => {
+    let state: WarfrontState;
+    let canvas: FakeCanvas;
+    let win: EventTarget;
+    let controller: CommandController;
+    let renderer: ReturnType<typeof makeRenderer>;
+
+    beforeEach(() => {
+        globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+            void cb;
+            return 1;
+        }) as typeof requestAnimationFrame;
+        globalThis.cancelAnimationFrame = (() => {}) as typeof cancelAnimationFrame;
+
+        win = new EventTarget();
+        (globalThis as unknown as { window: EventTarget }).window = win;
+
+        state = makeTestState(2);
+        state.phase = 'playing';
+        canvas = new FakeCanvas();
+        renderer = makeRenderer(canvas);
+        controller = new CommandController(renderer, {
+            getState: () => state,
+            getVision: () => null,
+            getLocalSlot: () => 0,
+            canCommand: () => true,
+            submit: () => {},
+            onSelectionChange: () => {}
+        });
+    });
+
+    afterEach(() => {
+        controller?.destroy();
+        vi.restoreAllMocks();
+    });
+
+    function addFactory(id: string, x: number, y: number): void {
+        state.structures[id] = {
+            id,
+            owner: 0,
+            type: 'factory',
+            x,
+            y,
+            hp: 900,
+            buildProgress: 1,
+            buildQueue: [],
+            production: null,
+            autoBuild: null,
+            rallyX: null,
+            rallyY: null,
+            mineId: null,
+            researchProjectId: null,
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0,
+            heading: 0,
+            blockedCells: []
+        };
+    }
+
+    function ownIdleFactories() {
+        return Object.values(state.structures)
+            .filter(
+                s =>
+                    s.owner === 0 &&
+                    (s.type === 'hq' || s.type === 'factory') &&
+                    s.buildProgress >= 1 &&
+                    s.production === null &&
+                    s.buildQueue.length === 0
+            )
+            .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    }
+
+    it('selects the first idle factory and centers the camera', () => {
+        const factories = ownIdleFactories();
+        expect(factories.length).toBeGreaterThanOrEqual(1);
+        factories[0]!.x = 333;
+        factories[0]!.y = 444;
+
+        const ok = controller.selectNextIdleFactory();
+        expect(ok).toBe(true);
+        expect([...controller.selection]).toEqual([factories[0]!.id]);
+        expect(renderer.camera.x).toBe(333);
+        expect(renderer.camera.y).toBe(444);
+    });
+
+    it('skips busy factories when cycling', () => {
+        addFactory('s-factory-a', 100, 100);
+        addFactory('s-factory-b', 200, 200);
+        const factories = ownIdleFactories();
+        expect(factories.length).toBeGreaterThanOrEqual(2);
+        factories[0]!.buildQueue = ['tank'];
+
+        const ok = controller.selectNextIdleFactory();
+        expect(ok).toBe(true);
+        expect([...controller.selection]).toEqual([factories[1]!.id]);
+    });
+
+    it('cycles to the next idle factory and wraps around', () => {
+        addFactory('s-factory-a', 100, 100);
+        const factories = ownIdleFactories();
+        expect(factories.length).toBeGreaterThanOrEqual(2);
+
+        expect(controller.selectNextIdleFactory()).toBe(true);
+        expect([...controller.selection]).toEqual([factories[0]!.id]);
+
+        expect(controller.selectNextIdleFactory()).toBe(true);
+        expect([...controller.selection]).toEqual([factories[1]!.id]);
+
+        for (let i = 2; i < factories.length; i++) {
+            expect(controller.selectNextIdleFactory()).toBe(true);
+            expect([...controller.selection]).toEqual([factories[i]!.id]);
+        }
+
+        expect(controller.selectNextIdleFactory()).toBe(true);
+        expect([...controller.selection]).toEqual([factories[0]!.id]);
+    });
+
+    it('returns false when no factories are idle', () => {
+        for (const factory of ownIdleFactories()) {
+            factory.production = { unitType: 'tank', progress: 0.1 };
+        }
+        const before = new Set(controller.selection);
+        expect(controller.selectNextIdleFactory()).toBe(false);
+        expect(controller.selection).toEqual(before);
+    });
+
+    it('skips incomplete factories', () => {
+        for (const factory of ownIdleFactories()) {
+            factory.production = { unitType: 'engineer', progress: 0.5 };
+        }
+        addFactory('s-factory-building', 150, 150);
+        state.structures['s-factory-building']!.buildProgress = 0.4;
+
+        expect(controller.selectNextIdleFactory()).toBe(false);
+    });
+});

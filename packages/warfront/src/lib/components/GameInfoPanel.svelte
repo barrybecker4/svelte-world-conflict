@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { listIdleEngineers } from '$lib/client/input/selection';
+    import { listIdleEngineers, listIdleFactories } from '$lib/client/input/selection';
     import { countAlivePlayers } from '$lib/game/ui/selectionSummary';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
@@ -19,6 +19,7 @@
         onLeave?: () => void;
         onShowInstructions?: () => void;
         onSelectFreeEngineer?: () => void;
+        onSelectIdleFactory?: () => void;
     }
 
     let {
@@ -32,7 +33,8 @@
         onResign = undefined,
         onLeave = undefined,
         onShowInstructions = undefined,
-        onSelectFreeEngineer = undefined
+        onSelectFreeEngineer = undefined,
+        onSelectIdleFactory = undefined
     }: Props = $props();
 
     let showFeedbackDialog = $state(false);
@@ -45,6 +47,10 @@
     const hasFreeEngineer = $derived(listIdleEngineers(gameState, localSlotIndex).length > 0);
     const canSelectFreeEngineer = $derived(
         !!onSelectFreeEngineer && !isSpectating && localSlotIndex !== null && hasFreeEngineer && !isFinished
+    );
+    const hasIdleFactory = $derived(listIdleFactories(gameState, localSlotIndex).length > 0);
+    const canSelectIdleFactory = $derived(
+        !!onSelectIdleFactory && !isSpectating && localSlotIndex !== null && hasIdleFactory && !isFinished
     );
 </script>
 
@@ -85,11 +91,24 @@
                     size="sm"
                     disabled={!canSelectFreeEngineer}
                     onclick={onSelectFreeEngineer}
-                    customClass="select-free-engineer-btn"
+                    customClass="select-idle-btn"
                     data-testid="select-free-engineer"
                     title="Select next free engineer (E)"
                 >
                     Select idle engineer
+                </Button>
+            {/if}
+            {#if onSelectIdleFactory && !isSpectating}
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!canSelectIdleFactory}
+                    onclick={onSelectIdleFactory}
+                    customClass="select-idle-btn"
+                    data-testid="select-idle-factory"
+                    title="Select next idle factory"
+                >
+                    Select idle factory
                 </Button>
             {/if}
         </div>
@@ -189,7 +208,7 @@
         font-size: 0.8rem;
         color: var(--text-secondary);
     }
-    :global(.select-free-engineer-btn) {
+    :global(.select-idle-btn) {
         width: 100%;
         margin-top: 0.5rem;
     }

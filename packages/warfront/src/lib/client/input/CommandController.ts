@@ -6,6 +6,7 @@ import type { VisionGrid } from '$lib/game/simulation/vision';
 import { fitZoom, screenToWorld, zoomAt } from '$lib/client/camera/camera';
 import {
     nextIdleEngineerId,
+    nextIdleFactoryId,
     pickAt,
     pickInRect,
     pickSameTypeInView,
@@ -154,6 +155,21 @@ export class CommandController {
         this.emitSelection();
         this.renderer.camera.x = unit.x;
         this.renderer.camera.y = unit.y;
+        return true;
+    }
+
+    /** Select the next idle factory and center the camera on it. Returns false if none free. */
+    selectNextIdleFactory(): boolean {
+        const state = this.hooks.getState();
+        const slot = this.hooks.getLocalSlot();
+        const id = nextIdleFactoryId(state, slot, this.selection);
+        if (!id) return false;
+        const structure = state.structures[id];
+        if (!structure) return false;
+        this.selection = new Set([id]);
+        this.emitSelection();
+        this.renderer.camera.x = structure.x;
+        this.renderer.camera.y = structure.y;
         return true;
     }
 

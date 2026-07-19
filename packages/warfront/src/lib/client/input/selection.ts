@@ -1,6 +1,6 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
 import { distSq } from '$lib/game/simulation/entityHelpers';
 
@@ -151,6 +151,41 @@ export function nextIdleEngineerId(
     if (currentSelection.size === 1) {
         const selectedId = currentSelection.values().next().value as string;
         const idx = idle.findIndex(u => u.id === selectedId);
+        if (idx >= 0) return idle[(idx + 1) % idle.length]!.id;
+    }
+    return idle[0]!.id;
+}
+
+/** Own completed factories with no production and empty queue, sorted by id for stable cycling. */
+export function listIdleFactories(state: WarfrontState, slot: number | null): StructureState[] {
+    if (slot === null) return [];
+    const idle: StructureState[] = [];
+    for (const id of Object.keys(state.structures)) {
+        const s = state.structures[id]!;
+        if (s.owner !== slot) continue;
+        if (!STRUCTURE_TYPES[s.type].isFactory) continue;
+        if (s.buildProgress < 1) continue;
+        if (s.production !== null || s.buildQueue.length > 0) continue;
+        idle.push(s);
+    }
+    idle.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return idle;
+}
+
+/**
+ * Next idle factory id when cycling. If the current single selection is an idle factory,
+ * advance to the next; otherwise return the first. Wraps around. Null when none idle.
+ */
+export function nextIdleFactoryId(
+    state: WarfrontState,
+    slot: number | null,
+    currentSelection: Set<string>
+): string | null {
+    const idle = listIdleFactories(state, slot);
+    if (idle.length === 0) return null;
+    if (currentSelection.size === 1) {
+        const selectedId = currentSelection.values().next().value as string;
+        const idx = idle.findIndex(s => s.id === selectedId);
         if (idx >= 0) return idle[(idx + 1) % idle.length]!.id;
     }
     return idle[0]!.id;

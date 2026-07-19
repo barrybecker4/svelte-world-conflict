@@ -326,6 +326,7 @@
                         showInstructionsModal = true;
                     }}
                     onSelectFreeEngineer={() => controller?.selectNextIdleEngineer()}
+                    onSelectIdleFactory={() => controller?.selectNextIdleFactory()}
                 />
             {/snippet}
             {#snippet main()}
