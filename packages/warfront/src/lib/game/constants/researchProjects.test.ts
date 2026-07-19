@@ -16,11 +16,31 @@ import {
     hpTopUpForUnit,
     researchMultiplier
 } from '$lib/game/research/researchEffects';
-import { calculateTechTreeLayout, techTreeEdges } from '$lib/game/research/techTreeLayout';
+import {
+    TECH_TREE_NODE_HEIGHT,
+    TECH_TREE_NODE_WIDTH,
+    calculateTechTreeLayout,
+    clipEdgeBetweenNodeBoxes,
+    techTreeEdges
+} from '$lib/game/research/techTreeLayout';
 import { pickResearchPlantForProject } from '$lib/game/research/pickResearchPlant';
+import { reduceWarfront } from '$lib/game/actions/reduce';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState } from '$lib/game/entities/gameTypes';
+
+const NODE_HALF_W = TECH_TREE_NODE_WIDTH / 2;
+const NODE_HALF_H = TECH_TREE_NODE_HEIGHT / 2;
+
+function pointInsideNodeBox(
+    px: number,
+    py: number,
+    cx: number,
+    cy: number,
+    epsilon = 1e-6
+): boolean {
+    return Math.abs(px - cx) < NODE_HALF_W - epsilon && Math.abs(py - cy) < NODE_HALF_H - epsilon;
+}
 
 describe('economy research helpers', () => {
     it('maps extractors and power plants to their upgrades', () => {
@@ -99,6 +119,27 @@ describe('tech tree layout', () => {
         expect(edges.some(e => e.toId === 'heavyVehicles' && e.fromId === 'landHealth2')).toBe(true);
         expect(edges.some(e => e.toId === 'heavyVehicles' && e.fromId === 'landDamage2')).toBe(true);
     });
+
+    it('clips horizontal edges to node box borders', () => {
+        const seg = clipEdgeBetweenNodeBoxes({ x: 0, y: 0 }, { x: 220, y: 0 });
+        expect(seg.from.x).toBeCloseTo(NODE_HALF_W);
+        expect(seg.from.y).toBeCloseTo(0);
+        expect(seg.to.x).toBeCloseTo(220 - NODE_HALF_W);
+        expect(seg.to.y).toBeCloseTo(0);
+    });
+
+    it('keeps edge endpoints outside node half-extents', () => {
+        const nodes = calculateTechTreeLayout();
+        const byId = new Map(nodes.map(n => [n.project.id, n]));
+        for (const edge of techTreeEdges(nodes)) {
+            const parent = byId.get(edge.fromId)!;
+            const child = byId.get(edge.toId)!;
+            expect(pointInsideNodeBox(edge.fromX, edge.fromY, parent.x, parent.y)).toBe(false);
+            expect(pointInsideNodeBox(edge.toX, edge.toY, child.x, child.y)).toBe(false);
+            expect(pointInsideNodeBox(edge.fromX, edge.fromY, child.x, child.y)).toBe(false);
+            expect(pointInsideNodeBox(edge.toX, edge.toY, parent.x, parent.y)).toBe(false);
+        }
+    });
 });
 
 describe('pickResearchPlantForProject', () => {
@@ -150,5 +191,24 @@ describe('pickResearchPlantForProject', () => {
         expect(pickResearchPlantForProject(state, 0, 'landHealth1', null)).toEqual({
             reason: 'noPlant'
         });
+    });
+
+    it('assigns landDamage1 after economy unlocks (pick + reduce)', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        state.research[0]!.unlocked = ['improvedExtraction', 'efficientPower'];
+        addPlant(state, 's_idle', null);
+
+        expect(canStartResearch(state.research[0]!.unlocked, 'landDamage1')).toBe(true);
+        const pick = pickResearchPlantForProject(state, 0, 'landDamage1', null);
+        expect(pick).toEqual({ structureId: 's_idle' });
+
+        reduceWarfront(state, {
+            type: 'setResearchProject',
+            slotIndex: 0,
+            structureId: 's_idle',
+            projectId: 'landDamage1'
+        });
+        expect(state.structures.s_idle!.researchProjectId).toBe('landDamage1');
     });
 });

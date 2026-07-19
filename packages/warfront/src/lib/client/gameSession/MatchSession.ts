@@ -70,6 +70,17 @@ export class MatchSession {
             this.hooks.onConnected(connected);
             if (connected) this.hooks.onRoomError(null);
         });
+        this.roomClient.onError(error => {
+            this.hooks.effectSinks.toast({
+                message:
+                    error === 'Invalid action'
+                        ? 'Command rejected. If tech tree clicks do nothing, restart the warfront room worker.'
+                        : error,
+                variant: 'warning',
+                duration: 4500,
+                compact: true
+            });
+        });
 
         const localSlotIndex = this.hooks.getLocalSlotIndex();
         const connectResult = await connectWarfrontRoom({

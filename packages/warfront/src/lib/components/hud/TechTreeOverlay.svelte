@@ -6,9 +6,18 @@
         type ResearchProjectId
     } from '$lib/game/constants/researchProjects';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { calculateTechTreeLayout, techTreeEdges } from '$lib/game/research/techTreeLayout';
+    import {
+        TECH_TREE_NODE_HEIGHT,
+        TECH_TREE_NODE_WIDTH,
+        calculateTechTreeLayout,
+        techTreeEdges
+    } from '$lib/game/research/techTreeLayout';
     import { pickResearchPlantForProject } from '$lib/game/research/pickResearchPlant';
     import { projectProgressPercent } from '$lib/game/ui/commandPanelModel';
+
+    const MARKER_DIM = 14;
+    const MARKER_REF_X = 14;
+    const MARKER_REF_Y = 4;
 
     interface Props {
         open: boolean;
@@ -104,6 +113,19 @@
             </header>
             <div class="viewport">
                 <svg class="edges" width={width} height={height} aria-hidden="true">
+                    <defs>
+                        <marker
+                            id="tech-edge-arrow"
+                            markerUnits="userSpaceOnUse"
+                            markerWidth={MARKER_DIM}
+                            markerHeight={MARKER_DIM}
+                            refX={MARKER_REF_X}
+                            refY={MARKER_REF_Y}
+                            orient="auto"
+                        >
+                            <polygon points="0 0, 14 4, 0 8" fill="#475569" fill-opacity="0.95" />
+                        </marker>
+                    </defs>
                     {#each edges as edge (edge.fromId + '>' + edge.toId)}
                         <line
                             x1={edge.fromX}
@@ -111,6 +133,7 @@
                             x2={edge.toX}
                             y2={edge.toY}
                             class="edge"
+                            marker-end="url(#tech-edge-arrow)"
                         />
                     {/each}
                 </svg>
@@ -125,7 +148,7 @@
                             class:researching={st === 'researching'}
                             class:available={st === 'available'}
                             class:locked={st === 'locked'}
-                            style="left:{node.x}px;top:{node.y}px"
+                            style="left:{node.x}px;top:{node.y}px;width:{TECH_TREE_NODE_WIDTH}px;min-height:{TECH_TREE_NODE_HEIGHT}px"
                             title={node.project.description}
                             disabled={st === 'locked' || st === 'done'}
                             onclick={() => handleNodeClick(node.project.id)}
@@ -213,7 +236,9 @@
         position: absolute;
         left: 0.5rem;
         top: 0.5rem;
+        z-index: 0;
         pointer-events: none;
+        overflow: visible;
     }
     .edge {
         stroke: #475569;
@@ -222,12 +247,11 @@
     }
     .nodes {
         position: relative;
+        z-index: 1;
     }
     .node {
         position: absolute;
         transform: translate(-50%, -50%);
-        width: 128px;
-        min-height: 52px;
         padding: 0.35rem 0.45rem;
         border-radius: 8px;
         border: 1px solid #334155;

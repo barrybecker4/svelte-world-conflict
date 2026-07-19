@@ -20,6 +20,7 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     private snapshotCallback: ((msg: GameSnapshotMessage<TGameState>) => void) | null = null;
     private actionCallback: ((msg: GameActionMessage<TAction>) => void) | null = null;
     private connectionCallback: ((connected: boolean) => void) | null = null;
+    private errorCallback: ((error: string) => void) | null = null;
     private rttCallback: ((rttMs: number) => void) | null = null;
     private pingIntervalId: ReturnType<typeof setInterval> | null = null;
 
@@ -58,6 +59,10 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
             }
             this.connectionCallback?.(connected);
         });
+
+        this.client.onError(error => {
+            this.errorCallback?.(error);
+        });
     }
 
     async connect(gameId: string, slotIndex: number | null): Promise<void> {
@@ -75,6 +80,7 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         this.snapshotCallback = null;
         this.actionCallback = null;
         this.connectionCallback = null;
+        this.errorCallback = null;
         this.rttCallback = null;
         this.client.disconnect();
     }
@@ -121,6 +127,10 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     onConnectionChange(callback: (connected: boolean) => void): void {
         this.connectionCallback = callback;
         callback(this.isConnected());
+    }
+
+    onError(callback: (error: string) => void): void {
+        this.errorCallback = callback;
     }
 
     isConnected(): boolean {
