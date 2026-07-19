@@ -1,6 +1,7 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
+import { muzzleLengthWorld } from '$lib/game/combatVisuals';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { applyDamageToStructure, applyDamageToUnit } from '$lib/game/simulation/damage';
 import { dist, getEntity, nextEntityId } from '$lib/game/simulation/entityHelpers';
@@ -80,7 +81,7 @@ export function isTargetAlive(state: WarfrontState, targetId: string | null): bo
  */
 export function fireAt(
     state: WarfrontState,
-    shooter: { x: number; y: number; owner: number },
+    shooter: { x: number; y: number; owner: number; heading: number; type: UnitTypeId | StructureTypeId },
     weapon: WeaponProfile,
     targetId: string,
     cooldownRef: { fireCooldown: number }
@@ -93,10 +94,13 @@ export function fireAt(
     cooldownRef.fireCooldown = weapon.fireIntervalSec;
 
     if (weapon.weapon === 'direct') {
+        const muzzleLen = muzzleLengthWorld(shooter.type);
+        const fromX = shooter.x + Math.cos(shooter.heading) * muzzleLen;
+        const fromY = shooter.y + Math.sin(shooter.heading) * muzzleLen;
         state.tracers.push({
             id: nextEntityId(state, 't'),
-            fromX: shooter.x,
-            fromY: shooter.y,
+            fromX,
+            fromY,
             toX: target.x,
             toY: target.y,
             ticksRemaining: TRACER_TICKS

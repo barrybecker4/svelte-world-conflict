@@ -727,9 +727,23 @@ export class WarfrontRenderer {
                     continue;
                 }
             }
+            const fade = 0.45 * tracer.ticksRemaining;
+            const muzzleR = iconMode ? 7 : 4;
+            g.circle(tracer.fromX, tracer.fromY, muzzleR).fill({ color: 0xff8c3b, alpha: fade });
+            g.circle(tracer.fromX, tracer.fromY, muzzleR * 0.55).fill({ color: 0xffe08a, alpha: Math.min(1, fade * 1.6) });
+
             g.moveTo(tracer.fromX, tracer.fromY)
                 .lineTo(tracer.toX, tracer.toY)
-                .stroke({ width: iconMode ? 3 : 1.5, color: 0xffe08a, alpha: 0.45 * tracer.ticksRemaining });
+                .stroke({ width: iconMode ? 3 : 1.5, color: 0xffe08a, alpha: fade });
+
+            const hitR = iconMode ? 12 : 7;
+            g.circle(tracer.toX, tracer.toY, hitR).fill({ color: 0xff8c3b, alpha: 0.4 * tracer.ticksRemaining });
+            g.circle(tracer.toX, tracer.toY, hitR * 0.5).fill({ color: 0xffe08a, alpha: 0.7 * tracer.ticksRemaining });
+            g.circle(tracer.toX, tracer.toY, hitR * 0.85).stroke({
+                width: iconMode ? 2 : 1.4,
+                color: 0xffb347,
+                alpha: 0.5 * tracer.ticksRemaining
+            });
         }
 
         const liveGlows = new Set<string>();
