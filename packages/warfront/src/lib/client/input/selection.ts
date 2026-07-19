@@ -1,6 +1,6 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
 import { distSq } from '$lib/game/simulation/entityHelpers';
 
@@ -120,4 +120,38 @@ export function selectedEngineers(state: WarfrontState, unitIds: string[]): stri
         const u = state.units[id];
         return u && UNIT_TYPES[u.type].buildPower > 0;
     });
+}
+
+/** Own idle engineers (buildPower > 0, no orders), sorted by id for stable cycling. */
+export function listIdleEngineers(state: WarfrontState, slot: number | null): UnitState[] {
+    if (slot === null) return [];
+    const idle: UnitState[] = [];
+    for (const id of Object.keys(state.units)) {
+        const u = state.units[id]!;
+        if (u.owner !== slot) continue;
+        if (UNIT_TYPES[u.type].buildPower <= 0) continue;
+        if (u.orders.length > 0) continue;
+        idle.push(u);
+    }
+    idle.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return idle;
+}
+
+/**
+ * Next idle engineer id when cycling. If the current single selection is an idle engineer,
+ * advance to the next; otherwise return the first. Wraps around. Null when none idle.
+ */
+export function nextIdleEngineerId(
+    state: WarfrontState,
+    slot: number | null,
+    currentSelection: Set<string>
+): string | null {
+    const idle = listIdleEngineers(state, slot);
+    if (idle.length === 0) return null;
+    if (currentSelection.size === 1) {
+        const selectedId = currentSelection.values().next().value as string;
+        const idx = idle.findIndex(u => u.id === selectedId);
+        if (idx >= 0) return idle[(idx + 1) % idle.length]!.id;
+    }
+    return idle[0]!.id;
 }

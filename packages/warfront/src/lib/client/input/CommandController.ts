@@ -4,7 +4,14 @@ import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { validatePlacement } from '$lib/game/simulation/placement';
 import type { VisionGrid } from '$lib/game/simulation/vision';
 import { fitZoom, screenToWorld, zoomAt } from '$lib/client/camera/camera';
-import { pickAt, pickInRect, pickSameTypeInView, selectedEngineers, splitSelection } from '$lib/client/input/selection';
+import {
+    nextIdleEngineerId,
+    pickAt,
+    pickInRect,
+    pickSameTypeInView,
+    selectedEngineers,
+    splitSelection
+} from '$lib/client/input/selection';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
 const LASSO_THRESHOLD = 5;
@@ -132,6 +139,21 @@ export class CommandController {
                 return;
             }
         }
+    }
+
+    /** Select the next idle engineer and center the camera on it. Returns false if none free. */
+    selectNextIdleEngineer(): boolean {
+        const state = this.hooks.getState();
+        const slot = this.hooks.getLocalSlot();
+        const id = nextIdleEngineerId(state, slot, this.selection);
+        if (!id) return false;
+        const unit = state.units[id];
+        if (!unit) return false;
+        this.selection = new Set([id]);
+        this.emitSelection();
+        this.renderer.camera.x = unit.x;
+        this.renderer.camera.y = unit.y;
+        return true;
     }
 
     toggleOverview(): void {
@@ -644,6 +666,9 @@ export class CommandController {
                 break;
             case 'f':
                 this.centerOnHome();
+                break;
+            case 'e':
+                this.selectNextIdleEngineer();
                 break;
             case 'o':
             case ' ':

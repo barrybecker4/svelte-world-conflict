@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
+    import { listIdleEngineers } from '$lib/client/input/selection';
     import { countAlivePlayers } from '$lib/game/ui/selectionSummary';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
@@ -17,6 +18,7 @@
         onResign?: () => void;
         onLeave?: () => void;
         onShowInstructions?: () => void;
+        onSelectFreeEngineer?: () => void;
     }
 
     let {
@@ -29,7 +31,8 @@
         onNewGame = undefined,
         onResign = undefined,
         onLeave = undefined,
-        onShowInstructions = undefined
+        onShowInstructions = undefined,
+        onSelectFreeEngineer = undefined
     }: Props = $props();
 
     let showFeedbackDialog = $state(false);
@@ -39,6 +42,10 @@
         localSlotIndex !== null ? gameState.players.find(p => p.slotIndex === localSlotIndex) : null
     );
     const isFinished = $derived(gameState.phase === 'finished');
+    const hasFreeEngineer = $derived(listIdleEngineers(gameState, localSlotIndex).length > 0);
+    const canSelectFreeEngineer = $derived(
+        !!onSelectFreeEngineer && !isSpectating && localSlotIndex !== null && hasFreeEngineer && !isFinished
+    );
 </script>
 
 <div class="panel">
@@ -72,6 +79,19 @@
             <span class="my-hp-text">
                 Built: {localPlayer.unitsBuilt} · Killed: {localPlayer.unitsKilled} · Lost: {localPlayer.unitsLost}
             </span>
+            {#if onSelectFreeEngineer && !isSpectating}
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!canSelectFreeEngineer}
+                    onclick={onSelectFreeEngineer}
+                    customClass="select-free-engineer-btn"
+                    data-testid="select-free-engineer"
+                    title="Select next free engineer (E)"
+                >
+                    Select free engineer
+                </Button>
+            {/if}
         </div>
     {/if}
 
@@ -168,6 +188,10 @@
     .my-hp-text {
         font-size: 0.8rem;
         color: var(--text-secondary);
+    }
+    :global(.select-free-engineer-btn) {
+        width: 100%;
+        margin-top: 0.5rem;
     }
     .action-section {
         padding-top: 0.75rem;

@@ -212,3 +212,106 @@ describe('CommandController selection and orders', () => {
         expect(controller.selection.has(unitId)).toBe(true);
     });
 });
+
+describe('CommandController selectNextIdleEngineer', () => {
+    let state: WarfrontState;
+    let canvas: FakeCanvas;
+    let win: EventTarget;
+    let controller: CommandController;
+    let renderer: ReturnType<typeof makeRenderer>;
+
+    beforeEach(() => {
+        globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+            void cb;
+            return 1;
+        }) as typeof requestAnimationFrame;
+        globalThis.cancelAnimationFrame = (() => {}) as typeof cancelAnimationFrame;
+
+        win = new EventTarget();
+        (globalThis as unknown as { window: EventTarget }).window = win;
+
+        state = makeTestState(2);
+        state.phase = 'playing';
+        canvas = new FakeCanvas();
+        renderer = makeRenderer(canvas);
+        controller = new CommandController(renderer, {
+            getState: () => state,
+            getVision: () => null,
+            getLocalSlot: () => 0,
+            canCommand: () => true,
+            submit: () => {},
+            onSelectionChange: () => {}
+        });
+    });
+
+    afterEach(() => {
+        controller?.destroy();
+        vi.restoreAllMocks();
+    });
+
+    function ownEngineers() {
+        return Object.values(state.units)
+            .filter(u => u.owner === 0 && u.type === 'engineer')
+            .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    }
+
+    it('selects the first idle engineer and centers the camera', () => {
+        const engineers = ownEngineers();
+        expect(engineers.length).toBeGreaterThanOrEqual(2);
+        engineers[0]!.x = 111;
+        engineers[0]!.y = 222;
+
+        const ok = controller.selectNextIdleEngineer();
+        expect(ok).toBe(true);
+        expect([...controller.selection]).toEqual([engineers[0]!.id]);
+        expect(renderer.camera.x).toBe(111);
+        expect(renderer.camera.y).toBe(222);
+    });
+
+    it('skips busy engineers when cycling', () => {
+        const engineers = ownEngineers();
+        expect(engineers.length).toBeGreaterThanOrEqual(2);
+        engineers[0]!.orders = [{ kind: 'move', x: 10, y: 10 }];
+
+        const ok = controller.selectNextIdleEngineer();
+        expect(ok).toBe(true);
+        expect([...controller.selection]).toEqual([engineers[1]!.id]);
+    });
+
+    it('cycles to the next idle engineer and wraps around', () => {
+        const engineers = ownEngineers();
+        expect(engineers.length).toBeGreaterThanOrEqual(2);
+
+        expect(controller.selectNextIdleEngineer()).toBe(true);
+        expect([...controller.selection]).toEqual([engineers[0]!.id]);
+
+        expect(controller.selectNextIdleEngineer()).toBe(true);
+        expect([...controller.selection]).toEqual([engineers[1]!.id]);
+
+        for (let i = 2; i < engineers.length; i++) {
+            expect(controller.selectNextIdleEngineer()).toBe(true);
+            expect([...controller.selection]).toEqual([engineers[i]!.id]);
+        }
+
+        expect(controller.selectNextIdleEngineer()).toBe(true);
+        expect([...controller.selection]).toEqual([engineers[0]!.id]);
+    });
+
+    it('returns false when no engineers are idle', () => {
+        for (const engineer of ownEngineers()) {
+            engineer.orders = [{ kind: 'move', x: 1, y: 1 }];
+        }
+        const before = new Set(controller.selection);
+        expect(controller.selectNextIdleEngineer()).toBe(false);
+        expect(controller.selection).toEqual(before);
+    });
+
+    it('E key selects the next idle engineer', () => {
+        const engineers = ownEngineers();
+        const ev = new Event('keydown', { bubbles: true, cancelable: true }) as KeyboardEvent;
+        Object.defineProperty(ev, 'key', { value: 'e' });
+        Object.defineProperty(ev, 'target', { value: canvas });
+        win.dispatchEvent(ev);
+        expect([...controller.selection]).toEqual([engineers[0]!.id]);
+    });
+});

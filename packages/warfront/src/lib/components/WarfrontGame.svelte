@@ -306,6 +306,7 @@
                         sidePanelOpen = false;
                         showInstructionsModal = true;
                     }}
+                    onSelectFreeEngineer={() => controller?.selectNextIdleEngineer()}
                 />
             {/snippet}
             {#snippet main()}
