@@ -34,10 +34,10 @@ type Mode = { kind: 'normal' } | { kind: 'attackMove' } | { kind: 'placing'; str
  * Map input: select / lasso / attack-move / place.
  *
  * Trackpads often cannot tell left from right-click (both arrive as button-0 + click).
- * Settled UX: with units selected, empty-ground click attack-moves; click/right-click an
- * enemy to attack; Escape (or double-click empty) deselects. Real mouse right-click /
- * contextmenu still runs the richer command path (attack enemy, rally, etc.) and must not
- * steal HUD right-clicks (factory auto-build).
+ * Settled UX: with units selected, empty-ground click attack-moves; with a factory selected,
+ * empty-ground click sets the rally; Escape (or double-click empty) deselects. Real mouse
+ * right-click / contextmenu still runs the richer command path and must not steal HUD
+ * right-clicks (factory auto-build).
  */
 export class CommandController {
     selection = new Set<string>();
@@ -249,6 +249,15 @@ export class CommandController {
         return false;
     }
 
+    /** True when a structure is selected (needed so factory rally contextmenus are not dropped). */
+    private hasSelectedStructures(): boolean {
+        const state = this.hooks.getState();
+        for (const id of this.selection) {
+            if (state.structures[id]) return true;
+        }
+        return false;
+    }
+
     private onMouseDown(e: MouseEvent): void {
         if (e.button !== 2 || !this.isMapSecondary(e, e.clientX, e.clientY)) return;
         this.secondaryArmed = true;
@@ -266,7 +275,11 @@ export class CommandController {
     }
 
     private onContextMenu(e: MouseEvent): void {
-        if (!this.isMapSecondary(e, e.clientX, e.clientY) && !this.hasSelectedUnits()) return;
+        // Structures count too: otherwise factory-only selection drops Mac/trackpad contextmenus
+        // whose client coords miss the canvas (units already had this escape hatch).
+        if (!this.isMapSecondary(e, e.clientX, e.clientY) && !this.hasSelectedUnits() && !this.hasSelectedStructures()) {
+            return;
+        }
         if (this.isHudTarget(e.target)) return;
         e.preventDefault();
         e.stopPropagation();
@@ -305,6 +318,19 @@ export class CommandController {
             }
             const world = this.toWorld(pending.clientX, pending.clientY);
             this.issueGroundCommand(world.x, world.y, false);
+            this.lastEmptyMoveAt = now;
+            return;
+        }
+
+        // Trackpads: primary click is the only reliable “command” gesture. With a factory
+        // selected, empty ground sets rally (same role as attack-move for units).
+        if (this.hasSelectedStructures()) {
+            const now = performance.now();
+            if (now - this.lastEmptyMoveAt < DOUBLE_CLICK_MS) {
+                this.clearSelection();
+                return;
+            }
+            this.issueRallyAt(pending.clientX, pending.clientY);
             this.lastEmptyMoveAt = now;
             return;
         }
@@ -525,13 +551,7 @@ export class CommandController {
         const { unitIds, structureIds } = splitSelection(state, this.selection);
 
         if (unitIds.length === 0 && structureIds.length > 0) {
-            for (const id of structureIds) {
-                const s = state.structures[id];
-                if (s && s.owner === slot) {
-                    this.hooks.submit({ type: 'setRally', slotIndex: slot, structureId: id, x: world.x, y: world.y });
-                }
-            }
-            this.renderer.setSelection(this.selection);
+            this.issueRallyAt(clientX, clientY);
             return;
         }
         if (unitIds.length === 0) return;
@@ -570,6 +590,23 @@ export class CommandController {
 
         this.issueGroundCommand(world.x, world.y, queue);
         this.mode = { kind: 'normal' };
+    }
+
+    private issueRallyAt(clientX: number, clientY: number): void {
+        if (!this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        const world = this.toWorld(clientX, clientY);
+        const state = this.hooks.getState();
+        const { unitIds, structureIds } = splitSelection(state, this.selection);
+        if (unitIds.length > 0 || structureIds.length === 0) return;
+        for (const id of structureIds) {
+            const s = state.structures[id];
+            if (s && s.owner === slot) {
+                this.hooks.submit({ type: 'setRally', slotIndex: slot, structureId: id, x: world.x, y: world.y });
+            }
+        }
+        this.renderer.setSelection(this.selection);
     }
 
     private issueGroundCommand(x: number, y: number, queue: boolean): void {

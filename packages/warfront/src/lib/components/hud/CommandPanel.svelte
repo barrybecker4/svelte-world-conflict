@@ -160,7 +160,7 @@
                         <button class="cmd-btn small" onclick={() => onClearQueue(s.id)}>Clear</button>
                     </div>
                 {/if}
-                <div class="hint">Right-click a unit to toggle auto-build. Right-click the map to set rally point.</div>
+                <div class="hint">Right-click a unit to toggle auto-build. Click or right-click the map to set the rally point (double-click empty to deselect).</div>
             {/if}
 
             {#if s.owner === localSlotIndex && s.type === 'researchPlant' && s.buildProgress >= 1}

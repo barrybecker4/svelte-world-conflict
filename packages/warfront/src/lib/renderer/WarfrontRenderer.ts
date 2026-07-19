@@ -29,6 +29,7 @@ import {
     generateGroundTexture,
     generateScorchTexture
 } from '$lib/renderer/textures';
+import { rallyMarkersForSelection } from '$lib/game/ui/rallyPoints';
 import { mulberry32 } from '$lib/renderer/noise';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
@@ -306,6 +307,8 @@ export class WarfrontRenderer {
         this.syncProjectiles(state);
         this.syncMines(state);
         this.stampNewExplosionDecals(state);
+        // Rally can change via setRally without a selection change — refresh every state sync.
+        this.updateRallyMarkers();
     }
 
     private syncUnits(state: WarfrontState, tickAdvanced: boolean): void {
@@ -552,18 +555,18 @@ export class WarfrontRenderer {
     private updateRallyMarkers(): void {
         this.rallyGraphics.clear();
         if (!this.state) return;
-        for (const id of this.selectedIds) {
-            const s = this.state.structures[id];
-            if (!s || s.owner !== this.localSlot || s.rallyX === null || s.rallyY === null) continue;
+        for (const marker of rallyMarkersForSelection(this.state, this.selectedIds, this.localSlot)) {
             this.rallyGraphics
-                .moveTo(s.x, s.y)
-                .lineTo(s.rallyX, s.rallyY)
+                .moveTo(marker.fromX, marker.fromY)
+                .lineTo(marker.toX, marker.toY)
                 .stroke({ width: 1.5, color: 0x86efac, alpha: 0.45 });
             this.rallyGraphics
-                .moveTo(s.rallyX, s.rallyY)
-                .lineTo(s.rallyX, s.rallyY - 16)
+                .moveTo(marker.toX, marker.toY)
+                .lineTo(marker.toX, marker.toY - 16)
                 .stroke({ width: 2, color: 0x86efac, alpha: 0.9 });
-            this.rallyGraphics.poly([s.rallyX, s.rallyY - 16, s.rallyX + 11, s.rallyY - 12.5, s.rallyX, s.rallyY - 9]).fill(0x86efac);
+            this.rallyGraphics
+                .poly([marker.toX, marker.toY - 16, marker.toX + 11, marker.toY - 12.5, marker.toX, marker.toY - 9])
+                .fill(0x86efac);
         }
     }
 

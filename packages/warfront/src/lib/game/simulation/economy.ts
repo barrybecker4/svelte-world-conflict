@@ -10,6 +10,7 @@ import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
 import type { EconomyState, StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { isStructureComplete, nextEntityId, sortedIds } from '$lib/game/simulation/entityHelpers';
 import { setUnitDestination } from '$lib/game/simulation/movement';
+import { resolveRallyPoint } from '$lib/game/ui/rallyPoints';
 
 interface DrainRequest {
     mass: number;
@@ -214,9 +215,8 @@ function isAtUnitCap(state: WarfrontState, slot: number): boolean {
 function spawnUnitFromFactory(state: WarfrontState, factory: StructureState, unitType: UnitTypeId): void {
     const def = UNIT_TYPES[unitType];
     const structDef = STRUCTURE_TYPES[factory.type];
-    const rallyX = factory.rallyX ?? factory.x;
-    const rallyY = factory.rallyY ?? factory.y + structDef.radius + 40;
-    const angle = Math.atan2(rallyY - factory.y, rallyX - factory.x);
+    const rally = resolveRallyPoint(factory);
+    const angle = Math.atan2(rally.y - factory.y, rally.x - factory.x);
     const spawnDist = structDef.radius + def.radius + 6;
 
     const unit: UnitState = {
