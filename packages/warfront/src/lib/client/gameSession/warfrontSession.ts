@@ -20,12 +20,31 @@ export interface StateUpdateEffects {
     playExplosionSound: boolean;
     /** Largest new explosion this update, if any. */
     explosionSize: 'small' | 'medium' | 'large' | null;
+    playPlaceSound: boolean;
     playBuildCompleteSound: boolean;
     playUnitReadySound: boolean;
+    playQueueSound: boolean;
+    playResearchStartSound: boolean;
     playResearchCompleteSound: boolean;
     playWarningSound: boolean;
+    /** Local engineers are on-site actively building or assisting. */
+    buildHumActive: boolean;
     justFinished: boolean;
     justEliminated: boolean;
+}
+
+/** True when a local engineer is stopped at a build/assist target (mirrors economy build-power). */
+export function isLocalBuildHumActive(state: WarfrontState, localSlotIndex: number): boolean {
+    for (const id of Object.keys(state.units)) {
+        const unit = state.units[id]!;
+        if (unit.owner !== localSlotIndex) continue;
+        const order = unit.orders[0];
+        if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
+        if (unit.path !== null) continue;
+        if (!state.structures[order.targetId]) continue;
+        return true;
+    }
+    return false;
 }
 
 export function computeStateUpdateEffects(
@@ -43,17 +62,33 @@ export function computeStateUpdateEffects(
     const newTracer = next.tracers.length > 0 && next.tick > prev.tick && next.tracers.some(t => t.ticksRemaining >= 1);
     const newProjectile = next.projectiles.some(p => p.ticksElapsed === 0) && next.tick > prev.tick;
 
+    let playPlaceSound = false;
     let playBuildCompleteSound = false;
     let playUnitReadySound = false;
+    let playQueueSound = false;
+    let playResearchStartSound = false;
     let playWarningSound = false;
+    let buildHumActive = false;
+
     if (localSlotIndex !== null) {
+        buildHumActive = isLocalBuildHumActive(next, localSlotIndex);
+
         for (const id of Object.keys(next.structures)) {
             const s = next.structures[id]!;
+            if (s.owner !== localSlotIndex) continue;
             const before = prev.structures[id];
-            if (s.owner !== localSlotIndex || !before) continue;
+            if (!before) {
+                if (s.buildProgress < 1) playPlaceSound = true;
+                continue;
+            }
             if (before.buildProgress < 1 && s.buildProgress >= 1) playBuildCompleteSound = true;
             if (s.hp < before.hp) playWarningSound = s.type === 'hq';
+            if (s.buildQueue.length > before.buildQueue.length) playQueueSound = true;
+            if (s.researchProjectId && s.researchProjectId !== before.researchProjectId) {
+                playResearchStartSound = true;
+            }
         }
+
         const prevPlayer = prev.players.find(p => p.slotIndex === localSlotIndex);
         const nextPlayer = next.players.find(p => p.slotIndex === localSlotIndex);
         if (prevPlayer && nextPlayer && nextPlayer.unitsBuilt > prevPlayer.unitsBuilt) {
@@ -78,10 +113,14 @@ export function computeStateUpdateEffects(
         playArtillerySound: newProjectile,
         playExplosionSound: explosionSize !== null,
         explosionSize,
+        playPlaceSound,
         playBuildCompleteSound,
         playUnitReadySound,
+        playQueueSound,
+        playResearchStartSound,
         playResearchCompleteSound,
         playWarningSound,
+        buildHumActive,
         justFinished: next.phase === 'finished' && prev.phase !== 'finished',
         justEliminated: !!nextMe?.eliminated && !prevMe?.eliminated
     };

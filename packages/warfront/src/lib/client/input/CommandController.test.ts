@@ -170,6 +170,62 @@ describe('CommandController selection and orders', () => {
         expect(submitted[0]).toMatchObject({ order: { kind: 'attackMove', x: 80, y: 80 } });
     });
 
+    it('attacks an enemy on right-click and keeps selection', () => {
+        selectUnit();
+        const enemy = firstUnit(state, 1);
+        enemy.x = 120;
+        enemy.y = 120;
+
+        dispatch(canvas, 'pointerdown', { button: 2, clientX: 120, clientY: 120 });
+        dispatch(win, 'pointerup', { button: 2, clientX: 120, clientY: 120 });
+        dispatch(canvas, 'contextmenu', { button: 2, clientX: 120, clientY: 120 });
+
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(controller.selection.has(enemy.id)).toBe(false);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({
+            order: { kind: 'attack', targetId: enemy.id, x: 120, y: 120 }
+        });
+    });
+
+    it('attacks an enemy on trackpad-style primary+contextmenu without selecting it', () => {
+        selectUnit();
+        const enemy = firstUnit(state, 1);
+        enemy.x = 120;
+        enemy.y = 120;
+
+        // Trackpads often deliver button-0 pointer events plus contextmenu.
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(canvas, 'contextmenu', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(canvas, 'click', { button: 0, clientX: 120, clientY: 120 });
+
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(controller.selection.has(enemy.id)).toBe(false);
+        expect(submitted.filter(a => a.type === 'command')).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({
+            order: { kind: 'attack', targetId: enemy.id }
+        });
+    });
+
+    it('attacks an enemy on left-click when units are already selected', () => {
+        selectUnit();
+        const enemy = firstUnit(state, 1);
+        enemy.x = 120;
+        enemy.y = 120;
+
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(canvas, 'click', { button: 0, clientX: 120, clientY: 120 });
+
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(controller.selection.has(enemy.id)).toBe(false);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({
+            order: { kind: 'attack', targetId: enemy.id }
+        });
+    });
+
     it('does not steal HUD mouseup outside the canvas', () => {
         selectUnit();
 

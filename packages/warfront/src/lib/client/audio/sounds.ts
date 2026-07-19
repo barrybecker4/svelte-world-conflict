@@ -6,8 +6,11 @@ export const SOUNDS = {
     ARTILLERY: 'artillery',
     EXPLOSION: 'explosion',
     EXPLOSION_LARGE: 'explosionLarge',
+    PLACE: 'place',
     BUILD_COMPLETE: 'buildComplete',
     UNIT_READY: 'unitReady',
+    QUEUE: 'queue',
+    RESEARCH_START: 'researchStart',
     RESEARCH_COMPLETE: 'researchComplete',
     WARNING: 'warning',
     VICTORY: 'victory',
@@ -47,6 +50,13 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         length: 0.9,
         rumble: 0.82
     },
+    [SOUNDS.PLACE]: {
+        type: 'sliding',
+        startFreq: 220,
+        endFreq: 480,
+        volume: EFFECT_VOLUME * 0.55,
+        length: 0.12
+    },
     [SOUNDS.BUILD_COMPLETE]: {
         type: 'note',
         frequencies: [
@@ -61,6 +71,22 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         frequencies: [{ t: 0, p: 660, d: 0.8 }],
         volume: EFFECT_VOLUME * 0.45,
         length: 0.12
+    },
+    [SOUNDS.QUEUE]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 520, d: 0.5 },
+            { t: 0.06, p: 690, d: 0.6 }
+        ],
+        volume: EFFECT_VOLUME * 0.35,
+        length: 0.14
+    },
+    [SOUNDS.RESEARCH_START]: {
+        type: 'sliding',
+        startFreq: 360,
+        endFreq: 620,
+        volume: EFFECT_VOLUME * 0.4,
+        length: 0.18
     },
     [SOUNDS.RESEARCH_COMPLETE]: {
         type: 'note',

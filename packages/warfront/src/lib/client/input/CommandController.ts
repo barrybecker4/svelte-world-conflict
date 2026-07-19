@@ -34,9 +34,10 @@ type Mode = { kind: 'normal' } | { kind: 'attackMove' } | { kind: 'placing'; str
  * Map input: select / lasso / attack-move / place.
  *
  * Trackpads often cannot tell left from right-click (both arrive as button-0 + click).
- * Settled UX: with units selected, empty-ground click attack-moves; Escape (or double-click
- * empty) deselects. Real mouse right-click / contextmenu still runs the richer command path
- * (attack enemy, rally, etc.) and must not steal HUD right-clicks (factory auto-build).
+ * Settled UX: with units selected, empty-ground click attack-moves; click/right-click an
+ * enemy to attack; Escape (or double-click empty) deselects. Real mouse right-click /
+ * contextmenu still runs the richer command path (attack enemy, rally, etc.) and must not
+ * steal HUD right-clicks (factory auto-build).
  */
 export class CommandController {
     selection = new Set<string>();
@@ -49,7 +50,7 @@ export class CommandController {
     private pointerDown: { x: number; y: number; button: number } | null = null;
     private lassoActive = false;
     private panDrag: { x: number; y: number } | null = null;
-    private lastClickAt = 0;
+    private lastClickAt = Number.NEGATIVE_INFINITY;
     private lastClickId: string | null = null;
     private cursor = { x: 0, y: 0 };
     private keys = new Set<string>();
@@ -57,7 +58,7 @@ export class CommandController {
     private savedZoom: number | null = null;
     private rafId: number | null = null;
     private lastFrame = 0;
-    private lastContextCommandAt = 0;
+    private lastContextCommandAt = Number.NEGATIVE_INFINITY;
     /** Ignore the synthesized `click` that follows a real secondary order. */
     private suppressNextClick = false;
     /** Mouse button-2 seen this gesture (PointerEvents may still say button 0). */
@@ -67,7 +68,7 @@ export class CommandController {
     /** Empty-ground pointerup waiting for the following `click`. */
     private pendingEmpty: { clientX: number; clientY: number; shiftKey: boolean } | null = null;
     /** For double-click-empty deselect after an attack-move click. */
-    private lastEmptyMoveAt = 0;
+    private lastEmptyMoveAt = Number.NEGATIVE_INFINITY;
 
     private detachFns: Array<() => void> = [];
 
@@ -331,7 +332,7 @@ export class CommandController {
         this.selection.clear();
         this.emitSelection();
         this.mode = { kind: 'normal' };
-        this.lastEmptyMoveAt = 0;
+        this.lastEmptyMoveAt = Number.NEGATIVE_INFINITY;
     }
 
     private onPointerDown(e: PointerEvent): void {
@@ -443,14 +444,16 @@ export class CommandController {
         }
 
         const world = this.toWorld(e.clientX, e.clientY);
-        const picked = pickAt(
-            this.hooks.getState(),
-            world.x,
-            world.y,
-            this.hooks.getLocalSlot(),
-            this.hooks.getVision()
-        );
+        const slot = this.hooks.getLocalSlot();
+        const picked = pickAt(this.hooks.getState(), world.x, world.y, slot, this.hooks.getVision());
         if (picked) {
+            // With units selected, a hit on an enemy is an attack (same as right-click).
+            // Trackpads often deliver this as button-0 + contextmenu; selecting first would
+            // replace the army and make the follow-up attack command target with no owned units.
+            if (this.hasSelectedUnits() && slot !== null && picked.owner !== slot) {
+                this.contextCommandAt(e.clientX, e.clientY, e.shiftKey);
+                return;
+            }
             this.clickSelectAt(e.clientX, e.clientY, e.shiftKey);
             return;
         }

@@ -134,12 +134,17 @@
                 effects.explosionSize === 'large' ? SOUNDS.EXPLOSION_LARGE : SOUNDS.EXPLOSION
             );
         }
+        if (effects.playPlaceSound) audioSystem.playSound(SOUNDS.PLACE);
         if (effects.playBuildCompleteSound) audioSystem.playSound(SOUNDS.BUILD_COMPLETE);
         if (effects.playUnitReadySound) audioSystem.playSound(SOUNDS.UNIT_READY);
+        if (effects.playQueueSound) audioSystem.playSound(SOUNDS.QUEUE);
+        if (effects.playResearchStartSound) audioSystem.playSound(SOUNDS.RESEARCH_START);
         if (effects.playResearchCompleteSound) audioSystem.playSound(SOUNDS.RESEARCH_COMPLETE);
         if (effects.playWarningSound) audioSystem.playSound(SOUNDS.WARNING);
+        void audioSystem.setBuildHum(effects.buildHumActive && newState.phase === 'playing');
         if (effects.justFinished) {
             renderer?.clearGhosts();
+            void audioSystem.setBuildHum(false);
             // Capture win/loss now — localWon is derived from latestState already assigned above.
             const won = newState.winnerId !== undefined && newState.winnerId === localSlotIndex;
             // Ensure a decisive boom even if explosion detection was skipped (e.g. snapshot jump).
@@ -221,6 +226,7 @@
     onDestroy(() => {
         if (hudInterval) clearInterval(hudInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        void audioSystem.setBuildHum(false);
         controller?.destroy();
         renderer?.destroy();
         roomClient.disconnect();
