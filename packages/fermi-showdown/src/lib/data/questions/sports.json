@@ -3,14 +3,14 @@
         "id": "nba-season-player-distance-km",
         "category": "Sports",
         "difficulty": "medium",
-        "prompt": "How many kilometers do all NBA players run combined in one regular season?",
+        "prompt": "How many kilometers do all NBA players run combined during games in one regular season (practice excluded)?",
         "truth": 150000,
         "axisMin": 5000,
         "axisMax": 5000000,
         "unit": "km",
         "image": "/questions/nba-season-player-distance-km.png",
         "imageAlt": "Basketball court with motion trails from many players",
-        "answerExplanation": "Ballpark: ~15 players active per game × both teams × 1230 regular-season games × a few km of jogging/sprinting per player per game lands in the low hundreds of thousands of km summed over the league — far below millions because you are summing people-miles, not Earth circumference."
+        "answerExplanation": "Ballpark: ~15 players active per team × both teams × ~1230 regular-season games × a few km of jogging/sprinting per player per game lands in the low hundreds of thousands of km summed over the league."
     },
     {
         "id": "olympic-pool-water-liters",
