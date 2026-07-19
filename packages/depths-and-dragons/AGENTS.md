@@ -1,6 +1,8 @@
 # Depths & Dragons — agent coding hints
 
-**Scope:** This file applies only when working under `packages/depths-and-dragons` (and related `@dnd/game-core` work described below). It does not inherit or override [Mastery Quest AGENTS.md](../mastery-quest/AGENTS.md). Hierarchy: [../../AGENTS.md](../../AGENTS.md).
+## Inheritance
+
+This nested `AGENTS.md` is intentional. Parent: [../../AGENTS.md](../../AGENTS.md). Tools that load `AGENTS.md` hierarchically should apply the repo root first, then this file for work under `packages/depths-and-dragons` (and related `@dnd/game-core` rules below). On conflict, this file wins. Sibling [../mastery-quest/AGENTS.md](../mastery-quest/AGENTS.md) does not apply here. Full monorepo rules: [Package AGENTS.md inheritance](../../AGENTS.md#package-agentsmd-inheritance).
 
 ## Overview
 
@@ -15,7 +17,7 @@ Domain glossary: [CONTEXT.md](./CONTEXT.md). Architecture decisions for this pac
 Pure rules and types live in the workspace package `packages/dnd-game-core` (`@dnd/game-core`). Scenario/map JSON lives in `packages/dnd-game-core/data/`. The scenario catalog is [`../dnd-game-core/data/scenarios/catalog.json`](../dnd-game-core/data/scenarios/catalog.json); adding a scenario means creating data artifacts under `packages/dnd-game-core/data/`, updating the catalog, then running `generate:scenario-registry`, `generate:map-variants`, `sync:scenario-assets`, and `validate:scenarios` in this package (scripts read/write `@dnd/game-core` data). Dependency direction:
 
 - **App** (`src/routes`, `src/lib/components`, `src/lib/server`) and **session worker** (`worker/`) import `@dnd/game-core/…`.
-- **`@dnd/game-core` must not** import `$lib/…`, `$app`, `$env`, Svelte, `multiplayer-framework`, or `shared-ui`. ESLint enforces this (`eslint.config.js` at repo root).
+- **`@dnd/game-core` must not** import `$lib/…`, `$app`, `$env`, Svelte, `multiplayer-framework`, or `shared-ui`. ESLint enforces this ([../../eslint.config.js](../../eslint.config.js)).
 
 ADR: [0002-dnd-game-core-boundary.md](docs/adr/0002-dnd-game-core-boundary.md). Phased extraction: [docs/MODULARIZATION-PLAN.md](./docs/MODULARIZATION-PLAN.md).
 
