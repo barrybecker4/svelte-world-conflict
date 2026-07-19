@@ -138,6 +138,10 @@
         handleSyncStateChange(state, action);
     });
 
+    // Seed from HTTP initialState during init (before paint / WebSocket). A blocked
+    // WSS must not leave the UI on "Loading game...".
+    initializeSync(initialState);
+
     let connectionError = $state<string | null>(null);
     let hasResigned = $state(false);
     let gameEndSoundPlayed = $state(false);
@@ -249,7 +253,8 @@
             logger.error('Could not determine current player ID for game', gameId);
         }
 
-        // Connect to WebSocket for real-time updates
+        // Connect to WebSocket for real-time updates. On failure, keep HTTP keep-alive
+        // so the galaxy still runs (important when WSS is filtered on some networks).
         try {
             const isStaleGameState = (stateGameId: string | null | undefined, msgGameId?: string | null) =>
                 (stateGameId != null && stateGameId !== gameId) ||
@@ -306,11 +311,9 @@
             wsClient.startKeepAlive(30000);
         } catch (error) {
             const errorMsg =
-                'WebSocket connection failed. Make sure the WebSocket worker is running: npm run dev:websocket';
+                'Real-time connection failed. The game will keep running with delayed updates — try refreshing if it stalls.';
             logger.error(errorMsg, error);
             connectionError = errorMsg;
-            // Fail fast - don't continue without websocket connection
-            return;
         }
 
         // Start lightweight keep-alive for event processing (stops after inactivity/tab hidden)
@@ -538,9 +541,13 @@
 </script>
 
 <div class="game-container" data-testid="game-interface">
-    {#if connectionError}
-        <ConnectionError errorMessage={connectionError} />
-    {:else if $gameState}
+    {#if $gameState}
+        {#if connectionError}
+            <div class="connection-banner" role="status" data-testid="connection-warning">
+                <p>{connectionError}</p>
+                <button type="button" class="dismiss-btn" onclick={() => (connectionError = null)}>Dismiss</button>
+            </div>
+        {/if}
         <CollapsibleSidePanel bind:open={sidePanelOpen}>
             {#snippet panel()}
                 <GameInfoPanel
@@ -572,6 +579,8 @@
                 </div>
             {/snippet}
         </CollapsibleSidePanel>
+    {:else if connectionError}
+        <ConnectionError errorMessage={connectionError} />
     {:else}
         <div class="loading">Loading game...</div>
     {/if}
@@ -640,6 +649,7 @@
 
 <style>
     .game-container {
+        position: relative;
         width: 100vw;
         height: 100dvh;
         overflow: hidden;
@@ -660,5 +670,39 @@
         height: 100%;
         color: #a78bfa;
         font-size: 1.5rem;
+    }
+
+    .connection-banner {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        background: rgba(127, 29, 29, 0.92);
+        color: #fecaca;
+        font-size: 0.9rem;
+    }
+
+    .connection-banner p {
+        margin: 0;
+    }
+
+    .dismiss-btn {
+        flex-shrink: 0;
+        padding: 0.35rem 0.75rem;
+        border: 1px solid #fecaca;
+        border-radius: 0.25rem;
+        background: transparent;
+        color: #fecaca;
+        cursor: pointer;
+    }
+
+    .dismiss-btn:hover {
+        background: rgba(254, 202, 202, 0.15);
     }
 </style>

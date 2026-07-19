@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy, createEventDispatcher } from 'svelte';
+    import { onMount, createEventDispatcher } from 'svelte';
     import { AdBanner, ConnectionStatus, InviteLinkButton, NameInput, useWaitingRoomSync } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
@@ -10,7 +10,6 @@
         savePlayerName,
         clearGameCreator
     } from '$lib/client/stores/clientStorage';
-    import { clearGameStores } from '$lib/client/stores/gameStateStore';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import PlayerSlotsList from './PlayerSlotsList.svelte';
@@ -54,7 +53,10 @@
     });
 
     onMount(async () => {
-        clearGameStores();
+        // Do not clearGameStores here or in onDestroy: when the game starts, this
+        // component is destroyed while GalacticConflictGame mounts. Clearing the
+        // shared store after the game has seeded it leaves the UI on "Loading game..."
+        // until a WebSocket snapshot arrives — which never happens if WSS is blocked.
 
         const currentGameId = gameId;
         const creatorInfo = loadGameCreator(currentGameId);
@@ -77,10 +79,6 @@
                 await attemptJoin(playerName);
             }
         }
-    });
-
-    onDestroy(() => {
-        clearGameStores();
     });
 
     async function attemptJoin(name: string) {
