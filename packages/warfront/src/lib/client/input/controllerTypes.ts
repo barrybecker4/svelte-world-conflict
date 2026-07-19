@@ -1,0 +1,20 @@
+import type { StructureTypeId } from '$lib/game/constants/structureTypes';
+import type { WarfrontAction } from '$lib/game/actions/types';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { VisionGrid } from '$lib/game/simulation/vision';
+
+export type ControllerMode =
+    | { kind: 'normal' }
+    | { kind: 'attackMove' }
+    | { kind: 'placing'; structureType: StructureTypeId };
+
+export interface ControllerHooks {
+    getState: () => WarfrontState;
+    getVision: () => VisionGrid | null;
+    getLocalSlot: () => number | null;
+    canCommand: () => boolean;
+    submit: (action: WarfrontAction) => void;
+    onSelectionChange: (ids: Set<string>) => void;
+    /** Fired whenever controller mode changes (placement / attack-move / normal). */
+    onModeChange?: (mode: ControllerMode) => void;
+}
