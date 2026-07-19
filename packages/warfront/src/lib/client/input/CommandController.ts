@@ -300,6 +300,7 @@ export class CommandController {
                     this.selectNextIdleEngineer();
                 },
                 toggleOverview: () => this.toggleOverview(),
+                toggleTechTree: () => this.hooks.onToggleTechTree?.(),
                 zoomIn: () => this.camera.zoomCenter(1.2),
                 zoomOut: () => this.camera.zoomCenter(1 / 1.2),
                 notePanKey: key => this.camera.keys.add(key),

@@ -112,6 +112,17 @@ export function drawUnit(type: UnitTypeId, teamColor: number): Graphics {
             }
             break;
         }
+        case 'behemoth': {
+            g.roundRect(-18 * s, -12 * s, 36 * s, 24 * s, 4 * s).fill(HULL);
+            g.roundRect(-19 * s, -14.5 * s, 38 * s, 4 * s, 1.8 * s).fill(HULL_DARK);
+            g.roundRect(-19 * s, 10.5 * s, 38 * s, 4 * s, 1.8 * s).fill(HULL_DARK);
+            g.rect(-18 * s, -4 * s, 36 * s, 1.2 * s).fill(PANEL_LINE);
+            g.circle(-4 * s, 0, 10 * s).fill(team).stroke({ width: 1.4 * s, color: teamDark });
+            g.rect(-4 * s, -2.4 * s, 22 * s, 4.8 * s).fill(BARREL);
+            g.rect(16 * s, -3.2 * s, 3 * s, 6.4 * s).fill(HULL_LIGHT);
+            g.circle(-4 * s, 0, 3.2 * s).fill(HULL_LIGHT);
+            break;
+        }
     }
     return g;
 }
@@ -246,6 +257,18 @@ export function drawStructure(type: StructureTypeId, teamColor: number, economyU
             g.circle(r * 0.52 * s, -r * 0.95 * s, 1.8 * s).fill(team);
             break;
         }
+        case 'shieldGenerator': {
+            g.circle(0, 0, r * s).fill(HULL_DARK);
+            g.circle(0, 0, r * 0.82 * s).fill(HULL);
+            g.circle(0, 0, r * 0.55 * s).stroke({ width: 2 * s, color: 0x5eead4 });
+            g.circle(0, 0, r * 0.35 * s).fill(teamDark);
+            g.circle(0, 0, r * 0.18 * s).fill(0x99f6e4);
+            for (let i = 0; i < 6; i++) {
+                const a = (Math.PI / 3) * i;
+                g.circle(Math.cos(a) * r * 0.7 * s, Math.sin(a) * r * 0.7 * s, r * 0.1 * s).fill(0x5eead4);
+            }
+            break;
+        }
     }
     return g;
 }
@@ -265,8 +288,10 @@ export function drawUnitIcon(type: UnitTypeId, teamColor: number): Graphics {
             break;
         case 'tank':
         case 'heavyTank':
+        case 'behemoth':
             g.rect(-4.5 * s, -4.5 * s, 9 * s, 9 * s).fill(teamColor).stroke({ width: 1.2 * s, color: 0x000000 });
-            if (type === 'heavyTank') g.rect(-2 * s, -2 * s, 4 * s, 4 * s).fill(0x000000);
+            if (type === 'heavyTank' || type === 'behemoth') g.rect(-2 * s, -2 * s, 4 * s, 4 * s).fill(0x000000);
+            if (type === 'behemoth') g.rect(-1 * s, -1 * s, 2 * s, 2 * s).fill(teamColor);
             break;
         case 'mobileArtillery':
         case 'rocketTruck':
@@ -304,6 +329,10 @@ export function drawStructureIcon(type: StructureTypeId, teamColor: number, econ
         }
         if (type === 'artillery' || type === 'heavyArtillery') {
             g.rect(-size * 0.2 * s, -size * 0.85 * s, size * 0.4 * s, size * 1.1 * s).fill(0x000000);
+        }
+        if (type === 'shieldGenerator') {
+            g.circle(0, 0, size * 0.75 * s).stroke({ width: 1.4 * s, color: 0x5eead4 });
+            g.circle(0, 0, size * 0.35 * s).fill(0x99f6e4);
         }
     }
     return g;

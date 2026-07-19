@@ -1,5 +1,6 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { clampToArena, findNearestWalkable, isWorldWalkable } from '$lib/game/maps/grid';
 import { findPath } from '$lib/game/simulation/pathfinding';
@@ -24,7 +25,8 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
     if (!unit.path || unit.path.length === 0) return true;
 
     const def = UNIT_TYPES[unit.type];
-    const speed = def.speed * dtSec;
+    const speed =
+        effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).speed * dtSec;
     let waypoint = unit.path[0]!;
     let dToWaypoint = dist(unit.x, unit.y, waypoint.x, waypoint.y);
 
@@ -111,7 +113,8 @@ export function stepIdleSeparation(state: WarfrontState, unit: UnitState, hash: 
     });
     if (sepX === 0 && sepY === 0) return;
     const mag = Math.sqrt(sepX * sepX + sepY * sepY);
-    const speed = UNIT_TYPES[unit.type].speed * dtSec * 0.5;
+    const speed =
+        effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).speed * dtSec * 0.5;
     const nx = unit.x + (sepX / mag) * speed;
     const ny = unit.y + (sepY / mag) * speed;
     if (isWorldWalkable(state.arena, nx, ny)) {

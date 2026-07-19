@@ -1,15 +1,49 @@
 # Warfront — CONTEXT
 
-## Player-facing terms
+Supreme Commander–inspired land RTS: streaming mass/energy, HQ elimination, and a land tech tree researched at Research Plants.
 
-- **Arena**: the land battlefield (walkability grid + theme). Players see a camera viewport of the larger map; minimap shows the full arena.
-- **HQ (Command Nexus)**: each player's starting fortified headquarters. Unrebuildable — destroy it and that player is eliminated.
-- **Mass / Energy**: streaming resources. Extractors and power plants produce income per second; construction and production drain per second. If drain exceeds income + storage, builds stall (slow down) rather than cancel.
-- **Mine**: a mass deposit on the map. Build a **Mass Extractor** on it to harvest.
-- **Engineer**: construction unit. Places structure blueprints and builds them over time; multiple engineers can assist the same job.
-- **Land Factory**: produces combat and support units; can **auto-build** a chosen type whenever idle and resources allow.
-- **Research Plant**: works one research project at a time; completed projects unlock units/structures for that player.
-- **Fog of war** (optional): terrain and mines stay visible; enemy units are hidden outside friendly vision; previously seen enemy buildings appear as ghosts.
+## Language
+
+**Arena**:
+The land battlefield (walkability grid + theme). Players see a camera viewport; the minimap shows the full arena.
+
+**HQ (Command Nexus)**:
+Each player's starting fortified headquarters. Unrebuildable — destroy it and that player is eliminated.
+
+**Mass / Energy**:
+Streaming resources. Extractors and power plants produce income per second; construction and production drain per second. If drain exceeds income + storage, builds stall rather than cancel.
+
+**Mine**:
+A mass deposit on the map. Build a **Mass Extractor** on it to harvest.
+
+**Engineer**:
+Construction unit. Places structure blueprints and builds them over time; multiple engineers can assist the same job.
+
+**Land Factory**:
+Produces combat and support units; can **auto-build** a chosen type whenever idle and resources allow.
+
+**Tech tree**:
+The directed graph of research projects the player browses in the overlay.
+_Avoid_: milestone, tech tier, T1–T3 (as research labels)
+
+**Research project**:
+One node on the tech tree — an unlock or a permanent upgrade.
+_Avoid_: research points, RP
+
+**Research Plant**:
+Structure that works one research project at a time over time; completed projects apply for that player.
+
+**Behemoth**:
+Late experimental land assault unit unlocked via the tech tree. Land combat research upgrades do not affect it.
+
+**Shield Generator**:
+Structure that projects a damage-absorb shield for nearby friendlies.
+
+**Shield pool**:
+Shared absorb hit points for friendlies inside a Shield Generator's radius.
+
+**Fog of war** (optional):
+Terrain and mines stay visible; enemy units are hidden outside friendly vision; previously seen enemy buildings appear as ghosts.
 
 ## Match rules
 
@@ -28,13 +62,13 @@
 
 Mines are scattered randomly inside designated zones each match; spawn positions are symmetric.
 
-## Units and structures (v1)
+## Units and structures
 
-**Structures:** HQ, Land Factory, Power Plant, Mass Extractor, Defense Tower, Stationary Artillery, Research Plant (+ research unlocks: Heavy Tower, Long-range Artillery).
+**Structures:** HQ, Land Factory, Power Plant, Mass Extractor, Defense Tower, Stationary Artillery, Research Plant, Heavy Tower, Heavy Artillery, Shield Generator.
 
-**T1 units:** Engineer, Scout, Tank, Mobile Artillery.
+**Starting units:** Engineer, Scout, Tank, Mobile Artillery.
 
-**Research unlocks:** Heavy Tank, Rocket Truck, Advanced Defense, Advanced Artillery, economy upgrades.
+**Research unlocks:** Heavy Tank, Rocket Truck, Behemoth, Advanced Defense structures, Heavy Artillery, Shield Generator, land/structure combat upgrades, economy and engineer upgrades.
 
 ## Technical
 

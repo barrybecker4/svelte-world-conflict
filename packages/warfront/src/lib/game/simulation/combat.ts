@@ -2,6 +2,10 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import { muzzleLengthWorld } from '$lib/game/combatVisuals';
+import {
+    effectiveStructureStats,
+    effectiveUnitStats
+} from '$lib/game/research/researchEffects';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { applyDamageToStructure, applyDamageToUnit } from '$lib/game/simulation/damage';
 import { dist, getEntity, nextEntityId } from '$lib/game/simulation/entityHelpers';
@@ -19,27 +23,33 @@ interface WeaponProfile {
     projectileSpeed: number;
 }
 
-export function unitWeapon(unit: UnitState): WeaponProfile | null {
+function unlockedFor(state: WarfrontState, owner: number): readonly string[] {
+    return state.research[owner]?.unlocked ?? [];
+}
+
+export function unitWeapon(state: WarfrontState, unit: UnitState): WeaponProfile | null {
     const def = UNIT_TYPES[unit.type];
     if (def.weapon === 'none') return null;
+    const stats = effectiveUnitStats(unit.type, unlockedFor(state, unit.owner));
     return {
         weapon: def.weapon,
-        range: def.weaponRange,
-        damage: def.weaponDamage,
-        fireIntervalSec: def.fireIntervalSec,
+        range: stats.weaponRange,
+        damage: stats.weaponDamage,
+        fireIntervalSec: stats.fireIntervalSec,
         aoe: def.aoe,
         projectileSpeed: def.projectileSpeed
     };
 }
 
-export function structureWeapon(structure: StructureState): WeaponProfile | null {
+export function structureWeapon(state: WarfrontState, structure: StructureState): WeaponProfile | null {
     const def = STRUCTURE_TYPES[structure.type];
     if (def.weapon === 'none') return null;
+    const stats = effectiveStructureStats(structure.type, unlockedFor(state, structure.owner));
     return {
         weapon: def.weapon,
-        range: def.weaponRange,
-        damage: def.weaponDamage,
-        fireIntervalSec: def.fireIntervalSec,
+        range: stats.weaponRange,
+        damage: stats.weaponDamage,
+        fireIntervalSec: stats.fireIntervalSec,
         aoe: def.aoe,
         projectileSpeed: def.projectileSpeed
     };
@@ -111,7 +121,7 @@ export function fireAt(
     const flightDist = dist(shooter.x, shooter.y, target.x, target.y);
     const flightSec = flightDist / weapon.projectileSpeed;
     if (isUnit(target) && target.path && target.path.length > 0) {
-        const speed = UNIT_TYPES[target.type].speed;
+        const speed = effectiveUnitStats(target.type, unlockedFor(state, target.owner)).speed;
         aimX += Math.cos(target.heading) * speed * flightSec;
         aimY += Math.sin(target.heading) * speed * flightSec;
     }

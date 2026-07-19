@@ -11,6 +11,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { isEconomyUpgradeActive } from '$lib/game/constants/researchProjects';
 import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import { effectiveStructureMaxHp, effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
@@ -457,11 +458,13 @@ export class WarfrontRenderer {
 
     private updateUnitBars(visual: EntityVisual, unit: UnitState): void {
         const def = UNIT_TYPES[unit.type];
+        const unlocked = this.state?.research[unit.owner]?.unlocked ?? [];
+        const maxHp = effectiveUnitMaxHp(unit.type, unlocked);
         const selected = this.selectedIds.has(unit.id);
-        const damaged = unit.hp < def.maxHp;
+        const damaged = unit.hp < maxHp;
         visual.hpBar.visible = damaged || selected;
         if (visual.hpBar.visible) {
-            drawHpBar(visual.hpBar, unit.hp / def.maxHp, def.radius);
+            drawHpBar(visual.hpBar, unit.hp / maxHp, def.radius);
         }
         visual.selection.visible = selected;
         if (selected) {
@@ -472,6 +475,8 @@ export class WarfrontRenderer {
 
     private updateStructureVisual(visual: EntityVisual, s: StructureState): void {
         const def = STRUCTURE_TYPES[s.type];
+        const unlocked = this.state?.research[s.owner]?.unlocked ?? [];
+        const maxHp = effectiveStructureMaxHp(s.type, unlocked);
         const selected = this.selectedIds.has(s.id);
         const underConstruction = s.buildProgress < 1;
 
@@ -494,12 +499,23 @@ export class WarfrontRenderer {
                 .fill(0x1f2937)
                 .rect(-w / 2, def.radius + 6, w * Math.min(1, s.production.progress), 4)
                 .fill(0x38bdf8);
+        } else if (s.type === 'shieldGenerator' && def.shieldPoolMax > 0) {
+            const poolFrac = Math.max(0, Math.min(1, s.shieldPool / def.shieldPoolMax));
+            visual.extras
+                .circle(0, 0, def.shieldRadius)
+                .stroke({ width: 1.5, color: 0x5eead4, alpha: 0.25 + poolFrac * 0.35 });
+            const w = def.radius * 1.6;
+            visual.extras
+                .rect(-w / 2, def.radius + 6, w, 4)
+                .fill(0x1f2937)
+                .rect(-w / 2, def.radius + 6, w * poolFrac, 4)
+                .fill(0x5eead4);
         }
 
-        const damaged = s.hp < def.maxHp && !underConstruction;
+        const damaged = s.hp < maxHp && !underConstruction;
         visual.hpBar.visible = damaged || selected;
         if (visual.hpBar.visible) {
-            drawHpBar(visual.hpBar, s.hp / def.maxHp, def.radius);
+            drawHpBar(visual.hpBar, s.hp / maxHp, def.radius);
         }
 
         visual.selection.visible = selected;

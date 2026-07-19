@@ -46,6 +46,8 @@ function addStructure(
         scanCooldown: 0,
         heading: 0,
         blockedCells: [],
+        shieldPool: 0,
+        shieldQuietTicks: 0,
         ...partial
     };
     state.structures[structure.id] = structure;
@@ -98,7 +100,20 @@ describe('manageResearch', () => {
             x: hq.x + 120,
             y: hq.y
         });
-        state.research[0]!.unlocked = ['heavyVehicles', 'improvedExtraction'];
+        state.research[0]!.unlocked = [
+            'improvedExtraction',
+            'efficientPower',
+            'landHealth1',
+            'landDamage1',
+            'visionRange',
+            'landHealth2',
+            'landDamage2',
+            'engineerEfficiency',
+            'weaponRange',
+            'rateOfFire',
+            'movementSpeed',
+            'heavyVehicles'
+        ];
 
         const view = buildView(state, player, getAiConfig('medium'));
         manageResearch(state, view);
@@ -117,10 +132,19 @@ describe('manageResearch', () => {
             y: hq.y
         });
         state.research[0]!.unlocked = [
-            'heavyVehicles',
             'improvedExtraction',
-            'advancedDefense',
-            'efficientPower'
+            'efficientPower',
+            'landHealth1',
+            'landDamage1',
+            'visionRange',
+            'landHealth2',
+            'landDamage2',
+            'engineerEfficiency',
+            'weaponRange',
+            'rateOfFire',
+            'movementSpeed',
+            'heavyVehicles',
+            'advancedDefense'
         ];
 
         const view = buildView(state, player, getAiConfig('medium'));

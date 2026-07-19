@@ -26,7 +26,9 @@ function addCompletedStructure(state: WarfrontState, owner: number, type: Struct
         fireCooldown: 0,
         scanCooldown: 0,
         heading: 0,
-        blockedCells: []
+        blockedCells: [],
+        shieldPool: 0,
+        shieldQuietTicks: 0
     };
     state.structures[structure.id] = structure;
     return structure;
@@ -124,14 +126,14 @@ describe('runEconomy', () => {
     it('completes research and unlocks the project', () => {
         const state = makeTestState(1);
         const plant = addCompletedStructure(state, 0, 'researchPlant');
-        plant.researchProjectId = 'heavyVehicles';
+        plant.researchProjectId = 'landHealth1';
         state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
 
         let unlocked = false;
         for (let i = 0; i < 600 && !unlocked; i++) {
             runEconomy(state, 1);
             state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
-            unlocked = state.research[0]!.unlocked.includes('heavyVehicles');
+            unlocked = state.research[0]!.unlocked.includes('landHealth1');
         }
 
         expect(unlocked).toBe(true);

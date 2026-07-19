@@ -27,7 +27,9 @@ function addCompletedStructure(state: WarfrontState, owner: number, type: Struct
         fireCooldown: 0,
         scanCooldown: 0,
         heading: 0,
-        blockedCells: []
+        blockedCells: [],
+        shieldPool: 0,
+        shieldQuietTicks: 0
     };
     state.structures[structure.id] = structure;
     return structure;

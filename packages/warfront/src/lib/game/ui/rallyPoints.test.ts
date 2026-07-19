@@ -24,6 +24,8 @@ function factory(partial: Partial<StructureState> & Pick<StructureState, 'id'>):
         scanCooldown: 0,
         heading: 0,
         blockedCells: [],
+        shieldPool: 0,
+        shieldQuietTicks: 0,
         ...partial
     };
 }

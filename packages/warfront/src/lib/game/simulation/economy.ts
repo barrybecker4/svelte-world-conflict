@@ -1,14 +1,17 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER,
-    canResearch,
-    RESEARCH_PROJECTS
+    canContinueResearch,
+    RESEARCH_PROJECTS,
+    type ResearchProjectId
 } from '$lib/game/constants/researchProjects';
+import { effectiveUnitStats } from '$lib/game/research/researchEffects';
+import { applyResearchHpTopUp } from '$lib/game/research/applyResearchHpTopUp';
 import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
 import type { EconomyState, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { initializeShieldPool } from '$lib/game/simulation/damage';
 import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
 import { queueFactoryWork, type DrainRequest } from '$lib/game/simulation/factorySpawn';
 
@@ -116,7 +119,7 @@ function collectBuildPower(state: WarfrontState, slot: number): Map<string, numb
         if (unit.path !== null) continue;
         const target = state.structures[order.targetId];
         if (!target) continue;
-        const power = UNIT_TYPES[unit.type].buildPower;
+        const power = effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).buildPower;
         if (power <= 0) continue;
         buildPowerByTarget.set(order.targetId, (buildPowerByTarget.get(order.targetId) ?? 0) + power);
     }
@@ -137,7 +140,7 @@ function collectDrainRequests(
         const def = STRUCTURE_TYPES[s.type];
 
         if (!isStructureComplete(s)) {
-            pushConstructionDrain(s, def, buildPowerByTarget.get(s.id) ?? 0, dtSec, requests);
+            pushConstructionDrain(state, s, def, buildPowerByTarget.get(s.id) ?? 0, dtSec, requests);
             continue;
         }
 
@@ -157,6 +160,7 @@ function collectDrainRequests(
 }
 
 function pushConstructionDrain(
+    state: WarfrontState,
     s: StructureState,
     def: (typeof STRUCTURE_TYPES)[StructureState['type']],
     power: number,
@@ -169,9 +173,15 @@ function pushConstructionDrain(
         mass: def.massCost * rate,
         energy: def.energyCost * rate,
         apply: stall => {
+            const before = s.buildProgress;
             s.buildProgress = Math.min(1, s.buildProgress + rate * stall);
             s.hp = Math.min(def.maxHp, s.hp + def.maxHp * rate * stall);
-            if (s.buildProgress >= 1) s.hp = Math.max(s.hp, def.maxHp * 0.5);
+            if (s.buildProgress >= 1) {
+                s.hp = Math.max(s.hp, def.maxHp * 0.5);
+                if (before < 1 && s.type === 'shieldGenerator') {
+                    initializeShieldPool(s);
+                }
+            }
         }
     });
 }
@@ -191,7 +201,7 @@ function pushResearchDrain(
         s.researchProjectId = null;
         return;
     }
-    if (!canResearch(unlocked, projectId)) {
+    if (!canContinueResearch(unlocked, projectId)) {
         s.researchProjectId = null;
         return;
     }
@@ -203,9 +213,11 @@ function pushResearchDrain(
             const current = research.progress[projectId] ?? 0;
             const next = current + ((researchRate * dtSec) / project.cost) * stall;
             if (next >= 1) {
+                const before = [...research.unlocked];
                 research.unlocked.push(projectId);
                 delete research.progress[projectId];
                 clearCompletedProject(state, slot, projectId);
+                applyResearchHpTopUp(state, slot, projectId, before);
             } else {
                 research.progress[projectId] = next;
             }
@@ -245,7 +257,7 @@ function computeStall(
 }
 
 /** When a project completes, idle every plant that was researching it. */
-function clearCompletedProject(state: WarfrontState, slot: number, projectId: string): void {
+function clearCompletedProject(state: WarfrontState, slot: number, projectId: ResearchProjectId): void {
     for (const id of Object.keys(state.structures)) {
         const s = state.structures[id]!;
         if (s.owner === slot && s.researchProjectId === projectId) {

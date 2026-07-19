@@ -1,6 +1,7 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { runEconomy } from '$lib/game/simulation/economy';
+import { stepShields } from '$lib/game/simulation/damage';
 import { sortedIds } from '$lib/game/simulation/entityHelpers';
 import { stepProjectiles } from '$lib/game/simulation/projectiles';
 import { buildSpatialHash } from '$lib/game/simulation/spatialHash';
@@ -38,6 +39,7 @@ export function simulateTick(state: WarfrontState): void {
 
     stepProjectiles(state, hash);
     runEconomy(state, dtSec);
+    stepShields(state, dtSec);
 
     state.tracers = state.tracers.filter(t => --t.ticksRemaining > 0);
     state.explosions = state.explosions.filter(e => --e.ticksRemaining > 0);

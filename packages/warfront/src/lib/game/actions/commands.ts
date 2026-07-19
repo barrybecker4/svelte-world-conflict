@@ -138,7 +138,9 @@ export function applyPlaceStructure(
         fireCooldown: 0,
         scanCooldown: 0,
         heading: 0,
-        blockedCells: []
+        blockedCells: [],
+        shieldPool: 0,
+        shieldQuietTicks: 0
     };
     structure.blockedCells = blockStructureCells(state, placement.x, placement.y, structureType);
     state.structures[structure.id] = structure;

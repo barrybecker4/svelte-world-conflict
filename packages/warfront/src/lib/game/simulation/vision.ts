@@ -1,6 +1,6 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 
@@ -44,7 +44,11 @@ export function computeVision(state: WarfrontState, viewerSlot: number): VisionG
     for (const id of Object.keys(state.units)) {
         const unit = state.units[id]!;
         if (unit.owner !== viewerSlot) continue;
-        reveal(unit.x, unit.y, UNIT_TYPES[unit.type].visionRange);
+        reveal(
+            unit.x,
+            unit.y,
+            effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).visionRange
+        );
     }
     for (const id of Object.keys(state.structures)) {
         const s = state.structures[id]!;

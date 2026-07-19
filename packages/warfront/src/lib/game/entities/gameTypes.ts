@@ -133,6 +133,10 @@ export interface StructureState {
     heading: number;
     /** Walkability cell indices this structure blocked (restored on destruction). */
     blockedCells: number[];
+    /** Shield Generator: remaining absorb pool (0 when not a generator). */
+    shieldPool: number;
+    /** Ticks since this generator last absorbed damage (regen after quiet delay). */
+    shieldQuietTicks: number;
 }
 
 export interface EconomyState {

@@ -22,8 +22,10 @@
     import GameInfoPanel from '$lib/components/info-panel/GameInfoPanel.svelte';
     import ResourceBar from '$lib/components/hud/ResourceBar.svelte';
     import CommandPanel from '$lib/components/hud/CommandPanel.svelte';
+    import TechTreeOverlay from '$lib/components/hud/TechTreeOverlay.svelte';
     import MinimapPanel from '$lib/components/hud/MinimapPanel.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { summarizeSelection } from '$lib/game/ui/selectionSummary';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =
@@ -49,6 +51,7 @@
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
     let rendererReady = $state(false);
+    let techTreeOpen = $state(false);
 
     let rendererContainer: HTMLDivElement | undefined = $state();
     let renderer: WarfrontRenderer | null = null;
@@ -71,6 +74,12 @@
             : undefined
     );
     const localWon = $derived(latestState.winnerId !== undefined && latestState.winnerId === localSlotIndex);
+    const selectedStructureId = $derived(summarizeSelection(latestState, selection).structure?.id ?? null);
+
+    function toggleTechTree(): void {
+        if (!canCommand() && !techTreeOpen) return;
+        techTreeOpen = !techTreeOpen;
+    }
 
     function canCommand(): boolean {
         return latestState.phase === 'playing' && localSlotIndex !== null && !hasResigned && !isSpectating;
@@ -138,7 +147,11 @@
             canCommand,
             submit,
             onSelectionChange: ids => (selection = ids),
-            onModeChange: syncControllerMode
+            onModeChange: syncControllerMode,
+            onToggleTechTree: () => {
+                if (techTreeOpen) techTreeOpen = false;
+                else if (canCommand()) techTreeOpen = true;
+            }
         });
 
         await session.start(gameId, untrack(() => initialState));
@@ -265,6 +278,17 @@
                             {#if localEconomy}
                                 <ResourceBar economy={localEconomy} />
                             {/if}
+                            {#if canCommand() || techTreeOpen}
+                                <button
+                                    type="button"
+                                    class="tech-tree-btn"
+                                    onclick={toggleTechTree}
+                                    data-testid="tech-tree-hud-btn"
+                                    title="Tech tree (Tab)"
+                                >
+                                    Tech Tree
+                                </button>
+                            {/if}
                         </div>
 
                         <div class="hud-bottom-left">
@@ -293,9 +317,29 @@
                                 onCancelStructure={handleCancelStructure}
                                 onStop={() => controller?.stopSelected()}
                                 onAttackMove={() => controller?.setAttackMoveMode()}
+                                onOpenTechTree={() => {
+                                    techTreeOpen = true;
+                                }}
                             />
                         </div>
                     {/if}
+
+                    <TechTreeOverlay
+                        open={techTreeOpen}
+                        gameState={latestState}
+                        {localSlotIndex}
+                        selectedStructureId={selectedStructureId}
+                        onClose={() => (techTreeOpen = false)}
+                        onSetResearch={handleSetResearch}
+                        onNeedPlant={() =>
+                            toast({
+                                message: 'Build a Research Plant to work tech tree projects.',
+                                variant: 'warning',
+                                duration: 3000,
+                                compact: true
+                            })
+                        }
+                    />
 
                     {#if latestState.phase === 'countdown' && countdownText}
                         <div class="countdown-overlay" data-testid="countdown-overlay">
@@ -388,9 +432,31 @@
         transform: translateX(-50%);
         pointer-events: none;
         z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.4rem;
     }
     .hud-top :global(*) {
         pointer-events: auto;
+    }
+    .tech-tree-btn {
+        padding: 0.35rem 0.75rem;
+        border-radius: 6px;
+        border: 1px solid #334155;
+        background: rgba(15, 23, 42, 0.9);
+        color: #e2e8f0;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .tech-tree-btn:hover {
+        border-color: #38bdf8;
+        color: #7dd3fc;
+    }
+    .tech-tree-btn:focus-visible {
+        outline: 2px solid var(--game-accent, #38bdf8);
+        outline-offset: 1px;
     }
     .hud-bottom-left {
         position: absolute;

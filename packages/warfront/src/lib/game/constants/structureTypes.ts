@@ -9,7 +9,8 @@ export type StructureTypeId =
     | 'artillery'
     | 'researchPlant'
     | 'heavyTower'
-    | 'heavyArtillery';
+    | 'heavyArtillery'
+    | 'shieldGenerator';
 
 export interface StructureTypeDef {
     id: StructureTypeId;
@@ -45,6 +46,9 @@ export interface StructureTypeDef {
     requiresResearch: ResearchProjectId | null;
     /** Only one per player, cannot be rebuilt. */
     unique: boolean;
+    /** Shield Generator: max absorb pool and projection radius. */
+    shieldPoolMax: number;
+    shieldRadius: number;
 }
 
 type StructureOverrides = Pick<StructureTypeDef, 'id' | 'name' | 'massCost' | 'energyCost' | 'buildTimeSec' | 'maxHp' | 'radius' | 'visionRange'> &
@@ -68,6 +72,8 @@ function structure(partial: StructureOverrides): StructureTypeDef {
         researchRate: 0,
         requiresResearch: null,
         unique: false,
+        shieldPoolMax: 0,
+        shieldRadius: 0,
         ...partial
     };
 }
@@ -207,6 +213,20 @@ export const STRUCTURE_TYPES: Record<StructureTypeId, StructureTypeDef> = {
         projectileSpeed: 180,
         energyUpkeep: 6,
         requiresResearch: 'advancedArtillery'
+    }),
+    shieldGenerator: structure({
+        id: 'shieldGenerator',
+        name: 'Shield Generator',
+        massCost: 220,
+        energyCost: 700,
+        buildTimeSec: 28,
+        maxHp: 500,
+        radius: 18,
+        visionRange: 160,
+        energyUpkeep: 10,
+        requiresResearch: 'shieldGenerator',
+        shieldPoolMax: 800,
+        shieldRadius: 220
     })
 };
 
@@ -224,5 +244,6 @@ export const BUILDABLE_STRUCTURES: StructureTypeId[] = [
     'artillery',
     'researchPlant',
     'heavyTower',
-    'heavyArtillery'
+    'heavyArtillery',
+    'shieldGenerator'
 ];

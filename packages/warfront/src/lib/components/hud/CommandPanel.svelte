@@ -5,7 +5,6 @@
     import { RESEARCH_PROJECTS, type ResearchProjectId } from '$lib/game/constants/researchProjects';
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
     import {
-        availableProjectsFor,
         isStructureBuildable,
         producibleUnitsFor,
         projectProgressPercent,
@@ -26,6 +25,7 @@
         onCancelStructure: (structureId: string) => void;
         onStop: () => void;
         onAttackMove: () => void;
+        onOpenTechTree: () => void;
     }
 
     let {
@@ -41,15 +41,20 @@
         onSetResearch,
         onCancelStructure,
         onStop,
-        onAttackMove
+        onAttackMove,
+        onOpenTechTree
     }: Props = $props();
 
     const summary = $derived(summarizeSelection(gameState, selection));
     const research = $derived(localSlotIndex !== null ? gameState.research[localSlotIndex] : undefined);
     const unlocked = $derived(new Set(research?.unlocked ?? []));
     const producibleUnits = $derived(producibleUnitsFor(summary.structure, unlocked));
-    const availableProjects = $derived(availableProjectsFor(summary.structure, unlocked));
     const structureIncome = $derived(structureIncomeLine(summary.structure, gameState));
+    const currentProject = $derived(
+        summary.structure?.researchProjectId
+            ? RESEARCH_PROJECTS[summary.structure.researchProjectId]
+            : null
+    );
 </script>
 
 {#if selection.size > 0}
@@ -155,22 +160,32 @@
             {#if s.owner === localSlotIndex && s.type === 'researchPlant' && s.buildProgress >= 1}
                 <div class="palette-title">Research</div>
                 <div class="research-list" data-testid="research-panel">
-                    {#each availableProjects as projectId (projectId)}
-                        {@const project = RESEARCH_PROJECTS[projectId]}
-                        <button
-                            class="research-btn"
-                            class:active={s.researchProjectId === projectId}
-                            title={project.description}
-                            onclick={() => onSetResearch(s.id, s.researchProjectId === projectId ? null : projectId)}
-                            data-testid="research-{projectId}"
-                        >
-                            <span>{project.name}</span>
-                            <span class="research-progress">{projectProgressPercent(research, projectId)}%</span>
-                        </button>
-                    {/each}
-                    {#if availableProjects.length === 0}
-                        <span class="hint">All projects researched.</span>
+                    {#if currentProject && s.researchProjectId}
+                        <div class="current-research" data-testid="current-research">
+                            <span>{currentProject.name}</span>
+                            <span class="research-progress"
+                                >{projectProgressPercent(research, s.researchProjectId)}%</span
+                            >
+                            <button
+                                class="research-btn"
+                                type="button"
+                                onclick={() => onSetResearch(s.id, null)}
+                                data-testid="cancel-research"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    {:else}
+                        <span class="hint">No active project.</span>
                     {/if}
+                    <button
+                        class="research-btn open-tree"
+                        type="button"
+                        onclick={onOpenTechTree}
+                        data-testid="open-tech-tree"
+                    >
+                        Open tech tree (Tab)
+                    </button>
                 </div>
             {/if}
         {/if}
@@ -359,9 +374,18 @@
         outline: 2px solid var(--game-accent, #38bdf8);
         outline-offset: 1px;
     }
-    .research-btn.active {
-        border-color: #a855f7;
-        background: #221533;
+    .research-btn.open-tree {
+        justify-content: center;
+        border-color: #38bdf8;
+        color: #7dd3fc;
+    }
+    .current-research {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.74rem;
+        color: #e2e8f0;
     }
     .research-progress {
         color: #a78bfa;

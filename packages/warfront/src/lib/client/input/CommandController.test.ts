@@ -289,7 +289,9 @@ describe('CommandController factory rally', () => {
             fireCooldown: 0,
             scanCooldown: 0,
             heading: 0,
-            blockedCells: []
+            blockedCells: [],
+            shieldPool: 0,
+            shieldQuietTicks: 0
         };
 
         canvas = new FakeCanvas();
@@ -550,7 +552,9 @@ describe('CommandController selectNextIdleFactory', () => {
             fireCooldown: 0,
             scanCooldown: 0,
             heading: 0,
-            blockedCells: []
+            blockedCells: [],
+            shieldPool: 0,
+            shieldQuietTicks: 0
         };
     }
 

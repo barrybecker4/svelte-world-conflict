@@ -1,5 +1,6 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { entityRadius, getEntity, dist } from '$lib/game/simulation/entityHelpers';
 import { acquireTarget, fireAt, unitWeapon } from '$lib/game/simulation/combat';
@@ -75,14 +76,14 @@ function stepAttackMove(
     x: number,
     y: number
 ): void {
-    const weapon = unitWeapon(unit);
+    const weapon = unitWeapon(state, unit);
     if (!weapon) {
         if (stepTravel(state, unit, hash, dtSec, x, y)) advanceOrder(state, unit);
         return;
     }
 
-    const def = UNIT_TYPES[unit.type];
-    refreshTarget(state, unit, hash, Math.max(def.visionRange, weapon.range));
+    const vision = effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).visionRange;
+    refreshTarget(state, unit, hash, Math.max(vision, weapon.range));
 
     if (engageOrChase(state, unit, hash, dtSec, weapon.range, true)) return;
 
@@ -96,7 +97,7 @@ function stepAttackOrder(state: WarfrontState, unit: UnitState, hash: SpatialHas
         advanceOrder(state, unit);
         return;
     }
-    const weapon = unitWeapon(unit);
+    const weapon = unitWeapon(state, unit);
     if (!weapon) {
         advanceOrder(state, unit);
         return;
@@ -136,7 +137,7 @@ function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash
 
 /** Idle: armed units return fire on enemies in range but hold position. */
 function stepIdleUnit(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
-    const weapon = unitWeapon(unit);
+    const weapon = unitWeapon(state, unit);
     if (weapon) {
         refreshTarget(state, unit, hash, weapon.range);
         if (engageOrChase(state, unit, hash, dtSec, weapon.range, false)) return;
@@ -169,7 +170,7 @@ export function engageOrChase(
     weaponRange: number,
     chaseOutOfRange: boolean
 ): boolean {
-    const weapon = unitWeapon(unit);
+    const weapon = unitWeapon(state, unit);
     if (!weapon || !unit.targetId) return false;
     const target = getEntity(state, unit.targetId);
     if (!target) {

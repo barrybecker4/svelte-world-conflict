@@ -1,6 +1,13 @@
 import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
 
-export type UnitTypeId = 'engineer' | 'scout' | 'tank' | 'mobileArtillery' | 'heavyTank' | 'rocketTruck';
+export type UnitTypeId =
+    | 'engineer'
+    | 'scout'
+    | 'tank'
+    | 'mobileArtillery'
+    | 'heavyTank'
+    | 'rocketTruck'
+    | 'behemoth';
 
 export type WeaponKind = 'none' | 'direct' | 'arc';
 
@@ -146,5 +153,21 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         aoe: 55,
         projectileSpeed: 170,
         requiresResearch: 'heavyVehicles'
+    }),
+    behemoth: unit({
+        id: 'behemoth',
+        name: 'Behemoth',
+        massCost: 450,
+        energyCost: 1400,
+        buildTimeSec: 55,
+        maxHp: 2200,
+        speed: 28,
+        radius: 22,
+        visionRange: 240,
+        weapon: 'direct',
+        weaponRange: 200,
+        weaponDamage: 95,
+        fireIntervalSec: 2.2,
+        requiresResearch: 'behemoth'
     })
 };

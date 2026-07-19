@@ -1,5 +1,6 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import { effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { countUnits, nextEntityId } from '$lib/game/simulation/entityHelpers';
 import { setUnitDestination } from '$lib/game/simulation/movement';
@@ -90,7 +91,7 @@ export function spawnUnitFromFactory(
         x: factory.x + Math.cos(angle) * spawnDist,
         y: factory.y + Math.sin(angle) * spawnDist,
         heading: angle,
-        hp: def.maxHp,
+        hp: effectiveUnitMaxHp(unitType, state.research[factory.owner]?.unlocked ?? []),
         path: null,
         orders: [],
         targetId: null,

@@ -30,7 +30,9 @@ function addStructure(state: WarfrontState, owner: number, type: StructureState[
         fireCooldown: 0,
         scanCooldown: 0,
         heading: 0,
-        blockedCells: []
+        blockedCells: [],
+        shieldPool: 0,
+        shieldQuietTicks: 0
     };
     state.structures[structure.id] = structure;
     return structure;
@@ -68,11 +70,13 @@ describe('availableProjectsFor', () => {
         const state = makeTestState(1);
         const plant = addStructure(state, 0, 'researchPlant');
         const initial = availableProjectsFor(plant, new Set());
-        expect(initial).toContain('heavyVehicles');
+        expect(initial).toContain('landHealth1');
         expect(initial).toContain('improvedExtraction');
+        expect(initial).not.toContain('heavyVehicles');
 
-        const afterHeavy = availableProjectsFor(plant, new Set(['heavyVehicles']));
-        expect(afterHeavy).not.toContain('heavyVehicles');
+        const afterHealth2 = availableProjectsFor(plant, new Set(['landHealth2']));
+        expect(afterHealth2).toContain('heavyVehicles');
+        expect(afterHealth2).not.toContain('landHealth2');
     });
 
     it('returns empty when not a research plant', () => {

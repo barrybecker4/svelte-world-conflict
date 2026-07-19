@@ -7,7 +7,7 @@ import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 /** Combat step for towers, artillery emplacements, and the HQ's defense gun. */
 export function stepStructureCombat(state: WarfrontState, structure: StructureState, hash: SpatialHash, dtSec: number): void {
     if (!isStructureComplete(structure)) return;
-    const weapon = structureWeapon(structure);
+    const weapon = structureWeapon(state, structure);
     if (!weapon) return;
 
     if (structure.fireCooldown > 0) structure.fireCooldown -= dtSec;

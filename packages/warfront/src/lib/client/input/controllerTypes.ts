@@ -17,4 +17,5 @@ export interface ControllerHooks {
     onSelectionChange: (ids: Set<string>) => void;
     /** Fired whenever controller mode changes (placement / attack-move / normal). */
     onModeChange?: (mode: ControllerMode) => void;
+    onToggleTechTree?: () => void;
 }

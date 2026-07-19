@@ -1,9 +1,36 @@
 export type ResearchProjectId =
+    | 'landHealth1'
+    | 'landHealth2'
+    | 'landDamage1'
+    | 'landDamage2'
+    | 'weaponRange'
+    | 'rateOfFire'
+    | 'movementSpeed'
+    | 'visionRange'
     | 'heavyVehicles'
+    | 'behemoth'
     | 'advancedDefense'
     | 'advancedArtillery'
+    | 'structureHealth'
+    | 'structureRange'
+    | 'shieldGenerator'
     | 'improvedExtraction'
-    | 'efficientPower';
+    | 'efficientPower'
+    | 'engineerEfficiency';
+
+export type ResearchEffectKind =
+    | 'unlock'
+    | 'landHealth'
+    | 'landDamage'
+    | 'landWeaponRange'
+    | 'landRateOfFire'
+    | 'landSpeed'
+    | 'landVision'
+    | 'structureHealth'
+    | 'structureWeaponRange'
+    | 'extraction'
+    | 'power'
+    | 'engineerBuild';
 
 export interface ResearchProjectDef {
     id: ResearchProjectId;
@@ -11,46 +38,177 @@ export interface ResearchProjectDef {
     description: string;
     /** Research points required (research plants produce researchRate points/sec each). */
     cost: number;
-    /** Prerequisite project, if any. */
-    requires: ResearchProjectId | null;
+    /** Prerequisite projects — OR semantics (any one unlocked unlocks the child). Empty = root. */
+    requires: readonly ResearchProjectId[];
+    effect: ResearchEffectKind;
+    /** Multiplier contribution when this upgrade is unlocked (1 = no change for unlock-only). */
+    multiplier: number;
+}
+
+function project(
+    partial: Omit<ResearchProjectDef, 'multiplier'> & { multiplier?: number }
+): ResearchProjectDef {
+    return { multiplier: 1, ...partial };
 }
 
 export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = {
-    heavyVehicles: {
+    landHealth1: project({
+        id: 'landHealth1',
+        name: 'Land Health I',
+        description: 'Combat land units gain +10% max HP.',
+        cost: 25,
+        requires: [],
+        effect: 'landHealth',
+        multiplier: 1.1
+    }),
+    landHealth2: project({
+        id: 'landHealth2',
+        name: 'Land Health II',
+        description: 'Combat land units gain an additional +15% max HP.',
+        cost: 40,
+        requires: ['landHealth1'],
+        effect: 'landHealth',
+        multiplier: 1.15
+    }),
+    landDamage1: project({
+        id: 'landDamage1',
+        name: 'Land Damage I',
+        description: 'Combat land units deal +10% weapon damage.',
+        cost: 25,
+        requires: [],
+        effect: 'landDamage',
+        multiplier: 1.1
+    }),
+    landDamage2: project({
+        id: 'landDamage2',
+        name: 'Land Damage II',
+        description: 'Combat land units deal an additional +15% weapon damage.',
+        cost: 40,
+        requires: ['landDamage1'],
+        effect: 'landDamage',
+        multiplier: 1.15
+    }),
+    weaponRange: project({
+        id: 'weaponRange',
+        name: 'Weapon Range',
+        description: 'Combat land units gain +15% weapon range.',
+        cost: 35,
+        requires: ['landDamage1'],
+        effect: 'landWeaponRange',
+        multiplier: 1.15
+    }),
+    rateOfFire: project({
+        id: 'rateOfFire',
+        name: 'Rate of Fire',
+        description: 'Combat land units fire 15% faster.',
+        cost: 35,
+        requires: ['landDamage1'],
+        effect: 'landRateOfFire',
+        multiplier: 0.85
+    }),
+    movementSpeed: project({
+        id: 'movementSpeed',
+        name: 'Movement Speed',
+        description: 'Combat land units move 15% faster.',
+        cost: 30,
+        requires: ['landHealth1'],
+        effect: 'landSpeed',
+        multiplier: 1.15
+    }),
+    visionRange: project({
+        id: 'visionRange',
+        name: 'Vision Range',
+        description: 'Combat land units gain +20% vision range.',
+        cost: 30,
+        requires: [],
+        effect: 'landVision',
+        multiplier: 1.2
+    }),
+    heavyVehicles: project({
         id: 'heavyVehicles',
         name: 'Heavy Vehicles',
         description: 'Unlocks the Heavy Tank and Rocket Truck at land factories.',
         cost: 60,
-        requires: null
-    },
-    advancedDefense: {
+        requires: ['landHealth2', 'landDamage2'],
+        effect: 'unlock'
+    }),
+    behemoth: project({
+        id: 'behemoth',
+        name: 'Behemoth',
+        description: 'Unlocks the Behemoth experimental assault unit.',
+        cost: 120,
+        requires: ['heavyVehicles'],
+        effect: 'unlock'
+    }),
+    advancedDefense: project({
         id: 'advancedDefense',
         name: 'Advanced Defense',
         description: 'Unlocks the Heavy Tower.',
         cost: 45,
-        requires: null
-    },
-    advancedArtillery: {
+        requires: ['landHealth1', 'visionRange'],
+        effect: 'unlock'
+    }),
+    advancedArtillery: project({
         id: 'advancedArtillery',
         name: 'Advanced Artillery',
         description: 'Unlocks Heavy Artillery with extreme range.',
         cost: 90,
-        requires: 'advancedDefense'
-    },
-    improvedExtraction: {
+        requires: ['advancedDefense'],
+        effect: 'unlock'
+    }),
+    structureHealth: project({
+        id: 'structureHealth',
+        name: 'Structure Health',
+        description: 'Combat structures and Shield Generators gain +20% max HP.',
+        cost: 40,
+        requires: ['advancedDefense'],
+        effect: 'structureHealth',
+        multiplier: 1.2
+    }),
+    structureRange: project({
+        id: 'structureRange',
+        name: 'Structure Range',
+        description: 'Combat structures gain +15% weapon range.',
+        cost: 40,
+        requires: ['advancedDefense'],
+        effect: 'structureWeaponRange',
+        multiplier: 1.15
+    }),
+    shieldGenerator: project({
+        id: 'shieldGenerator',
+        name: 'Shield Generator',
+        description: 'Unlocks the Shield Generator structure.',
+        cost: 80,
+        requires: ['structureHealth'],
+        effect: 'unlock'
+    }),
+    improvedExtraction: project({
         id: 'improvedExtraction',
         name: 'Improved Extraction',
         description: 'Mass extractors produce 50% more mass.',
         cost: 40,
-        requires: null
-    },
-    efficientPower: {
+        requires: [],
+        effect: 'extraction',
+        multiplier: 1.5
+    }),
+    efficientPower: project({
         id: 'efficientPower',
         name: 'Efficient Power',
         description: 'Power plants produce 50% more energy.',
         cost: 40,
-        requires: null
-    }
+        requires: [],
+        effect: 'power',
+        multiplier: 1.5
+    }),
+    engineerEfficiency: project({
+        id: 'engineerEfficiency',
+        name: 'Engineer Efficiency',
+        description: 'Engineers contribute 25% more build power.',
+        cost: 45,
+        requires: ['improvedExtraction', 'efficientPower'],
+        effect: 'engineerBuild',
+        multiplier: 1.25
+    })
 };
 
 export const RESEARCH_PROJECT_IDS = Object.keys(RESEARCH_PROJECTS) as ResearchProjectId[];
@@ -64,6 +222,18 @@ function unlockedSet(
     return unlocked instanceof Set ? unlocked : new Set(unlocked);
 }
 
+/** True when prerequisites are satisfied (OR of parents; empty requires = always). */
+export function prereqsMet(
+    unlocked: ReadonlySet<string> | readonly string[],
+    projectId: ResearchProjectId
+): boolean {
+    const project = RESEARCH_PROJECTS[projectId];
+    if (!project) return false;
+    if (project.requires.length === 0) return true;
+    const set = unlockedSet(unlocked);
+    return project.requires.some(id => set.has(id));
+}
+
 /** True when the player has unlocked this project. */
 export function hasResearch(
     unlocked: ReadonlySet<string> | readonly string[],
@@ -73,10 +243,10 @@ export function hasResearch(
 }
 
 /**
- * True when the project exists, is not already unlocked, and its prerequisite
- * (if any) is unlocked. Used by reduce, AI, economy, and HUD.
+ * True when the project can be newly started: exists, not unlocked, prereqs met.
+ * Used by reduce, AI, and HUD to assign research.
  */
-export function canResearch(
+export function canStartResearch(
     unlocked: ReadonlySet<string> | readonly string[],
     projectId: ResearchProjectId
 ): boolean {
@@ -84,8 +254,26 @@ export function canResearch(
     if (!project) return false;
     const set = unlockedSet(unlocked);
     if (set.has(projectId)) return false;
-    return project.requires === null || set.has(project.requires);
+    return prereqsMet(set, projectId);
 }
+
+/**
+ * True when a plant may keep working a project already in progress.
+ * Differs from canStart: already-unlocked is still false; in-progress is fine.
+ */
+export function canContinueResearch(
+    unlocked: ReadonlySet<string> | readonly string[],
+    projectId: ResearchProjectId
+): boolean {
+    const project = RESEARCH_PROJECTS[projectId];
+    if (!project) return false;
+    const set = unlockedSet(unlocked);
+    if (set.has(projectId)) return false;
+    return prereqsMet(set, projectId);
+}
+
+/** @deprecated Prefer canStartResearch — alias for callers/tests. */
+export const canResearch = canStartResearch;
 
 /** Economy research that boosts a structure type's income, if any. */
 export function economyUpgradeForStructure(

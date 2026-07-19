@@ -1,9 +1,14 @@
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { nextEntityId } from '$lib/game/simulation/entityHelpers';
+import { dist, isStructureComplete, nextEntityId, sortedIds } from '$lib/game/simulation/entityHelpers';
 import { unblockCells } from '$lib/game/simulation/placement';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
 
 const EXPLOSION_TICKS = 6;
+/** Ticks of no absorption before shield pool starts regenerating (~2s at 10Hz). */
+export const SHIELD_QUIET_TICKS_BEFORE_REGEN = 20;
+/** Fraction of max pool restored per second while regenerating. */
+export const SHIELD_REGEN_PER_SEC = 0.12;
 
 export function spawnExplosion(state: WarfrontState, x: number, y: number, size: 'small' | 'medium' | 'large'): void {
     state.explosions.push({
@@ -11,13 +16,59 @@ export function spawnExplosion(state: WarfrontState, x: number, y: number, size:
         x,
         y,
         size,
-        // HQ blasts last longer so the kill is visible through the victory beat.
         ticksRemaining: size === 'large' ? EXPLOSION_TICKS * 3 : EXPLOSION_TICKS
     });
 }
 
+/**
+ * Strongest covering Shield Generator for a friendly entity (largest remaining pool, then nearest id).
+ */
+export function findCoveringShield(
+    state: WarfrontState,
+    owner: number,
+    x: number,
+    y: number
+): StructureState | null {
+    let best: StructureState | null = null;
+    let bestPool = -1;
+    for (const id of sortedIds(state.structures)) {
+        const s = state.structures[id]!;
+        if (s.owner !== owner || s.type !== 'shieldGenerator') continue;
+        if (!isStructureComplete(s)) continue;
+        const def = STRUCTURE_TYPES.shieldGenerator;
+        if (dist(s.x, s.y, x, y) > def.shieldRadius) continue;
+        if (
+            s.shieldPool > bestPool ||
+            (s.shieldPool === bestPool && (best === null || s.id < best.id))
+        ) {
+            best = s;
+            bestPool = s.shieldPool;
+        }
+    }
+    return best;
+}
+
+/** Absorb as much as possible into a covering shield; returns leftover HP damage. */
+function absorbThroughShield(
+    state: WarfrontState,
+    owner: number,
+    x: number,
+    y: number,
+    amount: number
+): number {
+    if (amount <= 0) return 0;
+    const shield = findCoveringShield(state, owner, x, y);
+    if (!shield || shield.shieldPool <= 0) return amount;
+    const absorbed = Math.min(shield.shieldPool, amount);
+    shield.shieldPool -= absorbed;
+    shield.shieldQuietTicks = 0;
+    return amount - absorbed;
+}
+
 export function applyDamageToUnit(state: WarfrontState, unit: UnitState, amount: number, attackerOwner: number): void {
-    unit.hp -= amount;
+    const leftover = absorbThroughShield(state, unit.owner, unit.x, unit.y, amount);
+    if (leftover <= 0) return;
+    unit.hp -= leftover;
     if (unit.hp > 0) return;
     destroyUnit(state, unit, attackerOwner);
 }
@@ -28,7 +79,9 @@ export function applyDamageToStructure(
     amount: number,
     attackerOwner: number
 ): void {
-    structure.hp -= amount;
+    const leftover = absorbThroughShield(state, structure.owner, structure.x, structure.y, amount);
+    if (leftover <= 0) return;
+    structure.hp -= leftover;
     if (structure.hp > 0) return;
     destroyStructure(state, structure, attackerOwner);
 }
@@ -57,7 +110,6 @@ export function destroyStructure(state: WarfrontState, structure: StructureState
     }
 }
 
-/** HQ destroyed: the player is out and everything they own goes up in a cascade. */
 function eliminatePlayer(state: WarfrontState, slotIndex: number, attackerOwner: number): void {
     const player = state.players.find(p => p.slotIndex === slotIndex);
     if (!player || player.eliminated) return;
@@ -75,4 +127,24 @@ function eliminatePlayer(state: WarfrontState, slotIndex: number, attackerOwner:
     }
 
     checkWinCondition(state);
+}
+
+/** Call when a shield generator becomes complete to fill its pool. */
+export function initializeShieldPool(structure: StructureState): void {
+    if (structure.type !== 'shieldGenerator') return;
+    structure.shieldPool = STRUCTURE_TYPES.shieldGenerator.shieldPoolMax;
+    structure.shieldQuietTicks = SHIELD_QUIET_TICKS_BEFORE_REGEN + 1;
+}
+
+/** Regen shield pools after a quiet period. */
+export function stepShields(state: WarfrontState, dtSec: number): void {
+    const maxPool = STRUCTURE_TYPES.shieldGenerator.shieldPoolMax;
+    for (const id of sortedIds(state.structures)) {
+        const s = state.structures[id]!;
+        if (s.type !== 'shieldGenerator' || !isStructureComplete(s)) continue;
+        s.shieldQuietTicks += 1;
+        if (s.shieldPool >= maxPool) continue;
+        if (s.shieldQuietTicks <= SHIELD_QUIET_TICKS_BEFORE_REGEN) continue;
+        s.shieldPool = Math.min(maxPool, s.shieldPool + maxPool * SHIELD_REGEN_PER_SEC * dtSec);
+    }
 }

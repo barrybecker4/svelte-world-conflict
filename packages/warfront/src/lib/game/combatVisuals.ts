@@ -11,6 +11,8 @@ export function muzzleLengthWorld(type: UnitTypeId | StructureTypeId): number {
             return 12.2;
         case 'heavyTank':
             return 14;
+        case 'behemoth':
+            return 18;
         case 'scout':
             return 8;
         case 'tower':
