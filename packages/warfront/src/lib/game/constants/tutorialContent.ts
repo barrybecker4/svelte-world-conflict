@@ -27,7 +27,7 @@ export const TUTORIAL_CARDS = [
         title: 'Building',
         content: [
             'Select an engineer to open the build palette, then click a spot on the map to place the blueprint.',
-            'Press E or use Select free engineer in the side panel to cycle idle engineers.',
+            'Press E or use Select idle engineer in the side panel to cycle idle engineers.',
             'Engineers construct over time; add more engineers to build faster.',
             'Factories produce units. Right-click a unit button to toggle auto-build; click or right-click the map to set the rally point (double-click empty to deselect).'
         ]

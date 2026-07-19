@@ -89,7 +89,7 @@
                     data-testid="select-free-engineer"
                     title="Select next free engineer (E)"
                 >
-                    Select free engineer
+                    Select idle engineer
                 </Button>
             {/if}
         </div>
