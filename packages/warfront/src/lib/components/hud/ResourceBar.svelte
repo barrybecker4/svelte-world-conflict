@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { EconomyState } from '$lib/game/entities/gameTypes';
+    import { formatResourceStock, formatSignedRate } from '$lib/game/ui/economyDisplay';
 
     interface Props {
         economy: EconomyState;
@@ -12,15 +13,6 @@
     const massNet = $derived(economy.massIncome - economy.massDrain * economy.stallFactor);
     const energyNet = $derived(economy.energyIncome - economy.energyDrain * economy.stallFactor);
     const stalled = $derived(economy.stallFactor < 0.999);
-
-    function fmt(n: number): string {
-        return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(Math.floor(n));
-    }
-
-    function fmtRate(n: number): string {
-        const rounded = Math.round(n * 10) / 10;
-        return `${rounded >= 0 ? '+' : ''}${rounded}`;
-    }
 </script>
 
 <div class="resource-bar" data-testid="resource-bar">
@@ -29,8 +21,8 @@
         <div class="resource-meter">
             <div class="meter-track"><div class="meter-fill mass-fill" style="width: {massRatio * 100}%"></div></div>
             <div class="resource-numbers">
-                <span class="stock">{fmt(economy.mass)}</span>
-                <span class="rate" class:negative={massNet < 0}>{fmtRate(massNet)}</span>
+                <span class="stock">{formatResourceStock(economy.mass)}</span>
+                <span class="rate" class:negative={massNet < 0}>{formatSignedRate(massNet)}</span>
             </div>
         </div>
     </div>
@@ -39,8 +31,8 @@
         <div class="resource-meter">
             <div class="meter-track"><div class="meter-fill energy-fill" style="width: {energyRatio * 100}%"></div></div>
             <div class="resource-numbers">
-                <span class="stock">{fmt(economy.energy)}</span>
-                <span class="rate" class:negative={energyNet < 0}>{fmtRate(energyNet)}</span>
+                <span class="stock">{formatResourceStock(economy.energy)}</span>
+                <span class="rate" class:negative={energyNet < 0}>{formatSignedRate(energyNet)}</span>
             </div>
         </div>
     </div>

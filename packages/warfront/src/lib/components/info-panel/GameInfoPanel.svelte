@@ -5,7 +5,7 @@
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { VERSION } from '$lib/version';
-    import PlayerLeaderboard from './info-panel/PlayerLeaderboard.svelte';
+    import PlayerLeaderboard from './PlayerLeaderboard.svelte';
 
     interface Props {
         gameState: WarfrontState;

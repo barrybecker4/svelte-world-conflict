@@ -1,3 +1,5 @@
+import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
+
 export type UnitTypeId = 'engineer' | 'scout' | 'tank' | 'mobileArtillery' | 'heavyTank' | 'rocketTruck';
 
 export type WeaponKind = 'none' | 'direct' | 'arc';
@@ -28,7 +30,7 @@ export interface UnitTypeDef {
     /** Engineer: build power (progress contribution multiplier). */
     buildPower: number;
     /** Requires this research project to be unlocked (null = always available). */
-    requiresResearch: string | null;
+    requiresResearch: ResearchProjectId | null;
 }
 
 const def = (d: UnitTypeDef) => d;

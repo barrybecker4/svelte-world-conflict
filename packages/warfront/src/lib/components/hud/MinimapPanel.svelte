@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { worldFromMinimapEvent } from '$lib/renderer/minimapCoords';
+
     interface Props {
         size?: number;
         onNavigate: (worldX: number, worldY: number) => void;
@@ -17,23 +19,10 @@
         if (canvas) onCanvasReady(canvas);
     });
 
-    function toWorld(event: MouseEvent): { x: number; y: number } {
-        const rect = canvas!.getBoundingClientRect();
-        const scale = Math.min(size / worldWidth, size / worldHeight);
-        const offsetX = (size - worldWidth * scale) / 2;
-        const offsetY = (size - worldHeight * scale) / 2;
-        return {
-            x: (event.clientX - rect.left - offsetX) / scale,
-            y: (event.clientY - rect.top - offsetY) / scale
-        };
-    }
-
     function handlePointer(event: MouseEvent): void {
-        const { x, y } = toWorld(event);
-        onNavigate(
-            Math.max(0, Math.min(worldWidth, x)),
-            Math.max(0, Math.min(worldHeight, y))
-        );
+        if (!canvas) return;
+        const { x, y } = worldFromMinimapEvent(event, canvas, worldWidth, worldHeight);
+        onNavigate(x, y);
     }
 </script>
 

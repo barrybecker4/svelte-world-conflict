@@ -1,5 +1,6 @@
 <script lang="ts">
-    import type { Player, WarfrontState } from '$lib/game/entities/gameTypes';
+    import type { WarfrontState } from '$lib/game/entities/gameTypes';
+    import { armySizeBySlot, sortedLeaderboardPlayers } from '$lib/game/ui/leaderboardStats';
 
     interface Props {
         gameState: WarfrontState;
@@ -8,20 +9,8 @@
 
     let { gameState, localSlotIndex }: Props = $props();
 
-    function armySize(player: Player): number {
-        let count = 0;
-        for (const id in gameState.units) {
-            if (gameState.units[id]!.owner === player.slotIndex) count++;
-        }
-        return count;
-    }
-
-    const sorted = $derived(
-        [...gameState.players].sort((a, b) => {
-            if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
-            return b.unitsKilled - a.unitsKilled;
-        })
-    );
+    const armySizes = $derived(armySizeBySlot(gameState));
+    const sorted = $derived(sortedLeaderboardPlayers(gameState));
 </script>
 
 <div class="leaderboard">
@@ -45,7 +34,7 @@
                         {#if player.eliminated}
                             OUT
                         {:else}
-                            {armySize(player)}⚔ {player.unitsKilled}K
+                            {armySizes.get(player.slotIndex) ?? 0}⚔ {player.unitsKilled}K
                         {/if}
                     </span>
                 </div>

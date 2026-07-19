@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { makeTestState } from '$lib/game/state/testStateFactory';
+import {
+    availableProjectsFor,
+    isStructureBuildable,
+    producibleUnitsFor,
+    structureIncomeLine
+} from '$lib/game/ui/commandPanelModel';
+
+function addStructure(state: WarfrontState, owner: number, type: StructureState['type']): StructureState {
+    const hq = Object.values(state.structures).find(s => s.owner === owner && s.type === 'hq')!;
+    const structure: StructureState = {
+        id: `s_${type}_${state.nextEntityId++}`,
+        owner,
+        type,
+        x: hq.x + 100,
+        y: hq.y,
+        hp: STRUCTURE_TYPES[type].maxHp,
+        buildProgress: 1,
+        buildQueue: [],
+        production: null,
+        autoBuild: null,
+        rallyX: null,
+        rallyY: null,
+        mineId: null,
+        researchProjectId: null,
+        targetId: null,
+        fireCooldown: 0,
+        scanCooldown: 0,
+        heading: 0,
+        blockedCells: []
+    };
+    state.structures[structure.id] = structure;
+    return structure;
+}
+
+describe('producibleUnitsFor', () => {
+    it('returns only engineer for HQ', () => {
+        const state = makeTestState(1);
+        const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
+        expect(producibleUnitsFor(hq, new Set())).toEqual(['engineer']);
+    });
+
+    it('filters Land Factory units by research unlocks', () => {
+        const state = makeTestState(1);
+        const factory = addStructure(state, 0, 'factory');
+        const locked = producibleUnitsFor(factory, new Set());
+        expect(locked).toContain('tank');
+        expect(locked).not.toContain('heavyTank');
+
+        const unlocked = producibleUnitsFor(factory, new Set(['heavyVehicles']));
+        expect(unlocked).toContain('heavyTank');
+        expect(unlocked).toContain('rocketTruck');
+    });
+
+    it('returns empty for incomplete factories', () => {
+        const state = makeTestState(1);
+        const factory = addStructure(state, 0, 'factory');
+        factory.buildProgress = 0.4;
+        expect(producibleUnitsFor(factory, new Set())).toEqual([]);
+    });
+});
+
+describe('availableProjectsFor', () => {
+    it('lists Research Plant projects respecting prerequisites', () => {
+        const state = makeTestState(1);
+        const plant = addStructure(state, 0, 'researchPlant');
+        const initial = availableProjectsFor(plant, new Set());
+        expect(initial).toContain('heavyVehicles');
+        expect(initial).toContain('improvedExtraction');
+
+        const afterHeavy = availableProjectsFor(plant, new Set(['heavyVehicles']));
+        expect(afterHeavy).not.toContain('heavyVehicles');
+    });
+
+    it('returns empty when not a research plant', () => {
+        const state = makeTestState(1);
+        const factory = addStructure(state, 0, 'factory');
+        expect(availableProjectsFor(factory, new Set())).toEqual([]);
+    });
+});
+
+describe('structureIncomeLine', () => {
+    it('shows base Mass Extractor income and upgraded rate', () => {
+        const state = makeTestState(1);
+        const extractor = addStructure(state, 0, 'extractor');
+        const base = structureIncomeLine(extractor, state);
+        expect(base?.label).toMatch(/mass\/s/);
+        expect(base?.upgraded).toBe(false);
+
+        state.research[0]!.unlocked = ['improvedExtraction'];
+        const upgraded = structureIncomeLine(extractor, state);
+        expect(upgraded?.upgraded).toBe(true);
+        expect(upgraded?.boostNote).toContain('Improved Extraction');
+    });
+
+    it('shows Power Plant energy income with Efficient Power boost', () => {
+        const state = makeTestState(1);
+        const plant = addStructure(state, 0, 'powerPlant');
+        state.research[0]!.unlocked = ['efficientPower'];
+        const line = structureIncomeLine(plant, state);
+        expect(line?.label).toMatch(/energy\/s/);
+        expect(line?.upgraded).toBe(true);
+    });
+});
+
+describe('isStructureBuildable', () => {
+    it('gates advanced structures on research', () => {
+        expect(isStructureBuildable('tower', new Set())).toBe(true);
+        expect(isStructureBuildable('heavyTower', new Set())).toBe(false);
+        expect(isStructureBuildable('heavyTower', new Set(['advancedDefense']))).toBe(true);
+    });
+});

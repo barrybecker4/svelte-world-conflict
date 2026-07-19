@@ -37,7 +37,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
             mergeFetchedWithExisting: mergeFetchedWarfrontGamesWithExisting,
             mergeOptions: createWarfrontLobbyMergeOptions(),
             getSlotInfo: (game, slotIndex) => {
-                const slotInfo = getLobbySlotInfo(game as OpenGame, slotIndex);
+                const slotInfo = getLobbySlotInfo(game, slotIndex);
                 return {
                     type: slotInfo.type,
                     name: slotInfo.name,
@@ -54,11 +54,7 @@ export class OpenGamesManager extends BaseOpenGamesManager<OpenGame> {
 
                     logger.debug(`Attempting to join game ${gameId} as "${playerName}"`);
 
-                    const result = (await GameApiClient.joinGame(gameId, playerName)) as {
-                        success: boolean;
-                        player?: { slotIndex: number; name: string };
-                        gameStarted?: boolean;
-                    };
+                    const result = await GameApiClient.joinGame(gameId, playerName);
 
                     if (!result.success || !result.player) {
                         throw new Error('Failed to join game');

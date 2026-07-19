@@ -1,0 +1,119 @@
+import { researchCompleteToast } from '$lib/game/constants/researchProjects';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { SOUNDS, type SoundType } from '$lib/client/audio/sounds';
+import { computeStateUpdateEffects } from '$lib/client/gameSession/stateUpdateEffects';
+
+export const FIRE_SOUND_THROTTLE_MS = 180;
+
+export interface MatchEffectSinks {
+    playSound: (sound: SoundType) => void;
+    setBuildHum: (active: boolean) => void;
+    toast: (opts: {
+        title?: string;
+        message: string;
+        variant: 'success' | 'warning';
+        duration: number;
+        compact: boolean;
+    }) => void;
+    now: () => number;
+}
+
+export interface MatchEffectOutcome {
+    clearGhosts: boolean;
+    /** Show the result overlay immediately (mid-match join to a finished game). */
+    showResultOverlayImmediate: boolean;
+    /** Schedule delayed victory/defeat overlay. */
+    scheduleResultOverlay: { won: boolean } | null;
+    /** Local player was just eliminated mid-match (HQ destroyed, not full finish). */
+    justEliminated: boolean;
+}
+
+/**
+ * Apply audio/toast side effects for an authoritative state update.
+ * Returns UI outcomes the Arena shell must handle (ghosts, result overlay).
+ */
+export function applyMatchUpdateEffects(
+    prev: WarfrontState | null,
+    next: WarfrontState,
+    localSlotIndex: number | null,
+    sinks: MatchEffectSinks,
+    fireThrottle: { lastAt: number }
+): MatchEffectOutcome {
+    if (!prev) {
+        if (next.phase === 'finished') {
+            return {
+                clearGhosts: true,
+                showResultOverlayImmediate: true,
+                scheduleResultOverlay: null,
+                justEliminated: false
+            };
+        }
+        return {
+            clearGhosts: false,
+            showResultOverlayImmediate: false,
+            scheduleResultOverlay: null,
+            justEliminated: false
+        };
+    }
+
+    const effects = computeStateUpdateEffects(prev, next, localSlotIndex);
+    const now = sinks.now();
+
+    if (effects.playFireSound && now - fireThrottle.lastAt > FIRE_SOUND_THROTTLE_MS) {
+        sinks.playSound(SOUNDS.FIRE);
+        fireThrottle.lastAt = now;
+    }
+    if (effects.playArtillerySound) sinks.playSound(SOUNDS.ARTILLERY);
+    if (effects.playExplosionSound) {
+        sinks.playSound(effects.explosionSize === 'large' ? SOUNDS.EXPLOSION_LARGE : SOUNDS.EXPLOSION);
+    }
+    if (effects.playPlaceSound) sinks.playSound(SOUNDS.PLACE);
+    if (effects.playBuildCompleteSound) sinks.playSound(SOUNDS.BUILD_COMPLETE);
+    if (effects.playUnitReadySound) sinks.playSound(SOUNDS.UNIT_READY);
+    if (effects.playQueueSound) sinks.playSound(SOUNDS.QUEUE);
+    if (effects.playResearchStartSound) sinks.playSound(SOUNDS.RESEARCH_START);
+    if (effects.playResearchCompleteSound) sinks.playSound(SOUNDS.RESEARCH_COMPLETE);
+    for (const projectId of effects.newlyUnlockedResearch) {
+        const copy = researchCompleteToast(projectId);
+        sinks.toast({
+            title: copy.title,
+            message: copy.message,
+            variant: 'success',
+            duration: 5000,
+            compact: true
+        });
+    }
+    if (effects.playWarningSound) sinks.playSound(SOUNDS.WARNING);
+    sinks.setBuildHum(effects.buildHumActive && next.phase === 'playing');
+
+    if (effects.justEliminated && !effects.justFinished) {
+        sinks.playSound(SOUNDS.WARNING);
+        sinks.toast({
+            message: 'Your HQ has fallen — you are eliminated',
+            variant: 'warning',
+            duration: 5000,
+            compact: true
+        });
+    }
+
+    if (effects.justFinished) {
+        sinks.setBuildHum(false);
+        const won = next.winnerId !== undefined && next.winnerId === localSlotIndex;
+        if (!effects.playExplosionSound) {
+            sinks.playSound(SOUNDS.EXPLOSION_LARGE);
+        }
+        return {
+            clearGhosts: true,
+            showResultOverlayImmediate: false,
+            scheduleResultOverlay: { won },
+            justEliminated: effects.justEliminated
+        };
+    }
+
+    return {
+        clearGhosts: false,
+        showResultOverlayImmediate: false,
+        scheduleResultOverlay: null,
+        justEliminated: effects.justEliminated
+    };
+}

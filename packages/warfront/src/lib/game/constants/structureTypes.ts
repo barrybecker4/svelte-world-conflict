@@ -1,3 +1,5 @@
+import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
+
 export type StructureTypeId =
     | 'hq'
     | 'factory'
@@ -40,7 +42,7 @@ export interface StructureTypeDef {
     isFactory: boolean;
     /** Research points contributed per second (research plants). */
     researchRate: number;
-    requiresResearch: string | null;
+    requiresResearch: ResearchProjectId | null;
     /** Only one per player, cannot be rebuilt. */
     unique: boolean;
 }

@@ -5,7 +5,7 @@
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import type { ArenaId } from '$lib/game/maps/arenaDefs';
-    import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
+    import { OpenGamesManager, type OpenGame } from '$lib/client/lobby/OpenGamesManager';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';

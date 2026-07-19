@@ -2,15 +2,15 @@
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { BUILDABLE_STRUCTURES, STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
     import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-    import {
-        RESEARCH_PROJECTS,
-        RESEARCH_PROJECT_IDS,
-        EXTRACTION_UPGRADE_MULTIPLIER,
-        POWER_UPGRADE_MULTIPLIER,
-        isEconomyUpgradeActive,
-        type ResearchProjectId
-    } from '$lib/game/constants/researchProjects';
+    import { RESEARCH_PROJECTS, type ResearchProjectId } from '$lib/game/constants/researchProjects';
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
+    import {
+        availableProjectsFor,
+        isStructureBuildable,
+        producibleUnitsFor,
+        projectProgressPercent,
+        structureIncomeLine
+    } from '$lib/game/ui/commandPanelModel';
 
     interface Props {
         gameState: WarfrontState;
@@ -47,66 +47,9 @@
     const summary = $derived(summarizeSelection(gameState, selection));
     const research = $derived(localSlotIndex !== null ? gameState.research[localSlotIndex] : undefined);
     const unlocked = $derived(new Set(research?.unlocked ?? []));
-
-    const producibleUnits = $derived.by<UnitTypeId[]>(() => {
-        const s = summary.structure;
-        if (!s || !STRUCTURE_TYPES[s.type].isFactory || s.buildProgress < 1) return [];
-        if (s.type === 'hq') return ['engineer'];
-        return (Object.keys(UNIT_TYPES) as UnitTypeId[]).filter(t => {
-            const req = UNIT_TYPES[t].requiresResearch;
-            return req === null || unlocked.has(req as ResearchProjectId);
-        });
-    });
-
-    const availableProjects = $derived.by<ResearchProjectId[]>(() => {
-        const s = summary.structure;
-        if (!s || s.type !== 'researchPlant' || s.buildProgress < 1) return [];
-        return RESEARCH_PROJECT_IDS.filter(id => {
-            if (unlocked.has(id)) return false;
-            const req = RESEARCH_PROJECTS[id].requires;
-            return req === null || unlocked.has(req);
-        });
-    });
-
-    function structureAvailable(type: StructureTypeId): boolean {
-        const req = STRUCTURE_TYPES[type].requiresResearch;
-        return req === null || unlocked.has(req as ResearchProjectId);
-    }
-
-    function projectProgress(id: ResearchProjectId): number {
-        return Math.round((research?.progress[id] ?? 0) * 100);
-    }
-
-    /** Income line for extractors / power plants (shows upgrade boost when active). */
-    const structureIncome = $derived.by(() => {
-        const s = summary.structure;
-        if (!s || s.buildProgress < 1) return null;
-        const def = STRUCTURE_TYPES[s.type];
-        const ownerUnlocked = new Set(gameState.research[s.owner]?.unlocked ?? []);
-        const upgraded = isEconomyUpgradeActive(ownerUnlocked, s.type);
-        if (s.type === 'extractor' && def.massIncome > 0) {
-            const rate = upgraded ? def.massIncome * EXTRACTION_UPGRADE_MULTIPLIER : def.massIncome;
-            return {
-                label: `+${formatRate(rate)} mass/s`,
-                upgraded,
-                boostNote: upgraded ? '↑50% Improved Extraction' : null
-            };
-        }
-        if (s.type === 'powerPlant' && def.energyIncome > 0) {
-            const rate = upgraded ? def.energyIncome * POWER_UPGRADE_MULTIPLIER : def.energyIncome;
-            return {
-                label: `+${formatRate(rate)} energy/s`,
-                upgraded,
-                boostNote: upgraded ? '↑50% Efficient Power' : null
-            };
-        }
-        return null;
-    });
-
-    function formatRate(n: number): string {
-        const rounded = Math.round(n * 10) / 10;
-        return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-    }
+    const producibleUnits = $derived(producibleUnitsFor(summary.structure, unlocked));
+    const availableProjects = $derived(availableProjectsFor(summary.structure, unlocked));
+    const structureIncome = $derived(structureIncomeLine(summary.structure, gameState));
 </script>
 
 {#if selection.size > 0}
@@ -133,7 +76,7 @@
                 <div class="build-grid" data-testid="build-palette">
                     {#each BUILDABLE_STRUCTURES as type (type)}
                         {@const def = STRUCTURE_TYPES[type]}
-                        {@const available = structureAvailable(type)}
+                        {@const available = isStructureBuildable(type, unlocked)}
                         <button
                             class="build-btn"
                             class:active={placingType === type}
@@ -222,7 +165,7 @@
                             data-testid="research-{projectId}"
                         >
                             <span>{project.name}</span>
-                            <span class="research-progress">{projectProgress(projectId)}%</span>
+                            <span class="research-progress">{projectProgressPercent(research, projectId)}%</span>
                         </button>
                     {/each}
                     {#if availableProjects.length === 0}

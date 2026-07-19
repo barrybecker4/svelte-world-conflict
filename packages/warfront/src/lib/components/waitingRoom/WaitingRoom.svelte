@@ -43,8 +43,7 @@
         },
         game: {
             getGame: gameIdArg => GameApiClient.getGame(gameIdArg) as Promise<{ status: string } & PendingGameData>,
-            joinGame: (gameIdArg, name) =>
-                GameApiClient.joinGame(gameIdArg, name) as ReturnType<WaitingRoomAdapter<PendingGameData>['game']['joinGame']>,
+            joinGame: (gameIdArg, name) => GameApiClient.joinGame(gameIdArg, name),
             startGame: async gameIdArg => {
                 await GameApiClient.startGame(gameIdArg);
             },

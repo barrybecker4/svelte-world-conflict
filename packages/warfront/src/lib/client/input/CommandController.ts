@@ -33,9 +33,14 @@ export interface ControllerHooks {
     canCommand: () => boolean;
     submit: (action: WarfrontAction) => void;
     onSelectionChange: (ids: Set<string>) => void;
+    /** Fired whenever controller mode changes (placement / attack-move / normal). */
+    onModeChange?: (mode: ControllerMode) => void;
 }
 
-type Mode = { kind: 'normal' } | { kind: 'attackMove' } | { kind: 'placing'; structureType: StructureTypeId };
+export type ControllerMode =
+    | { kind: 'normal' }
+    | { kind: 'attackMove' }
+    | { kind: 'placing'; structureType: StructureTypeId };
 
 /**
  * Map input: select / lasso / attack-move / place.
@@ -48,7 +53,7 @@ type Mode = { kind: 'normal' } | { kind: 'attackMove' } | { kind: 'placing'; str
  */
 export class CommandController {
     selection = new Set<string>();
-    mode: Mode = { kind: 'normal' };
+    mode: ControllerMode = { kind: 'normal' };
 
     private renderer: WarfrontRenderer;
     private hooks: ControllerHooks;
@@ -102,17 +107,22 @@ export class CommandController {
     }
 
     startPlacing(structureType: StructureTypeId): void {
-        this.mode = { kind: 'placing', structureType };
+        this.setMode({ kind: 'placing', structureType });
         this.refreshPlacementPreview();
     }
 
     cancelMode(): void {
-        this.mode = { kind: 'normal' };
+        this.setMode({ kind: 'normal' });
         this.renderer.setPlacementPreview(null, 0, 0, false);
     }
 
     setAttackMoveMode(): void {
-        if (this.selection.size > 0) this.mode = { kind: 'attackMove' };
+        if (this.selection.size > 0) this.setMode({ kind: 'attackMove' });
+    }
+
+    private setMode(mode: ControllerMode): void {
+        this.mode = mode;
+        this.hooks.onModeChange?.(mode);
     }
 
     stopSelected(): void {
@@ -360,7 +370,7 @@ export class CommandController {
     private clearSelection(): void {
         this.selection.clear();
         this.emitSelection();
-        this.mode = { kind: 'normal' };
+        this.setMode({ kind: 'normal' });
         this.lastEmptyMoveAt = Number.NEGATIVE_INFINITY;
     }
 
@@ -463,11 +473,11 @@ export class CommandController {
             const picked = pickAt(state, world.x, world.y, slot, this.hooks.getVision());
             if (picked && picked.owner === slot) {
                 this.clickSelectAt(e.clientX, e.clientY, false);
-                this.mode = { kind: 'normal' };
+                this.setMode({ kind: 'normal' });
                 return;
             }
             this.issueGroundCommand(world.x, world.y, false);
-            this.mode = { kind: 'normal' };
+            this.setMode({ kind: 'normal' });
             return;
         }
 
@@ -560,7 +570,7 @@ export class CommandController {
             return;
         }
         this.hooks.submit(result.action);
-        this.mode = { kind: 'normal' };
+        this.setMode({ kind: 'normal' });
     }
 
     private issueRallyAt(clientX: number, clientY: number): void {

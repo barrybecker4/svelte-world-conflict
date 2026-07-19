@@ -6,32 +6,26 @@
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import type { StructureTypeId } from '$lib/game/constants/structureTypes';
     import type { UnitTypeId } from '$lib/game/constants/unitTypes';
-    import { researchCompleteToast, type ResearchProjectId } from '$lib/game/constants/researchProjects';
+    import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
     import { GameApiClient } from '$lib/client/net/GameApiClient';
-    import { WarfrontRoomWebSocketClient } from '$lib/client/net/WarfrontRoomWebSocketClient';
-    import { WarfrontSyncClient, cloneGameState } from '$lib/client/net/WarfrontSyncClient';
+    import { cloneGameState } from '$lib/client/net/WarfrontSyncClient';
     import { resolveLocalSlotIndex } from '$lib/client/stores/clientStorage';
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import {
-        computeStateUpdateEffects,
-        connectWarfrontRoom,
-        formatCountdownText,
-        isPlayerSpectating
-    } from '$lib/client/gameSession/warfrontSession';
-    import { computeVision, type VisionGrid } from '$lib/game/simulation/vision';
+    import { MatchSession } from '$lib/client/gameSession/MatchSession';
+    import { formatCountdownText, isPlayerSpectating } from '$lib/client/gameSession/warfrontSession';
+    import type { VisionGrid } from '$lib/game/simulation/vision';
     import { isAtUnitCap } from '$lib/game/simulation/economy';
     import { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
     import { Minimap } from '$lib/renderer/minimap';
     import { CommandController } from '$lib/client/input/CommandController';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+    import GameInfoPanel from '$lib/components/info-panel/GameInfoPanel.svelte';
     import ResourceBar from '$lib/components/hud/ResourceBar.svelte';
     import CommandPanel from '$lib/components/hud/CommandPanel.svelte';
     import MinimapPanel from '$lib/components/hud/MinimapPanel.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
-    const FIRE_SOUND_THROTTLE_MS = 180;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the Warfront room worker, run from the repo root:\nnpm run dev -w warfront\nThen refresh this page.';
 
@@ -60,14 +54,10 @@
     let renderer: WarfrontRenderer | null = null;
     let controller: CommandController | null = null;
     let minimap: Minimap | null = null;
-    let minimapCanvas: HTMLCanvasElement | null = null;
     let vision: VisionGrid | null = null;
-    let hudInterval: ReturnType<typeof setInterval> | null = null;
+    let session: MatchSession | null = null;
+    let minimapInterval: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
-    let lastFireSoundAt = 0;
-
-    const roomClient = new WarfrontRoomWebSocketClient();
-    const syncClient = new WarfrontSyncClient();
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState));
     const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
@@ -86,17 +76,8 @@
         return latestState.phase === 'playing' && localSlotIndex !== null && !hasResigned && !isSpectating;
     }
 
-    function submit(action: Parameters<typeof roomClient.submitAction>[0]): void {
-        roomClient.submitAction(action);
-    }
-
-    function refreshVision(state: WarfrontState): void {
-        if (!state.gameplaySettings.fogOfWar || localSlotIndex === null || isPlayerSpectating(localSlotIndex, state)) {
-            vision = null;
-        } else {
-            vision = computeVision(state, localSlotIndex);
-        }
-        renderer?.setVision(vision);
+    function submit(action: Parameters<NonNullable<typeof session>['submit']>[0]): void {
+        session?.submit(action);
     }
 
     function scheduleResultOverlay(won: boolean): void {
@@ -109,61 +90,9 @@
         }, RESULT_OVERLAY_DELAY_MS);
     }
 
-    function handleAuthoritativeUpdate(newState: WarfrontState, prev: WarfrontState | null): void {
-        latestState = newState;
-        refreshVision(newState);
-        renderer?.setState(newState);
-        controller?.refreshSelection();
-
-        if (!prev) {
-            if (newState.phase === 'finished') {
-                renderer?.clearGhosts();
-                showResultOverlay = true;
-            }
-            return;
-        }
-
-        const effects = computeStateUpdateEffects(prev, newState, localSlotIndex);
-        const now = performance.now();
-        if (effects.playFireSound && now - lastFireSoundAt > FIRE_SOUND_THROTTLE_MS) {
-            audioSystem.playSound(SOUNDS.FIRE);
-            lastFireSoundAt = now;
-        }
-        if (effects.playArtillerySound) audioSystem.playSound(SOUNDS.ARTILLERY);
-        if (effects.playExplosionSound) {
-            audioSystem.playSound(
-                effects.explosionSize === 'large' ? SOUNDS.EXPLOSION_LARGE : SOUNDS.EXPLOSION
-            );
-        }
-        if (effects.playPlaceSound) audioSystem.playSound(SOUNDS.PLACE);
-        if (effects.playBuildCompleteSound) audioSystem.playSound(SOUNDS.BUILD_COMPLETE);
-        if (effects.playUnitReadySound) audioSystem.playSound(SOUNDS.UNIT_READY);
-        if (effects.playQueueSound) audioSystem.playSound(SOUNDS.QUEUE);
-        if (effects.playResearchStartSound) audioSystem.playSound(SOUNDS.RESEARCH_START);
-        if (effects.playResearchCompleteSound) audioSystem.playSound(SOUNDS.RESEARCH_COMPLETE);
-        for (const projectId of effects.newlyUnlockedResearch) {
-            const copy = researchCompleteToast(projectId);
-            toast({
-                title: copy.title,
-                message: copy.message,
-                variant: 'success',
-                duration: 5000,
-                compact: true
-            });
-        }
-        if (effects.playWarningSound) audioSystem.playSound(SOUNDS.WARNING);
-        void audioSystem.setBuildHum(effects.buildHumActive && newState.phase === 'playing');
-        if (effects.justFinished) {
-            renderer?.clearGhosts();
-            void audioSystem.setBuildHum(false);
-            // Capture win/loss now — localWon is derived from latestState already assigned above.
-            const won = newState.winnerId !== undefined && newState.winnerId === localSlotIndex;
-            // Ensure a decisive boom even if explosion detection was skipped (e.g. snapshot jump).
-            if (!effects.playExplosionSound) {
-                audioSystem.playSound(SOUNDS.EXPLOSION_LARGE);
-            }
-            scheduleResultOverlay(won);
-        }
+    function syncControllerMode(mode: { kind: string; structureType?: StructureTypeId }): void {
+        placingType = mode.kind === 'placing' ? (mode.structureType ?? null) : null;
+        attackMoveActive = mode.kind === 'attackMove';
     }
 
     onMount(async () => {
@@ -173,90 +102,77 @@
 
         renderer = new WarfrontRenderer();
         await renderer.init(rendererContainer!, untrack(() => cloneGameState(initialState)), localSlotIndex);
-        if (!renderer.app.renderer) return; // destroyed during init
+        if (!renderer.app.renderer) return;
         rendererReady = true;
 
+        session = new MatchSession({
+            getLocalSlotIndex: () => localSlotIndex,
+            onState: state => {
+                latestState = state;
+                renderer?.setState(state);
+            },
+            onVision: next => {
+                vision = next;
+                renderer?.setVision(next);
+            },
+            onConnected: connected => (isConnected = connected),
+            onRoomError: error => (roomError = error),
+            onClearGhosts: () => renderer?.clearGhosts(),
+            onRefreshSelection: () => controller?.refreshSelection(),
+            onShowResultOverlayImmediate: () => (showResultOverlay = true),
+            onScheduleResultOverlay: scheduleResultOverlay,
+            effectSinks: {
+                playSound: id => audioSystem.playSound(id),
+                setBuildHum: active => {
+                    void audioSystem.setBuildHum(active);
+                },
+                toast,
+                now: () => performance.now()
+            }
+        });
+
         controller = new CommandController(renderer, {
-            getState: () => syncClient.getSnapshot().state ?? latestState,
+            getState: () => session?.getState() ?? latestState,
             getVision: () => vision,
             getLocalSlot: () => localSlotIndex,
             canCommand,
             submit,
-            onSelectionChange: ids => (selection = ids)
+            onSelectionChange: ids => (selection = ids),
+            onModeChange: syncControllerMode
         });
 
-        if (minimapCanvas) minimap = new Minimap(minimapCanvas);
+        await session.start(gameId, untrack(() => initialState));
 
-        syncClient.onStateChange((newState, prev) => handleAuthoritativeUpdate(newState, prev));
-        syncClient.reset(untrack(() => initialState));
-
-        roomClient.onGameSnapshot(msg => syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt));
-        roomClient.onGameAction(async msg => {
-            const applied = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
-            if (!applied) {
-                await syncClient.resyncFromRoom(
-                    id =>
-                        GameApiClient.getGame(id) as Promise<{
-                            gameState?: WarfrontState;
-                            lastUpdateAt?: number;
-                        } | null>,
-                    gameId
-                );
-            }
-        });
-        roomClient.onConnectionChange(connected => {
-            isConnected = connected;
-            if (connected) roomError = null;
-        });
-
-        const connectResult = await connectWarfrontRoom({
-            gameId,
-            localSlotIndex,
-            loadGame: GameApiClient.getGame.bind(GameApiClient),
-            connectRoom: roomClient.connect.bind(roomClient),
-            isRoomConnected: () => roomClient.isConnected()
-        });
-        if (connectResult.roomError) {
-            roomError = connectResult.roomError;
-            logger.error('[WarfrontGame]', roomError);
-        }
-        roomClient.startPingInterval();
-
-        // Minimap + placement-mode polling (controller mode is not reactive).
-        hudInterval = setInterval(() => {
-            if (!renderer || !controller) return;
-            placingType = controller.mode.kind === 'placing' ? controller.mode.structureType : null;
-            attackMoveActive = controller.mode.kind === 'attackMove';
-            const state = syncClient.getSnapshot().state;
-            if (minimap && state) {
+        minimapInterval = setInterval(() => {
+            if (!renderer || !minimap) return;
+            const state = session?.getState();
+            if (state) {
                 minimap.draw(state, renderer.camera, renderer.viewWidth, renderer.viewHeight, localSlotIndex, vision);
             }
         }, 120);
     });
 
     onDestroy(() => {
-        if (hudInterval) clearInterval(hudInterval);
+        if (minimapInterval) clearInterval(minimapInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         void audioSystem.setBuildHum(false);
         controller?.destroy();
         renderer?.destroy();
-        roomClient.disconnect();
+        session?.destroy();
     });
 
     function handlePlaceStructure(type: StructureTypeId): void {
         if (!canCommand()) return;
         if (placingType === type) {
             controller?.cancelMode();
-            placingType = null;
         } else {
             controller?.startPlacing(type);
-            placingType = type;
         }
     }
 
     function handleQueueUnit(structureId: string, unitType: UnitTypeId): void {
         if (localSlotIndex === null || !canCommand()) return;
-        const state = syncClient.getSnapshot().state ?? latestState;
+        const state = session?.getState() ?? latestState;
         if (isAtUnitCap(state, localSlotIndex)) {
             toast({
                 message: 'Unit Cap Reached',
@@ -291,7 +207,7 @@
 
     function handleNewGame(): void {
         audioSystem.playSound(SOUNDS.CLICK);
-        roomClient.disconnect();
+        session?.destroy();
         goto('/');
     }
 
@@ -357,8 +273,7 @@
                                 worldHeight={latestState.arena.height}
                                 onNavigate={(x, y) => controller?.moveCameraTo(x, y)}
                                 onCanvasReady={canvas => {
-                                    minimapCanvas = canvas;
-                                    if (renderer) minimap = new Minimap(canvas);
+                                    minimap = new Minimap(canvas);
                                 }}
                             />
                         </div>
