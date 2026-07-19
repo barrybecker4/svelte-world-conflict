@@ -6,6 +6,11 @@ import { extractReplayIds, hasNewReplays } from '$lib/client/utils/eventProcessi
 
 let lastReplayIds: string[] = [];
 
+/** Reset presentation tracking (tests / remount). */
+export function resetSimulationPresentationTracking(): void {
+    lastReplayIds = [];
+}
+
 export function processSimulationPresentation(presentation?: AdvanceSimulationPresentation): void {
     if (!presentation?.battleReplays?.length) return;
     const replays = presentation.battleReplays;

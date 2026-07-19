@@ -253,6 +253,43 @@ describe('battleAnimationStore', () => {
             expect(animations.has('replay-1')).toBe(true);
             expect(animations.has('replay-2')).toBe(true);
         });
+
+        it('should keep only one of four same-planet 17-vs-1 replays active', () => {
+            const replays = [1, 2, 3, 4].map(i =>
+                createMockBattleReplay({
+                    id: `seventeen-${i}`,
+                    planetId: 1,
+                    attackerInitialShips: 17,
+                    defenderInitialShips: 1
+                })
+            );
+
+            for (const replay of replays) {
+                queueBattleReplay(replay);
+            }
+
+            expect(get(battleAnimations).size).toBe(1);
+            expect(get(battleAnimations).has('seventeen-1')).toBe(true);
+
+            removeBattleAnimation('seventeen-1');
+            expect(get(battleAnimations).size).toBe(1);
+            expect(get(battleAnimations).has('seventeen-2')).toBe(true);
+        });
+
+        it('should no-op when queueing the same replay id twice', () => {
+            const replay = createMockBattleReplay({ id: 'same-id', planetId: 1 });
+            queueBattleReplay(replay);
+            queueBattleReplay(replay);
+            expect(get(battleAnimations).size).toBe(1);
+        });
+
+        it('should allow re-queue after clearAllBattleAnimations (remount footgun)', () => {
+            const replay = createMockBattleReplay({ id: 'remount-id', planetId: 1 });
+            queueBattleReplay(replay);
+            clearAllBattleAnimations();
+            queueBattleReplay(replay);
+            expect(get(battleAnimations).has('remount-id')).toBe(true);
+        });
     });
 
     describe('battle animation sequence', () => {

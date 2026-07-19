@@ -96,7 +96,7 @@ async function applySimulationAndBroadcast(
     gameStorage: GameStorage,
     expectedLastUpdateAt: number,
     stateBefore: GameStateSnapshot
-): Promise<ReduceGalacticConflictResult> {
+): Promise<{ result: ReduceGalacticConflictResult; stateData: GalacticGameStateData }> {
     const action: GalacticConflictAction = { type: 'advanceSimulation', atTime };
     const result = await persistAndBroadcastAction(
         gameId,
@@ -110,7 +110,7 @@ async function applySimulationAndBroadcast(
     const gsAfter = GalacticGameState.fromJSON(stateData);
     const stateAfter = captureGameStateAfter(gsAfter);
     logProcessingResults(gameId, stateBefore, stateAfter, 0);
-    return result;
+    return { result, stateData };
 }
 
 async function broadcastAndSaveChanges(
@@ -120,7 +120,7 @@ async function broadcastAndSaveChanges(
     atTime: number,
     gameStorage: GameStorage,
     expectedLastUpdateAt: number
-): Promise<ReduceGalacticConflictResult | null> {
+): Promise<{ result: ReduceGalacticConflictResult; stateData: GalacticGameStateData } | null> {
     const MAX_RETRIES = 2;
     let currentRecord = gameRecord;
     let currentState = gameState;
@@ -201,7 +201,7 @@ export async function processGameEvents(
             return { processed: false };
         }
 
-        const result = await broadcastAndSaveChanges(
+        const saved = await broadcastAndSaveChanges(
             gameId,
             gameRecord,
             gameState,
@@ -210,16 +210,15 @@ export async function processGameEvents(
             expectedLastUpdateAt
         );
 
-        if (!result) {
+        if (!saved) {
             return { processed: false };
         }
 
-        const updatedState = gameState.toJSON();
         return {
             processed: true,
-            presentation: result.presentation,
-            gameState: updatedState,
-            actionSeq: updatedState.actionSeq ?? 0
+            presentation: saved.result.presentation,
+            gameState: saved.stateData,
+            actionSeq: saved.stateData.actionSeq ?? 0
         };
     } catch (error) {
         logger.error(`[EventProcessor] Error processing events for game ${gameId}:`, error);

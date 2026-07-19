@@ -78,4 +78,106 @@ describe('GalacticConflictSyncClient', () => {
         expect(client.getSnapshot().localSeq).toBe(5);
         expect(client.getSnapshot().state?.resourcesByPlayer[0]).toBe(42);
     });
+
+    it('rejects stale lower-seq resync after WS advanced past battle', async () => {
+        const client = new GalacticConflictSyncClient();
+        const preBattle = minimalState();
+        const defender = preBattle.planets.find(p => p.ownerId === 1)!;
+        defender.ships = 1;
+        const attackerSource = preBattle.planets.find(p => p.ownerId === 0)!;
+        preBattle.armadas = [
+            {
+                id: 'stale-armada',
+                ownerId: 0,
+                ships: 20,
+                sourcePlanetId: attackerSource.id,
+                destinationPlanetId: defender.id,
+                departureTime: preBattle.lastUpdateTime,
+                arrivalTime: preBattle.lastUpdateTime + 1000
+            }
+        ];
+        preBattle.actionSeq = 3;
+        client.reset(preBattle, 3);
+
+        const postBattle = structuredClone(preBattle);
+        postBattle.actionSeq = 4;
+        postBattle.armadas = [];
+        const conquered = postBattle.planets.find(p => p.id === defender.id)!;
+        conquered.ownerId = 0;
+        conquered.ships = 19;
+        client.applySnapshot(postBattle, 4);
+
+        await client.resyncFromRoom(
+            async () => ({ gameState: preBattle, actionSeq: 3 }),
+            'gc-sync'
+        );
+
+        expect(client.getSnapshot().localSeq).toBe(4);
+        expect(client.getSnapshot().state?.armadas).toHaveLength(0);
+        expect(client.getSnapshot().state?.planets.find(p => p.id === defender.id)?.ownerId).toBe(0);
+    });
+
+    it('duplicate advanceSimulation does not regress actionSeq', () => {
+        const client = new GalacticConflictSyncClient();
+        const state = minimalState();
+        state.eventQueue = [];
+        client.reset(state, 0);
+
+        const atTime = state.lastUpdateTime;
+        const first = client.applyAction(1, {
+            type: 'advanceSimulation',
+            atTime,
+            presentation: {
+                battleReplays: [
+                    {
+                        id: 'dup-replay',
+                        planetId: 1,
+                        planetName: 'P',
+                        attackerPlayerId: 0,
+                        attackerName: 'A',
+                        attackerColor: '#f00',
+                        attackerInitialShips: 5,
+                        defenderPlayerId: 1,
+                        defenderName: 'D',
+                        defenderColor: '#00f',
+                        defenderInitialShips: 1,
+                        rounds: [],
+                        winnerId: 0,
+                        winnerShipsRemaining: 4,
+                        timestamp: atTime
+                    }
+                ]
+            }
+        });
+        expect(first).toBe('ok');
+        expect(client.getSnapshot().localSeq).toBe(1);
+
+        const duplicate = client.applyAction(1, {
+            type: 'advanceSimulation',
+            atTime,
+            presentation: {
+                battleReplays: [
+                    {
+                        id: 'dup-replay',
+                        planetId: 1,
+                        planetName: 'P',
+                        attackerPlayerId: 0,
+                        attackerName: 'A',
+                        attackerColor: '#f00',
+                        attackerInitialShips: 5,
+                        defenderPlayerId: 1,
+                        defenderName: 'D',
+                        defenderColor: '#00f',
+                        defenderInitialShips: 1,
+                        rounds: [],
+                        winnerId: 0,
+                        winnerShipsRemaining: 4,
+                        timestamp: atTime
+                    }
+                ]
+            }
+        });
+        expect(duplicate).toBe('duplicate');
+        expect(client.getSnapshot().localSeq).toBe(1);
+    });
 });
