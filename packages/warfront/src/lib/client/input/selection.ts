@@ -122,6 +122,17 @@ export function selectedEngineers(state: WarfrontState, unitIds: string[]): stri
     });
 }
 
+/** Next id when cycling a sorted idle list. Wraps; null when empty. */
+export function nextIdleId(idleIds: string[], currentSelection: Set<string>): string | null {
+    if (idleIds.length === 0) return null;
+    if (currentSelection.size === 1) {
+        const selectedId = currentSelection.values().next().value as string;
+        const idx = idleIds.indexOf(selectedId);
+        if (idx >= 0) return idleIds[(idx + 1) % idleIds.length]!;
+    }
+    return idleIds[0]!;
+}
+
 /** Own idle engineers (buildPower > 0, no orders), sorted by id for stable cycling. */
 export function listIdleEngineers(state: WarfrontState, slot: number | null): UnitState[] {
     if (slot === null) return [];
@@ -146,14 +157,10 @@ export function nextIdleEngineerId(
     slot: number | null,
     currentSelection: Set<string>
 ): string | null {
-    const idle = listIdleEngineers(state, slot);
-    if (idle.length === 0) return null;
-    if (currentSelection.size === 1) {
-        const selectedId = currentSelection.values().next().value as string;
-        const idx = idle.findIndex(u => u.id === selectedId);
-        if (idx >= 0) return idle[(idx + 1) % idle.length]!.id;
-    }
-    return idle[0]!.id;
+    return nextIdleId(
+        listIdleEngineers(state, slot).map(u => u.id),
+        currentSelection
+    );
 }
 
 /** Own completed factories with no production and empty queue, sorted by id for stable cycling. */
@@ -181,12 +188,8 @@ export function nextIdleFactoryId(
     slot: number | null,
     currentSelection: Set<string>
 ): string | null {
-    const idle = listIdleFactories(state, slot);
-    if (idle.length === 0) return null;
-    if (currentSelection.size === 1) {
-        const selectedId = currentSelection.values().next().value as string;
-        const idx = idle.findIndex(s => s.id === selectedId);
-        if (idx >= 0) return idle[(idx + 1) % idle.length]!.id;
-    }
-    return idle[0]!.id;
+    return nextIdleId(
+        listIdleFactories(state, slot).map(s => s.id),
+        currentSelection
+    );
 }

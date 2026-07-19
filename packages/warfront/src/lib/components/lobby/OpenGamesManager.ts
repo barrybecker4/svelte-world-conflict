@@ -3,7 +3,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { loadPlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
 import { goto } from '$app/navigation';
 import { logger } from 'multiplayer-framework/shared';
-import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+import { GameApiClient } from '$lib/client/net/GameApiClient';
 import {
     apiRowToWarfrontLobbyGame,
     createWarfrontLobbyMergeOptions,

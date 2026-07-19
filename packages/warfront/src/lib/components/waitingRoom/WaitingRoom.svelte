@@ -1,7 +1,7 @@
 <script lang="ts">
     import { WaitingRoomShell, createPendingSlotInfoBuilder, type WaitingRoomAdapter } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { GameApiClient } from '$lib/client/net/GameApiClient';
     import {
         loadGameCreator,
         clearGameCreator,

@@ -1,59 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommandController } from '$lib/client/input/CommandController';
+import {
+    FakeCanvas,
+    dispatch,
+    installControllerTestEnv,
+    makeRenderer
+} from '$lib/client/input/testHarness';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
-import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
-
-class FakeCanvas extends EventTarget {
-    focus = vi.fn();
-    style: Record<string, string> = {};
-    getBoundingClientRect() {
-        return { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, x: 0, y: 0, toJSON: () => ({}) };
-    }
-}
-
-class FakePointerEvent extends Event {
-    button: number;
-    buttons: number;
-    clientX: number;
-    clientY: number;
-    ctrlKey: boolean;
-    shiftKey: boolean;
-    metaKey: boolean;
-    altKey: boolean;
-
-    constructor(type: string, init: Record<string, unknown> = {}) {
-        super(type, { bubbles: true, cancelable: true });
-        this.button = (init.button as number) ?? 0;
-        this.buttons = (init.buttons as number) ?? 0;
-        this.clientX = (init.clientX as number) ?? 0;
-        this.clientY = (init.clientY as number) ?? 0;
-        this.ctrlKey = (init.ctrlKey as boolean) ?? false;
-        this.shiftKey = (init.shiftKey as boolean) ?? false;
-        this.metaKey = (init.metaKey as boolean) ?? false;
-        this.altKey = (init.altKey as boolean) ?? false;
-    }
-}
 
 function firstUnit(state: WarfrontState, owner: number) {
     return Object.values(state.units).find(u => u.owner === owner)!;
-}
-
-function makeRenderer(canvas: FakeCanvas): WarfrontRenderer {
-    return {
-        app: { canvas },
-        camera: { x: 400, y: 300, zoom: 1 },
-        viewWidth: 800,
-        viewHeight: 600,
-        setSelection: vi.fn(),
-        setLasso: vi.fn(),
-        setPlacementPreview: vi.fn()
-    } as unknown as WarfrontRenderer;
-}
-
-function dispatch(target: EventTarget, type: string, init: Record<string, unknown> = {}) {
-    target.dispatchEvent(new FakePointerEvent(type, init));
 }
 
 describe('CommandController selection and orders', () => {
@@ -67,22 +25,7 @@ describe('CommandController selection and orders', () => {
     let unitY: number;
 
     beforeEach(() => {
-        globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
-            void cb;
-            return 1;
-        }) as typeof requestAnimationFrame;
-        globalThis.cancelAnimationFrame = (() => {}) as typeof cancelAnimationFrame;
-
-        win = new EventTarget();
-        const realAdd = win.addEventListener.bind(win);
-        const realRemove = win.removeEventListener.bind(win);
-        win.addEventListener = ((type, fn, options) => {
-            realAdd(type, fn as EventListener, options as AddEventListenerOptions);
-        }) as typeof win.addEventListener;
-        win.removeEventListener = ((type, fn, options) => {
-            realRemove(type, fn as EventListener, options as AddEventListenerOptions);
-        }) as typeof win.removeEventListener;
-        (globalThis as unknown as { window: EventTarget }).window = win;
+        win = installControllerTestEnv();
 
         state = makeTestState(2);
         state.phase = 'playing';
@@ -278,14 +221,7 @@ describe('CommandController factory rally', () => {
     let factoryId: string;
 
     beforeEach(() => {
-        globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
-            void cb;
-            return 1;
-        }) as typeof requestAnimationFrame;
-        globalThis.cancelAnimationFrame = (() => {}) as typeof cancelAnimationFrame;
-
-        win = new EventTarget();
-        (globalThis as unknown as { window: EventTarget }).window = win;
+        win = installControllerTestEnv();
 
         state = makeTestState(2);
         state.phase = 'playing';
@@ -433,14 +369,7 @@ describe('CommandController selectNextIdleEngineer', () => {
     let renderer: ReturnType<typeof makeRenderer>;
 
     beforeEach(() => {
-        globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
-            void cb;
-            return 1;
-        }) as typeof requestAnimationFrame;
-        globalThis.cancelAnimationFrame = (() => {}) as typeof cancelAnimationFrame;
-
-        win = new EventTarget();
-        (globalThis as unknown as { window: EventTarget }).window = win;
+        win = installControllerTestEnv();
 
         state = makeTestState(2);
         state.phase = 'playing';
@@ -536,14 +465,7 @@ describe('CommandController selectNextIdleFactory', () => {
     let renderer: ReturnType<typeof makeRenderer>;
 
     beforeEach(() => {
-        globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
-            void cb;
-            return 1;
-        }) as typeof requestAnimationFrame;
-        globalThis.cancelAnimationFrame = (() => {}) as typeof cancelAnimationFrame;
-
-        win = new EventTarget();
-        (globalThis as unknown as { window: EventTarget }).window = win;
+        win = installControllerTestEnv();
 
         state = makeTestState(2);
         state.phase = 'playing';

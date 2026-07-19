@@ -7,9 +7,9 @@
     import type { StructureTypeId } from '$lib/game/constants/structureTypes';
     import type { UnitTypeId } from '$lib/game/constants/unitTypes';
     import { researchCompleteToast, type ResearchProjectId } from '$lib/game/constants/researchProjects';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
-    import { WarfrontRoomWebSocketClient } from '$lib/client/websocket/WarfrontRoomWebSocketClient';
-    import { WarfrontSyncClient, cloneGameState } from '$lib/client/sync/WarfrontSyncClient';
+    import { GameApiClient } from '$lib/client/net/GameApiClient';
+    import { WarfrontRoomWebSocketClient } from '$lib/client/net/WarfrontRoomWebSocketClient';
+    import { WarfrontSyncClient, cloneGameState } from '$lib/client/net/WarfrontSyncClient';
     import { resolveLocalSlotIndex } from '$lib/client/stores/clientStorage';
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';

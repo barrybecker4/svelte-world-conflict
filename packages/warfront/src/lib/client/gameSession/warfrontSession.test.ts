@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import {
     computeStateUpdateEffects,
-    isLocalBuildHumActive
+    formatCountdownText,
+    isLocalBuildHumActive,
+    isPlayerSpectating
 } from '$lib/client/gameSession/warfrontSession';
 
 function addStructure(
@@ -126,5 +129,74 @@ describe('computeStateUpdateEffects construction audio', () => {
         const effects = computeStateUpdateEffects(prev, next, 0);
         expect(effects.playResearchCompleteSound).toBe(true);
         expect(effects.newlyUnlockedResearch).toEqual(['improvedExtraction', 'efficientPower']);
+    });
+});
+
+describe('computeStateUpdateEffects combat and outcome', () => {
+    it('flags explosion for newly appeared explosions', () => {
+        const prev = makeTestState(1);
+        const next = structuredClone(prev);
+        next.explosions.push({
+            id: 'ex1',
+            x: 10,
+            y: 10,
+            size: 'medium',
+            ticksRemaining: 5
+        });
+        const effects = computeStateUpdateEffects(prev, next, 0);
+        expect(effects.playExplosionSound).toBe(true);
+        expect(effects.explosionSize).toBe('medium');
+    });
+
+    it('flags fire when a new tracer appears on a later tick', () => {
+        const prev = makeTestState(1);
+        const next = structuredClone(prev);
+        next.tick = prev.tick + 1;
+        next.tracers.push({
+            id: 't1',
+            fromX: 0,
+            fromY: 0,
+            toX: 10,
+            toY: 10,
+            ticksRemaining: 2
+        });
+        const effects = computeStateUpdateEffects(prev, next, 0);
+        expect(effects.playFireSound).toBe(true);
+    });
+
+    it('flags HQ damage warning', () => {
+        const prev = makeTestState(1);
+        const hq = Object.values(prev.structures).find(s => s.type === 'hq' && s.owner === 0)!;
+        const next = structuredClone(prev);
+        next.structures[hq.id]!.hp = hq.hp - 10;
+        const effects = computeStateUpdateEffects(prev, next, 0);
+        expect(effects.playWarningSound).toBe(true);
+    });
+
+    it('flags justFinished and justEliminated', () => {
+        const prev = makeTestState(2);
+        prev.phase = 'playing';
+        const next = structuredClone(prev);
+        next.phase = 'finished';
+        next.players[0]!.eliminated = true;
+        const effects = computeStateUpdateEffects(prev, next, 0);
+        expect(effects.justFinished).toBe(true);
+        expect(effects.justEliminated).toBe(true);
+    });
+});
+
+describe('formatCountdownText and isPlayerSpectating', () => {
+    it('formats countdown seconds and GO!', () => {
+        expect(formatCountdownText('playing', 30)).toBe('');
+        expect(formatCountdownText('countdown', 0)).toBe('GO!');
+        expect(formatCountdownText('countdown', WARFRONT_CONSTANTS.TICK_RATE_HZ * 3)).toBe('3');
+    });
+
+    it('detects spectating when the local player is eliminated', () => {
+        const state = makeTestState(2);
+        expect(isPlayerSpectating(0, state)).toBe(false);
+        state.players[0]!.eliminated = true;
+        expect(isPlayerSpectating(0, state)).toBe(true);
+        expect(isPlayerSpectating(null, state)).toBe(false);
     });
 });

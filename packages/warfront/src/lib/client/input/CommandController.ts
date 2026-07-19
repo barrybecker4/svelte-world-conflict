@@ -4,20 +4,26 @@ import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { validatePlacement } from '$lib/game/simulation/placement';
 import type { VisionGrid } from '$lib/game/simulation/vision';
 import { fitZoom, screenToWorld, zoomAt } from '$lib/client/camera/camera';
+import { panDeltaFromKeys } from '$lib/client/input/cameraPan';
+import {
+    buildContextCommand,
+    buildGroundCommand,
+    buildPlaceStructureAction,
+    buildRallyActions
+} from '$lib/client/input/commandIssuers';
+import { isHudTarget, isMapSecondary, isOverCanvas } from '$lib/client/input/mapHitTest';
 import {
     nextIdleEngineerId,
     nextIdleFactoryId,
     pickAt,
     pickInRect,
     pickSameTypeInView,
-    selectedEngineers,
     splitSelection
 } from '$lib/client/input/selection';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
 const LASSO_THRESHOLD = 5;
 const DOUBLE_CLICK_MS = 350;
-const PAN_SPEED = 900;
 const GROUP_COUNT = 5;
 
 export interface ControllerHooks {
@@ -239,24 +245,6 @@ export class CommandController {
         on(window, 'blur', () => this.keys.clear());
     }
 
-    private isOverCanvas(clientX: number, clientY: number): boolean {
-        const rect = this.canvas.getBoundingClientRect();
-        return clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
-    }
-
-    private isHudTarget(target: EventTarget | null): boolean {
-        if (typeof Element === 'undefined' || !(target instanceof Element)) return false;
-        if (target === this.canvas || this.canvas.contains(target)) return false;
-        return Boolean(target.closest('button, a, input, textarea, select, [role="button"], label'));
-    }
-
-    private isMapSecondary(e: Event, clientX: number, clientY: number): boolean {
-        if (this.isHudTarget(e.target)) return false;
-        if (this.isOverCanvas(clientX, clientY)) return true;
-        const t = e.target;
-        return t === this.canvas || (typeof Node !== 'undefined' && t instanceof Node && this.canvas.contains(t));
-    }
-
     private hasSelectedUnits(): boolean {
         const state = this.hooks.getState();
         for (const id of this.selection) {
@@ -265,7 +253,6 @@ export class CommandController {
         return false;
     }
 
-    /** True when a structure is selected (needed so factory rally contextmenus are not dropped). */
     private hasSelectedStructures(): boolean {
         const state = this.hooks.getState();
         for (const id of this.selection) {
@@ -275,35 +262,37 @@ export class CommandController {
     }
 
     private onMouseDown(e: MouseEvent): void {
-        if (e.button !== 2 || !this.isMapSecondary(e, e.clientX, e.clientY)) return;
+        if (e.button !== 2 || !isMapSecondary(this.canvas, e, e.clientX, e.clientY)) return;
         this.secondaryArmed = true;
     }
 
     private onMouseUp(e: MouseEvent): void {
-        if (e.button !== 2 || !this.isMapSecondary(e, e.clientX, e.clientY)) return;
+        if (e.button !== 2 || !isMapSecondary(this.canvas, e, e.clientX, e.clientY)) return;
         this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
     }
 
     private onAuxClick(e: MouseEvent): void {
-        if (e.button !== 2 || !this.isMapSecondary(e, e.clientX, e.clientY)) return;
+        if (e.button !== 2 || !isMapSecondary(this.canvas, e, e.clientX, e.clientY)) return;
         e.preventDefault();
         this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
     }
 
     private onContextMenu(e: MouseEvent): void {
-        // Structures count too: otherwise factory-only selection drops Mac/trackpad contextmenus
-        // whose client coords miss the canvas (units already had this escape hatch).
-        if (!this.isMapSecondary(e, e.clientX, e.clientY) && !this.hasSelectedUnits() && !this.hasSelectedStructures()) {
+        if (
+            !isMapSecondary(this.canvas, e, e.clientX, e.clientY) &&
+            !this.hasSelectedUnits() &&
+            !this.hasSelectedStructures()
+        ) {
             return;
         }
-        if (this.isHudTarget(e.target)) return;
+        if (isHudTarget(this.canvas, e.target)) return;
         e.preventDefault();
         e.stopPropagation();
         this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
     }
 
     private onClick(e: MouseEvent): void {
-        if (!this.isOverCanvas(e.clientX, e.clientY)) return;
+        if (!isOverCanvas(this.canvas, e.clientX, e.clientY)) return;
 
         if (this.suppressNextClick || this.secondaryArmed) {
             this.suppressNextClick = false;
@@ -338,8 +327,6 @@ export class CommandController {
             return;
         }
 
-        // Trackpads: primary click is the only reliable “command” gesture. With a factory
-        // selected, empty ground sets rally (same role as attack-move for units).
         if (this.hasSelectedStructures()) {
             const now = performance.now();
             if (now - this.lastEmptyMoveAt < DOUBLE_CLICK_MS) {
@@ -359,7 +346,7 @@ export class CommandController {
         this.suppressNextClick = true;
         this.secondaryArmed = false;
 
-        const over = this.isOverCanvas(clientX, clientY);
+        const over = isOverCanvas(this.canvas, clientX, clientY);
         const x = over ? clientX : this.lastCanvasPoint.x;
         const y = over ? clientY : this.lastCanvasPoint.y;
 
@@ -386,7 +373,6 @@ export class CommandController {
         if (e.button === 2 || (e.buttons & 2) !== 0) {
             this.secondaryArmed = true;
         }
-        // Do not clear secondaryArmed on button-0: Mac mousedown(2) may already have armed it.
 
         if (e.button === 1) {
             e.preventDefault();
@@ -399,7 +385,7 @@ export class CommandController {
 
     private onPointerMove(e: PointerEvent): void {
         this.cursor = { x: e.clientX, y: e.clientY };
-        if (this.isOverCanvas(e.clientX, e.clientY)) {
+        if (isOverCanvas(this.canvas, e.clientX, e.clientY)) {
             this.lastCanvasPoint = { x: e.clientX, y: e.clientY };
         }
 
@@ -489,9 +475,6 @@ export class CommandController {
         const slot = this.hooks.getLocalSlot();
         const picked = pickAt(this.hooks.getState(), world.x, world.y, slot, this.hooks.getVision());
         if (picked) {
-            // With units selected, a hit on an enemy is an attack (same as right-click).
-            // Trackpads often deliver this as button-0 + contextmenu; selecting first would
-            // replace the army and make the follow-up attack command target with no owned units.
             if (this.hasSelectedUnits() && slot !== null && picked.owner !== slot) {
                 this.contextCommandAt(e.clientX, e.clientY, e.shiftKey);
                 return;
@@ -555,56 +538,28 @@ export class CommandController {
 
     private contextCommandAt(clientX: number, clientY: number, queue: boolean): void {
         const now = performance.now();
-        // contextmenu and pointerup(button 2) both fire for a mouse right-click; accept one.
         if (now - this.lastContextCommandAt < 50) return;
         this.lastContextCommandAt = now;
         if (!this.hooks.canCommand()) return;
         const world = this.toWorld(clientX, clientY);
-        const state = this.hooks.getState();
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
 
-        const { unitIds, structureIds } = splitSelection(state, this.selection);
-
-        if (unitIds.length === 0 && structureIds.length > 0) {
+        const result = buildContextCommand(
+            this.hooks.getState(),
+            this.selection,
+            slot,
+            world.x,
+            world.y,
+            queue,
+            this.hooks.getVision()
+        );
+        if (!result) return;
+        if (result.kind === 'rally') {
             this.issueRallyAt(clientX, clientY);
             return;
         }
-        if (unitIds.length === 0) return;
-
-        const picked = pickAt(state, world.x, world.y, slot, this.hooks.getVision());
-
-        if (picked && picked.owner !== slot) {
-            const target = state.units[picked.id] ?? state.structures[picked.id];
-            this.hooks.submit({
-                type: 'command',
-                slotIndex: slot,
-                unitIds,
-                order: { kind: 'attack', x: target?.x ?? world.x, y: target?.y ?? world.y, targetId: picked.id },
-                queue
-            });
-            this.mode = { kind: 'normal' };
-            return;
-        }
-
-        if (picked && picked.kind === 'structure' && picked.owner === slot) {
-            const engineers = selectedEngineers(state, unitIds);
-            if (engineers.length > 0) {
-                const target = state.structures[picked.id]!;
-                const kind = target.buildProgress < 1 ? 'build' : 'assist';
-                this.hooks.submit({
-                    type: 'command',
-                    slotIndex: slot,
-                    unitIds: engineers,
-                    order: { kind, x: target.x, y: target.y, targetId: picked.id },
-                    queue
-                });
-                this.mode = { kind: 'normal' };
-                return;
-            }
-        }
-
-        this.issueGroundCommand(world.x, world.y, queue);
+        this.hooks.submit(result.action);
         this.mode = { kind: 'normal' };
     }
 
@@ -613,14 +568,8 @@ export class CommandController {
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
         const world = this.toWorld(clientX, clientY);
-        const state = this.hooks.getState();
-        const { unitIds, structureIds } = splitSelection(state, this.selection);
-        if (unitIds.length > 0 || structureIds.length === 0) return;
-        for (const id of structureIds) {
-            const s = state.structures[id];
-            if (s && s.owner === slot) {
-                this.hooks.submit({ type: 'setRally', slotIndex: slot, structureId: id, x: world.x, y: world.y });
-            }
+        for (const action of buildRallyActions(this.hooks.getState(), this.selection, slot, world.x, world.y)) {
+            this.hooks.submit(action);
         }
         this.renderer.setSelection(this.selection);
     }
@@ -629,9 +578,8 @@ export class CommandController {
         if (!this.hooks.canCommand()) return;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
-        const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
-        if (unitIds.length === 0) return;
-        this.hooks.submit({ type: 'command', slotIndex: slot, unitIds, order: { kind: 'attackMove', x, y }, queue });
+        const action = buildGroundCommand(this.hooks.getState(), this.selection, slot, x, y, queue);
+        if (action) this.hooks.submit(action);
     }
 
     private refreshPlacementPreview(): void {
@@ -646,21 +594,17 @@ export class CommandController {
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
         const world = this.toWorld(this.cursor.x, this.cursor.y);
-        const state = this.hooks.getState();
-        const placement = validatePlacement(state, this.mode.structureType, world.x, world.y);
-        if (!placement.ok) return;
-
-        const { unitIds } = splitSelection(state, this.selection);
-        const builders = selectedEngineers(state, unitIds);
-        this.hooks.submit({
-            type: 'placeStructure',
-            slotIndex: slot,
-            structureType: this.mode.structureType,
-            x: placement.x,
-            y: placement.y,
-            builderIds: builders,
-            queue: keepPlacing
-        });
+        const action = buildPlaceStructureAction(
+            this.hooks.getState(),
+            this.selection,
+            slot,
+            this.mode.structureType,
+            world.x,
+            world.y,
+            keepPlacing
+        );
+        if (!action) return;
+        this.hooks.submit(action);
         if (!keepPlacing) this.cancelMode();
     }
 
@@ -742,7 +686,6 @@ export class CommandController {
             case 'arrowdown':
             case 'arrowleft':
             case 'arrowright':
-            case 'w':
                 this.keys.add(key);
                 e.preventDefault();
                 break;
@@ -764,16 +707,10 @@ export class CommandController {
 
     private updateCameraPan(dtSec: number): void {
         const camera = this.renderer.camera;
-        const speed = (PAN_SPEED * dtSec) / camera.zoom;
-        let dx = 0;
-        let dy = 0;
-        if (this.keys.has('arrowleft')) dx -= 1;
-        if (this.keys.has('arrowright')) dx += 1;
-        if (this.keys.has('arrowup')) dy -= 1;
-        if (this.keys.has('arrowdown')) dy += 1;
+        const { dx, dy } = panDeltaFromKeys(this.keys, dtSec, camera.zoom);
         if (dx !== 0 || dy !== 0) {
-            camera.x += dx * speed;
-            camera.y += dy * speed;
+            camera.x += dx;
+            camera.y += dy;
         }
     }
 }

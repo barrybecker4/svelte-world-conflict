@@ -29,10 +29,6 @@ export class AudioSystem extends ConfigDrivenAudioSystem<SoundType> {
         }
     }
 
-    isBuildHumActive(): boolean {
-        return this.buildHum !== null;
-    }
-
     override disable(): void {
         this.stopBuildHum();
         super.disable();

@@ -26,19 +26,6 @@ export function screenToWorld(
     };
 }
 
-export function worldToScreen(
-    camera: CameraState,
-    worldX: number,
-    worldY: number,
-    viewW: number,
-    viewH: number
-): { x: number; y: number } {
-    return {
-        x: (worldX - camera.x) * camera.zoom + viewW / 2,
-        y: (worldY - camera.y) * camera.zoom + viewH / 2
-    };
-}
-
 /** Keep the viewport inside the arena (with slack when zoomed far out). */
 export function clampCamera(camera: CameraState, worldW: number, worldH: number, viewW: number, viewH: number): void {
     const halfW = viewW / 2 / camera.zoom;

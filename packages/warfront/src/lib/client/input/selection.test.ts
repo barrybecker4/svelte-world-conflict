@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import {
+    nextIdleEngineerId,
+    nextIdleId,
+    pickAt,
+    pickInRect
+} from '$lib/client/input/selection';
+import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { makeTestState } from '$lib/game/state/testStateFactory';
+import type { VisionGrid } from '$lib/game/simulation/vision';
+
+function firstUnit(state: WarfrontState, owner: number): UnitState {
+    return Object.values(state.units).find(u => u.owner === owner)!;
+}
+
+function firstStructure(state: WarfrontState, owner: number) {
+    return Object.values(state.structures).find(s => s.owner === owner)!;
+}
+
+function emptyVision(cols: number, rows: number): VisionGrid {
+    return { cols, rows, visible: new Uint8Array(cols * rows) };
+}
+
+describe('nextIdleId', () => {
+    it('returns null when the idle list is empty', () => {
+        expect(nextIdleId([], new Set(['a']))).toBeNull();
+    });
+
+    it('returns the first id when selection is empty or multi', () => {
+        expect(nextIdleId(['a', 'b'], new Set())).toBe('a');
+        expect(nextIdleId(['a', 'b'], new Set(['a', 'b']))).toBe('a');
+    });
+
+    it('advances and wraps when the single selection is in the list', () => {
+        expect(nextIdleId(['a', 'b', 'c'], new Set(['a']))).toBe('b');
+        expect(nextIdleId(['a', 'b', 'c'], new Set(['c']))).toBe('a');
+    });
+});
+
+describe('pickAt', () => {
+    it('prefers own unit over enemy at the same point', () => {
+        const state = makeTestState(2);
+        const own = firstUnit(state, 0);
+        const enemy = firstUnit(state, 1);
+        own.x = 100;
+        own.y = 100;
+        enemy.x = 100;
+        enemy.y = 100;
+
+        const picked = pickAt(state, 100, 100, 0, null);
+        expect(picked?.id).toBe(own.id);
+        expect(picked?.kind).toBe('unit');
+    });
+
+    it('prefers own unit over own structure nearby', () => {
+        const state = makeTestState(1);
+        const unit = firstUnit(state, 0);
+        const hq = firstStructure(state, 0);
+        unit.x = hq.x;
+        unit.y = hq.y;
+
+        const picked = pickAt(state, hq.x, hq.y, 0, null);
+        expect(picked?.id).toBe(unit.id);
+        expect(picked?.kind).toBe('unit');
+    });
+
+    it('skips fogged enemies when fog and vision are active', () => {
+        const state = makeTestState(2);
+        state.gameplaySettings.fogOfWar = true;
+        const enemy = firstUnit(state, 1);
+        enemy.x = 50;
+        enemy.y = 50;
+        const vision = emptyVision(state.arena.cols, state.arena.rows);
+
+        expect(pickAt(state, 50, 50, 0, vision)).toBeNull();
+    });
+});
+
+describe('pickInRect', () => {
+    it('returns own units inside the rect', () => {
+        const state = makeTestState(2);
+        const own = firstUnit(state, 0);
+        own.x = 200;
+        own.y = 200;
+        const ids = pickInRect(state, 150, 150, 250, 250, 0);
+        expect(ids).toContain(own.id);
+    });
+
+    it('falls back to a single own structure when no units match', () => {
+        const state = makeTestState(1);
+        const hq = firstStructure(state, 0);
+        // Move all units far away
+        for (const u of Object.values(state.units)) {
+            if (u.owner === 0) {
+                u.x = 10_000;
+                u.y = 10_000;
+            }
+        }
+        const ids = pickInRect(state, hq.x - 20, hq.y - 20, hq.x + 20, hq.y + 20, 0);
+        expect(ids).toEqual([hq.id]);
+    });
+
+    it('returns empty when localSlot is null', () => {
+        const state = makeTestState(1);
+        expect(pickInRect(state, 0, 0, 1000, 1000, null)).toEqual([]);
+    });
+});
+
+describe('nextIdleEngineerId', () => {
+    it('cycles idle engineers by id', () => {
+        const state = makeTestState(1);
+        const hq = firstStructure(state, 0);
+        // Clear default units and add two idle engineers with known ids
+        state.units = {};
+        const a: UnitState = {
+            id: 'eng_a',
+            owner: 0,
+            type: 'engineer',
+            x: hq.x,
+            y: hq.y,
+            heading: 0,
+            hp: 100,
+            path: null,
+            orders: [],
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0
+        };
+        const b: UnitState = { ...a, id: 'eng_b', x: hq.x + 40 };
+        state.units[a.id] = a;
+        state.units[b.id] = b;
+
+        expect(nextIdleEngineerId(state, 0, new Set())).toBe('eng_a');
+        expect(nextIdleEngineerId(state, 0, new Set(['eng_a']))).toBe('eng_b');
+        expect(nextIdleEngineerId(state, 0, new Set(['eng_b']))).toBe('eng_a');
+    });
+});
