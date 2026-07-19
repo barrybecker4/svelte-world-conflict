@@ -15,15 +15,18 @@ import { isHudTarget, isMapSecondary, isOverCanvas } from '$lib/client/input/map
 import {
     nextIdleEngineerId,
     nextIdleFactoryId,
+    pickAllMobileUnits,
     pickAt,
     pickInRect,
     pickSameTypeInView,
     splitSelection
 } from '$lib/client/input/selection';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
+import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 
 const LASSO_THRESHOLD = 5;
-const DOUBLE_CLICK_MS = 350;
+/** Match typical OS double-click windows (often ~500ms). */
+const DOUBLE_CLICK_MS = 500;
 const GROUP_COUNT = 5;
 
 export interface ControllerHooks {
@@ -47,7 +50,8 @@ export type ControllerMode =
  *
  * Trackpads often cannot tell left from right-click (both arrive as button-0 + click).
  * Settled UX: with units selected, empty-ground click attack-moves; with a factory selected,
- * empty-ground click sets the rally; Escape (or double-click empty) deselects. Real mouse
+ * empty-ground click sets the rally; Escape (or double-click empty) deselects. Double-click a
+ * unit to select all on-screen of that type; Ctrl/Cmd+A selects all mobile units. Real mouse
  * right-click / contextmenu still runs the richer command path and must not steal HUD
  * right-clicks (factory auto-build).
  */
@@ -64,6 +68,8 @@ export class CommandController {
     private panDrag: { x: number; y: number } | null = null;
     private lastClickAt = Number.NEGATIVE_INFINITY;
     private lastClickId: string | null = null;
+    /** Own unit type from the previous select click — used for same-type double-click. */
+    private lastClickUnitType: UnitTypeId | null = null;
     private cursor = { x: 0, y: 0 };
     private keys = new Set<string>();
     private groups = new Map<number, string[]>();
@@ -507,26 +513,39 @@ export class CommandController {
     private clickSelectAt(clientX: number, clientY: number, shiftKey: boolean): void {
         const world = this.toWorld(clientX, clientY);
         const state = this.hooks.getState();
-        const picked = pickAt(state, world.x, world.y, this.hooks.getLocalSlot(), this.hooks.getVision());
+        const slot = this.hooks.getLocalSlot();
+        const picked = pickAt(state, world.x, world.y, slot, this.hooks.getVision());
 
         const now = performance.now();
-        const isDouble = picked && now - this.lastClickAt < DOUBLE_CLICK_MS && this.lastClickId === picked.id;
+        const pickedUnit = picked?.kind === 'unit' ? state.units[picked.id] : undefined;
+        const isDouble =
+            !!picked &&
+            picked.kind === 'unit' &&
+            picked.owner === slot &&
+            now - this.lastClickAt < DOUBLE_CLICK_MS &&
+            (this.lastClickId === picked.id ||
+                (this.lastClickUnitType !== null && pickedUnit?.type === this.lastClickUnitType));
+
         this.lastClickAt = now;
         this.lastClickId = picked?.id ?? null;
+        this.lastClickUnitType =
+            picked && picked.kind === 'unit' && picked.owner === slot && pickedUnit
+                ? pickedUnit.type
+                : null;
 
         if (!picked) {
             if (!shiftKey) this.clearSelection();
             return;
         }
 
-        if (isDouble && picked.kind === 'unit' && picked.owner === this.hooks.getLocalSlot()) {
+        if (isDouble) {
             const camera = this.renderer.camera;
             const halfW = this.renderer.viewWidth / 2 / camera.zoom;
             const halfH = this.renderer.viewHeight / 2 / camera.zoom;
             const ids = pickSameTypeInView(
                 state,
                 picked.id,
-                this.hooks.getLocalSlot(),
+                slot,
                 camera.x - halfW,
                 camera.y - halfH,
                 camera.x + halfW,
@@ -543,6 +562,12 @@ export class CommandController {
         } else {
             this.selection = new Set([picked.id]);
         }
+        this.emitSelection();
+    }
+
+    private selectAllMobileUnits(): void {
+        const ids = pickAllMobileUnits(this.hooks.getState(), this.hooks.getLocalSlot());
+        this.selection = new Set(ids);
         this.emitSelection();
     }
 
@@ -665,7 +690,12 @@ export class CommandController {
 
         switch (key) {
             case 'a':
-                this.setAttackMoveMode();
+                if (e.ctrlKey || e.metaKey) {
+                    this.selectAllMobileUnits();
+                    e.preventDefault();
+                } else {
+                    this.setAttackMoveMode();
+                }
                 break;
             case 's':
                 this.stopSelected();

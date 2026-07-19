@@ -2,7 +2,7 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Command Your Army',
         content: [
-            'Left-click to select a unit; drag to lasso a group. Double-click selects all of the same type on screen.',
+            'Left-click to select a unit; drag to lasso a group. Double-click selects all of the same type on screen. Ctrl/Cmd+A selects all mobile units.',
             'With units selected, click or right-click ground to attack-move. Right-click an enemy to attack. Hold Shift to queue.',
             'Press Escape (or double-click empty ground) to clear selection.'
         ]

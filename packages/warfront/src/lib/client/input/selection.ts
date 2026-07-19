@@ -103,6 +103,16 @@ export function pickSameTypeInView(
     return ids;
 }
 
+/** All own mobile units (every unit is mobile; structures are excluded). */
+export function pickAllMobileUnits(state: WarfrontState, localSlot: number | null): string[] {
+    if (localSlot === null) return [];
+    const ids: string[] = [];
+    for (const id of Object.keys(state.units)) {
+        if (state.units[id]!.owner === localSlot) ids.push(id);
+    }
+    return ids;
+}
+
 /** Split a selection into commandable units vs structures. */
 export function splitSelection(state: WarfrontState, ids: Set<string>): { unitIds: string[]; structureIds: string[] } {
     const unitIds: string[] = [];

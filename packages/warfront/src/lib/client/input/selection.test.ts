@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
     nextIdleEngineerId,
     nextIdleId,
+    pickAllMobileUnits,
     pickAt,
-    pickInRect
+    pickInRect,
+    pickSameTypeInView
 } from '$lib/client/input/selection';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
@@ -103,6 +105,38 @@ describe('pickInRect', () => {
     it('returns empty when localSlot is null', () => {
         const state = makeTestState(1);
         expect(pickInRect(state, 0, 0, 1000, 1000, null)).toEqual([]);
+    });
+});
+
+describe('pickSameTypeInView', () => {
+    it('returns all own units of the same type inside the viewport', () => {
+        const state = makeTestState(1);
+        const engineers = Object.values(state.units).filter(u => u.owner === 0);
+        engineers[0]!.x = 100;
+        engineers[0]!.y = 100;
+        engineers[1]!.x = 150;
+        engineers[1]!.y = 100;
+        engineers[2]!.x = 900;
+        engineers[2]!.y = 900;
+
+        const ids = pickSameTypeInView(state, engineers[0]!.id, 0, 0, 0, 200, 200);
+        expect(ids).toContain(engineers[0]!.id);
+        expect(ids).toContain(engineers[1]!.id);
+        expect(ids).not.toContain(engineers[2]!.id);
+    });
+});
+
+describe('pickAllMobileUnits', () => {
+    it('returns every own unit and ignores enemies', () => {
+        const state = makeTestState(2);
+        const own = Object.values(state.units).filter(u => u.owner === 0).map(u => u.id);
+        const ids = pickAllMobileUnits(state, 0);
+        expect(ids.sort()).toEqual(own.sort());
+        expect(ids.every(id => state.units[id]!.owner === 0)).toBe(true);
+    });
+
+    it('returns empty when localSlot is null', () => {
+        expect(pickAllMobileUnits(makeTestState(1), null)).toEqual([]);
     });
 });
 

@@ -101,6 +101,49 @@ describe('CommandController selection and orders', () => {
         expect(controller.selection.size).toBe(0);
     });
 
+    it('double-click selects all on-screen units of the same type', () => {
+        const engineers = Object.values(state.units).filter(u => u.owner === 0);
+        engineers[0]!.x = 400;
+        engineers[0]!.y = 300;
+        engineers[1]!.x = 450;
+        engineers[1]!.y = 310;
+        engineers[2]!.x = 480;
+        engineers[2]!.y = 290;
+
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 400, clientY: 300 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 400, clientY: 300 });
+        // Second click on a sibling of the same type (not the same entity id)
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 450, clientY: 310 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 450, clientY: 310 });
+
+        expect(controller.selection.size).toBe(3);
+        for (const eng of engineers) expect(controller.selection.has(eng.id)).toBe(true);
+    });
+
+    it('Ctrl/Cmd+A selects all mobile units', () => {
+        const ownIds = Object.values(state.units).filter(u => u.owner === 0).map(u => u.id);
+        const ev = new Event('keydown', { bubbles: true, cancelable: true }) as KeyboardEvent;
+        Object.defineProperty(ev, 'key', { value: 'a' });
+        Object.defineProperty(ev, 'metaKey', { value: true });
+        Object.defineProperty(ev, 'target', { value: canvas });
+        const prevented = vi.spyOn(ev, 'preventDefault');
+        win.dispatchEvent(ev);
+
+        expect(controller.selection.size).toBe(ownIds.length);
+        for (const id of ownIds) expect(controller.selection.has(id)).toBe(true);
+        expect(prevented).toHaveBeenCalled();
+        expect(controller.mode.kind).toBe('normal');
+    });
+
+    it('A without modifier enters attack-move mode when units are selected', () => {
+        selectUnit();
+        const ev = new Event('keydown', { bubbles: true, cancelable: true }) as KeyboardEvent;
+        Object.defineProperty(ev, 'key', { value: 'a' });
+        Object.defineProperty(ev, 'target', { value: canvas });
+        win.dispatchEvent(ev);
+        expect(controller.mode.kind).toBe('attackMove');
+    });
+
     it('attack-moves on right-click and keeps selection', () => {
         selectUnit();
 
