@@ -105,6 +105,22 @@ describe('runEconomy', () => {
         expect(owned.length).toBeGreaterThan(20);
     });
 
+    it('keeps the build queue when unit cap blocks production start', () => {
+        const state = makeTestState(1);
+        const ownedCount = Object.values(state.units).filter(u => u.owner === 0).length;
+        state.gameplaySettings.unitCap = ownedCount;
+
+        const factory = addCompletedStructure(state, 0, 'factory');
+        factory.buildQueue = ['scout'];
+        state.economies[0]!.mass = WARFRONT_CONSTANTS.BASE_MASS_STORAGE;
+        state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
+
+        runEconomy(state, 1);
+
+        expect(factory.production).toBeNull();
+        expect(factory.buildQueue).toEqual(['scout']);
+    });
+
     it('completes research and unlocks the project', () => {
         const state = makeTestState(1);
         const plant = addCompletedStructure(state, 0, 'researchPlant');

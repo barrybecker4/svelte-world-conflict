@@ -174,10 +174,11 @@ function queueFactoryWork(
     slot: number
 ): void {
     if (!factory.production) {
-        let nextType = factory.buildQueue.shift() ?? null;
-        if (!nextType && factory.autoBuild) nextType = factory.autoBuild;
+        const queued = factory.buildQueue[0] ?? null;
+        const nextType = queued ?? factory.autoBuild;
         if (nextType) {
             if (isAtUnitCap(state, slot)) return;
+            if (queued) factory.buildQueue.shift();
             factory.production = { unitType: nextType, progress: 0 };
         }
     }
@@ -203,7 +204,7 @@ function queueFactoryWork(
     });
 }
 
-function isAtUnitCap(state: WarfrontState, slot: number): boolean {
+export function isAtUnitCap(state: WarfrontState, slot: number): boolean {
     const cap = state.gameplaySettings.unitCap;
     let count = 0;
     for (const id of Object.keys(state.units)) {

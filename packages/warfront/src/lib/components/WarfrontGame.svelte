@@ -20,6 +20,7 @@
         isPlayerSpectating
     } from '$lib/client/gameSession/warfrontSession';
     import { computeVision, type VisionGrid } from '$lib/game/simulation/vision';
+    import { isAtUnitCap } from '$lib/game/simulation/economy';
     import { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
     import { Minimap } from '$lib/renderer/minimap';
     import { CommandController } from '$lib/client/input/CommandController';
@@ -255,6 +256,16 @@
 
     function handleQueueUnit(structureId: string, unitType: UnitTypeId): void {
         if (localSlotIndex === null || !canCommand()) return;
+        const state = syncClient.getSnapshot().state ?? latestState;
+        if (isAtUnitCap(state, localSlotIndex)) {
+            toast({
+                message: 'Unit Cap Reached',
+                variant: 'warning',
+                duration: 2500,
+                compact: true
+            });
+            return;
+        }
         submit({ type: 'queueUnit', slotIndex: localSlotIndex, structureId, unitType });
     }
 
