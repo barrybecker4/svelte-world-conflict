@@ -56,20 +56,6 @@ export class SpatialHash {
             }
         }
     }
-
-    /** Nearest enemy entity within radius, deterministic tie-break by id. */
-    findNearestEnemy(x: number, y: number, radius: number, owner: number): Entity | null {
-        let best: Entity | null = null;
-        let bestD2 = Infinity;
-        this.forEachInRadius(x, y, radius, (entity, d2) => {
-            if (entity.owner === owner) return;
-            if (d2 < bestD2 || (d2 === bestD2 && best !== null && entity.id < best.id)) {
-                bestD2 = d2;
-                best = entity;
-            }
-        });
-        return best;
-    }
 }
 
 export function buildSpatialHash(state: WarfrontState): SpatialHash {

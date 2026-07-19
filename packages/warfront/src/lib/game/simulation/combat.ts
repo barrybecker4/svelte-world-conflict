@@ -53,8 +53,19 @@ export function acquireTarget(
     owner: number,
     range: number
 ): string | null {
-    const enemy = hash.findNearestEnemy(x, y, range, owner);
-    return enemy ? enemy.id : null;
+    // Spatial hash is built once per tick; skip entities already destroyed earlier
+    // in this tick so focus-fire / HQ elimination cascades cannot hand out corpses.
+    let bestId: string | null = null;
+    let bestD2 = Infinity;
+    hash.forEachInRadius(x, y, range, (entity, d2) => {
+        if (entity.owner === owner) return;
+        if (!getEntity(state, entity.id)) return;
+        if (d2 < bestD2 || (d2 === bestD2 && bestId !== null && entity.id < bestId)) {
+            bestD2 = d2;
+            bestId = entity.id;
+        }
+    });
+    return bestId;
 }
 
 export function isTargetAlive(state: WarfrontState, targetId: string | null): boolean {

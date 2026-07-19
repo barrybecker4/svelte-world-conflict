@@ -78,18 +78,22 @@ function stepAttackMove(state: WarfrontState, unit: UnitState, hash: SpatialHash
     }
 
     if (unit.targetId) {
-        const target = getEntity(state, unit.targetId)!;
-        const range = weapon.range + entityRadius(target);
-        const d = dist(unit.x, unit.y, target.x, target.y);
-        if (d <= range) {
-            unit.path = null;
-            unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
-            fireAt(state, unit, weapon, unit.targetId, unit);
+        const target = getEntity(state, unit.targetId);
+        if (!target) {
+            unit.targetId = null;
+        } else {
+            const range = weapon.range + entityRadius(target);
+            const d = dist(unit.x, unit.y, target.x, target.y);
+            if (d <= range) {
+                unit.path = null;
+                unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
+                fireAt(state, unit, weapon, unit.targetId, unit);
+                return;
+            }
+            chase(state, unit, target.x, target.y);
+            stepUnitMovement(state, unit, hash, dtSec);
             return;
         }
-        chase(state, unit, target.x, target.y);
-        stepUnitMovement(state, unit, hash, dtSec);
-        return;
     }
 
     if (stepTravel(state, unit, hash, dtSec, x, y)) advanceOrder(state, unit);
@@ -162,14 +166,18 @@ function stepIdleUnit(state: WarfrontState, unit: UnitState, hash: SpatialHash, 
             }
         }
         if (unit.targetId) {
-            const target = getEntity(state, unit.targetId)!;
-            const range = weapon.range + entityRadius(target);
-            if (dist(unit.x, unit.y, target.x, target.y) <= range) {
-                unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
-                fireAt(state, unit, weapon, unit.targetId, unit);
-                return;
+            const target = getEntity(state, unit.targetId);
+            if (!target) {
+                unit.targetId = null;
+            } else {
+                const range = weapon.range + entityRadius(target);
+                if (dist(unit.x, unit.y, target.x, target.y) <= range) {
+                    unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
+                    fireAt(state, unit, weapon, unit.targetId, unit);
+                    return;
+                }
+                unit.targetId = null;
             }
-            unit.targetId = null;
         }
     }
     stepIdleSeparation(state, unit, hash, dtSec);
