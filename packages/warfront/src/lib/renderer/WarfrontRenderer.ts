@@ -728,22 +728,33 @@ export class WarfrontRenderer {
                 }
             }
             const fade = 0.45 * tracer.ticksRemaining;
-            const muzzleR = iconMode ? 7 : 4;
+            // Compact muzzle flash — tight orange/yellow disc at the barrel tip.
+            const muzzleR = iconMode ? 5 : 3;
             g.circle(tracer.fromX, tracer.fromY, muzzleR).fill({ color: 0xff8c3b, alpha: fade });
-            g.circle(tracer.fromX, tracer.fromY, muzzleR * 0.55).fill({ color: 0xffe08a, alpha: Math.min(1, fade * 1.6) });
+            g.circle(tracer.fromX, tracer.fromY, muzzleR * 0.45).fill({ color: 0xfff6c8, alpha: Math.min(1, fade * 1.8) });
 
             g.moveTo(tracer.fromX, tracer.fromY)
                 .lineTo(tracer.toX, tracer.toY)
                 .stroke({ width: iconMode ? 3 : 1.5, color: 0xffe08a, alpha: fade });
 
-            const hitR = iconMode ? 12 : 7;
-            g.circle(tracer.toX, tracer.toY, hitR).fill({ color: 0xff8c3b, alpha: 0.4 * tracer.ticksRemaining });
-            g.circle(tracer.toX, tracer.toY, hitR * 0.5).fill({ color: 0xffe08a, alpha: 0.7 * tracer.ticksRemaining });
-            g.circle(tracer.toX, tracer.toY, hitR * 0.85).stroke({
-                width: iconMode ? 2 : 1.4,
-                color: 0xffb347,
-                alpha: 0.5 * tracer.ticksRemaining
-            });
+            // Hit burst — angular starburst so it reads as an impact, not another muzzle disc.
+            const hitFade = Math.min(1, 0.55 * tracer.ticksRemaining);
+            const hitR = iconMode ? 14 : 9;
+            const spikeCount = 6;
+            for (let i = 0; i < spikeCount; i++) {
+                const a = (i / spikeCount) * Math.PI * 2 + 0.2;
+                const inner = hitR * 0.25;
+                const outer = hitR * (i % 2 === 0 ? 1 : 0.65);
+                const ax = tracer.toX + Math.cos(a) * inner;
+                const ay = tracer.toY + Math.sin(a) * inner;
+                const bx = tracer.toX + Math.cos(a) * outer;
+                const by = tracer.toY + Math.sin(a) * outer;
+                g.moveTo(ax, ay)
+                    .lineTo(bx, by)
+                    .stroke({ width: iconMode ? 2.4 : 1.6, color: 0xffb347, alpha: hitFade });
+            }
+            g.circle(tracer.toX, tracer.toY, hitR * 0.35).fill({ color: 0xff6a2a, alpha: 0.55 * tracer.ticksRemaining });
+            g.circle(tracer.toX, tracer.toY, hitR * 0.18).fill({ color: 0xfff1a8, alpha: 0.85 * tracer.ticksRemaining });
         }
 
         const liveGlows = new Set<string>();
