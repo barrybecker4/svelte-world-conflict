@@ -118,4 +118,13 @@ describe('computeStateUpdateEffects construction audio', () => {
         const effects = computeStateUpdateEffects(prev, next, 0);
         expect(effects.playResearchStartSound).toBe(true);
     });
+
+    it('lists newly unlocked research projects', () => {
+        const prev = makeTestState(1);
+        const next = structuredClone(prev);
+        next.research[0]!.unlocked = ['improvedExtraction', 'efficientPower'];
+        const effects = computeStateUpdateEffects(prev, next, 0);
+        expect(effects.playResearchCompleteSound).toBe(true);
+        expect(effects.newlyUnlockedResearch).toEqual(['improvedExtraction', 'efficientPower']);
+    });
 });

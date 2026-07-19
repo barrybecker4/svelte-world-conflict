@@ -1,12 +1,12 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import type { StructureTypeId } from '$lib/game/constants/structureTypes';
     import type { UnitTypeId } from '$lib/game/constants/unitTypes';
-    import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
+    import { researchCompleteToast, type ResearchProjectId } from '$lib/game/constants/researchProjects';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { WarfrontRoomWebSocketClient } from '$lib/client/websocket/WarfrontRoomWebSocketClient';
     import { WarfrontSyncClient, cloneGameState } from '$lib/client/sync/WarfrontSyncClient';
@@ -140,6 +140,16 @@
         if (effects.playQueueSound) audioSystem.playSound(SOUNDS.QUEUE);
         if (effects.playResearchStartSound) audioSystem.playSound(SOUNDS.RESEARCH_START);
         if (effects.playResearchCompleteSound) audioSystem.playSound(SOUNDS.RESEARCH_COMPLETE);
+        for (const projectId of effects.newlyUnlockedResearch) {
+            const copy = researchCompleteToast(projectId);
+            toast({
+                title: copy.title,
+                message: copy.message,
+                variant: 'success',
+                duration: 5000,
+                compact: true
+            });
+        }
         if (effects.playWarningSound) audioSystem.playSound(SOUNDS.WARNING);
         void audioSystem.setBuildHum(effects.buildHumActive && newState.phase === 'playing');
         if (effects.justFinished) {
@@ -296,6 +306,9 @@
     </div>
 {:else}
     <div class="game-container" data-testid="game-interface">
+        <div class="research-toasts">
+            <ToastContainer />
+        </div>
         <CollapsibleSidePanel bind:open={sidePanelOpen}>
             {#snippet panel()}
                 <GameInfoPanel
@@ -419,6 +432,14 @@
         height: 100dvh;
         display: flex;
         flex-direction: column;
+    }
+    .research-toasts :global(.toast-container) {
+        bottom: auto;
+        top: 3.25rem;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        max-width: min(22rem, calc(100vw - 2rem));
     }
     .arena-area {
         position: relative;

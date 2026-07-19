@@ -2,7 +2,14 @@
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { BUILDABLE_STRUCTURES, STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
     import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-    import { RESEARCH_PROJECTS, RESEARCH_PROJECT_IDS, type ResearchProjectId } from '$lib/game/constants/researchProjects';
+    import {
+        RESEARCH_PROJECTS,
+        RESEARCH_PROJECT_IDS,
+        EXTRACTION_UPGRADE_MULTIPLIER,
+        POWER_UPGRADE_MULTIPLIER,
+        isEconomyUpgradeActive,
+        type ResearchProjectId
+    } from '$lib/game/constants/researchProjects';
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
 
     interface Props {
@@ -69,6 +76,37 @@
     function projectProgress(id: ResearchProjectId): number {
         return Math.round((research?.progress[id] ?? 0) * 100);
     }
+
+    /** Income line for extractors / power plants (shows upgrade boost when active). */
+    const structureIncome = $derived.by(() => {
+        const s = summary.structure;
+        if (!s || s.buildProgress < 1) return null;
+        const def = STRUCTURE_TYPES[s.type];
+        const ownerUnlocked = new Set(gameState.research[s.owner]?.unlocked ?? []);
+        const upgraded = isEconomyUpgradeActive(ownerUnlocked, s.type);
+        if (s.type === 'extractor' && def.massIncome > 0) {
+            const rate = upgraded ? def.massIncome * EXTRACTION_UPGRADE_MULTIPLIER : def.massIncome;
+            return {
+                label: `+${formatRate(rate)} mass/s`,
+                upgraded,
+                boostNote: upgraded ? '↑50% Improved Extraction' : null
+            };
+        }
+        if (s.type === 'powerPlant' && def.energyIncome > 0) {
+            const rate = upgraded ? def.energyIncome * POWER_UPGRADE_MULTIPLIER : def.energyIncome;
+            return {
+                label: `+${formatRate(rate)} energy/s`,
+                upgraded,
+                boostNote: upgraded ? '↑50% Efficient Power' : null
+            };
+        }
+        return null;
+    });
+
+    function formatRate(n: number): string {
+        const rounded = Math.round(n * 10) / 10;
+        return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
 </script>
 
 {#if selection.size > 0}
@@ -117,6 +155,14 @@
             {@const def = STRUCTURE_TYPES[s.type]}
             <div class="selection-info">
                 <span class="structure-name">{def.name}</span>
+                {#if structureIncome}
+                    <span class="income-line" class:upgraded={structureIncome.upgraded} data-testid="structure-income">
+                        {structureIncome.label}
+                        {#if structureIncome.boostNote}
+                            <span class="income-boost">{structureIncome.boostNote}</span>
+                        {/if}
+                    </span>
+                {/if}
                 {#if s.buildProgress < 1}
                     <span class="construction-note">Under construction · {Math.round(s.buildProgress * 100)}%</span>
                     {#if s.owner === localSlotIndex}
@@ -220,6 +266,26 @@
         font-size: 0.85rem;
         font-weight: 600;
         color: #e2e8f0;
+    }
+    .income-line {
+        font-size: 0.72rem;
+        font-variant-numeric: tabular-nums;
+        color: #94a3b8;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+    .income-line.upgraded {
+        color: #4ade80;
+    }
+    .income-boost {
+        font-size: 0.65rem;
+        font-weight: 600;
+        color: #86efac;
+        background: rgba(34, 197, 94, 0.15);
+        border: 1px solid rgba(74, 222, 128, 0.35);
+        border-radius: 4px;
+        padding: 1px 5px;
     }
     .construction-note {
         font-size: 0.72rem;

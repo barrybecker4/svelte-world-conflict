@@ -8,6 +8,7 @@ import {
     TilingSprite
 } from 'pixi.js';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { isEconomyUpgradeActive } from '$lib/game/constants/researchProjects';
 import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
@@ -49,6 +50,8 @@ interface EntityVisual {
     kind: 'unit' | 'structure';
     type: string;
     owner: number;
+    /** Extractor / power plant using economy-research art variant. */
+    economyUpgraded: boolean;
     /** Interpolation state. */
     prevX: number;
     prevY: number;
@@ -271,9 +274,16 @@ export class WarfrontRenderer {
 
     // ------------------------------------------------------------------ entity textures
 
-    private getTexture(kind: 'unit' | 'structure', type: string, owner: number, lod: 'detail' | 'icon'): Texture {
+    private getTexture(
+        kind: 'unit' | 'structure',
+        type: string,
+        owner: number,
+        lod: 'detail' | 'icon',
+        economyUpgraded = false
+    ): Texture {
         const color = this.colorBySlot.get(owner) ?? 0x94a3b8;
-        const key = `${kind}:${type}:${color}:${lod}`;
+        const upgradeKey = kind === 'structure' && economyUpgraded ? ':eco' : '';
+        const key = `${kind}:${type}:${color}:${lod}${upgradeKey}`;
         let texture = this.textureCache.get(key);
         if (!texture) {
             const graphics =
@@ -282,13 +292,19 @@ export class WarfrontRenderer {
                         ? drawUnit(type as UnitTypeId, color)
                         : drawUnitIcon(type as UnitTypeId, color)
                     : lod === 'detail'
-                      ? drawStructure(type as StructureTypeId, color)
-                      : drawStructureIcon(type as StructureTypeId, color);
+                      ? drawStructure(type as StructureTypeId, color, economyUpgraded)
+                      : drawStructureIcon(type as StructureTypeId, color, economyUpgraded);
             texture = this.app.renderer.generateTexture({ target: graphics, resolution: 1 });
             graphics.destroy();
             this.textureCache.set(key, texture);
         }
         return texture;
+    }
+
+    private structureEconomyUpgraded(s: StructureState): boolean {
+        if (s.buildProgress < 1) return false;
+        const unlocked = this.state?.research[s.owner]?.unlocked ?? [];
+        return isEconomyUpgradeActive(unlocked, s.type);
     }
 
     // ------------------------------------------------------------------ state sync
@@ -339,9 +355,12 @@ export class WarfrontRenderer {
     private syncStructures(state: WarfrontState, tickAdvanced: boolean): void {
         for (const id of Object.keys(state.structures)) {
             const s = state.structures[id]!;
+            const economyUpgraded = this.structureEconomyUpgraded(s);
             let visual = this.visuals.get(id);
             if (!visual) {
-                visual = this.createVisual(id, 'structure', s.type, s.owner, s.x, s.y, s.heading);
+                visual = this.createVisual(id, 'structure', s.type, s.owner, s.x, s.y, s.heading, economyUpgraded);
+            } else if (visual.economyUpgraded !== economyUpgraded) {
+                this.applyStructureTextures(visual, economyUpgraded);
             }
             if (tickAdvanced) {
                 visual.prevX = visual.curX;
@@ -366,6 +385,12 @@ export class WarfrontRenderer {
         }
     }
 
+    private applyStructureTextures(visual: EntityVisual, economyUpgraded: boolean): void {
+        visual.economyUpgraded = economyUpgraded;
+        visual.detail.texture = this.getTexture('structure', visual.type, visual.owner, 'detail', economyUpgraded);
+        visual.icon.texture = this.getTexture('structure', visual.type, visual.owner, 'icon', economyUpgraded);
+    }
+
     private createVisual(
         id: string,
         kind: 'unit' | 'structure',
@@ -373,13 +398,14 @@ export class WarfrontRenderer {
         owner: number,
         x: number,
         y: number,
-        heading: number
+        heading: number,
+        economyUpgraded = false
     ): EntityVisual {
         const root = new Container();
-        const detail = new Sprite(this.getTexture(kind, type, owner, 'detail'));
+        const detail = new Sprite(this.getTexture(kind, type, owner, 'detail', economyUpgraded));
         detail.anchor.set(0.5);
         detail.scale.set(1 / ART_SCALE);
-        const icon = new Sprite(this.getTexture(kind, type, owner, 'icon'));
+        const icon = new Sprite(this.getTexture(kind, type, owner, 'icon', economyUpgraded));
         icon.anchor.set(0.5);
         icon.scale.set(1 / ART_SCALE);
         icon.visible = false;
@@ -407,6 +433,7 @@ export class WarfrontRenderer {
             kind,
             type,
             owner,
+            economyUpgraded,
             prevX: x,
             prevY: y,
             prevHeading: heading,
@@ -580,7 +607,10 @@ export class WarfrontRenderer {
 
         const def = STRUCTURE_TYPES[type];
         const ghost = new Container();
-        const sprite = new Sprite(this.getTexture('structure', type, this.localSlot, 'detail'));
+        const upgraded =
+            this.localSlot !== null &&
+            isEconomyUpgradeActive(this.state?.research[this.localSlot]?.unlocked ?? [], type);
+        const sprite = new Sprite(this.getTexture('structure', type, this.localSlot, 'detail', upgraded));
         sprite.anchor.set(0.5);
         sprite.scale.set(1 / ART_SCALE);
         sprite.alpha = 0.6;
@@ -673,7 +703,9 @@ export class WarfrontRenderer {
         if (!this.vision || !isPointVisible(this.vision, s.x, s.y)) return;
         if (this.ghosts.has(s.id)) return;
         const sprite = new Container();
-        const image = new Sprite(this.getTexture('structure', s.type, s.owner, 'detail'));
+        const image = new Sprite(
+            this.getTexture('structure', s.type, s.owner, 'detail', this.structureEconomyUpgraded(s))
+        );
         image.anchor.set(0.5);
         image.scale.set(1 / ART_SCALE);
         image.alpha = 0.4;

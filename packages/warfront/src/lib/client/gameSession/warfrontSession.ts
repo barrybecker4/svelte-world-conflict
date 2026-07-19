@@ -1,4 +1,5 @@
 import { WARFRONT_CONSTANTS, type GamePhase } from '$lib/game/constants/gameConstants';
+import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 
 export function isPlayerSpectating(localSlotIndex: number | null, state: WarfrontState): boolean {
@@ -26,6 +27,8 @@ export interface StateUpdateEffects {
     playQueueSound: boolean;
     playResearchStartSound: boolean;
     playResearchCompleteSound: boolean;
+    /** Projects that newly unlocked for the local player this update. */
+    newlyUnlockedResearch: ResearchProjectId[];
     playWarningSound: boolean;
     /** Local engineers are on-site actively building or assisting. */
     buildHumActive: boolean;
@@ -97,11 +100,16 @@ export function computeStateUpdateEffects(
     }
 
     let playResearchCompleteSound = false;
+    const newlyUnlockedResearch: ResearchProjectId[] = [];
     if (localSlotIndex !== null) {
         const prevResearch = prev.research[localSlotIndex];
         const nextResearch = next.research[localSlotIndex];
         if (prevResearch && nextResearch && nextResearch.unlocked.length > prevResearch.unlocked.length) {
             playResearchCompleteSound = true;
+            const prevSet = new Set(prevResearch.unlocked);
+            for (const id of nextResearch.unlocked) {
+                if (!prevSet.has(id)) newlyUnlockedResearch.push(id);
+            }
         }
     }
 
@@ -119,6 +127,7 @@ export function computeStateUpdateEffects(
         playQueueSound,
         playResearchStartSound,
         playResearchCompleteSound,
+        newlyUnlockedResearch,
         playWarningSound,
         buildHumActive,
         justFinished: next.phase === 'finished' && prev.phase !== 'finished',

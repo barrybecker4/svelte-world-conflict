@@ -116,8 +116,12 @@ export function drawUnit(type: UnitTypeId, teamColor: number): Graphics {
     return g;
 }
 
+const MASS_GLOW = 0x35d0a0;
+const ENERGY_CORE = 0xfff1a8;
+const ENERGY_CORE_HOT = 0xffffff;
+
 /** Structures are drawn facing +x when they have an aiming turret; others face up. */
-export function drawStructure(type: StructureTypeId, teamColor: number): Graphics {
+export function drawStructure(type: StructureTypeId, teamColor: number, economyUpgraded = false): Graphics {
     const g = new Graphics();
     const s = ART_SCALE;
     const r = STRUCTURE_TYPES[type].radius;
@@ -154,24 +158,50 @@ export function drawStructure(type: StructureTypeId, teamColor: number): Graphic
             break;
         }
         case 'powerPlant': {
+            if (economyUpgraded) {
+                g.circle(0, 0, r * 1.12 * s).fill({ color: ENERGY_CORE, alpha: 0.22 });
+            }
             g.circle(0, 0, r * s).fill(HULL);
             g.circle(0, 0, r * 0.8 * s).fill(HULL_DARK);
-            // Reactor ring segments
-            for (let i = 0; i < 6; i++) {
-                const a0 = (i / 6) * Math.PI * 2;
+            // Reactor ring segments (denser when Efficient Power is unlocked)
+            const segments = economyUpgraded ? 8 : 6;
+            const ringWidth = economyUpgraded ? 3.2 * s : 2.4 * s;
+            for (let i = 0; i < segments; i++) {
+                const a0 = (i / segments) * Math.PI * 2;
+                const span = (Math.PI * 2) / segments / (economyUpgraded ? 1.35 : 2);
                 g.moveTo(Math.cos(a0) * r * 0.78 * s, Math.sin(a0) * r * 0.78 * s)
-                    .arc(0, 0, r * 0.78 * s, a0, a0 + Math.PI / 6)
-                    .stroke({ width: 2.4 * s, color: team });
+                    .arc(0, 0, r * 0.78 * s, a0, a0 + span)
+                    .stroke({ width: ringWidth, color: team });
             }
-            g.circle(0, 0, r * 0.34 * s).fill(0xfff1a8).stroke({ width: s, color: teamDark });
+            const coreColor = economyUpgraded ? ENERGY_CORE_HOT : ENERGY_CORE;
+            const coreR = economyUpgraded ? r * 0.42 : r * 0.34;
+            g.circle(0, 0, coreR * s).fill(coreColor).stroke({ width: s, color: teamDark });
+            if (economyUpgraded) {
+                g.circle(0, 0, r * 0.18 * s).fill(ENERGY_CORE);
+            }
             break;
         }
         case 'extractor': {
+            if (economyUpgraded) {
+                g.regularPoly(0, 0, r * 1.18 * s, 6, 0).stroke({ width: 1.6 * s, color: MASS_GLOW, alpha: 0.85 });
+            }
             g.regularPoly(0, 0, r * s, 6, 0).fill(HULL);
             g.regularPoly(0, 0, r * 0.72 * s, 6, 0).fill(teamDark);
             // Drill head
             g.circle(0, 0, r * 0.4 * s).fill(HULL_LIGHT).stroke({ width: s, color: PANEL_LINE });
-            g.circle(0, 0, r * 0.18 * s).fill(team);
+            g.circle(0, 0, (economyUpgraded ? r * 0.26 : r * 0.18) * s).fill(economyUpgraded ? MASS_GLOW : team);
+            if (economyUpgraded) {
+                // Crystal feeder pipes at hex vertices
+                for (let i = 0; i < 6; i++) {
+                    const angle = (Math.PI / 3) * i;
+                    const ix = Math.cos(angle) * r * 0.55 * s;
+                    const iy = Math.sin(angle) * r * 0.55 * s;
+                    const ox = Math.cos(angle) * r * 0.92 * s;
+                    const oy = Math.sin(angle) * r * 0.92 * s;
+                    g.moveTo(ix, iy).lineTo(ox, oy).stroke({ width: 1.4 * s, color: MASS_GLOW });
+                    g.circle(ox, oy, 1.6 * s).fill(MASS_GLOW);
+                }
+            }
             break;
         }
         case 'tower': {
@@ -247,7 +277,7 @@ export function drawUnitIcon(type: UnitTypeId, teamColor: number): Graphics {
     return g;
 }
 
-export function drawStructureIcon(type: StructureTypeId, teamColor: number): Graphics {
+export function drawStructureIcon(type: StructureTypeId, teamColor: number, economyUpgraded = false): Graphics {
     const g = new Graphics();
     const s = ART_SCALE;
     const size = type === 'hq' ? 10 : 7;
@@ -259,7 +289,16 @@ export function drawStructureIcon(type: StructureTypeId, teamColor: number): Gra
             .fill(teamColor)
             .stroke({ width: 1.4 * s, color: 0x000000 });
         if (type === 'factory') g.rect(-size * 0.5 * s, -size * 0.5 * s, size * s, size * s).fill(0x000000);
-        if (type === 'extractor') g.circle(0, 0, size * 0.45 * s).fill(0x000000);
+        if (type === 'extractor') {
+            g.circle(0, 0, size * 0.45 * s).fill(economyUpgraded ? MASS_GLOW : 0x000000);
+            if (economyUpgraded) {
+                g.circle(0, 0, size * 0.7 * s).stroke({ width: 1.2 * s, color: MASS_GLOW });
+            }
+        }
+        if (type === 'powerPlant' && economyUpgraded) {
+            g.circle(0, 0, size * 0.4 * s).fill(ENERGY_CORE_HOT);
+            g.circle(0, 0, size * 0.75 * s).stroke({ width: 1.2 * s, color: ENERGY_CORE });
+        }
         if (type === 'tower' || type === 'heavyTower') {
             g.poly([0, -size * 0.7 * s, size * 0.6 * s, size * 0.5 * s, -size * 0.6 * s, size * 0.5 * s]).fill(0x000000);
         }

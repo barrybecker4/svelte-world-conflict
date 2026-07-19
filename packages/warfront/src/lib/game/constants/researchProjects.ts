@@ -57,3 +57,30 @@ export const RESEARCH_PROJECT_IDS = Object.keys(RESEARCH_PROJECTS) as ResearchPr
 
 export const EXTRACTION_UPGRADE_MULTIPLIER = 1.5;
 export const POWER_UPGRADE_MULTIPLIER = 1.5;
+
+/** Economy research that boosts a structure type's income, if any. */
+export function economyUpgradeForStructure(
+    type: 'extractor' | 'powerPlant' | string
+): ResearchProjectId | null {
+    if (type === 'extractor') return 'improvedExtraction';
+    if (type === 'powerPlant') return 'efficientPower';
+    return null;
+}
+
+export function isEconomyUpgradeActive(
+    unlocked: ReadonlySet<string> | readonly string[],
+    type: string
+): boolean {
+    const projectId = economyUpgradeForStructure(type);
+    if (!projectId) return false;
+    return (Array.isArray(unlocked) ? unlocked : [...unlocked]).includes(projectId);
+}
+
+/** Toast copy when a research project finishes. */
+export function researchCompleteToast(projectId: ResearchProjectId): { title: string; message: string } {
+    const project = RESEARCH_PROJECTS[projectId];
+    return {
+        title: `${project.name} complete`,
+        message: project.description
+    };
+}
