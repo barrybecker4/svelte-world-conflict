@@ -55,6 +55,18 @@ describe('producibleUnitsFor', () => {
         const unlocked = producibleUnitsFor(factory, new Set(['heavyVehicles']));
         expect(unlocked).toContain('heavyTank');
         expect(unlocked).toContain('rocketTruck');
+        expect(unlocked).not.toContain('plasmaEngine');
+
+        const withPlasma = producibleUnitsFor(factory, new Set(['heavyVehicles', 'plasmaEngine']));
+        expect(withPlasma).toContain('plasmaEngine');
+        expect(withPlasma).not.toContain('stormColossus');
+
+        const withAll = producibleUnitsFor(
+            factory,
+            new Set(['heavyVehicles', 'plasmaEngine', 'infernalHowitzer', 'stormColossus'])
+        );
+        expect(withAll).toContain('infernalHowitzer');
+        expect(withAll).toContain('stormColossus');
     });
 
     it('returns empty for incomplete factories', () => {

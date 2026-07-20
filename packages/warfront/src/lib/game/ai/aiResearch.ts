@@ -22,7 +22,9 @@ const RESEARCH_PRIORITIES: readonly ResearchProjectId[] = [
     'structureHealth',
     'structureRange',
     'shieldGenerator',
-    'behemoth'
+    'plasmaEngine',
+    'stormColossus',
+    'infernalHowitzer'
 ];
 
 export function manageResearch(state: WarfrontState, view: AiView): void {

@@ -112,15 +112,72 @@ export function drawUnit(type: UnitTypeId, teamColor: number): Graphics {
             }
             break;
         }
-        case 'behemoth': {
-            g.roundRect(-18 * s, -12 * s, 36 * s, 24 * s, 4 * s).fill(HULL);
-            g.roundRect(-19 * s, -14.5 * s, 38 * s, 4 * s, 1.8 * s).fill(HULL_DARK);
-            g.roundRect(-19 * s, 10.5 * s, 38 * s, 4 * s, 1.8 * s).fill(HULL_DARK);
-            g.rect(-18 * s, -4 * s, 36 * s, 1.2 * s).fill(PANEL_LINE);
-            g.circle(-4 * s, 0, 10 * s).fill(team).stroke({ width: 1.4 * s, color: teamDark });
-            g.rect(-4 * s, -2.4 * s, 22 * s, 4.8 * s).fill(BARREL);
-            g.rect(16 * s, -3.2 * s, 3 * s, 6.4 * s).fill(HULL_LIGHT);
-            g.circle(-4 * s, 0, 3.2 * s).fill(HULL_LIGHT);
+        case 'plasmaEngine': {
+            // Low siege chassis with glowing core and focusing rail (no classic turret).
+            g.roundRect(-16 * s, -9 * s, 32 * s, 18 * s, 3 * s).fill(HULL);
+            g.roundRect(-17 * s, -11 * s, 34 * s, 3 * s, 1.2 * s).fill(HULL_DARK);
+            g.roundRect(-17 * s, 8 * s, 34 * s, 3 * s, 1.2 * s).fill(HULL_DARK);
+            // Coolant / energy veins
+            g.rect(-12 * s, -5 * s, 20 * s, 1.2 * s).fill(0x5eead4);
+            g.rect(-12 * s, 3.8 * s, 20 * s, 1.2 * s).fill(0x5eead4);
+            // Core
+            g.circle(-2 * s, 0, 6 * s).fill(teamDark).stroke({ width: s, color: team });
+            g.circle(-2 * s, 0, 3.2 * s).fill(0xa5f3fc);
+            g.circle(-2 * s, 0, 1.4 * s).fill(0xffffff);
+            // Focusing rail
+            g.roundRect(2 * s, -2.2 * s, 20 * s, 4.4 * s, 1.2 * s).fill(HULL_LIGHT);
+            g.rect(4 * s, -1 * s, 16 * s, 2 * s).fill(0x22d3ee);
+            g.rect(20 * s, -2.8 * s, 2.4 * s, 5.6 * s).fill(0xe0f2fe);
+            break;
+        }
+        case 'infernalHowitzer': {
+            // Brutalist slab with exhaust stacks and open furnace muzzle.
+            g.roundRect(-17 * s, -11 * s, 34 * s, 22 * s, 2 * s).fill(0x2a2220);
+            g.roundRect(-18 * s, -13.5 * s, 36 * s, 3.5 * s, 1 * s).fill(0x1a1614);
+            g.roundRect(-18 * s, 10 * s, 36 * s, 3.5 * s, 1 * s).fill(0x1a1614);
+            // Exhaust stacks
+            g.rect(-10 * s, -14 * s, 4 * s, 6 * s).fill(HULL_DARK);
+            g.rect(-4 * s, -15 * s, 4 * s, 7 * s).fill(HULL_DARK);
+            g.circle(-8 * s, -14.5 * s, 2 * s).fill(0xff6a2a);
+            g.circle(-2 * s, -15.5 * s, 2.2 * s).fill(0xff8c3b);
+            // Ember vents
+            for (let i = 0; i < 4; i++) {
+                g.rect((-12 + i * 5) * s, 4 * s, 2.4 * s, 2 * s).fill(0xff6a2a);
+            }
+            // Furnace housing + open muzzle
+            g.roundRect(-2 * s, -7 * s, 14 * s, 14 * s, 1.4 * s).fill(teamDark);
+            g.circle(10 * s, 0, 7 * s).fill(0x1a1010).stroke({ width: 1.2 * s, color: 0xff8c3b });
+            g.circle(10 * s, 0, 4.2 * s).fill(0xff6a2a);
+            g.circle(10 * s, 0, 2 * s).fill(0xfff1a8);
+            break;
+        }
+        case 'stormColossus': {
+            // Tall angular body with twin coil pylons — never a big tank.
+            g.poly([
+                -14 * s, -8 * s,
+                12 * s, -10 * s,
+                16 * s, 0,
+                12 * s, 10 * s,
+                -14 * s, 8 * s,
+                -18 * s, 0
+            ]).fill(HULL);
+            g.roundRect(-16 * s, -12 * s, 30 * s, 3.2 * s, 1 * s).fill(HULL_DARK);
+            g.roundRect(-16 * s, 8.8 * s, 30 * s, 3.2 * s, 1 * s).fill(HULL_DARK);
+            // Twin coil pylons
+            g.rect(-6 * s, -16 * s, 3.2 * s, 12 * s).fill(teamDark);
+            g.rect(2 * s, -16 * s, 3.2 * s, 12 * s).fill(teamDark);
+            g.circle(-4.4 * s, -17 * s, 3.4 * s).fill(0xa78bfa).stroke({ width: s, color: team });
+            g.circle(3.6 * s, -17 * s, 3.4 * s).fill(0xa78bfa).stroke({ width: s, color: team });
+            // Crackling crown
+            g.poly([
+                -8 * s, -18 * s,
+                0, -22 * s,
+                8 * s, -18 * s,
+                4 * s, -16 * s,
+                -4 * s, -16 * s
+            ]).fill(0xe9d5ff);
+            g.circle(0, -2 * s, 4 * s).fill(team).stroke({ width: s, color: 0xc4b5fd });
+            g.circle(0, -2 * s, 1.6 * s).fill(0xffffff);
             break;
         }
     }
@@ -288,10 +345,22 @@ export function drawUnitIcon(type: UnitTypeId, teamColor: number): Graphics {
             break;
         case 'tank':
         case 'heavyTank':
-        case 'behemoth':
             g.rect(-4.5 * s, -4.5 * s, 9 * s, 9 * s).fill(teamColor).stroke({ width: 1.2 * s, color: 0x000000 });
-            if (type === 'heavyTank' || type === 'behemoth') g.rect(-2 * s, -2 * s, 4 * s, 4 * s).fill(0x000000);
-            if (type === 'behemoth') g.rect(-1 * s, -1 * s, 2 * s, 2 * s).fill(teamColor);
+            if (type === 'heavyTank') g.rect(-2 * s, -2 * s, 4 * s, 4 * s).fill(0x000000);
+            break;
+        case 'plasmaEngine':
+            g.rect(-5 * s, -3.5 * s, 10 * s, 7 * s).fill(teamColor).stroke({ width: 1.2 * s, color: 0x000000 });
+            g.rect(1 * s, -1.2 * s, 5 * s, 2.4 * s).fill(0xa5f3fc);
+            break;
+        case 'infernalHowitzer':
+            g.rect(-5 * s, -4.5 * s, 10 * s, 9 * s).fill(teamColor).stroke({ width: 1.2 * s, color: 0x000000 });
+            g.circle(2 * s, 0, 2.4 * s).fill(0xff6a2a);
+            break;
+        case 'stormColossus':
+            g.poly([0, -6 * s, 5.5 * s, 4.5 * s, -5.5 * s, 4.5 * s])
+                .fill(teamColor)
+                .stroke({ width: 1.2 * s, color: 0x000000 });
+            g.circle(0, -1 * s, 1.8 * s).fill(0xa78bfa);
             break;
         case 'mobileArtillery':
         case 'rocketTruck':

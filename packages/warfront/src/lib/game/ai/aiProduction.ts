@@ -35,13 +35,32 @@ export function pickUnitType(state: WarfrontState, view: AiView, unlocked: Set<s
     let tanks = 0;
     let artillery = 0;
     let scouts = 0;
+    let experimentals = 0;
     for (const unit of view.combatUnits) {
         if (unit.type === 'tank' || unit.type === 'heavyTank') tanks++;
         else if (unit.type === 'mobileArtillery' || unit.type === 'rocketTruck') artillery++;
         else if (unit.type === 'scout') scouts++;
+        else if (
+            unit.type === 'plasmaEngine' ||
+            unit.type === 'infernalHowitzer' ||
+            unit.type === 'stormColossus'
+        ) {
+            experimentals++;
+        }
     }
-    const total = Math.max(1, tanks + artillery + scouts);
+    const total = Math.max(1, tanks + artillery + scouts + experimentals);
     if (state.gameplaySettings.fogOfWar && scouts / total < 0.08) return 'scout';
+
+    // Sparingly field one experimental when researched and economy can afford it.
+    const eco = state.economies[view.player.slotIndex];
+    const canAffordExp =
+        eco && eco.mass >= 400 && eco.energy >= 1200 && eco.massIncome > 8 && eco.energyIncome > 20;
+    if (experimentals < 1 && canAffordExp) {
+        if (unlocked.has('plasmaEngine')) return 'plasmaEngine';
+        if (unlocked.has('stormColossus')) return 'stormColossus';
+        if (unlocked.has('infernalHowitzer')) return 'infernalHowitzer';
+    }
+
     if (artillery / total < 0.25) return unlocked.has('heavyVehicles') ? 'rocketTruck' : 'mobileArtillery';
     return unlocked.has('heavyVehicles') ? 'heavyTank' : 'tank';
 }

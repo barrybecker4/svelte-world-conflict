@@ -7,7 +7,9 @@ export type UnitTypeId =
     | 'mobileArtillery'
     | 'heavyTank'
     | 'rocketTruck'
-    | 'behemoth';
+    | 'plasmaEngine'
+    | 'infernalHowitzer'
+    | 'stormColossus';
 
 export type WeaponKind = 'none' | 'direct' | 'arc';
 
@@ -154,20 +156,54 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         projectileSpeed: 170,
         requiresResearch: 'heavyVehicles'
     }),
-    behemoth: unit({
-        id: 'behemoth',
-        name: 'Behemoth',
-        massCost: 450,
+    plasmaEngine: unit({
+        id: 'plasmaEngine',
+        name: 'Plasma Siege Engine',
+        massCost: 400,
+        energyCost: 1600,
+        buildTimeSec: 50,
+        maxHp: 1500,
+        speed: 30,
+        radius: 20,
+        visionRange: 260,
+        weapon: 'direct',
+        weaponRange: 240,
+        weaponDamage: 85,
+        fireIntervalSec: 1.8,
+        requiresResearch: 'plasmaEngine'
+    }),
+    infernalHowitzer: unit({
+        id: 'infernalHowitzer',
+        name: 'Infernal Howitzer',
+        massCost: 480,
+        energyCost: 1300,
+        buildTimeSec: 55,
+        maxHp: 1900,
+        speed: 24,
+        radius: 22,
+        visionRange: 200,
+        weapon: 'arc',
+        weaponRange: 210,
+        weaponDamage: 100,
+        fireIntervalSec: 2.6,
+        aoe: 50,
+        projectileSpeed: 110,
+        requiresResearch: 'infernalHowitzer'
+    }),
+    stormColossus: unit({
+        id: 'stormColossus',
+        name: 'Storm Colossus',
+        massCost: 500,
         energyCost: 1400,
         buildTimeSec: 55,
-        maxHp: 2200,
-        speed: 28,
-        radius: 22,
-        visionRange: 240,
+        maxHp: 2400,
+        speed: 26,
+        radius: 24,
+        visionRange: 220,
         weapon: 'direct',
-        weaponRange: 200,
-        weaponDamage: 95,
-        fireIntervalSec: 2.2,
-        requiresResearch: 'behemoth'
+        weaponRange: 150,
+        weaponDamage: 130,
+        fireIntervalSec: 2.8,
+        requiresResearch: 'stormColossus'
     })
 };

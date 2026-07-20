@@ -532,10 +532,21 @@ export class WarfrontRenderer {
             if (!this.projectileSprites.has(p.id)) {
                 const c = new Container();
                 const shadow = new Graphics();
-                shadow.ellipse(0, 0, 5, 2.6).fill({ color: 0x000000, alpha: 0.35 });
+                const isFireball = p.style === 'fireball';
+                if (isFireball) {
+                    shadow.ellipse(0, 0, 8, 4).fill({ color: 0x000000, alpha: 0.4 });
+                } else {
+                    shadow.ellipse(0, 0, 5, 2.6).fill({ color: 0x000000, alpha: 0.35 });
+                }
                 shadow.label = 'shadow';
                 const shell = new Graphics();
-                shell.circle(0, 0, 3.4).fill(0x2b2e33).stroke({ width: 1, color: 0xffc24b });
+                if (isFireball) {
+                    shell.circle(0, 0, 6.5).fill({ color: 0xff6a2a, alpha: 0.85 });
+                    shell.circle(0, 0, 3.8).fill(0xffc24b);
+                    shell.circle(0, 0, 1.8).fill(0xfff6c8);
+                } else {
+                    shell.circle(0, 0, 3.4).fill(0x2b2e33).stroke({ width: 1, color: 0xffc24b });
+                }
                 shell.label = 'shell';
                 c.addChild(shadow);
                 c.addChild(shell);
@@ -760,9 +771,11 @@ export class WarfrontRenderer {
             sprite.position.set(x, y);
             const shadow = sprite.getChildByLabel('shadow');
             const shell = sprite.getChildByLabel('shell');
+            const fireballScale = p.style === 'fireball' ? 1.35 : 1;
             if (shell) {
                 shell.position.set(0, -arcHeight);
-                shell.scale.set(iconMode ? 2.2 : 1);
+                shell.scale.set((iconMode ? 2.2 : 1) * fireballScale);
+                shell.alpha = p.style === 'fireball' ? 0.75 + 0.25 * Math.sin(progress * Math.PI * 4) : 1;
             }
             if (shadow) shadow.alpha = 0.35 * (1 - arcHeight / 180);
         }
@@ -778,8 +791,71 @@ export class WarfrontRenderer {
                     continue;
                 }
             }
-            const fade = 0.45 * tracer.ticksRemaining;
-            // Compact muzzle flash — tight orange/yellow disc at the barrel tip.
+            const style = tracer.style ?? 'kinetic';
+            const fade = 0.45 * Math.min(2, tracer.ticksRemaining);
+
+            if (style === 'laser') {
+                const muzzleR = iconMode ? 6 : 4;
+                g.circle(tracer.fromX, tracer.fromY, muzzleR).fill({ color: 0x67e8f9, alpha: fade });
+                g.circle(tracer.fromX, tracer.fromY, muzzleR * 0.4).fill({ color: 0xffffff, alpha: Math.min(1, fade * 1.6) });
+                g.moveTo(tracer.fromX, tracer.fromY)
+                    .lineTo(tracer.toX, tracer.toY)
+                    .stroke({ width: iconMode ? 5 : 3.2, color: 0x22d3ee, alpha: fade * 0.45 });
+                g.moveTo(tracer.fromX, tracer.fromY)
+                    .lineTo(tracer.toX, tracer.toY)
+                    .stroke({ width: iconMode ? 2 : 1.2, color: 0xffffff, alpha: Math.min(1, fade * 1.4) });
+                const hitR = iconMode ? 12 : 8;
+                g.circle(tracer.toX, tracer.toY, hitR).fill({ color: 0xa5f3fc, alpha: 0.5 * fade });
+                g.circle(tracer.toX, tracer.toY, hitR * 0.35).fill({ color: 0xffffff, alpha: 0.9 * fade });
+                continue;
+            }
+
+            if (style === 'lightning') {
+                const seed = hashString(tracer.id);
+                const dx = tracer.toX - tracer.fromX;
+                const dy = tracer.toY - tracer.fromY;
+                const len = Math.hypot(dx, dy) || 1;
+                const nx = -dy / len;
+                const ny = dx / len;
+                const segments = 6;
+                const points: Array<{ x: number; y: number }> = [{ x: tracer.fromX, y: tracer.fromY }];
+                for (let i = 1; i < segments; i++) {
+                    const tSeg = i / segments;
+                    const wobble = (((seed >> (i * 3)) & 7) - 3.5) * (iconMode ? 8 : 5);
+                    points.push({
+                        x: tracer.fromX + dx * tSeg + nx * wobble,
+                        y: tracer.fromY + dy * tSeg + ny * wobble
+                    });
+                }
+                points.push({ x: tracer.toX, y: tracer.toY });
+                for (let i = 0; i < points.length - 1; i++) {
+                    const a = points[i]!;
+                    const b = points[i + 1]!;
+                    g.moveTo(a.x, a.y)
+                        .lineTo(b.x, b.y)
+                        .stroke({ width: iconMode ? 4 : 2.4, color: 0xa78bfa, alpha: fade * 0.7 });
+                    g.moveTo(a.x, a.y)
+                        .lineTo(b.x, b.y)
+                        .stroke({ width: iconMode ? 1.8 : 1.1, color: 0xffffff, alpha: Math.min(1, fade * 1.5) });
+                }
+                // Deterministic fork
+                const mid = points[Math.floor(points.length / 2)]!;
+                const forkLen = iconMode ? 22 : 14;
+                const forkAngle = ((seed % 60) - 30) * (Math.PI / 180);
+                const baseAngle = Math.atan2(dy, dx);
+                g.moveTo(mid.x, mid.y)
+                    .lineTo(
+                        mid.x + Math.cos(baseAngle + forkAngle) * forkLen,
+                        mid.y + Math.sin(baseAngle + forkAngle) * forkLen
+                    )
+                    .stroke({ width: iconMode ? 2.2 : 1.3, color: 0xc4b5fd, alpha: fade });
+                g.circle(tracer.fromX, tracer.fromY, iconMode ? 6 : 4).fill({ color: 0xe9d5ff, alpha: fade });
+                g.circle(tracer.toX, tracer.toY, iconMode ? 10 : 7).fill({ color: 0xa78bfa, alpha: 0.55 * fade });
+                g.circle(tracer.toX, tracer.toY, iconMode ? 4 : 2.5).fill({ color: 0xffffff, alpha: 0.9 * fade });
+                continue;
+            }
+
+            // Kinetic (default) — orange muzzle, yellow line, starburst hit
             const muzzleR = iconMode ? 5 : 3;
             g.circle(tracer.fromX, tracer.fromY, muzzleR).fill({ color: 0xff8c3b, alpha: fade });
             g.circle(tracer.fromX, tracer.fromY, muzzleR * 0.45).fill({ color: 0xfff6c8, alpha: Math.min(1, fade * 1.8) });
@@ -788,7 +864,6 @@ export class WarfrontRenderer {
                 .lineTo(tracer.toX, tracer.toY)
                 .stroke({ width: iconMode ? 3 : 1.5, color: 0xffe08a, alpha: fade });
 
-            // Hit burst — angular starburst so it reads as an impact, not another muzzle disc.
             const hitFade = Math.min(1, 0.55 * tracer.ticksRemaining);
             const hitR = iconMode ? 14 : 9;
             const spikeCount = 6;

@@ -8,7 +8,9 @@ export type ResearchProjectId =
     | 'movementSpeed'
     | 'visionRange'
     | 'heavyVehicles'
-    | 'behemoth'
+    | 'plasmaEngine'
+    | 'infernalHowitzer'
+    | 'stormColossus'
     | 'advancedDefense'
     | 'advancedArtillery'
     | 'structureHealth'
@@ -55,7 +57,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     landHealth1: project({
         id: 'landHealth1',
         name: 'Land Health I',
-        description: 'Combat land units gain +10% max HP.',
+        description:
+            'Scout, Tank, Mobile Artillery, Heavy Tank, and Rocket Truck gain +10% max HP. Does not affect Engineers or experimental units.',
         cost: 25,
         requires: [],
         effect: 'landHealth',
@@ -64,7 +67,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     landHealth2: project({
         id: 'landHealth2',
         name: 'Land Health II',
-        description: 'Combat land units gain an additional +15% max HP.',
+        description:
+            'Combat land units gain another +15% max HP (stacks with Land Health I). Does not affect Engineers or experimentals.',
         cost: 40,
         requires: ['landHealth1'],
         effect: 'landHealth',
@@ -73,7 +77,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     landDamage1: project({
         id: 'landDamage1',
         name: 'Land Damage I',
-        description: 'Combat land units deal +10% weapon damage.',
+        description:
+            'Combat land units deal +10% weapon damage. Does not affect Engineers or experimental units.',
         cost: 25,
         requires: [],
         effect: 'landDamage',
@@ -82,7 +87,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     landDamage2: project({
         id: 'landDamage2',
         name: 'Land Damage II',
-        description: 'Combat land units deal an additional +15% weapon damage.',
+        description:
+            'Combat land units deal another +15% weapon damage (stacks with Land Damage I). Does not affect experimentals.',
         cost: 40,
         requires: ['landDamage1'],
         effect: 'landDamage',
@@ -91,7 +97,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     weaponRange: project({
         id: 'weaponRange',
         name: 'Weapon Range',
-        description: 'Combat land units gain +15% weapon range.',
+        description:
+            'Combat land units gain +15% weapon range. Does not affect Engineers or experimental units.',
         cost: 35,
         requires: ['landDamage1'],
         effect: 'landWeaponRange',
@@ -100,7 +107,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     rateOfFire: project({
         id: 'rateOfFire',
         name: 'Rate of Fire',
-        description: 'Combat land units fire 15% faster.',
+        description:
+            'Combat land units fire 15% faster (shorter time between shots). Does not affect experimentals.',
         cost: 35,
         requires: ['landDamage1'],
         effect: 'landRateOfFire',
@@ -109,7 +117,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     movementSpeed: project({
         id: 'movementSpeed',
         name: 'Movement Speed',
-        description: 'Combat land units move 15% faster.',
+        description:
+            'Combat land units move 15% faster. Does not affect Engineers or experimental units.',
         cost: 30,
         requires: ['landHealth1'],
         effect: 'landSpeed',
@@ -118,7 +127,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     visionRange: project({
         id: 'visionRange',
         name: 'Vision Range',
-        description: 'Combat land units gain +20% vision range.',
+        description:
+            'Combat land units gain +20% vision range (better fog reveal). Does not affect experimentals.',
         cost: 30,
         requires: [],
         effect: 'landVision',
@@ -127,23 +137,43 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     heavyVehicles: project({
         id: 'heavyVehicles',
         name: 'Heavy Vehicles',
-        description: 'Unlocks the Heavy Tank and Rocket Truck at land factories.',
+        description:
+            'Unlocks Heavy Tank (armored direct-fire) and Rocket Truck (long-range splash) at land factories.',
         cost: 60,
         requires: ['landHealth2', 'landDamage2'],
         effect: 'unlock'
     }),
-    behemoth: project({
-        id: 'behemoth',
-        name: 'Behemoth',
-        description: 'Unlocks the Behemoth experimental assault unit.',
-        cost: 120,
+    plasmaEngine: project({
+        id: 'plasmaEngine',
+        name: 'Plasma Siege Engine',
+        description:
+            'Unlocks the Plasma Siege Engine — a long-range laser sniper. Pros: longest range, instant hits. Cons: lowest HP, no splash, energy-hungry.',
+        cost: 100,
+        requires: ['heavyVehicles'],
+        effect: 'unlock'
+    }),
+    infernalHowitzer: project({
+        id: 'infernalHowitzer',
+        name: 'Infernal Howitzer',
+        description:
+            'Unlocks the Infernal Howitzer — a fireball siege unit. Pros: area splash, strong vs clumps. Cons: slow lobbed shells can miss movers, slow rate of fire.',
+        cost: 100,
+        requires: ['heavyVehicles'],
+        effect: 'unlock'
+    }),
+    stormColossus: project({
+        id: 'stormColossus',
+        name: 'Storm Colossus',
+        description:
+            'Unlocks the Storm Colossus — a lightning shock brawler. Pros: highest HP and burst damage. Cons: shortest range, slow reload.',
+        cost: 100,
         requires: ['heavyVehicles'],
         effect: 'unlock'
     }),
     advancedDefense: project({
         id: 'advancedDefense',
         name: 'Advanced Defense',
-        description: 'Unlocks the Heavy Tower.',
+        description: 'Unlocks the Heavy Tower — a tougher, harder-hitting defensive turret for engineers to build.',
         cost: 45,
         requires: ['landHealth1', 'visionRange'],
         effect: 'unlock'
@@ -151,7 +181,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     advancedArtillery: project({
         id: 'advancedArtillery',
         name: 'Advanced Artillery',
-        description: 'Unlocks Heavy Artillery with extreme range.',
+        description:
+            'Unlocks Heavy Artillery — a stationary emplacement with extreme range and splash for base defense.',
         cost: 90,
         requires: ['advancedDefense'],
         effect: 'unlock'
@@ -159,7 +190,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     structureHealth: project({
         id: 'structureHealth',
         name: 'Structure Health',
-        description: 'Combat structures and Shield Generators gain +20% max HP.',
+        description:
+            'Combat structures (HQ, towers, artillery) and Shield Generators gain +20% max HP.',
         cost: 40,
         requires: ['advancedDefense'],
         effect: 'structureHealth',
@@ -168,7 +200,7 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     structureRange: project({
         id: 'structureRange',
         name: 'Structure Range',
-        description: 'Combat structures gain +15% weapon range.',
+        description: 'Combat structures with weapons gain +15% weapon range.',
         cost: 40,
         requires: ['advancedDefense'],
         effect: 'structureWeaponRange',
@@ -177,7 +209,8 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     shieldGenerator: project({
         id: 'shieldGenerator',
         name: 'Shield Generator',
-        description: 'Unlocks the Shield Generator structure.',
+        description:
+            'Unlocks the Shield Generator — projects a shared damage-absorb pool for nearby friendlies.',
         cost: 80,
         requires: ['structureHealth'],
         effect: 'unlock'
@@ -185,7 +218,7 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     improvedExtraction: project({
         id: 'improvedExtraction',
         name: 'Improved Extraction',
-        description: 'Mass extractors produce 50% more mass.',
+        description: 'All Mass Extractors produce 50% more mass income permanently.',
         cost: 40,
         requires: [],
         effect: 'extraction',
@@ -194,7 +227,7 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     efficientPower: project({
         id: 'efficientPower',
         name: 'Efficient Power',
-        description: 'Power plants produce 50% more energy.',
+        description: 'All Power Plants produce 50% more energy income permanently.',
         cost: 40,
         requires: [],
         effect: 'power',
@@ -203,7 +236,7 @@ export const RESEARCH_PROJECTS: Record<ResearchProjectId, ResearchProjectDef> = 
     engineerEfficiency: project({
         id: 'engineerEfficiency',
         name: 'Engineer Efficiency',
-        description: 'Engineers contribute 25% more build power.',
+        description: 'Engineers contribute 25% more build power — blueprints and assists finish faster.',
         cost: 45,
         requires: ['improvedExtraction', 'efficientPower'],
         effect: 'engineerBuild',

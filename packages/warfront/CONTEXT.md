@@ -33,8 +33,8 @@ _Avoid_: research points, RP
 **Research Plant**:
 Structure that works one research project at a time over time; completed projects apply for that player.
 
-**Behemoth**:
-Late experimental land assault unit unlocked via the tech tree. Land combat research upgrades do not affect it.
+**Experimental units** (Plasma Siege Engine, Infernal Howitzer, Storm Colossus):
+Late-game assault units unlocked via separate tech-tree projects after Heavy Vehicles. Land combat research upgrades do not affect them. Each trades off range, durability, and splash differently.
 
 **Shield Generator**:
 Structure that projects a damage-absorb shield for nearby friendlies.
@@ -68,7 +68,7 @@ Mines are scattered randomly inside designated zones each match; spawn positions
 
 **Starting units:** Engineer, Scout, Tank, Mobile Artillery.
 
-**Research unlocks:** Heavy Tank, Rocket Truck, Behemoth, Advanced Defense structures, Heavy Artillery, Shield Generator, land/structure combat upgrades, economy and engineer upgrades.
+**Research unlocks:** Heavy Tank, Rocket Truck, Plasma Siege Engine, Infernal Howitzer, Storm Colossus, Advanced Defense structures, Heavy Artillery, Shield Generator, land/structure combat upgrades, economy and engineer upgrades.
 
 ## Technical
 

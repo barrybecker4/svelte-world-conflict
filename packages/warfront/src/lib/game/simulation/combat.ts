@@ -1,7 +1,11 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import { muzzleLengthWorld } from '$lib/game/combatVisuals';
+import {
+    muzzleLengthWorld,
+    projectileStyleFor,
+    tracerStyleFor
+} from '$lib/game/combatVisuals';
 import {
     effectiveStructureStats,
     effectiveUnitStats
@@ -13,6 +17,8 @@ import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
 
 const TRACER_TICKS = 2;
+const LASER_TRACER_TICKS = 3;
+const LIGHTNING_TRACER_TICKS = 4;
 
 interface WeaponProfile {
     weapon: 'direct' | 'arc';
@@ -102,13 +108,17 @@ export function fireAt(
         const muzzleLen = muzzleLengthWorld(shooter.type);
         const fromX = shooter.x + Math.cos(shooter.heading) * muzzleLen;
         const fromY = shooter.y + Math.sin(shooter.heading) * muzzleLen;
+        const style = tracerStyleFor(shooter.type);
+        const ticks =
+            style === 'lightning' ? LIGHTNING_TRACER_TICKS : style === 'laser' ? LASER_TRACER_TICKS : TRACER_TICKS;
         state.tracers.push({
             id: nextEntityId(state, 't'),
             fromX,
             fromY,
             toX: target.x,
             toY: target.y,
-            ticksRemaining: TRACER_TICKS
+            ticksRemaining: ticks,
+            style
         });
         if (isUnit(target)) applyDamageToUnit(state, target, weapon.damage, shooter.owner);
         else applyDamageToStructure(state, target, weapon.damage, shooter.owner);
@@ -139,6 +149,7 @@ export function fireAt(
         ticksTotal,
         ticksElapsed: 0,
         damage: weapon.damage,
-        aoe: weapon.aoe
+        aoe: weapon.aoe,
+        style: projectileStyleFor(shooter.type)
     });
 }

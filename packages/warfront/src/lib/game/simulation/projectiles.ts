@@ -18,7 +18,12 @@ export function stepProjectiles(state: WarfrontState, hash: SpatialHash): void {
     for (let j = landed.length - 1; j >= 0; j--) {
         const p = state.projectiles[landed[j]!]!;
         state.projectiles.splice(landed[j]!, 1);
-        spawnExplosion(state, p.targetX, p.targetY, p.aoe > 50 ? 'large' : 'medium');
+        spawnExplosion(
+            state,
+            p.targetX,
+            p.targetY,
+            p.style === 'fireball' || p.aoe > 50 ? 'large' : 'medium'
+        );
 
         // Collect victims first: applying damage mutates entity records.
         const victims: Array<{ id: string; falloff: number }> = [];

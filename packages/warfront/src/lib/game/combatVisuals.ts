@@ -1,5 +1,6 @@
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { ProjectileStyle, TracerStyle } from '$lib/game/entities/gameTypes';
 
 /**
  * World-unit distance from entity center to barrel tip along heading (+x in art).
@@ -11,8 +12,12 @@ export function muzzleLengthWorld(type: UnitTypeId | StructureTypeId): number {
             return 12.2;
         case 'heavyTank':
             return 14;
-        case 'behemoth':
-            return 18;
+        case 'plasmaEngine':
+            return 22;
+        case 'infernalHowitzer':
+            return 14;
+        case 'stormColossus':
+            return 10;
         case 'scout':
             return 8;
         case 'tower':
@@ -24,4 +29,17 @@ export function muzzleLengthWorld(type: UnitTypeId | StructureTypeId): number {
         default:
             return 0;
     }
+}
+
+/** Cosmetic tracer style for direct-fire weapons. */
+export function tracerStyleFor(type: UnitTypeId | StructureTypeId): TracerStyle {
+    if (type === 'plasmaEngine') return 'laser';
+    if (type === 'stormColossus') return 'lightning';
+    return 'kinetic';
+}
+
+/** Cosmetic projectile style for arc weapons. */
+export function projectileStyleFor(type: UnitTypeId | StructureTypeId): ProjectileStyle {
+    if (type === 'infernalHowitzer') return 'fireball';
+    return 'shell';
 }

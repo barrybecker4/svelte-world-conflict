@@ -35,7 +35,7 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Research & Victory',
         content: [
-            'Open the tech tree (Tab) to research land upgrades, unlock heavy vehicles, the Behemoth, Shield Generators, and stronger defenses.',
+            'Open the tech tree (Tab) to research land upgrades, unlock heavy vehicles, experimental units (Plasma, Infernal, Storm), Shield Generators, and stronger defenses.',
             'Destroy every enemy HQ to win. Lose yours and you are out.'
         ]
     }

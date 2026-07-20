@@ -64,7 +64,7 @@ describe('economy research helpers', () => {
     it('builds research-complete toast copy from project defs', () => {
         expect(researchCompleteToast('improvedExtraction')).toEqual({
             title: 'Improved Extraction complete',
-            message: 'Mass extractors produce 50% more mass.'
+            message: 'All Mass Extractors produce 50% more mass income permanently.'
         });
         expect(researchCompleteToast('efficientPower').title).toBe('Efficient Power complete');
     });
@@ -105,9 +105,28 @@ describe('research effects', () => {
         expect(researchMultiplier(['landHealth1', 'landHealth2'], 'landHealth')).toBeCloseTo(1.1 * 1.15);
         const gain = hpTopUpForUnit('tank', [], ['landHealth1']);
         expect(gain).toBeCloseTo(160 * 0.1);
-        const behemoth = effectiveUnitStats('behemoth', ['landHealth1', 'landDamage1']);
-        expect(behemoth.maxHp).toBe(2200);
-        expect(behemoth.weaponDamage).toBe(95);
+    });
+
+    it('does not apply land combat research to experimental units', () => {
+        const unlocked = ['landHealth1', 'landDamage1'] as const;
+        const plasma = effectiveUnitStats('plasmaEngine', unlocked);
+        expect(plasma.maxHp).toBe(1500);
+        expect(plasma.weaponDamage).toBe(85);
+        const infernal = effectiveUnitStats('infernalHowitzer', unlocked);
+        expect(infernal.maxHp).toBe(1900);
+        expect(infernal.weaponDamage).toBe(100);
+        const storm = effectiveUnitStats('stormColossus', unlocked);
+        expect(storm.maxHp).toBe(2400);
+        expect(storm.weaponDamage).toBe(130);
+    });
+});
+
+describe('experimental unlocks', () => {
+    it('requires heavyVehicles before experimental projects', () => {
+        expect(canStartResearch([], 'plasmaEngine')).toBe(false);
+        expect(canStartResearch(['heavyVehicles'], 'plasmaEngine')).toBe(true);
+        expect(canStartResearch(['heavyVehicles'], 'infernalHowitzer')).toBe(true);
+        expect(canStartResearch(['heavyVehicles'], 'stormColossus')).toBe(true);
     });
 });
 

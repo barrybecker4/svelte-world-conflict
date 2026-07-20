@@ -6,7 +6,7 @@ import {
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 
-/** Combat land units that receive land combat research multipliers (not Engineer / Behemoth). */
+/** Combat land units that receive land combat research multipliers (not Engineer / experimentals). */
 export const LAND_COMBAT_UNIT_TYPES: ReadonlySet<UnitTypeId> = new Set([
     'scout',
     'tank',

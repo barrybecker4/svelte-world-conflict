@@ -164,6 +164,8 @@ export interface ResearchState {
 }
 
 /** Simulated arcing shell (artillery, rockets). Damage lands at (targetX, targetY). */
+export type ProjectileStyle = 'shell' | 'fireball';
+
 export interface ProjectileState {
     id: string;
     owner: number;
@@ -178,9 +180,13 @@ export interface ProjectileState {
     damage: number;
     /** Area of effect radius in world units. */
     aoe: number;
+    /** Cosmetic shell look; defaults to shell when omitted (older state). */
+    style?: ProjectileStyle;
 }
 
 /** Short-lived cosmetic event, consumed by the renderer. */
+export type TracerStyle = 'kinetic' | 'laser' | 'lightning';
+
 export interface TracerEvent {
     id: string;
     fromX: number;
@@ -188,6 +194,8 @@ export interface TracerEvent {
     toX: number;
     toY: number;
     ticksRemaining: number;
+    /** Cosmetic beam look; defaults to kinetic when omitted (older state). */
+    style?: TracerStyle;
 }
 
 export interface ExplosionEvent {
