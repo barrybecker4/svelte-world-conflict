@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import {
+    createGameRecord,
+    createDefaultSlots,
+    determineGameAttributes,
+    normalizeGameSettings
+} from './gameCreation';
+import { ApiError, createPlayer } from './api-utils';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { Player, PlayerSlot } from '$lib/game/entities/gameTypes';
+
+describe('normalizeGameSettings', () => {
+    it('applies defaults', () => {
+        const settings = normalizeGameSettings({});
+        expect(settings.fogOfWar).toBe(true);
+        expect(settings.gameSpeed).toBe(WARFRONT_CONSTANTS.CONFIG.GAME_SPEED.default);
+        expect(settings.unitCap).toBe(WARFRONT_CONSTANTS.CONFIG.UNIT_CAP.default);
+    });
+
+    it('clamps gameSpeed and unitCap', () => {
+        const settings = normalizeGameSettings({ gameSpeed: 99, unitCap: 1 });
+        expect(settings.gameSpeed).toBe(WARFRONT_CONSTANTS.CONFIG.GAME_SPEED.max);
+        expect(settings.unitCap).toBe(WARFRONT_CONSTANTS.CONFIG.UNIT_CAP.min);
+    });
+
+    it('rejects unknown arena', () => {
+        expect(() => normalizeGameSettings({ arenaId: 'nope' as never })).toThrow(ApiError);
+    });
+});
+
+describe('determineGameAttributes', () => {
+    it('creates a pending lobby when slots are empty', () => {
+        const players: Player[] = [];
+        const result = determineGameAttributes('MULTIPLAYER', [], 'Alpha', players);
+        expect(result).toEqual({ gameStatus: 'PENDING', finalGameType: 'MULTIPLAYER' });
+        expect(players).toHaveLength(1);
+        expect(players[0]!.slotIndex).toBe(0);
+    });
+
+    it('places creator on first Open slot when no Set slot exists', () => {
+        const players: Player[] = [];
+        const slots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'AI', name: 'Bot', difficulty: 'easy' },
+            { slotIndex: 1, type: 'Open' }
+        ];
+        const result = determineGameAttributes('MULTIPLAYER', slots, 'Creator', players);
+        expect(result.gameStatus).toBe('PENDING');
+        expect(players).toHaveLength(1);
+        expect(players[0]!).toMatchObject({ name: 'Creator', slotIndex: 1, isAI: false });
+    });
+
+    it('rejects too many active slots', () => {
+        const players: Player[] = [];
+        const slots: PlayerSlot[] = Array.from({ length: 7 }, (_, i) => ({
+            slotIndex: i,
+            type: 'Open' as const
+        }));
+        expect(() => determineGameAttributes('MULTIPLAYER', slots, 'Creator', players)).toThrow(
+            /At most/
+        );
+    });
+
+    it('instant-starts when no open slots', () => {
+        const players: Player[] = [];
+        const slots: PlayerSlot[] = [
+            { slotIndex: 0, type: 'Set', name: 'Host' },
+            { slotIndex: 1, type: 'AI', name: 'Bot', difficulty: 'medium' }
+        ];
+        const result = determineGameAttributes('MULTIPLAYER', slots, 'Host', players);
+        expect(result).toEqual({ gameStatus: 'ACTIVE', finalGameType: 'AI' });
+        expect(players).toHaveLength(2);
+        expect(players.map(p => p.slotIndex).sort()).toEqual([0, 1]);
+    });
+});
+
+describe('createGameRecord', () => {
+    it('builds a pending lobby for the creator', () => {
+        const record = createGameRecord({ playerName: 'Alpha' });
+        expect(record.status).toBe('PENDING');
+        expect(record.players).toHaveLength(1);
+        expect(record.pendingConfiguration?.playerSlots).toEqual([
+            expect.objectContaining({ slotIndex: 0, type: 'Set', name: 'Alpha' })
+        ]);
+    });
+
+    it('rejects duplicate names', () => {
+        expect(() =>
+            createGameRecord({
+                playerName: 'Same',
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: 'Same' },
+                    { slotIndex: 1, type: 'Set', name: 'Same' }
+                ]
+            })
+        ).toThrow(/Duplicate player name/);
+    });
+});
+
+describe('createDefaultSlots', () => {
+    it('maps players and pads open slots to MIN_PLAYERS', () => {
+        const players = [createPlayer('A', 0, false)];
+        const slots = createDefaultSlots(players, true);
+        expect(slots[0]).toMatchObject({ slotIndex: 0, type: 'Set', name: 'A' });
+        if (WARFRONT_CONSTANTS.MIN_PLAYERS > 1) {
+            expect(slots.some(s => s.type === 'Open')).toBe(true);
+        }
+    });
+});

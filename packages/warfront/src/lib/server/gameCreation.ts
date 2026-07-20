@@ -1,0 +1,175 @@
+import type { GameRecord } from '$lib/server/storage/GameStorage';
+import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
+import { ApiError, createPlayer, generateGameId } from '$lib/server/api-utils';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
+import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
+import { ARENA_IDS, DEFAULT_ARENA_ID, type ArenaId } from '$lib/game/maps/arenaDefs';
+
+export interface CreateGameRequest {
+    playerName?: string;
+    gameType?: string;
+    playerSlots?: PlayerSlot[];
+    settings?: Partial<GameSettings>;
+}
+
+function clamp(value: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, value));
+}
+
+export function normalizeGameSettings(settings: Partial<GameSettings> = {}): GameSettings {
+    const arenaId = settings.arenaId ?? DEFAULT_ARENA_ID;
+    if (!ARENA_IDS.includes(arenaId as ArenaId)) {
+        throw new ApiError(`Unknown arena: ${arenaId}`);
+    }
+
+    const speedCfg = WARFRONT_CONSTANTS.CONFIG.GAME_SPEED;
+    const capCfg = WARFRONT_CONSTANTS.CONFIG.UNIT_CAP;
+    const gameSpeed = clamp(
+        settings.gameSpeed ?? speedCfg.default,
+        speedCfg.min,
+        speedCfg.max
+    );
+    const unitCap = clamp(settings.unitCap ?? capCfg.default, capCfg.min, capCfg.max);
+
+    return {
+        arenaId: arenaId as ArenaId,
+        fogOfWar: settings.fogOfWar ?? true,
+        gameSpeed,
+        unitCap
+    };
+}
+
+export function createDefaultSlots(players: Player[], includeOpen = false): PlayerSlot[] {
+    const slots: PlayerSlot[] = players.map(p => ({
+        slotIndex: p.slotIndex,
+        type: p.isAI ? 'AI' : 'Set',
+        name: p.name,
+        difficulty: p.difficulty
+    }));
+
+    if (includeOpen && slots.length < WARFRONT_CONSTANTS.MIN_PLAYERS) {
+        for (let i = slots.length; i < WARFRONT_CONSTANTS.MIN_PLAYERS; i++) {
+            slots.push({ slotIndex: i, type: 'Open' });
+        }
+    }
+
+    return slots;
+}
+
+function assertNoDuplicateNames(players: Player[]): void {
+    for (let i = 0; i < players.length; i++) {
+        const duplicate = findDuplicatePlayerName(
+            players[i]!.name,
+            players.slice(0, i) as { name: string }[]
+        );
+        if (duplicate) {
+            throw new ApiError(`Duplicate player name: "${players[i]!.name}"`);
+        }
+    }
+}
+
+function fillPlayersFromSlots(
+    playerSlots: PlayerSlot[],
+    playerName: string,
+    players: Player[]
+): { gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI' } {
+    const activeSlots = playerSlots.filter(slot => slot.type !== 'Disabled');
+    if (activeSlots.length < WARFRONT_CONSTANTS.MIN_PLAYERS) {
+        throw new ApiError(`At least ${WARFRONT_CONSTANTS.MIN_PLAYERS} players are required`);
+    }
+    if (activeSlots.length > WARFRONT_CONSTANTS.MAX_PLAYERS) {
+        throw new ApiError(`At most ${WARFRONT_CONSTANTS.MAX_PLAYERS} players are allowed`);
+    }
+
+    const hasOpenSlots = activeSlots.some(slot => slot.type === 'Open');
+    const gameStatus: 'PENDING' | 'ACTIVE' = hasOpenSlots ? 'PENDING' : 'ACTIVE';
+    const finalGameType: 'MULTIPLAYER' | 'AI' = activeSlots.some(slot => slot.type === 'AI')
+        ? 'AI'
+        : 'MULTIPLAYER';
+
+    let creatorAdded = false;
+    for (const slot of activeSlots) {
+        if (slot.type === 'Set') {
+            const name = !creatorAdded ? playerName.trim() : slot.name || `Player ${slot.slotIndex + 1}`;
+            players.push(createPlayer(name, slot.slotIndex, false));
+            creatorAdded = true;
+        } else if (slot.type === 'AI' && !hasOpenSlots) {
+            players.push(
+                createPlayer(
+                    slot.name || `AI ${slot.slotIndex + 1}`,
+                    slot.slotIndex,
+                    true,
+                    slot.difficulty || 'easy'
+                )
+            );
+        }
+    }
+
+    if (!creatorAdded) {
+        const openSlot = activeSlots.find(slot => slot.type === 'Open');
+        if (!openSlot) {
+            throw new ApiError('No open slot available for the creator');
+        }
+        players.push(createPlayer(playerName.trim(), openSlot.slotIndex, false));
+    }
+
+    return { gameStatus, finalGameType };
+}
+
+export function determineGameAttributes(
+    gameType: string,
+    playerSlots: PlayerSlot[],
+    playerName: string,
+    players: Player[]
+): { gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI' } {
+    if (gameType === 'MULTIPLAYER') {
+        if (playerSlots.length === 0) {
+            players.push(createPlayer(playerName.trim(), 0, false));
+            return { gameStatus: 'PENDING', finalGameType: 'MULTIPLAYER' };
+        }
+        return fillPlayersFromSlots(playerSlots, playerName, players);
+    }
+
+    players.push(createPlayer(playerName.trim(), 0, false));
+    players.push(createPlayer('AI Player', 1, true, 'easy'));
+    return { gameStatus: 'ACTIVE', finalGameType: 'AI' };
+}
+
+export function createGameRecord(body: CreateGameRequest & { playerName: string }): GameRecord {
+    const { playerName, gameType = 'MULTIPLAYER', playerSlots = [], settings = {} } = body;
+    const gameId = generateGameId();
+    const gameSettings = normalizeGameSettings(settings);
+
+    const players: Player[] = [];
+    const { gameStatus, finalGameType } = determineGameAttributes(
+        gameType,
+        playerSlots,
+        playerName,
+        players
+    );
+
+    assertNoDuplicateNames(players);
+
+    let gameState;
+    if (gameStatus === 'ACTIVE') {
+        gameState = createInitialState(gameId, players, gameSettings);
+    }
+
+    return {
+        gameId,
+        status: gameStatus,
+        players: gameState?.players ?? players,
+        gameState,
+        createdAt: Date.now(),
+        lastUpdateAt: Date.now(),
+        gameType: finalGameType,
+        pendingConfiguration:
+            gameStatus === 'PENDING'
+                ? {
+                      playerSlots: playerSlots.length > 0 ? playerSlots : createDefaultSlots(players, true),
+                      settings: gameSettings
+                  }
+                : undefined
+    };
+}

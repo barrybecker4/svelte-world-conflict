@@ -79,8 +79,16 @@ export class GameApiClient {
         );
     }
 
-    static async startGame(gameId: string): Promise<void> {
-        return this.makeApiRequest(`/api/game/${gameId}/start`, { method: 'POST' }, 'Failed to start game');
+    static async startGame(gameId: string, playerSlotIndex: number): Promise<void> {
+        return this.makeApiRequest(
+            `/api/game/${gameId}/start`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerSlotIndex })
+            },
+            'Failed to start game'
+        );
     }
 
     static async getOpenGames(): Promise<OpenGamesResponse> {

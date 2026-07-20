@@ -1,21 +1,11 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
+import { GameStorage } from '$lib/server/storage/GameStorage';
+import { handleApiError } from '$lib/server/api-utils';
+import { createGameRecord, type CreateGameRequest } from '$lib/server/gameCreation';
+import { logger } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
-import { DEFAULT_ARENA_ID } from '$lib/game/maps/arenaDefs';
 import { requirePlatform } from 'multiplayer-framework/server';
-
-interface CreateGameRequest {
-    playerName?: string;
-    gameType?: string;
-    playerSlots?: PlayerSlot[];
-    settings?: Partial<GameSettings>;
-}
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
@@ -54,120 +44,3 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         return handleApiError(error, 'creating game');
     }
 };
-
-function createGameRecord(body: CreateGameRequest & { playerName: string }): GameRecord {
-    const { playerName, gameType = 'MULTIPLAYER', playerSlots = [], settings = {} } = body;
-    const gameId = generateGameId();
-
-    const gameSettings: GameSettings = {
-        arenaId: settings.arenaId ?? DEFAULT_ARENA_ID,
-        fogOfWar: settings.fogOfWar ?? true,
-        gameSpeed: settings.gameSpeed ?? WARFRONT_CONSTANTS.CONFIG.GAME_SPEED.default,
-        unitCap: settings.unitCap ?? WARFRONT_CONSTANTS.CONFIG.UNIT_CAP.default
-    };
-
-    const players: Player[] = [];
-    const { gameStatus, finalGameType } = determineGameAttributes(gameType, playerSlots, playerName, players);
-
-    for (let i = 0; i < players.length; i++) {
-        const duplicate = findDuplicatePlayerName(players[i]!.name, players.slice(0, i) as { name: string }[]);
-        if (duplicate) {
-            throw new Error(`Duplicate player name: "${players[i]!.name}"`);
-        }
-    }
-
-    let gameState;
-    if (gameStatus === 'ACTIVE') {
-        gameState = createInitialState(gameId, players, gameSettings);
-    }
-
-    return {
-        gameId,
-        status: gameStatus,
-        players: gameState?.players ?? players,
-        gameState,
-        createdAt: Date.now(),
-        lastUpdateAt: Date.now(),
-        gameType: finalGameType,
-        pendingConfiguration:
-            gameStatus === 'PENDING'
-                ? {
-                      playerSlots: playerSlots.length > 0 ? playerSlots : createDefaultSlots(players, true),
-                      settings: gameSettings
-                  }
-                : undefined
-    };
-}
-
-function createDefaultSlots(players: Player[], includeOpen = false): PlayerSlot[] {
-    const slots: PlayerSlot[] = players.map(p => ({
-        slotIndex: p.slotIndex,
-        type: p.isAI ? 'AI' : 'Set',
-        name: p.name,
-        difficulty: p.difficulty
-    }));
-
-    if (includeOpen && slots.length < WARFRONT_CONSTANTS.MIN_PLAYERS) {
-        for (let i = slots.length; i < WARFRONT_CONSTANTS.MIN_PLAYERS; i++) {
-            slots.push({ slotIndex: i, type: 'Open' });
-        }
-    }
-
-    return slots;
-}
-
-function determineGameAttributes(
-    gameType: string,
-    playerSlots: PlayerSlot[],
-    playerName: string,
-    players: Player[]
-): { gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI' } {
-    let gameStatus: 'PENDING' | 'ACTIVE' = 'ACTIVE';
-    let finalGameType: 'MULTIPLAYER' | 'AI' = 'AI';
-
-    if (gameType === 'MULTIPLAYER') {
-        if (playerSlots.length === 0) {
-            players.push(createPlayer(playerName.trim(), 0, false));
-            gameStatus = 'PENDING';
-            finalGameType = 'MULTIPLAYER';
-        } else {
-            const activeSlots = playerSlots.filter(slot => slot.type !== 'Disabled');
-            if (activeSlots.length < WARFRONT_CONSTANTS.MIN_PLAYERS) {
-                throw new Error(`At least ${WARFRONT_CONSTANTS.MIN_PLAYERS} players are required`);
-            }
-
-            const hasOpenSlots = activeSlots.some(slot => slot.type === 'Open');
-            gameStatus = hasOpenSlots ? 'PENDING' : 'ACTIVE';
-            finalGameType = activeSlots.some(slot => slot.type === 'AI') ? 'AI' : 'MULTIPLAYER';
-
-            let creatorAdded = false;
-            for (const slot of activeSlots) {
-                if (slot.type === 'Set') {
-                    const name = !creatorAdded ? playerName.trim() : slot.name || `Player ${slot.slotIndex + 1}`;
-                    players.push(createPlayer(name, slot.slotIndex, false));
-                    creatorAdded = true;
-                } else if (slot.type === 'AI' && !hasOpenSlots) {
-                    players.push(
-                        createPlayer(
-                            slot.name || `AI ${slot.slotIndex + 1}`,
-                            slot.slotIndex,
-                            true,
-                            slot.difficulty || 'easy'
-                        )
-                    );
-                }
-            }
-
-            if (!creatorAdded && activeSlots.length > 0) {
-                players.push(createPlayer(playerName.trim(), activeSlots[0]!.slotIndex, false));
-            }
-        }
-    } else {
-        players.push(createPlayer(playerName.trim(), 0, false));
-        players.push(createPlayer('AI Player', 1, true, 'easy'));
-        gameStatus = 'ACTIVE';
-        finalGameType = 'AI';
-    }
-
-    return { gameStatus, finalGameType };
-}

@@ -1,5 +1,5 @@
 import { json } from '@sveltejs/kit';
-import type { Player, AiDifficulty } from '$lib/game/entities/gameTypes';
+import type { Player, AiDifficulty, WarfrontState } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
 import { logger } from 'multiplayer-framework/shared';
 import { GameStorage, VersionConflictError, type GameRecord } from '$lib/server/storage/GameStorage';
@@ -28,48 +28,43 @@ export function createPlayer(name: string, slotIndex: number, isAI: boolean, dif
     };
 }
 
-export function handleApiError(error: unknown, context: string): Response {
+/** Client-facing API error with an HTTP status (defaults to 400). */
+export class ApiError extends Error {
+    readonly status: number;
+
+    constructor(message: string, status = 400) {
+        super(message);
+        this.name = 'ApiError';
+        this.status = status;
+    }
+}
+
+export interface HandleApiErrorOptions {
+    status?: number;
+}
+
+export function handleApiError(
+    error: unknown,
+    context: string,
+    statusOrOptions: number | HandleApiErrorOptions = 500
+): Response {
+    const options: HandleApiErrorOptions =
+        typeof statusOrOptions === 'number' ? { status: statusOrOptions } : statusOrOptions;
+
     const message = error instanceof Error ? error.message : 'Unknown error';
-    logger.error(`Error ${context}: ${message}`);
-    return json({ error: message, context }, { status: 500 });
-}
+    const status =
+        options.status ?? (error instanceof ApiError ? error.status : 500);
 
-export async function saveAndNotify(
-    gameId: string,
-    gameRecord: GameRecord,
-    gameStorage: GameStorage,
-    expectedLastUpdateAt: number
-): Promise<void> {
-    await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
-    if (gameRecord.gameState) {
-        await WebSocketNotifications.gameUpdate(gameId, gameRecord.gameState);
-    }
-}
-
-export async function withRetry<T>(
-    operation: () => Promise<T>,
-    options: { maxAttempts?: number; operationName?: string } = {}
-): Promise<T> {
-    const { maxAttempts = 4, operationName = 'operation' } = options;
-    const RETRY_DELAY_MS = 100;
-
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        try {
-            return await operation();
-        } catch (error) {
-            const isVersionConflict = error instanceof VersionConflictError;
-            if (isVersionConflict && attempt < maxAttempts) {
-                await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
-                continue;
-            }
-            throw error;
-        }
+    if (status >= 500) {
+        logger.error(`Error ${context}: ${message}`);
+    } else {
+        logger.warn(`Error ${context}: ${message}`);
     }
 
-    throw new Error(`${operationName} failed unexpectedly`);
+    return json({ error: message, context }, { status });
 }
 
-function buildPlayersForStart(gameRecord: GameRecord): Player[] {
+export function buildPlayersForStart(gameRecord: GameRecord): Player[] {
     const players = [...gameRecord.players];
     const slots = gameRecord.pendingConfiguration?.playerSlots ?? [];
 
@@ -87,7 +82,7 @@ function buildPlayersForStart(gameRecord: GameRecord): Player[] {
 export async function startGame(
     gameId: string,
     gameStorage: GameStorage
-): Promise<{ success: boolean; gameState?: import('$lib/game/entities/gameTypes').WarfrontState }> {
+): Promise<{ success: boolean; gameState?: WarfrontState }> {
     try {
         const gameRecord = await gameStorage.loadPendingGame(gameId);
 
@@ -95,6 +90,7 @@ export async function startGame(
             return { success: false };
         }
 
+        const expectedLastUpdateAt = gameRecord.lastUpdateAt;
         const { settings } = gameRecord.pendingConfiguration;
         const players = buildPlayersForStart(gameRecord);
         const gameState = createInitialState(gameId, players, settings);
@@ -104,7 +100,7 @@ export async function startGame(
         gameRecord.players = gameState.players;
         delete gameRecord.pendingConfiguration;
 
-        await gameStorage.saveGame(gameRecord);
+        await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
         await WebSocketNotifications.gameStarted(gameId, gameRecord.gameState);
         await WebSocketNotifications.lobbyGameRemoved(gameId);
 
@@ -112,7 +108,17 @@ export async function startGame(
 
         return { success: true, gameState: gameRecord.gameState };
     } catch (error) {
+        if (error instanceof VersionConflictError) {
+            logger.warn(`Start game ${gameId} version conflict`);
+            return { success: false };
+        }
         logger.error(`Failed to start game ${gameId}:`, error);
         return { success: false };
     }
+}
+
+/** Host = lowest non-AI player slot on the pending (or active) player list. */
+export function getHostSlotIndex(players: { slotIndex: number; isAI?: boolean }[]): number | null {
+    const humans = players.filter(p => !p.isAI).sort((a, b) => a.slotIndex - b.slotIndex);
+    return humans[0]?.slotIndex ?? null;
 }

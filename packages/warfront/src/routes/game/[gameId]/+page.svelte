@@ -1,63 +1,55 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
-    import { page } from '$app/stores';
     import { goto } from '$app/navigation';
+    import { page } from '$app/stores';
     import { Button, LoadingState } from 'shared-ui';
     import WarfrontGame from '$lib/components/WarfrontGame.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import type { WarfrontState, PendingGameData } from '$lib/game/entities/gameTypes';
-
-    type GameApiResponse =
-        | PendingGameData
-        | { status: 'ACTIVE' | 'COMPLETED'; gameId: string; gameState: WarfrontState }
-        | { error: string };
+    import { loadGamePage } from '$lib/routes/game/loadGamePage';
 
     let gameId = $derived($page.params.gameId);
     let gameState = $state<WarfrontState | null>(null);
     let pendingGame = $state<PendingGameData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
+    let loadGeneration = 0;
 
-    onMount(() => {
-        loadGame();
+    $effect(() => {
+        const id = gameId;
+        void loadForGameId(id);
     });
 
-    async function loadGame(options: { showLoading?: boolean } = {}) {
-        if (!gameId) {
-            error = 'Game ID required';
-            loading = false;
-            return;
-        }
-
+    async function loadForGameId(id: string | undefined, options: { showLoading?: boolean } = {}) {
+        const generation = ++loadGeneration;
         const showLoading = options.showLoading ?? (!gameState && !pendingGame);
+
         if (showLoading) {
             loading = true;
         }
         error = null;
 
-        try {
-            const response = await fetch(`/api/game/${gameId}`);
-            if (!response.ok) {
-                throw new Error('Failed to load game');
-            }
-
-            const data = (await response.json()) as GameApiResponse;
-            if ('error' in data) {
-                throw new Error(data.error);
-            }
-
-            if (data.status === 'PENDING') {
-                pendingGame = data;
-                gameState = null;
-            } else {
-                gameState = data.gameState;
-                pendingGame = null;
-            }
-        } catch (err) {
-            error = err instanceof Error ? err.message : 'Failed to load game';
-        } finally {
-            loading = false;
+        const result = await loadGamePage(id ?? '');
+        if (generation !== loadGeneration) {
+            return;
         }
+
+        if (result.kind === 'error') {
+            error = result.error;
+            gameState = null;
+            pendingGame = null;
+        } else if (result.kind === 'pending') {
+            pendingGame = result.pending;
+            gameState = null;
+        } else {
+            gameState = result.gameState;
+            pendingGame = null;
+        }
+
+        loading = false;
+    }
+
+    function retry() {
+        void loadForGameId(gameId, { showLoading: true });
     }
 </script>
 
@@ -72,13 +64,16 @@
 {:else if error}
     <div class="state-container">
         <p class="error-text">{error}</p>
-        <Button variant="primary" onclick={() => goto('/')}>Home</Button>
+        <div class="actions">
+            <Button variant="secondary" onclick={retry}>Retry</Button>
+            <Button variant="primary" onclick={() => goto('/')}>Home</Button>
+        </div>
     </div>
 {:else if pendingGame && gameId}
     <WaitingRoom
         {gameId}
         initialGame={pendingGame}
-        onGameStarted={() => loadGame({ showLoading: false })}
+        onGameStarted={() => loadForGameId(gameId, { showLoading: false })}
         onGameLeft={() => goto('/')}
     />
 {:else if gameState && gameId}
@@ -99,6 +94,11 @@
         min-height: 100vh;
         gap: 1rem;
         padding: 1.5rem;
+    }
+
+    .actions {
+        display: flex;
+        gap: 0.75rem;
     }
 
     .error-text {
