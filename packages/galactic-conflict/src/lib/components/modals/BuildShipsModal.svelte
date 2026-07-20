@@ -3,6 +3,10 @@
     import type { Planet } from '$lib/game/entities/gameTypes';
     import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import {
+        createBuildShipsPreviewSource,
+        projectBuildShips
+    } from '$lib/game/ui/buildShipsPreview';
 
     export let planet: Planet;
     export let planets: Planet[] = [];
@@ -13,14 +17,24 @@
 
     let shipCount = 1;
     let hasInitialized = false;
+    let isBuilding = false;
+    const previewSource = createBuildShipsPreviewSource({
+        ships: planet.ships,
+        resources: playerResources
+    });
 
     // Use fresh planet data from the planets array
     $: currentPlanet = planets.find(p => p.id === planet.id) ?? planet;
     $: stillOwned = currentPlanet.ownerId === currentPlayerId;
     $: shipCost = GALACTIC_CONSTANTS.SHIP_COST;
-    $: totalCost = shipCount * shipCost;
-    $: maxAffordable = Math.floor(playerResources / shipCost);
-    $: canAfford = playerResources >= totalCost;
+    // Freeze after confirm so API/WS updates cannot double-apply the build in the dialog.
+    $: if (!isBuilding) {
+        previewSource.sync({ ships: currentPlanet.ships, resources: playerResources });
+    }
+    $: preview = projectBuildShips(previewSource.ships, previewSource.resources, shipCount, shipCost);
+    $: totalCost = preview.totalCost;
+    $: maxAffordable = Math.floor(previewSource.resources / shipCost);
+    $: canAfford = previewSource.resources >= totalCost;
 
     // Initialize shipCount to maxAffordable on first render
     $: if (!hasInitialized && maxAffordable > 0) {
@@ -28,11 +42,13 @@
         hasInitialized = true;
     }
 
-    // Clamp shipCount if maxAffordable changes
-    $: if (shipCount > maxAffordable && maxAffordable > 0) shipCount = maxAffordable;
+    // Clamp shipCount if maxAffordable changes (skip while building/frozen)
+    $: if (!isBuilding && shipCount > maxAffordable && maxAffordable > 0) shipCount = maxAffordable;
 
     function handleBuild() {
-        if (canAfford && shipCount > 0) {
+        if (canAfford && shipCount > 0 && !isBuilding) {
+            isBuilding = true;
+            previewSource.freeze();
             audioSystem.playSound(SOUNDS.SHIP_BUILT);
             dispatch('build', { shipCount });
         }
@@ -78,15 +94,15 @@
                     <div class="stat">
                         <span class="stat-label">Ships on Planet</span>
                         <span class="stat-value"
-                            >{currentPlanet.ships} →
-                            <span class="result-value">{currentPlanet.ships + shipCount}</span></span
+                            >{preview.shipsBefore} →
+                            <span class="result-value">{preview.shipsAfter}</span></span
                         >
                     </div>
                     <div class="stat">
                         <span class="stat-label">Your Resources</span>
                         <span class="stat-value"
-                            >{Math.floor(playerResources)} →
-                            <span class="result-value">{Math.floor(playerResources) - totalCost}</span></span
+                            >{preview.resourcesBefore} →
+                            <span class="result-value">{preview.resourcesAfter}</span></span
                         >
                     </div>
                 </div>
@@ -116,8 +132,18 @@
 
         <footer>
             <button class="cancel-btn" onclick={handleClose}>Cancel</button>
-            <button class="build-btn" onclick={handleBuild} disabled={!stillOwned || !canAfford || shipCount < 1}>
-                {stillOwned ? `Build ${shipCount} Ship${shipCount !== 1 ? 's' : ''}` : 'Planet Lost'}
+            <button
+                class="build-btn"
+                onclick={handleBuild}
+                disabled={isBuilding || !stillOwned || !canAfford || shipCount < 1}
+            >
+                {#if isBuilding}
+                    Building...
+                {:else if stillOwned}
+                    Build {shipCount} Ship{shipCount !== 1 ? 's' : ''}
+                {:else}
+                    Planet Lost
+                {/if}
             </button>
         </footer>
     </div>

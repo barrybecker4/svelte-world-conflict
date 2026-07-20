@@ -425,33 +425,30 @@
         // Capture sourcePlanet in a const to avoid null check issues in closure
         const sourcePlanetId = sourcePlanet.id;
 
+        // Close before awaiting so live ship counts cannot flash mid-send.
+        showSendArmadaModal = false;
+        destinationPlanet = null;
+        selectedPlanetId.set(null);
+        sourcePlanet = null;
+
         try {
-            // Check if throttling is needed
             const queueLength = requestThrottler.getQueueLength();
             if (queueLength > 0 || requestThrottler.isProcessing()) {
                 isThrottling = true;
             }
 
-            // Throttle the request to prevent hitting rate limits
             await requestThrottler.throttle(() =>
                 GameApiClient.sendArmada(gameId, currentPlayer, sourcePlanetId, destinationPlanetId, shipCount)
             );
 
             await refetchGameState();
-
-            // Success - close modal
             isThrottling = false;
-            showSendArmadaModal = false;
-            destinationPlanet = null;
-            selectedPlanetId.set(null);
         } catch (error) {
             isThrottling = false;
             logger.error('Failed to send armada:', error);
 
-            // Provide user-friendly error messages
             let message: string;
             if (error instanceof Error) {
-                // Check if it's a rate limit error
                 if (error.message.includes('Rate limited') || error.message.includes('rate limit')) {
                     message = 'Too many requests - please wait a moment and try again';
                 } else {
@@ -462,10 +459,6 @@
             }
 
             showActionError(message);
-            // Close modal - user can try again
-            showSendArmadaModal = false;
-            destinationPlanet = null;
-            selectedPlanetId.set(null);
         }
     }
 
@@ -475,22 +468,18 @@
 
         if (!sourcePlanet || currentPlayer === null) return;
 
+        // Close before awaiting so live state cannot flash nonsense projections.
+        const planetId = sourcePlanet.id;
+        showBuildShipsModal = false;
+        sourcePlanet = null;
+
         try {
-            await GameApiClient.buildShips(gameId, currentPlayer, sourcePlanet.id, shipCount);
-
+            await GameApiClient.buildShips(gameId, currentPlayer, planetId, shipCount);
             await refetchGameState();
-
-            // Success - close modal
-            showBuildShipsModal = false;
-            sourcePlanet = null;
         } catch (error) {
             logger.error('Failed to build ships:', error);
-            // Show error to user so they know to retry
             const message = error instanceof Error ? error.message : 'Failed to build ships';
             showActionError(message);
-            // Close modal - user can try again
-            showBuildShipsModal = false;
-            sourcePlanet = null;
         }
     }
 
