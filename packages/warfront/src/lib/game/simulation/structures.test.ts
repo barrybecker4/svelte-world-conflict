@@ -7,13 +7,23 @@ import { stepStructureCombat } from '$lib/game/simulation/structures';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function addTower(state: WarfrontState, owner: number, x: number, y: number): StructureState {
+    return addStructure(state, owner, 'tower', x, y);
+}
+
+function addStructure(
+    state: WarfrontState,
+    owner: number,
+    type: StructureState['type'],
+    x: number,
+    y: number
+): StructureState {
     const structure: StructureState = {
-        id: `s_tower_${state.nextEntityId++}`,
+        id: `s_${type}_${state.nextEntityId++}`,
         owner,
-        type: 'tower',
+        type,
         x,
         y,
-        hp: STRUCTURE_TYPES.tower.maxHp,
+        hp: STRUCTURE_TYPES[type].maxHp,
         buildProgress: 1,
         buildQueue: [],
         production: null,
@@ -25,6 +35,7 @@ function addTower(state: WarfrontState, owner: number, x: number, y: number): St
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
+        holdFire: false,
         heading: 0,
         blockedCells: [],
         shieldPool: 0,
@@ -66,5 +77,22 @@ describe('stepStructureCombat', () => {
 
         expect(tower.targetId).toBe(enemy.id);
         expect(tower.heading).toBeCloseTo(Math.atan2(enemy.y - tower.y, enemy.x - tower.x), 5);
+    });
+
+    it('does not acquire or fire when holdFire is set', () => {
+        const state = makeTestState(2);
+        state.phase = 'playing';
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        const arty = addStructure(state, 0, 'artillery', hq.x + 80, hq.y);
+        const enemy = addEnemyScout(state, 1, arty.x + 100, arty.y);
+        arty.holdFire = true;
+        arty.targetId = enemy.id;
+
+        const hash = buildSpatialHash(state);
+        const projectilesBefore = Object.keys(state.projectiles).length;
+        stepStructureCombat(state, arty, hash, 0.1);
+
+        expect(arty.targetId).toBeNull();
+        expect(Object.keys(state.projectiles).length).toBe(projectilesBefore);
     });
 });

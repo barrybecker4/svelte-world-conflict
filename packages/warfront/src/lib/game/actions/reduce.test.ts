@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { reduceWarfront } from '$lib/game/actions/reduce';
 import { validatePlacement } from '$lib/game/simulation/placement';
 import { makeTestState } from '$lib/game/state/testStateFactory';
@@ -170,5 +171,64 @@ describe('reduceWarfront', () => {
         };
 
         expect(JSON.stringify(run())).toBe(JSON.stringify(run()));
+    });
+
+    it('setHoldFire toggles owned completed stationary artillery only', () => {
+        const state = makePlayingState();
+        const hq = hqOf(state, 0);
+
+        function makeArty(partial: Partial<StructureState> & Pick<StructureState, 'id' | 'type' | 'owner'>): StructureState {
+            const s: StructureState = {
+                x: hq.x + 120,
+                y: hq.y,
+                hp: STRUCTURE_TYPES[partial.type].maxHp,
+                buildProgress: 1,
+                buildQueue: [],
+                production: null,
+                autoBuild: null,
+                rallyX: null,
+                rallyY: null,
+                mineId: null,
+                researchProjectId: null,
+                targetId: null,
+                fireCooldown: 0,
+                scanCooldown: 0,
+                holdFire: false,
+                heading: 0,
+                blockedCells: [],
+                shieldPool: 0,
+                shieldQuietTicks: 0,
+                ...partial
+            };
+            state.structures[s.id] = s;
+            return s;
+        }
+
+        const arty = makeArty({ id: 's_arty', owner: 0, type: 'artillery', targetId: 'enemy' });
+        const tower = makeArty({ id: 's_tower', owner: 0, type: 'tower', targetId: 'enemy2' });
+        const enemyArty = makeArty({ id: 's_enemy_arty', owner: 1, type: 'artillery' });
+        const blueprint = makeArty({ id: 's_bp', owner: 0, type: 'artillery', buildProgress: 0.4 });
+
+        reduceWarfront(state, {
+            type: 'setHoldFire',
+            slotIndex: 0,
+            structureIds: [arty.id, tower.id, enemyArty.id, blueprint.id],
+            holdFire: true
+        });
+
+        expect(arty.holdFire).toBe(true);
+        expect(arty.targetId).toBeNull();
+        expect(tower.holdFire).toBe(false);
+        expect(tower.targetId).toBe('enemy2');
+        expect(enemyArty.holdFire).toBe(false);
+        expect(blueprint.holdFire).toBe(false);
+
+        reduceWarfront(state, {
+            type: 'setHoldFire',
+            slotIndex: 0,
+            structureIds: [arty.id],
+            holdFire: false
+        });
+        expect(arty.holdFire).toBe(false);
     });
 });

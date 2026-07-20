@@ -1,4 +1,4 @@
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { isStationaryArtillery, STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { canResearch } from '$lib/game/constants/researchProjects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
@@ -12,6 +12,7 @@ import {
 } from '$lib/game/actions/commands';
 import { processWarfrontAI } from '$lib/game/ai/WarfrontAI';
 import { destroyStructure } from '$lib/game/simulation/damage';
+import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import { simulateTick } from '$lib/game/simulation/tick';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
 
@@ -85,6 +86,20 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
                 const valid =
                     action.projectId === null || canResearch(unlocked, action.projectId);
                 if (valid) structure.researchProjectId = action.projectId;
+            }
+            break;
+        }
+        case 'setHoldFire': {
+            for (const structureId of action.structureIds) {
+                const structure = ownedStructure(state, action.slotIndex, structureId);
+                if (
+                    structure &&
+                    isStationaryArtillery(structure.type) &&
+                    isStructureComplete(structure)
+                ) {
+                    structure.holdFire = action.holdFire;
+                    if (action.holdFire) structure.targetId = null;
+                }
             }
             break;
         }

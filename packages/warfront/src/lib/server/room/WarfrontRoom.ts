@@ -159,5 +159,14 @@ function parseClientAction(raw: unknown): WarfrontAction | null {
         };
     }
 
+    if (type === 'setHoldFire' && isStringArray(action.structureIds) && typeof action.holdFire === 'boolean') {
+        return {
+            type: 'setHoldFire',
+            slotIndex,
+            structureIds: action.structureIds,
+            holdFire: action.holdFire
+        };
+    }
+
     return null;
 }

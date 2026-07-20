@@ -209,6 +209,11 @@
         submit({ type: 'setAutoBuild', slotIndex: localSlotIndex, structureId, unitType });
     }
 
+    function handleSetHoldFire(structureIds: string[], holdFire: boolean): void {
+        if (localSlotIndex === null || !canCommand()) return;
+        submit({ type: 'setHoldFire', slotIndex: localSlotIndex, structureIds, holdFire });
+    }
+
     function handleSetResearch(structureId: string, projectId: ResearchProjectId | null): void {
         if (localSlotIndex === null || !canCommand()) return;
         submit({ type: 'setResearchProject', slotIndex: localSlotIndex, structureId, projectId });
@@ -316,6 +321,7 @@
                                 onSetAutoBuild={handleSetAutoBuild}
                                 onSetResearch={handleSetResearch}
                                 onCancelStructure={handleCancelStructure}
+                                onSetHoldFire={handleSetHoldFire}
                                 onStop={() => controller?.stopSelected()}
                                 onAttackMove={() => controller?.setAttackMoveMode()}
                                 onOpenTechTree={() => {

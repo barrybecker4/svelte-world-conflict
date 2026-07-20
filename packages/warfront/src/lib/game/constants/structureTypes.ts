@@ -235,6 +235,11 @@ export function structureHasAimingTurret(type: StructureTypeId): boolean {
     return type === 'tower' || type === 'heavyTower' || type === 'artillery' || type === 'heavyArtillery';
 }
 
+/** Stationary artillery emplacements (Hold Fire applies only to these). */
+export function isStationaryArtillery(type: StructureTypeId): boolean {
+    return type === 'artillery' || type === 'heavyArtillery';
+}
+
 /** Structures a player can place via the build palette (HQ excluded). */
 export const BUILDABLE_STRUCTURES: StructureTypeId[] = [
     'extractor',

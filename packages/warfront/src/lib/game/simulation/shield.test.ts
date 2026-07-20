@@ -30,6 +30,7 @@ function addShield(state: ReturnType<typeof makeTestState>, owner: number, x: nu
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
+        holdFire: false,
         heading: 0,
         blockedCells: [],
         shieldPool: 0,

@@ -5,6 +5,7 @@
     import { RESEARCH_PROJECTS, type ResearchProjectId } from '$lib/game/constants/researchProjects';
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
     import {
+        artilleryHoldFireSelection,
         isStructureBuildable,
         producibleUnitsFor,
         projectProgressPercent,
@@ -23,6 +24,7 @@
         onSetAutoBuild: (structureId: string, type: UnitTypeId | null) => void;
         onSetResearch: (structureId: string, projectId: ResearchProjectId | null) => void;
         onCancelStructure: (structureId: string) => void;
+        onSetHoldFire: (structureIds: string[], holdFire: boolean) => void;
         onStop: () => void;
         onAttackMove: () => void;
         onOpenTechTree: () => void;
@@ -40,6 +42,7 @@
         onSetAutoBuild,
         onSetResearch,
         onCancelStructure,
+        onSetHoldFire,
         onStop,
         onAttackMove,
         onOpenTechTree
@@ -50,6 +53,7 @@
     const unlocked = $derived(new Set(research?.unlocked ?? []));
     const producibleUnits = $derived(producibleUnitsFor(summary.structure, unlocked));
     const structureIncome = $derived(structureIncomeLine(summary.structure, gameState));
+    const artilleryFire = $derived(artilleryHoldFireSelection(gameState, selection, localSlotIndex));
     const currentProject = $derived(
         summary.structure?.researchProjectId
             ? RESEARCH_PROJECTS[summary.structure.researchProjectId]
@@ -98,6 +102,25 @@
                     {/each}
                 </div>
             {/if}
+        {:else if artilleryFire}
+            <div class="selection-info">
+                {#each artilleryFire.counts as entry (entry.type)}
+                    <span class="unit-chip">{entry.count}× {entry.name}</span>
+                {/each}
+            </div>
+            <div class="action-row">
+                <button
+                    class="cmd-btn"
+                    class:active={artilleryFire.allHoldFire}
+                    onclick={() => onSetHoldFire(artilleryFire.structureIds, !artilleryFire.allHoldFire)}
+                    title={artilleryFire.allHoldFire
+                        ? 'Resume auto-fire'
+                        : 'Hold fire — stop auto-acquiring targets'}
+                    data-testid="hold-fire-toggle"
+                >
+                    {artilleryFire.allHoldFire ? 'Fire' : 'Hold Fire'}
+                </button>
+            </div>
         {:else if summary.structure}
             {@const s = summary.structure}
             {@const def = STRUCTURE_TYPES[s.type]}

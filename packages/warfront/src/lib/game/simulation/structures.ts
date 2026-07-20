@@ -13,6 +13,11 @@ export function stepStructureCombat(state: WarfrontState, structure: StructureSt
     if (structure.fireCooldown > 0) structure.fireCooldown -= dtSec;
     if (structure.scanCooldown > 0) structure.scanCooldown -= 1;
 
+    if (structure.holdFire) {
+        structure.targetId = null;
+        return;
+    }
+
     if (structure.targetId) {
         const target = getEntity(state, structure.targetId);
         if (

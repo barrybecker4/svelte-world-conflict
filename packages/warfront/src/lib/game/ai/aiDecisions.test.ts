@@ -44,6 +44,7 @@ function addStructure(
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
+        holdFire: false,
         heading: 0,
         blockedCells: [],
         shieldPool: 0,

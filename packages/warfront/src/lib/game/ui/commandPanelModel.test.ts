@@ -3,6 +3,7 @@ import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import {
+    artilleryHoldFireSelection,
     availableProjectsFor,
     isStructureBuildable,
     producibleUnitsFor,
@@ -29,6 +30,7 @@ function addStructure(state: WarfrontState, owner: number, type: StructureState[
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
+        holdFire: false,
         heading: 0,
         blockedCells: [],
         shieldPool: 0,
@@ -127,5 +129,44 @@ describe('isStructureBuildable', () => {
         expect(isStructureBuildable('tower', new Set())).toBe(true);
         expect(isStructureBuildable('heavyTower', new Set())).toBe(false);
         expect(isStructureBuildable('heavyTower', new Set(['advancedDefense']))).toBe(true);
+    });
+});
+
+describe('artilleryHoldFireSelection', () => {
+    it('returns single completed owned artillery', () => {
+        const state = makeTestState(1);
+        const arty = addStructure(state, 0, 'artillery');
+        const sel = artilleryHoldFireSelection(state, new Set([arty.id]), 0);
+        expect(sel?.structureIds).toEqual([arty.id]);
+        expect(sel?.allHoldFire).toBe(false);
+        expect(sel?.counts).toEqual([{ type: 'artillery', name: 'Artillery Emplacement', count: 1 }]);
+    });
+
+    it('aggregates multi-select and allHoldFire', () => {
+        const state = makeTestState(1);
+        const a = addStructure(state, 0, 'artillery');
+        const b = addStructure(state, 0, 'heavyArtillery');
+        a.holdFire = true;
+        b.holdFire = true;
+        const sel = artilleryHoldFireSelection(state, new Set([a.id, b.id]), 0);
+        expect(sel?.structureIds).toEqual([a.id, b.id]);
+        expect(sel?.allHoldFire).toBe(true);
+        expect(sel?.counts).toHaveLength(2);
+    });
+
+    it('returns null for towers, incomplete, foreign, or mixed with units', () => {
+        const state = makeTestState(2);
+        const arty = addStructure(state, 0, 'artillery');
+        const tower = addStructure(state, 0, 'tower');
+        const foreign = addStructure(state, 1, 'artillery');
+        const blueprint = addStructure(state, 0, 'artillery');
+        blueprint.buildProgress = 0.5;
+        const unitId = Object.values(state.units).find(u => u.owner === 0)!.id;
+
+        expect(artilleryHoldFireSelection(state, new Set([tower.id]), 0)).toBeNull();
+        expect(artilleryHoldFireSelection(state, new Set([blueprint.id]), 0)).toBeNull();
+        expect(artilleryHoldFireSelection(state, new Set([foreign.id]), 0)).toBeNull();
+        expect(artilleryHoldFireSelection(state, new Set([arty.id, unitId]), 0)).toBeNull();
+        expect(artilleryHoldFireSelection(state, new Set([arty.id, tower.id]), 0)).toBeNull();
     });
 });

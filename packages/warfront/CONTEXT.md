@@ -42,6 +42,9 @@ Structure that projects a damage-absorb shield for nearby friendlies.
 **Shield pool**:
 Shared absorb hit points for friendlies inside a Shield Generator's radius.
 
+**Hold Fire**:
+Stationary Artillery / Heavy Artillery command that stops auto-acquiring and firing until the player resumes with Fire. Does not apply to mobile units or towers.
+
 **Fog of war** (optional):
 Terrain and mines stay visible; enemy units are hidden outside friendly vision; previously seen enemy buildings appear as ghosts.
 

@@ -1,4 +1,4 @@
-import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
+import { isStationaryArtillery, STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import {
     RESEARCH_PROJECT_IDS,
@@ -16,6 +16,52 @@ export interface StructureIncomeLine {
     label: string;
     upgraded: boolean;
     boostNote: string | null;
+}
+
+export interface ArtilleryHoldFireSelection {
+    structureIds: string[];
+    /** True when every selected artillery is holding fire (button shows "Fire"). */
+    allHoldFire: boolean;
+    counts: Array<{ type: StructureTypeId; name: string; count: number }>;
+}
+
+/** Structure-only selection of completed owned stationary artillery, or null. */
+export function artilleryHoldFireSelection(
+    state: WarfrontState,
+    ids: Set<string>,
+    localSlotIndex: number | null
+): ArtilleryHoldFireSelection | null {
+    if (localSlotIndex === null || ids.size === 0) return null;
+
+    const artillery: StructureState[] = [];
+    for (const id of ids) {
+        if (state.units[id]) return null;
+        const structure = state.structures[id];
+        if (!structure) continue;
+        if (
+            structure.owner !== localSlotIndex ||
+            !isStationaryArtillery(structure.type) ||
+            structure.buildProgress < 1
+        ) {
+            return null;
+        }
+        artillery.push(structure);
+    }
+    if (artillery.length === 0) return null;
+
+    const countMap = new Map<StructureTypeId, number>();
+    for (const s of artillery) {
+        countMap.set(s.type, (countMap.get(s.type) ?? 0) + 1);
+    }
+    return {
+        structureIds: artillery.map(s => s.id),
+        allHoldFire: artillery.every(s => s.holdFire),
+        counts: [...countMap.entries()].map(([type, count]) => ({
+            type,
+            name: STRUCTURE_TYPES[type].name,
+            count
+        }))
+    };
 }
 
 export function producibleUnitsFor(

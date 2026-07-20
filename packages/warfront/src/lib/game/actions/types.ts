@@ -29,5 +29,6 @@ export type WarfrontAction =
     | { type: 'setAutoBuild'; slotIndex: number; structureId: string; unitType: UnitTypeId | null }
     | { type: 'setRally'; slotIndex: number; structureId: string; x: number; y: number }
     | { type: 'setResearchProject'; slotIndex: number; structureId: string; projectId: ResearchProjectId | null }
+    | { type: 'setHoldFire'; slotIndex: number; structureIds: string[]; holdFire: boolean }
     | { type: 'tickFrame' }
     | { type: 'resign'; slotIndex: number };
