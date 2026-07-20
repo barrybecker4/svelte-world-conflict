@@ -117,16 +117,36 @@ export function drawUnit(type: UnitTypeId, teamColor: number): Graphics {
             g.roundRect(-16 * s, -9 * s, 32 * s, 18 * s, 3 * s).fill(HULL);
             g.roundRect(-17 * s, -11 * s, 34 * s, 3 * s, 1.2 * s).fill(HULL_DARK);
             g.roundRect(-17 * s, 8 * s, 34 * s, 3 * s, 1.2 * s).fill(HULL_DARK);
-            // Coolant / energy veins
+            // Track cleats
+            for (let i = 0; i < 7; i++) {
+                g.rect((-15 + i * 4.8) * s, -11 * s, 1.2 * s, 3 * s).fill(PANEL_LINE);
+                g.rect((-15 + i * 4.8) * s, 8 * s, 1.2 * s, 3 * s).fill(PANEL_LINE);
+            }
+            // Hull plating seams + rivets
+            g.rect(-14 * s, -2.4 * s, 10 * s, 0.7 * s).fill(PANEL_LINE);
+            g.rect(-14 * s, 1.7 * s, 10 * s, 0.7 * s).fill(PANEL_LINE);
+            for (let i = 0; i < 4; i++) {
+                g.circle((-12 + i * 3.2) * s, -7 * s, 0.7 * s).fill(HULL_LIGHT);
+                g.circle((-12 + i * 3.2) * s, 7 * s, 0.7 * s).fill(HULL_LIGHT);
+            }
+            // Coolant / energy veins (layered for depth)
+            g.rect(-12 * s, -5.4 * s, 20 * s, 2 * s).fill({ color: 0x134e4a, alpha: 0.9 });
             g.rect(-12 * s, -5 * s, 20 * s, 1.2 * s).fill(0x5eead4);
+            g.rect(-12 * s, 3.4 * s, 20 * s, 2 * s).fill({ color: 0x134e4a, alpha: 0.9 });
             g.rect(-12 * s, 3.8 * s, 20 * s, 1.2 * s).fill(0x5eead4);
-            // Core
+            g.rect(-10 * s, -4.2 * s, 1 * s, 8.4 * s).fill(0x2dd4bf);
+            g.rect(2 * s, -4.2 * s, 1 * s, 8.4 * s).fill(0x2dd4bf);
+            // Core housing
+            g.circle(-2 * s, 0, 6.8 * s).fill(0x1a2330);
             g.circle(-2 * s, 0, 6 * s).fill(teamDark).stroke({ width: s, color: team });
             g.circle(-2 * s, 0, 3.2 * s).fill(0xa5f3fc);
             g.circle(-2 * s, 0, 1.4 * s).fill(0xffffff);
-            // Focusing rail
+            // Focusing rail with emitter notches
             g.roundRect(2 * s, -2.2 * s, 20 * s, 4.4 * s, 1.2 * s).fill(HULL_LIGHT);
             g.rect(4 * s, -1 * s, 16 * s, 2 * s).fill(0x22d3ee);
+            for (let i = 0; i < 4; i++) {
+                g.rect((6 + i * 3.5) * s, -1.6 * s, 1.2 * s, 3.2 * s).fill(0x67e8f9);
+            }
             g.rect(20 * s, -2.8 * s, 2.4 * s, 5.6 * s).fill(0xe0f2fe);
             break;
         }
@@ -135,18 +155,33 @@ export function drawUnit(type: UnitTypeId, teamColor: number): Graphics {
             g.roundRect(-17 * s, -11 * s, 34 * s, 22 * s, 2 * s).fill(0x2a2220);
             g.roundRect(-18 * s, -13.5 * s, 36 * s, 3.5 * s, 1 * s).fill(0x1a1614);
             g.roundRect(-18 * s, 10 * s, 36 * s, 3.5 * s, 1 * s).fill(0x1a1614);
-            // Exhaust stacks
+            // Heat-stained plating
+            g.rect(-15 * s, -8 * s, 12 * s, 1 * s).fill(0x3a2a22);
+            g.rect(-15 * s, 7 * s, 12 * s, 1 * s).fill(0x3a2a22);
+            for (let i = 0; i < 6; i++) {
+                g.rect((-16 + i * 5.2) * s, -13.5 * s, 1.4 * s, 3.5 * s).fill(0x0f0d0c);
+                g.rect((-16 + i * 5.2) * s, 10 * s, 1.4 * s, 3.5 * s).fill(0x0f0d0c);
+            }
+            // Exhaust stacks with rim collars
             g.rect(-10 * s, -14 * s, 4 * s, 6 * s).fill(HULL_DARK);
             g.rect(-4 * s, -15 * s, 4 * s, 7 * s).fill(HULL_DARK);
+            g.rect(-10.4 * s, -14.8 * s, 4.8 * s, 1.4 * s).fill(0x1e2126);
+            g.rect(-4.4 * s, -15.8 * s, 4.8 * s, 1.4 * s).fill(0x1e2126);
             g.circle(-8 * s, -14.5 * s, 2 * s).fill(0xff6a2a);
+            g.circle(-8 * s, -14.5 * s, 0.9 * s).fill(0xfff1a8);
             g.circle(-2 * s, -15.5 * s, 2.2 * s).fill(0xff8c3b);
-            // Ember vents
+            g.circle(-2 * s, -15.5 * s, 1 * s).fill(0xfff1a8);
+            // Ember vents with dark surrounds
             for (let i = 0; i < 4; i++) {
+                g.rect((-12.4 + i * 5) * s, 3.6 * s, 3.2 * s, 2.8 * s).fill(0x1a1010);
                 g.rect((-12 + i * 5) * s, 4 * s, 2.4 * s, 2 * s).fill(0xff6a2a);
             }
             // Furnace housing + open muzzle
             g.roundRect(-2 * s, -7 * s, 14 * s, 14 * s, 1.4 * s).fill(teamDark);
+            g.rect(-1 * s, -5.5 * s, 8 * s, 0.8 * s).fill(0x1a1010);
+            g.rect(-1 * s, 4.7 * s, 8 * s, 0.8 * s).fill(0x1a1010);
             g.circle(10 * s, 0, 7 * s).fill(0x1a1010).stroke({ width: 1.2 * s, color: 0xff8c3b });
+            g.circle(10 * s, 0, 5.4 * s).stroke({ width: 0.7 * s, color: 0x5c2a14 });
             g.circle(10 * s, 0, 4.2 * s).fill(0xff6a2a);
             g.circle(10 * s, 0, 2 * s).fill(0xfff1a8);
             break;
@@ -161,13 +196,40 @@ export function drawUnit(type: UnitTypeId, teamColor: number): Graphics {
                 -14 * s, 8 * s,
                 -18 * s, 0
             ]).fill(HULL);
+            // Armor facets
+            g.poly([
+                -12 * s, -5 * s,
+                8 * s, -6.5 * s,
+                10 * s, 0,
+                8 * s, 6.5 * s,
+                -12 * s, 5 * s,
+                -14.5 * s, 0
+            ]).fill(HULL_LIGHT);
+            g.poly([
+                -10 * s, -3 * s,
+                4 * s, -4 * s,
+                5.5 * s, 0,
+                4 * s, 4 * s,
+                -10 * s, 3 * s,
+                -12 * s, 0
+            ]).fill(HULL);
             g.roundRect(-16 * s, -12 * s, 30 * s, 3.2 * s, 1 * s).fill(HULL_DARK);
             g.roundRect(-16 * s, 8.8 * s, 30 * s, 3.2 * s, 1 * s).fill(HULL_DARK);
-            // Twin coil pylons
+            for (let i = 0; i < 5; i++) {
+                g.rect((-14 + i * 5.5) * s, -12 * s, 1.2 * s, 3.2 * s).fill(PANEL_LINE);
+                g.rect((-14 + i * 5.5) * s, 8.8 * s, 1.2 * s, 3.2 * s).fill(PANEL_LINE);
+            }
+            // Twin coil pylons with wrap rings
             g.rect(-6 * s, -16 * s, 3.2 * s, 12 * s).fill(teamDark);
             g.rect(2 * s, -16 * s, 3.2 * s, 12 * s).fill(teamDark);
+            for (let i = 0; i < 3; i++) {
+                g.rect(-6.4 * s, (-14 + i * 3.2) * s, 4 * s, 1 * s).fill(0xc4b5fd);
+                g.rect(1.6 * s, (-14 + i * 3.2) * s, 4 * s, 1 * s).fill(0xc4b5fd);
+            }
             g.circle(-4.4 * s, -17 * s, 3.4 * s).fill(0xa78bfa).stroke({ width: s, color: team });
+            g.circle(-4.4 * s, -17 * s, 1.4 * s).fill(0xe9d5ff);
             g.circle(3.6 * s, -17 * s, 3.4 * s).fill(0xa78bfa).stroke({ width: s, color: team });
+            g.circle(3.6 * s, -17 * s, 1.4 * s).fill(0xe9d5ff);
             // Crackling crown
             g.poly([
                 -8 * s, -18 * s,
