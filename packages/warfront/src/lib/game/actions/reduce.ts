@@ -26,6 +26,7 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
                 unit.orders = [];
                 unit.path = null;
                 unit.targetId = null;
+                unit.holdFire = true;
             }
             break;
         case 'placeStructure':

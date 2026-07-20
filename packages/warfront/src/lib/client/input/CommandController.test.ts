@@ -75,13 +75,13 @@ describe('CommandController selection and orders', () => {
         win.dispatchEvent(ev);
     }
 
-    it('attack-moves on empty click when units are selected', () => {
+    it('moves on empty click when units are selected', () => {
         selectUnit();
         emptyClick(80, 80);
 
         expect(controller.selection.has(unitId)).toBe(true);
         expect(submitted).toHaveLength(1);
-        expect(submitted[0]).toMatchObject({ order: { kind: 'attackMove', x: 80, y: 80 } });
+        expect(submitted[0]).toMatchObject({ order: { kind: 'move', x: 80, y: 80 } });
     });
 
     it('double-click empty deselects', () => {
@@ -145,7 +145,7 @@ describe('CommandController selection and orders', () => {
         expect(controller.mode.kind).toBe('attackMove');
     });
 
-    it('attack-moves on right-click and keeps selection', () => {
+    it('moves on right-click and keeps selection', () => {
         selectUnit();
 
         dispatch(canvas, 'pointerdown', { button: 2, clientX: 80, clientY: 80 });
@@ -154,7 +154,7 @@ describe('CommandController selection and orders', () => {
 
         expect(controller.selection.has(unitId)).toBe(true);
         expect(submitted.length).toBeGreaterThanOrEqual(1);
-        expect(submitted[0]).toMatchObject({ order: { kind: 'attackMove', x: 80, y: 80 } });
+        expect(submitted[0]).toMatchObject({ order: { kind: 'move', x: 80, y: 80 } });
     });
 
     it('attacks an enemy on right-click and keeps selection', () => {

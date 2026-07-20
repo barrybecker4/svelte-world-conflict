@@ -24,7 +24,7 @@ export interface ClickSelectMemory {
 
 export type EmptyGroundResult =
     | { kind: 'clear' }
-    | { kind: 'attackMove' }
+    | { kind: 'move' }
     | { kind: 'rally' }
     | { kind: 'select' };
 
@@ -140,7 +140,7 @@ export function emptyGroundIntent(
     if ((hasUnits || hasStructures) && now - lastEmptyMoveAt < DOUBLE_CLICK_MS) {
         return { kind: 'clear' };
     }
-    if (hasUnits) return { kind: 'attackMove' };
+    if (hasUnits) return { kind: 'move' };
     if (hasStructures) return { kind: 'rally' };
     return { kind: 'select' };
 }

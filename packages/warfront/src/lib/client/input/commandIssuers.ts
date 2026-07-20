@@ -5,7 +5,7 @@ import { validatePlacement } from '$lib/game/simulation/placement';
 import type { VisionGrid } from '$lib/game/simulation/vision';
 import { pickAt, selectedEngineers, splitSelection } from '$lib/client/input/selection';
 
-/** Attack-move selected units to a world point. */
+/** Move selected units to a world point (no auto-engage along the way). */
 export function buildGroundCommand(
     state: WarfrontState,
     selection: Set<string>,
@@ -14,9 +14,33 @@ export function buildGroundCommand(
     y: number,
     queue: boolean
 ): WarfrontAction | null {
+    return buildUnitGroundOrder(state, selection, slot, x, y, queue, 'move');
+}
+
+/** Attack-move selected units to a world point. */
+export function buildAttackMoveCommand(
+    state: WarfrontState,
+    selection: Set<string>,
+    slot: number,
+    x: number,
+    y: number,
+    queue: boolean
+): WarfrontAction | null {
+    return buildUnitGroundOrder(state, selection, slot, x, y, queue, 'attackMove');
+}
+
+function buildUnitGroundOrder(
+    state: WarfrontState,
+    selection: Set<string>,
+    slot: number,
+    x: number,
+    y: number,
+    queue: boolean,
+    kind: 'move' | 'attackMove'
+): WarfrontAction | null {
     const { unitIds } = splitSelection(state, selection);
     if (unitIds.length === 0) return null;
-    return { type: 'command', slotIndex: slot, unitIds, order: { kind: 'attackMove', x, y }, queue };
+    return { type: 'command', slotIndex: slot, unitIds, order: { kind, x, y }, queue };
 }
 
 /** Set rally for selected owned structures (no units in selection). */
@@ -41,7 +65,7 @@ export function buildRallyActions(
 
 /**
  * Context (right-click) command at a world point: attack enemy, build/assist own structure,
- * or attack-move ground. Returns null when nothing to issue (e.g. structures-only → use rally).
+ * or move to ground. Returns null when nothing to issue (e.g. structures-only → use rally).
  */
 export function buildContextCommand(
     state: WarfrontState,

@@ -43,7 +43,10 @@ Structure that projects a damage-absorb shield for nearby friendlies.
 Shared absorb hit points for friendlies inside a Shield Generator's radius.
 
 **Hold Fire**:
-Stationary Artillery / Heavy Artillery command that stops auto-acquiring and firing until the player resumes with Fire. Does not apply to mobile units or towers.
+Stationary Artillery / Heavy Artillery command that stops auto-acquiring and firing until the player resumes with Fire. Does not apply to towers.
+
+**Stop**:
+Clears a mobile unit's orders and holds fire (no idle auto-acquire) until the next attack or attack-move order. Click/right-click ground issues a move (no engage); use Attack Move (A) to advance while engaging.
 
 **Fog of war** (optional):
 Terrain and mines stay visible; enemy units are hidden outside friendly vision; previously seen enemy buildings appear as ghosts.

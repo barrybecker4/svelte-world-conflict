@@ -2,6 +2,7 @@ import type { StructureTypeId } from '$lib/game/constants/structureTypes';
 import { screenToWorld } from '$lib/client/camera/camera';
 import { CameraInput } from '$lib/client/input/cameraInput';
 import {
+    buildAttackMoveCommand,
     buildContextCommand,
     buildGroundCommand,
     buildPlaceStructureAction,
@@ -150,6 +151,7 @@ export class CommandController {
             replaceSelection: ids => this.replaceSelection(ids),
             contextCommandAt: (x, y, q) => this.contextCommandAt(x, y, q),
             issueGroundCommand: (x, y, q) => this.issueGroundCommand(x, y, q),
+            issueAttackMoveCommand: (x, y, q) => this.issueAttackMoveCommand(x, y, q),
             issueRallyAt: (x, y) => this.issueRallyAt(x, y),
             confirmPlacement: keep => this.confirmPlacement(keep),
             refreshPlacementPreview: (x, y) => this.refreshPlacementPreview(x, y)
@@ -241,6 +243,14 @@ export class CommandController {
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
         const action = buildGroundCommand(this.hooks.getState(), this.selection, slot, x, y, queue);
+        if (action) this.hooks.submit(action);
+    }
+
+    private issueAttackMoveCommand(x: number, y: number, queue: boolean): void {
+        if (!this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        const action = buildAttackMoveCommand(this.hooks.getState(), this.selection, slot, x, y, queue);
         if (action) this.hooks.submit(action);
     }
 

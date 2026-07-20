@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { panDeltaFromKeys, PAN_SPEED } from '$lib/client/input/cameraPan';
 import {
+    buildAttackMoveCommand,
     buildContextCommand,
     buildGroundCommand,
     buildPlaceStructureAction,
@@ -69,10 +70,21 @@ describe('panDeltaFromKeys', () => {
 });
 
 describe('buildGroundCommand', () => {
-    it('returns attack-move for selected units', () => {
+    it('returns move for selected units', () => {
         const state = makeTestState(1);
         const unit = firstUnit(state, 0);
         const action = buildGroundCommand(state, new Set([unit.id]), 0, 50, 60, false);
+        expect(action).toMatchObject({
+            type: 'command',
+            order: { kind: 'move', x: 50, y: 60 },
+            unitIds: [unit.id]
+        });
+    });
+
+    it('returns attack-move via buildAttackMoveCommand', () => {
+        const state = makeTestState(1);
+        const unit = firstUnit(state, 0);
+        const action = buildAttackMoveCommand(state, new Set([unit.id]), 0, 50, 60, false);
         expect(action).toMatchObject({
             type: 'command',
             order: { kind: 'attackMove', x: 50, y: 60 },

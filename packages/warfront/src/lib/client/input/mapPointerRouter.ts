@@ -30,6 +30,7 @@ export interface MapPointerHost {
     replaceSelection: (ids: Set<string>) => void;
     contextCommandAt: (clientX: number, clientY: number, queue: boolean) => void;
     issueGroundCommand: (x: number, y: number, queue: boolean) => void;
+    issueAttackMoveCommand: (x: number, y: number, queue: boolean) => void;
     issueRallyAt: (clientX: number, clientY: number) => void;
     confirmPlacement: (keepPlacing: boolean) => void;
     refreshPlacementPreview: (cursorX: number, cursorY: number) => void;
@@ -189,7 +190,7 @@ export class MapPointerRouter {
             this.host.clearSelection();
             return;
         }
-        if (intent.kind === 'attackMove') {
+        if (intent.kind === 'move') {
             const world = this.toWorld(pending.clientX, pending.clientY);
             this.host.issueGroundCommand(world.x, world.y, false);
             this.lastEmptyMoveAt = now;
@@ -323,7 +324,7 @@ export class MapPointerRouter {
             this.host.setMode({ kind: 'normal' });
             return;
         }
-        this.host.issueGroundCommand(world.x, world.y, false);
+        this.host.issueAttackMoveCommand(world.x, world.y, false);
         this.host.setMode({ kind: 'normal' });
     }
 

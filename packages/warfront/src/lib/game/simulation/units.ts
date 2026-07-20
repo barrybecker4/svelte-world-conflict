@@ -46,6 +46,9 @@ function advanceOrder(state: WarfrontState, unit: UnitState): void {
     unit.path = null;
     unit.targetId = null;
     const next = unit.orders[0];
+    if (next && (next.kind === 'attack' || next.kind === 'attackMove')) {
+        unit.holdFire = false;
+    }
     if (next && (next.kind === 'move' || next.kind === 'attackMove')) {
         setUnitDestination(state, unit, next.x, next.y);
     }
@@ -135,13 +138,14 @@ function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash
     stepUnitMovement(state, unit, hash, dtSec);
 }
 
-/** Idle: armed units return fire on enemies in range but hold position. */
+/** Idle: armed units return fire on enemies in range but hold position (unless holdFire). */
 function stepIdleUnit(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
     const weapon = unitWeapon(state, unit);
-    if (weapon) {
+    if (weapon && !unit.holdFire) {
         refreshTarget(state, unit, hash, weapon.range);
         if (engageOrChase(state, unit, hash, dtSec, weapon.range, false)) return;
     }
+    if (unit.holdFire) unit.targetId = null;
     stepIdleSeparation(state, unit, hash, dtSec);
 }
 

@@ -74,11 +74,11 @@
                     class="cmd-btn"
                     class:active={attackMoveActive}
                     onclick={onAttackMove}
-                    title="Attack-move (A): then click the ground. Clicking empty ground with units selected also attack-moves."
+                    title="Attack-move (A): then click the ground. Empty ground clicks move without engaging."
                 >
                     Attack Move
                 </button>
-                <button class="cmd-btn" onclick={onStop} title="Stop (S)">Stop</button>
+                <button class="cmd-btn" onclick={onStop} title="Stop (S): halt and hold fire until attack or attack-move">Stop</button>
             </div>
             {#if summary.engineerIds.length > 0}
                 <div class="palette-title">Build</div>

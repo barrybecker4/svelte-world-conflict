@@ -48,13 +48,13 @@ describe('pointerSelection helpers', () => {
         });
     });
 
-    it('emptyGroundIntent: shift clears; units attack-move; structures rally', () => {
+    it('emptyGroundIntent: shift clears; units move; structures rally', () => {
         const state = makeTestState(1);
         const unitId = Object.keys(state.units)[0]!;
         const hqId = Object.keys(state.structures)[0]!;
         expect(emptyGroundIntent(state, new Set([unitId]), true, 1000, 0)).toEqual({ kind: 'clear' });
         expect(emptyGroundIntent(state, new Set([unitId]), false, 1000, 0)).toEqual({
-            kind: 'attackMove'
+            kind: 'move'
         });
         expect(emptyGroundIntent(state, new Set([hqId]), false, 1000, 0)).toEqual({ kind: 'rally' });
         expect(emptyGroundIntent(state, new Set([unitId]), false, 1000, 900)).toEqual({

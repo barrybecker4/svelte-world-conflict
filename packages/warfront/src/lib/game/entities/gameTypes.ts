@@ -100,6 +100,11 @@ export interface UnitState {
     fireCooldown: number;
     /** Ticks until this unit rescans for targets (staggered for CPU). */
     scanCooldown: number;
+    /**
+     * When true, idle skips auto-acquire/fire (set by Stop).
+     * Cleared by attack and attack-move orders.
+     */
+    holdFire?: boolean;
 }
 
 export interface FactoryProduction {

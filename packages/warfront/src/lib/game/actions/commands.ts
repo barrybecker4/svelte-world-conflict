@@ -54,6 +54,9 @@ function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queu
     unit.orders = [order];
     unit.targetId = null;
     unit.path = null;
+    if (order.kind === 'attack' || order.kind === 'attackMove') {
+        unit.holdFire = false;
+    }
     if (order.kind === 'move' || order.kind === 'attackMove') {
         setUnitDestination(state, unit, order.x, order.y);
     }
