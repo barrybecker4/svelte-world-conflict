@@ -100,6 +100,11 @@ export function destroyStructure(state: WarfrontState, structure: StructureState
     spawnExplosion(state, structure.x, structure.y, structure.type === 'hq' ? 'large' : 'medium');
     unblockCells(state, structure.blockedCells);
 
+    const owner = state.players.find(p => p.slotIndex === structure.owner);
+    if (owner) owner.structuresLost++;
+    const attacker = state.players.find(p => p.slotIndex === attackerOwner);
+    if (attacker && attackerOwner !== structure.owner) attacker.structuresKilled++;
+
     if (structure.mineId) {
         const mine = state.arena.mines.find(m => m.id === structure.mineId);
         if (mine) mine.extractorId = null;

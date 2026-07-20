@@ -24,6 +24,7 @@
     import CommandPanel from '$lib/components/hud/CommandPanel.svelte';
     import TechTreeOverlay from '$lib/components/hud/TechTreeOverlay.svelte';
     import MinimapPanel from '$lib/components/hud/MinimapPanel.svelte';
+    import BattleResultsTable from '$lib/components/BattleResultsTable.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
 
@@ -364,6 +365,7 @@
                                         {winnerName} conquered the battlefield.
                                     </p>
                                 {/if}
+                                <BattleResultsTable gameState={latestState} {localSlotIndex} />
                                 <button class="result-btn" onclick={handleNewGame} data-testid="result-new-game">
                                     New Game
                                 </button>
@@ -498,11 +500,14 @@
         background: rgba(9, 13, 22, 0.95);
         border: 1px solid #33415c;
         border-radius: 14px;
-        padding: 2rem 3rem;
+        padding: 1.5rem 1.75rem;
         text-align: center;
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
+        width: min(44rem, calc(100vw - 2rem));
+        max-height: min(90dvh, 40rem);
+        overflow: auto;
     }
     .result-card h2 {
         margin: 0;

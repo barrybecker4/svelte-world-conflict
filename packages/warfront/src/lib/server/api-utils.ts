@@ -21,7 +21,10 @@ export function createPlayer(name: string, slotIndex: number, isAI: boolean, dif
         eliminated: false,
         unitsBuilt: 0,
         unitsLost: 0,
-        unitsKilled: 0
+        unitsKilled: 0,
+        structuresBuilt: 0,
+        structuresLost: 0,
+        structuresKilled: 0
     };
 }
 

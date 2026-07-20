@@ -178,8 +178,12 @@ function pushConstructionDrain(
             s.hp = Math.min(def.maxHp, s.hp + def.maxHp * rate * stall);
             if (s.buildProgress >= 1) {
                 s.hp = Math.max(s.hp, def.maxHp * 0.5);
-                if (before < 1 && s.type === 'shieldGenerator') {
-                    initializeShieldPool(s);
+                if (before < 1) {
+                    const owner = state.players.find(p => p.slotIndex === s.owner);
+                    if (owner) owner.structuresBuilt++;
+                    if (s.type === 'shieldGenerator') {
+                        initializeShieldPool(s);
+                    }
                 }
             }
         }

@@ -10,7 +10,10 @@ export function makeTestPlayer(slotIndex: number, isAI = false): Player {
         eliminated: false,
         unitsBuilt: 0,
         unitsLost: 0,
-        unitsKilled: 0
+        unitsKilled: 0,
+        structuresBuilt: 0,
+        structuresLost: 0,
+        structuresKilled: 0
     };
 }
 

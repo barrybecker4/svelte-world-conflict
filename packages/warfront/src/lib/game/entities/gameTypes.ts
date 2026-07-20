@@ -17,6 +17,9 @@ export interface Player {
     unitsBuilt: number;
     unitsLost: number;
     unitsKilled: number;
+    structuresBuilt: number;
+    structuresLost: number;
+    structuresKilled: number;
 }
 
 export interface PlayerSlot {

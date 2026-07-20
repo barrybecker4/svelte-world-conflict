@@ -62,6 +62,9 @@ export function createInitialState(gameId: string, players: Player[], settings?:
         player.unitsBuilt = 0;
         player.unitsLost = 0;
         player.unitsKilled = 0;
+        player.structuresBuilt = 0;
+        player.structuresLost = 0;
+        player.structuresKilled = 0;
 
         state.economies[player.slotIndex] = createInitialEconomy() satisfies EconomyState;
         state.research[player.slotIndex] = { unlocked: [], progress: {} } satisfies ResearchState;
