@@ -45,8 +45,8 @@ Player colors and board/map palettes are game-specific and stay in each game pac
 - **Screens / flows**: `Home` (+ `HomeQuickJoin`), `Lobby` (+ `OpenGameRow`, `EditablePlayerName`),
   waiting room (`WaitingRoomShell`, `PlayerSlotCard`, `WaitingRoomStatusMessage`, `GameInfoHeader`,
   `InviteLinkButton`)
-- **Modals**: `GameInstructionsModal`, `ConfirmationModal`, `FeedbackDialog`, `SoundTestModal`,
-  `HistoricalStatsModal`
+- **Modals**: `GameInstructionsModal`, `ConfirmationModal`, `FeedbackDialog` (bug reports
+  auto-attach a viewport screenshot), `SoundTestModal`, `HistoricalStatsModal`
 - **Charts**: `LineChart`, `PieChart`, `StackedBarChart` (Chart.js)
 - **Auth**: `LoginForm`, `AccountPanel`, `HostSignInPrompt`
 - **Audio**: `AudioButton`

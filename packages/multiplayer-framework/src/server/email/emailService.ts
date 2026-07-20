@@ -5,11 +5,19 @@
 
 import { escapeHtml } from '../htmlUtils';
 
+export interface EmailAttachment {
+    filename: string;
+    /** Raw base64 content (no data-URL prefix). */
+    content: string;
+    contentType?: string;
+}
+
 export interface EmailOptions {
     to: string;
     subject: string;
     text: string;
     html?: string;
+    attachments?: EmailAttachment[];
 }
 
 export interface EmailService {
@@ -45,19 +53,28 @@ class ResendEmailService implements EmailService {
     }
 
     async sendEmail(options: EmailOptions): Promise<void> {
+        const payload: Record<string, unknown> = {
+            from: this.fromEmail,
+            to: options.to,
+            subject: options.subject,
+            text: options.text,
+            html: options.html || options.text.replace(/\n/g, '<br>')
+        };
+
+        if (options.attachments && options.attachments.length > 0) {
+            payload.attachments = options.attachments.map((attachment) => ({
+                filename: attachment.filename,
+                content: attachment.content
+            }));
+        }
+
         const response = await fetch('https://api.resend.com/emails', {
             method: 'POST',
             headers: {
                 Authorization: `Bearer ${this.apiKey}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({
-                from: this.fromEmail,
-                to: options.to,
-                subject: options.subject,
-                text: options.text,
-                html: options.html || options.text.replace(/\n/g, '<br>')
-            })
+            body: JSON.stringify(payload)
         });
 
         if (!response.ok) {
@@ -89,15 +106,21 @@ class GenericEmailService implements EmailService {
             headers['Authorization'] = `Bearer ${this.apiKey}`;
         }
 
+        const body: Record<string, unknown> = {
+            to: options.to,
+            subject: options.subject,
+            text: options.text,
+            html: options.html || options.text.replace(/\n/g, '<br>')
+        };
+
+        if (options.attachments && options.attachments.length > 0) {
+            body.attachments = options.attachments;
+        }
+
         const response = await fetch(this.endpoint, {
             method: 'POST',
             headers,
-            body: JSON.stringify({
-                to: options.to,
-                subject: options.subject,
-                text: options.text,
-                html: options.html || options.text.replace(/\n/g, '<br>')
-            })
+            body: JSON.stringify(body)
         });
 
         if (!response.ok) {
@@ -143,6 +166,7 @@ export function formatFeedbackEmail(data: {
     problem?: string;
     stepsToReproduce?: string;
     featureDescription?: string;
+    hasScreenshot?: boolean;
 }): { subject: string; text: string; html: string } {
     const typeLabel = data.type === 'bug' ? 'Bug Report' : 'Feature Request';
     const subject = `[Feedback] ${typeLabel} - ${data.gameName} v${data.version}`;
@@ -156,6 +180,9 @@ export function formatFeedbackEmail(data: {
     }
     if (data.browser) {
         text += `Browser: ${data.browser}\n`;
+    }
+    if (data.hasScreenshot) {
+        text += `Screenshot: attached\n`;
     }
     text += '\n';
 
@@ -182,6 +209,9 @@ export function formatFeedbackEmail(data: {
     }
     if (data.browser) {
         html += `<p><strong>Browser:</strong> ${escapeHtml(data.browser)}</p>`;
+    }
+    if (data.hasScreenshot) {
+        html += `<p><strong>Screenshot:</strong> See attachment</p>`;
     }
 
     if (data.type === 'bug') {

@@ -2,6 +2,7 @@
     import Modal from '../ui/Modal.svelte';
     import Button from '../ui/Button.svelte';
     import { getBrowserString, getDeviceString } from '../../utils/browserDetection';
+    import { captureGameScreenshot } from '../../utils/captureGameScreenshot';
     import { getGameName, getGameVersion } from '../../utils/gameInfo';
 
     interface Props {
@@ -33,10 +34,44 @@
     let stepsToReproduce = $state('');
     let featureDescription = $state('');
 
+    // Screenshot (captured when dialog opens)
+    let screenshotDataUrl = $state<string | null>(null);
+    let screenshotStatus = $state<'idle' | 'capturing' | 'ready' | 'failed'>('idle');
+    let captureGeneration = 0;
+
     // UI state
     let isSubmitting = $state(false);
     let submitError = $state<string | null>(null);
     let submitSuccess = $state(false);
+
+    function resetScreenshotState() {
+        captureGeneration += 1;
+        screenshotDataUrl = null;
+        screenshotStatus = 'idle';
+    }
+
+    async function startScreenshotCapture() {
+        const generation = ++captureGeneration;
+        screenshotDataUrl = null;
+        screenshotStatus = 'capturing';
+
+        // Wait a frame so the modal is in the DOM and can be filtered out
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+
+        const dataUrl = await captureGameScreenshot();
+
+        if (generation !== captureGeneration) {
+            return;
+        }
+
+        if (dataUrl) {
+            screenshotDataUrl = dataUrl;
+            screenshotStatus = 'ready';
+        } else {
+            screenshotDataUrl = null;
+            screenshotStatus = 'failed';
+        }
+    }
 
     // Initialize auto-filled fields when dialog opens
     $effect(() => {
@@ -55,6 +90,10 @@
             submitter = providedPlayerName || '';
             device = getDeviceString();
             browser = getBrowserString();
+
+            void startScreenshotCapture();
+        } else {
+            resetScreenshotState();
         }
     });
 
@@ -73,6 +112,7 @@
         feedbackType = null;
         submitError = null;
         submitSuccess = false;
+        resetScreenshotState();
         onclose?.();
     }
 
@@ -106,7 +146,8 @@
                 ...(feedbackType === 'bug'
                     ? {
                           problem: problem.trim(),
-                          stepsToReproduce: stepsToReproduce.trim()
+                          stepsToReproduce: stepsToReproduce.trim(),
+                          ...(screenshotDataUrl ? { screenshot: screenshotDataUrl } : {})
                       }
                     : {
                           featureDescription: featureDescription.trim()
@@ -193,6 +234,20 @@
                     placeholder="Your name..."
                     disabled={isSubmitting}
                 />
+            </div>
+
+            <div class="form-field horizontal screenshot-field">
+                <span class="screenshot-label">Screenshot</span>
+                <div class="screenshot-preview">
+                    {#if screenshotStatus === 'capturing'}
+                        <span class="screenshot-status">Capturing game window…</span>
+                    {:else if screenshotStatus === 'ready' && screenshotDataUrl}
+                        <img src={screenshotDataUrl} alt="Game screenshot at report time" class="screenshot-thumb" />
+                        <span class="screenshot-status success">Screenshot attached</span>
+                    {:else}
+                        <span class="screenshot-status muted">Screenshot unavailable (report can still be sent)</span>
+                    {/if}
+                </div>
             </div>
 
             <div class="form-field horizontal">
@@ -333,6 +388,46 @@
         flex: 0 0 120px;
         margin-bottom: 0;
         text-align: right;
+    }
+
+    .screenshot-label {
+        flex: 0 0 120px;
+        font-weight: 600;
+        color: var(--text-primary, #e5e7eb);
+        font-size: 0.9rem;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .screenshot-preview {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    .screenshot-thumb {
+        max-width: 100%;
+        max-height: 120px;
+        border-radius: 6px;
+        border: 1px solid var(--border-medium, #4b5563);
+        object-fit: contain;
+        background: var(--bg-secondary, #1f2937);
+    }
+
+    .screenshot-status {
+        font-size: 0.85rem;
+        color: var(--text-primary, #e5e7eb);
+    }
+
+    .screenshot-status.success {
+        color: var(--color-success, #10b981);
+    }
+
+    .screenshot-status.muted {
+        color: var(--text-secondary, #9ca3af);
     }
 
     .required {

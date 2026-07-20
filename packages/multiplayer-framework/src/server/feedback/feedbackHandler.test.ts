@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { handleFeedback, type FeedbackPlatform } from './feedbackHandler';
+import {
+    handleFeedback,
+    parseScreenshotAttachment,
+    MAX_SCREENSHOT_DATA_URL_LENGTH,
+    type FeedbackPlatform
+} from './feedbackHandler';
 import * as emailService from '../email/emailService';
 import * as envLoader from '../envLoader';
 
@@ -13,6 +18,38 @@ vi.mock('../../shared', () => ({
         error: vi.fn()
     }
 }));
+
+describe('parseScreenshotAttachment', () => {
+    it('parses a jpeg data URL', () => {
+        const result = parseScreenshotAttachment('data:image/jpeg;base64,abc123');
+        expect(result).toEqual({
+            filename: 'bug-screenshot.jpg',
+            content: 'abc123',
+            contentType: 'image/jpeg'
+        });
+    });
+
+    it('parses png and webp data URLs', () => {
+        expect(parseScreenshotAttachment('data:image/png;base64,pngdata')?.filename).toBe(
+            'bug-screenshot.png'
+        );
+        expect(parseScreenshotAttachment('data:image/webp;base64,webpdata')?.filename).toBe(
+            'bug-screenshot.webp'
+        );
+    });
+
+    it('rejects invalid or oversized values', () => {
+        expect(parseScreenshotAttachment(null)).toBeNull();
+        expect(parseScreenshotAttachment('')).toBeNull();
+        expect(parseScreenshotAttachment('data:image/gif;base64,abc')).toBeNull();
+        expect(parseScreenshotAttachment('data:image/jpeg;base64,')).toBeNull();
+        expect(
+            parseScreenshotAttachment(
+                `data:image/jpeg;base64,${'a'.repeat(MAX_SCREENSHOT_DATA_URL_LENGTH)}`
+            )
+        ).toBeNull();
+    });
+});
 
 describe('feedbackHandler', () => {
     let mockEmailService: any;
@@ -215,7 +252,8 @@ describe('feedbackHandler', () => {
                 browser: 'Chrome',
                 problem: 'Game crashes on startup',
                 stepsToReproduce: '1. Open game\n2. Click start',
-                featureDescription: undefined
+                featureDescription: undefined,
+                hasScreenshot: false
             });
 
             expect(mockSendEmail).toHaveBeenCalledWith({
@@ -252,7 +290,8 @@ describe('feedbackHandler', () => {
                 browser: 'Safari',
                 problem: undefined,
                 stepsToReproduce: undefined,
-                featureDescription: 'Add dark mode support'
+                featureDescription: 'Add dark mode support',
+                hasScreenshot: false
             });
 
             expect(mockSendEmail).toHaveBeenCalled();
@@ -281,8 +320,87 @@ describe('feedbackHandler', () => {
                 browser: undefined,
                 problem: 'Test problem',
                 stepsToReproduce: undefined,
-                featureDescription: undefined
+                featureDescription: undefined,
+                hasScreenshot: false
             });
+        });
+
+        it('should attach a valid bug screenshot', async () => {
+            const screenshot = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD';
+            const request = new Request('http://localhost/api/feedback', {
+                method: 'POST',
+                body: JSON.stringify({
+                    type: 'bug',
+                    gameName: 'Test Game',
+                    version: '1.0.0',
+                    problem: 'Visual glitch',
+                    screenshot
+                })
+            });
+
+            const result = await handleFeedback(request, undefined);
+
+            expect(result.status).toBe(200);
+            expect(emailService.formatFeedbackEmail).toHaveBeenCalledWith(
+                expect.objectContaining({ hasScreenshot: true })
+            );
+            expect(mockSendEmail).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    attachments: [
+                        {
+                            filename: 'bug-screenshot.jpg',
+                            content: '/9j/4AAQSkZJRgABAQAAAQABAAD',
+                            contentType: 'image/jpeg'
+                        }
+                    ]
+                })
+            );
+        });
+
+        it('should ignore invalid bug screenshots and still send', async () => {
+            const request = new Request('http://localhost/api/feedback', {
+                method: 'POST',
+                body: JSON.stringify({
+                    type: 'bug',
+                    gameName: 'Test Game',
+                    version: '1.0.0',
+                    problem: 'Test problem',
+                    screenshot: 'not-a-data-url'
+                })
+            });
+
+            const result = await handleFeedback(request, undefined);
+
+            expect(result.status).toBe(200);
+            expect(emailService.formatFeedbackEmail).toHaveBeenCalledWith(
+                expect.objectContaining({ hasScreenshot: false })
+            );
+            expect(mockSendEmail).toHaveBeenCalledWith(
+                expect.not.objectContaining({ attachments: expect.anything() })
+            );
+        });
+
+        it('should ignore screenshots on feature requests', async () => {
+            const request = new Request('http://localhost/api/feedback', {
+                method: 'POST',
+                body: JSON.stringify({
+                    type: 'feature',
+                    gameName: 'Test Game',
+                    version: '1.0.0',
+                    featureDescription: 'Add replay',
+                    screenshot: 'data:image/jpeg;base64,abc123'
+                })
+            });
+
+            const result = await handleFeedback(request, undefined);
+
+            expect(result.status).toBe(200);
+            expect(emailService.formatFeedbackEmail).toHaveBeenCalledWith(
+                expect.objectContaining({ hasScreenshot: false })
+            );
+            expect(mockSendEmail).toHaveBeenCalledWith(
+                expect.not.objectContaining({ attachments: expect.anything() })
+            );
         });
 
         it('should use platform.env when provided', async () => {

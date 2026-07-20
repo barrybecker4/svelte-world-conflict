@@ -141,6 +141,35 @@ describe('emailService', () => {
             expect(body.html).toBe('<p>HTML content</p>');
         });
 
+        it('should include attachments in the Resend payload', async () => {
+            const env = {
+                RESEND_API_KEY: 'test-resend-key',
+                FEEDBACK_FROM_EMAIL: 'test@example.com'
+            };
+            const service = createEmailService(env)!;
+
+            await service.sendEmail({
+                to: 'barrybecker4@gmail.com',
+                subject: 'Bug with screenshot',
+                text: 'Body',
+                attachments: [
+                    {
+                        filename: 'bug-screenshot.jpg',
+                        content: '/9j/4AAQ',
+                        contentType: 'image/jpeg'
+                    }
+                ]
+            });
+
+            const body = JSON.parse(fetchCalls[0].options.body as string);
+            expect(body.attachments).toEqual([
+                {
+                    filename: 'bug-screenshot.jpg',
+                    content: '/9j/4AAQ'
+                }
+            ]);
+        });
+
         it('should throw error when Resend API returns error', async () => {
             global.fetch = vi.fn(async () => {
                 return new Response('API Error', { status: 400 });
@@ -229,6 +258,35 @@ describe('emailService', () => {
             expect(headers['Content-Type']).toBe('application/json');
         });
 
+        it('should forward attachments to the generic endpoint', async () => {
+            const env = {
+                EMAIL_ENDPOINT: 'https://api.example.com/send-email'
+            };
+            const service = createEmailService(env)!;
+
+            await service.sendEmail({
+                to: 'barrybecker4@gmail.com',
+                subject: 'Bug with screenshot',
+                text: 'Body',
+                attachments: [
+                    {
+                        filename: 'bug-screenshot.png',
+                        content: 'iVBOR',
+                        contentType: 'image/png'
+                    }
+                ]
+            });
+
+            const body = JSON.parse(fetchCalls[0].options.body as string);
+            expect(body.attachments).toEqual([
+                {
+                    filename: 'bug-screenshot.png',
+                    content: 'iVBOR',
+                    contentType: 'image/png'
+                }
+            ]);
+        });
+
         it('should throw error when generic endpoint returns error', async () => {
             global.fetch = vi.fn(async () => {
                 return new Response('Service Error', { status: 503 });
@@ -270,6 +328,19 @@ describe('emailService', () => {
             expect(result.text).toContain('Problem:\nGame crashes on startup');
             expect(result.text).toContain('Steps to Reproduce:\n1. Open game\n2. Click start\n3. Game crashes');
             expect(result.html).toContain('<h2>Bug Report</h2>');
+        });
+
+        it('should note when a screenshot is attached', () => {
+            const result = formatFeedbackEmail({
+                type: 'bug',
+                gameName: 'Test Game',
+                version: '1.0.0',
+                problem: 'Visual bug',
+                hasScreenshot: true
+            });
+
+            expect(result.text).toContain('Screenshot: attached');
+            expect(result.html).toContain('See attachment');
         });
 
         it('should format feature request email correctly', () => {

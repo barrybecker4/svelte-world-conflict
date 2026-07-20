@@ -103,6 +103,7 @@ export * from './utils/slotUtils';
 export { getLobbySlotInfo } from './utils/lobbySlotInfo';
 export { getWaitingRoomSlotInfo, type WaitingRoomSlotInfo } from './utils/waitingRoomSlotInfo';
 export * from './utils/browserDetection';
+export * from './utils/captureGameScreenshot';
 export * from './utils/gameInfo';
 export * from './utils/gameId';
 export * from './utils/inviteLink';

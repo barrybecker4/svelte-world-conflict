@@ -3,7 +3,11 @@
  * Returns a plain object { status, body } to avoid framework dependencies
  */
 
-import { createEmailService, formatFeedbackEmail } from '../email/emailService';
+import {
+    createEmailService,
+    formatFeedbackEmail,
+    type EmailAttachment
+} from '../email/emailService';
 import { getEnv } from '../envLoader';
 import { logger } from '../../shared';
 
@@ -13,6 +17,51 @@ import { logger } from '../../shared';
  */
 export interface FeedbackPlatform {
     env?: Record<string, unknown>;
+}
+
+/** ~1.5MB data URL ceiling (matches client capture limit). */
+export const MAX_SCREENSHOT_DATA_URL_LENGTH = 1_500_000;
+
+const SCREENSHOT_DATA_URL_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/;
+
+/**
+ * Parse an optional screenshot data URL into an email attachment.
+ * Invalid or oversized values return null (best-effort; do not fail the report).
+ */
+export function parseScreenshotAttachment(screenshot: unknown): EmailAttachment | null {
+    if (typeof screenshot !== 'string' || !screenshot) {
+        return null;
+    }
+
+    if (screenshot.length > MAX_SCREENSHOT_DATA_URL_LENGTH) {
+        return null;
+    }
+
+    const match = screenshot.match(SCREENSHOT_DATA_URL_RE);
+    if (!match) {
+        return null;
+    }
+
+    const mimeSubtype = match[1];
+    const base64 = match[2].replace(/\s+/g, '');
+    if (!base64) {
+        return null;
+    }
+
+    const ext = mimeSubtype === 'jpeg' ? 'jpg' : mimeSubtype;
+    return {
+        filename: `bug-screenshot.${ext}`,
+        content: base64,
+        contentType: `image/${mimeSubtype}`
+    };
+}
+
+function logFeedbackWithoutEmail(body: Record<string, unknown>): void {
+    const { screenshot, ...rest } = body;
+    logger.info('Feedback received (not sent via email):', {
+        ...rest,
+        screenshot: typeof screenshot === 'string' && screenshot.length > 0 ? 'present' : 'absent'
+    });
 }
 
 /**
@@ -37,6 +86,7 @@ export async function handleFeedback(
             problem?: string;
             stepsToReproduce?: string;
             featureDescription?: string;
+            screenshot?: string;
         };
 
         // Validate required fields
@@ -68,6 +118,9 @@ export async function handleFeedback(
             };
         }
 
+        const screenshotAttachment =
+            body.type === 'bug' ? parseScreenshotAttachment(body.screenshot) : null;
+
         // Get email service
         // getEnv handles fallback to .dev.vars when platform.env is empty (vite dev mode)
         const env = await getEnv(platform?.env);
@@ -75,8 +128,7 @@ export async function handleFeedback(
 
         if (!emailService) {
             logger.warn('Email service not configured. Feedback not sent.');
-            // Still return success so users don't see errors, but log the feedback
-            logger.info('Feedback received (not sent via email):', body);
+            logFeedbackWithoutEmail(body as Record<string, unknown>);
             return {
                 status: 200,
                 body: { success: true, message: 'Feedback received (email not configured)' }
@@ -87,7 +139,7 @@ export async function handleFeedback(
         const recipientEmail = env.FEEDBACK_EMAIL as string | undefined;
         if (!recipientEmail) {
             logger.warn('FEEDBACK_EMAIL not configured. Feedback not sent.');
-            logger.info('Feedback received (not sent via email):', body);
+            logFeedbackWithoutEmail(body as Record<string, unknown>);
             return {
                 status: 200,
                 body: { success: true, message: 'Feedback received (email not configured)' }
@@ -103,17 +155,22 @@ export async function handleFeedback(
             browser: body.browser,
             problem: body.problem,
             stepsToReproduce: body.stepsToReproduce,
-            featureDescription: body.featureDescription
+            featureDescription: body.featureDescription,
+            hasScreenshot: screenshotAttachment !== null
         });
 
         await emailService.sendEmail({
             to: recipientEmail,
             subject: emailContent.subject,
             text: emailContent.text,
-            html: emailContent.html
+            html: emailContent.html,
+            ...(screenshotAttachment ? { attachments: [screenshotAttachment] } : {})
         });
 
-        logger.info(`Feedback email sent successfully: ${body.type} for ${body.gameName} v${body.version}`);
+        logger.info(
+            `Feedback email sent successfully: ${body.type} for ${body.gameName} v${body.version}` +
+                (screenshotAttachment ? ' (with screenshot)' : '')
+        );
 
         return {
             status: 200,
