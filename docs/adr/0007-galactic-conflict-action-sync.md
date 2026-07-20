@@ -27,7 +27,7 @@ Galactic Conflict is real-time and **Pages-authoritative** (no per-game room Dur
 
 5. **No `gameUpdate` for ACTIVE play** — clients ignore legacy `gameUpdate` when `status === 'ACTIVE'`. Waiting-room lifecycle events keep custom payloads.
 
-6. **v1 simulation granularity**: one `advanceSimulation` action per `processGameEvents` cycle (bundles armada arrivals, ticks, AI). Finer per-step actions are a future optimization.
+6. **v1 simulation granularity**: one `advanceSimulation` action per `processGameEvents` cycle (bundles armada arrivals, ticks, AI). Finer per-step actions are a future optimization. See [ADR 0014](0014-galactic-conflict-simulation-follow-ups.md).
 
 ## Consequences
 
@@ -40,4 +40,5 @@ Galactic Conflict is real-time and **Pages-authoritative** (no per-game room Dur
 
 - [ADR 0005 — Action-sync protocol](0005-action-sync-protocol.md)
 - [ADR 0006 — World Conflict action-sync](0006-world-conflict-action-sync.md)
+- [ADR 0014 — Galactic Conflict simulation follow-ups](0014-galactic-conflict-simulation-follow-ups.md)
 - [packages/galactic-conflict/CONTEXT.md](../packages/galactic-conflict/CONTEXT.md)

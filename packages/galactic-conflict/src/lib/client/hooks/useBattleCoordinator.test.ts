@@ -96,7 +96,7 @@ describe('useBattleCoordinator.getDisplayPlanet', () => {
         vi.useRealTimers();
     });
 
-    it('freezes defender ships during battle and shows real planet after outcome', async () => {
+    it('freezes defender ships during battle and shows replay survivors at outcome', async () => {
         const { getDisplayPlanet } = useBattleCoordinator();
         const realPlanet = {
             id: 1,
@@ -113,6 +113,8 @@ describe('useBattleCoordinator.getDisplayPlanet', () => {
                 id: 'freeze-1',
                 defenderPlayerId: 1,
                 defenderInitialShips: 1,
+                winnerId: 0,
+                winnerShipsRemaining: 16,
                 rounds: []
             })
         );
@@ -125,6 +127,38 @@ describe('useBattleCoordinator.getDisplayPlanet', () => {
         const afterOutcome = getDisplayPlanet(realPlanet, get(battleAnimations));
         expect(afterOutcome.ownerId).toBe(0);
         expect(afterOutcome.ships).toBe(16);
+    });
+
+    it('shows battle survivors at outcome even when live planet already includes post-battle builds (3 vs 8)', async () => {
+        const { getDisplayPlanet } = useBattleCoordinator();
+        // Live state after same-tick AI build (survivors 3 + built 5)
+        const livePlanet = {
+            id: 1,
+            name: 'Zeta Prime',
+            ownerId: 0,
+            ships: 8,
+            volume: 1,
+            resources: 0,
+            position: { x: 0, y: 0 }
+        } as Planet;
+
+        queueBattleReplay(
+            createReplay({
+                id: 'outcome-mismatch',
+                attackerPlayerId: 0,
+                defenderPlayerId: 1,
+                attackerInitialShips: 4,
+                defenderInitialShips: 4,
+                winnerId: 0,
+                winnerShipsRemaining: 3,
+                rounds: []
+            })
+        );
+
+        await vi.advanceTimersByTimeAsync(600 + 100);
+        const afterOutcome = getDisplayPlanet(livePlanet, get(battleAnimations));
+        expect(afterOutcome.ownerId).toBe(0);
+        expect(afterOutcome.ships).toBe(3);
     });
 });
 

@@ -3,6 +3,7 @@ import type { AdvanceSimulationPresentation } from '$lib/game/actions/types';
 import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
 import { battleAnimations, processNewBattleReplays } from '$lib/client/stores/battleAnimationStore';
 import { extractReplayIds, hasNewReplays } from '$lib/client/utils/eventProcessing';
+import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 let lastReplayIds: string[] = [];
 
@@ -44,7 +45,17 @@ export function useBattleCoordinator() {
         for (const anim of animations.values()) {
             if (anim.replay.planetId === planet.id && anim.preBattlePlanetState) {
                 if (anim.phase === 'outcome' || anim.phase === 'done') {
-                    return planet;
+                    // Show this battle's result, not live planet (which may already
+                    // include same-tick AI builds or later reinforcements).
+                    const { replay } = anim;
+                    const winnerIsNeutral =
+                        replay.winnerId === null ||
+                        replay.winnerId === GALACTIC_CONSTANTS.NEUTRAL_PLAYER_ID;
+                    return {
+                        ...planet,
+                        ownerId: winnerIsNeutral ? null : replay.winnerId,
+                        ships: replay.winnerShipsRemaining
+                    };
                 }
                 return {
                     ...planet,
