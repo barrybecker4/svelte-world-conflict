@@ -10,6 +10,7 @@
     export let planets: Planet[];
     export let players: Player[];
     export let currentPlayerId: number | null = null;
+    export let armadaSpeed: number = GALACTIC_CONSTANTS.DEFAULT_ARMADA_SPEED;
     export let preselectedDestination: Planet | null = null;
 
     const dispatch = createEventDispatcher();
@@ -62,7 +63,7 @@
     }
 
     $: travelTimeMs = selectedDestination
-        ? calculateTravelTime(currentSourcePlanet, selectedDestination, GALACTIC_CONSTANTS.DEFAULT_ARMADA_SPEED)
+        ? calculateTravelTime(currentSourcePlanet, selectedDestination, armadaSpeed)
         : 0;
     $: travelTimeSeconds = Math.round(travelTimeMs / 1000);
 

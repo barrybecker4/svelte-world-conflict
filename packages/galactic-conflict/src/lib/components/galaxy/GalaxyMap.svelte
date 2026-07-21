@@ -40,7 +40,7 @@
     let svgElement: SVGSVGElement;
     let hoveredPlanetId: number | null = null;
 
-    // Use animation time hook
+    // Smooth RAF-driven time for armada travel interpolation
     const currentTime = useAnimationTime(() => !isGameCompleted(gameState));
 
     // Use drag and drop hook

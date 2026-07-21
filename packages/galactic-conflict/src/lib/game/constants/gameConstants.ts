@@ -118,6 +118,13 @@ export const GALACTIC_CONSTANTS = {
     /** Maximum dice defender can roll */
     MAX_DEFENDER_DICE: 2,
 
+    /**
+     * Minimum time an armada must be in transit before arrival can resolve.
+     * Guards against clock skew processing a just-created armada immediately.
+     * Arrival wakeup scheduling must use the same value.
+     */
+    MIN_ARMADA_TRAVEL_TIME_MS: 400,
+
     // ==================== UI AND ANIMATIONS ====================
 
     /** Duration for ship movement animations (ms) */

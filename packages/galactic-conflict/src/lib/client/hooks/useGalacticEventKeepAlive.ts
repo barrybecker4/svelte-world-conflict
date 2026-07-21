@@ -13,9 +13,12 @@ import { getNextArmadaArrivalDelayMs } from './armadaArrivalScheduler';
  * This keep-alive only runs when:
  * - Tab is visible (not hidden)
  * - Game is active (not completed)
- * - Less than 10 minutes since last user activity
+ * - User was active recently, OR armadas are still in transit
  *
- * Also schedules a one-shot wakeup near the next armada arrivalTime so
+ * Inactivity must not permanently stop processing while fleets are airborne —
+ * otherwise the client shows fleets parked on planets with no battle.
+ *
+ * Also schedules a one-shot wakeup at the next processable arrival time so
  * battles resolve shortly after visual landing (not only on the 2s poll).
  *
  * @param processEvents Called periodically to process pending game events and sync state.
@@ -43,6 +46,7 @@ export function startGalacticEventKeepAlive(processEvents: () => Promise<void>):
         if (isTabVisible) {
             lastActivityTime = Date.now(); // Reset on tab focus
             scheduleArrivalWakeup();
+            void triggerProcessEvents();
         }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -68,6 +72,10 @@ export function startGalacticEventKeepAlive(processEvents: () => Promise<void>):
         }
     }
 
+    function hasArmadasInTransit(): boolean {
+        return (get(gameState)?.armadas?.length ?? 0) > 0;
+    }
+
     function shouldProcess(): boolean {
         const currentState = get(gameState);
         if (currentState?.status === 'COMPLETED') {
@@ -75,6 +83,10 @@ export function startGalacticEventKeepAlive(processEvents: () => Promise<void>):
         }
         if (!isTabVisible) {
             return false;
+        }
+        // Fleets in transit always need process-events — do not stall on idle timeout
+        if (hasArmadasInTransit()) {
+            return true;
         }
         const timeSinceActivity = Date.now() - lastActivityTime;
         if (timeSinceActivity > INACTIVITY_TIMEOUT_MS) {
@@ -115,6 +127,11 @@ export function startGalacticEventKeepAlive(processEvents: () => Promise<void>):
             return;
         }
 
+        // Overdue armadas: rely on the 2s interval (avoid sync re-entry from triggerProcessEvents).
+        if (delayMs === 0) {
+            return;
+        }
+
         arrivalTimeoutId = setTimeout(() => {
             arrivalTimeoutId = null;
             void triggerProcessEvents();
@@ -137,14 +154,9 @@ export function startGalacticEventKeepAlive(processEvents: () => Promise<void>):
             return;
         }
 
-        const timeSinceActivity = Date.now() - lastActivityTime;
-        if (timeSinceActivity > INACTIVITY_TIMEOUT_MS) {
-            logger.debug(
-                `Inactive for ${Math.round(timeSinceActivity / 1000)}s - stopping event processing keep-alive`
-            );
-            stopInterval();
-            clearArrivalWakeup();
-            cleanupListeners();
+        // Pause (do not tear down) when idle with no fleets — activity / new armadas resume
+        if (!shouldProcess()) {
+            logger.debug('Inactive with no armadas in transit - pausing event processing keep-alive');
             return;
         }
 

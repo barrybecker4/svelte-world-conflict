@@ -557,6 +557,7 @@
         planets={$gameState.planets}
         players={$gameState.players}
         currentPlayerId={$currentPlayerId}
+        armadaSpeed={$gameState.armadaSpeed}
         preselectedDestination={destinationPlanet}
         on:send={handleSendArmada}
         on:close={() => {

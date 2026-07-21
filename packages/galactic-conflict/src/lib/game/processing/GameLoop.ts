@@ -16,12 +16,6 @@ import { processAITurns } from '$lib/game/ai';
 import { hasArmadaArrived } from '$lib/game/entities/Armada';
 
 /**
- * Minimum time an armada must be in transit before it can be processed as arrived.
- * This prevents newly created armadas from being immediately processed due to clock skew.
- */
-const MIN_ARMADA_TRAVEL_TIME_MS = 400;
-
-/**
  * Buffer time added to game state's lastUpdateTime when processing events.
  * Prevents processing events that were created in the same millisecond as the last update.
  */
@@ -53,11 +47,12 @@ function processArrivedArmadas(
         }
 
         // Check minimum travel time to prevent processing newly created armadas
+        const minTravelMs = GALACTIC_CONSTANTS.MIN_ARMADA_TRAVEL_TIME_MS;
         const timeInTransit = currentTime - armada.departureTime;
-        if (timeInTransit < MIN_ARMADA_TRAVEL_TIME_MS) {
+        if (timeInTransit < minTravelMs) {
             logger.debug(
                 `[GameLoop] Skipping armada ${armada.id} - not enough time in transit: ` +
-                    `${timeInTransit}ms < ${MIN_ARMADA_TRAVEL_TIME_MS}ms ` +
+                    `${timeInTransit}ms < ${minTravelMs}ms ` +
                     `(departureTime=${new Date(armada.departureTime).toISOString()}, ` +
                     `arrivalTime=${new Date(armada.arrivalTime).toISOString()}, ` +
                     `currentTime=${new Date(currentTime).toISOString()})`
