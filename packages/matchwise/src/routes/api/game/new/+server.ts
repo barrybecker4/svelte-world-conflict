@@ -7,24 +7,19 @@ import { handleApiError, generateGameId } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { resolveCreateGameOptions } from '$lib/game/gameOptions';
-import { redactGameForApi } from '$lib/game/redact';
+import { parseCreateGameBody } from '$lib/server/requestBodies';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ request, platform }) => {
     try {
-        const body = (await request.json()) as {
-            playerName?: string;
-            maxPlayers?: number;
-            showTriads?: boolean;
-        };
-        const playerName = (body.playerName ?? '').trim();
-        if (!playerName) {
-            return json({ error: 'Player name is required' }, { status: 400 });
+        const parsed = parseCreateGameBody(await request.json());
+        if (!parsed.ok) {
+            return json({ error: parsed.error }, { status: parsed.status });
         }
 
-        const { maxPlayers, settings } = resolveCreateGameOptions(body);
+        const { maxPlayers, settings } = resolveCreateGameOptions(parsed.value);
         const gameId = generateGameId();
-        const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, settings);
+        const game = createNewGameRecord(gameId, parsed.value.playerName, maxPlayers, PLAYER_COLORS, settings);
 
         const plat = requirePlatform(platform);
         const storage = GameStorage.create(plat);

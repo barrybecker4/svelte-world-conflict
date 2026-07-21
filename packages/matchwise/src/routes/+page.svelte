@@ -1,24 +1,22 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage } from 'shared-ui';
+    import { Lobby, Home, Button, useLobbyHomePage } from 'shared-ui';
     import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS } from '$lib/game/constants';
     import { clampMaxPlayers } from '$lib/game/gameOptions';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
-    import { VERSION } from '$lib/version';
     import {
         GAME_HOME_TAGLINE,
         GAME_IDENTIFIER,
-        GAME_INSTRUCTIONS_SUBTITLE,
         GAME_TITLE
     } from '$lib/config/gameBranding';
     import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
     import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
-    import { saveMatchwisePlayerSession } from '$lib/client/playerSession';
-    import { joinMatchwiseGame } from '$lib/client/playerSession';
+    import NewGameDialog from '$lib/components/NewGameDialog.svelte';
+    import MatchwiseInstructionsModal from '$lib/components/MatchwiseInstructionsModal.svelte';
+    import { joinMatchwiseGame, saveMatchwisePlayerSession } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
 
     const storage = createClientStorage({ prefix: 'matchwise_' });
@@ -65,57 +63,20 @@
     }
 </script>
 
-{#if showInstructionsModal}
-    <GameInstructionsModal
-        tutorialCards={TUTORIAL_CARDS}
-        gameTitle={GAME_TITLE}
-        subtitle={GAME_INSTRUCTIONS_SUBTITLE}
-        userName={lobby.playerName || undefined}
-        version={VERSION}
-        oncomplete={() => (showInstructionsModal = false)}
-        onclose={() => (showInstructionsModal = false)}
-    >
-        {#snippet legalFooter()}
-            <LegalFooter />
-        {/snippet}
-    </GameInstructionsModal>
-{/if}
+<MatchwiseInstructionsModal
+    open={showInstructionsModal}
+    userName={lobby.playerName || undefined}
+    onclose={() => (showInstructionsModal = false)}
+/>
 
-{#if showNewGameDialog && lobby.view === 'home'}
-    <div
-        class="dialog-backdrop"
-        role="presentation"
-        onclick={() => (showNewGameDialog = false)}
-        onkeydown={e => {
-            if (e.key === 'Escape') showNewGameDialog = false;
-        }}
-    >
-        <div
-            class="dialog-wrap"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="new-game-title"
-            tabindex="-1"
-            onclick={e => e.stopPropagation()}
-            onkeydown={e => e.stopPropagation()}
-        >
-            <Panel variant="dark" size="md" customClass="new-game-panel">
-                <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
-                <p class="dialog-hint">Choose how many player seats to open. The host starts when ready.</p>
-                <div class="dialog-fields">
-                    <NewGameOptionsFields bind:maxPlayers bind:showTriads />
-                </div>
-                {#if lobby.error}
-                    <p class="dialog-err">{lobby.error}</p>
-                {/if}
-                <div class="dialog-actions">
-                    <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
-                    <Button variant="primary" onclick={createAndGo}>Create Game</Button>
-                </div>
-            </Panel>
-        </div>
-    </div>
-{/if}
+<NewGameDialog
+    open={showNewGameDialog && lobby.view === 'home'}
+    bind:maxPlayers
+    bind:showTriads
+    error={lobby.error}
+    onclose={() => (showNewGameDialog = false)}
+    oncreate={createAndGo}
+/>
 
 {#if lobby.view === 'name'}
     <div class="name-screen">
@@ -233,45 +194,6 @@
         border: 1px solid var(--color-border, #3a4556);
         background: var(--color-surface-raised, #252d3a);
         color: #fafafa;
-    }
-
-    .dialog-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.65);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 50;
-        padding: 1rem;
-    }
-
-    .dialog-wrap {
-        width: min(100%, 24rem);
-    }
-
-    .dialog-title {
-        font-size: 1.125rem;
-        margin-bottom: 0.5rem;
-    }
-
-    .dialog-hint {
-        font-size: 0.875rem;
-        color: #a1a1aa;
-        margin-bottom: 1rem;
-    }
-
-    .dialog-err {
-        color: #f87171;
-        font-size: 0.875rem;
-        margin-top: 0.75rem;
-    }
-
-    .dialog-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.5rem;
-        margin-top: 1rem;
     }
 
     .lobby-page {

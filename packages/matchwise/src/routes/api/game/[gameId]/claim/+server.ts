@@ -6,25 +6,17 @@ import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
 import { claimMatch } from '$lib/game/logic';
-import type { GameRecord } from '$lib/game/types';
+import { parseClaimBody } from '$lib/server/requestBodies';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const { gameId } = params;
-        const body = (await request.json()) as {
-            playerSlotIndex?: number;
-            cardIds?: string[];
-        };
-        const slot = body.playerSlotIndex;
-        const cardIds = body.cardIds;
-
-        if (typeof slot !== 'number' || slot < 0) {
-            return json({ error: 'playerSlotIndex is required' }, { status: 400 });
+        const parsed = parseClaimBody(await request.json());
+        if (!parsed.ok) {
+            return json({ error: parsed.error }, { status: parsed.status });
         }
-        if (!Array.isArray(cardIds) || cardIds.length !== 3) {
-            return json({ error: 'cardIds must contain exactly three card ids' }, { status: 400 });
-        }
+        const { playerSlotIndex: slot, cardIds } = parsed.value;
 
         const plat = requirePlatform(platform);
         const storage = GameStorage.create(plat);
@@ -43,7 +35,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const expectedVersion = game.lastUpdateAt;
         const result = claimMatch(game, slot, cardIds);
-        const completed = (game.status as GameRecord['status']) === 'COMPLETED';
+        const completed = game.matchwise.winnerSlots != null;
         game.lastUpdateAt = Date.now();
 
         try {

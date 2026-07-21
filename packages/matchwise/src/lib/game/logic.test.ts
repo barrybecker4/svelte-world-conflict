@@ -15,7 +15,7 @@ import {
     isPracticeGame
 } from './logic';
 import { createNewGameRecord } from './initialState';
-import { CARDS_PER_REFILL, INITIAL_VISIBLE_CARDS, PLAYER_COLORS } from './constants';
+import { CARDS_PER_REFILL, INITIAL_VISIBLE_CARDS, PLAYER_COLORS, RECENT_CLAIMS_CAP } from './constants';
 import type { MatchwiseCard, MatchwiseGameState } from './types';
 
 describe('createFullDeck', () => {
@@ -140,6 +140,8 @@ describe('claimMatch', () => {
         expect(result.ok).toBe(true);
         expect(game.matchwise.scores['0']).toBe(1);
         expect(game.matchwise.lastClaim?.valid).toBe(true);
+        expect(game.matchwise.recentClaims).toHaveLength(1);
+        expect(game.matchwise.recentClaims[0]).toEqual(game.matchwise.lastClaim);
         expect(game.matchwise.foundMatchesBySlot['0']).toHaveLength(1);
     });
 
@@ -213,6 +215,21 @@ describe('claimMatch', () => {
         expect(result.ok).toBe(false);
         expect(game.matchwise.lastClaim?.valid).toBe(false);
         expect(game.matchwise.lastClaim?.cardIds).toEqual(wrong);
+        expect(game.matchwise.recentClaims).toHaveLength(1);
+        expect(game.matchwise.recentClaims[0]?.valid).toBe(false);
+    });
+
+    it('caps recentClaims and keeps lastClaim as the latest', () => {
+        const game = activeGame();
+        for (let i = 0; i < RECENT_CLAIMS_CAP + 3; i++) {
+            claimMatch(game, 0, findInvalidTriad(game.matchwise));
+        }
+        expect(game.matchwise.recentClaims).toHaveLength(RECENT_CLAIMS_CAP);
+        expect(game.matchwise.lastClaim?.seq).toBe(game.matchwise.claimSeq);
+        expect(game.matchwise.recentClaims.at(-1)?.seq).toBe(game.matchwise.claimSeq);
+        expect(game.matchwise.recentClaims[0]?.seq).toBe(
+            game.matchwise.claimSeq - RECENT_CLAIMS_CAP + 1
+        );
     });
 
     it('penalizes wrong claims when score is above zero', () => {

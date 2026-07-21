@@ -3,7 +3,8 @@ import {
     CARDS_PER_REFILL,
     DEFAULT_SHOW_TRIADS,
     INITIAL_VISIBLE_CARDS,
-    MAX_VISIBLE_CARDS
+    MAX_VISIBLE_CARDS,
+    RECENT_CLAIMS_CAP
 } from './constants';
 import { formatTraitValues, TRAIT_KEYS, TRAIT_LABELS } from './traitLabels';
 
@@ -208,6 +209,7 @@ export function createInitialMatchwiseState(settings?: Partial<MatchwiseSettings
         winnerSlots: null,
         claimSeq: 0,
         lastClaim: null,
+        recentClaims: [],
         foundMatchesBySlot: {}
     };
 }
@@ -238,6 +240,7 @@ export function beginMatchwiseGame(game: GameRecord): void {
         winnerSlots: null,
         claimSeq: 0,
         lastClaim: null,
+        recentClaims: [],
         foundMatchesBySlot: {}
     };
     autoDealIfNoMatch(state);
@@ -256,7 +259,7 @@ function recordClaimEvent(
     slotsBefore: (string | null)[]
 ): void {
     state.claimSeq += 1;
-    state.lastClaim = {
+    const event = {
         seq: state.claimSeq,
         slotIndex,
         cardIds,
@@ -264,6 +267,13 @@ function recordClaimEvent(
         at: Date.now(),
         slotsBefore: [...slotsBefore]
     };
+    state.lastClaim = event;
+    const recent = state.recentClaims ?? [];
+    recent.push(event);
+    while (recent.length > RECENT_CLAIMS_CAP) {
+        recent.shift();
+    }
+    state.recentClaims = recent;
 }
 
 function appendFoundMatch(state: MatchwiseGameState, slotIndex: number, cardIds: [string, string, string]): void {
@@ -352,10 +362,16 @@ function applyWrongClaim(state: MatchwiseGameState, key: string, reason: string)
 }
 
 export function normalizeMatchwiseState(state: MatchwiseGameState): MatchwiseGameState {
+    const lastClaim = state.lastClaim ?? null;
+    let recentClaims = state.recentClaims ?? [];
+    if (recentClaims.length === 0 && lastClaim) {
+        recentClaims = [lastClaim];
+    }
     return {
         ...state,
         claimSeq: state.claimSeq ?? 0,
-        lastClaim: state.lastClaim ?? null,
+        lastClaim,
+        recentClaims,
         foundMatchesBySlot: state.foundMatchesBySlot ?? {}
     };
 }

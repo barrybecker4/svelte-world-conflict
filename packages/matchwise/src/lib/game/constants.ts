@@ -22,6 +22,9 @@ export const INITIAL_VISIBLE_CARDS = 12;
 export const MAX_VISIBLE_CARDS = 20;
 export const CARDS_PER_REFILL = 3;
 
+/** Ring buffer of recent claim events for client animation catch-up. */
+export const RECENT_CLAIMS_CAP = 16;
+
 export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
 export const HUE_COLORS = ['#27a645', '#e84393', '#1cb3d9'] as const;

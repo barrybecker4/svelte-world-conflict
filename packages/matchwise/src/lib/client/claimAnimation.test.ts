@@ -72,6 +72,7 @@ describe('buildClaimSnapshot', () => {
             winnerSlots: null,
             claimSeq: 2,
             lastClaim: claim,
+            recentClaims: [claim],
             foundMatchesBySlot: {}
         };
         const snapshot = buildClaimSnapshot(claim, authoritative);

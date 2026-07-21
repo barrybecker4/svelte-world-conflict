@@ -46,6 +46,8 @@ export interface MatchwiseGameState {
     winnerSlots: number[] | null;
     claimSeq: number;
     lastClaim: MatchwiseClaimEvent | null;
+    /** Capped recent claim events (oldest first) for ordered animation catch-up. */
+    recentClaims: MatchwiseClaimEvent[];
     foundMatchesBySlot: Record<string, MatchwiseFoundMatch[]>;
 }
 

@@ -30,7 +30,7 @@ The remaining shuffled cards not yet face-up on the board.
 A fixed grid position on the board. Removing a card leaves an empty slot (`null`) until a replacement is dealt into that position.
 
 **Claim event**:
-Server-recorded result of a submitted triad (`lastClaim`), including claimer, card ids, and whether the claim was valid. Drives synchronized reveal animations on all clients.
+Server-recorded result of a submitted triad (`lastClaim` / `recentClaims`), including claimer, card ids, and whether the claim was valid. `recentClaims` is a capped ring of recent events so clients can animate rapid claims in order; `lastClaim` is the latest entry.
 
 **Found match history**:
 Per-player log of successful matches (`foundMatchesBySlot`), shown in the scoreboard when hovering or clicking a player name.
