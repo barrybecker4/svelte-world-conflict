@@ -60,7 +60,7 @@
                 class:turn={game.babble.playMode === 'turn' &&
                     p.slotIndex === game.babble.currentPlayerSlot}
             >
-                <span class="name" style:--c={p.color}>{p.name}</span>
+                <span class="name" style:--c={p.color} title={p.name}>{p.name}</span>
                 <span class="score">{game.babble.scores[String(p.slotIndex)] ?? 0}</span>
             </li>
         {/each}
@@ -165,6 +165,7 @@
     .scores li {
         display: flex;
         justify-content: space-between;
+        align-items: center;
         gap: 0.75rem;
         font-size: 0.875rem;
         padding: 0.25rem 0.5rem;
@@ -174,6 +175,7 @@
             border-color 0.2s ease,
             background-color 0.2s ease,
             box-shadow 0.2s ease;
+        min-width: 0;
     }
 
     .scores li.me .name {
@@ -193,10 +195,16 @@
 
     .name {
         color: var(--c, #e2e8f0);
+        flex: 1 1 0%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .score {
         font-variant-numeric: tabular-nums;
+        flex-shrink: 0;
     }
 
     .meta {

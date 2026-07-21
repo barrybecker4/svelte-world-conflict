@@ -5,6 +5,7 @@
     import type { ActionReturn } from 'svelte/action';
     import { getDisplayCredits, syncDisplayCredits, displayCreditsStore } from '$lib/client/stores/deferredPresentationStore';
     import { get } from 'svelte/store';
+    import { TruncatedName } from 'shared-ui';
 
     interface Props {
         gameState: GalactopolyGameStateData;
@@ -71,7 +72,7 @@
         >
             <div class="player-row-name">
                 <PlayerBadge token={player.token} slotIndex={player.slotIndex} size="list" title={player.name} />
-                <span>{player.name}</span>
+                <TruncatedName name={player.name} />
             </div>
             <div
                 class="player-row-credits"
@@ -95,11 +96,13 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 0.5rem;
         padding: 0.2rem 0.5rem;
         border-radius: 0.375rem;
         font-size: clamp(0.95rem, 1.75vmin, 1.5rem);
         transition: all 0.2s;
         background-color: rgba(30, 41, 59, 0.3);
+        min-width: 0;
     }
 
     .player-row.current-player {
@@ -114,6 +117,8 @@
         gap: 0.5rem;
         color: #e2e8f0;
         font-weight: 500;
+        min-width: 0;
+        flex: 1 1 0%;
     }
 
     .player-row.current-player .player-row-name {
@@ -125,6 +130,7 @@
         color: #cbd5e1;
         font-weight: 600;
         font-size: clamp(0.95rem, 1.75vmin, 1.5rem);
+        flex-shrink: 0;
     }
 
     .player-row.current-player .player-row-credits {

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, Modal } from 'shared-ui';
+    import { Button, Modal, TruncatedName } from 'shared-ui';
     import type { GameRecord, Player } from '$lib/game/types';
     import SudokuGrid from './SudokuGrid.svelte';
     import { formatElapsedMs } from '$lib/formatElapsed';
@@ -125,7 +125,7 @@
                                 >
                                     <span class="contribution-name">
                                         <span class="player-dot" style="background: {player.color}" aria-hidden="true"></span>
-                                        {player.name}
+                                        <TruncatedName name={player.name} />
                                         {#if mySlotIndex === player.slotIndex}
                                             <span class="you-label">(you)</span>
                                         {/if}
@@ -390,7 +390,7 @@
 
     .contribution-row {
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: 0.25rem 0.75rem;
         align-items: center;
     }
@@ -401,6 +401,7 @@
         gap: 0.4rem;
         font-size: 0.875rem;
         color: #e4e4e7;
+        min-width: 0;
     }
 
     .player-dot {
@@ -413,6 +414,7 @@
     .you-label {
         font-size: 0.75rem;
         color: #a1a1aa;
+        flex-shrink: 0;
     }
 
     .contribution-value {
@@ -420,6 +422,7 @@
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         color: var(--game-accent-primary, #34d399);
+        flex-shrink: 0;
     }
 
     .contribution-bar {

@@ -13,6 +13,7 @@ import {
     findFirstOpenConfiguredSlot,
     joinPendingGameWithRetry,
     logger,
+    validatePlayerNameLength,
     validatePlayerNameNotDuplicate
 } from 'multiplayer-framework/shared';
 import {
@@ -112,8 +113,9 @@ async function startGameIfReady(
 }
 
 export async function handleJoinGame(body: JoinGameBody, gameId: string, platform: App.Platform): Promise<Response> {
-    if (!body.playerName?.trim()) {
-        return json({ error: 'Player name is required' }, { status: 400 });
+    const nameLength = validatePlayerNameLength(body.playerName ?? '');
+    if (!nameLength.valid) {
+        return json({ error: nameLength.error }, { status: 400 });
     }
 
     const setupValidation = validatePlayerSetup(body.playerSetup);

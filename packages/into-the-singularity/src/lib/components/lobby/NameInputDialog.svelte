@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     interface Props {
         playerName: string;
@@ -34,6 +35,7 @@
                 placeholder="Your name"
                 class="name-input"
                 data-testid="player-name-input"
+                maxlength={PLAYER_NAME_MAX_LENGTH}
                 required
             />
             <button type="submit" class="submit-btn" data-testid="player-name-submit">Continue</button>

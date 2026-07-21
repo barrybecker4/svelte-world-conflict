@@ -58,6 +58,7 @@
                         class="tab-btn"
                         class:active={selected}
                         class:own={isOwn}
+                        title={sheet.name}
                         onclick={() => (activeSlot = slot)}
                     >
                         {sheet.name}

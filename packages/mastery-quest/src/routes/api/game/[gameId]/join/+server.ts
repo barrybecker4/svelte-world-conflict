@@ -3,7 +3,11 @@ import type { RequestHandler } from './$types';
 import { loadGame, saveGame } from '$lib/server/storage/GameStorage';
 import { assignSlotClaim, activateGame, isLobbyReadyToStart } from '@mastery-quest/game-core/gameRecord';
 import { notifySessionWorker } from '$lib/server/notify';
-import { findFirstUnclaimedStudentSlot, joinPendingGameWithRetry } from 'multiplayer-framework/shared';
+import {
+    findFirstUnclaimedStudentSlot,
+    joinPendingGameWithRetry,
+    validatePlayerNameLength
+} from 'multiplayer-framework/shared';
 import type { PlayerRole } from '@mastery-quest/game-core/types';
 
 type JoinResult = {
@@ -24,7 +28,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
     };
 
     const playerName = body.playerName?.trim();
-    if (!playerName) return json({ error: 'playerName required' }, { status: 400 });
+    const nameLength = validatePlayerNameLength(playerName ?? '');
+    if (!nameLength.valid) return json({ error: nameLength.error }, { status: 400 });
 
     const joinOutcome = await joinPendingGameWithRetry<JoinResult>({
         gameId: gameId!,

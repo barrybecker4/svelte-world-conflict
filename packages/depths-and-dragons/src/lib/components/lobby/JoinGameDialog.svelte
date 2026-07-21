@@ -4,6 +4,7 @@
     import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
     import { allowedClassesForRace } from '@dnd/game-core/character/raceClassRestrictions';
     import CharacterIdentityFields from '../character/CharacterIdentityFields.svelte';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     interface Props {
         isOpen?: boolean;
@@ -93,6 +94,7 @@
                     bind:this={characterNameInput}
                     placeholder="Adventurer name"
                     class="input"
+                    maxlength={PLAYER_NAME_MAX_LENGTH}
                     required
                 />
             </div>

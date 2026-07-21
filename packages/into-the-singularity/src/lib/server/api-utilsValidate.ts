@@ -21,6 +21,7 @@ import {
     STARTING_TIER_IDS
 } from '$lib/game/constants';
 import { POLICY_SCENARIO_IDS } from '$lib/game/policy/policyScenarios';
+import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
 function isFiniteNumber(value: unknown): value is number {
     return typeof value === 'number' && Number.isFinite(value);
@@ -205,6 +206,17 @@ export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: s
     const playerSetup = setup as Partial<PlayerSetup>;
     if (!playerSetup.companyName || typeof playerSetup.companyName !== 'string') {
         return { valid: false, error: 'Company name is required' };
+    }
+
+    const companyName = playerSetup.companyName.trim();
+    if (!companyName) {
+        return { valid: false, error: 'Company name is required' };
+    }
+    if (companyName.length > PLAYER_NAME_MAX_LENGTH) {
+        return {
+            valid: false,
+            error: `Company name must be ${PLAYER_NAME_MAX_LENGTH} characters or fewer`
+        };
     }
 
     if (!playerSetup.industry || !INDUSTRY_IDS.includes(playerSetup.industry)) {

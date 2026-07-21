@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
+
     interface Props {
         playerName: string;
         onNameChange: (name: string) => void;
@@ -6,7 +8,12 @@
         maxlength?: number;
     }
 
-    let { playerName, onNameChange, placeholder = 'Enter your name', maxlength = 30 }: Props = $props();
+    let {
+        playerName,
+        onNameChange,
+        placeholder = 'Enter your name',
+        maxlength = PLAYER_NAME_MAX_LENGTH
+    }: Props = $props();
 
     let isEditing = $state(false);
     let editingName = $state('');

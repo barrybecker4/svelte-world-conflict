@@ -63,7 +63,7 @@
             <span class="waiting-dot"></span>Waiting
         </span>
     {:else}
-        <span class="player-name">{slotInfo.name}</span>
+        <span class="player-name" title={slotInfo.name}>{slotInfo.name}</span>
     {/if}
 
     {#if slotInfo.isCurrentPlayer}

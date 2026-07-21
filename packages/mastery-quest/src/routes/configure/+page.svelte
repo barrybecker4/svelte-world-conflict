@@ -11,6 +11,7 @@
         MAX_OBSERVERS,
         DEFAULT_MASTERY_THRESHOLD
     } from '$lib/config/gameBranding';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     let { data } = $props();
 
@@ -191,7 +192,13 @@
             <h2>Participants</h2>
             <div class="field">
                 <label for="host-name">Your name</label>
-                <input id="host-name" bind:value={hostName} placeholder="Your name" class="text-input" />
+                <input
+                    id="host-name"
+                    bind:value={hostName}
+                    placeholder="Your name"
+                    class="text-input"
+                    maxlength={PLAYER_NAME_MAX_LENGTH}
+                />
             </div>
             <div class="field-row">
                 <div class="field">

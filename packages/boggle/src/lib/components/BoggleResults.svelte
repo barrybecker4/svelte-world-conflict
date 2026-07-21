@@ -2,7 +2,7 @@
     import type { GameRecord, Player } from '$lib/game/types';
     import { pickWinners } from '$lib/game/scoring';
     import AllWordsModal from './AllWordsModal.svelte';
-    import { Button } from 'shared-ui';
+    import { Button, TruncatedName } from 'shared-ui';
 
     interface Props {
         game: GameRecord;
@@ -61,7 +61,7 @@
             <section class="player-result" class:winner={winners.includes(player.slotIndex)}>
                 <header>
                     <span class="dot" style:background={player.color}></span>
-                    <strong>{player.name}</strong>
+                    <TruncatedName name={player.name} />
                     <span class="points">{scores[String(player.slotIndex)] ?? 0} pts</span>
                     {#if winners.includes(player.slotIndex)}
                         <span class="badge">Winner</span>
@@ -138,18 +138,21 @@
         gap: 0.6rem;
         margin-bottom: 0.5rem;
         font-size: 1.125rem;
+        min-width: 0;
     }
 
     .dot {
         width: 0.75rem;
         height: 0.75rem;
         border-radius: 999px;
+        flex-shrink: 0;
     }
 
     .points {
         margin-left: auto;
         font-weight: 600;
         font-size: 1.1875rem;
+        flex-shrink: 0;
     }
 
     .badge {
@@ -158,6 +161,7 @@
         border-radius: 999px;
         background: var(--game-accent-primary, #a78bfa);
         color: #18181b;
+        flex-shrink: 0;
     }
 
     ul {

@@ -3,6 +3,7 @@
     import { Button, Panel, HostSignInPrompt } from 'shared-ui';
     import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
     import { GAME_TITLE, GAME_IDENTIFIER } from '$lib/config/gameBranding';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     let { data } = $props();
 
@@ -112,6 +113,7 @@
                     bind:value={playerName}
                     placeholder="Your name"
                     class="text-input"
+                    maxlength={PLAYER_NAME_MAX_LENGTH}
                     onkeydown={e => e.key === 'Enter' && confirmName()}
                     data-testid="player-name-input"
                 />

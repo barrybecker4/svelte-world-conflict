@@ -46,6 +46,7 @@
     import VoiceTestModal from './VoiceTestModal.svelte';
     import { MetricTooltip } from 'shared-ui';
     import { AudioButton, SoundTestModal } from 'shared-ui';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
     import { BLACK_SWAN_EVENTS } from '$lib/game/events/eventCatalog';
@@ -397,6 +398,7 @@
                             oninput={e => setCompanyName(e.currentTarget.value)}
                             placeholder="Enter company name"
                             class="company-input"
+                            maxlength={PLAYER_NAME_MAX_LENGTH}
                             required
                         />
                     </div>

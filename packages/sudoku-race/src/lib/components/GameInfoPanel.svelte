@@ -2,7 +2,7 @@
     import type { GameRecord, ProgressWire } from '$lib/game/types';
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { VERSION } from '$lib/version';
-    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
+    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton, TruncatedName } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
 
     interface Props {
@@ -75,7 +75,7 @@
                     >
                         <span class="progress-name">
                             <span class="player-dot" style="background: {player.color}" aria-hidden="true"></span>
-                            {player.name}
+                            <TruncatedName name={player.name} />
                             {#if mySlotIndex === player.slotIndex}
                                 <span class="you-label">(you)</span>
                             {/if}
@@ -252,6 +252,7 @@
 
     .you-label {
         color: #9ca3af;
+        flex-shrink: 0;
     }
 
     .progress-value {

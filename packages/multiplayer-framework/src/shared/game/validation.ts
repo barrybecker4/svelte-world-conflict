@@ -2,6 +2,9 @@
  * Shared validation utilities for multiplayer games
  */
 
+/** Maximum allowed length for a player display name (characters after trim). */
+export const PLAYER_NAME_MAX_LENGTH = 40;
+
 /**
  * Interface for any player-like object with a name property
  */
@@ -23,7 +26,28 @@ export function findDuplicatePlayerName(playerName: string, existingPlayers: Pla
 }
 
 /**
- * Validate that a player name is not a duplicate
+ * Validate required + max length for a player name (no duplicate check).
+ */
+export function validatePlayerNameLength(playerName: string): { valid: boolean; error?: string } {
+    if (!playerName?.trim()) {
+        return {
+            valid: false,
+            error: 'Player name is required'
+        };
+    }
+
+    if (playerName.trim().length > PLAYER_NAME_MAX_LENGTH) {
+        return {
+            valid: false,
+            error: `Player name must be ${PLAYER_NAME_MAX_LENGTH} characters or fewer`
+        };
+    }
+
+    return { valid: true };
+}
+
+/**
+ * Validate that a player name is required, within max length, and not a duplicate
  *
  * @param playerName - The name to validate
  * @param existingPlayers - Array of existing players
@@ -33,11 +57,9 @@ export function validatePlayerNameNotDuplicate(
     playerName: string,
     existingPlayers: PlayerLike[]
 ): { valid: boolean; error?: string } {
-    if (!playerName?.trim()) {
-        return {
-            valid: false,
-            error: 'Player name is required'
-        };
+    const lengthResult = validatePlayerNameLength(playerName);
+    if (!lengthResult.valid) {
+        return lengthResult;
     }
 
     const duplicate = findDuplicatePlayerName(playerName, existingPlayers);

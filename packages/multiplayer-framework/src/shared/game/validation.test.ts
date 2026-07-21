@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { findDuplicatePlayerName, validatePlayerNameNotDuplicate } from './validation';
+import {
+    findDuplicatePlayerName,
+    PLAYER_NAME_MAX_LENGTH,
+    validatePlayerNameLength,
+    validatePlayerNameNotDuplicate
+} from './validation';
 
 describe('findDuplicatePlayerName', () => {
     it('matches case-insensitively with trim', () => {
@@ -13,6 +18,31 @@ describe('findDuplicatePlayerName', () => {
     });
 });
 
+describe('validatePlayerNameLength', () => {
+    it('rejects empty or whitespace-only names', () => {
+        expect(validatePlayerNameLength('')).toEqual({
+            valid: false,
+            error: 'Player name is required'
+        });
+        expect(validatePlayerNameLength('   ')).toEqual({
+            valid: false,
+            error: 'Player name is required'
+        });
+    });
+
+    it(`rejects names longer than ${PLAYER_NAME_MAX_LENGTH} characters`, () => {
+        const tooLong = 'a'.repeat(PLAYER_NAME_MAX_LENGTH + 1);
+        expect(validatePlayerNameLength(tooLong)).toEqual({
+            valid: false,
+            error: `Player name must be ${PLAYER_NAME_MAX_LENGTH} characters or fewer`
+        });
+    });
+
+    it(`accepts names up to ${PLAYER_NAME_MAX_LENGTH} characters`, () => {
+        expect(validatePlayerNameLength('a'.repeat(PLAYER_NAME_MAX_LENGTH))).toEqual({ valid: true });
+    });
+});
+
 describe('validatePlayerNameNotDuplicate', () => {
     it('rejects empty or whitespace-only names', () => {
         expect(validatePlayerNameNotDuplicate('', [])).toEqual({
@@ -22,6 +52,14 @@ describe('validatePlayerNameNotDuplicate', () => {
         expect(validatePlayerNameNotDuplicate('   ', [])).toEqual({
             valid: false,
             error: 'Player name is required'
+        });
+    });
+
+    it(`rejects names longer than ${PLAYER_NAME_MAX_LENGTH} characters`, () => {
+        const tooLong = 'a'.repeat(PLAYER_NAME_MAX_LENGTH + 1);
+        expect(validatePlayerNameNotDuplicate(tooLong, [])).toEqual({
+            valid: false,
+            error: `Player name must be ${PLAYER_NAME_MAX_LENGTH} characters or fewer`
         });
     });
 

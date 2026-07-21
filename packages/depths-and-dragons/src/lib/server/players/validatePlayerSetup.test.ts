@@ -57,4 +57,15 @@ describe('validatePlayerSetup', () => {
         expect(result.valid).toBe(false);
         expect(result.error).toContain('Halfling');
     });
+
+    it('rejects character names longer than 40 characters', () => {
+        const result = validatePlayerSetup({
+            characterName: 'a'.repeat(41),
+            race: 'Human',
+            charClass: 'Fighter',
+            gender: 'Male'
+        });
+        expect(result.valid).toBe(false);
+        expect(result.error).toContain('40');
+    });
 });

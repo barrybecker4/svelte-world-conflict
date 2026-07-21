@@ -4,6 +4,7 @@
     import type { PlayerSetup, Industry, Location, StartingTier } from '$lib/game/types';
     import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '$lib/game/constants';
     import { formatCompactCurrency, getCompactNumberTooltip } from '$lib/utils/compactNumberFormatting';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     interface Props {
         isOpen?: boolean;
@@ -114,6 +115,7 @@
                     bind:this={companyNameInput}
                     placeholder="Enter company name"
                     class="input"
+                    maxlength={PLAYER_NAME_MAX_LENGTH}
                     required
                 />
             </div>

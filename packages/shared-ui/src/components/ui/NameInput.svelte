@@ -1,5 +1,6 @@
 <script lang="ts">
     import Button from './Button.svelte';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     interface Props {
         initialName?: string;
@@ -21,7 +22,7 @@
         loading = false,
         autofocus = false,
         placeholder = 'Your name',
-        maxlength = 20,
+        maxlength = PLAYER_NAME_MAX_LENGTH,
         title = 'Enter Your Name',
         buttonText = 'Continue',
         onsubmit

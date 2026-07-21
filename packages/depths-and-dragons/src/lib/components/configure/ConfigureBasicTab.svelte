@@ -3,6 +3,7 @@
     import { MIN_PLAYERS, MAX_PLAYERS } from '@dnd/game-core/player/limits';
     import type { CharacterClass, CharacterGender, CharacterRace } from '@dnd/game-core/character/characterOptions';
     import CharacterIdentityFields from '$lib/components/character/CharacterIdentityFields.svelte';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     let {
         scenarioId = $bindable(),
@@ -35,7 +36,7 @@
 </select>
 
 <label for="dnd-character-name">Character name</label>
-<input id="dnd-character-name" type="text" bind:value={characterName} />
+<input id="dnd-character-name" type="text" bind:value={characterName} maxlength={PLAYER_NAME_MAX_LENGTH} />
 
 <CharacterIdentityFields
     bind:selectedRace

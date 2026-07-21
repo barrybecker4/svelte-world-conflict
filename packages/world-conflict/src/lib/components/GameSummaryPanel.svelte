@@ -77,7 +77,7 @@
                     <div class="winner-message">Game ended in a tie</div>
                 {:else if winner}
                     <div class="winner-label">
-                        🏆 Winner: <span class="winner-name-inline">{winner.name}</span>
+                        🏆 Winner: <span class="winner-name-inline" title={winner.name}>{winner.name}</span>
                     </div>
                 {/if}
                 <div class="end-reason">{gameEndReason}</div>
@@ -118,7 +118,7 @@
                         ></div>
 
                         <div class="ranking-player-details">
-                            <div class="ranking-player-name">{stat.player.name}</div>
+                            <div class="ranking-player-name" title={stat.player.name}>{stat.player.name}</div>
                         </div>
                     </div>
 

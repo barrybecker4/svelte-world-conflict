@@ -17,7 +17,7 @@
                 <span class="rank">#{index + 1}</span>
                 <span class="player-color" style="background-color: {player.color}"></span>
                 <div class="player-info">
-                    <span class="player-name">
+                    <span class="player-name" title={player.name}>
                         {player.name}
                         {#if player.isAI && player.aiDifficulty}
                             <span class="ai-difficulty">({player.aiDifficulty})</span>

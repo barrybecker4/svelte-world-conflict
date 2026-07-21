@@ -4,7 +4,7 @@
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { VERSION } from '$lib/version';
     import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
-    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
+    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton, TruncatedName } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
 
     interface Props {
@@ -65,7 +65,8 @@
     <div class="word-counts">
         {#each activePlayers as player (player.slotIndex)}
             <span class="count-pill" style:--pill-color={player.color}>
-                {player.name}: {wordCountLabel(player.slotIndex)} words
+                <TruncatedName name={player.name} />
+                <span class="count-meta">: {wordCountLabel(player.slotIndex)} words</span>
             </span>
         {/each}
     </div>
@@ -151,11 +152,20 @@
     }
 
     .count-pill {
+        display: flex;
+        align-items: center;
+        gap: 0;
+        min-width: 0;
         font-size: 0.95rem;
         padding: 0.3rem 0.65rem;
         border-radius: 999px;
         background: color-mix(in srgb, var(--pill-color) 25%, #18181b);
         border: 1px solid color-mix(in srgb, var(--pill-color) 50%, #3f3f46);
+    }
+
+    .count-meta {
+        flex-shrink: 0;
+        white-space: nowrap;
     }
 
     .action-section {

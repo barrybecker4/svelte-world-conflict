@@ -188,6 +188,13 @@ describe('validatePlayerSetup', () => {
         });
     });
 
+    it('rejects company names longer than 40 characters', () => {
+        expect(validatePlayerSetup({ ...validSetup, companyName: 'a'.repeat(41) })).toEqual({
+            valid: false,
+            error: 'Company name must be 40 characters or fewer'
+        });
+    });
+
     it('rejects invalid industry', () => {
         expect(validatePlayerSetup({ ...validSetup, industry: 'invalid' })).toEqual({
             valid: false,

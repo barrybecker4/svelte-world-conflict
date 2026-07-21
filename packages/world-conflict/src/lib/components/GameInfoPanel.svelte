@@ -143,6 +143,7 @@
                             class="player-name"
                             class:eliminated={!isAlive}
                             data-testid={isActive ? 'current-turn-player' : ''}
+                            title={player.name}
                         >
                             {player.name}
                         </div>

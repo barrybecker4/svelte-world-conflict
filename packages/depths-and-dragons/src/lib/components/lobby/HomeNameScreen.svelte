@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Button } from 'shared-ui';
     import { GAME_TAGLINE, GAME_TITLE } from '$lib/config/gameBranding';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     let {
         playerName = $bindable(''),
@@ -25,7 +26,13 @@
                 if (input?.value?.trim()) onsubmit(input.value.trim());
             }}
         >
-            <input type="text" name="name" placeholder="Your name…" bind:value={playerName} />
+            <input
+                type="text"
+                name="name"
+                placeholder="Your name…"
+                bind:value={playerName}
+                maxlength={PLAYER_NAME_MAX_LENGTH}
+            />
             <Button variant="primary" type="submit">Continue</Button>
         </form>
     </div>

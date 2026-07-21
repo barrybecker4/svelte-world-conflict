@@ -5,6 +5,7 @@ import {
     normalizeCharacterRace
 } from '@dnd/game-core/character/characterOptions';
 import { isRaceClassAllowed } from '@dnd/game-core/character/raceClassRestrictions';
+import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
 export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: string; setup?: PlayerSetup } {
     if (!setup || typeof setup !== 'object') {
@@ -15,6 +16,12 @@ export function validatePlayerSetup(setup: unknown): { valid: boolean; error?: s
     const characterName = typeof raw.characterName === 'string' ? raw.characterName.trim() : '';
     if (!characterName) {
         return { valid: false, error: 'Character name is required' };
+    }
+    if (characterName.length > PLAYER_NAME_MAX_LENGTH) {
+        return {
+            valid: false,
+            error: `Character name must be ${PLAYER_NAME_MAX_LENGTH} characters or fewer`
+        };
     }
 
     const charClass = typeof raw.charClass === 'string' ? normalizeCharacterClass(raw.charClass) : undefined;

@@ -2,6 +2,7 @@
     import type { Industry, Location, StartingTier } from '$lib/game/types';
     import { INDUSTRIES, LOCATIONS, STARTING_TIER_OPTIONS } from '$lib/game/constants';
     import { MetricTooltip } from 'shared-ui';
+    import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     interface Props {
         companyName: string;
@@ -51,6 +52,7 @@
             oninput={e => onCompanyNameChange(e.currentTarget.value)}
             placeholder="Enter company name"
             class="input"
+            maxlength={PLAYER_NAME_MAX_LENGTH}
             required
         />
     </div>

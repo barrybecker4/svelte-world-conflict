@@ -59,7 +59,7 @@
             >
                 <span class="player-color" style="background-color: {player.color}"></span>
                 <div class="player-info">
-                    <span class="player-name">
+                    <span class="player-name" title={player.name}>
                         {player.name}
                         {#if mySlotIndex === player.slotIndex}
                             <span class="you">(you)</span>

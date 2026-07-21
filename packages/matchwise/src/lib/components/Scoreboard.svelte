@@ -110,6 +110,7 @@
                 <button
                     type="button"
                     class="name-btn"
+                    title={player.name}
                     onclick={() => openDialog(player.slotIndex)}
                     onpointerenter={() => showHoverPreview(player.slotIndex)}
                     onpointerleave={scheduleHideHoverPreview}
@@ -202,6 +203,7 @@
 
     .name-btn {
         flex: 1;
+        min-width: 0;
         font-size: 0.9rem;
         text-align: left;
         background: none;
@@ -210,6 +212,9 @@
         padding: 0;
         cursor: pointer;
         border-radius: 0.25rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .name-btn:hover,
@@ -222,5 +227,6 @@
     .score {
         font-variant-numeric: tabular-nums;
         font-weight: 600;
+        flex-shrink: 0;
     }
 </style>
