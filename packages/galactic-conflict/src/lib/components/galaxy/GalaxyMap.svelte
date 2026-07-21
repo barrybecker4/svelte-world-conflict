@@ -38,7 +38,6 @@
     }>();
 
     let svgElement: SVGSVGElement;
-    let floatingTextManager: FloatingTextManager;
     let hoveredPlanetId: number | null = null;
 
     // Use animation time hook
@@ -67,8 +66,7 @@
     });
 
     // Use battle coordinator hook (doesn't need a reactive gameState parameter)
-    const { battleAnimations, hasAnimationAtPlanet, getDisplayPlanet, processReplays, pendingEliminationTexts } =
-        useBattleCoordinator();
+    const { battleAnimations, hasAnimationAtPlanet, getDisplayPlanet, processReplays } = useBattleCoordinator();
 
     onMount(() => {
         // Process any existing battle replays when component mounts
@@ -242,13 +240,7 @@
 </div>
 
 <!-- Floating Text Manager -->
-<FloatingTextManager
-    bind:this={floatingTextManager}
-    {gameState}
-    {svgElement}
-    battleAnimations={$battleAnimations}
-    {pendingEliminationTexts}
-/>
+<FloatingTextManager {gameState} {svgElement} battleAnimations={$battleAnimations} />
 
 <!-- Tutorial Tooltips (rendered outside SVG, positioned absolutely) -->
 {#each tutorialTooltips as tooltip (tooltip.id)}

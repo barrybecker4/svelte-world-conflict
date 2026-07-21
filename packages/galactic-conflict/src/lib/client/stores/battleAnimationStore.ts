@@ -9,6 +9,7 @@ import { writable, get, type Writable } from 'svelte/store';
 import type { BattleReplay, BattleReplayRound } from '$lib/game/entities/gameTypes';
 import { audioSystem, SOUNDS } from '$lib/client/audio';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { notifyBattleUnmask, resetPresentationUi } from './presentationUiStore';
 
 /**
  * Animation state for displaying a battle
@@ -275,15 +276,31 @@ async function showOutcome(replayId: string): Promise<void> {
 export function removeBattleAnimation(replayId: string): void {
     const state = get(battleAnimations).get(replayId);
     const planetId = state?.replay.planetId;
+    const finishedReplay = state?.replay;
 
     battleAnimations.update(map => {
         map.delete(replayId);
         return new Map(map);
     });
 
-    if (planetId !== undefined) {
-        startNextPendingReplay(planetId);
+    if (planetId === undefined) {
+        return;
     }
+
+    const hasQueued = (pendingReplaysByPlanet.get(planetId)?.length ?? 0) > 0;
+    if (!hasQueued && finishedReplay) {
+        const winnerColor =
+            finishedReplay.winnerId === finishedReplay.attackerPlayerId
+                ? finishedReplay.attackerColor
+                : finishedReplay.defenderColor;
+        notifyBattleUnmask({
+            planetId: finishedReplay.planetId,
+            winnerShipsRemaining: finishedReplay.winnerShipsRemaining,
+            winnerColor
+        });
+    }
+
+    startNextPendingReplay(planetId);
 }
 
 /**
@@ -293,6 +310,8 @@ export function clearAllBattleAnimations(): void {
     battleAnimations.set(new Map());
     processedReplayIds.clear();
     pendingReplaysByPlanet.clear();
+    // Avoid stale unmask toasts after remount / teardown
+    resetPresentationUi();
 }
 
 /**

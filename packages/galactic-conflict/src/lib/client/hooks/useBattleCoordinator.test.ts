@@ -160,6 +160,37 @@ describe('useBattleCoordinator.getDisplayPlanet', () => {
         expect(afterOutcome.ownerId).toBe(0);
         expect(afterOutcome.ships).toBe(3);
     });
+
+    it('presentation-before-state: queued replay freezes planet even when live state is already post-battle', () => {
+        const { getDisplayPlanet } = useBattleCoordinator();
+        // Simulates WS applying presentation first, then painting conquered planet (2 ships, green)
+        processSimulationPresentation({
+            battleReplays: [
+                createReplay({
+                    id: 'flash-guard',
+                    defenderPlayerId: 1,
+                    defenderInitialShips: 12,
+                    winnerId: 0,
+                    winnerShipsRemaining: 2,
+                    rounds: []
+                })
+            ]
+        });
+
+        const livePostBattle = {
+            id: 1,
+            name: "Bill's Homeworld",
+            ownerId: 0,
+            ships: 2,
+            volume: 1,
+            resources: 0,
+            position: { x: 0, y: 0 }
+        } as Planet;
+
+        const displayed = getDisplayPlanet(livePostBattle, get(battleAnimations));
+        expect(displayed.ownerId).toBe(1);
+        expect(displayed.ships).toBe(12);
+    });
 });
 
 describe('same-planet four-replay queue (17 vs 1 style)', () => {

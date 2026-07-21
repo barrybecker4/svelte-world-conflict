@@ -1,7 +1,8 @@
-import type { GalacticGameStateData, PlayerEliminationEvent } from '$lib/game/entities/gameTypes';
+import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
 import type { AdvanceSimulationPresentation } from '$lib/game/actions/types';
 import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
 import { battleAnimations, processNewBattleReplays } from '$lib/client/stores/battleAnimationStore';
+import { ingestPresentationUi, resetPresentationUi } from '$lib/client/stores/presentationUiStore';
 import { extractReplayIds, hasNewReplays } from '$lib/client/utils/eventProcessing';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 
@@ -10,10 +11,14 @@ let lastReplayIds: string[] = [];
 /** Reset presentation tracking (tests / remount). */
 export function resetSimulationPresentationTracking(): void {
     lastReplayIds = [];
+    resetPresentationUi();
 }
 
 export function processSimulationPresentation(presentation?: AdvanceSimulationPresentation): void {
-    if (!presentation?.battleReplays?.length) return;
+    if (!presentation) return;
+    ingestPresentationUi(presentation);
+
+    if (!presentation.battleReplays?.length) return;
     const replays = presentation.battleReplays;
     const currentReplayIds = extractReplayIds(replays);
     if (hasNewReplays(currentReplayIds, lastReplayIds)) {
@@ -27,8 +32,6 @@ export function processSimulationPresentation(presentation?: AdvanceSimulationPr
  * Manages replay processing and planet display states during battles
  */
 export function useBattleCoordinator() {
-    const pendingEliminationTexts = new Map<number, PlayerEliminationEvent>();
-
     function hasAnimationAtPlanet(planetId: number, animations: Map<string, BattleAnimationState>): boolean {
         for (const anim of animations.values()) {
             if (anim.replay.planetId === planetId) {
@@ -82,7 +85,6 @@ export function useBattleCoordinator() {
         hasAnimationAtPlanet,
         getDisplayPlanet,
         processReplays,
-        processPresentation,
-        pendingEliminationTexts
+        processPresentation
     };
 }

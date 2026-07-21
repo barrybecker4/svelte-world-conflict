@@ -81,8 +81,9 @@
     }
 
     function handleSyncStateChange(state: GalacticGameStateData, action?: GalacticConflictAction) {
-        updateGameState(state, action ? 'websocket:gameAction' : 'websocket:gameSnapshot');
+        // Presentation first so battle freeze is active before post-battle state paints
         processPresentationEvents(action);
+        updateGameState(state, action ? 'websocket:gameAction' : 'websocket:gameSnapshot');
     }
 
     async function refetchGameState() {
@@ -204,31 +205,6 @@
                 audioSystem.playSound(SOUNDS.GAME_WON);
             } else if (winnerId !== undefined) {
                 audioSystem.playSound(SOUNDS.GAME_LOST);
-            }
-        }
-    });
-
-    // Play sounds for reinforcement and conquest events
-    $effect(() => {
-        if ($gameState && $currentPlayerId !== null) {
-            const myPlayerId = $currentPlayerId;
-
-            // Process reinforcement events
-            const reinforcementEvents = $gameState.recentReinforcementEvents ?? [];
-            for (const event of reinforcementEvents) {
-                if (!processedEventIds.has(event.id) && event.playerId === myPlayerId) {
-                    processedEventIds.add(event.id);
-                    audioSystem.playSound(SOUNDS.REINFORCEMENT_ARRIVED);
-                }
-            }
-
-            // Process conquest events
-            const conquestEvents = $gameState.recentConquestEvents ?? [];
-            for (const event of conquestEvents) {
-                if (!processedEventIds.has(event.id) && event.attackerPlayerId === myPlayerId) {
-                    processedEventIds.add(event.id);
-                    audioSystem.playSound(SOUNDS.PLANET_CONQUERED);
-                }
             }
         }
     });

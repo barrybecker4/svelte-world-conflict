@@ -1,20 +1,21 @@
 <script lang="ts">
-    import type {
-        GalacticGameStateData,
-        Planet,
-        ReinforcementEvent,
-        ConquestEvent,
-        PlayerEliminationEvent
-    } from '$lib/game/entities/gameTypes';
+    import { onDestroy } from 'svelte';
+    import type { GalacticGameStateData, Planet } from '$lib/game/entities/gameTypes';
     import { FloatingTextMessage } from 'shared-ui';
-    import { hasConquestEventAtPlanet } from '$lib/client/utils/eventProcessing';
+    import type { BattleAnimationState } from '$lib/client/stores/battleAnimationStore';
+    import {
+        pendingPresentationUi,
+        battleUnmaskEvents,
+        drainReadyPresentationTexts,
+        drainBattleUnmaskTexts,
+        type FloatingTextItem
+    } from '$lib/client/stores/presentationUiStore';
 
     export let gameState: GalacticGameStateData;
     export let svgElement: SVGSVGElement | null;
-    export let battleAnimations: Map<string, any>;
-    export let pendingEliminationTexts: Map<number, PlayerEliminationEvent>;
+    export let battleAnimations: Map<string, BattleAnimationState>;
 
-    interface FloatingText {
+    interface DisplayFloatingText {
         id: string;
         x: number;
         y: number;
@@ -22,8 +23,9 @@
         color: string;
     }
 
-    let floatingTexts: FloatingText[] = [];
-    const processedEventIds = new Set<string>();
+    let floatingTexts: DisplayFloatingText[] = [];
+    const shownIds = new Set<string>();
+    const pendingTimeouts: ReturnType<typeof setTimeout>[] = [];
 
     function getScreenCoords(planet: Planet): { x: number; y: number } {
         if (!svgElement) return { x: 0, y: 0 };
@@ -39,128 +41,104 @@
         };
     }
 
-    function showFloatingText(event: ReinforcementEvent | ConquestEvent, text: string, color: string): void {
-        const planet = gameState.planets.find(p => p.id === event.planetId);
+    function showItem(item: FloatingTextItem): void {
+        if (shownIds.has(item.id)) return;
+        shownIds.add(item.id);
+
+        const planet = gameState.planets.find(p => p.id === item.planetId);
         if (!planet) return;
 
         const coords = getScreenCoords(planet);
-        floatingTexts = [
-            ...floatingTexts,
-            {
-                id: event.id,
-                x: coords.x,
-                y: coords.y,
-                text,
-                color
-            }
-        ];
+        const display: DisplayFloatingText = {
+            id: item.id,
+            x: coords.x,
+            y: coords.y + (item.offsetY ?? 0),
+            text: item.text,
+            color: item.color
+        };
 
-        // Remove after animation completes
-        setTimeout(() => {
-            floatingTexts = floatingTexts.filter(ft => ft.id !== event.id);
-        }, 3000);
-    }
+        const reveal = () => {
+            floatingTexts = [...floatingTexts, display];
+            const hideTimeout = setTimeout(() => {
+                floatingTexts = floatingTexts.filter(ft => ft.id !== item.id);
+            }, 3000);
+            pendingTimeouts.push(hideTimeout);
+        };
 
-    export function showEliminationText(event: PlayerEliminationEvent, planet: Planet): void {
-        const coords = getScreenCoords(planet);
-        floatingTexts = [
-            ...floatingTexts,
-            {
-                id: event.id,
-                x: coords.x,
-                y: coords.y - 30, // Offset slightly above planet
-                text: `${event.playerName} has been eliminated!`,
-                color: event.playerColor
-            }
-        ];
-
-        // Remove after animation completes
-        setTimeout(() => {
-            floatingTexts = floatingTexts.filter(ft => ft.id !== event.id);
-        }, 3000);
-    }
-
-    // Process reinforcement events
-    $: {
-        const reinforcementEvents = gameState.recentReinforcementEvents ?? [];
-        for (const event of reinforcementEvents) {
-            if (!processedEventIds.has(event.id)) {
-                processedEventIds.add(event.id);
-                showFloatingText(event, `+${event.ships} Reinforcements`, event.playerColor);
-            }
+        if (item.delayMs && item.delayMs > 0) {
+            pendingTimeouts.push(setTimeout(reveal, item.delayMs));
+        } else {
+            reveal();
         }
     }
 
-    // Process conquest events
-    $: {
-        const conquestEvents = gameState.recentConquestEvents ?? [];
-        for (const event of conquestEvents) {
-            if (!processedEventIds.has(event.id)) {
-                processedEventIds.add(event.id);
-                showFloatingText(event, 'Conquered!', event.attackerColor);
+    function activeBattlePlanetIds(): Set<number> {
+        return new Set([...battleAnimations.values()].map(a => a.replay.planetId));
+    }
 
-                // Check if there's an elimination event for this planet (no battle case)
-                const eliminationEvent = gameState.recentPlayerEliminationEvents?.find(
-                    e => e.planetId === event.planetId
-                );
-                if (eliminationEvent && !processedEventIds.has(eliminationEvent.id)) {
-                    processedEventIds.add(eliminationEvent.id);
-                    const planet = gameState.planets.find(p => p.id === event.planetId);
-                    if (planet) {
-                        setTimeout(() => {
-                            showEliminationText(eliminationEvent, planet);
-                        }, 1500);
-                    }
-                }
-            }
+    function processPendingReady(): void {
+        const current = $pendingPresentationUi;
+        if (
+            current.reinforcements.length === 0 &&
+            current.conquests.length === 0 &&
+            current.eliminations.length === 0
+        ) {
+            return;
+        }
+
+        const { texts, pending } = drainReadyPresentationTexts(current, activeBattlePlanetIds());
+        if (texts.length === 0) {
+            return;
+        }
+
+        pendingPresentationUi.set(pending);
+        for (const item of texts) {
+            showItem(item);
         }
     }
 
-    // Process elimination events (for battles - will be shown after battle dialog closes)
-    $: {
-        const eliminationEvents = gameState.recentPlayerEliminationEvents ?? [];
-        for (const event of eliminationEvents) {
-            if (!processedEventIds.has(event.id)) {
-                const hasActiveBattle = [...battleAnimations.values()].some(a => a.replay.planetId === event.planetId);
-                const hasBattleReplay = gameState.recentBattleReplays?.some(r => r.planetId === event.planetId);
+    function processUnmasks(): void {
+        const unmasks = $battleUnmaskEvents;
+        if (unmasks.length === 0) return;
 
-                if (hasActiveBattle || hasBattleReplay) {
-                    // Battle exists - queue for after battle
-                    pendingEliminationTexts.set(event.planetId, event);
-                    processedEventIds.add(event.id);
-                } else {
-                    // No battle - check if there's a conquest event
-                    const hasConquestEvent = hasConquestEventAtPlanet(gameState.recentConquestEvents, event.planetId);
-                    if (!hasConquestEvent) {
-                        processedEventIds.add(event.id);
-                        const planet = gameState.planets.find(p => p.id === event.planetId);
-                        if (planet) {
-                            showEliminationText(event, planet);
-                        }
-                    }
-                }
+        battleUnmaskEvents.set([]);
+        let pending = $pendingPresentationUi;
+
+        for (const unmask of unmasks) {
+            const planet = gameState.planets.find(p => p.id === unmask.planetId);
+            const liveShips = planet?.ships ?? unmask.winnerShipsRemaining;
+            const result = drainBattleUnmaskTexts(pending, unmask, liveShips);
+            pending = result.pending;
+            for (const item of result.texts) {
+                showItem(item);
             }
         }
+
+        pendingPresentationUi.set(pending);
     }
 
-    // Watch for battle animations closing - show elimination text if pending
+    // Unmasks first (flush deferred + AI delta), then ready texts for idle planets
     $: {
-        const activeAnimations = [...battleAnimations.values()];
-        const activePlanetIds = new Set(activeAnimations.map(a => a.replay.planetId));
-
-        for (const [planetId, event] of pendingEliminationTexts.entries()) {
-            if (!activePlanetIds.has(planetId)) {
-                const planet = gameState.planets.find(p => p.id === planetId);
-                if (planet) {
-                    showEliminationText(event, planet);
-                    pendingEliminationTexts.delete(planetId);
-                }
-            }
-        }
+        $pendingPresentationUi;
+        $battleUnmaskEvents;
+        battleAnimations;
+        gameState;
+        processUnmasks();
+        processPendingReady();
     }
+
+    onDestroy(() => {
+        for (const t of pendingTimeouts) {
+            clearTimeout(t);
+        }
+    });
 </script>
 
-<!-- Floating Text Messages (outside SVG for fixed positioning) -->
 {#each floatingTexts as floatingText (floatingText.id)}
-    <FloatingTextMessage x={floatingText.x} y={floatingText.y} text={floatingText.text} color={floatingText.color} />
+    <FloatingTextMessage
+        x={floatingText.x}
+        y={floatingText.y}
+        text={floatingText.text}
+        color={floatingText.color}
+    />
 {/each}

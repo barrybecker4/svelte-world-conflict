@@ -33,6 +33,7 @@ import {
     clearAllBattleAnimations,
     processNewBattleReplays
 } from './battleAnimationStore';
+import { battleUnmaskEvents, resetPresentationUi } from './presentationUiStore';
 
 /**
  * Helper to create a mock battle replay
@@ -72,11 +73,14 @@ describe('battleAnimationStore', () => {
     beforeEach(() => {
         // Clear all animations before each test
         clearAllBattleAnimations();
+        resetPresentationUi();
         mockPlaySound.mockClear();
         vi.useFakeTimers();
     });
 
     afterEach(() => {
+        clearAllBattleAnimations();
+        resetPresentationUi();
         vi.useRealTimers();
     });
 
@@ -154,6 +158,51 @@ describe('battleAnimationStore', () => {
 
         it('should handle removing non-existent animation gracefully', () => {
             expect(() => removeBattleAnimation('non-existent')).not.toThrow();
+        });
+
+        it('notifies battle unmask when the planet queue is empty', () => {
+            const replay = createMockBattleReplay({
+                id: 'unmask-1',
+                winnerShipsRemaining: 2,
+                winnerId: 0,
+                attackerColor: '#0f0'
+            });
+            queueBattleReplay(replay);
+            removeBattleAnimation(replay.id);
+
+            expect(get(battleUnmaskEvents)).toEqual([
+                {
+                    planetId: 1,
+                    winnerShipsRemaining: 2,
+                    winnerColor: '#0f0'
+                }
+            ]);
+        });
+
+        it('defers unmask until the last queued replay at that planet finishes', () => {
+            const first = createMockBattleReplay({ id: 'q1', planetId: 1, winnerShipsRemaining: 5 });
+            const second = createMockBattleReplay({
+                id: 'q2',
+                planetId: 1,
+                winnerShipsRemaining: 2,
+                winnerId: 0,
+                attackerColor: '#0f0'
+            });
+            queueBattleReplay(first);
+            queueBattleReplay(second);
+
+            removeBattleAnimation('q1');
+            expect(get(battleUnmaskEvents)).toHaveLength(0);
+            expect(get(battleAnimations).has('q2')).toBe(true);
+
+            removeBattleAnimation('q2');
+            expect(get(battleUnmaskEvents)).toEqual([
+                {
+                    planetId: 1,
+                    winnerShipsRemaining: 2,
+                    winnerColor: '#0f0'
+                }
+            ]);
         });
     });
 
