@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validateBoard } from './validation';
-import { isCompleteAndCorrect, filledPercent, collaborativeContributions } from './completion';
+import { isCompleteAndCorrect, filledPercent, collaborativeContributions, contributionBySlotRecord } from './completion';
 
 const givens = [
     [5, 3, 0, 0, 7, 0, 0, 0, 0],
@@ -92,5 +92,16 @@ describe('completion', () => {
 
         const contributions = collaborativeContributions(board, givens, solution, enteredBySlot);
         expect(contributions).toEqual([]);
+    });
+
+    it('maps contributions to a slot-keyed record', () => {
+        const record = contributionBySlotRecord([
+            { slotIndex: 0, cellCount: 2, percent: 4 },
+            { slotIndex: 1, cellCount: 3, percent: 6 }
+        ]);
+        expect(record).toEqual({
+            '0': { percent: 4, cellCount: 2 },
+            '1': { percent: 6, cellCount: 3 }
+        });
     });
 });

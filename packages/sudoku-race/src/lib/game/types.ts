@@ -17,6 +17,12 @@ export interface SlotProgress {
     rank?: number;
 }
 
+/** Live collaborative contribution summary (correct credited cells only). */
+export interface ContributionWire {
+    percent: number;
+    cellCount: number;
+}
+
 export interface SudokuSettings {
     playMode: PlayMode;
     difficulty: Difficulty;
@@ -48,6 +54,8 @@ export interface SudokuGameState {
     sharedValidation?: CellValidationState[][];
     /** Collaborative: credited slot index per cell (-1 = uncredited). Parallel to sharedBoard. */
     enteredBySlot?: number[][];
+    /** Collaborative: live contribution % by slot (API wire; computed at redact time). */
+    contributionBySlot?: Record<string, ContributionWire>;
     finishedAt?: number;
 }
 
@@ -106,6 +114,8 @@ export interface RedactedSudokuState {
     sharedBoard?: number[][];
     sharedValidation?: CellValidationState[][] | null;
     enteredBySlot?: number[][];
+    /** Collaborative: live contribution % by slot (server-computed; same for all seats). */
+    contributionBySlot?: Record<string, ContributionWire>;
     finishedAt?: number;
     myBoard?: number[][];
     myValidation?: CellValidationState[][] | null;

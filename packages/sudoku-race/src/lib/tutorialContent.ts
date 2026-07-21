@@ -13,13 +13,14 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Competitive vs collaborative',
         content: [
             'Competitive: each player has a private board — first to finish correctly wins.',
-            'Collaborative: everyone works on one shared board.'
+            'Collaborative: everyone works on one shared board. Each filled cell shows who entered it (pastel inset square), and the sidebar tracks live contribution %.'
         ]
     },
     {
         title: 'Validation',
         content: [
-            'When enabled, each guess is checked automatically: correct digits turn green, wrong ones turn red.',
+            'When enabled, each guess is checked automatically: correct digits turn dark green, wrong ones turn dark red.',
+            'In collaborative games, only you see your wrong guesses — teammates see those cells as empty until someone enters the correct digit.',
             'You can also enable conflict hints so a wrong digit explains which row, column, or box already has that digit.',
             'Validation is optional and does not end the game.'
         ]

@@ -12,6 +12,7 @@
         isGameOver?: boolean;
         showCandidates?: boolean;
         allowPencilMarks?: boolean;
+        highlightedSlotIndex?: number | null;
         onToggleShowCandidates?: () => void;
         onShowInstructions?: () => void;
         onResign?: () => void;
@@ -25,6 +26,7 @@
         isGameOver = false,
         showCandidates = false,
         allowPencilMarks = false,
+        highlightedSlotIndex = null,
         onToggleShowCandidates = undefined,
         onShowInstructions = undefined,
         onResign = undefined,
@@ -38,7 +40,10 @@
     );
 
     const progress = $derived(game.sudoku.progressBySlot ?? {});
+    const contributions = $derived(game.sudoku.contributionBySlot ?? {});
     const isCompetitive = $derived(game.sudoku.settings.playMode === 'competitive');
+    const isCollaborative = $derived(game.sudoku.settings.playMode === 'collaborative');
+    const showPlayerList = $derived(isCompetitive || isCollaborative);
     const activePlayers = $derived(game.players.filter(p => p.name));
 </script>
 
@@ -49,14 +54,19 @@
         <code data-testid="game-id">{game.gameId}</code>
     </p>
 
-    {#if isCompetitive}
+    {#if showPlayerList}
         <div class="progress-section" data-testid="player-progress-sidebar">
-            <span class="section-label">Progress</span>
+            <span class="section-label">{isCompetitive ? 'Progress' : 'Contributions'}</span>
             <ul class="progress-list">
                 {#each activePlayers as player (player.slotIndex)}
                     {@const key = String(player.slotIndex)}
                     {@const prog = progress[key] as ProgressWire | undefined}
-                    <li class="progress-row">
+                    {@const contrib = contributions[key]}
+                    <li
+                        class="progress-row"
+                        class:progress-row--highlighted={highlightedSlotIndex === player.slotIndex}
+                        data-testid="sidebar-player-{player.slotIndex}"
+                    >
                         <span class="progress-name">
                             <span class="player-dot" style="background: {player.color}" aria-hidden="true"></span>
                             {player.name}
@@ -64,13 +74,23 @@
                                 <span class="you-label">(you)</span>
                             {/if}
                         </span>
-                        <span class="progress-value">
-                            {#if prog?.finished}
-                                Done
-                            {:else}
-                                {prog?.filledPercent ?? 0}%
-                            {/if}
-                        </span>
+                        {#if isCompetitive}
+                            <span class="progress-value">
+                                {#if prog?.finished}
+                                    Done
+                                {:else}
+                                    {prog?.filledPercent ?? 0}%
+                                {/if}
+                            </span>
+                        {:else}
+                            <span class="progress-value">{contrib?.percent ?? 0}%</span>
+                            <div class="contribution-bar" aria-hidden="true">
+                                <div
+                                    class="contribution-bar-fill"
+                                    style="width: {contrib?.percent ?? 0}%; background: {player.color}"
+                                ></div>
+                            </div>
+                        {/if}
                     </li>
                 {/each}
             </ul>
@@ -178,11 +198,19 @@
     }
 
     .progress-row {
-        display: flex;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
+        column-gap: 0.5rem;
+        row-gap: 0.25rem;
         font-size: 0.875rem;
+        padding: 0.25rem 0.35rem;
+        border-radius: 0.375rem;
+        transition: background 0.12s ease;
+    }
+
+    .progress-row--highlighted {
+        background: color-mix(in srgb, var(--game-accent-primary, #34d399) 18%, transparent);
     }
 
     .progress-name {
@@ -207,6 +235,20 @@
     .progress-value {
         font-variant-numeric: tabular-nums;
         flex-shrink: 0;
+    }
+
+    .contribution-bar {
+        grid-column: 1 / -1;
+        height: 0.25rem;
+        border-radius: 999px;
+        background: #374151;
+        overflow: hidden;
+    }
+
+    .contribution-bar-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.2s ease;
     }
 
     .controls {

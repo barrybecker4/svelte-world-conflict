@@ -12,7 +12,7 @@ Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + g
 | Mode              | Behavior                                                                                                                                |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | **Competitive**   | Each player has a private copy of the same puzzle. First correct completion wins. Others see filled % only during play.                 |
-| **Collaborative** | One shared board; any player may edit empty non-given cells (last write wins). Game ends when the shared board is complete and correct. End-game results show each player's contribution % (cells credited by last write). |
+| **Collaborative** | One shared board; any player may edit empty non-given cells (last write wins). Game ends when the shared board is complete and correct. During play the sidebar shows live contribution %; cells show player-colored authorship accents. End-game results show each player's contribution % (cells credited by last write). |
 
 ## Puzzle generation
 
@@ -26,9 +26,16 @@ Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + g
 
 ## Validation
 
-When `allowValidation` is on, each guess is auto-validated against the solution: correct (green) and wrong (red) non-given cells. Results are private in competitive mode and shared in collaborative mode.
+When `allowValidation` is on, each guess is auto-validated against the solution: correct (dark green) and wrong (dark red) non-given cells. Results are private in competitive mode. In collaborative mode, wrong guesses are private to the placer (teammates see those cells as empty until corrected); correct digits are shared.
 
 When `showValidationReasons` is also on, wrong cells with a visible rule conflict (same digit already in the row, column, or box) show a tooltip explaining the conflict; selecting that cell highlights the conflicting peers. Wrong cells with no visible conflict stay red without a reason.
+
+## Attribution (collaborative)
+
+- Each filled non-given cell is credited to the last writer (`enteredBySlot`).
+- Board cells show a player-colored inset square (stronger/thicker for your own cells). With validation off, the digit itself is tinted in the player color; with validation on, digit color stays reserved for correct/wrong.
+- Hover/focus shows “Entered by {name}”. Selecting an attributed cell highlights that player in the sidebar.
+- Player colors are pastel; validation green/red are dark and saturated so the channels do not collide.
 
 ## Candidates
 

@@ -73,10 +73,17 @@
     const gridSize = $derived(room.game?.sudoku.settings.gridSize ?? 9);
     const givens = $derived(room.game?.sudoku.givens ?? []);
     const allowPencilMarks = $derived(room.game?.sudoku.settings.allowPencilMarks ?? false);
+    const allowValidation = $derived(room.game?.sudoku.settings.allowValidation ?? false);
     const showValidationReasons = $derived(
-        (room.game?.sudoku.settings.allowValidation ?? false) &&
-            (room.game?.sudoku.settings.showValidationReasons ?? false)
+        allowValidation && (room.game?.sudoku.settings.showValidationReasons ?? false)
     );
+    const enteredBySlot = $derived(room.game?.sudoku.enteredBySlot ?? null);
+    const highlightedSlotIndex = $derived.by(() => {
+        if (!room.game || selectedRow === null || selectedCol === null) return null;
+        if (givens[selectedRow]?.[selectedCol]) return null;
+        const slot = enteredBySlot?.[selectedRow]?.[selectedCol];
+        return slot !== undefined && slot >= 0 ? slot : null;
+    });
     const digitOptions = $derived(Array.from({ length: gridSize }, (_, i) => i + 1));
     const cellCandidates = $derived(
         showCandidates && allowPencilMarks && myBoard ? getCandidatesByCell(myBoard, gridSize as GridSize) : {}
@@ -295,6 +302,7 @@
                     {isGameOver}
                     {showCandidates}
                     {allowPencilMarks}
+                    {highlightedSlotIndex}
                     onToggleShowCandidates={() => (showCandidates = !showCandidates)}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
@@ -335,6 +343,10 @@
                                     {selectedCol}
                                     {cellCandidates}
                                     {showValidationReasons}
+                                    {allowValidation}
+                                    {enteredBySlot}
+                                    players={g.players}
+                                    mySlotIndex={room.mySlotIndex}
                                     editable={canEdit}
                                     onSelect={handleSelect}
                                 />

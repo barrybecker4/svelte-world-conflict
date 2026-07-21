@@ -69,3 +69,14 @@ export function collaborativeContributions(
 
     return contributions.sort((a, b) => b.percent - a.percent || a.slotIndex - b.slotIndex);
 }
+
+/** Map contributions to a slot-keyed record for the wire/sidebar. */
+export function contributionBySlotRecord(
+    contributions: PlayerContribution[]
+): Record<string, { percent: number; cellCount: number }> {
+    const out: Record<string, { percent: number; cellCount: number }> = {};
+    for (const c of contributions) {
+        out[String(c.slotIndex)] = { percent: c.percent, cellCount: c.cellCount };
+    }
+    return out;
+}

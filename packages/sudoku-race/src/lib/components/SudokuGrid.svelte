@@ -2,6 +2,14 @@
     import type { CellValidationState } from '$lib/game/validation';
     import { findDigitConflicts } from '$lib/game/conflicts';
     import type { GridSize } from '$lib/game/constants';
+    import type { Player } from '$lib/game/types';
+    import {
+        VALIDATION_CORRECT_COLOR,
+        VALIDATION_WRONG_COLOR,
+        attributionSlot,
+        attributionTitle,
+        playerBySlot
+    } from '$lib/game/cellAttribution';
 
     interface Props {
         board: number[][];
@@ -13,6 +21,10 @@
         cellCandidates?: Record<string, number[]>;
         editable?: boolean;
         showValidationReasons?: boolean;
+        allowValidation?: boolean;
+        enteredBySlot?: number[][] | null;
+        players?: Player[];
+        mySlotIndex?: number | null;
         onSelect?: (row: number, col: number) => void;
     }
 
@@ -26,6 +38,10 @@
         cellCandidates = {},
         editable = true,
         showValidationReasons = false,
+        allowValidation = false,
+        enteredBySlot = null,
+        players = [],
+        mySlotIndex = null,
         onSelect
     }: Props = $props();
 
@@ -46,11 +62,62 @@
 
     const highlightedPeerKeys = $derived(selectedConflicts?.peerKeys ?? new Set<string>());
 
+    let pulsingKeys = $state<Set<string>>(new Set());
+    const pulseTimers = new Map<string, ReturnType<typeof setTimeout>>();
+    let prevEnteredBySlot: number[][] | null = null;
+
+    $effect(() => {
+        const next = enteredBySlot;
+        const prev = prevEnteredBySlot;
+        if (next && prev && next.length === prev.length) {
+            const len = next.length;
+            const added: string[] = [];
+            for (let r = 0; r < len; r++) {
+                for (let c = 0; c < len; c++) {
+                    const n = next[r]?.[c] ?? -1;
+                    const p = prev[r]?.[c] ?? -1;
+                    if (n >= 0 && n !== p) {
+                        added.push(`${r},${c}`);
+                    }
+                }
+            }
+            if (added.length > 0) {
+                const nextSet = new Set(pulsingKeys);
+                for (const key of added) {
+                    nextSet.add(key);
+                    const existing = pulseTimers.get(key);
+                    if (existing) clearTimeout(existing);
+                    pulseTimers.set(
+                        key,
+                        setTimeout(() => {
+                            const updated = new Set(pulsingKeys);
+                            updated.delete(key);
+                            pulsingKeys = updated;
+                            pulseTimers.delete(key);
+                        }, 1800)
+                    );
+                }
+                pulsingKeys = nextSet;
+            }
+        }
+        prevEnteredBySlot = next ? next.map(row => [...row]) : null;
+    });
+
     function boxDividerOffset(dividerIndex: number): string {
         const k = dividerIndex;
         const gapCount = gridSize - 1;
         const gapBefore = k * boxSize - 1;
         return `calc(${k * boxSize} * (100% - ${gapCount}px) / ${gridSize} + ${gapBefore}px - 2px)`;
+    }
+
+    function cellOwnerSlot(row: number, col: number): number | null {
+        return attributionSlot(givens, enteredBySlot, row, col);
+    }
+
+    function cellOwner(row: number, col: number): Player | undefined {
+        const slot = cellOwnerSlot(row, col);
+        if (slot === null) return undefined;
+        return playerBySlot(players, slot);
     }
 
     function cellClass(row: number, col: number): string {
@@ -64,7 +131,29 @@
         if (vState === 'correct') classes.push('sudoku-cell--correct');
         if (vState === 'wrong') classes.push('sudoku-cell--wrong');
 
+        const owner = cellOwner(row, col);
+        if (owner && board[row]?.[col]) {
+            classes.push('sudoku-cell--attributed');
+            if (mySlotIndex !== null && owner.slotIndex === mySlotIndex) {
+                classes.push('sudoku-cell--mine');
+            } else {
+                classes.push('sudoku-cell--theirs');
+            }
+            if (!allowValidation) {
+                classes.push('sudoku-cell--tint-digit');
+            }
+            if (pulsingKeys.has(cellKey(row, col))) {
+                classes.push('sudoku-cell--pulse');
+            }
+        }
+
         return classes.join(' ');
+    }
+
+    function cellStyle(row: number, col: number): string | undefined {
+        const owner = cellOwner(row, col);
+        if (!owner || !board[row]?.[col]) return undefined;
+        return `--player-color: ${owner.color}`;
     }
 
     function formatValue(value: number): string {
@@ -87,9 +176,13 @@
         return summary || undefined;
     }
 
+    function cellTitle(row: number, col: number): string | undefined {
+        return attributionTitle(cellOwner(row, col)?.name, conflictTitle(row, col));
+    }
+
     function cellAriaLabel(row: number, col: number): string {
         const base = `Row ${row + 1} column ${col + 1}`;
-        const title = conflictTitle(row, col);
+        const title = cellTitle(row, col);
         return title ? `${base}. ${title}` : base;
     }
 
@@ -104,18 +197,19 @@
         class="sudoku-grid"
         class:sudoku-grid--compact={isCompact}
         class:sudoku-grid--small={isSmall}
-        style="--grid-size: {gridSize}; --box-size: {boxSize}"
+        style="--grid-size: {gridSize}; --box-size: {boxSize}; --validation-correct: {VALIDATION_CORRECT_COLOR}; --validation-wrong: {VALIDATION_WRONG_COLOR}"
     >
         {#each board as row, r}
             {#each row as value, c}
                 <button
                     type="button"
                     class={cellClass(r, c)}
+                    style={cellStyle(r, c)}
                     disabled={!editable || !!givens[r]?.[c]}
                     onclick={() => handleClick(r, c)}
                     data-testid="sudoku-cell-{r}-{c}"
                     aria-label={cellAriaLabel(r, c)}
-                    title={conflictTitle(r, c)}
+                    title={cellTitle(r, c)}
                 >
                     {#if value !== 0}
                         <span class="sudoku-cell-value">{formatValue(value)}</span>
@@ -226,6 +320,7 @@
         border: none;
         cursor: pointer;
         padding: 0;
+        position: relative;
         -webkit-tap-highlight-color: transparent;
         transition:
             background 0.12s ease,
@@ -236,6 +331,8 @@
         font-weight: 600;
         font-size: clamp(1.125rem, 58cqw, 2.5rem);
         line-height: 1;
+        position: relative;
+        z-index: 1;
     }
 
     .sudoku-grid--small .sudoku-cell-value {
@@ -288,17 +385,55 @@
     }
 
     .sudoku-cell--conflict-peer {
-        background: color-mix(in srgb, var(--color-error, #ef4444) 28%, var(--cell-bg));
-        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-error, #ef4444) 70%, transparent);
+        background: color-mix(in srgb, var(--validation-wrong) 28%, var(--cell-bg));
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--validation-wrong) 70%, transparent);
         z-index: 1;
     }
 
     .sudoku-cell--correct {
-        color: var(--color-success, #22c55e);
+        color: var(--validation-correct);
     }
 
     .sudoku-cell--wrong {
-        color: var(--color-error, #ef4444);
+        color: var(--validation-wrong);
+    }
+
+    .sudoku-cell--attributed.sudoku-cell--theirs::after,
+    .sudoku-cell--attributed.sudoku-cell--mine::after {
+        content: '';
+        position: absolute;
+        inset: 2px;
+        border: 1px solid var(--player-color);
+        border-radius: 1px;
+        pointer-events: none;
+        z-index: 1;
+        opacity: 0.9;
+        box-sizing: border-box;
+    }
+
+    .sudoku-cell--attributed.sudoku-cell--mine::after {
+        inset: 1.5px;
+        border-width: 2px;
+        opacity: 1;
+    }
+
+    .sudoku-cell--tint-digit:not(.sudoku-cell--correct):not(.sudoku-cell--wrong) {
+        color: var(--player-color);
+    }
+
+    .sudoku-cell--pulse::after {
+        animation: attribution-pulse 1.8s ease-out;
+    }
+
+    @keyframes attribution-pulse {
+        0% {
+            opacity: 1;
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--player-color) 70%, transparent);
+        }
+        100% {
+            opacity: 0.9;
+            box-shadow: none;
+        }
     }
 
     .sudoku-cell:not(:disabled):hover {
