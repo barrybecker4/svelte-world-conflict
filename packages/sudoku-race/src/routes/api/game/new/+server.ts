@@ -20,6 +20,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             difficulty?: string;
             gridSize?: number;
             allowValidation?: boolean;
+            showValidationReasons?: boolean;
             allowPencilMarks?: boolean;
         };
         const playerName = (body.playerName ?? '').trim();
@@ -34,6 +35,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             difficulty: opts.difficulty,
             gridSize: opts.gridSize,
             allowValidation: opts.allowValidation,
+            showValidationReasons: opts.showValidationReasons,
             allowPencilMarks: opts.allowPencilMarks
         });
 

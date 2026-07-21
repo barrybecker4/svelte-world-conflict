@@ -10,7 +10,7 @@ import {
     updateProgressForSlot
 } from './initialState';
 import { isCompleteAndCorrect, isGivenCell } from './completion';
-import { validateBoard, type CellValidationState } from './validation';
+import { type CellValidationState } from './validation';
 import { slotKey } from './units';
 
 export { beginPlayingPhase, finishGame, isPlayingPhase, occupiedSlots };
@@ -52,17 +52,56 @@ function validateSetCellInput(
     return null;
 }
 
+function emptyValidationGrid(len: number): CellValidationState[][] {
+    return Array.from({ length: len }, () => Array.from({ length: len }, () => 'empty' as const));
+}
+
+function cellValidationState(
+    value: number,
+    solutionValue: number | undefined
+): CellValidationState {
+    if (value === 0) return 'empty';
+    if (solutionValue !== undefined && value === solutionValue) return 'correct';
+    return 'wrong';
+}
+
 function writeCell(
     board: number[][],
     validation: CellValidationState[][] | undefined,
     row: number,
     col: number,
-    value: number
+    value: number,
+    solution: number[][] | undefined,
+    allowValidation: boolean
 ): void {
     board[row]![col] = value;
-    if (validation) {
+    if (!validation) return;
+
+    if (allowValidation && solution) {
+        validation[row]![col] = cellValidationState(value, solution[row]?.[col]);
+    } else {
         validation[row]![col] = 'empty';
     }
+}
+
+function ensureSharedValidation(game: GameRecord): CellValidationState[][] {
+    const s = game.sudoku;
+    const len = s.settings.gridSize;
+    if (!s.sharedValidation) {
+        s.sharedValidation = emptyValidationGrid(len);
+    }
+    return s.sharedValidation;
+}
+
+function ensureSlotValidation(game: GameRecord, slot: number): CellValidationState[][] {
+    const s = game.sudoku;
+    const key = slotKey(slot);
+    const len = s.settings.gridSize;
+    s.validationBySlot ??= {};
+    if (!s.validationBySlot[key]) {
+        s.validationBySlot[key] = emptyValidationGrid(len);
+    }
+    return s.validationBySlot[key]!;
 }
 
 function finishIfSolved(game: GameRecord, board: number[][], onFinish?: () => void): SetCellResult {
@@ -86,7 +125,9 @@ function applyCollaborativeSetCell(
     const s = game.sudoku;
     if (!s.sharedBoard) return reject('Board not initialized');
 
-    writeCell(s.sharedBoard, s.sharedValidation, row, col, value);
+    const allowValidation = s.settings.allowValidation;
+    const validation = allowValidation ? ensureSharedValidation(game) : s.sharedValidation;
+    writeCell(s.sharedBoard, validation, row, col, value, s.solution, allowValidation);
     if (s.enteredBySlot) {
         s.enteredBySlot[row]![col] = value !== 0 ? slot : -1;
     }
@@ -109,7 +150,9 @@ function applyCompetitiveSetCell(
     if (s.finishedAtBySlot?.[key]) return reject('You have already finished');
 
     const board = s.boardsBySlot[key]!;
-    writeCell(board, s.validationBySlot?.[key], row, col, value);
+    const allowValidation = s.settings.allowValidation;
+    const validation = allowValidation ? ensureSlotValidation(game, slot) : s.validationBySlot?.[key];
+    writeCell(board, validation, row, col, value, s.solution, allowValidation);
     updateProgressForSlot(game, slot);
 
     return finishIfSolved(game, board, () => {
@@ -138,34 +181,8 @@ export function applySetCell(
     return applyCompetitiveSetCell(game, slot, row, col, value, now);
 }
 
-export function applyValidate(game: GameRecord, slot: number): { ok: boolean; reason?: string } {
-    if (!isPlayingPhase(game)) {
-        return { ok: false, reason: 'Game is not in playing phase' };
-    }
-
-    const s = game.sudoku;
-    if (!s.settings.allowValidation) {
-        return { ok: false, reason: 'Validation is disabled for this game' };
-    }
-    if (!s.solution) {
-        return { ok: false, reason: 'Solution not available' };
-    }
-
-    if (s.settings.playMode === 'collaborative') {
-        if (!s.sharedBoard) return { ok: false, reason: 'Board not initialized' };
-        s.sharedValidation = validateBoard(s.sharedBoard, s.givens, s.solution);
-        return { ok: true };
-    }
-
-    const board = getBoardForSlot(game, slot);
-    if (!board) return { ok: false, reason: 'Board not initialized' };
-    s.validationBySlot ??= {};
-    s.validationBySlot[slotKey(slot)] = validateBoard(board, s.givens, s.solution);
-    return { ok: true };
-}
-
 export function advanceSudokuPhases(_game: GameRecord, _now: number): boolean {
     return false;
 }
 
-export { refreshAllProgress };
+export { refreshAllProgress, getBoardForSlot };

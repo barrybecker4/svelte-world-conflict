@@ -18,6 +18,7 @@ function makeGame(overrides: Partial<GameRecord> = {}): GameRecord {
                 difficulty: 'medium',
                 gridSize: 9,
                 allowValidation: true,
+                showValidationReasons: false,
                 allowPencilMarks: true
             },
             phase: 'RESULTS',
@@ -47,6 +48,7 @@ describe('completionTimeMs', () => {
                     difficulty: 'medium',
                     gridSize: 4,
                     allowValidation: true,
+                    showValidationReasons: false,
                     allowPencilMarks: true
                 },
                 finishedAt: 45_000,

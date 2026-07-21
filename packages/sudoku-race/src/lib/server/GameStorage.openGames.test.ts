@@ -12,6 +12,7 @@ const defaultSettings = {
     difficulty: 'easy' as const,
     gridSize: 9 as const,
     allowValidation: true,
+    showValidationReasons: false,
     allowPencilMarks: true
 };
 

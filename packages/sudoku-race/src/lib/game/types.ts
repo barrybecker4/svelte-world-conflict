@@ -22,6 +22,8 @@ export interface SudokuSettings {
     difficulty: Difficulty;
     gridSize: GridSize;
     allowValidation: boolean;
+    /** When allowValidation: explain wrong cells via row/column/box conflicts. */
+    showValidationReasons: boolean;
     allowPencilMarks: boolean;
 }
 
@@ -71,6 +73,7 @@ export interface OpenGameInfo {
     difficulty?: Difficulty;
     gridSize?: GridSize;
     allowValidation?: boolean;
+    showValidationReasons?: boolean;
     allowPencilMarks?: boolean;
     players?: Player[];
 }

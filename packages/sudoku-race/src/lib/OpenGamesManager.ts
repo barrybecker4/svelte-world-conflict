@@ -17,6 +17,7 @@ export interface OpenGameDisplay {
     difficulty?: string;
     gridSize?: number;
     allowValidation?: boolean;
+    showValidationReasons?: boolean;
     allowPencilMarks?: boolean;
     players?: Array<{ slotIndex: number; name: string }>;
 }

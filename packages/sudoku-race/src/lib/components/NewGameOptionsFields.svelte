@@ -7,6 +7,7 @@
         DEFAULT_GRID_SIZE,
         DEFAULT_MAX_PLAYERS,
         DEFAULT_PLAY_MODE,
+        DEFAULT_SHOW_VALIDATION_REASONS,
         DIFFICULTIES,
         GRID_SIZES,
         MAX_PLAYERS,
@@ -19,6 +20,7 @@
         difficulty?: Difficulty;
         gridSize?: GridSize;
         allowValidation?: boolean;
+        showValidationReasons?: boolean;
         allowPencilMarks?: boolean;
     }
 
@@ -28,8 +30,15 @@
         difficulty = $bindable(DEFAULT_DIFFICULTY),
         gridSize = $bindable(DEFAULT_GRID_SIZE),
         allowValidation = $bindable(DEFAULT_ALLOW_VALIDATION),
+        showValidationReasons = $bindable(DEFAULT_SHOW_VALIDATION_REASONS),
         allowPencilMarks = $bindable(DEFAULT_ALLOW_PENCIL_MARKS)
     }: Props = $props();
+
+    $effect(() => {
+        if (!allowValidation) {
+            showValidationReasons = false;
+        }
+    });
 </script>
 
 <div class="flex flex-col gap-4">
@@ -85,8 +94,19 @@
 
     <label class="flex items-center gap-2">
         <input type="checkbox" bind:checked={allowValidation} data-testid="allow-validation-checkbox" />
-        <span class="text-sm">Allow validation (highlight correct / wrong guesses)</span>
+        <span class="text-sm">Auto-validate guesses (highlight correct / wrong)</span>
     </label>
+
+    {#if allowValidation}
+        <label class="flex items-center gap-2 pl-6">
+            <input
+                type="checkbox"
+                bind:checked={showValidationReasons}
+                data-testid="show-validation-reasons-checkbox"
+            />
+            <span class="text-sm">Explain incorrect cells (row / column / box conflicts)</span>
+        </label>
+    {/if}
 
     <label class="flex items-center gap-2">
         <input type="checkbox" bind:checked={allowPencilMarks} data-testid="allow-pencil-marks-checkbox" />

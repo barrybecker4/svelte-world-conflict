@@ -2,18 +2,7 @@
     import { goto } from '$app/navigation';
     import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
-    import {
-        DEFAULT_ALLOW_PENCIL_MARKS,
-        DEFAULT_ALLOW_VALIDATION,
-        DEFAULT_DIFFICULTY,
-        DEFAULT_GRID_SIZE,
-        DEFAULT_MAX_PLAYERS,
-        DEFAULT_PLAY_MODE,
-        MAX_PLAYERS,
-        type Difficulty,
-        type GridSize,
-        type PlayMode
-    } from '$lib/game/constants';
+    import { MAX_PLAYERS, type Difficulty, type GridSize, type PlayMode } from '$lib/game/constants';
     import { clampMaxPlayers } from '$lib/game/gameOptions';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -29,6 +18,10 @@
     } from '$lib/config/gameBranding';
     import LegalFooter from '$lib/components/shared/LegalFooter.svelte';
     import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
+    import {
+        loadGameConfiguration,
+        saveGameConfiguration
+    } from '$lib/client/gameConfigStorage';
     import { joinSudokuGame, saveSudokuPlayerSession } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
 
@@ -45,12 +38,26 @@
     let showNewGameDialog = $state(false);
     let showStats = $state(false);
 
-    let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
-    let playMode = $state<PlayMode>(DEFAULT_PLAY_MODE);
-    let difficulty = $state<Difficulty>(DEFAULT_DIFFICULTY);
-    let gridSize = $state<GridSize>(DEFAULT_GRID_SIZE);
-    let allowValidation = $state(DEFAULT_ALLOW_VALIDATION);
-    let allowPencilMarks = $state(DEFAULT_ALLOW_PENCIL_MARKS);
+    const initialConfig = loadGameConfiguration();
+    let maxPlayers = $state(initialConfig.maxPlayers);
+    let playMode = $state<PlayMode>(initialConfig.playMode);
+    let difficulty = $state<Difficulty>(initialConfig.difficulty);
+    let gridSize = $state<GridSize>(initialConfig.gridSize);
+    let allowValidation = $state(initialConfig.allowValidation);
+    let showValidationReasons = $state(initialConfig.showValidationReasons);
+    let allowPencilMarks = $state(initialConfig.allowPencilMarks);
+
+    $effect(() => {
+        saveGameConfiguration({
+            maxPlayers,
+            playMode,
+            difficulty,
+            gridSize,
+            allowValidation,
+            showValidationReasons,
+            allowPencilMarks
+        });
+    });
 
     async function createAndGo() {
         if (!lobby.playerName.trim()) return;
@@ -63,6 +70,7 @@
                 difficulty,
                 gridSize,
                 allowValidation,
+                showValidationReasons,
                 allowPencilMarks
             });
             showNewGameDialog = false;
@@ -132,6 +140,7 @@
                         bind:difficulty
                         bind:gridSize
                         bind:allowValidation
+                        bind:showValidationReasons
                         bind:allowPencilMarks
                     />
                 </div>
@@ -209,6 +218,7 @@
                 bind:difficulty
                 bind:gridSize
                 bind:allowValidation
+                bind:showValidationReasons
                 bind:allowPencilMarks
             />
             <Button variant="primary" onclick={createAndGo}>Create Game</Button>

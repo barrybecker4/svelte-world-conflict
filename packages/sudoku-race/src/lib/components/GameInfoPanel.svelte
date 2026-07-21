@@ -12,10 +12,7 @@
         isGameOver?: boolean;
         showCandidates?: boolean;
         allowPencilMarks?: boolean;
-        allowValidation?: boolean;
-        validating?: boolean;
         onToggleShowCandidates?: () => void;
-        onValidate?: () => void;
         onShowInstructions?: () => void;
         onResign?: () => void;
         onLeave?: () => void;
@@ -28,10 +25,7 @@
         isGameOver = false,
         showCandidates = false,
         allowPencilMarks = false,
-        allowValidation = false,
-        validating = false,
         onToggleShowCandidates = undefined,
-        onValidate = undefined,
         onShowInstructions = undefined,
         onResign = undefined,
         onLeave = undefined
@@ -83,33 +77,20 @@
         </div>
     {/if}
 
-    {#if !isGameOver && (allowPencilMarks || allowValidation)}
+    {#if !isGameOver && allowPencilMarks && onToggleShowCandidates}
         <div class="controls">
-            {#if allowPencilMarks && onToggleShowCandidates}
-                <Button
-                    variant={showCandidates ? 'primary' : 'ghost'}
-                    size="sm"
-                    onclick={onToggleShowCandidates}
-                    aria-pressed={showCandidates}
-                    title={showCandidates
-                        ? 'Hide possible values for empty cells'
-                        : 'Show possible values for empty cells'}
-                    data-testid="show-candidates-toggle"
-                >
-                    Candidates
-                </Button>
-            {/if}
-            {#if allowValidation && onValidate}
-                <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={validating}
-                    onclick={onValidate}
-                    data-testid="validate-button"
-                >
-                    {validating ? 'Validating…' : 'Validate'}
-                </Button>
-            {/if}
+            <Button
+                variant={showCandidates ? 'primary' : 'ghost'}
+                size="sm"
+                onclick={onToggleShowCandidates}
+                aria-pressed={showCandidates}
+                title={showCandidates
+                    ? 'Hide possible values for empty cells'
+                    : 'Show possible values for empty cells'}
+                data-testid="show-candidates-toggle"
+            >
+                Candidates
+            </Button>
         </div>
     {/if}
 

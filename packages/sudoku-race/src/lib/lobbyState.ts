@@ -32,6 +32,7 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
         difficulty: g.difficulty,
         gridSize: g.gridSize,
         allowValidation: g.allowValidation,
+        showValidationReasons: g.showValidationReasons,
         allowPencilMarks: g.allowPencilMarks,
         players: g.players
     };

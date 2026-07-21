@@ -18,6 +18,7 @@ export async function createSudokuGame(
             difficulty: 'easy',
             gridSize: 9,
             allowValidation: true,
+            showValidationReasons: false,
             allowPencilMarks: false
         },
         timeout: 10000

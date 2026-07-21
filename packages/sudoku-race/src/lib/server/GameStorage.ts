@@ -283,6 +283,7 @@ export class GameStorage {
             difficulty: s.difficulty,
             gridSize: s.gridSize,
             allowValidation: s.allowValidation,
+            showValidationReasons: s.showValidationReasons,
             allowPencilMarks: s.allowPencilMarks,
             players: game.players
         };

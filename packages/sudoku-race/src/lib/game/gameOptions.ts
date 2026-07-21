@@ -5,6 +5,7 @@ import {
     DEFAULT_GRID_SIZE,
     DEFAULT_MAX_PLAYERS,
     DEFAULT_PLAY_MODE,
+    DEFAULT_SHOW_VALIDATION_REASONS,
     MAX_PLAYERS,
     MIN_PLAYERS,
     PLAYER_COLORS,
@@ -31,6 +32,7 @@ export interface ResolvedCreateGameOptions {
     difficulty: Difficulty;
     gridSize: GridSize;
     allowValidation: boolean;
+    showValidationReasons: boolean;
     allowPencilMarks: boolean;
 }
 
@@ -40,14 +42,19 @@ export function resolveCreateGameOptions(body: {
     difficulty?: string;
     gridSize?: number;
     allowValidation?: boolean;
+    showValidationReasons?: boolean;
     allowPencilMarks?: boolean;
 }): ResolvedCreateGameOptions {
+    const allowValidation = resolveBoolean(body.allowValidation, DEFAULT_ALLOW_VALIDATION);
     return {
         maxPlayers: clampMaxPlayers(typeof body.maxPlayers === 'number' ? body.maxPlayers : DEFAULT_MAX_PLAYERS),
         playMode: resolvePlayMode(body.playMode ?? DEFAULT_PLAY_MODE),
         difficulty: resolveDifficulty(body.difficulty ?? DEFAULT_DIFFICULTY),
         gridSize: resolveGridSize(body.gridSize ?? DEFAULT_GRID_SIZE),
-        allowValidation: resolveBoolean(body.allowValidation, DEFAULT_ALLOW_VALIDATION),
+        allowValidation,
+        showValidationReasons: allowValidation
+            ? resolveBoolean(body.showValidationReasons, DEFAULT_SHOW_VALIDATION_REASONS)
+            : false,
         allowPencilMarks: resolveBoolean(body.allowPencilMarks, DEFAULT_ALLOW_PENCIL_MARKS)
     };
 }

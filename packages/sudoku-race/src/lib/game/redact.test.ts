@@ -10,6 +10,7 @@ describe('redact', () => {
             difficulty: 'easy',
             gridSize: 9,
             allowValidation: true,
+            showValidationReasons: false,
             allowPencilMarks: true
         });
         game.players[1]!.name = 'Bob';
@@ -28,6 +29,7 @@ describe('redact', () => {
             difficulty: 'easy',
             gridSize: 9,
             allowValidation: true,
+            showValidationReasons: false,
             allowPencilMarks: false
         });
         beginPlayingPhase(game, Date.now());
@@ -44,6 +46,7 @@ describe('redact', () => {
             difficulty: 'easy',
             gridSize: 9,
             allowValidation: true,
+            showValidationReasons: false,
             allowPencilMarks: true
         });
         game.players[1]!.name = 'Bob';

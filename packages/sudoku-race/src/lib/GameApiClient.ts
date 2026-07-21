@@ -4,7 +4,6 @@ import {
     fetchNamedSeatGameState,
     fetchOpenGames,
     postNamedSeatJoin,
-    postJson,
     postJsonRejectingConflict,
     postNamedSeatStart
 } from 'multiplayer-framework/shared';
@@ -35,6 +34,7 @@ export class GameApiClient {
             difficulty?: string;
             gridSize?: number;
             allowValidation?: boolean;
+            showValidationReasons?: boolean;
             allowPencilMarks?: boolean;
         }
     ): Promise<CreateGameResponse> {
@@ -63,9 +63,5 @@ export class GameApiClient {
         value: number;
     }): Promise<{ ok: boolean; game?: GameRecord; gameEnded?: boolean; reason?: string }> {
         return postJsonRejectingConflict(`/api/game/${this.gameId}/set-cell`, body, 'set cell');
-    }
-
-    async validate(playerSlotIndex: number): Promise<{ ok: boolean; game?: GameRecord; reason?: string }> {
-        return postJson(`/api/game/${this.gameId}/validate`, { playerSlotIndex }, 'validate');
     }
 }

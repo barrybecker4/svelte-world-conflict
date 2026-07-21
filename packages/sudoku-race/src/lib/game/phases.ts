@@ -4,16 +4,21 @@ import {
     DEFAULT_ALLOW_VALIDATION,
     DEFAULT_DIFFICULTY,
     DEFAULT_GRID_SIZE,
-    DEFAULT_PLAY_MODE
+    DEFAULT_PLAY_MODE,
+    DEFAULT_SHOW_VALIDATION_REASONS
 } from './constants';
 
 export function createInitialSudokuState(settings?: Partial<SudokuSettings>): SudokuGameState {
+    const allowValidation = settings?.allowValidation ?? DEFAULT_ALLOW_VALIDATION;
     return {
         settings: {
             playMode: settings?.playMode ?? DEFAULT_PLAY_MODE,
             difficulty: settings?.difficulty ?? DEFAULT_DIFFICULTY,
             gridSize: settings?.gridSize ?? DEFAULT_GRID_SIZE,
-            allowValidation: settings?.allowValidation ?? DEFAULT_ALLOW_VALIDATION,
+            allowValidation,
+            showValidationReasons: allowValidation
+                ? (settings?.showValidationReasons ?? DEFAULT_SHOW_VALIDATION_REASONS)
+                : false,
             allowPencilMarks: settings?.allowPencilMarks ?? DEFAULT_ALLOW_PENCIL_MARKS
         },
         phase: 'PLAYING',

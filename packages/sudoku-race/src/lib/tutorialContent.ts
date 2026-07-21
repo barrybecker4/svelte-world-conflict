@@ -19,7 +19,8 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
     {
         title: 'Validation',
         content: [
-            'When enabled, click Validate to highlight correct guesses in green and wrong ones in red.',
+            'When enabled, each guess is checked automatically: correct digits turn green, wrong ones turn red.',
+            'You can also enable conflict hints so a wrong digit explains which row, column, or box already has that digit.',
             'Validation is optional and does not end the game.'
         ]
     },

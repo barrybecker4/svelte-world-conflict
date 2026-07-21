@@ -18,7 +18,7 @@ export function createNewGameRecord(
     hostName: string,
     maxPlayers: number,
     playerColors: string[],
-    settings: SudokuSettings
+    settings: Partial<SudokuSettings>
 ): GameRecord {
     const now = Date.now();
     const players: Player[] = [];

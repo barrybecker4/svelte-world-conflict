@@ -22,11 +22,13 @@ Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + g
 
 ## Settings (create-time)
 
-- `playMode`, `difficulty`, `gridSize`, `allowValidation`, `allowPencilMarks`, `maxPlayers` (1–6).
+- `playMode`, `difficulty`, `gridSize`, `allowValidation`, `showValidationReasons`, `allowPencilMarks`, `maxPlayers` (1–6).
 
 ## Validation
 
-When `allowValidation` is on, a player may click **Validate** to highlight correct (green) and wrong (red) non-given cells. Results are private in competitive mode and shared in collaborative mode.
+When `allowValidation` is on, each guess is auto-validated against the solution: correct (green) and wrong (red) non-given cells. Results are private in competitive mode and shared in collaborative mode.
+
+When `showValidationReasons` is also on, wrong cells with a visible rule conflict (same digit already in the row, column, or box) show a tooltip explaining the conflict; selecting that cell highlights the conflicting peers. Wrong cells with no visible conflict stay red without a reason.
 
 ## Candidates
 

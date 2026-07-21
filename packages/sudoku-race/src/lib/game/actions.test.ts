@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGameRecord, beginPlayingPhase } from './initialState';
-import { applySetCell, applyValidate } from './actions';
+import { applySetCell } from './actions';
 import { PLAYER_COLORS } from './constants';
 
 const settings = {
@@ -8,6 +8,7 @@ const settings = {
     difficulty: 'easy' as const,
     gridSize: 9 as const,
     allowValidation: true,
+    showValidationReasons: false,
     allowPencilMarks: true
 };
 
@@ -20,8 +21,8 @@ function firstEmptyCell(givens: number[][]): [number, number] {
     throw new Error('no empty cell');
 }
 
-function activeCompetitiveGame() {
-    const game = createNewGameRecord('g1', 'Alice', 2, PLAYER_COLORS, settings);
+function activeCompetitiveGame(overrides?: Partial<typeof settings>) {
+    const game = createNewGameRecord('g1', 'Alice', 2, PLAYER_COLORS, { ...settings, ...overrides });
     game.players[1]!.name = 'Bob';
     game.status = 'ACTIVE';
     beginPlayingPhase(game, 1_000);
@@ -50,6 +51,30 @@ describe('applySetCell', () => {
         expect(result.ok).toBe(true);
         expect(game.sudoku.boardsBySlot?.['0']![row]![col]).toBe(value);
         expect(game.sudoku.progressBySlot?.['0']!.filledPercent).toBeGreaterThan(0);
+    });
+
+    it('auto-validates correct and wrong guesses when allowValidation is on', () => {
+        const game = activeCompetitiveGame();
+        const [row, col] = firstEmptyCell(game.sudoku.givens);
+        const correct = game.sudoku.solution![row]![col]!;
+        const wrong = correct === 1 ? 2 : 1;
+
+        applySetCell(game, 0, row, col, wrong, Date.now());
+        expect(game.sudoku.validationBySlot?.['0']![row]![col]).toBe('wrong');
+
+        applySetCell(game, 0, row, col, correct, Date.now());
+        expect(game.sudoku.validationBySlot?.['0']![row]![col]).toBe('correct');
+
+        applySetCell(game, 0, row, col, 0, Date.now());
+        expect(game.sudoku.validationBySlot?.['0']![row]![col]).toBe('empty');
+    });
+
+    it('does not store validation when allowValidation is off', () => {
+        const game = activeCompetitiveGame({ allowValidation: false });
+        const [row, col] = firstEmptyCell(game.sudoku.givens);
+        const value = game.sudoku.solution![row]![col]!;
+        applySetCell(game, 0, row, col, value, Date.now());
+        expect(game.sudoku.validationBySlot?.['0']).toBeUndefined();
     });
 
     it('ends collaborative game when puzzle is solved', () => {
@@ -93,29 +118,5 @@ describe('applySetCell', () => {
 
         applySetCell(game, 1, row, col, 0, Date.now());
         expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(-1);
-    });
-});
-
-describe('applyValidate', () => {
-    it('rejects when validation is disabled', () => {
-        const game = createNewGameRecord('g3', 'Alice', 1, PLAYER_COLORS, {
-            ...settings,
-            allowValidation: false
-        });
-        game.status = 'ACTIVE';
-        beginPlayingPhase(game, 1);
-
-        const result = applyValidate(game, 0);
-        expect(result).toEqual({ ok: false, reason: 'Validation is disabled for this game' });
-    });
-
-    it('stores per-slot validation in competitive mode', () => {
-        const game = activeCompetitiveGame();
-        const [row, col] = firstEmptyCell(game.sudoku.givens);
-        const value = game.sudoku.solution![row]![col]!;
-        applySetCell(game, 0, row, col, value, Date.now());
-        const result = applyValidate(game, 0);
-        expect(result.ok).toBe(true);
-        expect(game.sudoku.validationBySlot?.['0']![row]![col]).toBe('correct');
     });
 });

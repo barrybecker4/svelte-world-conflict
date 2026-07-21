@@ -1,5 +1,7 @@
 <script lang="ts">
     import type { CellValidationState } from '$lib/game/validation';
+    import { findDigitConflicts } from '$lib/game/conflicts';
+    import type { GridSize } from '$lib/game/constants';
 
     interface Props {
         board: number[][];
@@ -10,6 +12,7 @@
         selectedCol?: number | null;
         cellCandidates?: Record<string, number[]>;
         editable?: boolean;
+        showValidationReasons?: boolean;
         onSelect?: (row: number, col: number) => void;
     }
 
@@ -22,6 +25,7 @@
         selectedCol = null,
         cellCandidates = {},
         editable = true,
+        showValidationReasons = false,
         onSelect
     }: Props = $props();
 
@@ -31,6 +35,16 @@
     const noteDigits = $derived(Array.from({ length: gridSize }, (_, i) => i + 1));
     const boxDividerCount = $derived(gridSize / boxSize - 1);
     const boxDividers = $derived(Array.from({ length: boxDividerCount }, (_, i) => i + 1));
+
+    const selectedConflicts = $derived.by(() => {
+        if (!showValidationReasons || selectedRow === null || selectedCol === null) {
+            return null;
+        }
+        if (validation?.[selectedRow]?.[selectedCol] !== 'wrong') return null;
+        return findDigitConflicts(board, selectedRow, selectedCol, gridSize as GridSize);
+    });
+
+    const highlightedPeerKeys = $derived(selectedConflicts?.peerKeys ?? new Set<string>());
 
     function boxDividerOffset(dividerIndex: number): string {
         const k = dividerIndex;
@@ -44,6 +58,7 @@
         if (isCompact) classes.push('sudoku-cell--compact');
         if (givens[row]?.[col]) classes.push('sudoku-cell--given');
         if (selectedRow === row && selectedCol === col) classes.push('sudoku-cell--selected');
+        if (highlightedPeerKeys.has(cellKey(row, col))) classes.push('sudoku-cell--conflict-peer');
 
         const vState = validation?.[row]?.[col];
         if (vState === 'correct') classes.push('sudoku-cell--correct');
@@ -64,6 +79,18 @@
 
     function candidatesForCell(row: number, col: number): number[] {
         return cellCandidates[cellKey(row, col)] ?? [];
+    }
+
+    function conflictTitle(row: number, col: number): string | undefined {
+        if (!showValidationReasons || validation?.[row]?.[col] !== 'wrong') return undefined;
+        const { summary } = findDigitConflicts(board, row, col, gridSize as GridSize);
+        return summary || undefined;
+    }
+
+    function cellAriaLabel(row: number, col: number): string {
+        const base = `Row ${row + 1} column ${col + 1}`;
+        const title = conflictTitle(row, col);
+        return title ? `${base}. ${title}` : base;
     }
 
     function handleClick(row: number, col: number) {
@@ -87,7 +114,8 @@
                     disabled={!editable || !!givens[r]?.[c]}
                     onclick={() => handleClick(r, c)}
                     data-testid="sudoku-cell-{r}-{c}"
-                    aria-label="Row {r + 1} column {c + 1}"
+                    aria-label={cellAriaLabel(r, c)}
+                    title={conflictTitle(r, c)}
                 >
                     {#if value !== 0}
                         <span class="sudoku-cell-value">{formatValue(value)}</span>
@@ -256,6 +284,12 @@
     .sudoku-cell--selected {
         background: #3f3f46;
         box-shadow: inset 0 0 0 2px var(--game-accent-primary, #34d399);
+        z-index: 1;
+    }
+
+    .sudoku-cell--conflict-peer {
+        background: color-mix(in srgb, var(--color-error, #ef4444) 28%, var(--cell-bg));
+        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-error, #ef4444) 70%, transparent);
         z-index: 1;
     }
 

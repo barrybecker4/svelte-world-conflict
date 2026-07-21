@@ -14,6 +14,7 @@ describe('gameOptions', () => {
             difficulty: 'hard',
             gridSize: 16,
             allowValidation: false,
+            showValidationReasons: true,
             allowPencilMarks: false
         });
         expect(opts.maxPlayers).toBe(3);
@@ -21,7 +22,23 @@ describe('gameOptions', () => {
         expect(opts.difficulty).toBe('hard');
         expect(opts.gridSize).toBe(16);
         expect(opts.allowValidation).toBe(false);
+        expect(opts.showValidationReasons).toBe(false);
         expect(opts.allowPencilMarks).toBe(false);
+    });
+
+    it('keeps showValidationReasons only when allowValidation is on', () => {
+        expect(
+            resolveCreateGameOptions({
+                allowValidation: true,
+                showValidationReasons: true
+            }).showValidationReasons
+        ).toBe(true);
+        expect(
+            resolveCreateGameOptions({
+                allowValidation: false,
+                showValidationReasons: true
+            }).showValidationReasons
+        ).toBe(false);
     });
 
     it('resolves grid size 4', () => {
@@ -34,5 +51,7 @@ describe('gameOptions', () => {
         expect(opts.maxPlayers).toBe(2);
         expect(opts.playMode).toBe('competitive');
         expect(opts.gridSize).toBe(9);
+        expect(opts.allowValidation).toBe(true);
+        expect(opts.showValidationReasons).toBe(false);
     });
 });

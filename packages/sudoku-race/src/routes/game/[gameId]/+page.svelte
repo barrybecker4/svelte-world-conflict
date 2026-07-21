@@ -35,7 +35,6 @@
     let wsConnected = $state(false);
     let actionError = $state<string | null>(null);
     let starting = $state(false);
-    let validating = $state(false);
     let selectedRow = $state<number | null>(null);
     let selectedCol = $state<number | null>(null);
     let showCandidates = $state(false);
@@ -73,8 +72,11 @@
     const myValidation = $derived(room.game ? getValidationForClient(room.game, room.mySlotIndex) : null);
     const gridSize = $derived(room.game?.sudoku.settings.gridSize ?? 9);
     const givens = $derived(room.game?.sudoku.givens ?? []);
-    const allowValidation = $derived(room.game?.sudoku.settings.allowValidation ?? false);
     const allowPencilMarks = $derived(room.game?.sudoku.settings.allowPencilMarks ?? false);
+    const showValidationReasons = $derived(
+        (room.game?.sudoku.settings.allowValidation ?? false) &&
+            (room.game?.sudoku.settings.showValidationReasons ?? false)
+    );
     const digitOptions = $derived(Array.from({ length: gridSize }, (_, i) => i + 1));
     const cellCandidates = $derived(
         showCandidates && allowPencilMarks && myBoard ? getCandidatesByCell(myBoard, gridSize as GridSize) : {}
@@ -152,21 +154,6 @@
             }
         } catch (e) {
             actionError = getErrorMessage(e) || 'Failed to update cell';
-        }
-    }
-
-    async function handleValidate() {
-        if (!room.game || room.mySlotIndex === null || validating || !allowValidation) return;
-        validating = true;
-        actionError = null;
-        try {
-            const api = new GameApiClient(gameId);
-            const result = await api.validate(room.mySlotIndex);
-            if (result.game) room.game = result.game;
-        } catch (e) {
-            actionError = getErrorMessage(e) || 'Validation failed';
-        } finally {
-            validating = false;
         }
     }
 
@@ -308,10 +295,7 @@
                     {isGameOver}
                     {showCandidates}
                     {allowPencilMarks}
-                    {allowValidation}
-                    {validating}
                     onToggleShowCandidates={() => (showCandidates = !showCandidates)}
-                    onValidate={handleValidate}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
                         showInstructionsModal = true;
@@ -350,6 +334,7 @@
                                     {selectedRow}
                                     {selectedCol}
                                     {cellCandidates}
+                                    {showValidationReasons}
                                     editable={canEdit}
                                     onSelect={handleSelect}
                                 />
