@@ -12,7 +12,7 @@ Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + g
 | Mode              | Behavior                                                                                                                                |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | **Competitive**   | Each player has a private copy of the same puzzle. First correct completion wins. Others see filled % only during play.                 |
-| **Collaborative** | One shared board; any player may edit empty non-given cells (last write wins). Game ends when the shared board is complete and correct. During play the sidebar shows live contribution %; cells show player-colored authorship accents. End-game results show each player's contribution % (cells credited by last write). |
+| **Collaborative** | One shared board; empty and wrong non-given cells are last-write-wins. A player's correct digit is locked — teammates cannot clear or overwrite it. Game ends when the shared board is complete and correct. During play the sidebar shows live contribution %; cells show player-colored authorship accents. End-game results show each player's contribution % (cells credited by last write). |
 
 ## Puzzle generation
 
@@ -32,7 +32,7 @@ When `showValidationReasons` is also on, wrong cells with a visible rule conflic
 
 ## Attribution (collaborative)
 
-- Each filled non-given cell is credited to the last writer (`enteredBySlot`).
+- Each filled non-given cell is credited to the last writer (`enteredBySlot`), except a correct digit credited to another player cannot be cleared or overwritten (credit cannot be stolen).
 - Board cells show a player-colored inset square (stronger/thicker for your own cells). With validation off, the digit itself is tinted in the player color; with validation on, digit color stays reserved for correct/wrong.
 - Hover/focus shows “Entered by {name}”. Selecting an attributed cell highlights that player in the sidebar.
 - Player colors are pastel; validation green/red are dark and saturated so the channels do not collide.

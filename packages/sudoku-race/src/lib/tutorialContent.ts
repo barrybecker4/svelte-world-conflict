@@ -13,7 +13,8 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Competitive vs collaborative',
         content: [
             'Competitive: each player has a private board — first to finish correctly wins.',
-            'Collaborative: everyone works on one shared board. Each filled cell shows who entered it (pastel inset square), and the sidebar tracks live contribution %.'
+            'Collaborative: everyone works on one shared board. Each filled cell shows who entered it (pastel inset square), and the sidebar tracks live contribution %.',
+            "In collaborative games, a teammate's correct digit cannot be cleared or overwritten — only they can change it."
         ]
     },
     {

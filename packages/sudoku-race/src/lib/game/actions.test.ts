@@ -99,25 +99,107 @@ describe('applySetCell', () => {
         expect(game.sudoku.finishedAt).toBeDefined();
     });
 
-    it('records collaborative cell attribution with last-write credit', () => {
+    function activeCollaborativeGame(overrides?: Partial<typeof settings>) {
         const game = createNewGameRecord('g-collab', 'Alice', 2, PLAYER_COLORS, {
             ...settings,
-            playMode: 'collaborative'
+            playMode: 'collaborative',
+            ...overrides
         });
         game.players[1]!.name = 'Bob';
         game.status = 'ACTIVE';
         beginPlayingPhase(game, 100);
+        return game;
+    }
 
+    it('records collaborative cell attribution with last-write credit on wrong cells', () => {
+        const game = activeCollaborativeGame();
         const [row, col] = firstEmptyCell(game.sudoku.givens);
-        const value = game.sudoku.solution![row]![col]!;
+        const correct = game.sudoku.solution![row]![col]!;
+        const wrong = correct === 1 ? 2 : 1;
 
-        applySetCell(game, 0, row, col, value, Date.now());
+        applySetCell(game, 0, row, col, wrong, Date.now());
         expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(0);
 
-        applySetCell(game, 1, row, col, value, Date.now());
+        applySetCell(game, 1, row, col, wrong, Date.now());
         expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(1);
 
         applySetCell(game, 1, row, col, 0, Date.now());
         expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(-1);
+    });
+
+    it('rejects clear of another player\'s correct collaborative cell', () => {
+        const game = activeCollaborativeGame();
+        const [row, col] = firstEmptyCell(game.sudoku.givens);
+        const value = game.sudoku.solution![row]![col]!;
+
+        applySetCell(game, 0, row, col, value, Date.now());
+        const result = applySetCell(game, 1, row, col, 0, Date.now());
+
+        expect(result).toEqual({
+            ok: false,
+            reason: "Cannot change another player's correct cell"
+        });
+        expect(game.sudoku.sharedBoard?.[row]![col]).toBe(value);
+        expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(0);
+    });
+
+    it('rejects overwrite of another player\'s correct collaborative cell', () => {
+        const game = activeCollaborativeGame();
+        const [row, col] = firstEmptyCell(game.sudoku.givens);
+        const value = game.sudoku.solution![row]![col]!;
+        const other = value === 1 ? 2 : 1;
+
+        applySetCell(game, 0, row, col, value, Date.now());
+        const result = applySetCell(game, 1, row, col, other, Date.now());
+
+        expect(result).toEqual({
+            ok: false,
+            reason: "Cannot change another player's correct cell"
+        });
+        expect(game.sudoku.sharedBoard?.[row]![col]).toBe(value);
+        expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(0);
+    });
+
+    it('allows overwrite of another player\'s wrong collaborative cell', () => {
+        const game = activeCollaborativeGame();
+        const [row, col] = firstEmptyCell(game.sudoku.givens);
+        const correct = game.sudoku.solution![row]![col]!;
+        const wrong = correct === 1 ? 2 : 1;
+
+        applySetCell(game, 0, row, col, wrong, Date.now());
+        const result = applySetCell(game, 1, row, col, correct, Date.now());
+
+        expect(result.ok).toBe(true);
+        expect(game.sudoku.sharedBoard?.[row]![col]).toBe(correct);
+        expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(1);
+    });
+
+    it('allows a player to clear their own correct collaborative cell', () => {
+        const game = activeCollaborativeGame();
+        const [row, col] = firstEmptyCell(game.sudoku.givens);
+        const value = game.sudoku.solution![row]![col]!;
+
+        applySetCell(game, 0, row, col, value, Date.now());
+        const result = applySetCell(game, 0, row, col, 0, Date.now());
+
+        expect(result.ok).toBe(true);
+        expect(game.sudoku.sharedBoard?.[row]![col]).toBe(0);
+        expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(-1);
+    });
+
+    it('locks another player\'s correct cell when allowValidation is off', () => {
+        const game = activeCollaborativeGame({ allowValidation: false });
+        const [row, col] = firstEmptyCell(game.sudoku.givens);
+        const value = game.sudoku.solution![row]![col]!;
+
+        applySetCell(game, 0, row, col, value, Date.now());
+        const result = applySetCell(game, 1, row, col, 0, Date.now());
+
+        expect(result).toEqual({
+            ok: false,
+            reason: "Cannot change another player's correct cell"
+        });
+        expect(game.sudoku.sharedBoard?.[row]![col]).toBe(value);
+        expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(0);
     });
 });

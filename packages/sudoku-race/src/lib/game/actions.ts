@@ -125,6 +125,19 @@ function applyCollaborativeSetCell(
     const s = game.sudoku;
     if (!s.sharedBoard) return reject('Board not initialized');
 
+    const current = s.sharedBoard[row]![col]!;
+    const credited = s.enteredBySlot?.[row]?.[col] ?? -1;
+    const solutionValue = s.solution?.[row]?.[col];
+    if (
+        value !== current &&
+        credited >= 0 &&
+        credited !== slot &&
+        solutionValue !== undefined &&
+        current === solutionValue
+    ) {
+        return reject("Cannot change another player's correct cell");
+    }
+
     const allowValidation = s.settings.allowValidation;
     const validation = allowValidation ? ensureSharedValidation(game) : s.sharedValidation;
     writeCell(s.sharedBoard, validation, row, col, value, s.solution, allowValidation);

@@ -46,7 +46,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const now = Date.now();
         const result = applySetCell(game, slot, row, col, value, now);
         if (!result.ok) {
-            return json({ ok: false, reason: result.reason }, { status: 400 });
+            return json(
+                { ok: false, reason: result.reason, error: result.reason },
+                { status: 400 }
+            );
         }
 
         try {

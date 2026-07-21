@@ -102,13 +102,25 @@
     const cellCandidates = $derived(
         showCandidates && allowPencilMarks && myBoard ? getCandidatesByCell(myBoard, gridSize as GridSize) : {}
     );
-    const canEditSelectedNote = $derived(
-        allowCellNotes &&
-            canEdit &&
+    const selectedCellLockedByTeammate = $derived.by(() => {
+        if (!allowValidation || room.mySlotIndex === null || selectedRow === null || selectedCol === null) {
+            return false;
+        }
+        if (myValidation?.[selectedRow]?.[selectedCol] !== 'correct') return false;
+        const credited = enteredBySlot?.[selectedRow]?.[selectedCol];
+        return credited !== undefined && credited >= 0 && credited !== room.mySlotIndex;
+    });
+    const canEditSelectedCell = $derived(
+        canEdit &&
             selectedRow !== null &&
             selectedCol !== null &&
             !(givens[selectedRow]?.[selectedCol]) &&
-            (myBoard?.[selectedRow]?.[selectedCol] ?? 0) === 0
+            !selectedCellLockedByTeammate
+    );
+    const canEditSelectedNote = $derived(
+        allowCellNotes &&
+            canEditSelectedCell &&
+            (myBoard?.[selectedRow!]?.[selectedCol!] ?? 0) === 0
     );
     const noteModalInitial = $derived(cellNotes[`${noteModalRow},${noteModalCol}`] ?? '');
     const completedBoard = $derived(
@@ -232,7 +244,7 @@
 
     async function setCellValue(value: number) {
         if (!room.game || room.mySlotIndex === null || selectedRow === null || selectedCol === null) return;
-        if (!canEdit) return;
+        if (!canEditSelectedCell) return;
 
         actionError = null;
         try {
@@ -325,7 +337,7 @@
 
         const digit = digitFromKey(e.key);
         if (digit !== null) {
-            if (selectedRow !== null && selectedCol !== null && !isGivenAt(selectedRow, selectedCol)) {
+            if (canEditSelectedCell) {
                 e.preventDefault();
                 void setCellValue(digit);
             }
@@ -333,7 +345,7 @@
         }
 
         if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
-            if (selectedRow !== null && selectedCol !== null && !isGivenAt(selectedRow, selectedCol)) {
+            if (canEditSelectedCell) {
                 e.preventDefault();
                 void setCellValue(0);
             }
@@ -469,11 +481,23 @@
 
                                 <div class="numpad" data-testid="sudoku-numpad">
                                     {#each digitOptions as d}
-                                        <Button variant="ghost" size="sm" onclick={() => setCellValue(d)}>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onclick={() => setCellValue(d)}
+                                            disabled={!canEditSelectedCell}
+                                        >
                                             {formatDigit(d)}
                                         </Button>
                                     {/each}
-                                    <Button variant="ghost" size="sm" onclick={() => setCellValue(0)}>Clear</Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onclick={() => setCellValue(0)}
+                                        disabled={!canEditSelectedCell}
+                                    >
+                                        Clear
+                                    </Button>
                                     {#if allowCellNotes}
                                         <Button
                                             variant="ghost"
