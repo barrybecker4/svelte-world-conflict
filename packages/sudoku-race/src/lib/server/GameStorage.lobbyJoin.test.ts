@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { GameStorage } from './GameStorage';
-import { createNewGameRecord } from '$lib/game/initialState';
-import { activateGameFromLobby } from '$lib/game/startFromLobby';
+import { createNewGameRecord } from '$lib/game/lifecycle/createGameRecord';
+import { activateGameFromLobby } from '$lib/game/lifecycle/startFromLobby';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import type { GameRecord } from '$lib/game/types';
 

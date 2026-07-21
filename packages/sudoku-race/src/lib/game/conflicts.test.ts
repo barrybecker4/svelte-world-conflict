@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyGrid } from './units';
+import { createEmptyGrid } from './grid/grid';
 import { findDigitConflicts } from './conflicts';
 
 describe('findDigitConflicts', () => {

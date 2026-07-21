@@ -5,7 +5,7 @@ export function createEmptyGrid(gridSize: GridSize): number[][] {
     return Array.from({ length: len }, () => Array.from({ length: len }, () => 0));
 }
 
-export function cloneGrid(grid: number[][]): number[][] {
+export function cloneGrid<T>(grid: T[][]): T[][] {
     return grid.map(row => [...row]);
 }
 

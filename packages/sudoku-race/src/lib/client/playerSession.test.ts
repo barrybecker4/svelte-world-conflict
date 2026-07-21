@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createNewGameRecord } from '$lib/game/initialState';
-import { activateGameFromLobby } from '$lib/game/startFromLobby';
+import { createNewGameRecord } from '$lib/game/lifecycle/createGameRecord';
+import { activateGameFromLobby } from '$lib/game/lifecycle/startFromLobby';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { canEditBoard } from './playerSession';
 

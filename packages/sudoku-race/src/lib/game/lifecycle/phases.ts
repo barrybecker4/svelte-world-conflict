@@ -1,4 +1,4 @@
-import type { GameRecord, SudokuGameState, SudokuSettings } from './types';
+import type { SudokuGameState, SudokuSettings } from '../types';
 import {
     DEFAULT_ALLOW_CELL_NOTES,
     DEFAULT_ALLOW_PENCIL_MARKS,
@@ -7,7 +7,7 @@ import {
     DEFAULT_GRID_SIZE,
     DEFAULT_PLAY_MODE,
     DEFAULT_SHOW_VALIDATION_REASONS
-} from './constants';
+} from '../constants';
 
 export function createInitialSudokuState(settings?: Partial<SudokuSettings>): SudokuGameState {
     const allowValidation = settings?.allowValidation ?? DEFAULT_ALLOW_VALIDATION;

@@ -10,8 +10,6 @@ import { GameStatsService } from './storage/GameStatsService';
 import type { GameRecord, OpenGameInfo } from '$lib/game/types';
 import { STALE_GAME_TIMEOUT_MS } from '$lib/game/constants';
 import { isSudokuGameRecord } from '$lib/game/guards';
-import { advanceSudokuPhases } from '$lib/game/actions';
-import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { isConnectionError } from './networkUtils';
 
@@ -83,7 +81,7 @@ export class GameStorage {
             return remoteGame;
         }
 
-        if (kvGame?.status === 'ACTIVE' || kvGame?.status === 'COMPLETED') {
+        if (kvGame?.status === 'ACTIVE') {
             return kvGame;
         }
 
@@ -100,9 +98,6 @@ export class GameStorage {
         if (!isSudokuGameRecord(game, gameId)) {
             logger.warn(`[GameStorage] Ignoring blob for ${gameId}: not a Sudoku Race game.`);
             return null;
-        }
-        if (game.status === 'ACTIVE') {
-            return this.syncActivePhases(game);
         }
         return game;
     }
@@ -132,36 +127,6 @@ export class GameStorage {
         }
 
         return kvGame;
-    }
-
-    private async syncActivePhases(game: GameRecord): Promise<GameRecord> {
-        const gameId = game.gameId;
-        for (let attempt = 0; attempt < 2; attempt++) {
-            const now = Date.now();
-            const prev = game.lastUpdateAt;
-            if (!advanceSudokuPhases(game, now)) {
-                return game;
-            }
-            try {
-                await this.saveGame(game, prev);
-                WebSocketNotifications.gameUpdate(game).catch(() => {});
-                return game;
-            } catch (e) {
-                if (e instanceof VersionConflictError) {
-                    const fresh = await this.fetchGame(gameId);
-                    if (fresh && isSudokuGameRecord(fresh, gameId)) {
-                        game = fresh;
-                        continue;
-                    }
-                }
-                logger.warn(`[GameStorage] auto-save after phase advance failed for ${gameId}:`, e);
-                const fresh = await this.fetchGame(gameId);
-                if (fresh && isSudokuGameRecord(fresh, gameId)) return fresh;
-                return game;
-            }
-        }
-        const fresh = await this.fetchGame(gameId);
-        return fresh && isSudokuGameRecord(fresh, gameId) ? fresh : game;
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {

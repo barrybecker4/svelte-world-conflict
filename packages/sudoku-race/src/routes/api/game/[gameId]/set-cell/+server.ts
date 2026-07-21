@@ -4,8 +4,8 @@ import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
-import { redactGameForApi } from '$lib/game/redact';
-import { applySetCell } from '$lib/game/actions';
+import { redactGameForApi } from '$lib/game/wire/redact';
+import { applySetCell } from '$lib/game/play/setCell';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {

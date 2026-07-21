@@ -1,5 +1,5 @@
 import type { GameRecord } from '$lib/game/types';
-import { redactGameForApi } from '$lib/game/redact';
+import { redactGameForApi } from '$lib/game/wire/redact';
 import { createRedactedGameWebSocketNotifier } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';

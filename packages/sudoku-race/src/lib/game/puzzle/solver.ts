@@ -1,17 +1,11 @@
-import type { GridSize } from './constants';
-import {
-    type BaseSize,
-    type GridComponents,
-    type ValuesMap,
-    assign,
-    getComponents,
-    getComponentsForGridSize,
-    gridFromValuesMap,
-    initialValuesMap,
-    valuesMapFromGrid
-} from './units';
-import { findMrvCell } from './csp/mrv';
-import { mulberry32, shuffle } from './puzzle/rng';
+import type { GridSize } from '../constants';
+import type { BaseSize } from '../grid/keys';
+import type { GridComponents, ValuesMap } from '../csp/types';
+import { assign } from '../csp/propagation';
+import { getComponents, getComponentsForGridSize } from '../csp/components';
+import { gridFromValuesMap, initialValuesMap, valuesMapFromGrid } from '../csp/values';
+import { findMrvCell } from '../csp/mrv';
+import { mulberry32, shuffle } from './rng';
 
 export function search(comps: GridComponents, values: ValuesMap): ValuesMap | null {
     const best = findMrvCell(comps, values);
@@ -87,7 +81,7 @@ export function generateFullSolution(gridSize: GridSize, seed: number): number[]
 
     const solved = fill();
     if (!solved) {
-        return generateFullSolution(gridSize, seed + 1);
+        throw new Error(`Failed to generate full sudoku solution for gridSize=${gridSize} seed=${seed}`);
     }
     return gridFromValuesMap(solved, comps);
 }

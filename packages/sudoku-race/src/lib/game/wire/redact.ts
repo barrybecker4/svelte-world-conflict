@@ -1,6 +1,8 @@
-import { collaborativeContributions, contributionBySlotRecord } from './completion';
-import type { ContributionWire, GameRecord, RedactedGameRecord } from './types';
-import type { CellValidationState } from './validation';
+import { collaborativeContributions, contributionBySlotRecord } from '../completion';
+import type { ContributionWire, GameRecord, RedactedGameRecord } from '../types';
+import type { CellValidationState } from '../validation';
+import { cloneGrid } from '../grid/grid';
+import { slotKey } from '../grid/keys';
 
 function stripSolution<T extends GameRecord>(game: T): T {
     const { solution, ...rest } = game.sudoku;
@@ -12,10 +14,6 @@ function stripSolution<T extends GameRecord>(game: T): T {
 
 function isResultsPhase(game: GameRecord): boolean {
     return game.sudoku.phase === 'RESULTS' || game.status === 'COMPLETED';
-}
-
-function cloneGrid<T>(grid: T[][]): T[][] {
-    return grid.map(row => [...row]);
 }
 
 function buildContributionBySlot(game: GameRecord): Record<string, ContributionWire> {
@@ -66,12 +64,7 @@ function redactCollaborative(game: GameRecord, forSlot: number | null): Redacted
     let sharedValidation: CellValidationState[][] | null = s.sharedValidation ?? null;
     let enteredBySlot = s.enteredBySlot;
 
-    if (
-        s.settings.allowValidation &&
-        sharedBoard &&
-        sharedValidation &&
-        enteredBySlot
-    ) {
+    if (s.settings.allowValidation && sharedBoard && sharedValidation && enteredBySlot) {
         const privatized = privatizeCollaborativeWrongs(
             sharedBoard,
             sharedValidation,
@@ -100,7 +93,7 @@ function redactCollaborative(game: GameRecord, forSlot: number | null): Redacted
 
 function redactCompetitive(game: GameRecord, forSlot: number | null): RedactedGameRecord {
     const s = game.sudoku;
-    const myKey = forSlot !== null ? String(forSlot) : null;
+    const myKey = forSlot !== null ? slotKey(forSlot) : null;
     const progressBySlot = s.progressBySlot ?? {};
 
     const boardsBySlot: Record<string, null> = {};

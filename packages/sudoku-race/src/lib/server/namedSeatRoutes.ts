@@ -7,8 +7,8 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
-import { redactGameForApi } from '$lib/game/redact';
-import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
+import { redactGameForApi } from '$lib/game/wire/redact';
+import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/lifecycle/startFromLobby';
 import type { GameRecord, Player } from '$lib/game/types';
 import { handleApiError } from '$lib/server/api-utils';
 

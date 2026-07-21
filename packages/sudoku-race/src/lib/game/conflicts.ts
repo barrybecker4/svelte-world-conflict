@@ -1,5 +1,5 @@
 import type { GridSize } from './constants';
-import { cellKey, parseCellKey } from './units';
+import { cellKey, parseCellKey } from './grid/keys';
 import { getComponentsForGridSize } from './csp/components';
 
 export type ConflictUnit = 'row' | 'column' | 'box';

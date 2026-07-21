@@ -1,8 +1,8 @@
-import type { Difficulty, GridSize } from './constants';
-import { CLUE_COUNT_RANGES } from './constants';
-import { cloneGrid, countNonZeroCells } from './units';
+import type { Difficulty, GridSize } from '../constants';
+import { CLUE_COUNT_RANGES } from '../constants';
+import { cloneGrid, countNonZeroCells } from '../grid/grid';
 import { countSolutions, generateFullSolution } from './solver';
-import { shufflePositions } from './puzzle/rng';
+import { shufflePositions } from './rng';
 
 export interface GeneratedPuzzle {
     givens: number[][];
@@ -34,8 +34,4 @@ function carvePuzzleFromSolution(solution: number[][], targetClues: number, seed
     }
 
     return puzzle;
-}
-
-export function createPlayerBoardFromGivens(givens: number[][]): number[][] {
-    return givens.map(row => [...row]);
 }

@@ -1,5 +1,5 @@
-import type { GameRecord } from './types';
-import { beginPlayingPhase } from './initialState';
+import type { GameRecord } from '../types';
+import { beginPlayingPhase } from './playingPhase';
 
 export function countNamedPlayers(game: GameRecord): number {
     return game.players.filter(p => p.name.trim()).length;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyGrid } from './units';
+import { createEmptyGrid } from './grid/grid';
 import { getCandidatesByCell } from './candidates';
 
 describe('getCandidatesByCell', () => {
@@ -20,5 +20,13 @@ describe('getCandidatesByCell', () => {
         const candidates = getCandidatesByCell(board, 9);
         expect(candidates['4,4']).toBeUndefined();
         expect(candidates['4,5']?.length).toBeGreaterThan(0);
+    });
+
+    it('returns empty map for a contradictory board', () => {
+        const board = createEmptyGrid(9);
+        board[0]![0] = 5;
+        board[0]![1] = 5;
+
+        expect(getCandidatesByCell(board, 9)).toEqual({});
     });
 });

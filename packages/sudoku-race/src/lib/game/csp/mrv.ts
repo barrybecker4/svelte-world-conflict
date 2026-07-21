@@ -13,7 +13,3 @@ export function findMrvCell(comps: GridComponents, values: ValuesMap): { key: st
     }
     return best;
 }
-
-export function isFullyAssigned(comps: GridComponents, values: ValuesMap): boolean {
-    return findMrvCell(comps, values) === null;
-}

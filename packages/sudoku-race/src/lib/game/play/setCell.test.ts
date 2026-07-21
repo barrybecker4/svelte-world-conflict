@@ -1,34 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGameRecord, beginPlayingPhase } from './initialState';
-import { applySetCell } from './actions';
-import { PLAYER_COLORS } from './constants';
-
-const settings = {
-    playMode: 'competitive' as const,
-    difficulty: 'easy' as const,
-    gridSize: 9 as const,
-    allowValidation: true,
-    showValidationReasons: false,
-    allowPencilMarks: true,
-            allowCellNotes: false
-};
-
-function firstEmptyCell(givens: number[][]): [number, number] {
-    for (let r = 0; r < givens.length; r++) {
-        for (let c = 0; c < givens[r]!.length; c++) {
-            if (givens[r]![c]! === 0) return [r, c];
-        }
-    }
-    throw new Error('no empty cell');
-}
-
-function activeCompetitiveGame(overrides?: Partial<typeof settings>) {
-    const game = createNewGameRecord('g1', 'Alice', 2, PLAYER_COLORS, { ...settings, ...overrides });
-    game.players[1]!.name = 'Bob';
-    game.status = 'ACTIVE';
-    beginPlayingPhase(game, 1_000);
-    return game;
-}
+import { applySetCell } from './setCell';
+import { createNewGameRecord } from '../lifecycle/createGameRecord';
+import { beginPlayingPhase } from '../lifecycle/playingPhase';
+import { PLAYER_COLORS } from '../constants';
+import {
+    activeCollaborativeGame,
+    activeCompetitiveGame,
+    defaultTestSettings,
+    fillBoardFromSolution,
+    firstEmptyCell
+} from '../test/fixtures';
 
 describe('applySetCell', () => {
     it('rejects edits to given cells', () => {
@@ -80,36 +61,64 @@ describe('applySetCell', () => {
 
     it('ends collaborative game when puzzle is solved', () => {
         const game = createNewGameRecord('g2', 'Alice', 1, PLAYER_COLORS, {
-            ...settings,
+            ...defaultTestSettings,
             playMode: 'collaborative'
         });
         game.status = 'ACTIVE';
         beginPlayingPhase(game, 42);
 
         const { givens, solution } = game.sudoku;
-        for (let r = 0; r < 9; r++) {
-            for (let c = 0; c < 9; c++) {
-                if (givens[r]![c]! === 0) {
-                    applySetCell(game, 0, r, c, solution![r]![c]!, Date.now());
-                }
-            }
-        }
+        fillBoardFromSolution(
+            (slot, row, col, value, now) => applySetCell(game, slot, row, col, value, now),
+            givens,
+            solution!,
+            0
+        );
 
         expect(game.status).toBe('COMPLETED');
         expect(game.sudoku.finishedAt).toBeDefined();
     });
 
-    function activeCollaborativeGame(overrides?: Partial<typeof settings>) {
-        const game = createNewGameRecord('g-collab', 'Alice', 2, PLAYER_COLORS, {
-            ...settings,
-            playMode: 'collaborative',
-            ...overrides
-        });
-        game.players[1]!.name = 'Bob';
+    it('ends competitive race with winner and rank when puzzle is solved', () => {
+        const game = activeCompetitiveGame();
+        const { givens, solution } = game.sudoku;
+        const now = 5_000;
+
+        fillBoardFromSolution(
+            (slot, row, col, value, t) => applySetCell(game, slot, row, col, value, t),
+            givens,
+            solution!,
+            0,
+            now
+        );
+
+        expect(game.status).toBe('COMPLETED');
+        expect(game.sudoku.winnerSlotIndex).toBe(0);
+        expect(game.sudoku.finishedAtBySlot?.['0']).toBe(now);
+        expect(game.sudoku.progressBySlot?.['0']?.rank).toBe(1);
+        expect(game.sudoku.progressBySlot?.['0']?.finished).toBe(true);
+    });
+
+    it('rejects further edits after a competitive player has finished', () => {
+        const game = activeCompetitiveGame();
+        const { givens, solution } = game.sudoku;
+        const now = 5_000;
+
+        fillBoardFromSolution(
+            (slot, row, col, value, t) => applySetCell(game, slot, row, col, value, t),
+            givens,
+            solution!,
+            0,
+            now
+        );
+
+        // Game is COMPLETED so phase guard fires first; simulate post-finish ACTIVE race seat.
         game.status = 'ACTIVE';
-        beginPlayingPhase(game, 100);
-        return game;
-    }
+        game.sudoku.phase = 'PLAYING';
+        const [row, col] = firstEmptyCell(givens);
+        const result = applySetCell(game, 0, row, col, 0, now + 1);
+        expect(result).toEqual({ ok: false, reason: 'You have already finished' });
+    });
 
     it('records collaborative cell attribution with last-write credit on wrong cells', () => {
         const game = activeCollaborativeGame();
@@ -127,7 +136,7 @@ describe('applySetCell', () => {
         expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(-1);
     });
 
-    it('rejects clear of another player\'s correct collaborative cell', () => {
+    it("rejects clear of another player's correct collaborative cell", () => {
         const game = activeCollaborativeGame();
         const [row, col] = firstEmptyCell(game.sudoku.givens);
         const value = game.sudoku.solution![row]![col]!;
@@ -143,7 +152,7 @@ describe('applySetCell', () => {
         expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(0);
     });
 
-    it('rejects overwrite of another player\'s correct collaborative cell', () => {
+    it("rejects overwrite of another player's correct collaborative cell", () => {
         const game = activeCollaborativeGame();
         const [row, col] = firstEmptyCell(game.sudoku.givens);
         const value = game.sudoku.solution![row]![col]!;
@@ -160,7 +169,7 @@ describe('applySetCell', () => {
         expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(0);
     });
 
-    it('allows overwrite of another player\'s wrong collaborative cell', () => {
+    it("allows overwrite of another player's wrong collaborative cell", () => {
         const game = activeCollaborativeGame();
         const [row, col] = firstEmptyCell(game.sudoku.givens);
         const correct = game.sudoku.solution![row]![col]!;
@@ -187,7 +196,7 @@ describe('applySetCell', () => {
         expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(-1);
     });
 
-    it('locks another player\'s correct cell when allowValidation is off', () => {
+    it("locks another player's correct cell when allowValidation is off", () => {
         const game = activeCollaborativeGame({ allowValidation: false });
         const [row, col] = firstEmptyCell(game.sudoku.givens);
         const value = game.sudoku.solution![row]![col]!;

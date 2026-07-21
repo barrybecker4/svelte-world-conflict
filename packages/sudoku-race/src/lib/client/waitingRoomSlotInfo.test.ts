@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createNewGameRecord } from '$lib/game/initialState';
+import { createNewGameRecord } from '$lib/game/lifecycle/createGameRecord';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { getWaitingRoomSlotInfo } from 'shared-ui';
 

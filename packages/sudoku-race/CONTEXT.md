@@ -17,7 +17,7 @@ Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + g
 ## Puzzle generation
 
 - Norvig-style constraint propagation (`assign` / `eliminate` / `search`).
-- **Grid sizes:** 9×9 or 16×16.
+- **Grid sizes:** 4×4, 9×9, or 16×16.
 - **Difficulty:** clue-count tiers (easy / medium / hard) with unique-solution verification when removing givens.
 
 ## Settings (create-time)

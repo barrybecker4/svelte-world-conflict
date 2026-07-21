@@ -1,53 +1,8 @@
-import type { GameRecord, Player, SudokuSettings } from './types';
-import { createInitialSudokuState } from './phases';
-import { generatePuzzle, createPlayerBoardFromGivens } from './generator';
-import { filledPercent } from './completion';
-import { slotKey } from './units';
-
-export function emptyPlayer(slotIndex: number, color: string): Player {
-    return {
-        slotIndex,
-        name: '',
-        color,
-        isAI: false
-    };
-}
-
-export function createNewGameRecord(
-    gameId: string,
-    hostName: string,
-    maxPlayers: number,
-    playerColors: string[],
-    settings: Partial<SudokuSettings>
-): GameRecord {
-    const now = Date.now();
-    const players: Player[] = [];
-    for (let i = 0; i < maxPlayers; i++) {
-        const color = playerColors[i % playerColors.length] ?? playerColors[0]!;
-        if (i === 0) {
-            players.push({
-                slotIndex: 0,
-                name: hostName.trim(),
-                color,
-                isAI: false
-            });
-        } else {
-            players.push(emptyPlayer(i, color));
-        }
-    }
-
-    return {
-        gameId,
-        status: 'PENDING',
-        hostSlotIndex: 0,
-        maxPlayers,
-        players,
-        sudoku: createInitialSudokuState(settings),
-        createdAt: now,
-        lastUpdateAt: now,
-        activity: []
-    };
-}
+import type { GameRecord } from '../types';
+import { generatePuzzle } from '../puzzle/generator';
+import { cloneGrid } from '../grid/grid';
+import { filledPercent } from '../completion';
+import { slotKey } from '../grid/keys';
 
 export function occupiedSlots(game: GameRecord): number[] {
     return game.players.filter(p => p.name.trim()).map(p => p.slotIndex);
@@ -73,7 +28,7 @@ export function beginPlayingPhase(game: GameRecord, now: number): void {
     s.validationBySlot = {};
 
     if (s.settings.playMode === 'collaborative') {
-        s.sharedBoard = createPlayerBoardFromGivens(givens);
+        s.sharedBoard = cloneGrid(givens);
         s.enteredBySlot = givens.map(row => row.map(() => -1));
         s.sharedValidation = undefined;
         s.finishedAt = undefined;
@@ -82,7 +37,7 @@ export function beginPlayingPhase(game: GameRecord, now: number): void {
         s.winnerSlotIndex = undefined;
         for (const slot of occupiedSlots(game)) {
             const key = slotKey(slot);
-            s.boardsBySlot[key] = createPlayerBoardFromGivens(givens);
+            s.boardsBySlot[key] = cloneGrid(givens);
             s.progressBySlot[key] = {
                 filledPercent: 0,
                 finished: false
@@ -106,12 +61,6 @@ export function updateProgressForSlot(game: GameRecord, slot: number): void {
     };
 }
 
-export function refreshAllProgress(game: GameRecord): void {
-    for (const slot of occupiedSlots(game)) {
-        updateProgressForSlot(game, slot);
-    }
-}
-
 export function finishGame(game: GameRecord): void {
     game.status = 'COMPLETED';
     game.sudoku.phase = 'RESULTS';
@@ -119,14 +68,6 @@ export function finishGame(game: GameRecord): void {
 
 export function isPlayingPhase(game: GameRecord): boolean {
     return game.status === 'ACTIVE' && game.sudoku.phase === 'PLAYING';
-}
-
-export function getBoardForSlot(game: GameRecord, slot: number): number[][] | null {
-    const s = game.sudoku;
-    if (s.settings.playMode === 'collaborative') {
-        return s.sharedBoard ?? null;
-    }
-    return s.boardsBySlot?.[slotKey(slot)] ?? null;
 }
 
 export function assignRanks(game: GameRecord): void {

@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createNewGameRecord, beginPlayingPhase } from './initialState';
+import { createNewGameRecord } from '../lifecycle/createGameRecord';
+import { beginPlayingPhase } from '../lifecycle/playingPhase';
 import { redactGameForApi } from './redact';
-import { applySetCell } from './actions';
-import { PLAYER_COLORS } from './constants';
-
-function firstEmptyCell(givens: number[][]): [number, number] {
-    for (let r = 0; r < givens.length; r++) {
-        for (let c = 0; c < givens[r]!.length; c++) {
-            if (givens[r]![c] === 0) return [r, c];
-        }
-    }
-    throw new Error('no empty cell');
-}
+import { applySetCell } from '../play/setCell';
+import { PLAYER_COLORS } from '../constants';
+import { firstEmptyCell } from '../test/fixtures';
 
 describe('redact', () => {
     it('hides opponent boards in competitive play', () => {
@@ -105,7 +98,6 @@ describe('redact', () => {
         expect(forBob.sudoku.sharedValidation?.[row]![col]).toBe('empty');
         expect(forBob.sudoku.enteredBySlot?.[row]![col]).toBe(-1);
 
-        // Server state unchanged
         expect(game.sudoku.sharedBoard?.[row]![col]).toBe(wrong);
         expect(game.sudoku.enteredBySlot?.[row]![col]).toBe(0);
     });
