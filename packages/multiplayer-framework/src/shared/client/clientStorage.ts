@@ -56,10 +56,20 @@ export interface ClientStorage {
 }
 
 /**
- * Check if localStorage is available
+ * Check if localStorage is usable.
+ * SSR (e.g. Cloudflare Workers / Vite) may define a stub `localStorage` where
+ * getItem/setItem are missing — `typeof localStorage !== 'undefined'` is not enough.
  */
-function isLocalStorageAvailable(): boolean {
-    return typeof localStorage !== 'undefined';
+export function isLocalStorageAvailable(): boolean {
+    try {
+        return (
+            typeof localStorage !== 'undefined' &&
+            typeof localStorage.getItem === 'function' &&
+            typeof localStorage.setItem === 'function'
+        );
+    } catch {
+        return false;
+    }
 }
 
 /**

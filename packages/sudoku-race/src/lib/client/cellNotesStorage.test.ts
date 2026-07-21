@@ -36,6 +36,14 @@ describe('cellNotesStorage', () => {
         expect(loadNotes('g1', 0)).toEqual({});
     });
 
+    it('treats stub localStorage without getItem as unavailable (SSR)', () => {
+        vi.stubGlobal('localStorage', {});
+        expect(loadNotes('g1', 0)).toEqual({});
+        // setNote still returns the in-memory map; write is a no-op
+        expect(setNote('g1', 0, 0, 0, '2', 1000)).toEqual({ '0,0': '2' });
+        expect(loadNotes('g1', 0)).toEqual({});
+    });
+
     it('round-trips a note and truncates to max length', () => {
         const long = 'x'.repeat(CELL_NOTE_MAX_LENGTH + 10);
         const notes = setNote('g1', 0, 1, 2, long, 1000);

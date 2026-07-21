@@ -1,3 +1,5 @@
+import { isLocalStorageAvailable } from 'multiplayer-framework/shared';
+
 /** Max length for a single cell note (free-text scratch). */
 export const CELL_NOTE_MAX_LENGTH = 48;
 
@@ -21,12 +23,8 @@ export function cellNoteKey(row: number, col: number): string {
     return `${row},${col}`;
 }
 
-function canUseStorage(): boolean {
-    return typeof localStorage !== 'undefined';
-}
-
 function readBag(key: string): CellNotesBag | null {
-    if (!canUseStorage()) return null;
+    if (!isLocalStorageAvailable()) return null;
     try {
         const raw = localStorage.getItem(key);
         if (!raw) return null;
@@ -50,7 +48,7 @@ function readBag(key: string): CellNotesBag | null {
 }
 
 function writeBag(key: string, bag: CellNotesBag): void {
-    if (!canUseStorage()) return;
+    if (!isLocalStorageAvailable()) return;
     try {
         localStorage.setItem(key, JSON.stringify(bag));
     } catch {
@@ -138,7 +136,7 @@ export function clearNotesForFilledCells(
 }
 
 export function clearGameNotes(gameId: string, slotIndex: number): void {
-    if (!canUseStorage()) return;
+    if (!isLocalStorageAvailable()) return;
     try {
         localStorage.removeItem(cellNotesStorageKey(gameId, slotIndex));
     } catch {
@@ -148,7 +146,7 @@ export function clearGameNotes(gameId: string, slotIndex: number): void {
 
 /** Remove note bags older than maxAgeMs. Returns number of keys removed. */
 export function pruneStaleNotes(maxAgeMs = CELL_NOTES_STALE_MS, now = Date.now()): number {
-    if (!canUseStorage()) return 0;
+    if (!isLocalStorageAvailable()) return 0;
     let removed = 0;
     const toRemove: string[] = [];
     try {
