@@ -21,6 +21,7 @@
     import ClaimFlyLayer from '$lib/components/ClaimFlyLayer.svelte';
     import MatchwiseWaitingRoom from '$lib/components/MatchwiseWaitingRoom.svelte';
     import MatchwiseInstructionsModal from '$lib/components/MatchwiseInstructionsModal.svelte';
+    import GameSummaryDialog from '$lib/components/GameSummaryDialog.svelte';
     import { canClaimMatches, joinMatchwiseGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
     import { isPracticeGame, findAllMatches, normalizeMatchwiseState, describeInvalidMatch } from '$lib/game/logic';
@@ -58,6 +59,7 @@
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
     let showTriadsModal = $state(false);
+    let showGameSummary = $state(false);
     let sidePanelOpen = $state(false);
     let triadPulseKey = $state(0);
     let lastTriadCount = $state<number | null>(null);
@@ -131,9 +133,13 @@
             }
             if (previousUiPhase === 'playing' && uiPhase === 'completed') {
                 playGameOverSound();
+                showGameSummary = true;
             }
             if (game.status === 'COMPLETED') {
                 selectedIds = [];
+                if (previousUiPhase !== 'playing' && previousUiPhase !== 'completed') {
+                    showGameSummary = true;
+                }
                 if (!animatingClaim && !scoreSync.holdingScoreReveal) {
                     scoreSync = syncDisplayScores(scoreSync, game.matchwise.scores);
                 }
@@ -292,6 +298,7 @@
             room.uiPhase = 'completed';
             selectedIds = [];
             playGameOverSound();
+            showGameSummary = true;
             if (pending) {
                 void playback.maybePlayRemoteClaimAnimation(game);
             } else if (!scoreSync.holdingScoreReveal) {
@@ -403,6 +410,7 @@
             if (room.game?.status === 'COMPLETED') {
                 room.uiPhase = 'completed';
                 playGameOverSound();
+                showGameSummary = true;
             }
         } catch (e) {
             claimError = getErrorMessage(e) || 'Claim failed';
@@ -433,6 +441,15 @@
     open={showInstructionsModal}
     onclose={() => (showInstructionsModal = false)}
 />
+
+{#if showGameSummary && room.game}
+    <GameSummaryDialog
+        open={showGameSummary}
+        game={room.game}
+        onclose={() => (showGameSummary = false)}
+        onPlayAgain={() => goto('/')}
+    />
+{/if}
 
 {#if showQuitConfirm}
     <ConfirmationModal
@@ -470,6 +487,10 @@
                     onShowTriads={() => {
                         sidePanelOpen = false;
                         showTriadsModal = true;
+                    }}
+                    onShowSummary={() => {
+                        sidePanelOpen = false;
+                        showGameSummary = true;
                     }}
                     onResign={() => {
                         sidePanelOpen = false;
@@ -532,6 +553,14 @@
                                 {:else}
                                     <p>No matches left on the board.</p>
                                 {/if}
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    onclick={() => (showGameSummary = true)}
+                                    data-testid="view-game-summary"
+                                >
+                                    View summary
+                                </Button>
                             </div>
                         {/if}
                     </div>
@@ -655,6 +684,10 @@
         border-radius: 0.75rem;
         background: var(--color-surface-raised, #252d3a);
         border: 1px solid var(--color-border, #3a4556);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
     }
 
     .game-over p {

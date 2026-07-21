@@ -68,6 +68,8 @@ describe('buildClaimSnapshot', () => {
             visibleCardIds: ['n1', 'n2', 'n3', 'd'],
             deckCardIds: [],
             scores: {},
+            validClaimsBySlot: {},
+            invalidClaimsBySlot: {},
             lastScorerSlot: null,
             winnerSlots: null,
             claimSeq: 2,

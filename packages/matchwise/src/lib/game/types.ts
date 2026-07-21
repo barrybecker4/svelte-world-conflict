@@ -42,6 +42,10 @@ export interface MatchwiseGameState {
     visibleCardIds: (string | null)[];
     deckCardIds: string[];
     scores: Record<string, number>;
+    /** Per-player count of successful (valid) claims. */
+    validClaimsBySlot: Record<string, number>;
+    /** Per-player count of invalid triad claims (includes attempts at score 0). */
+    invalidClaimsBySlot: Record<string, number>;
     lastScorerSlot: number | null;
     winnerSlots: number[] | null;
     claimSeq: number;

@@ -143,6 +143,8 @@ describe('claimMatch', () => {
         expect(game.matchwise.recentClaims).toHaveLength(1);
         expect(game.matchwise.recentClaims[0]).toEqual(game.matchwise.lastClaim);
         expect(game.matchwise.foundMatchesBySlot['0']).toHaveLength(1);
+        expect(game.matchwise.validClaimsBySlot['0']).toBe(1);
+        expect(game.matchwise.invalidClaimsBySlot['0']).toBe(0);
     });
 
     it('preserves non-claimed slot positions after a valid claim', () => {
@@ -217,6 +219,8 @@ describe('claimMatch', () => {
         expect(game.matchwise.lastClaim?.cardIds).toEqual(wrong);
         expect(game.matchwise.recentClaims).toHaveLength(1);
         expect(game.matchwise.recentClaims[0]?.valid).toBe(false);
+        expect(game.matchwise.invalidClaimsBySlot['0']).toBe(1);
+        expect(game.matchwise.validClaimsBySlot['0']).toBe(0);
     });
 
     it('caps recentClaims and keeps lastClaim as the latest', () => {
@@ -248,6 +252,15 @@ describe('claimMatch', () => {
         const result = claimMatch(game, 0, findInvalidTriad(game.matchwise));
         expect(result.ok).toBe(false);
         expect(game.matchwise.scores['0']).toBe(0);
+        expect(game.matchwise.invalidClaimsBySlot['0']).toBe(1);
+    });
+
+    it('counts invalid claims even when score stays at zero', () => {
+        const game = activeGame();
+        claimMatch(game, 0, findInvalidTriad(game.matchwise));
+        claimMatch(game, 0, findInvalidTriad(game.matchwise));
+        expect(game.matchwise.scores['0']).toBe(0);
+        expect(game.matchwise.invalidClaimsBySlot['0']).toBe(2);
     });
 
     it('returns already taken without penalty or lastClaim when cards left the board', () => {

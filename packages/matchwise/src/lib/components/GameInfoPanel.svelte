@@ -24,6 +24,7 @@
         registerFlyTarget?: (slotIndex: number, el: HTMLElement | null) => void;
         onShowInstructions?: () => void;
         onShowTriads?: () => void;
+        onShowSummary?: () => void;
         onResign?: () => void;
         onLeave?: () => void;
     }
@@ -42,6 +43,7 @@
         registerFlyTarget = undefined,
         onShowInstructions = undefined,
         onShowTriads = undefined,
+        onShowSummary = undefined,
         onResign = undefined,
         onLeave = undefined
     }: Props = $props();
@@ -95,11 +97,24 @@
         </div>
     {/if}
 
-    {#if isGameOver && onLeave}
+    {#if isGameOver}
         <div class="action-section">
-            <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn" data-testid="leave-btn">
-                Play Again
-            </Button>
+            {#if onShowSummary}
+                <Button
+                    variant="secondary"
+                    size="md"
+                    onclick={onShowSummary}
+                    customClass="summary-btn"
+                    data-testid="panel-view-summary"
+                >
+                    View summary
+                </Button>
+            {/if}
+            {#if onLeave}
+                <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn" data-testid="leave-btn">
+                    Play Again
+                </Button>
+            {/if}
         </div>
     {/if}
 
@@ -157,6 +172,9 @@
         border-top: 1px solid #374151;
         margin-top: 0.75rem;
         margin-bottom: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
     }
 
     .triad-row {
@@ -166,7 +184,8 @@
         flex-wrap: wrap;
     }
 
-    :global(.leave-btn) {
+    :global(.leave-btn),
+    :global(.summary-btn) {
         width: 100%;
     }
 

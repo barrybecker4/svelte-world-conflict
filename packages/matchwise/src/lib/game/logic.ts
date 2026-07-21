@@ -1,4 +1,11 @@
-import type { AttrValue, GameRecord, MatchwiseCard, MatchwiseGameState, MatchwiseSettings } from './types';
+import type {
+    AttrValue,
+    GameRecord,
+    MatchwiseCard,
+    MatchwiseFoundMatch,
+    MatchwiseGameState,
+    MatchwiseSettings
+} from './types';
 import {
     CARDS_PER_REFILL,
     DEFAULT_SHOW_TRIADS,
@@ -205,6 +212,8 @@ export function createInitialMatchwiseState(settings?: Partial<MatchwiseSettings
         visibleCardIds: [],
         deckCardIds: [],
         scores: {},
+        validClaimsBySlot: {},
+        invalidClaimsBySlot: {},
         lastScorerSlot: null,
         winnerSlots: null,
         claimSeq: 0,
@@ -224,9 +233,14 @@ export function beginMatchwiseGame(game: GameRecord): void {
     const visibleCardIds: (string | null)[] = shuffled.slice(0, INITIAL_VISIBLE_CARDS);
     const deckCardIds = shuffled.slice(INITIAL_VISIBLE_CARDS);
     const scores: Record<string, number> = {};
+    const validClaimsBySlot: Record<string, number> = {};
+    const invalidClaimsBySlot: Record<string, number> = {};
     for (const player of game.players) {
         if (player.name.trim()) {
-            scores[String(player.slotIndex)] = 0;
+            const key = String(player.slotIndex);
+            scores[key] = 0;
+            validClaimsBySlot[key] = 0;
+            invalidClaimsBySlot[key] = 0;
         }
     }
     const settings = game.matchwise.settings ?? { showTriads: DEFAULT_SHOW_TRIADS };
@@ -236,6 +250,8 @@ export function beginMatchwiseGame(game: GameRecord): void {
         visibleCardIds,
         deckCardIds,
         scores,
+        validClaimsBySlot,
+        invalidClaimsBySlot,
         lastScorerSlot: null,
         winnerSlots: null,
         claimSeq: 0,
@@ -339,6 +355,7 @@ export function claimMatch(game: GameRecord, slotIndex: number, cardIds: string[
     autoDealIfNoMatch(state);
 
     state.scores[key] = (state.scores[key] ?? 0) + 1;
+    state.validClaimsBySlot[key] = (state.validClaimsBySlot[key] ?? 0) + 1;
     state.lastScorerSlot = slotIndex;
     recordClaimEvent(state, slotIndex, triadIds, true, slotsBefore);
     appendFoundMatch(state, slotIndex, triadIds);
@@ -352,6 +369,7 @@ export function claimMatch(game: GameRecord, slotIndex: number, cardIds: string[
 }
 
 function applyWrongClaim(state: MatchwiseGameState, key: string, reason: string): ClaimResult {
+    state.invalidClaimsBySlot[key] = (state.invalidClaimsBySlot[key] ?? 0) + 1;
     const current = state.scores[key] ?? 0;
     if (current > 0) {
         state.scores[key] = current - 1;
@@ -361,18 +379,31 @@ function applyWrongClaim(state: MatchwiseGameState, key: string, reason: string)
     return { ok: false, pointsDelta: 0, reason };
 }
 
+function backfillValidClaimsBySlot(
+    foundMatchesBySlot: Record<string, MatchwiseFoundMatch[]>
+): Record<string, number> {
+    const counts: Record<string, number> = {};
+    for (const [key, matches] of Object.entries(foundMatchesBySlot)) {
+        counts[key] = matches.length;
+    }
+    return counts;
+}
+
 export function normalizeMatchwiseState(state: MatchwiseGameState): MatchwiseGameState {
     const lastClaim = state.lastClaim ?? null;
     let recentClaims = state.recentClaims ?? [];
     if (recentClaims.length === 0 && lastClaim) {
         recentClaims = [lastClaim];
     }
+    const foundMatchesBySlot = state.foundMatchesBySlot ?? {};
     return {
         ...state,
         claimSeq: state.claimSeq ?? 0,
         lastClaim,
         recentClaims,
-        foundMatchesBySlot: state.foundMatchesBySlot ?? {}
+        foundMatchesBySlot,
+        validClaimsBySlot: state.validClaimsBySlot ?? backfillValidClaimsBySlot(foundMatchesBySlot),
+        invalidClaimsBySlot: state.invalidClaimsBySlot ?? {}
     };
 }
 

@@ -23,6 +23,9 @@ A solo session with the same rules and scoring, labeled non-competitive in the U
 **Claim**:
 Submitting a triad to the server; the first valid claim wins the race.
 
+**Game summary**:
+End-of-game recap of the winner(s) and each player's valid claim count, invalid claim count, and final score.
+
 **Deck**:
 The remaining shuffled cards not yet face-up on the board.
 
