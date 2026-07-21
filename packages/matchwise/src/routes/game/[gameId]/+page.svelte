@@ -58,6 +58,9 @@
     let lastTriadCount = $state<number | null>(null);
     let trackedLastScorerSlot = $state<number | null>(null);
     let scorerTrackingInitialized = $state(false);
+    /** Scoreboard scores; held at pre-claim values until exit/shake reveal. */
+    let displayScores = $state<Record<string, number>>({});
+    let holdingScoreReveal = $state(false);
     let gameOverSoundPlayed = $state(false);
     let lastSeenClaimSeq = $state(0);
     let claimAnimation = $state<ClaimAnimationState>(createIdleAnimationState());
@@ -82,14 +85,21 @@
                 trackedLastScorerSlot = game.matchwise.lastScorerSlot;
                 scorerTrackingInitialized = true;
                 lastSeenClaimSeq = game.matchwise.claimSeq;
+                syncDisplayScores(game.matchwise.scores);
                 playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
             } else if (uiPhase === 'playing') {
                 if (!scorerTrackingInitialized) {
                     trackedLastScorerSlot = game.matchwise.lastScorerSlot;
                     lastSeenClaimSeq = game.matchwise.claimSeq;
                     scorerTrackingInitialized = true;
+                    syncDisplayScores(game.matchwise.scores);
                 } else {
-                    syncScorerTracking(game.matchwise.lastScorerSlot);
+                    const pendingClaim =
+                        game.matchwise.lastClaim && game.matchwise.lastClaim.seq > lastSeenClaimSeq;
+                    if (!pendingClaim && !animatingClaim && !holdingScoreReveal) {
+                        syncScorerTracking(game.matchwise.lastScorerSlot);
+                        syncDisplayScores(game.matchwise.scores);
+                    }
                     void maybePlayRemoteClaimAnimation(game);
                 }
             }
@@ -98,6 +108,9 @@
             }
             if (game.status === 'COMPLETED') {
                 selectedIds = [];
+                if (!animatingClaim && !holdingScoreReveal) {
+                    syncDisplayScores(game.matchwise.scores);
+                }
             }
         }
     });
@@ -193,6 +206,35 @@
         trackedLastScorerSlot = newScorer;
     }
 
+    function syncDisplayScores(scores: Record<string, number>) {
+        displayScores = { ...scores };
+        holdingScoreReveal = false;
+    }
+
+    function holdDisplayScores(scoresBefore: Record<string, number>) {
+        displayScores = { ...scoresBefore };
+        holdingScoreReveal = true;
+    }
+
+    function revealClaimScores(game: GameRecord, claim: MatchwiseClaimEvent) {
+        const key = String(claim.slotIndex);
+        displayScores = {
+            ...displayScores,
+            [key]: game.matchwise.scores[key] ?? 0
+        };
+        if (claim.valid) {
+            syncScorerTracking(claim.slotIndex);
+        }
+        const newerPending =
+            room.game?.matchwise.lastClaim != null && room.game.matchwise.lastClaim.seq > claim.seq;
+        if (newerPending) {
+            // Keep holding so a queued claim does not flash its score early.
+            holdingScoreReveal = true;
+            return;
+        }
+        syncDisplayScores(room.game?.matchwise.scores ?? game.matchwise.scores);
+    }
+
     function registerFlyTarget(slotIndex: number, el: HTMLElement | null) {
         if (el) flyTargetEls[slotIndex] = el;
         else delete flyTargetEls[slotIndex];
@@ -232,31 +274,53 @@
         const snapshot = buildClaimSnapshot(claim, game.matchwise);
         if (!snapshot) {
             lastSeenClaimSeq = claim.seq;
+            revealClaimScores(game, claim);
             void flushPendingClaimAnimation();
             return;
         }
         lastSeenClaimSeq = claim.seq;
         animatingClaim = true;
+        holdingScoreReveal = true;
         showFlyLayer = false;
 
         let playedExitSound = false;
         let playedShakeSound = false;
+        let revealedScores = false;
+        let sawExitPhase = false;
+
+        const revealScoresOnce = () => {
+            if (revealedScores) return;
+            revealedScores = true;
+            revealClaimScores(game, claim);
+        };
 
         try {
             await runClaimAnimation(
                 snapshot,
                 state => {
                     claimAnimation = state;
-                    if (state.phase === 'exit' && !playedExitSound) {
-                        playedExitSound = true;
-                        flyTargetRect = resolveFlyTargetRect(claim.slotIndex);
-                        showFlyLayer = true;
-                        playSoundSafe(audioSystem, SOUNDS.MATCH_FOUND);
-                        syncScorerTracking(claim.slotIndex);
+                    if (state.phase === 'exit') {
+                        sawExitPhase = true;
+                        if (!playedExitSound) {
+                            playedExitSound = true;
+                            flyTargetRect = resolveFlyTargetRect(claim.slotIndex);
+                            showFlyLayer = true;
+                            playSoundSafe(audioSystem, SOUNDS.MATCH_FOUND);
+                        }
                     }
+                    // Valid: bump score only after cards have flown off the board.
+                    if (
+                        claim.valid &&
+                        sawExitPhase &&
+                        (state.phase === 'deal' || state.phase === 'idle')
+                    ) {
+                        revealScoresOnce();
+                    }
+                    // Invalid: bump (down) with the invalid sound.
                     if (state.phase === 'shake' && !playedShakeSound) {
                         playedShakeSound = true;
                         playSoundSafe(audioSystem, SOUNDS.INVALID_MATCH);
+                        revealScoresOnce();
                     }
                     if (state.phase === 'idle') {
                         showFlyLayer = false;
@@ -269,6 +333,7 @@
                 }
             );
         } finally {
+            revealScoresOnce();
             animatingClaim = false;
             claimAnimation = createIdleAnimationState();
             showFlyLayer = false;
@@ -297,7 +362,20 @@
 
     function applyRemoteGameUpdate(data: GameRecord) {
         const game = { ...data, matchwise: normalizeMatchwiseState(data.matchwise) };
+        const scoresBefore = room.game ? { ...room.game.matchwise.scores } : { ...game.matchwise.scores };
+        const pendingClaim = game.matchwise.lastClaim && game.matchwise.lastClaim.seq > lastSeenClaimSeq;
         room.game = game;
+
+        if (pendingClaim) {
+            if (!animatingClaim && !holdingScoreReveal) {
+                holdDisplayScores(scoresBefore);
+            } else {
+                // Keep the currently displayed scores; a later reveal will catch up.
+                holdingScoreReveal = true;
+            }
+        } else if (!animatingClaim && !holdingScoreReveal) {
+            syncDisplayScores(game.matchwise.scores);
+        }
 
         if (game.status === 'COMPLETED') {
             room.uiPhase = 'completed';
@@ -306,6 +384,8 @@
             const claim = game.matchwise.lastClaim;
             if (claim && claim.seq > lastSeenClaimSeq) {
                 void playClaimAnimation(game, claim);
+            } else if (!holdingScoreReveal) {
+                syncDisplayScores(game.matchwise.scores);
             }
             return;
         }
@@ -344,6 +424,7 @@
             trackedLastScorerSlot = null;
             scorerTrackingInitialized = true;
             lastSeenClaimSeq = result.game.matchwise.claimSeq;
+            syncDisplayScores(result.game.matchwise.scores);
             playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
         } catch (e) {
             room.error = getErrorMessage(e) || 'Failed to start';
@@ -372,6 +453,10 @@
         claiming = true;
         claimError = null;
         invalidMatchExplanation = null;
+        // Hold scores before the network round-trip so a faster WS update cannot
+        // flash the new score before the claim animation reveals it.
+        const scoresBefore = { ...room.game.matchwise.scores };
+        holdDisplayScores(scoresBefore);
         try {
             const api = new GameApiClient(gameId);
             const result = await api.claim({ playerSlotIndex: room.mySlotIndex, cardIds });
@@ -382,6 +467,10 @@
             const lastClaim = room.game?.matchwise.lastClaim;
             if (lastClaim && lastClaim.seq > lastSeenClaimSeq) {
                 await playClaimAnimation(room.game!, lastClaim);
+            } else if (!animatingClaim && room.game) {
+                // No animation for this response (e.g. already taken). WS may still
+                // be animating a claim — only release the hold if we own it.
+                syncDisplayScores(room.game.matchwise.scores);
             }
             if (!result.ok) {
                 if (result.reason === 'Not a match') {
@@ -408,6 +497,9 @@
             claimError = getErrorMessage(e) || 'Claim failed';
             selectedIds = [];
             await room.loadGame({ silent: true });
+            if (room.game && !animatingClaim) {
+                syncDisplayScores(room.game.matchwise.scores);
+            }
         } finally {
             claiming = false;
         }
@@ -462,6 +554,8 @@
                     game={g}
                     mySlotIndex={room.mySlotIndex}
                     {deckRemaining}
+                    scores={displayScores}
+                    lastScorerSlot={trackedLastScorerSlot}
                     {practice}
                     isConnected={wsConnected}
                     {isGameOver}

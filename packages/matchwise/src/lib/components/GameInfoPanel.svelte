@@ -12,6 +12,10 @@
         game: GameRecord;
         mySlotIndex: number | null;
         deckRemaining: number;
+        /** Display scores (may lag authoritative scores until claim animation reveals). */
+        scores?: Record<string, number>;
+        /** Display last-scorer highlight (may lag until score reveal). */
+        lastScorerSlot?: number | null;
         practice?: boolean;
         isConnected?: boolean;
         isGameOver?: boolean;
@@ -28,6 +32,8 @@
         game,
         mySlotIndex,
         deckRemaining,
+        scores = undefined,
+        lastScorerSlot = undefined,
         practice = false,
         isConnected = false,
         isGameOver = false,
@@ -39,6 +45,11 @@
         onResign = undefined,
         onLeave = undefined
     }: Props = $props();
+
+    const displayScores = $derived(scores ?? game.matchwise.scores);
+    const displayLastScorerSlot = $derived(
+        lastScorerSlot !== undefined ? lastScorerSlot : game.matchwise.lastScorerSlot
+    );
 
     let showFeedbackDialog = $state(false);
 
@@ -56,8 +67,8 @@
 
     <Scoreboard
         players={game.players}
-        scores={game.matchwise.scores}
-        lastScorerSlot={game.matchwise.lastScorerSlot}
+        scores={displayScores}
+        lastScorerSlot={displayLastScorerSlot}
         foundMatchesBySlot={game.matchwise.foundMatchesBySlot ?? {}}
         cardsById={game.matchwise.cardsById}
         {highlightedSlot}

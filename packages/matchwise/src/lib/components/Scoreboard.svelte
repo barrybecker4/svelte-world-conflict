@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import type { Action } from 'svelte/action';
     import type { MatchwiseCard as CardType, MatchwiseFoundMatch } from '$lib/game/types';
     import PlayerMatchHistoryDialog from './PlayerMatchHistoryDialog.svelte';
@@ -33,6 +34,9 @@
     let hoverHistorySlot = $state<number | null>(null);
     let hoverCloseTimer = $state<ReturnType<typeof setTimeout> | null>(null);
     let rowEls = $state<Record<number, HTMLElement | undefined>>({});
+    let prevScores = $state<Record<string, number> | null>(null);
+    /** slotIndex → pulse token (remounts glow animation). */
+    let scorePulse = $state<Record<number, { key: number; delta: number }>>({});
 
     const scoreboardRowRef: Action<HTMLElement, number> = (node, slotIndex) => {
         rowEls[slotIndex] = node;
@@ -44,6 +48,31 @@
             }
         };
     };
+
+    $effect(() => {
+        const next = { ...scores };
+        const previous = untrack(() => prevScores);
+        if (previous) {
+            const updates: Record<number, { key: number; delta: number }> = {};
+            let changed = false;
+            for (const key of new Set([...Object.keys(previous), ...Object.keys(next)])) {
+                const before = previous[key] ?? 0;
+                const after = next[key] ?? 0;
+                if (before === after) continue;
+                const slotIndex = Number(key);
+                if (!Number.isFinite(slotIndex)) continue;
+                updates[slotIndex] = { key: Date.now() + slotIndex, delta: after - before };
+                changed = true;
+            }
+            if (changed) {
+                scorePulse = { ...untrack(() => scorePulse), ...updates };
+            }
+        }
+        // Writing prevScores must not re-subscribe this effect (would loop forever).
+        untrack(() => {
+            prevScores = next;
+        });
+    });
 
     function supportsHover(): boolean {
         return typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
@@ -100,6 +129,7 @@
     {/if}
     <ul class="score-list">
         {#each seated as player (player.slotIndex)}
+            {@const pulse = scorePulse[player.slotIndex]}
             <li
                 class:last-scorer={lastScorerSlot === player.slotIndex}
                 class:claim-highlight={highlightedSlot === player.slotIndex}
@@ -120,7 +150,17 @@
                 >
                     {player.name}
                 </button>
-                <span class="score">{scores[String(player.slotIndex)] ?? 0}</span>
+                {#key pulse?.key ?? 'steady'}
+                    <span
+                        class="score"
+                        class:score-glow={!!pulse}
+                        class:score-glow-up={pulse != null && pulse.delta > 0}
+                        class:score-glow-down={pulse != null && pulse.delta < 0}
+                        data-testid="scoreboard-score-{player.slotIndex}"
+                    >
+                        {scores[String(player.slotIndex)] ?? 0}
+                    </span>
+                {/key}
             </li>
         {/each}
     </ul>
@@ -228,5 +268,78 @@
         font-variant-numeric: tabular-nums;
         font-weight: 600;
         flex-shrink: 0;
+        min-width: 1.25rem;
+        text-align: right;
+        border-radius: 0.35rem;
+        padding: 0.1rem 0.35rem;
+    }
+
+    .score.score-glow-up {
+        animation: score-glow-up 0.7s ease;
+    }
+
+    .score.score-glow-down {
+        animation: score-glow-down 0.7s ease;
+    }
+
+    @keyframes score-glow-up {
+        0% {
+            transform: scale(1);
+            color: inherit;
+            background: transparent;
+            box-shadow: none;
+        }
+        25% {
+            transform: scale(1.35);
+            color: var(--game-accent-soft, #fde68a);
+            background: color-mix(in srgb, var(--game-accent-primary, #fbbf24) 35%, transparent);
+            box-shadow:
+                0 0 0 2px color-mix(in srgb, var(--game-accent-primary, #fbbf24) 55%, transparent),
+                0 0 16px color-mix(in srgb, var(--game-accent-primary, #fbbf24) 70%, transparent);
+        }
+        100% {
+            transform: scale(1);
+            color: inherit;
+            background: transparent;
+            box-shadow: none;
+        }
+    }
+
+    @keyframes score-glow-down {
+        0% {
+            transform: scale(1);
+            color: inherit;
+            background: transparent;
+            box-shadow: none;
+        }
+        25% {
+            transform: scale(1.25);
+            color: #fecaca;
+            background: color-mix(in srgb, #ef4444 28%, transparent);
+            box-shadow:
+                0 0 0 2px color-mix(in srgb, #ef4444 45%, transparent),
+                0 0 14px color-mix(in srgb, #ef4444 55%, transparent);
+        }
+        100% {
+            transform: scale(1);
+            color: inherit;
+            background: transparent;
+            box-shadow: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .score.score-glow-up,
+        .score.score-glow-down {
+            animation: none;
+        }
+
+        .score.score-glow-up {
+            color: var(--game-accent-soft, #fde68a);
+        }
+
+        .score.score-glow-down {
+            color: #fecaca;
+        }
     }
 </style>
