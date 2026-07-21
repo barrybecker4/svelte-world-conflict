@@ -11,7 +11,8 @@ describe('playerSession helpers', () => {
         gridSize: 9 as const,
         allowValidation: true,
         showValidationReasons: false,
-        allowPencilMarks: true
+        allowPencilMarks: true,
+            allowCellNotes: false
     };
     const game = createNewGameRecord('sudoku-session', 'Host', 2, PLAYER_COLORS, settings);
     activateGameFromLobby(game, 1_000_000);

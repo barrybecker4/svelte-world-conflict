@@ -36,6 +36,7 @@ export class GameApiClient {
             allowValidation?: boolean;
             showValidationReasons?: boolean;
             allowPencilMarks?: boolean;
+            allowCellNotes?: boolean;
         }
     ): Promise<CreateGameResponse> {
         return postNamedSeatCreate({ playerName, ...opts });

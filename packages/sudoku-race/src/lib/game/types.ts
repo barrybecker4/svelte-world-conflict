@@ -31,6 +31,8 @@ export interface SudokuSettings {
     /** When allowValidation: explain wrong cells via row/column/box conflicts. */
     showValidationReasons: boolean;
     allowPencilMarks: boolean;
+    /** Private free-text scratch notes on empty cells (client-only). */
+    allowCellNotes: boolean;
 }
 
 export interface SudokuGameState {
@@ -83,6 +85,7 @@ export interface OpenGameInfo {
     allowValidation?: boolean;
     showValidationReasons?: boolean;
     allowPencilMarks?: boolean;
+    allowCellNotes?: boolean;
     players?: Player[];
 }
 

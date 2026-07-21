@@ -21,7 +21,8 @@ describe('redact', () => {
             gridSize: 9,
             allowValidation: true,
             showValidationReasons: false,
-            allowPencilMarks: true
+            allowPencilMarks: true,
+            allowCellNotes: false
         });
         game.players[1]!.name = 'Bob';
         game.status = 'ACTIVE';
@@ -40,7 +41,8 @@ describe('redact', () => {
             gridSize: 9,
             allowValidation: true,
             showValidationReasons: false,
-            allowPencilMarks: false
+            allowPencilMarks: false,
+            allowCellNotes: false
         });
         beginPlayingPhase(game, Date.now());
         game.status = 'COMPLETED';
@@ -57,7 +59,8 @@ describe('redact', () => {
             gridSize: 9,
             allowValidation: true,
             showValidationReasons: false,
-            allowPencilMarks: true
+            allowPencilMarks: true,
+            allowCellNotes: false
         });
         game.players[1]!.name = 'Bob';
         game.status = 'ACTIVE';
@@ -77,7 +80,8 @@ describe('redact', () => {
             gridSize: 9,
             allowValidation: true,
             showValidationReasons: false,
-            allowPencilMarks: true
+            allowPencilMarks: true,
+            allowCellNotes: false
         });
         game.players[1]!.name = 'Bob';
         game.status = 'ACTIVE';
@@ -113,7 +117,8 @@ describe('redact', () => {
             gridSize: 9,
             allowValidation: true,
             showValidationReasons: false,
-            allowPencilMarks: true
+            allowPencilMarks: true,
+            allowCellNotes: false
         });
         game.players[1]!.name = 'Bob';
         game.status = 'ACTIVE';
@@ -142,7 +147,8 @@ describe('redact', () => {
             gridSize: 9,
             allowValidation: false,
             showValidationReasons: false,
-            allowPencilMarks: true
+            allowPencilMarks: true,
+            allowCellNotes: false
         });
         game.players[1]!.name = 'Bob';
         game.status = 'ACTIVE';

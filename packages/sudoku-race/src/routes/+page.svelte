@@ -46,6 +46,7 @@
     let allowValidation = $state(initialConfig.allowValidation);
     let showValidationReasons = $state(initialConfig.showValidationReasons);
     let allowPencilMarks = $state(initialConfig.allowPencilMarks);
+    let allowCellNotes = $state(initialConfig.allowCellNotes);
 
     $effect(() => {
         saveGameConfiguration({
@@ -55,7 +56,8 @@
             gridSize,
             allowValidation,
             showValidationReasons,
-            allowPencilMarks
+            allowPencilMarks,
+            allowCellNotes
         });
     });
 
@@ -71,7 +73,8 @@
                 gridSize,
                 allowValidation,
                 showValidationReasons,
-                allowPencilMarks
+                allowPencilMarks,
+                allowCellNotes
             });
             showNewGameDialog = false;
             saveSudokuPlayerSession(storage, result.gameId, result.player);
@@ -142,6 +145,7 @@
                         bind:allowValidation
                         bind:showValidationReasons
                         bind:allowPencilMarks
+                        bind:allowCellNotes
                     />
                 </div>
                 {#if lobby.error}
@@ -220,6 +224,7 @@
                 bind:allowValidation
                 bind:showValidationReasons
                 bind:allowPencilMarks
+                bind:allowCellNotes
             />
             <Button variant="primary" onclick={createAndGo}>Create Game</Button>
         </div>

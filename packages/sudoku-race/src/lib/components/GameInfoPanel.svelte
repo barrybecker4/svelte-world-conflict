@@ -12,8 +12,11 @@
         isGameOver?: boolean;
         showCandidates?: boolean;
         allowPencilMarks?: boolean;
+        allowCellNotes?: boolean;
+        canEditSelectedNote?: boolean;
         highlightedSlotIndex?: number | null;
         onToggleShowCandidates?: () => void;
+        onOpenSelectedNotes?: () => void;
         onShowInstructions?: () => void;
         onResign?: () => void;
         onLeave?: () => void;
@@ -26,8 +29,11 @@
         isGameOver = false,
         showCandidates = false,
         allowPencilMarks = false,
+        allowCellNotes = false,
+        canEditSelectedNote = false,
         highlightedSlotIndex = null,
         onToggleShowCandidates = undefined,
+        onOpenSelectedNotes = undefined,
         onShowInstructions = undefined,
         onResign = undefined,
         onLeave = undefined
@@ -97,20 +103,36 @@
         </div>
     {/if}
 
-    {#if !isGameOver && allowPencilMarks && onToggleShowCandidates}
+    {#if !isGameOver && ((allowPencilMarks && onToggleShowCandidates) || (allowCellNotes && onOpenSelectedNotes))}
         <div class="controls">
-            <Button
-                variant={showCandidates ? 'primary' : 'ghost'}
-                size="sm"
-                onclick={onToggleShowCandidates}
-                aria-pressed={showCandidates}
-                title={showCandidates
-                    ? 'Hide possible values for empty cells'
-                    : 'Show possible values for empty cells'}
-                data-testid="show-candidates-toggle"
-            >
-                Candidates
-            </Button>
+            {#if allowPencilMarks && onToggleShowCandidates}
+                <Button
+                    variant={showCandidates ? 'primary' : 'ghost'}
+                    size="sm"
+                    onclick={onToggleShowCandidates}
+                    aria-pressed={showCandidates}
+                    title={showCandidates
+                        ? 'Hide possible values for empty cells'
+                        : 'Show possible values for empty cells'}
+                    data-testid="show-candidates-toggle"
+                >
+                    Candidates
+                </Button>
+            {/if}
+            {#if allowCellNotes && onOpenSelectedNotes}
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onclick={onOpenSelectedNotes}
+                    disabled={!canEditSelectedNote}
+                    title={canEditSelectedNote
+                        ? 'Edit private note for the selected cell (N)'
+                        : 'Select an empty cell to add a note'}
+                    data-testid="open-cell-notes-btn"
+                >
+                    Notes
+                </Button>
+            {/if}
         </div>
     {/if}
 

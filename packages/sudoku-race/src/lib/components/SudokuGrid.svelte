@@ -19,6 +19,8 @@
         selectedRow?: number | null;
         selectedCol?: number | null;
         cellCandidates?: Record<string, number[]>;
+        cellNotes?: Record<string, string>;
+        allowCellNotes?: boolean;
         editable?: boolean;
         showValidationReasons?: boolean;
         allowValidation?: boolean;
@@ -26,6 +28,7 @@
         players?: Player[];
         mySlotIndex?: number | null;
         onSelect?: (row: number, col: number) => void;
+        onOpenNotes?: (row: number, col: number) => void;
     }
 
     let {
@@ -36,13 +39,16 @@
         selectedRow = null,
         selectedCol = null,
         cellCandidates = {},
+        cellNotes = {},
+        allowCellNotes = false,
         editable = true,
         showValidationReasons = false,
         allowValidation = false,
         enteredBySlot = null,
         players = [],
         mySlotIndex = null,
-        onSelect
+        onSelect,
+        onOpenNotes
     }: Props = $props();
 
     const boxSize = $derived(Math.sqrt(gridSize));
@@ -170,6 +176,28 @@
         return cellCandidates[cellKey(row, col)] ?? [];
     }
 
+    function noteForCell(row: number, col: number): string {
+        return cellNotes[cellKey(row, col)] ?? '';
+    }
+
+    function canOpenNotes(row: number, col: number): boolean {
+        return (
+            allowCellNotes &&
+            editable &&
+            !givens[row]?.[col] &&
+            (board[row]?.[col] ?? 0) === 0 &&
+            !!onOpenNotes
+        );
+    }
+
+    function handleOpenNotes(e: MouseEvent, row: number, col: number) {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!canOpenNotes(row, col)) return;
+        onSelect?.(row, col);
+        onOpenNotes?.(row, col);
+    }
+
     function conflictTitle(row: number, col: number): string | undefined {
         if (!showValidationReasons || validation?.[row]?.[col] !== 'wrong') return undefined;
         const { summary } = findDigitConflicts(board, row, col, gridSize as GridSize);
@@ -201,33 +229,62 @@
     >
         {#each board as row, r}
             {#each row as value, c}
-                <button
-                    type="button"
-                    class={cellClass(r, c)}
-                    style={cellStyle(r, c)}
-                    disabled={!editable || !!givens[r]?.[c]}
-                    onclick={() => handleClick(r, c)}
-                    data-testid="sudoku-cell-{r}-{c}"
-                    aria-label={cellAriaLabel(r, c)}
-                    title={cellTitle(r, c)}
-                >
-                    {#if value !== 0}
-                        <span class="sudoku-cell-value">{formatValue(value)}</span>
-                    {:else if candidatesForCell(r, c).length > 0}
-                        <span
-                            class="sudoku-cell-notes"
-                            class:sudoku-cell-notes--compact={isCompact}
-                            style="--note-cols: {boxSize}"
-                            aria-hidden="true"
+                <div class="sudoku-cell-slot">
+                    <button
+                        type="button"
+                        class={cellClass(r, c)}
+                        style={cellStyle(r, c)}
+                        disabled={!editable || !!givens[r]?.[c]}
+                        onclick={() => handleClick(r, c)}
+                        data-testid="sudoku-cell-{r}-{c}"
+                        aria-label={cellAriaLabel(r, c)}
+                        title={cellTitle(r, c)}
+                    >
+                        {#if value !== 0}
+                            <span class="sudoku-cell-value">{formatValue(value)}</span>
+                        {:else if candidatesForCell(r, c).length > 0}
+                            <span
+                                class="sudoku-cell-notes"
+                                class:sudoku-cell-notes--compact={isCompact}
+                                style="--note-cols: {boxSize}"
+                                aria-hidden="true"
+                            >
+                                {#each noteDigits as digit}
+                                    <span class="sudoku-cell-note">
+                                        {candidatesForCell(r, c).includes(digit) ? formatValue(digit) : ''}
+                                    </span>
+                                {/each}
+                            </span>
+                            {#if allowCellNotes && noteForCell(r, c)}
+                                <span
+                                    class="sudoku-cell-note-indicator"
+                                    title={noteForCell(r, c)}
+                                    aria-hidden="true"
+                                ></span>
+                            {/if}
+                        {:else if allowCellNotes && noteForCell(r, c)}
+                            <span class="sudoku-cell-scratch" title={noteForCell(r, c)}>{noteForCell(r, c)}</span>
+                        {/if}
+                    </button>
+                    {#if canOpenNotes(r, c)}
+                        <button
+                            type="button"
+                            class="sudoku-cell-note-affordance"
+                            class:sudoku-cell-note-affordance--visible={selectedRow === r && selectedCol === c}
+                            title="Edit cell note"
+                            aria-label="Edit cell note for row {r + 1} column {c + 1}"
+                            data-testid="sudoku-cell-notes-btn-{r}-{c}"
+                            onclick={e => handleOpenNotes(e, r, c)}
                         >
-                            {#each noteDigits as digit}
-                                <span class="sudoku-cell-note">
-                                    {candidatesForCell(r, c).includes(digit) ? formatValue(digit) : ''}
-                                </span>
-                            {/each}
-                        </span>
+                            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                                <path
+                                    fill="currentColor"
+                                    d="M11.7 1.3a1 1 0 0 1 1.4 0l1.6 1.6a1 1 0 0 1 0 1.4L6.4 12.6 2 14l1.4-4.4L11.7 1.3zm1.4 2.1L12 2.3 4.8 9.5l-.5 1.7 1.7-.5 7.1-7.3z"
+                                />
+                            </svg>
+                        </button>
                     {/if}
-                </button>
+                </div>
             {/each}
         {/each}
         <div class="sudoku-box-lines" aria-hidden="true">
@@ -277,6 +334,19 @@
         border: var(--line-thick) solid var(--line-strong);
         box-sizing: border-box;
         touch-action: manipulation;
+    }
+
+    .sudoku-cell-slot {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        aspect-ratio: 1;
+    }
+
+    .sudoku-cell-slot .sudoku-cell {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
     }
 
     .sudoku-box-lines {
@@ -365,6 +435,93 @@
 
     .sudoku-cell-notes--compact .sudoku-cell-note {
         font-size: clamp(0.5rem, 12cqw, 2rem);
+    }
+
+    .sudoku-cell-scratch {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        overflow: hidden;
+        width: 100%;
+        height: 100%;
+        padding: 8%;
+        box-sizing: border-box;
+        font-size: clamp(0.45rem, 18cqw, 0.7rem);
+        line-height: 1.15;
+        color: var(--text-tertiary, #a1a1aa);
+        text-align: left;
+        word-break: break-word;
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .sudoku-cell--compact .sudoku-cell-scratch {
+        font-size: clamp(0.35rem, 12cqw, 0.55rem);
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        padding: 4%;
+    }
+
+    .sudoku-cell-note-indicator {
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--game-accent-primary, #34d399);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--cell-bg) 40%, transparent);
+        z-index: 2;
+        pointer-events: none;
+    }
+
+    .sudoku-cell-note-affordance {
+        position: absolute;
+        bottom: 2px;
+        right: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.1rem;
+        height: 1.1rem;
+        padding: 0;
+        border: none;
+        border-radius: 0.2rem;
+        color: var(--text-tertiary, #a1a1aa);
+        background: color-mix(in srgb, #18181b 75%, transparent);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 3;
+        cursor: pointer;
+        transition: opacity 0.12s ease;
+    }
+
+    .sudoku-cell-slot:hover .sudoku-cell-note-affordance,
+    .sudoku-cell-slot:focus-within .sudoku-cell-note-affordance,
+    .sudoku-cell-note-affordance--visible {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .sudoku-cell-note-affordance:hover,
+    .sudoku-cell-note-affordance:focus-visible {
+        color: var(--game-accent-primary, #34d399);
+        outline: 2px solid var(--game-accent-primary, #34d399);
+        outline-offset: 1px;
+    }
+
+    .sudoku-cell--compact ~ .sudoku-cell-note-affordance,
+    .sudoku-cell-slot:has(.sudoku-cell--compact) .sudoku-cell-note-affordance {
+        width: 0.9rem;
+        height: 0.9rem;
+    }
+
+    .sudoku-cell--compact .sudoku-cell-note-indicator {
+        width: 5px;
+        height: 5px;
+        top: 2px;
+        right: 2px;
     }
 
     .sudoku-cell--compact .sudoku-cell-value {

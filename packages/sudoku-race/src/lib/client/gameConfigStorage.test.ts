@@ -26,7 +26,8 @@ describe('gameConfigStorage', () => {
             gridSize: 9,
             allowValidation: true,
             showValidationReasons: false,
-            allowPencilMarks: true
+            allowPencilMarks: true,
+            allowCellNotes: false
         });
     });
 
@@ -38,7 +39,8 @@ describe('gameConfigStorage', () => {
             gridSize: 16 as const,
             allowValidation: true,
             showValidationReasons: true,
-            allowPencilMarks: false
+            allowPencilMarks: false,
+            allowCellNotes: true
         };
         saveGameConfiguration(config);
         expect(JSON.parse(store.get(STORAGE_KEY)!)).toEqual(config);
@@ -53,7 +55,8 @@ describe('gameConfigStorage', () => {
             gridSize: 16 as const,
             allowValidation: false,
             showValidationReasons: true,
-            allowPencilMarks: false
+            allowPencilMarks: false,
+            allowCellNotes: false
         };
         saveGameConfiguration(config);
         expect(loadGameConfiguration()).toEqual({
@@ -82,7 +85,8 @@ describe('gameConfigStorage', () => {
             gridSize: 9,
             allowValidation: true,
             showValidationReasons: false,
-            allowPencilMarks: true
+            allowPencilMarks: true,
+            allowCellNotes: false
         });
     });
 });

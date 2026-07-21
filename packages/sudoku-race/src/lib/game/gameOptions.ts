@@ -1,4 +1,5 @@
 import {
+    DEFAULT_ALLOW_CELL_NOTES,
     DEFAULT_ALLOW_PENCIL_MARKS,
     DEFAULT_ALLOW_VALIDATION,
     DEFAULT_DIFFICULTY,
@@ -34,6 +35,7 @@ export interface ResolvedCreateGameOptions {
     allowValidation: boolean;
     showValidationReasons: boolean;
     allowPencilMarks: boolean;
+    allowCellNotes: boolean;
 }
 
 export function resolveCreateGameOptions(body: {
@@ -44,6 +46,7 @@ export function resolveCreateGameOptions(body: {
     allowValidation?: boolean;
     showValidationReasons?: boolean;
     allowPencilMarks?: boolean;
+    allowCellNotes?: boolean;
 }): ResolvedCreateGameOptions {
     const allowValidation = resolveBoolean(body.allowValidation, DEFAULT_ALLOW_VALIDATION);
     return {
@@ -55,6 +58,7 @@ export function resolveCreateGameOptions(body: {
         showValidationReasons: allowValidation
             ? resolveBoolean(body.showValidationReasons, DEFAULT_SHOW_VALIDATION_REASONS)
             : false,
-        allowPencilMarks: resolveBoolean(body.allowPencilMarks, DEFAULT_ALLOW_PENCIL_MARKS)
+        allowPencilMarks: resolveBoolean(body.allowPencilMarks, DEFAULT_ALLOW_PENCIL_MARKS),
+        allowCellNotes: resolveBoolean(body.allowCellNotes, DEFAULT_ALLOW_CELL_NOTES)
     };
 }

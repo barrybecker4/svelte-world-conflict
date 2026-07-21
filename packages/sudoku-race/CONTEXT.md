@@ -22,7 +22,7 @@ Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + g
 
 ## Settings (create-time)
 
-- `playMode`, `difficulty`, `gridSize`, `allowValidation`, `showValidationReasons`, `allowPencilMarks`, `maxPlayers` (1–6).
+- `playMode`, `difficulty`, `gridSize`, `allowValidation`, `showValidationReasons`, `allowPencilMarks`, `allowCellNotes`, `maxPlayers` (1–6).
 
 ## Validation
 
@@ -40,6 +40,10 @@ When `showValidationReasons` is also on, wrong cells with a visible rule conflic
 ## Candidates
 
 When `allowPencilMarks` is on, the UI exposes a **Candidates** toggle that shows computed possible digits for each empty cell (client-only; not synced to server or other players).
+
+## Cell notes
+
+When `allowCellNotes` is on, each player may leave short private free-text notes on empty cells (e.g. “2, 4, or 6”). Notes are stored only in the browser (`localStorage` per game + seat), never synced. Placing a digit (or a teammate filling the cell) clears that cell’s note. Distinct from Candidates.
 
 ## Lifecycle
 

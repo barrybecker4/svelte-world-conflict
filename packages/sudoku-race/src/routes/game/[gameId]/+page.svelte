@@ -25,10 +25,19 @@
     import GameCompleteModal from '$lib/components/GameCompleteModal.svelte';
     import { canEditBoard, joinSudokuGame } from '$lib/client/playerSession';
     import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
+    import {
+        clearGameNotes,
+        clearNotesForFilledCells,
+        loadNotes,
+        pruneStaleNotes,
+        setNote,
+        type CellNotesMap
+    } from '$lib/client/cellNotesStorage';
     import { getCandidatesByCell } from '$lib/game/candidates';
     import type { GridSize } from '$lib/game/constants';
     import { getErrorMessage } from '$lib/errorMessage';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+    import CellNoteModal from '$lib/components/CellNoteModal.svelte';
 
     const storage = createClientStorage({ prefix: 'sudoku_race_' });
 
@@ -38,6 +47,10 @@
     let selectedRow = $state<number | null>(null);
     let selectedCol = $state<number | null>(null);
     let showCandidates = $state(false);
+    let cellNotes = $state<CellNotesMap>({});
+    let showNoteModal = $state(false);
+    let noteModalRow = $state(0);
+    let noteModalCol = $state(0);
 
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
@@ -73,6 +86,7 @@
     const gridSize = $derived(room.game?.sudoku.settings.gridSize ?? 9);
     const givens = $derived(room.game?.sudoku.givens ?? []);
     const allowPencilMarks = $derived(room.game?.sudoku.settings.allowPencilMarks ?? false);
+    const allowCellNotes = $derived(room.game?.sudoku.settings.allowCellNotes ?? false);
     const allowValidation = $derived(room.game?.sudoku.settings.allowValidation ?? false);
     const showValidationReasons = $derived(
         allowValidation && (room.game?.sudoku.settings.showValidationReasons ?? false)
@@ -88,6 +102,15 @@
     const cellCandidates = $derived(
         showCandidates && allowPencilMarks && myBoard ? getCandidatesByCell(myBoard, gridSize as GridSize) : {}
     );
+    const canEditSelectedNote = $derived(
+        allowCellNotes &&
+            canEdit &&
+            selectedRow !== null &&
+            selectedCol !== null &&
+            !(givens[selectedRow]?.[selectedCol]) &&
+            (myBoard?.[selectedRow]?.[selectedCol] ?? 0) === 0
+    );
+    const noteModalInitial = $derived(cellNotes[`${noteModalRow},${noteModalCol}`] ?? '');
     const completedBoard = $derived(
         room.game?.sudoku.solution ??
             (room.game?.sudoku.settings.playMode === 'collaborative'
@@ -96,10 +119,42 @@
     );
 
     $effect(() => {
+        const id = gameId;
+        const slot = room.mySlotIndex;
+        if (!id || slot === null) {
+            cellNotes = {};
+            return;
+        }
+        pruneStaleNotes();
+        cellNotes = loadNotes(id, slot);
+    });
+
+    $effect(() => {
+        const id = gameId;
+        const slot = room.mySlotIndex;
+        const board = myBoard;
+        if (!id || slot === null || !board || !allowCellNotes) return;
+        const next = clearNotesForFilledCells(id, slot, board);
+        const prevKeys = Object.keys(cellNotes);
+        const nextKeys = Object.keys(next);
+        if (
+            prevKeys.length === nextKeys.length &&
+            nextKeys.every(k => cellNotes[k] === next[k])
+        ) {
+            return;
+        }
+        cellNotes = next;
+    });
+
+    $effect(() => {
         if (room.uiPhase === 'completed') {
             if (!wasCompleted) {
                 showCompleteModal = true;
                 wasCompleted = true;
+                if (room.mySlotIndex !== null) {
+                    clearGameNotes(gameId, room.mySlotIndex);
+                    cellNotes = {};
+                }
             }
         } else {
             wasCompleted = false;
@@ -138,6 +193,41 @@
     function handleSelect(row: number, col: number) {
         selectedRow = row;
         selectedCol = col;
+    }
+
+    function openNotesForCell(row: number, col: number) {
+        if (!allowCellNotes || !canEdit) return;
+        if (isGivenAt(row, col) || (myBoard?.[row]?.[col] ?? 0) !== 0) return;
+        selectedRow = row;
+        selectedCol = col;
+        noteModalRow = row;
+        noteModalCol = col;
+        showNoteModal = true;
+    }
+
+    function openNotesForSelection() {
+        if (selectedRow === null || selectedCol === null) return;
+        openNotesForCell(selectedRow, selectedCol);
+    }
+
+    function saveCellNote(text: string) {
+        if (room.mySlotIndex === null) return;
+        cellNotes = setNote(gameId, room.mySlotIndex, noteModalRow, noteModalCol, text);
+        showNoteModal = false;
+    }
+
+    function clearCellNote() {
+        if (room.mySlotIndex === null) return;
+        cellNotes = setNote(gameId, room.mySlotIndex, noteModalRow, noteModalCol, '');
+        showNoteModal = false;
+    }
+
+    function leaveGame() {
+        if (room.mySlotIndex !== null) {
+            clearGameNotes(gameId, room.mySlotIndex);
+            cellNotes = {};
+        }
+        void goto('/');
     }
 
     async function setCellValue(value: number) {
@@ -212,7 +302,7 @@
     }
 
     function handleWindowKeydown(e: KeyboardEvent) {
-        if (room.uiPhase !== 'playing' || showQuitConfirm || showInstructionsModal) return;
+        if (room.uiPhase !== 'playing' || showQuitConfirm || showInstructionsModal || showNoteModal) return;
         if (!canEdit) return;
 
         const target = e.target;
@@ -222,6 +312,14 @@
             target instanceof HTMLSelectElement ||
             (target instanceof HTMLElement && target.isContentEditable)
         ) {
+            return;
+        }
+
+        if (e.key === 'n' || e.key === 'N') {
+            if (canEditSelectedNote) {
+                e.preventDefault();
+                openNotesForSelection();
+            }
             return;
         }
 
@@ -284,8 +382,20 @@
         title="Leave game?"
         message="Return to the home screen?"
         confirmText="Leave"
-        onconfirm={() => goto('/')}
+        onconfirm={leaveGame}
         oncancel={() => (showQuitConfirm = false)}
+    />
+{/if}
+
+{#if allowCellNotes}
+    <CellNoteModal
+        isOpen={showNoteModal}
+        initialText={noteModalInitial}
+        row={noteModalRow}
+        col={noteModalCol}
+        onSave={saveCellNote}
+        onClear={clearCellNote}
+        onClose={() => (showNoteModal = false)}
     />
 {/if}
 
@@ -302,8 +412,11 @@
                     {isGameOver}
                     {showCandidates}
                     {allowPencilMarks}
+                    {allowCellNotes}
+                    {canEditSelectedNote}
                     {highlightedSlotIndex}
                     onToggleShowCandidates={() => (showCandidates = !showCandidates)}
+                    onOpenSelectedNotes={openNotesForSelection}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
                         showInstructionsModal = true;
@@ -312,7 +425,7 @@
                         sidePanelOpen = false;
                         showQuitConfirm = true;
                     }}
-                    onLeave={() => goto('/')}
+                    onLeave={leaveGame}
                 />
             {/snippet}
             {#snippet main()}
@@ -342,6 +455,8 @@
                                     {selectedRow}
                                     {selectedCol}
                                     {cellCandidates}
+                                    {cellNotes}
+                                    {allowCellNotes}
                                     {showValidationReasons}
                                     {allowValidation}
                                     {enteredBySlot}
@@ -349,6 +464,7 @@
                                     mySlotIndex={room.mySlotIndex}
                                     editable={canEdit}
                                     onSelect={handleSelect}
+                                    onOpenNotes={openNotesForCell}
                                 />
 
                                 <div class="numpad" data-testid="sudoku-numpad">
@@ -358,6 +474,20 @@
                                         </Button>
                                     {/each}
                                     <Button variant="ghost" size="sm" onclick={() => setCellValue(0)}>Clear</Button>
+                                    {#if allowCellNotes}
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onclick={openNotesForSelection}
+                                            disabled={!canEditSelectedNote}
+                                            data-testid="numpad-notes-btn"
+                                            title={canEditSelectedNote
+                                                ? 'Edit private note (N)'
+                                                : 'Select an empty cell to add a note'}
+                                        >
+                                            Notes
+                                        </Button>
+                                    {/if}
                                 </div>
 
                                 {#if actionError}

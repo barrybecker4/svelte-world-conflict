@@ -31,5 +31,12 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
             'When enabled, tap Candidates to show small digits in empty cells — each one that could still fit there.',
             'Candidates update as you fill the board. Only you see them; other players cannot.'
         ]
+    },
+    {
+        title: 'Cell notes',
+        content: [
+            'When enabled, you can leave a short private note on an empty cell (hover the pencil icon, tap Notes, or press N).',
+            'Notes stay on your device only. They clear when the cell is filled. Separate from Candidates.'
+        ]
     }
 ];

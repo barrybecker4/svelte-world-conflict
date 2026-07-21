@@ -1,5 +1,6 @@
 import type { GameRecord, SudokuGameState, SudokuSettings } from './types';
 import {
+    DEFAULT_ALLOW_CELL_NOTES,
     DEFAULT_ALLOW_PENCIL_MARKS,
     DEFAULT_ALLOW_VALIDATION,
     DEFAULT_DIFFICULTY,
@@ -19,7 +20,8 @@ export function createInitialSudokuState(settings?: Partial<SudokuSettings>): Su
             showValidationReasons: allowValidation
                 ? (settings?.showValidationReasons ?? DEFAULT_SHOW_VALIDATION_REASONS)
                 : false,
-            allowPencilMarks: settings?.allowPencilMarks ?? DEFAULT_ALLOW_PENCIL_MARKS
+            allowPencilMarks: settings?.allowPencilMarks ?? DEFAULT_ALLOW_PENCIL_MARKS,
+            allowCellNotes: settings?.allowCellNotes ?? DEFAULT_ALLOW_CELL_NOTES
         },
         phase: 'PLAYING',
         startedAt: 0,

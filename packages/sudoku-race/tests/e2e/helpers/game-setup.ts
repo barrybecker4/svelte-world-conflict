@@ -19,7 +19,8 @@ export async function createSudokuGame(
             gridSize: 9,
             allowValidation: true,
             showValidationReasons: false,
-            allowPencilMarks: false
+            allowPencilMarks: false,
+            allowCellNotes: false
         },
         timeout: 10000
     });

@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Difficulty, GridSize, PlayMode } from '$lib/game/constants';
     import {
+        DEFAULT_ALLOW_CELL_NOTES,
         DEFAULT_ALLOW_PENCIL_MARKS,
         DEFAULT_ALLOW_VALIDATION,
         DEFAULT_DIFFICULTY,
@@ -22,6 +23,7 @@
         allowValidation?: boolean;
         showValidationReasons?: boolean;
         allowPencilMarks?: boolean;
+        allowCellNotes?: boolean;
     }
 
     let {
@@ -31,7 +33,8 @@
         gridSize = $bindable(DEFAULT_GRID_SIZE),
         allowValidation = $bindable(DEFAULT_ALLOW_VALIDATION),
         showValidationReasons = $bindable(DEFAULT_SHOW_VALIDATION_REASONS),
-        allowPencilMarks = $bindable(DEFAULT_ALLOW_PENCIL_MARKS)
+        allowPencilMarks = $bindable(DEFAULT_ALLOW_PENCIL_MARKS),
+        allowCellNotes = $bindable(DEFAULT_ALLOW_CELL_NOTES)
     }: Props = $props();
 
     $effect(() => {
@@ -111,5 +114,10 @@
     <label class="flex items-center gap-2">
         <input type="checkbox" bind:checked={allowPencilMarks} data-testid="allow-pencil-marks-checkbox" />
         <span class="text-sm">Show candidates (possible values in empty cells, client-only)</span>
+    </label>
+
+    <label class="flex items-center gap-2">
+        <input type="checkbox" bind:checked={allowCellNotes} data-testid="allow-cell-notes-checkbox" />
+        <span class="text-sm">Allow cell notes (private scratch text on empty cells)</span>
     </label>
 </div>

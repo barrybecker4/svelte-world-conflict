@@ -14,7 +14,8 @@ const defaultSettings = {
     gridSize: 9 as const,
     allowValidation: true,
     showValidationReasons: false,
-    allowPencilMarks: true
+    allowPencilMarks: true,
+            allowCellNotes: false
 };
 
 function pendingGame(lastUpdateAt: number, maxPlayers = 3): GameRecord {
