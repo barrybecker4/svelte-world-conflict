@@ -153,6 +153,14 @@
             }
         }
 
+        // Thick box dividers overlay the trailing edge of the last cell in each band.
+        if ((col + 1) % boxSize === 0 && col + 1 < gridSize) {
+            classes.push('sudoku-cell--box-edge-right');
+        }
+        if ((row + 1) % boxSize === 0 && row + 1 < gridSize) {
+            classes.push('sudoku-cell--box-edge-bottom');
+        }
+
         return classes.join(' ');
     }
 
@@ -555,23 +563,45 @@
         color: var(--validation-wrong);
     }
 
+    .sudoku-cell--attributed {
+        --attr-inset: 2px;
+        --attr-inset-t: var(--attr-inset);
+        --attr-inset-r: var(--attr-inset);
+        --attr-inset-b: var(--attr-inset);
+        --attr-inset-l: var(--attr-inset);
+    }
+
+    .sudoku-cell--attributed.sudoku-cell--mine {
+        --attr-inset: 1.5px;
+    }
+
+    .sudoku-cell--attributed.sudoku-cell--box-edge-right {
+        --attr-inset-r: calc(var(--attr-inset) + var(--line-thick));
+    }
+
+    .sudoku-cell--attributed.sudoku-cell--box-edge-bottom {
+        --attr-inset-b: calc(var(--attr-inset) + var(--line-thick));
+    }
+
     .sudoku-cell--attributed.sudoku-cell--theirs::after,
     .sudoku-cell--attributed.sudoku-cell--mine::after {
         content: '';
         position: absolute;
-        inset: 2px;
-        border: 1px solid var(--player-color);
+        top: var(--attr-inset-t);
+        right: var(--attr-inset-r);
+        bottom: var(--attr-inset-b);
+        left: var(--attr-inset-l);
+        border: 3px solid color-mix(in srgb, var(--player-color) 65%, transparent);
         border-radius: 1px;
         pointer-events: none;
         z-index: 1;
-        opacity: 0.9;
+        opacity: 0.8;
         box-sizing: border-box;
     }
 
     .sudoku-cell--attributed.sudoku-cell--mine::after {
-        inset: 1.5px;
-        border-width: 2px;
-        opacity: 1;
+        border-width: 4px;
+        opacity: 0.9;
     }
 
     .sudoku-cell--tint-digit:not(.sudoku-cell--correct):not(.sudoku-cell--wrong) {
@@ -585,10 +615,10 @@
     @keyframes attribution-pulse {
         0% {
             opacity: 1;
-            box-shadow: 0 0 0 1px color-mix(in srgb, var(--player-color) 70%, transparent);
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--player-color) 55%, transparent);
         }
         100% {
-            opacity: 0.9;
+            opacity: 0.8;
             box-shadow: none;
         }
     }
