@@ -244,8 +244,8 @@
 
     .player-dot {
         display: inline-block;
-        width: 0.625rem;
-        height: 0.625rem;
+        width: 0.875rem;
+        height: 0.875rem;
         border-radius: 999px;
         flex-shrink: 0;
     }

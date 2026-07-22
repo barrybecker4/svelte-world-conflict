@@ -21,8 +21,8 @@ export const DEFAULT_ALLOW_CELL_NOTES = false;
 
 export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
-/** Pastel player hues — keep clear of dark saturated validation green/red. */
-export const PLAYER_COLORS = ['#93c5fd', '#c4b5fd', '#fdba74', '#a5f3fc', '#fde68a', '#f9a8d4'];
+/** Soft player hues — keep clear of dark saturated validation green/red. */
+export const PLAYER_COLORS = ['#60a5fa', '#a78bfa', '#fb923c', '#67e8f9', '#fbbf24', '#f472b6'];
 
 export interface ClueCountRange {
     min: number;

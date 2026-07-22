@@ -3,8 +3,8 @@ import { attributionSlot, attributionTitle, playerBySlot } from './cellAttributi
 import type { Player } from './types';
 
 const players: Player[] = [
-    { slotIndex: 0, name: 'Alice', color: '#93c5fd' },
-    { slotIndex: 1, name: 'Bob', color: '#c4b5fd' }
+    { slotIndex: 0, name: 'Alice', color: '#60a5fa' },
+    { slotIndex: 1, name: 'Bob', color: '#a78bfa' }
 ];
 
 describe('cellAttribution', () => {

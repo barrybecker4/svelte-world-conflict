@@ -318,8 +318,8 @@
     }
 
     .tab-dot {
-        width: 0.5rem;
-        height: 0.5rem;
+        width: 0.625rem;
+        height: 0.625rem;
         border-radius: 999px;
         flex-shrink: 0;
     }
@@ -405,8 +405,8 @@
     }
 
     .player-dot {
-        width: 0.5rem;
-        height: 0.5rem;
+        width: 0.75rem;
+        height: 0.75rem;
         border-radius: 999px;
         flex-shrink: 0;
     }
