@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import type { BattleReplay, Planet } from '$lib/game/entities/gameTypes';
+import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
 import {
     battleAnimations,
     clearAllBattleAnimations,
@@ -96,7 +97,7 @@ describe('useBattleCoordinator.getDisplayPlanet', () => {
         vi.useRealTimers();
     });
 
-    it('freezes defender ships during battle and shows replay survivors at outcome', async () => {
+    it('tracks displayed defender ships during battle and shows replay survivors at outcome', async () => {
         const { getDisplayPlanet } = useBattleCoordinator();
         const realPlanet = {
             id: 1,
@@ -122,11 +123,84 @@ describe('useBattleCoordinator.getDisplayPlanet', () => {
         const midBattle = getDisplayPlanet(realPlanet, get(battleAnimations));
         expect(midBattle.ownerId).toBe(1);
         expect(midBattle.ships).toBe(1);
+        expect(midBattle.ships).toBe(get(battleAnimations).get('freeze-1')?.displayedDefenderShips);
 
         await vi.advanceTimersByTimeAsync(600 + 100);
         const afterOutcome = getDisplayPlanet(realPlanet, get(battleAnimations));
         expect(afterOutcome.ownerId).toBe(0);
         expect(afterOutcome.ships).toBe(16);
+    });
+
+    it('syncs planet ships with overlay defender count after each round', async () => {
+        const { getDisplayPlanet } = useBattleCoordinator();
+        const livePlanet = {
+            id: 1,
+            name: "Bill's Homeworld",
+            ownerId: 0,
+            ships: 2,
+            volume: 1,
+            resources: 0,
+            position: { x: 0, y: 0 }
+        } as Planet;
+
+        queueBattleReplay(
+            createReplay({
+                id: 'sync-rounds',
+                defenderPlayerId: 1,
+                attackerInitialShips: 10,
+                defenderInitialShips: 12,
+                winnerId: 0,
+                winnerShipsRemaining: 8,
+                rounds: [
+                    {
+                        roundNumber: 1,
+                        attackerDice: [6, 5],
+                        defenderDice: [3, 2],
+                        attackerLosses: 0,
+                        defenderLosses: 2,
+                        attackerShipsAfter: 10,
+                        defenderShipsAfter: 10
+                    },
+                    {
+                        roundNumber: 2,
+                        attackerDice: [6, 4],
+                        defenderDice: [2, 1],
+                        attackerLosses: 0,
+                        defenderLosses: 2,
+                        attackerShipsAfter: 10,
+                        defenderShipsAfter: 8
+                    },
+                    {
+                        roundNumber: 3,
+                        attackerDice: [5, 4],
+                        defenderDice: [3, 1],
+                        attackerLosses: 0,
+                        defenderLosses: 2,
+                        attackerShipsAfter: 10,
+                        defenderShipsAfter: 6
+                    }
+                ]
+            })
+        );
+
+        const speed = GALACTIC_CONSTANTS.BATTLE_REPLAY_SPEED;
+        expect(getDisplayPlanet(livePlanet, get(battleAnimations)).ships).toBe(12);
+
+        await vi.advanceTimersByTimeAsync(600 / speed);
+        await vi.advanceTimersByTimeAsync(400 / speed);
+        expect(get(battleAnimations).get('sync-rounds')?.displayedDefenderShips).toBe(10);
+        expect(getDisplayPlanet(livePlanet, get(battleAnimations)).ships).toBe(10);
+        expect(getDisplayPlanet(livePlanet, get(battleAnimations)).ownerId).toBe(1);
+
+        await vi.advanceTimersByTimeAsync(500 / speed);
+        await vi.advanceTimersByTimeAsync(400 / speed);
+        expect(get(battleAnimations).get('sync-rounds')?.displayedDefenderShips).toBe(8);
+        expect(getDisplayPlanet(livePlanet, get(battleAnimations)).ships).toBe(8);
+
+        await vi.advanceTimersByTimeAsync(500 / speed);
+        await vi.advanceTimersByTimeAsync(400 / speed);
+        expect(get(battleAnimations).get('sync-rounds')?.displayedDefenderShips).toBe(6);
+        expect(getDisplayPlanet(livePlanet, get(battleAnimations)).ships).toBe(6);
     });
 
     it('shows battle survivors at outcome even when live planet already includes post-battle builds (3 vs 8)', async () => {

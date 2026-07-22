@@ -63,7 +63,8 @@ export function useBattleCoordinator() {
                 return {
                     ...planet,
                     ownerId: anim.preBattlePlanetState.ownerId,
-                    ships: anim.preBattlePlanetState.ships
+                    // Match battle overlay so planet label and dialog stay consistent.
+                    ships: anim.displayedDefenderShips
                 };
             }
         }
