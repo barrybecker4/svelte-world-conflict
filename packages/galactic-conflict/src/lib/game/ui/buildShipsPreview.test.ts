@@ -11,6 +11,16 @@ describe('projectBuildShips', () => {
             totalCost: 20
         });
     });
+
+    it('projects a negative resourcesAfter when the selected build is unaffordable', () => {
+        expect(projectBuildShips(3, 2, 1, 10)).toEqual({
+            shipsBefore: 3,
+            shipsAfter: 4,
+            resourcesBefore: 2,
+            resourcesAfter: -8,
+            totalCost: 10
+        });
+    });
 });
 
 describe('createBuildShipsPreviewSource', () => {

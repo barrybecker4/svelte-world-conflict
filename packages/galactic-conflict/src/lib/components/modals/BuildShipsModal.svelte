@@ -35,6 +35,8 @@
     $: totalCost = preview.totalCost;
     $: maxAffordable = Math.floor(previewSource.resources / shipCost);
     $: canAfford = previewSource.resources >= totalCost;
+    $: canBuildAny = maxAffordable > 0;
+    $: resourcesShortfall = Math.max(0, totalCost - preview.resourcesBefore);
 
     // Initialize shipCount to maxAffordable on first render
     $: if (!hasInitialized && maxAffordable > 0) {
@@ -43,7 +45,8 @@
     }
 
     // Clamp shipCount if maxAffordable changes (skip while building/frozen)
-    $: if (!isBuilding && shipCount > maxAffordable && maxAffordable > 0) shipCount = maxAffordable;
+    $: if (!isBuilding && canBuildAny && shipCount > maxAffordable) shipCount = maxAffordable;
+    $: if (!isBuilding && !canBuildAny) shipCount = 1;
 
     function handleBuild() {
         if (canAfford && shipCount > 0 && !isBuilding) {
@@ -95,14 +98,16 @@
                         <span class="stat-label">Ships on Planet</span>
                         <span class="stat-value"
                             >{preview.shipsBefore} →
-                            <span class="result-value">{preview.shipsAfter}</span></span
+                            <span class="result-value" class:affordable={canAfford}>{preview.shipsAfter}</span></span
                         >
                     </div>
                     <div class="stat">
                         <span class="stat-label">Your Resources</span>
                         <span class="stat-value"
                             >{preview.resourcesBefore} →
-                            <span class="result-value">{preview.resourcesAfter}</span></span
+                            <span class="result-value" class:affordable={canAfford} class:unaffordable={!canAfford}
+                                >{preview.resourcesAfter}</span
+                            ></span
                         >
                     </div>
                 </div>
@@ -114,18 +119,37 @@
                     <span class="cost-value">{shipCost} resources</span>
                 </div>
 
-                <div class="ship-selection">
-                    <label for="ship-count">Ships to build:</label>
-                    <div class="ship-input">
-                        <input
-                            type="range"
-                            id="ship-count"
-                            bind:value={shipCount}
-                            min="1"
-                            max={Math.max(1, maxAffordable)}
-                        />
-                        <input type="number" bind:value={shipCount} min="1" max={maxAffordable} class="number-input" />
+                {#if !canAfford}
+                    <div class="shortfall-warning" role="status">
+                        Not enough resources — need <strong>{totalCost}</strong>, have
+                        <strong>{preview.resourcesBefore}</strong>
+                        (short <strong>{resourcesShortfall}</strong>)
                     </div>
+                {/if}
+
+                <div class="ship-selection" class:disabled={!canBuildAny}>
+                    {#if canBuildAny}
+                        <label for="ship-count">Ships to build:</label>
+                        <div class="ship-input">
+                            <input
+                                type="range"
+                                id="ship-count"
+                                bind:value={shipCount}
+                                min="1"
+                                max={maxAffordable}
+                            />
+                            <input
+                                type="number"
+                                bind:value={shipCount}
+                                min="1"
+                                max={maxAffordable}
+                                class="number-input"
+                            />
+                        </div>
+                    {:else}
+                        <span class="ship-selection-label">Ships to build:</span>
+                        <p class="cannot-build-hint">You cannot build any ships right now.</p>
+                    {/if}
                 </div>
             </div>
         </div>
@@ -134,15 +158,18 @@
             <button class="cancel-btn" onclick={handleClose}>Cancel</button>
             <button
                 class="build-btn"
+                class:unaffordable={!canAfford && stillOwned && !isBuilding}
                 onclick={handleBuild}
                 disabled={isBuilding || !stillOwned || !canAfford || shipCount < 1}
             >
                 {#if isBuilding}
                     Building...
-                {:else if stillOwned}
-                    Build {shipCount} Ship{shipCount !== 1 ? 's' : ''}
-                {:else}
+                {:else if !stillOwned}
                     Planet Lost
+                {:else if !canAfford}
+                    Not enough resources
+                {:else}
+                    Build {shipCount} Ship{shipCount !== 1 ? 's' : ''}
                 {/if}
             </button>
         </footer>
@@ -254,7 +281,15 @@
     }
 
     .result-value {
+        color: #9ca3af;
+    }
+
+    .result-value.affordable {
         color: #22c55e;
+    }
+
+    .result-value.unaffordable {
+        color: #f87171;
     }
 
     .build-section {
@@ -274,10 +309,36 @@
         color: #fbbf24;
     }
 
-    .ship-selection label {
+    .shortfall-warning {
+        background: rgba(239, 68, 68, 0.15);
+        border: 1px solid #ef4444;
+        color: #fca5a5;
+        padding: 0.75rem;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+
+    .shortfall-warning strong {
+        color: #fecaca;
+    }
+
+    .ship-selection label,
+    .ship-selection-label {
         display: block;
         margin-bottom: 0.5rem;
         color: #9ca3af;
+    }
+
+    .ship-selection.disabled {
+        opacity: 0.85;
+    }
+
+    .cannot-build-hint {
+        margin: 0;
+        color: #fca5a5;
+        font-size: 0.9rem;
+        line-height: 1.4;
     }
 
     .ship-input {
@@ -340,5 +401,11 @@
     .build-btn:disabled {
         opacity: 0.5;
         cursor: not-allowed;
+    }
+
+    .build-btn.unaffordable:disabled {
+        background: #4b5563;
+        opacity: 0.85;
+        color: #d1d5db;
     }
 </style>
