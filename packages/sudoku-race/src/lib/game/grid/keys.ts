@@ -4,11 +4,19 @@ export type BaseSize = 2 | 3 | 4;
 export type CellKey = string;
 
 export function gridSizeToBaseSize(gridSize: GridSize): BaseSize {
-    return Math.sqrt(gridSize) as BaseSize;
+    const base = Math.sqrt(gridSize);
+    if (base !== 2 && base !== 3 && base !== 4) {
+        throw new Error(`Invalid gridSize: ${gridSize}`);
+    }
+    return base;
 }
 
 export function baseSizeToGridSize(baseSize: BaseSize): GridSize {
-    return (baseSize * baseSize) as GridSize;
+    const size = baseSize * baseSize;
+    if (size !== 4 && size !== 9 && size !== 16) {
+        throw new Error(`Invalid baseSize: ${baseSize}`);
+    }
+    return size;
 }
 
 export function edgeLength(baseSize: BaseSize): number {

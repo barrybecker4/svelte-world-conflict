@@ -1,5 +1,5 @@
 import type { GridSize } from '../constants';
-import type { BaseSize } from '../grid/keys';
+import { gridSizeToBaseSize } from '../grid/keys';
 import type { GridComponents, ValuesMap } from '../csp/types';
 import { assign } from '../csp/propagation';
 import { getComponents, getComponentsForGridSize } from '../csp/components';
@@ -21,10 +21,12 @@ export function search(comps: GridComponents, values: ValuesMap): ValuesMap | nu
     return null;
 }
 
+function componentsForGrid(grid: number[][]) {
+    return getComponents(gridSizeToBaseSize(grid.length as GridSize));
+}
+
 export function solveGrid(grid: number[][]): number[][] | null {
-    const len = grid.length;
-    const baseSize = Math.sqrt(len) as BaseSize;
-    const comps = getComponents(baseSize);
+    const comps = componentsForGrid(grid);
     const values = valuesMapFromGrid(grid, comps);
     if (!values) return null;
     const solved = search(comps, values);
@@ -33,9 +35,7 @@ export function solveGrid(grid: number[][]): number[][] | null {
 }
 
 export function countSolutions(grid: number[][], limit = 2): number {
-    const len = grid.length;
-    const baseSize = Math.sqrt(len) as BaseSize;
-    const comps = getComponents(baseSize);
+    const comps = componentsForGrid(grid);
     const values = valuesMapFromGrid(grid, comps);
     if (!values) return 0;
     return countSearch(comps, values, limit);

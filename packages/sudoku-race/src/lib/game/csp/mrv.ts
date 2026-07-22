@@ -1,6 +1,6 @@
 import type { GridComponents, ValuesMap } from './types';
 
-/** MRV is Minimum Remaingin Values */
+/** MRV is Minimum Remaining Values */
 export function findMrvCell(comps: GridComponents, values: ValuesMap): { key: string; size: number } | null {
     let best: { key: string; size: number } | null = null;
     for (const key of comps.allCells) {

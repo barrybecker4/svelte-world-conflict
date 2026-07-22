@@ -1,5 +1,5 @@
 import type { GridSize } from '../constants';
-import { type BaseSize, cellKey, edgeLength, gridSizeToBaseSize } from '../grid/keys';
+import { type BaseSize, type CellKey, cellKey, edgeLength, gridSizeToBaseSize } from '../grid/keys';
 import type { GridComponents } from './types';
 
 function digitsFor(baseSize: BaseSize): number[] {
@@ -7,29 +7,35 @@ function digitsFor(baseSize: BaseSize): number[] {
     return Array.from({ length: n }, (_, i) => i + 1);
 }
 
-function createComponents(baseSize: BaseSize): GridComponents {
-    const len = edgeLength(baseSize);
-    const units: string[][] = [];
-
+function rowUnits(len: number): CellKey[][] {
+    const units: CellKey[][] = [];
     for (let r = 0; r < len; r++) {
-        const unit: string[] = [];
+        const unit: CellKey[] = [];
         for (let c = 0; c < len; c++) {
             unit.push(cellKey(r, c));
         }
         units.push(unit);
     }
+    return units;
+}
 
+function colUnits(len: number): CellKey[][] {
+    const units: CellKey[][] = [];
     for (let c = 0; c < len; c++) {
-        const unit: string[] = [];
+        const unit: CellKey[] = [];
         for (let r = 0; r < len; r++) {
             unit.push(cellKey(r, c));
         }
         units.push(unit);
     }
+    return units;
+}
 
+function boxUnits(baseSize: BaseSize): CellKey[][] {
+    const units: CellKey[][] = [];
     for (let boxRow = 0; boxRow < baseSize; boxRow++) {
         for (let boxCol = 0; boxCol < baseSize; boxCol++) {
-            const unit: string[] = [];
+            const unit: CellKey[] = [];
             for (let r = 0; r < baseSize; r++) {
                 for (let c = 0; c < baseSize; c++) {
                     unit.push(cellKey(boxRow * baseSize + r, boxCol * baseSize + c));
@@ -38,32 +44,53 @@ function createComponents(baseSize: BaseSize): GridComponents {
             units.push(unit);
         }
     }
+    return units;
+}
 
-    const allCells: string[] = [];
+function allCellKeys(len: number): CellKey[] {
+    const cells: CellKey[] = [];
     for (let r = 0; r < len; r++) {
         for (let c = 0; c < len; c++) {
-            allCells.push(cellKey(r, c));
+            cells.push(cellKey(r, c));
         }
     }
+    return cells;
+}
 
-    const peers: Record<string, Set<string>> = {};
-    for (const s of allCells) {
-        peers[s] = new Set<string>();
-        for (const u of units) {
-            if (u.includes(s)) {
-                for (const other of u) {
-                    if (other !== s) peers[s]!.add(other);
-                }
+function unitsByCellFromUnits(allCells: CellKey[], units: CellKey[][]): Record<CellKey, CellKey[][]> {
+    const map: Record<CellKey, CellKey[][]> = {};
+    for (const cell of allCells) {
+        map[cell] = units.filter(unit => unit.includes(cell));
+    }
+    return map;
+}
+
+function peersFromUnits(allCells: CellKey[], unitsByCell: Record<CellKey, CellKey[][]>): Record<CellKey, Set<CellKey>> {
+    const peers: Record<CellKey, Set<CellKey>> = {};
+    for (const cell of allCells) {
+        const peerSet = new Set<CellKey>();
+        for (const unit of unitsByCell[cell]!) {
+            for (const other of unit) {
+                if (other !== cell) peerSet.add(other);
             }
         }
+        peers[cell] = peerSet;
     }
+    return peers;
+}
 
+function createComponents(baseSize: BaseSize): GridComponents {
+    const len = edgeLength(baseSize);
+    const units = [...rowUnits(len), ...colUnits(len), ...boxUnits(baseSize)];
+    const allCells = allCellKeys(len);
+    const unitsByCell = unitsByCellFromUnits(allCells, units);
     return {
         baseSize,
         edgeLength: len,
         digits: digitsFor(baseSize),
         units,
-        peers,
+        unitsByCell,
+        peers: peersFromUnits(allCells, unitsByCell),
         allCells
     };
 }
