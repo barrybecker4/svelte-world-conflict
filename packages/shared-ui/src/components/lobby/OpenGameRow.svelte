@@ -27,6 +27,10 @@
         slotLabel?: (slotIndex: number) => string;
         /** 'single' shows one Join button; 'slots' shows per-slot join buttons. */
         joinMode?: 'single' | 'slots';
+        /** True while a join request for this game is in flight. */
+        joining?: boolean;
+        /** Label shown on the join button while joining. */
+        joiningLabel?: string;
     }
 
     let {
@@ -34,7 +38,9 @@
         gamesManager,
         maxPlayers = 4,
         slotLabel = (i: number) => `Player ${i + 1}`,
-        joinMode = 'slots'
+        joinMode = 'slots',
+        joining = false,
+        joiningLabel = 'Joining…'
     }: Props = $props();
 
     let rosterSize = $derived(
@@ -54,15 +60,13 @@
     let openSlotCount = $derived(visibleSlots.filter(({ slotInfo }) => slotInfo.canJoin).length);
 
     function handleSlotClick(slotIndex: number, slotInfo: BaseSlotInfo) {
-        if (slotInfo.canJoin) {
-            gamesManager.joinGameInSlot?.(game.gameId, slotIndex);
-        }
+        if (joining || !slotInfo.canJoin) return;
+        gamesManager.joinGameInSlot?.(game.gameId, slotIndex);
     }
 
     function handleJoinClick() {
-        if (openSlotCount > 0) {
-            gamesManager.joinGame?.(game.gameId);
-        }
+        if (joining || openSlotCount <= 0) return;
+        gamesManager.joinGame?.(game.gameId);
     }
 
     function getSlotLabel(slotInfo: BaseSlotInfo): string {
@@ -110,10 +114,12 @@
                 variant="primary"
                 size="sm"
                 data-testid="lobby-join-button"
+                loading={joining}
+                disabled={joining}
                 onclick={handleJoinClick}
                 customClass="join-button header-join-button"
             >
-                Join
+                {joining ? joiningLabel : 'Join'}
             </Button>
         {/if}
     </div>
@@ -139,11 +145,16 @@
                             | 'success'
                             | 'ghost'}
                         size="sm"
-                        disabled={!slotInfo.canJoin}
+                        disabled={!slotInfo.canJoin || joining}
+                        loading={joining && slotInfo.canJoin}
                         onclick={() => handleSlotClick(slotIndex, slotInfo)}
                         customClass="slot-button {slotInfo.type}"
                     >
-                        {slotInfo.type === 'open' ? 'Join' : getSlotLabel(slotInfo)}
+                        {slotInfo.type === 'open'
+                            ? joining
+                                ? joiningLabel
+                                : 'Join'
+                            : getSlotLabel(slotInfo)}
                     </Button>
                 </div>
             {/each}

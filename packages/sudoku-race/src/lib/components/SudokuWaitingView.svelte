@@ -4,6 +4,7 @@
         GameInfoHeader,
         NameInput,
         PlayerSlotCard,
+        Spinner,
         WaitingRoomStatusMessage
     } from 'shared-ui';
     import { getWaitingRoomSlotInfo } from 'shared-ui';
@@ -31,6 +32,18 @@
         storage: { loadPlayerName(): string | null };
         onStart: () => void;
     } = $props();
+
+    const joinFillsLastSeat = $derived(joinedCount + 1 >= game.maxPlayers);
+    const joinBusyText = $derived(
+        joinFillsLastSeat ? 'Generating puzzle…' : 'Joining…'
+    );
+    const busyOverlayText = $derived(
+        starting
+            ? 'Generating puzzle…'
+            : room.joining
+              ? joinBusyText
+              : null
+    );
 </script>
 
 <div data-testid="waiting-room" class="waiting-room">
@@ -48,7 +61,7 @@
     {#if room.mySlotIndex === null && joinedCount < game.maxPlayers}
         <NameInput
             title="Join this game"
-            buttonText="Join game"
+            buttonText={room.joining ? joinBusyText : 'Join game'}
             initialName={storage.loadPlayerName() ?? ''}
             loading={room.joining}
             error={room.joinError}
@@ -64,14 +77,27 @@
         {/each}
     </div>
     {#if isHost}
-        <Button variant="primary" disabled={starting} onclick={onStart} data-testid="start-game-button">
-            {starting ? 'Starting…' : 'Start game'}
+        <Button
+            variant="primary"
+            disabled={starting}
+            loading={starting}
+            onclick={onStart}
+            data-testid="start-game-button"
+        >
+            {starting ? 'Generating puzzle…' : 'Start game'}
         </Button>
+    {/if}
+
+    {#if busyOverlayText}
+        <div class="busy-overlay" data-testid="waiting-room-busy-overlay" role="status" aria-live="polite">
+            <Spinner size="lg" text={busyOverlayText} />
+        </div>
     {/if}
 </div>
 
 <style>
     .waiting-room {
+        position: relative;
         display: flex;
         flex-direction: column;
         gap: 1rem;
@@ -81,5 +107,18 @@
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
         gap: 0.75rem;
+    }
+
+    .busy-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        border-radius: 0.75rem;
+        background: rgba(15, 23, 42, 0.78);
+        backdrop-filter: blur(2px);
     }
 </style>

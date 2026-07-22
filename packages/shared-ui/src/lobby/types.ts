@@ -24,6 +24,8 @@ export interface LobbyGamesManagerLike {
     loading: { subscribe: (callback: (value: boolean) => void) => () => void };
     error: { subscribe: (callback: (value: string | null) => void) => () => void };
     wsConnected?: { subscribe: (callback: (value: boolean) => void) => () => void };
+    /** Set to a gameId while a join request is in flight. */
+    joiningGameId?: { subscribe: (callback: (value: string | null) => void) => () => void };
     getSlotInfo: (game: LobbyGameRow, slotIndex: number) => BaseSlotInfo;
     /** Per-slot join for games where slot order matters. */
     joinGameInSlot?: (gameId: string, slotIndex: number) => void | Promise<void>;

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage } from 'shared-ui';
+    import { Lobby, Home, GameInstructionsModal, Panel, Button, Spinner, useLobbyHomePage } from 'shared-ui';
+    import type { LobbyGameRow } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { MAX_PLAYERS, type Difficulty, type GridSize, type PlayMode } from '$lib/game/constants';
     import { clampMaxPlayers } from '$lib/game/gameOptions';
@@ -37,6 +38,11 @@
     let showInstructionsModal = $state(false);
     let showNewGameDialog = $state(false);
     let showStats = $state(false);
+    let creating = $state(false);
+
+    function getJoiningLoadingText(game: LobbyGameRow): string {
+        return game.playerCount + 1 >= game.maxPlayers ? 'Generating puzzle…' : 'Joining…';
+    }
 
     const initialConfig = loadGameConfiguration();
     let maxPlayers = $state(initialConfig.maxPlayers);
@@ -62,9 +68,10 @@
     });
 
     async function createAndGo() {
-        if (!lobby.playerName.trim()) return;
+        if (!lobby.playerName.trim() || creating) return;
         lobby.error = null;
         maxPlayers = clampMaxPlayers(maxPlayers);
+        creating = true;
         try {
             const result = await GameApiClient.createGame(lobby.playerName, {
                 maxPlayers,
@@ -81,6 +88,8 @@
             await goto(`/game/${result.gameId}`);
         } catch (e) {
             lobby.error = getErrorMessage(e) || 'Failed to create game';
+        } finally {
+            creating = false;
         }
     }
 
@@ -152,10 +161,26 @@
                     <p class="dialog-err">{lobby.error}</p>
                 {/if}
                 <div class="dialog-actions">
-                    <Button variant="ghost" onclick={() => (showNewGameDialog = false)}>Cancel</Button>
-                    <Button variant="primary" onclick={createAndGo}>Create Game</Button>
+                    <Button variant="ghost" disabled={creating} onclick={() => (showNewGameDialog = false)}>
+                        Cancel
+                    </Button>
+                    <Button variant="primary" loading={creating} disabled={creating} onclick={createAndGo}>
+                        {creating
+                            ? maxPlayers === 1
+                                ? 'Generating puzzle…'
+                                : 'Creating…'
+                            : 'Create Game'}
+                    </Button>
                 </div>
             </Panel>
+            {#if creating}
+                <div class="create-busy-overlay" role="status" aria-live="polite">
+                    <Spinner
+                        size="lg"
+                        text={maxPlayers === 1 ? 'Generating puzzle…' : 'Creating game…'}
+                    />
+                </div>
+            {/if}
         </div>
     </div>
 {/if}
@@ -195,6 +220,7 @@
             }}
             onHowToPlay={() => (showInstructionsModal = true)}
             onJoin={handleJoinByGameId}
+            joinLoadingText="Joining… puzzle generation can take a few seconds."
         >
             {#snippet statsButton()}
                 <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
@@ -226,7 +252,13 @@
                 bind:allowPencilMarks
                 bind:allowCellNotes
             />
-            <Button variant="primary" onclick={createAndGo}>Create Game</Button>
+            <Button variant="primary" loading={creating} disabled={creating} onclick={createAndGo}>
+                {creating
+                    ? maxPlayers === 1
+                        ? 'Generating puzzle…'
+                        : 'Creating…'
+                    : 'Create Game'}
+            </Button>
         </div>
         <Lobby
             gameTitle={GAME_TITLE}
@@ -240,11 +272,20 @@
             gamesManager={lobby.gamesManager ?? undefined}
             joinMode="single"
             joinPrompt="join an open game"
+            getJoiningLoadingText={getJoiningLoadingText}
             onNameSubmit={lobby.handleNameSubmit}
             onNameChange={lobby.handleNameChange}
             onRetry={() => lobby.gamesManager?.loadOpenGames()}
             onbackHome={lobby.goHome}
         />
+        {#if creating}
+            <div class="page-busy-overlay" role="status" aria-live="polite">
+                <Spinner
+                    size="lg"
+                    text={maxPlayers === 1 ? 'Generating puzzle…' : 'Creating game…'}
+                />
+            </div>
+        {/if}
     </div>
 {/if}
 
@@ -307,7 +348,28 @@
     }
 
     .dialog-wrap {
+        position: relative;
         width: min(100%, 24rem);
+    }
+
+    .create-busy-overlay,
+    .page-busy-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        border-radius: inherit;
+        background: rgba(15, 23, 42, 0.78);
+        backdrop-filter: blur(2px);
+    }
+
+    .page-busy-overlay {
+        position: fixed;
+        border-radius: 0;
+        z-index: 60;
     }
 
     .dialog-title {

@@ -1,8 +1,17 @@
-import { writable, type Writable } from 'svelte/store';
+import { writable, type Readable, type Writable } from 'svelte/store';
 import type { LobbyMergeOptions, LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { applyLobbyUpdateToStore } from './applyLobbyUpdate';
 import type { LobbyGameRow, LobbyGamesManagerLike } from './types';
 import { getSlotInfoFromGame, type BaseSlotInfo } from '../utils/slotUtils';
+
+function getStoreValue<T>(store: Readable<T>): T {
+    let value: T;
+    const unsub = store.subscribe(v => {
+        value = v;
+    });
+    unsub();
+    return value!;
+}
 
 type OpenGameDisplayRow = LobbyGameRow & { status: string };
 
@@ -39,6 +48,8 @@ export class OpenGamesManager<
     loading: Writable<boolean> = writable(true);
     error: Writable<string | null> = writable(null);
     wsConnected: Writable<boolean> = writable(false);
+    /** Set while a join request is in flight (gameId), so lobby UI can show a spinner. */
+    joiningGameId: Writable<string | null> = writable(null);
 
     private destroyed = false;
 
@@ -83,18 +94,30 @@ export class OpenGamesManager<
         if (!this.deps.joinGameInSlot) {
             throw new Error('joinGameInSlot is not configured for this lobby');
         }
-        await this.deps.joinGameInSlot(gameId, slotIndex, {
-            setError: message => this.error.set(message)
-        });
+        if (getStoreValue(this.joiningGameId)) return;
+        this.joiningGameId.set(gameId);
+        try {
+            await this.deps.joinGameInSlot(gameId, slotIndex, {
+                setError: message => this.error.set(message)
+            });
+        } finally {
+            if (!this.destroyed) this.joiningGameId.set(null);
+        }
     }
 
     async joinGame(gameId: string): Promise<void> {
         if (!this.deps.joinGame) {
             throw new Error('joinGame is not configured for this lobby');
         }
-        await this.deps.joinGame(gameId, {
-            setError: message => this.error.set(message)
-        });
+        if (getStoreValue(this.joiningGameId)) return;
+        this.joiningGameId.set(gameId);
+        try {
+            await this.deps.joinGame(gameId, {
+                setError: message => this.error.set(message)
+            });
+        } finally {
+            if (!this.destroyed) this.joiningGameId.set(null);
+        }
     }
 
     destroy(): void {

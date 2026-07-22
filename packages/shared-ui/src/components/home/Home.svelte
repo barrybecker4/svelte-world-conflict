@@ -18,6 +18,8 @@
         onHowToPlay?: () => void;
         customJoinSection?: Snippet;
         onJoin?: (gameId: string) => Promise<void>;
+        /** Status text under Quick Join while a join request is in flight. */
+        joinLoadingText?: string;
         statsButton?: Snippet;
         statsModal?: Snippet;
     }
@@ -34,11 +36,13 @@
         onHowToPlay,
         customJoinSection,
         onJoin,
+        joinLoadingText = 'Joining game… this can take a few seconds.',
         statsButton,
         statsModal
     }: Props = $props();
 
     let joinError = $state<string | null>(null);
+    let joining = $state(false);
 
     async function handleJoin({ gameId: id }: { gameId: string }) {
         joinError = null;
@@ -46,12 +50,16 @@
             joinError = 'Enter a game ID to join.';
             return;
         }
+        if (joining) return;
 
         if (onJoin) {
+            joining = true;
             try {
                 await onJoin(id);
             } catch (err) {
                 joinError = err instanceof Error ? err.message : 'Failed to join game';
+            } finally {
+                joining = false;
             }
         }
     }
@@ -96,7 +104,14 @@
             {#if customJoinSection}
                 {@render customJoinSection()}
             {:else}
-                <HomeQuickJoin error={joinError} onjoin={handleJoin} showHeader={false}>
+                <HomeQuickJoin
+                    error={joinError}
+                    loading={joining}
+                    loadingText={joinLoadingText}
+                    buttonText={joining ? 'Joining…' : 'Join'}
+                    onjoin={handleJoin}
+                    showHeader={false}
+                >
                     {#snippet headerActions()}
                         {#if statsButton}
                             {@render statsButton()}

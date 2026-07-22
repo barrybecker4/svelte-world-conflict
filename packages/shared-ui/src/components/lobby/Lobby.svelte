@@ -3,6 +3,7 @@
     import type { LobbyGameRow, LobbyGamesManagerLike } from '../../lobby/types';
     import Button from '../ui/Button.svelte';
     import NameInput from '../ui/NameInput.svelte';
+    import Spinner from '../ui/Spinner.svelte';
     import EditablePlayerName from './EditablePlayerName.svelte';
     import OpenGameRow from './OpenGameRow.svelte';
 
@@ -30,6 +31,8 @@
         joinMode?: 'single' | 'slots';
         /** Subtitle suffix after the player name. */
         joinPrompt?: string;
+        /** Loading copy while a join request is in flight. */
+        getJoiningLoadingText?: (game: LobbyGameRow) => string;
     }
 
     let {
@@ -52,8 +55,29 @@
         onhowToPlay,
         slotLabel,
         joinMode = 'slots',
-        joinPrompt = 'select a game to join'
+        joinPrompt = 'select a game to join',
+        getJoiningLoadingText
     }: Props = $props();
+
+    let joiningGameId = $state<string | null>(null);
+
+    $effect(() => {
+        const store = gamesManager?.joiningGameId;
+        if (!store) {
+            joiningGameId = null;
+            return;
+        }
+        return store.subscribe(value => {
+            joiningGameId = value;
+        });
+    });
+
+    let joiningGame = $derived(games.find(game => game.gameId === joiningGameId) ?? null);
+    let joiningText = $derived(
+        joiningGame
+            ? (getJoiningLoadingText?.(joiningGame) ?? 'Joining…')
+            : 'Joining…'
+    );
 
     function handleBackHome() {
         onbackHome?.();
@@ -100,7 +124,15 @@
                             {/each}
                         {:else if gamesManager}
                             {#each games as game (game.gameId)}
-                                <OpenGameRow {game} {gamesManager} {maxPlayers} {slotLabel} {joinMode} />
+                                <OpenGameRow
+                                    {game}
+                                    {gamesManager}
+                                    {maxPlayers}
+                                    {slotLabel}
+                                    {joinMode}
+                                    joining={joiningGameId === game.gameId}
+                                    joiningLabel={getJoiningLoadingText?.(game) ?? 'Joining…'}
+                                />
                             {/each}
                         {:else}
                             <!-- Fallback: render games without manager (for simple list) -->
@@ -126,6 +158,12 @@
                     <Button variant="ghost" size="sm" onclick={handleHowToPlay}>How to play</Button>
                 </div>
             </footer>
+
+            {#if joiningGameId}
+                <div class="joining-overlay" data-testid="lobby-joining-overlay" role="status" aria-live="polite">
+                    <Spinner size="lg" text={joiningText} />
+                </div>
+            {/if}
         </div>
     {/if}
 </div>
@@ -146,6 +184,7 @@
     }
 
     .lobby-container {
+        position: relative;
         background: linear-gradient(145deg, var(--bg-lobby-card), var(--bg-lobby-card-end));
         border: 1px solid rgba(59, 130, 246, 0.28);
         border-radius: 16px;
@@ -154,6 +193,19 @@
         max-height: 80vh;
         overflow-y: auto;
         color: var(--text-primary);
+    }
+
+    .joining-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        border-radius: inherit;
+        background: rgba(15, 23, 42, 0.78);
+        backdrop-filter: blur(2px);
     }
 
     header {

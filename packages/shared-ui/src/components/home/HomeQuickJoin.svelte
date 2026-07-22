@@ -1,12 +1,15 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import Button from '../ui/Button.svelte';
+    import Spinner from '../ui/Spinner.svelte';
 
     interface Props {
         placeholder?: string;
         buttonText?: string;
         error?: string | null;
         loading?: boolean;
+        /** Status text shown under the join row while loading. */
+        loadingText?: string;
         showHeader?: boolean;
         headerActions?: Snippet;
         onjoin?: (detail: { gameId: string }) => void;
@@ -17,6 +20,7 @@
         buttonText = 'Join',
         error = null,
         loading = false,
+        loadingText = 'Joining game… this can take a few seconds.',
         showHeader = true,
         headerActions,
         onjoin
@@ -71,10 +75,16 @@
             autocomplete="off"
             disabled={loading}
         />
-        <Button variant="primary" size="md" onclick={handleJoin} disabled={loading}>
+        <Button variant="primary" size="md" onclick={handleJoin} disabled={loading} {loading}>
             {buttonText}
         </Button>
     </div>
+
+    {#if loading}
+        <div class="join-status" role="status" aria-live="polite">
+            <Spinner size="sm" text={loadingText} />
+        </div>
+    {/if}
 
     {#if error}
         <div class="join-error" role="alert">{error}</div>
@@ -133,6 +143,10 @@
     .join-input:disabled {
         opacity: 0.6;
         cursor: not-allowed;
+    }
+
+    .join-status {
+        margin: 0.75rem 0 0;
     }
 
     .join-error {
