@@ -408,6 +408,16 @@ export function createTickRoomHost<
             return;
         }
 
+        if (type === 'requestSnapshot') {
+            await ensureLoaded();
+            if (gameRecord?.gameState) {
+                sendSnapshotToSession(sessionId, gameRecord);
+            } else {
+                sendToSession(sessionId, { type: 'error', error: 'No game state' });
+            }
+            return;
+        }
+
         sendToSession(sessionId, { type: 'error', error: `Unknown message type: ${String(type)}` });
     }
 

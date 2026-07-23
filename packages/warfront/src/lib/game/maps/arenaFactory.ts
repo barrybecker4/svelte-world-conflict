@@ -3,6 +3,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { ArenaState, Mine } from '$lib/game/entities/gameTypes';
 import { ARENAS, type ArenaId } from '$lib/game/maps/arenaDefs';
 import { findNearestWalkable, isWorldWalkable, paintCircle, paintRect } from '$lib/game/maps/grid';
+import { packWalkable } from '$lib/game/maps/walkablePack';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 const MINE_MIN_SEPARATION = 90;
@@ -15,14 +16,14 @@ export function buildArena(arenaId: ArenaId, playerCount: number, rng: RandomNum
     const def = ARENAS[arenaId];
     const width = def.cols * CELL;
     const height = def.rows * CELL;
-    const walkable: number[] = new Array(def.cols * def.rows).fill(1);
+    const walkableGrid = new Uint8Array(def.cols * def.rows).fill(1);
 
     for (const feature of def.features) {
         if (feature.kind === 'circle') {
-            paintCircle(walkable, def.cols, def.rows, feature.fx * width, feature.fy * height, feature.fr * width, 0);
+            paintCircle(walkableGrid, def.cols, def.rows, feature.fx * width, feature.fy * height, feature.fr * width, 0);
         } else {
             paintRect(
-                walkable,
+                walkableGrid,
                 def.cols,
                 def.rows,
                 feature.fx * width,
@@ -38,7 +39,7 @@ export function buildArena(arenaId: ArenaId, playerCount: number, rng: RandomNum
 
     // Ensure spawn areas are walkable even if a feature overlaps.
     for (const spawn of spawns) {
-        paintCircle(walkable, def.cols, def.rows, spawn.x, spawn.y, SPAWN_CLEAR_RADIUS, 1);
+        paintCircle(walkableGrid, def.cols, def.rows, spawn.x, spawn.y, SPAWN_CLEAR_RADIUS, 1);
     }
 
     const arena: ArenaState = {
@@ -47,10 +48,16 @@ export function buildArena(arenaId: ArenaId, playerCount: number, rng: RandomNum
         height,
         cols: def.cols,
         rows: def.rows,
-        walkable,
+        walkable: packWalkable(walkableGrid),
         mines: [],
         spawns
     };
+    Object.defineProperty(arena, 'walkableGrid', {
+        value: walkableGrid,
+        writable: true,
+        enumerable: false,
+        configurable: true
+    });
 
     const mines: Mine[] = [];
     let mineSeq = 1;

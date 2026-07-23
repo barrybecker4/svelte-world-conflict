@@ -96,6 +96,7 @@
     const roomClient = new SpaceWarRoomWebSocketClient();
     const syncClient = new SpaceWarSyncClient();
     const inputHandler = new InputHandler();
+    let snapshotResyncInFlight = false;
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.ships));
     const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
@@ -298,23 +299,34 @@
         });
         syncClient.reset(initialState);
 
-        roomClient.onGameSnapshot(msg => syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt));
-        roomClient.onGameAction(async msg => {
-            const applied = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
-            if (!applied) {
-                await syncClient.resyncFromRoom(
-                    id =>
-                        GameApiClient.getGame(id) as Promise<{
-                            gameState?: SpaceWarState;
-                            lastUpdateAt?: number;
-                        } | null>,
-                    gameId
-                );
+        roomClient.onGameSnapshot(msg => {
+            snapshotResyncInFlight = false;
+            syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
+        });
+        roomClient.onGameAction(msg => {
+            const result = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
+            if (result === 'ok' || result === 'duplicate' || result === 'stale') {
+                return;
             }
+            const state = syncClient.getSnapshot().state;
+            if (state?.phase === 'finished' || snapshotResyncInFlight) {
+                return;
+            }
+            if (!roomClient.isConnected()) {
+                roomError = 'Lost room WebSocket during play. Reconnect or restart the space-war room worker.';
+                return;
+            }
+            snapshotResyncInFlight = true;
+            logger.warn(`[SpaceWar] Seq ${result}; requesting room snapshot (seq=${msg.seq})`);
+            roomClient.requestSnapshot();
         });
         roomClient.onConnectionChange(connected => {
             isConnected = connected;
-            if (connected) roomError = null;
+            if (connected) {
+                roomError = null;
+            } else {
+                snapshotResyncInFlight = false;
+            }
         });
 
         roomClient.onRttMeasured(rttMs => {
@@ -324,7 +336,6 @@
         const connectResult = await connectSpaceWarRoom({
             gameId,
             localSlotIndex,
-            loadGame: GameApiClient.getGame.bind(GameApiClient),
             connectRoom: roomClient.connect.bind(roomClient),
             isRoomConnected: () => roomClient.isConnected()
         });

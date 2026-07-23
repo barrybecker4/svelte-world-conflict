@@ -1,12 +1,18 @@
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import { reduceWarfront } from '$lib/game/actions/reduce';
-import { createActionSyncClient, type ActionSyncClient } from 'multiplayer-framework/shared';
+import { normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
+import {
+    createActionSyncClient,
+    type ActionSyncApplyResult,
+    type ActionSyncClient
+} from 'multiplayer-framework/shared';
 
 /** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
- *  JSON round-trip: game state is JSON-serializable and this works on Svelte $state/$props proxies. */
+ *  JSON round-trip: packs walkable, drops runtime walkableGrid, then re-normalizes. */
 export function cloneGameState(state: WarfrontState): WarfrontState {
-    return JSON.parse(JSON.stringify(state)) as WarfrontState;
+    const json = JSON.stringify(state, (key, value) => (key === 'walkableGrid' ? undefined : value));
+    return normalizeWarfrontState(JSON.parse(json) as WarfrontState);
 }
 
 export interface WarfrontSyncState {
@@ -19,7 +25,8 @@ export class WarfrontSyncClient {
         reduce: reduceWarfront,
         clone: cloneGameState,
         prevMode: 'reference',
-        getActionSeq: state => state.actionSeq
+        getActionSeq: state => state.actionSeq,
+        afterCloneSnapshot: normalizeWarfrontState
     });
 
     getSnapshot(): WarfrontSyncState {
@@ -35,24 +42,8 @@ export class WarfrontSyncClient {
         this.client.applySnapshot(gameState, seq, lastUpdateAt);
     }
 
-    applyAction(seq: number, action: WarfrontAction, lastUpdateAt?: number): boolean {
-        return this.client.applyAction(seq, action, lastUpdateAt) === 'ok';
-    }
-
-    async resyncFromRoom(
-        loadGame: (gameId: string) => Promise<{ gameState?: WarfrontState; lastUpdateAt?: number } | null>,
-        gameId: string
-    ): Promise<void> {
-        await this.client.resyncFromRoom(
-            async id => {
-                const loaded = await loadGame(id);
-                const gs = loaded?.gameState;
-                if (!gs) return null;
-                return { gameState: gs, lastUpdateAt: loaded.lastUpdateAt };
-            },
-            gameId,
-            loaded => ({ seq: loaded.gameState.actionSeq, lastUpdateAt: loaded.lastUpdateAt })
-        );
+    applyAction(seq: number, action: WarfrontAction, lastUpdateAt?: number): ActionSyncApplyResult {
+        return this.client.applyAction(seq, action, lastUpdateAt);
     }
 
     reset(initial: WarfrontState, seq?: number): void {

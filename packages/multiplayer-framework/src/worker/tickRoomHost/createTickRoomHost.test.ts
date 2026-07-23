@@ -38,16 +38,20 @@ function createFakeWebSocketPair(): {
     client: WebSocket;
     server: WebSocket;
     sendToServer: (data: unknown) => Promise<void>;
+    serverMessages: unknown[];
 } {
     type MessageHandler = (event: { data: string }) => void | Promise<void>;
     let onMessage: MessageHandler | null = null;
+    const serverMessages: unknown[] = [];
 
     const server = {
         accept() {},
         addEventListener(type: string, handler: MessageHandler) {
             if (type === 'message') onMessage = handler;
         },
-        send() {}
+        send(payload: string) {
+            serverMessages.push(JSON.parse(payload));
+        }
     };
 
     const client = {
@@ -57,6 +61,7 @@ function createFakeWebSocketPair(): {
     return {
         client: client as unknown as WebSocket,
         server: server as unknown as WebSocket,
+        serverMessages,
         async sendToServer(data: unknown) {
             await onMessage?.({ data: JSON.stringify(data) });
         }
@@ -239,5 +244,35 @@ describe('createTickRoomHost', () => {
         await host.alarm();
         // Still quiescent after tick skip — no reschedule
         expect(doStorage.getAlarmAt()).toBeNull();
+    });
+
+    it('requestSnapshot sends gameSnapshot to the requesting session', async () => {
+        const { host, wsPair } = setup({ withWebSocket: true });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord({ gameState: { score: 42, actionSeq: 3 } }) })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+
+        await wsPair!.sendToServer({ type: 'requestSnapshot' });
+
+        const snapshot = wsPair!.serverMessages.find(
+            (m): m is { type: string; gameState: TestState; seq: number } =>
+                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
+        );
+        expect(snapshot).toBeDefined();
+        expect(snapshot!.gameState.score).toBe(42);
+        expect(snapshot!.seq).toBe(3);
+    });
+
+    it('requestSnapshot errors when room has no game state', async () => {
+        const { host, wsPair } = setup({ withWebSocket: true });
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+
+        await wsPair!.sendToServer({ type: 'requestSnapshot' });
+
+        expect(wsPair!.serverMessages).toContainEqual({ type: 'error', error: 'No game state' });
     });
 });

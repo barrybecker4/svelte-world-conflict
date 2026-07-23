@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import { page } from '$app/stores';
     import { Button, LoadingState } from 'shared-ui';
@@ -13,15 +14,20 @@
     let loading = $state(true);
     let error = $state<string | null>(null);
     let loadGeneration = 0;
+    /** Prevents $effect from re-fetching when loadForGameId writes gameState/pendingGame. */
+    let lastEffectLoadId: string | undefined;
 
     $effect(() => {
         const id = gameId;
+        if (id === lastEffectLoadId) return;
+        lastEffectLoadId = id;
         void loadForGameId(id);
     });
 
     async function loadForGameId(id: string | undefined, options: { showLoading?: boolean } = {}) {
         const generation = ++loadGeneration;
-        const showLoading = options.showLoading ?? (!gameState && !pendingGame);
+        // untrack: reading these must not re-subscribe the gameId $effect (infinite GET loop).
+        const showLoading = options.showLoading ?? untrack(() => !gameState && !pendingGame);
 
         if (showLoading) {
             loading = true;

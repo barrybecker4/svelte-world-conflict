@@ -123,21 +123,13 @@ export interface ConnectRoomResult {
     roomError: string | null;
 }
 
+/** Connect to the room WebSocket only — page load already bootstrapped state via HTTP. */
 export async function connectSpaceWarRoom(options: {
     gameId: string;
-    loadGame: (gameId: string) => Promise<unknown>;
     connectRoom: (gameId: string, localSlotIndex: number | null) => Promise<void>;
     isRoomConnected: () => boolean;
     localSlotIndex: number | null;
 }): Promise<ConnectRoomResult> {
-    try {
-        await options.loadGame(options.gameId);
-    } catch (error) {
-        return {
-            roomError: `Failed to load game: ${error instanceof Error ? error.message : 'unknown error'}`
-        };
-    }
-
     try {
         await options.connectRoom(options.gameId, options.localSlotIndex);
     } catch (error) {

@@ -2,6 +2,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
+import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
 import type { CameraState } from '$lib/client/camera/camera';
 import { THEMES } from '$lib/renderer/themes';
@@ -34,7 +35,7 @@ export class Minimap {
         const arena = state.arena;
         for (let row = 0; row < arena.rows; row++) {
             for (let col = 0; col < arena.cols; col++) {
-                if (arena.walkable[row * arena.cols + col] === 0) {
+                if (normalizeArenaWalkable(arena)[row * arena.cols + col] === 0) {
                     ctx.fillRect(col * CELL * sx, row * CELL * sy, Math.ceil(CELL * sx), Math.ceil(CELL * sy));
                 }
             }

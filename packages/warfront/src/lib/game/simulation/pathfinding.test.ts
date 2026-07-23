@@ -1,25 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { ArenaState } from '$lib/game/entities/gameTypes';
+import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
+import { packWalkable } from '$lib/game/maps/walkablePack';
 import { findPath } from '$lib/game/simulation/pathfinding';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 
 function makeArena(cols: number, rows: number): ArenaState {
-    return {
+    const grid = new Uint8Array(cols * rows).fill(1);
+    const arena: ArenaState = {
         arenaId: 'dustbowl',
         width: cols * CELL,
         height: rows * CELL,
         cols,
         rows,
-        walkable: new Array(cols * rows).fill(1),
+        walkable: packWalkable(grid),
         mines: [],
         spawns: []
     };
+    normalizeArenaWalkable(arena);
+    return arena;
 }
 
 function block(arena: ArenaState, col: number, row: number): void {
-    arena.walkable[row * arena.cols + col] = 0;
+    const grid = normalizeArenaWalkable(arena);
+    grid[row * arena.cols + col] = 0;
+    syncWalkablePacked(arena);
 }
 
 function center(col: number, row: number): { x: number; y: number } {

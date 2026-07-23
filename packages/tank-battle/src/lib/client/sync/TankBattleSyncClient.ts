@@ -1,7 +1,11 @@
 import type { TankBattleState } from '$lib/game/entities/gameTypes';
 import type { TankBattleAction } from '$lib/game/actions/types';
 import { reduceTankBattle } from '$lib/game/actions/reduce';
-import { createActionSyncClient, type ActionSyncClient } from 'multiplayer-framework/shared';
+import {
+    createActionSyncClient,
+    type ActionSyncApplyResult,
+    type ActionSyncClient
+} from 'multiplayer-framework/shared';
 
 /** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
  *  JSON round-trip: game state is JSON-serializable and this works on Svelte $state/$props proxies. */
@@ -35,20 +39,8 @@ export class TankBattleSyncClient {
         this.client.applySnapshot(gameState, seq, lastUpdateAt);
     }
 
-    applyAction(seq: number, action: TankBattleAction, lastUpdateAt?: number): boolean {
-        return this.client.applyAction(seq, action, lastUpdateAt) === 'ok';
-    }
-
-    async resyncFromRoom(
-        loadGame: (gameId: string) => Promise<{ gameState?: TankBattleState; lastUpdateAt?: number } | null>,
-        gameId: string
-    ): Promise<void> {
-        await this.client.resyncFromRoom(async id => {
-            const loaded = await loadGame(id);
-            const gs = loaded?.gameState;
-            if (!gs) return null;
-            return { gameState: gs, lastUpdateAt: loaded.lastUpdateAt };
-        }, gameId, loaded => ({ seq: loaded.gameState.actionSeq, lastUpdateAt: loaded.lastUpdateAt }));
+    applyAction(seq: number, action: TankBattleAction, lastUpdateAt?: number): ActionSyncApplyResult {
+        return this.client.applyAction(seq, action, lastUpdateAt);
     }
 
     reset(initial: TankBattleState, seq?: number): void {

@@ -206,35 +206,32 @@ describe('formatCountdownText and isPlayerSpectating', () => {
 });
 
 describe('connectWarfrontRoom', () => {
-    it('fails fast when loadGame throws', async () => {
+    it('fails fast when connectRoom throws', async () => {
         const result = await connectWarfrontRoom({
             gameId: 'g1',
             localSlotIndex: 0,
-            loadGame: async () => {
+            connectRoom: async () => {
                 throw new Error('boom');
             },
-            connectRoom: async () => undefined,
             isRoomConnected: () => true
         });
-        expect(result.roomError).toMatch(/Failed to load game: boom/);
+        expect(result.roomError).toMatch(/Room WebSocket connect failed: boom/);
     });
 
     it('fails fast when the room socket never connects', async () => {
         const result = await connectWarfrontRoom({
             gameId: 'g1',
             localSlotIndex: 0,
-            loadGame: async () => ({}),
             connectRoom: async () => undefined,
             isRoomConnected: () => false
         });
         expect(result.roomError).toMatch(/Not connected to room worker/);
     });
 
-    it('returns null error when load and connect succeed', async () => {
+    it('returns null error when connect succeeds', async () => {
         const result = await connectWarfrontRoom({
             gameId: 'g1',
             localSlotIndex: 0,
-            loadGame: async () => ({}),
             connectRoom: async () => undefined,
             isRoomConnected: () => true
         });

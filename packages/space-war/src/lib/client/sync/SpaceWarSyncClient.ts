@@ -1,7 +1,11 @@
 import type { SpaceWarState } from '$lib/game/entities/gameTypes';
 import type { SpaceWarAction } from '$lib/game/actions/types';
 import { reduceSpaceWar } from '$lib/game/actions/reduce';
-import { createActionSyncClient, type ActionSyncClient } from 'multiplayer-framework/shared';
+import {
+    createActionSyncClient,
+    type ActionSyncApplyResult,
+    type ActionSyncClient
+} from 'multiplayer-framework/shared';
 import { migrateSpaceWarState } from '$lib/game/simulation/shipPhysics';
 
 /** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
@@ -37,20 +41,8 @@ export class SpaceWarSyncClient {
         this.client.applySnapshot(gameState, seq, lastUpdateAt);
     }
 
-    applyAction(seq: number, action: SpaceWarAction, lastUpdateAt?: number): boolean {
-        return this.client.applyAction(seq, action, lastUpdateAt) === 'ok';
-    }
-
-    async resyncFromRoom(
-        loadGame: (gameId: string) => Promise<{ gameState?: SpaceWarState; lastUpdateAt?: number } | null>,
-        gameId: string
-    ): Promise<void> {
-        await this.client.resyncFromRoom(async id => {
-            const loaded = await loadGame(id);
-            const gs = loaded?.gameState;
-            if (!gs) return null;
-            return { gameState: gs, lastUpdateAt: loaded.lastUpdateAt };
-        }, gameId, loaded => ({ seq: loaded.gameState.actionSeq, lastUpdateAt: loaded.lastUpdateAt }));
+    applyAction(seq: number, action: SpaceWarAction, lastUpdateAt?: number): ActionSyncApplyResult {
+        return this.client.applyAction(seq, action, lastUpdateAt);
     }
 
     reset(initial: SpaceWarState, seq?: number): void {

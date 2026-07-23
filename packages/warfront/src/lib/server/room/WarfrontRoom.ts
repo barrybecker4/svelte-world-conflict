@@ -6,6 +6,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { reduceWarfront } from '$lib/game/actions/reduce';
 import type { CommandKind, WarfrontAction } from '$lib/game/actions/types';
 import { isWarfrontQuiescent } from '$lib/game/simulation/quiescence';
+import { normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import { RESEARCH_PROJECTS, type ResearchProjectId } from '$lib/game/constants/researchProjects';
@@ -17,6 +18,11 @@ export const WarfrontRoom = defineTickRoomDurableObject<WarfrontRoomEnv, GameRec
     isQuiescent: isWarfrontQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
     parseClientAction,
+    migrateRecord(record) {
+        if (record.gameState) {
+            normalizeWarfrontState(record.gameState);
+        }
+    },
     validateResign(record, slotIndex) {
         if (!record.gameState || record.gameState.phase !== 'playing') {
             return { ok: false, status: 400, error: 'Game not active' };

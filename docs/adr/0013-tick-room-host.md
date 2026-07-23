@@ -25,3 +25,7 @@ ADR 0005 already defines action-sync and the Tank Battle room-DO authority model
 - Tick/notify/quiescence bugs fixed once for arena games
 - Tank Battle and Space War room DOs become thin adapters
 - Room DO fail-fast (ADR 0005) unchanged — no KV-side simulation fallback
+
+## Amendment — gap recovery (2026-07)
+
+Seq gaps during ACTIVE play recover via a client `requestSnapshot` message on the **room WebSocket**; the host replies with `gameSnapshot` to that session. HTTP `GET /api/game/:id` is bootstrap-only (page load), not a play-time sync or polling channel. Duplicate/stale actions are ignored; overlapping gap recovery is single-flight. If the room socket is down, surface a connection error rather than falling back to HTTP.

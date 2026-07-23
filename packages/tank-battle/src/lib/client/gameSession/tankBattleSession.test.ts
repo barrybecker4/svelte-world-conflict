@@ -136,19 +136,9 @@ describe('connectTankBattleRoom', () => {
         isRoomConnected: vi.fn().mockReturnValue(true)
     };
 
-    it('returns roomError when loadGame throws', async () => {
-        const result = await connectTankBattleRoom({
-            ...baseOptions,
-            loadGame: vi.fn().mockRejectedValue(new Error('not found'))
-        });
-        expect(result.roomError).toMatch(/Failed to load game/);
-        expect(result.roomError).toMatch(/not found/);
-    });
-
     it('returns roomError when connectRoom throws', async () => {
         const result = await connectTankBattleRoom({
             ...baseOptions,
-            loadGame: vi.fn().mockResolvedValue({}),
             connectRoom: vi.fn().mockRejectedValue(new Error('timeout'))
         });
         expect(result.roomError).toMatch(/Room WebSocket connect failed/);
@@ -158,7 +148,6 @@ describe('connectTankBattleRoom', () => {
     it('returns roomError when isRoomConnected returns false after connect', async () => {
         const result = await connectTankBattleRoom({
             ...baseOptions,
-            loadGame: vi.fn().mockResolvedValue({}),
             connectRoom: vi.fn().mockResolvedValue(undefined),
             isRoomConnected: vi.fn().mockReturnValue(false)
         });
@@ -169,7 +158,6 @@ describe('connectTankBattleRoom', () => {
     it('returns roomError: null on success', async () => {
         const result = await connectTankBattleRoom({
             ...baseOptions,
-            loadGame: vi.fn().mockResolvedValue({}),
             connectRoom: vi.fn().mockResolvedValue(undefined),
             isRoomConnected: vi.fn().mockReturnValue(true)
         });
@@ -179,7 +167,7 @@ describe('connectTankBattleRoom', () => {
     it('includes unknown error type in message without crashing', async () => {
         const result = await connectTankBattleRoom({
             ...baseOptions,
-            loadGame: vi.fn().mockRejectedValue('string error')
+            connectRoom: vi.fn().mockRejectedValue('string error')
         });
         expect(result.roomError).toMatch(/unknown error/);
     });

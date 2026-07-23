@@ -7,10 +7,17 @@ export interface TickRoomSubmitActionMessage<TAction> extends BaseMessage {
     action: TAction;
 }
 
-export type TickRoomOutgoingMessage<TAction> = TickRoomSubmitActionMessage<TAction> | BaseMessage;
+export interface TickRoomRequestSnapshotMessage extends BaseMessage {
+    type: 'requestSnapshot';
+}
+
+export type TickRoomOutgoingMessage<TAction> =
+    | TickRoomSubmitActionMessage<TAction>
+    | TickRoomRequestSnapshotMessage
+    | BaseMessage;
 
 /**
- * Client shell for a Tick Room Host WebSocket (subscribe, ping/RTT, submitAction).
+ * Client shell for a Tick Room Host WebSocket (subscribe, ping/RTT, submitAction, requestSnapshot).
  */
 export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     private client: WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction>>;
@@ -114,6 +121,12 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
             type: 'submitAction',
             action
         });
+    }
+
+    /** Ask the room DO for a full gameSnapshot over this WebSocket (gap recovery). */
+    requestSnapshot(): void {
+        if (!this.isConnected()) return;
+        this.client.send({ type: 'requestSnapshot' });
     }
 
     onGameSnapshot(callback: (msg: GameSnapshotMessage<TGameState>) => void): void {

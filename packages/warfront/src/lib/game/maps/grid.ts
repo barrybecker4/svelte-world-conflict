@@ -1,5 +1,6 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { ArenaState } from '$lib/game/entities/gameTypes';
+import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 
@@ -29,7 +30,8 @@ export function inBounds(arena: Pick<ArenaState, 'cols' | 'rows'>, col: number, 
 
 export function isCellWalkable(arena: ArenaState, col: number, row: number): boolean {
     if (!inBounds(arena, col, row)) return false;
-    return arena.walkable[cellIndex(arena, col, row)] === 1;
+    const grid = normalizeArenaWalkable(arena);
+    return grid[cellIndex(arena, col, row)] === 1;
 }
 
 export function isWorldWalkable(arena: ArenaState, x: number, y: number): boolean {
@@ -67,7 +69,7 @@ export function findNearestWalkable(arena: ArenaState, x: number, y: number): { 
 
 /** Mark all cells whose center lies within the circle as blocked (0) or walkable (1). */
 export function paintCircle(
-    walkable: number[],
+    walkable: ArrayLike<number> & { [n: number]: number },
     cols: number,
     rows: number,
     cx: number,
@@ -93,7 +95,7 @@ export function paintCircle(
 
 /** Mark all cells whose center lies within the rect as blocked (0) or walkable (1). */
 export function paintRect(
-    walkable: number[],
+    walkable: ArrayLike<number> & { [n: number]: number },
     cols: number,
     rows: number,
     x: number,

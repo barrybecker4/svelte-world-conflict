@@ -1,6 +1,7 @@
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { Mine, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { cellIndex, inBounds, worldToCol, worldToRow } from '$lib/game/maps/grid';
+import { cellIndex, inBounds, isCellWalkable, worldToCol, worldToRow } from '$lib/game/maps/grid';
+import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { distSq } from '$lib/game/simulation/entityHelpers';
 
@@ -60,7 +61,7 @@ export function validatePlacement(state: WarfrontState, type: StructureTypeId, x
             const cx = col * CELL + CELL / 2;
             const cy = row * CELL + CELL / 2;
             if (distSq(cx, cy, x, y) > r2) continue;
-            if (!inBounds(state.arena, col, row) || state.arena.walkable[cellIndex(state.arena, col, row)] !== 1) {
+            if (!inBounds(state.arena, col, row) || !isCellWalkable(state.arena, col, row)) {
                 return { ok: false, x, y, mine: null, reason: 'Terrain blocked' };
             }
         }
@@ -92,6 +93,7 @@ function findStructureOverlap(state: WarfrontState, x: number, y: number, radius
 export function blockStructureCells(state: WarfrontState, x: number, y: number, type: StructureTypeId): number[] {
     const def = STRUCTURE_TYPES[type];
     const flipped: number[] = [];
+    const grid = normalizeArenaWalkable(state.arena);
     const minCol = worldToCol(x - def.radius);
     const maxCol = worldToCol(x + def.radius);
     const minRow = worldToRow(y - def.radius);
@@ -104,17 +106,21 @@ export function blockStructureCells(state: WarfrontState, x: number, y: number, 
             const cy = row * CELL + CELL / 2;
             if (distSq(cx, cy, x, y) > r2) continue;
             const idx = cellIndex(state.arena, col, row);
-            if (state.arena.walkable[idx] === 1) {
-                state.arena.walkable[idx] = 0;
+            if (grid[idx] === 1) {
+                grid[idx] = 0;
                 flipped.push(idx);
             }
         }
     }
+    if (flipped.length > 0) syncWalkablePacked(state.arena);
     return flipped;
 }
 
 export function unblockCells(state: WarfrontState, indices: number[]): void {
+    if (indices.length === 0) return;
+    const grid = normalizeArenaWalkable(state.arena);
     for (const idx of indices) {
-        state.arena.walkable[idx] = 1;
+        grid[idx] = 1;
     }
+    syncWalkablePacked(state.arena);
 }

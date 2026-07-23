@@ -65,8 +65,16 @@ export interface ArenaState {
     /** Grid dimensions in cells. */
     cols: number;
     rows: number;
-    /** Walkability per cell, row-major; 0 = blocked, 1 = walkable. */
-    walkable: number[];
+    /**
+     * Walkability bit-pack (base64): bit 1 = walkable, 0 = blocked; row-major.
+     * Prefer {@link walkableGrid} for reads/writes during simulation.
+     */
+    walkable: string;
+    /**
+     * Runtime decoded grid (0|1 per cell). Omitted from JSON / wire payloads.
+     * Populated by {@link normalizeArenaWalkable}.
+     */
+    walkableGrid?: Uint8Array;
     mines: Mine[];
     /** Spawn position (HQ location) per slot index actually in use. */
     spawns: Array<{ x: number; y: number }>;

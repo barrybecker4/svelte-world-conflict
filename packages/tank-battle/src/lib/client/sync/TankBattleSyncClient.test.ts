@@ -88,7 +88,7 @@ describe('TankBattleSyncClient', () => {
             direction: 'left'
         });
 
-        expect(applied).toBe(true);
+        expect(applied).toBe('ok');
         expect(client.getSnapshot().state!.tick).toBe(tickBefore);
         expect(client.getSnapshot().state!.tanks[0]!.control.steer).toBe('left');
     });
@@ -108,7 +108,7 @@ describe('TankBattleSyncClient', () => {
             type: 'tickFrame'
         });
 
-        expect(applied).toBe(true);
+        expect(applied).toBe('ok');
         const after = client.getSnapshot().state;
         expect(after).not.toBe(before);
         expect(after!.countdownTicksRemaining).toBe(initial.countdownTicksRemaining - 1);
@@ -224,26 +224,20 @@ describe('TankBattleSyncClient', () => {
         client.reset(proxy);
 
         const ticksBefore = client.getSnapshot().state!.countdownTicksRemaining;
-        expect(client.applyAction(1, { type: 'tickFrame' })).toBe(true);
+        expect(client.applyAction(1, { type: 'tickFrame' })).toBe('ok');
         expect(client.getSnapshot().state!.countdownTicksRemaining).toBe(ticksBefore - 1);
     });
 
-    it('resync applies authoritative snapshot from API-shaped payload', async () => {
+    it('applySnapshot recovers after a seq gap', () => {
         const client = new TankBattleSyncClient();
         client.reset(minimalState());
+
+        expect(client.applyAction(5, { type: 'tickFrame' })).toBe('gap');
 
         const authoritative = minimalState();
         authoritative.actionSeq = 5;
         authoritative.countdownTicksRemaining = 10;
-
-        await client.resyncFromRoom(
-            async () => ({
-                status: 'ACTIVE',
-                gameId: 'test-game',
-                gameState: authoritative
-            }),
-            'test-game'
-        );
+        client.applySnapshot(authoritative, 5);
 
         expect(client.getSnapshot().localSeq).toBe(5);
         expect(client.getSnapshot().state?.countdownTicksRemaining).toBe(10);

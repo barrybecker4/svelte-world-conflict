@@ -14,6 +14,7 @@ import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import { effectiveStructureMaxHp, effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
+import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
 import { clampCamera, createCamera, type CameraState } from '$lib/client/camera/camera';
 import {
@@ -216,7 +217,7 @@ export class WarfrontRenderer {
         for (let row = 0; row < arena.rows; row++) {
             let runStart = -1;
             for (let col = 0; col <= arena.cols; col++) {
-                const isBlocked = col < arena.cols && arena.walkable[row * arena.cols + col] === 0;
+                const isBlocked = col < arena.cols && normalizeArenaWalkable(arena)[row * arena.cols + col] === 0;
                 if (isBlocked && runStart < 0) runStart = col;
                 if (!isBlocked && runStart >= 0) {
                     blocked.rect(runStart * CELL, row * CELL, (col - runStart) * CELL, CELL);
