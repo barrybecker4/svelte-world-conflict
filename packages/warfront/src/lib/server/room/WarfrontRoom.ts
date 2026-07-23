@@ -130,16 +130,12 @@ function parseClientAction(raw: unknown): WarfrontAction | null {
         return { type: 'clearQueue', slotIndex, structureId: action.structureId };
     }
 
-    if (
-        type === 'setAutoBuild' &&
-        typeof action.structureId === 'string' &&
-        (action.unitType === null || isUnitType(action.unitType))
-    ) {
+    if (type === 'setAutoBuild' && typeof action.structureId === 'string' && isUnitType(action.unitType)) {
         return {
             type: 'setAutoBuild',
             slotIndex,
             structureId: action.structureId,
-            unitType: action.unitType as UnitTypeId | null
+            unitType: action.unitType
         };
     }
 

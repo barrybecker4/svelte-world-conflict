@@ -90,7 +90,7 @@ function spawnHqWithEngineers(state: WarfrontState, owner: number, x: number, y:
         buildProgress: 1,
         buildQueue: [],
         production: null,
-        autoBuild: null,
+        autoBuild: [],
         rallyX: null,
         rallyY: null,
         mineId: null,

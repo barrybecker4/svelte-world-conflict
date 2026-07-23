@@ -20,7 +20,7 @@ A mass deposit on the map. Build a **Mass Extractor** on it to harvest.
 Construction unit. Places structure blueprints and builds them over time; multiple engineers can assist the same job.
 
 **Land Factory**:
-Produces combat and support units; can **auto-build** a chosen type whenever idle and resources allow.
+Produces combat and support units; can **auto-build** one or more chosen types (round-robin) whenever idle and resources allow.
 
 **Tech tree**:
 The directed graph of research projects the player browses in the overlay.

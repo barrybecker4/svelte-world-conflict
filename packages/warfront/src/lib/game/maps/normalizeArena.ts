@@ -1,7 +1,15 @@
 import type { ArenaState, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import { migrateWalkableToPacked, packWalkable, unpackWalkable } from '$lib/game/maps/walkablePack';
 
 type LegacyArena = Omit<ArenaState, 'walkable'> & { walkable: string | number[] };
+
+/** Migrate legacy `null` / single type to a unit-type list. */
+export function normalizeAutoBuild(value: unknown): UnitTypeId[] {
+    if (Array.isArray(value)) return value as UnitTypeId[];
+    if (typeof value === 'string') return [value as UnitTypeId];
+    return [];
+}
 
 function attachWalkableGrid(arena: ArenaState, grid: Uint8Array): void {
     Object.defineProperty(arena, 'walkableGrid', {
@@ -38,5 +46,8 @@ export function syncWalkablePacked(arena: ArenaState): void {
 /** Normalize every arena on a game state (KV/WS load, clone). */
 export function normalizeWarfrontState(state: WarfrontState): WarfrontState {
     normalizeArenaWalkable(state.arena);
+    for (const structure of Object.values(state.structures)) {
+        structure.autoBuild = normalizeAutoBuild(structure.autoBuild);
+    }
     return state;
 }

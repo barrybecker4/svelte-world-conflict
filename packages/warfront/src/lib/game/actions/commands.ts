@@ -132,7 +132,7 @@ export function applyPlaceStructure(
         buildProgress: 0,
         buildQueue: [],
         production: null,
-        autoBuild: null,
+        autoBuild: [],
         rallyX: null,
         rallyY: null,
         mineId: placement.mine?.id ?? null,

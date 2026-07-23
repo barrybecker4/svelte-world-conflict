@@ -17,7 +17,7 @@ function addCompletedStructure(state: WarfrontState, owner: number, type: Struct
         buildProgress: 1,
         buildQueue: [],
         production: null,
-        autoBuild: null,
+        autoBuild: [],
         rallyX: null,
         rallyY: null,
         mineId: null,
@@ -92,7 +92,7 @@ describe('runEconomy', () => {
     it('respects the unit cap', () => {
         const state = makeTestState(1, { unitCap: 25 });
         const factory = addCompletedStructure(state, 0, 'factory');
-        factory.autoBuild = 'scout';
+        factory.autoBuild = ['scout'];
         state.economies[0]!.mass = WARFRONT_CONSTANTS.BASE_MASS_STORAGE;
         state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
 

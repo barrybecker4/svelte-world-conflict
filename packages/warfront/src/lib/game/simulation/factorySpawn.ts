@@ -1,5 +1,6 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { countUnits, nextEntityId } from '$lib/game/simulation/entityHelpers';
@@ -37,11 +38,19 @@ export function queueFactoryWork(
     slot: number
 ): void {
     if (!factory.production) {
+        // Live rooms may still carry pre-list `autoBuild: null` until migrate runs.
+        factory.autoBuild = normalizeAutoBuild(factory.autoBuild);
         const queued = factory.buildQueue[0] ?? null;
-        const nextType = queued ?? factory.autoBuild;
+        const nextAuto = factory.autoBuild[0] ?? null;
+        const nextType = queued ?? nextAuto;
         if (nextType) {
             if (isAtUnitCap(state, slot)) return;
-            if (queued) factory.buildQueue.shift();
+            if (queued) {
+                factory.buildQueue.shift();
+            } else {
+                // Round-robin: move the started type to the end of the auto-build list.
+                factory.autoBuild.push(factory.autoBuild.shift()!);
+            }
             factory.production = { unitType: nextType, progress: 0 };
         }
     }

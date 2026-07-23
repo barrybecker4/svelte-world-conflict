@@ -22,7 +22,7 @@ function addShield(state: ReturnType<typeof makeTestState>, owner: number, x: nu
         buildProgress: 1,
         buildQueue: [],
         production: null,
-        autoBuild: null,
+        autoBuild: [],
         rallyX: null,
         rallyY: null,
         mineId: null,

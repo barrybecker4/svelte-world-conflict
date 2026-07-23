@@ -133,8 +133,8 @@ export interface StructureState {
     /** Factory: queued unit types (orders[0] is not included; current is `production`). */
     buildQueue: UnitTypeId[];
     production: FactoryProduction | null;
-    /** Factory: keep producing this type whenever idle. */
-    autoBuild: UnitTypeId | null;
+    /** Factory: keep producing these types (round-robin) whenever idle. */
+    autoBuild: UnitTypeId[];
     rallyX: number | null;
     rallyY: number | null;
     /** Extractor: id of the mine it sits on. */

@@ -11,6 +11,7 @@ import {
     ownedUnits
 } from '$lib/game/actions/commands';
 import { processWarfrontAI } from '$lib/game/ai/WarfrontAI';
+import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { destroyStructure } from '$lib/game/simulation/damage';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import { simulateTick } from '$lib/game/simulation/tick';
@@ -64,11 +65,13 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
         }
         case 'setAutoBuild': {
             const structure = ownedStructure(state, action.slotIndex, action.structureId);
-            if (
-                structure &&
-                (action.unitType === null || canProduce(state, structure, action.slotIndex, action.unitType))
-            ) {
-                structure.autoBuild = action.unitType;
+            if (!structure) break;
+            structure.autoBuild = normalizeAutoBuild(structure.autoBuild);
+            const idx = structure.autoBuild.indexOf(action.unitType);
+            if (idx >= 0) {
+                structure.autoBuild.splice(idx, 1);
+            } else if (canProduce(state, structure, action.slotIndex, action.unitType)) {
+                structure.autoBuild.push(action.unitType);
             }
             break;
         }

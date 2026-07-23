@@ -103,6 +103,34 @@ describe('reduceWarfront', () => {
         expect(hq.buildQueue).toEqual(['engineer']);
     });
 
+    it('toggles multiple unit types onto factory auto-build', () => {
+        const state = makePlayingState();
+        const spot = findBuildSpot(state, 'factory');
+        reduceWarfront(state, {
+            type: 'placeStructure',
+            slotIndex: 0,
+            structureType: 'factory',
+            x: spot.x,
+            y: spot.y,
+            builderIds: [],
+            queue: false
+        });
+        const factory = Object.values(state.structures).find(s => s.type === 'factory')!;
+        factory.buildProgress = 1;
+
+        reduceWarfront(state, { type: 'setAutoBuild', slotIndex: 0, structureId: factory.id, unitType: 'scout' });
+        expect(factory.autoBuild).toEqual(['scout']);
+
+        reduceWarfront(state, { type: 'setAutoBuild', slotIndex: 0, structureId: factory.id, unitType: 'tank' });
+        expect(factory.autoBuild).toEqual(['scout', 'tank']);
+
+        reduceWarfront(state, { type: 'setAutoBuild', slotIndex: 0, structureId: factory.id, unitType: 'scout' });
+        expect(factory.autoBuild).toEqual(['tank']);
+
+        reduceWarfront(state, { type: 'setAutoBuild', slotIndex: 0, structureId: factory.id, unitType: 'tank' });
+        expect(factory.autoBuild).toEqual([]);
+    });
+
     it('rejects research-locked unit types until unlocked', () => {
         const state = makePlayingState();
         const spot = findBuildSpot(state, 'factory');
@@ -185,7 +213,7 @@ describe('reduceWarfront', () => {
                 buildProgress: 1,
                 buildQueue: [],
                 production: null,
-                autoBuild: null,
+                autoBuild: [],
                 rallyX: null,
                 rallyY: null,
                 mineId: null,

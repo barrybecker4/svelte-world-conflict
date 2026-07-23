@@ -34,7 +34,7 @@ function addStructure(
         buildProgress,
         buildQueue: [],
         production: null,
-        autoBuild: null,
+        autoBuild: [],
         rallyX: null,
         rallyY: null,
         mineId: null,

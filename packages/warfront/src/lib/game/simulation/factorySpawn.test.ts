@@ -18,7 +18,7 @@ function addCompletedStructure(state: WarfrontState, owner: number, type: Struct
         buildProgress: 1,
         buildQueue: [],
         production: null,
-        autoBuild: null,
+        autoBuild: [],
         rallyX: null,
         rallyY: null,
         mineId: null,
@@ -35,6 +35,40 @@ function addCompletedStructure(state: WarfrontState, owner: number, type: Struct
     state.structures[structure.id] = structure;
     return structure;
 }
+
+describe('factory auto-build', () => {
+    it('self-heals legacy null autoBuild without throwing', () => {
+        const state = makeTestState(1);
+        const factory = addCompletedStructure(state, 0, 'factory');
+        (factory as { autoBuild: unknown }).autoBuild = null;
+        state.economies[0]!.mass = WARFRONT_CONSTANTS.BASE_MASS_STORAGE;
+        state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
+
+        expect(() => runEconomy(state, 1)).not.toThrow();
+        expect(factory.autoBuild).toEqual([]);
+        expect(factory.production).toBeNull();
+    });
+
+    it('round-robins through multiple auto-build types', () => {
+        const state = makeTestState(1);
+        const factory = addCompletedStructure(state, 0, 'factory');
+        factory.autoBuild = ['scout', 'tank'];
+        state.economies[0]!.mass = WARFRONT_CONSTANTS.BASE_MASS_STORAGE;
+        state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
+
+        runEconomy(state, 1);
+        expect(factory.production?.unitType).toBe('scout');
+        expect(factory.autoBuild).toEqual(['tank', 'scout']);
+
+        // Finish current production, then advance one more tick to start the next type.
+        factory.production = { unitType: 'scout', progress: 1 };
+        runEconomy(state, 1);
+        expect(factory.production).toBeNull();
+        runEconomy(state, 1);
+        expect(factory.production?.unitType).toBe('tank');
+        expect(factory.autoBuild).toEqual(['scout', 'tank']);
+    });
+});
 
 describe('factory unit-cap hold', () => {
     it('holds finished production at the cap until a slot frees', () => {

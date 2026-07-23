@@ -21,7 +21,7 @@
         onPlaceStructure: (type: StructureTypeId) => void;
         onQueueUnit: (structureId: string, type: UnitTypeId) => void;
         onClearQueue: (structureId: string) => void;
-        onSetAutoBuild: (structureId: string, type: UnitTypeId | null) => void;
+        onSetAutoBuild: (structureId: string, type: UnitTypeId) => void;
         onSetResearch: (structureId: string, projectId: ResearchProjectId | null) => void;
         onCancelStructure: (structureId: string) => void;
         onSetHoldFire: (structureIds: string[], holdFire: boolean) => void;
@@ -143,18 +143,23 @@
             </div>
 
             {#if s.owner === localSlotIndex && producibleUnits.length > 0}
-                <div class="palette-title">Produce {s.autoBuild ? '· auto: ' + UNIT_TYPES[s.autoBuild].name : ''}</div>
+                {@const autoBuild = s.autoBuild ?? []}
+                <div class="palette-title">
+                    Produce{autoBuild.length > 0
+                        ? ' · auto: ' + autoBuild.map(t => UNIT_TYPES[t].name).join(', ')
+                        : ''}
+                </div>
                 <div class="build-grid" data-testid="unit-palette">
                     {#each producibleUnits as type (type)}
                         {@const unitDef = UNIT_TYPES[type]}
                         <button
                             class="build-btn"
-                            class:active={s.autoBuild === type}
+                            class:active={autoBuild.includes(type)}
                             title="{unitDef.name} — {unitDef.massCost} mass, {unitDef.energyCost} energy. Click to queue, right-click to toggle auto-build."
                             onclick={() => onQueueUnit(s.id, type)}
                             oncontextmenu={e => {
                                 e.preventDefault();
-                                onSetAutoBuild(s.id, s.autoBuild === type ? null : type);
+                                onSetAutoBuild(s.id, type);
                             }}
                             data-testid="produce-{type}"
                         >

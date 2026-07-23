@@ -3,6 +3,7 @@ import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { canProduce } from '$lib/game/actions/commands';
 import type { AiView } from '$lib/game/ai/aiView';
+import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 
 const ENGINEER_TARGET = 4;
@@ -24,8 +25,13 @@ export function manageProduction(state: WarfrontState, view: AiView): void {
         }
 
         const desired = pickUnitType(state, view, unlocked);
-        if (factory.autoBuild !== desired && canProduce(state, factory, slot, desired)) {
-            factory.autoBuild = desired;
+        const current = normalizeAutoBuild(factory.autoBuild);
+        factory.autoBuild = current;
+        if (
+            (current.length !== 1 || current[0] !== desired) &&
+            canProduce(state, factory, slot, desired)
+        ) {
+            factory.autoBuild = [desired];
         }
     }
 }

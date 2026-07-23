@@ -204,7 +204,7 @@
         submit({ type: 'clearQueue', slotIndex: localSlotIndex, structureId });
     }
 
-    function handleSetAutoBuild(structureId: string, unitType: UnitTypeId | null): void {
+    function handleSetAutoBuild(structureId: string, unitType: UnitTypeId): void {
         if (localSlotIndex === null || !canCommand()) return;
         submit({ type: 'setAutoBuild', slotIndex: localSlotIndex, structureId, unitType });
     }
