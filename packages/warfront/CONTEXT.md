@@ -31,7 +31,7 @@ One node on the tech tree — an unlock or a permanent upgrade.
 _Avoid_: research points, RP
 
 **Research Plant**:
-Structure that contributes to the player's collective researching ability. Capacity is split equally across all selected research projects; completed projects apply for that player.
+Structure that contributes to the player's collective researching ability. Capacity is split equally across all selected research projects; completed projects apply for that player. Lifecycle (plant presence, active selection, timed progress, unlock + HP top-up) lives in `game/research/researchPlant.ts` — shared by reduce, economy tick, AI, and the tech-tree HUD.
 
 **Experimental units** (Plasma Siege Engine, Infernal Howitzer, Storm Colossus):
 Late-game assault units unlocked via separate tech-tree projects after Heavy Vehicles. Land combat research upgrades do not affect them. Each trades off range, durability, and splash differently.
@@ -80,6 +80,7 @@ Mines are scattered randomly inside designated zones each match; spawn positions
 
 - Server tick: **10 Hz** (`TICK_MS = 100`) in `WarfrontRoom` Durable Object
 - Sync: action relay + deterministic local reducer (same pattern as Tank Battle)
+- Research Plant lifecycle: `game/research/researchPlant.ts` (see Language)
 - Client render: **PixiJS v8** (WebGPU/WebGL), generated textures, LOD by zoom, fog overlay, canvas minimap
 - Client **MatchSession**: room WebSocket + action sync + fog vision + audio/FX application (Arena HUD stays in Svelte)
 - Package: `packages/warfront`

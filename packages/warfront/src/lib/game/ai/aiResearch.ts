@@ -1,8 +1,10 @@
 import { canStartResearch, type ResearchProjectId } from '$lib/game/constants/researchProjects';
-import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { AiView } from '$lib/game/ai/aiView';
-import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
+import {
+    countCompletedResearchPlants,
+    setResearchActive
+} from '$lib/game/research/researchPlant';
 
 /** Prefer economy → combat core → unlocks → tips. */
 const RESEARCH_PRIORITIES: readonly ResearchProjectId[] = [
@@ -35,12 +37,7 @@ export function manageResearch(state: WarfrontState, view: AiView): void {
     const research = state.research[slot];
     if (!research) return;
 
-    let plantCount = 0;
-    for (const plant of view.structures) {
-        if (plant.type !== 'researchPlant' || !isStructureComplete(plant)) continue;
-        if (STRUCTURE_TYPES[plant.type].researchRate <= 0) continue;
-        plantCount++;
-    }
+    const plantCount = countCompletedResearchPlants(state, slot);
     if (plantCount === 0) return;
 
     const unlocked = research.unlocked;
@@ -49,7 +46,7 @@ export function manageResearch(state: WarfrontState, view: AiView): void {
         for (const projectId of RESEARCH_PRIORITIES) {
             if (research.active.includes(projectId)) continue;
             if (!canStartResearch(unlocked, projectId)) continue;
-            research.active.push(projectId);
+            if (!setResearchActive(state, slot, projectId, true)) continue;
             added = true;
             break;
         }

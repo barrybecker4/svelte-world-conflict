@@ -91,6 +91,7 @@ describe('findAttackTarget', () => {
 describe('manageResearch', () => {
     it('skips advancedArtillery until advancedDefense is unlocked', () => {
         const state = makeTestState(1);
+        state.phase = 'playing';
         const player = makeTestPlayer(0, true);
         player.difficulty = 'medium';
         const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
@@ -123,6 +124,7 @@ describe('manageResearch', () => {
 
     it('assigns advancedArtillery once advancedDefense is unlocked', () => {
         const state = makeTestState(1);
+        state.phase = 'playing';
         const player = makeTestPlayer(0, true);
         const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
         addStructure(state, {

@@ -4,8 +4,8 @@
         hasResearch,
         type ResearchProjectId
     } from '$lib/game/constants/researchProjects';
-    import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
+    import { hasCompletedResearchPlant } from '$lib/game/research/researchPlant';
     import {
         TECH_TREE_NODE_HEIGHT,
         TECH_TREE_NODE_WIDTH,
@@ -14,7 +14,6 @@
     } from '$lib/game/research/techTreeLayout';
     import { researchTooltipContent } from '$lib/game/research/researchTooltip';
     import { projectProgressPercent } from '$lib/game/ui/commandPanelModel';
-    import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 
     const MARKER_DIM = 14;
     const MARKER_REF_X = 14;
@@ -43,19 +42,9 @@
 
     const researchingIds = $derived(new Set(research?.active ?? []));
 
-    const hasResearchPlant = $derived.by(() => {
-        if (localSlotIndex === null) return false;
-        for (const s of Object.values(gameState.structures)) {
-            if (
-                s.owner === localSlotIndex &&
-                STRUCTURE_TYPES[s.type].researchRate > 0 &&
-                isStructureComplete(s)
-            ) {
-                return true;
-            }
-        }
-        return false;
-    });
+    const hasResearchPlant = $derived(
+        localSlotIndex !== null && hasCompletedResearchPlant(gameState, localSlotIndex)
+    );
 
     const tooltip = $derived(hoveredId ? researchTooltipContent(hoveredId) : null);
     const tooltipNode = $derived(hoveredId ? layout.find(n => n.project.id === hoveredId) : null);

@@ -2,12 +2,10 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
-    POWER_UPGRADE_MULTIPLIER,
-    canContinueResearch,
-    RESEARCH_PROJECTS
+    POWER_UPGRADE_MULTIPLIER
 } from '$lib/game/constants/researchProjects';
 import { effectiveUnitStats } from '$lib/game/research/researchEffects';
-import { applyResearchHpTopUp } from '$lib/game/research/applyResearchHpTopUp';
+import { queueResearchDrain } from '$lib/game/research/researchPlant';
 import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
 import type { EconomyState, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { initializeShieldPool } from '$lib/game/simulation/damage';
@@ -156,7 +154,7 @@ function collectDrainRequests(
             researchCapacity += def.researchRate;
         }
     }
-    pushCollectiveResearchDrain(state, researchCapacity, unlocked, research, dtSec, slot, requests);
+    queueResearchDrain(state, researchCapacity, unlocked, research, dtSec, slot, requests);
     return requests;
 }
 
@@ -189,47 +187,6 @@ function pushConstructionDrain(
             }
         }
     });
-}
-
-/** Split total plant capacity equally across the player's active research projects. */
-function pushCollectiveResearchDrain(
-    state: WarfrontState,
-    capacity: number,
-    unlocked: ReadonlySet<string>,
-    research: WarfrontState['research'][number],
-    dtSec: number,
-    slot: number,
-    requests: DrainRequest[]
-): void {
-    research.active = research.active.filter(
-        projectId => !unlocked.has(projectId) && canContinueResearch(unlocked, projectId)
-    );
-    const active = research.active;
-    if (capacity <= 0 || active.length === 0) return;
-
-    const ratePerProject = capacity / active.length;
-    for (const projectId of active) {
-        const project = RESEARCH_PROJECTS[projectId];
-        requests.push({
-            mass: 0,
-            energy: 0,
-            apply: stall => {
-                if (!research.active.includes(projectId)) return;
-                const current = research.progress[projectId] ?? 0;
-                const next = current + ((ratePerProject * dtSec) / project.cost) * stall;
-                if (next >= 1) {
-                    const before = [...research.unlocked];
-                    research.unlocked.push(projectId);
-                    delete research.progress[projectId];
-                    const idx = research.active.indexOf(projectId);
-                    if (idx >= 0) research.active.splice(idx, 1);
-                    applyResearchHpTopUp(state, slot, projectId, before);
-                } else {
-                    research.progress[projectId] = next;
-                }
-            }
-        });
-    }
 }
 
 function computeStall(
