@@ -55,8 +55,8 @@ The framework seam through which a **Game package** reads and writes durable rec
 _Avoid_: database layer, repository (unless the game team standardizes on those words)
 
 **Lobby update**:
-A typed `lobbyUpdate` WebSocket message on channel `lobby-{gameIdentifier}` that pushes a minimal **Game** summary (`LobbyGameSummary`) so open-game lists merge roster changes without waiting for KV list refetch. Server routes call `createLobbyNotifier` (`lobbyGameCreated` / `lobbyGameUpdated` / `lobbyGameRemoved`); clients merge via `reduceLobbyGames` in `shared/lobbyState.ts`.
-_Avoid_: polling-only lobby, bare `gameUpdated` without summary for slot UI
+A typed `lobbyUpdate` WebSocket message on channel `lobby-{gameIdentifier}` (via `getLobbyChannelId`) that pushes a minimal **Game** summary (`LobbyGameSummary`) so open-game lists merge roster changes without waiting for KV list refetch. Server routes call `createLobbyNotifier` (`lobbyGameCreated` / `lobbyGameUpdated` / `lobbyGameRemoved`); clients merge via `reduceLobbyGames` in `shared/lobbyState.ts`.
+_Avoid_: polling-only lobby, bare `gameUpdated` without summary for slot UI; `getLobbyGameId` (renamed — not a game-record load)
 
 **Lobby lifecycle (server)**:
 
@@ -95,13 +95,17 @@ _Avoid_: per-game reimplementation of subscribe/reconnect/ping for arena room so
 Shared HTTP helpers for lobby/CRUD routes used by named-seat **Game packages** (`handleApiResponse`, `fetchNamedSeatGameState`, `postNamedSeatCreate`, `postNamedSeatJoin`, `postNamedSeatStart`, etc. in `shared/client/namedSeatGameApi.ts`). Per-game mutations stay in each package's `GameApiClient`.
 _Avoid_: GameApiClient (that is the game-facing class), REST client (generic)
 
+**Named-seat lobby storage**:
+Layered adapter contract for named-seat lobby HTTP shells (`server/routes/namedSeatLobbyStorage.ts`): `loadGame` (default authoritative read), `saveGame` (optional expected version), and for join / **Named Seat Party Route Kit** also `loadLobbyGame` (PENDING KV-prefer with newer DO ACTIVE merge so start is not hidden behind stale KV). Host start, pending disconnect, and game-state GET take the narrower load/save (or load-only) surface — not a forced stub `loadLobbyGame`. Arena leave stays a separate seam (`removePlayerFromGame` + `loadGame`).
+_Avoid_: `getLobbyGame` / `getGame` as factory verbs; “Lobby game store”; collapsing `loadLobbyGame` into `loadGame` when the KV-prefer policy is required
+
 **Named-seat route factories**:
-Server request-handler factories in `server/routes/` for common lobby shells: open games, admin stats, feedback, game-state GET, named-seat join, host start (`createHostStartHandler`), pending disconnect player-event (`createPendingDisconnectPlayerEventHandler`), and arena leave (`createLeavePendingGameHandler`). **Game packages** supply storage, redact/activate/canStart, and **Waiting room notify** via `notifyRosterChange` (same Seam as `notifyLobbyRosterChange`).
-_Avoid_: copying start/player-event/leave HTTP shells across party games; putting game-action endpoints in the framework; passing fragmented `gameStarted`/`lobbyGameUpdated` notify bags into those factories
+Server request-handler factories in `server/routes/` for common lobby shells: open games, admin stats, feedback, game-state GET, named-seat join, host start (`createHostStartHandler`), pending disconnect player-event (`createPendingDisconnectPlayerEventHandler`), and arena leave (`createLeavePendingGameHandler`). **Game packages** supply **Named-seat lobby storage** (or the narrower load/save layer), redact/activate/canStart, and **Waiting room notify** via `notifyRosterChange` (same Seam as `notifyLobbyRosterChange`).
+_Avoid_: copying start/player-event/leave HTTP shells across party games; putting game-action endpoints in the framework; passing fragmented `gameStarted`/`lobbyGameUpdated` notify bags into those factories; fragmented `getLobbyGame`/`getGame`/`loadGame` load names across factories
 
 **Named Seat Party Route Kit**:
-`createNamedSeatPartyRouteKit` (+ `createNamedSeatLobbyReadyApplyJoin` / color-seat helpers) bundles join and optional pending-disconnect `player-event` for colored named-seat party Games. **Game packages** keep one thin adapter module that supplies storage, colors, `applyJoin` (or lobby-ready helper), redact, notify, and optional `onSuccess` / rejoin / verifyMode — not twin copy-paste `+server.ts` files.
-_Avoid_: empty per-game `WebSocketWorkerGameRecordStore` subclasses (use `createWorkerGameRecordStore`); re-inlining identical player-event adapters
+`createNamedSeatPartyRouteKit` (+ `createNamedSeatLobbyReadyApplyJoin` / color-seat helpers) bundles join and optional pending-disconnect `player-event` for colored named-seat party Games. Storage is **Named-seat lobby storage** (`loadLobbyGame` + `loadGame` + `saveGame`). **Game packages** keep one thin adapter module that supplies storage, colors, `applyJoin` (or lobby-ready helper), redact, notify, and optional `onSuccess` / rejoin / verifyMode — not twin copy-paste `+server.ts` files.
+_Avoid_: empty per-game `WebSocketWorkerGameRecordStore` subclasses (use `createWorkerGameRecordStore`); re-inlining identical player-event adapters; Party Route Kit storage as a union of differently named load methods
 
 **Lobby merge factory**:
 Shared constructors for common open-games merge options (`createDefaultPendingLobbyMergeOptions`, `createSlotConfigLobbyMergeOptions` in `shared/lobby/lobbyMergeFactories.ts`). Display row mapping stays in the **Game package**.

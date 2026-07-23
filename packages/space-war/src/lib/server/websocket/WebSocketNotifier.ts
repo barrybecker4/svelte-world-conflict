@@ -4,7 +4,7 @@ import type { SpaceWarAction } from '$lib/game/actions/types';
 import {
     createGameNotifier,
     createLobbyNotifier,
-    getLobbyGameId,
+    getLobbyChannelId,
     logger,
     notifyLobbyRosterChange,
     shouldUseLocalWebSocketWorker
@@ -102,7 +102,7 @@ class WebSocketNotifier {
             config: WEBSOCKET_CONFIG,
             useLocal: useLocalWorker,
             toSummary: game => gameRecordToLobbySummary(game as GameRecord),
-            sendLobbyMessage: message => gameNotifier.notify(getLobbyGameId('space-war'), message as BaseMessage)
+            sendLobbyMessage: message => gameNotifier.notify(getLobbyChannelId('space-war'), message as BaseMessage)
         });
     }
 

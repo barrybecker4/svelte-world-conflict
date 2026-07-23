@@ -34,7 +34,7 @@ describe('addWordWithRetry', () => {
         const v2 = playingGame(2000);
         v2.boggle.wordsBySlot['1'] = ['STAR'];
 
-        const getGame = vi
+        const loadGame = vi
             .fn()
             .mockResolvedValueOnce(structuredClone(v1))
             .mockResolvedValueOnce(structuredClone(v2));
@@ -43,14 +43,14 @@ describe('addWordWithRetry', () => {
             .mockRejectedValueOnce(new VersionConflictError('boggle-add-word', 1000, 2000, 'conflict'))
             .mockResolvedValueOnce(undefined);
 
-        const outcome = await addWordWithRetry({ getGame, saveGame }, 'boggle-add-word', 0, 'cat');
+        const outcome = await addWordWithRetry({ loadGame, saveGame }, 'boggle-add-word', 0, 'cat');
 
         expect(outcome).toMatchObject({ kind: 'success', word: 'CAT' });
         if (outcome.kind !== 'success') return;
 
         expect(outcome.game.boggle.wordsBySlot['0']).toEqual(['CAT']);
         expect(outcome.game.boggle.wordsBySlot['1']).toEqual(['STAR']);
-        expect(getGame).toHaveBeenCalledTimes(2);
+        expect(loadGame).toHaveBeenCalledTimes(2);
         expect(saveGame).toHaveBeenCalledTimes(2);
         expect(saveGame).toHaveBeenLastCalledWith(
             expect.objectContaining({ lastUpdateAt: 2000 }),
@@ -60,12 +60,12 @@ describe('addWordWithRetry', () => {
 
     it('returns 409 when retries are exhausted', async () => {
         const game = playingGame(1000);
-        const getGame = vi.fn().mockImplementation(() => Promise.resolve(structuredClone(game)));
+        const loadGame = vi.fn().mockImplementation(() => Promise.resolve(structuredClone(game)));
         const saveGame = vi
             .fn()
             .mockRejectedValue(new VersionConflictError('boggle-add-word', 1000, 2000, 'conflict'));
 
-        const outcome = await addWordWithRetry({ getGame, saveGame }, 'boggle-add-word', 0, 'cat', 3);
+        const outcome = await addWordWithRetry({ loadGame, saveGame }, 'boggle-add-word', 0, 'cat', 3);
 
         expect(outcome).toEqual({ kind: 'error', status: 409, error: 'conflict' });
         expect(saveGame).toHaveBeenCalledTimes(3);
@@ -74,10 +74,10 @@ describe('addWordWithRetry', () => {
     it('rejects duplicate words without saving', async () => {
         const game = playingGame(1000);
         game.boggle.wordsBySlot['0'] = ['CAT'];
-        const getGame = vi.fn().mockResolvedValue(structuredClone(game));
+        const loadGame = vi.fn().mockResolvedValue(structuredClone(game));
         const saveGame = vi.fn();
 
-        const outcome = await addWordWithRetry({ getGame, saveGame }, 'boggle-add-word', 0, 'cat');
+        const outcome = await addWordWithRetry({ loadGame, saveGame }, 'boggle-add-word', 0, 'cat');
 
         expect(outcome).toEqual({ kind: 'rejected', reason: 'Already submitted' });
         expect(saveGame).not.toHaveBeenCalled();

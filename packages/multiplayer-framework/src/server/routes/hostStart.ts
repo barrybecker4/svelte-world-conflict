@@ -1,10 +1,8 @@
 import { jsonResponse } from '../jsonResponse';
 import { requirePlatform } from '../platform';
+import type { GameRecordLoadSaveStorage } from './namedSeatLobbyStorage';
 
-export type HostStartStorageLike<TGame> = {
-    getGame(gameId: string): Promise<TGame | null>;
-    saveGame(game: TGame): Promise<void>;
-};
+export type HostStartStorageLike<TGame> = GameRecordLoadSaveStorage<TGame>;
 
 export type HostStartGameLike = {
     status: string;
@@ -40,7 +38,7 @@ export function createHostStartHandler<TPlatform, TGame extends HostStartGameLik
             const slot = body.playerSlotIndex;
 
             const storage = options.createStorage(validPlatform);
-            const game = await storage.getGame(gameId!);
+            const game = await storage.loadGame(gameId!);
             if (!game) {
                 return jsonResponse({ error: 'Game not found' }, 404);
             }

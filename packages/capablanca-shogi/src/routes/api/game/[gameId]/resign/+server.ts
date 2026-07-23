@@ -17,7 +17,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const playerSlotIndex = body.playerSlotIndex as Player;
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.getGame(gameId);
+        const game = await storage.loadGame(gameId);
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
         if (game.status !== 'ACTIVE') return json({ error: 'Game is not in progress' }, { status: 400 });
 

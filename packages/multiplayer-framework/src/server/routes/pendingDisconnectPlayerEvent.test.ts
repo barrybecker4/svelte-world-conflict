@@ -17,7 +17,7 @@ describe('createPendingDisconnectPlayerEventHandler', () => {
 
         const handler = createPendingDisconnectPlayerEventHandler({
             createStorage: () => ({
-                getGame: async () => game,
+                loadGame: async () => game,
                 saveGame
             }),
             emptySeatForSlot: (slotIndex, existing) => ({
@@ -57,7 +57,7 @@ describe('createPendingDisconnectPlayerEventHandler', () => {
         const saveGame = vi.fn(async () => undefined);
         const handler = createPendingDisconnectPlayerEventHandler({
             createStorage: () => ({
-                getGame: async () => ({
+                loadGame: async () => ({
                     status: 'PENDING',
                     players: [{ slotIndex: 0, name: 'Alice' }]
                 }),
@@ -87,7 +87,7 @@ describe('createPendingDisconnectPlayerEventHandler', () => {
     it('requires a gameId', async () => {
         const handler = createPendingDisconnectPlayerEventHandler({
             createStorage: () => ({
-                getGame: async () => null,
+                loadGame: async () => null,
                 saveGame: async () => undefined
             }),
             emptySeatForSlot: slotIndex => ({ slotIndex, name: '' }),

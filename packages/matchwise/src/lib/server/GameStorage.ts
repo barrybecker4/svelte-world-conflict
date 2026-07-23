@@ -92,7 +92,7 @@ export class GameStorage {
         return remoteGame ?? kvGame;
     }
 
-    async getGame(gameId: string): Promise<GameRecord | null> {
+    async loadGame(gameId: string): Promise<GameRecord | null> {
         const game = await this.fetchGame(gameId);
         if (!game) return null;
         if (!isMatchwiseGameRecord(game, gameId)) {
@@ -102,13 +102,13 @@ export class GameStorage {
         return game;
     }
 
-    async getLobbyGame(gameId: string): Promise<GameRecord | null> {
+    async loadLobbyGame(gameId: string): Promise<GameRecord | null> {
         const kvGame = await this.getKvGame(gameId);
         if (!kvGame) {
-            return this.getGame(gameId);
+            return this.loadGame(gameId);
         }
         if (kvGame.status !== 'PENDING') {
-            return this.getGame(gameId);
+            return this.loadGame(gameId);
         }
 
         try {

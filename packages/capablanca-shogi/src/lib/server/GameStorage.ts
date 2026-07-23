@@ -19,12 +19,12 @@ export class GameStorage {
         return new GameStorage(new KVStorage(platform), platform);
     }
 
-    async getGame(gameId: string): Promise<GameRecord | null> {
+    async loadGame(gameId: string): Promise<GameRecord | null> {
         return this.kv.get<GameRecord>(`${GAME_KEY_PREFIX}${gameId}`);
     }
 
     async saveGame(game: GameRecord): Promise<void> {
-        const previous = await this.getGame(game.gameId);
+        const previous = await this.loadGame(game.gameId);
         const statusChanged = !previous || previous.status !== game.status;
 
         await this.kv.put(`${GAME_KEY_PREFIX}${game.gameId}`, game);

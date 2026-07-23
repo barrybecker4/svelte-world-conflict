@@ -8,7 +8,7 @@ import { onMount, onDestroy } from 'svelte';
 import { WebSocketClient } from 'multiplayer-framework/client';
 import type { WebSocketConfig } from 'multiplayer-framework/shared';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
-import { getLobbyGameId } from 'multiplayer-framework/shared';
+import { getLobbyChannelId } from 'multiplayer-framework/shared';
 
 export interface UseLobbyWebSocketOptions {
     /** WebSocket configuration */
@@ -54,7 +54,7 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
         }
 
         try {
-            const lobbyGameId = getLobbyGameId(gameIdentifier);
+            const lobbyChannelId = getLobbyChannelId(gameIdentifier);
             wsClient = new WebSocketClient(config, undefined, false);
 
             // Listen for lobby updates
@@ -79,7 +79,7 @@ export function useLobbyWebSocket(options: UseLobbyWebSocketOptions) {
             });
 
             // Connect and subscribe to lobby channel
-            await wsClient.connect(lobbyGameId);
+            await wsClient.connect(lobbyChannelId);
 
             // onConnected fires synchronously during connect(), so no need to
             // duplicate the updateConnectionStatus/onUpdate calls here.

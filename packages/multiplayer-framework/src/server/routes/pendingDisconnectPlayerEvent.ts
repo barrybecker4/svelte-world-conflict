@@ -6,11 +6,9 @@ import {
 } from '../../shared';
 import { jsonResponse } from '../jsonResponse';
 import { requirePlatform } from '../platform';
+import type { GameRecordLoadSaveStorage } from './namedSeatLobbyStorage';
 
-export type PendingDisconnectStorageLike<TGame> = {
-    getGame(gameId: string): Promise<TGame | null>;
-    saveGame(game: TGame): Promise<void>;
-};
+export type PendingDisconnectStorageLike<TGame> = GameRecordLoadSaveStorage<TGame>;
 
 export type CreatePendingDisconnectPlayerEventHandlerOptions<
     TPlatform,
@@ -50,7 +48,7 @@ export function createPendingDisconnectPlayerEventHandler<
             }
 
             const storage = options.createStorage(requirePlatform(platform as TPlatform | undefined));
-            const game = await storage.getGame(gameId);
+            const game = await storage.loadGame(gameId);
             if (!game) {
                 return jsonResponse({ ok: true });
             }

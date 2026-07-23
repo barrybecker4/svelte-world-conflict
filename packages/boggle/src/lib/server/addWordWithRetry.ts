@@ -15,7 +15,7 @@ export type AddWordOutcome =
  * from other players (or phase auto-saves) do not surface as 409 to the client.
  */
 export async function addWordWithRetry(
-    storage: Pick<GameStorage, 'getGame' | 'saveGame'>,
+    storage: Pick<GameStorage, 'loadGame' | 'saveGame'>,
     gameId: string,
     slot: number,
     rawWord: string,
@@ -24,7 +24,7 @@ export async function addWordWithRetry(
     let lastConflict: VersionConflictError | null = null;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const game = await storage.getGame(gameId);
+        const game = await storage.loadGame(gameId);
         if (!game) {
             return { kind: 'error', status: 404, error: 'Game not found' };
         }

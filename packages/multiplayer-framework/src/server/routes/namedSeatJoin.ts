@@ -9,6 +9,7 @@ import {
 } from '../../shared';
 import { jsonResponse } from '../jsonResponse';
 import { requirePlatform } from '../platform';
+import type { NamedSeatLobbyStorage } from './namedSeatLobbyStorage';
 
 export type PendingNamedSeatPlayer = {
     slotIndex: number;
@@ -21,10 +22,7 @@ export type PendingNamedSeatGame = {
     lastUpdateAt?: number;
 };
 
-export type NamedSeatJoinStorage<TGame extends PendingNamedSeatGame> = {
-    getLobbyGame(gameId: string): Promise<TGame | null>;
-    saveGame(game: TGame, expectedLastUpdateAt?: number): Promise<void>;
-};
+export type NamedSeatJoinStorage<TGame extends PendingNamedSeatGame> = NamedSeatLobbyStorage<TGame>;
 
 export type NamedSeatJoinVerifyMode = 'in_memory' | 're_read';
 
@@ -74,7 +72,7 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
                 gameId: gameId!,
                 maxAttempts: options.maxAttempts,
                 attempt: async () => {
-                    const game = await storage.getLobbyGame(gameId!);
+                    const game = await storage.loadLobbyGame(gameId!);
                     if (!game) {
                         return { outcome: 'fail', error: 'Game not found', statusCode: 404 };
                     }
@@ -138,7 +136,7 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
                     }
 
                     if (verifyMode === 're_read') {
-                        const verified = await storage.getLobbyGame(gameId!);
+                        const verified = await storage.loadLobbyGame(gameId!);
                         const joinedPlayer = verified?.players.find(
                             p => p.slotIndex === joinSlot && p.name === playerName
                         );

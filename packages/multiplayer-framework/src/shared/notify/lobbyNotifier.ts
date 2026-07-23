@@ -10,7 +10,7 @@ import type { LobbyGameSummary, LobbyUpdateMessage } from '../protocol';
 import { postNotification } from './transport';
 
 /** Lobby channel id for open-game list subscribers (`lobby-{gameIdentifier}`). */
-export function getLobbyGameId(gameIdentifier: string): string {
+export function getLobbyChannelId(gameIdentifier: string): string {
     return `lobby-${gameIdentifier}`;
 }
 
@@ -40,7 +40,7 @@ export function createLobbyNotifier(options: CreateLobbyNotifierOptions): LobbyN
         }
         await postNotification({
             config,
-            gameId: getLobbyGameId(gameIdentifier),
+            gameId: getLobbyChannelId(gameIdentifier),
             message,
             useLocal,
             timeout,

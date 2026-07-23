@@ -49,7 +49,7 @@ describe('GameStorage.fetchGame', () => {
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now));
         vi.spyOn(kvStore, 'get').mockResolvedValue(pendingGame(now - 5000));
 
-        const game = await storage.getGame(GAME_ID);
+        const game = await storage.loadGame(GAME_ID);
         expect(game?.status).toBe('ACTIVE');
         expect(game?.lastUpdateAt).toBe(now);
     });
@@ -64,12 +64,12 @@ describe('GameStorage.fetchGame', () => {
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now));
         vi.spyOn(kvStore, 'get').mockResolvedValue(activeGame(now + 5000));
 
-        const game = await storage.getGame(GAME_ID);
+        const game = await storage.loadGame(GAME_ID);
         expect(game?.status).toBe('ACTIVE');
         expect(game?.lastUpdateAt).toBe(now);
     });
 
-    it('getLobbyGame keeps KV PENDING when DO ACTIVE is older', async () => {
+    it('loadLobbyGame keeps KV PENDING when DO ACTIVE is older', async () => {
         const now = Date.now();
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
         const remoteStore = (storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } })
@@ -79,7 +79,7 @@ describe('GameStorage.fetchGame', () => {
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now - 5000));
         vi.spyOn(kvStore, 'get').mockResolvedValue(pendingGame(now));
 
-        const game = await storage.getLobbyGame(GAME_ID);
+        const game = await storage.loadLobbyGame(GAME_ID);
         expect(game?.status).toBe('PENDING');
         expect(game?.lastUpdateAt).toBe(now);
     });
@@ -94,7 +94,7 @@ describe('GameStorage.fetchGame', () => {
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now - 5000));
         vi.spyOn(kvStore, 'get').mockResolvedValue(completedGame(now));
 
-        const game = await storage.getGame(GAME_ID);
+        const game = await storage.loadGame(GAME_ID);
         expect(game?.status).toBe('COMPLETED');
         expect(game?.lastUpdateAt).toBe(now);
     });
@@ -110,7 +110,7 @@ describe('GameStorage.fetchGame', () => {
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(null);
         vi.spyOn(kvStore, 'get').mockResolvedValue(active);
 
-        const game = await storage.getGame(GAME_ID);
+        const game = await storage.loadGame(GAME_ID);
         expect(game?.status).toBe('ACTIVE');
         expect(game?.lastUpdateAt).toBe(now);
     });
@@ -126,7 +126,7 @@ describe('GameStorage.fetchGame', () => {
         vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(null);
         vi.spyOn(kvStore, 'get').mockResolvedValue(pending);
 
-        const game = await storage.getGame(GAME_ID);
+        const game = await storage.loadGame(GAME_ID);
         expect(game?.status).toBe('PENDING');
     });
 });

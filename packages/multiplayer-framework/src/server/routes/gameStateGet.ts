@@ -1,10 +1,9 @@
 import { parseForSlotParam } from '../../shared/api/parseForSlot';
 import { jsonResponse } from '../jsonResponse';
 import { requirePlatform } from '../platform';
+import type { GameRecordLoadStorage } from './namedSeatLobbyStorage';
 
-export type GameStateStorageLike<TGame> = {
-    getGame(gameId: string): Promise<TGame | null>;
-};
+export type GameStateStorageLike<TGame> = GameRecordLoadStorage<TGame>;
 
 export type CreateGameStateGetHandlerOptions<TPlatform, TGame> = {
     createStorage: (platform: TPlatform) => GameStateStorageLike<TGame>;
@@ -23,7 +22,7 @@ export function createGameStateGetHandler<TPlatform, TGame>(
     return async ({ params, url, platform }: GameStateGetRequest): Promise<Response> => {
         const validPlatform = requirePlatform(platform as TPlatform | undefined);
         const storage = options.createStorage(validPlatform);
-        const game = await storage.getGame(params.gameId!);
+        const game = await storage.loadGame(params.gameId!);
         if (!game) {
             return jsonResponse({ error: 'Game not found' }, 404);
         }

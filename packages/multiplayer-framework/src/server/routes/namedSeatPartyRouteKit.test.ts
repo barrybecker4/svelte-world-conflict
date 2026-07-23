@@ -4,8 +4,8 @@ import { createNamedSeatPartyRouteKit } from './namedSeatPartyRouteKit';
 describe('createNamedSeatPartyRouteKit', () => {
     const baseOpts = {
         createStorage: () => ({
-            getLobbyGame: vi.fn(),
-            getGame: vi.fn(),
+            loadLobbyGame: vi.fn(),
+            loadGame: vi.fn(),
             saveGame: vi.fn()
         }),
         applyJoin: vi.fn(),

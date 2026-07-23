@@ -7,7 +7,7 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
 import { requirePlatform } from 'multiplayer-framework/server';
 
-// Not using createNamedSeatJoinHandler: storage has no getLobbyGame / versioned save
+// Not using createNamedSeatJoinHandler: storage has no loadLobbyGame / versioned save
 // (lastMoveAt only), and the response includes gameStarted for clients.
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -19,7 +19,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.getGame(gameId);
+        const game = await storage.loadGame(gameId);
         if (!game) return json({ error: 'Game not found' }, { status: 404 });
         if (game.status !== 'PENDING') return json({ error: 'Game has already started or ended' }, { status: 400 });
 

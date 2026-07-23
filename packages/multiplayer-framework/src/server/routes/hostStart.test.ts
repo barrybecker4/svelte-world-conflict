@@ -27,7 +27,7 @@ describe('createHostStartHandler', () => {
 
         const handler = createHostStartHandler({
             createStorage: () => ({
-                getGame: async () => game,
+                loadGame: async () => game,
                 saveGame
             }),
             canStart: g => g.players.some(p => p.name.trim()),
@@ -56,7 +56,7 @@ describe('createHostStartHandler', () => {
     it('rejects non-host starters', async () => {
         const handler = createHostStartHandler({
             createStorage: () => ({
-                getGame: async () => createGame(),
+                loadGame: async () => createGame(),
                 saveGame: async () => undefined
             }),
             canStart: () => true,
@@ -82,7 +82,7 @@ describe('createHostStartHandler', () => {
     it('uses notReadyError when canStart fails', async () => {
         const handler = createHostStartHandler({
             createStorage: () => ({
-                getGame: async () => createGame(),
+                loadGame: async () => createGame(),
                 saveGame: async () => undefined
             }),
             canStart: () => false,
@@ -111,7 +111,7 @@ describe('createHostStartHandler', () => {
         const onStarted = vi.fn(async () => undefined);
         const handler = createHostStartHandler({
             createStorage: () => ({
-                getGame: async () => game,
+                loadGame: async () => game,
                 saveGame: async () => undefined
             }),
             canStart: () => true,

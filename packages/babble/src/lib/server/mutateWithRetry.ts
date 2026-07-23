@@ -15,7 +15,7 @@ export type MutateOutcome =
     | { kind: 'error'; status: number; error: string };
 
 async function mutateWithRetry(
-    storage: Pick<GameStorage, 'getGame' | 'saveGame'>,
+    storage: Pick<GameStorage, 'loadGame' | 'saveGame'>,
     gameId: string,
     apply: (game: GameRecord, now: number) => { ok: true } | { ok: false; reason: string; invalidWords?: string[] },
     maxAttempts = DEFAULT_MAX_ATTEMPTS
@@ -23,7 +23,7 @@ async function mutateWithRetry(
     let lastConflict: VersionConflictError | null = null;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const game = await storage.getGame(gameId);
+        const game = await storage.loadGame(gameId);
         if (!game) return { kind: 'error', status: 404, error: 'Game not found' };
 
         const now = Date.now();
@@ -55,7 +55,7 @@ async function mutateWithRetry(
 }
 
 export function placeWithRetry(
-    storage: Pick<GameStorage, 'getGame' | 'saveGame'>,
+    storage: Pick<GameStorage, 'loadGame' | 'saveGame'>,
     gameId: string,
     slot: number,
     placements: PlacementTile[]
@@ -67,7 +67,7 @@ export function placeWithRetry(
 }
 
 export function passWithRetry(
-    storage: Pick<GameStorage, 'getGame' | 'saveGame'>,
+    storage: Pick<GameStorage, 'loadGame' | 'saveGame'>,
     gameId: string,
     slot: number
 ): Promise<MutateOutcome> {
@@ -78,7 +78,7 @@ export function passWithRetry(
 }
 
 export function exchangeWithRetry(
-    storage: Pick<GameStorage, 'getGame' | 'saveGame'>,
+    storage: Pick<GameStorage, 'loadGame' | 'saveGame'>,
     gameId: string,
     slot: number,
     tileIds: string[]

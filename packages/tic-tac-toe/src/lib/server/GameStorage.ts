@@ -16,17 +16,17 @@ export class GameStorage {
         return new GameStorage(new KVStorage(platform));
     }
 
-    async getLobbyGame(gameId: string): Promise<GameRecord | null> {
-        return this.getGame(gameId);
+    async loadLobbyGame(gameId: string): Promise<GameRecord | null> {
+        return this.loadGame(gameId);
     }
 
-    async getGame(gameId: string): Promise<GameRecord | null> {
+    async loadGame(gameId: string): Promise<GameRecord | null> {
         return this.kv.get<GameRecord>(`ttt_game:${gameId}`);
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
         if (expectedLastUpdateAt !== undefined) {
-            const current = await this.getGame(game.gameId);
+            const current = await this.loadGame(game.gameId);
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
         }
 

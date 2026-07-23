@@ -4,7 +4,7 @@
  * joinGame.ts notify paths) and methods take NotifyEnv for service-auth /
  * env-specific worker URLs — incompatible with the single-worker factory.
  */
-import { createLobbyNotifier, getLobbyGameId } from 'multiplayer-framework/shared';
+import { createLobbyNotifier, getLobbyChannelId } from 'multiplayer-framework/shared';
 import type { LobbyGameSummary } from 'multiplayer-framework/shared';
 import type { GameDifficulty, GameRecord } from '@dnd/game-core/types';
 import { getScenarioById } from '@dnd/game-core/scenario/scenarios';
@@ -43,8 +43,8 @@ function createDndLobbyNotifier(env?: NotifyEnv) {
         config: WEBSOCKET_CONFIG,
         toSummary: game => gameRecordToLobbySummary(game as GameRecord),
         sendLobbyMessage: async message => {
-            const lobbyGameId = getLobbyGameId(GAME_IDENTIFIER);
-            await postNotify(getMultiplayerWorkerUrl(env), lobbyGameId, message, 'lobby', env);
+            const lobbyChannelId = getLobbyChannelId(GAME_IDENTIFIER);
+            await postNotify(getMultiplayerWorkerUrl(env), lobbyChannelId, message, 'lobby', env);
         }
     });
 }

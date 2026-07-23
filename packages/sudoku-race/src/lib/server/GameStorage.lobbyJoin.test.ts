@@ -51,7 +51,7 @@ describe('GameStorage lobby join', () => {
         vi.restoreAllMocks();
     });
 
-    it('getLobbyGame returns newer DO ACTIVE over stale KV PENDING', async () => {
+    it('loadLobbyGame returns newer DO ACTIVE over stale KV PENDING', async () => {
         const now = Date.now();
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
         const { kv, remote } = internals(storage);
@@ -59,12 +59,12 @@ describe('GameStorage lobby join', () => {
         vi.spyOn(kv, 'get').mockResolvedValue(pendingGame(now - 5000));
         vi.spyOn(remote, 'loadGame').mockResolvedValue(activeGame(now));
 
-        const game = await storage.getLobbyGame(GAME_ID);
+        const game = await storage.loadLobbyGame(GAME_ID);
         expect(game?.status).toBe('ACTIVE');
         expect(game?.lastUpdateAt).toBe(now);
     });
 
-    it('getLobbyGame keeps KV PENDING when DO ACTIVE is older', async () => {
+    it('loadLobbyGame keeps KV PENDING when DO ACTIVE is older', async () => {
         const now = Date.now();
         const storage = GameStorage.create({ env: { SUDOKU_RACE_KV: {} } } as App.Platform);
         const { kv, remote } = internals(storage);
@@ -72,7 +72,7 @@ describe('GameStorage lobby join', () => {
         vi.spyOn(kv, 'get').mockResolvedValue(pendingGame(now));
         vi.spyOn(remote, 'loadGame').mockResolvedValue(activeGame(now - 5000));
 
-        const game = await storage.getLobbyGame(GAME_ID);
+        const game = await storage.loadLobbyGame(GAME_ID);
         expect(game?.status).toBe('PENDING');
         expect(game?.lastUpdateAt).toBe(now);
     });

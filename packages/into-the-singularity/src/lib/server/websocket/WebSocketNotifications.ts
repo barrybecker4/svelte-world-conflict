@@ -14,7 +14,7 @@ import type {
 } from 'multiplayer-framework/shared';
 import {
     createLobbyNotifier,
-    getLobbyGameId,
+    getLobbyChannelId,
     getWorkerHttpUrl,
     isLocalDevelopment,
     logger
@@ -222,10 +222,10 @@ function gameRecordToLobbySummary(gameRecord: GameRecord): LobbyGameSummary {
 }
 
 async function notifyLobby(message: LobbyUpdateMessage): Promise<void> {
-    const lobbyGameId = getLobbyGameId('into-the-singularity');
+    const lobbyChannelId = getLobbyChannelId('into-the-singularity');
     try {
-        const url = `${WORKER_URL}/notify?gameId=${encodeURIComponent(lobbyGameId)}`;
-        const payload: NotificationPayload<LobbyUpdateMessage> = { gameId: lobbyGameId, message };
+        const url = `${WORKER_URL}/notify?gameId=${encodeURIComponent(lobbyChannelId)}`;
+        const payload: NotificationPayload<LobbyUpdateMessage> = { gameId: lobbyChannelId, message };
         const body = JSON.stringify(payload);
         const response = await postGzipNotification(url, body);
         if (!response.ok) {

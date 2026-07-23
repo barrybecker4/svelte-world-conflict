@@ -1,21 +1,19 @@
 import {
     createNamedSeatJoinHandler,
     type CreateNamedSeatJoinHandlerOptions,
-    type NamedSeatJoinStorage,
     type PendingNamedSeatGame
 } from './namedSeatJoin';
 import type { PendingGameLike } from '../../shared';
 import {
     createPendingDisconnectPlayerEventHandler,
-    type CreatePendingDisconnectPlayerEventHandlerOptions,
-    type PendingDisconnectStorageLike
+    type CreatePendingDisconnectPlayerEventHandlerOptions
 } from './pendingDisconnectPlayerEvent';
 import { createNamedSeatEmptySeatFromColors } from './namedSeatColorSeat';
+import type { NamedSeatLobbyStorage } from './namedSeatLobbyStorage';
 
 export type NamedSeatPartyGame = PendingNamedSeatGame & PendingGameLike;
 
-export type NamedSeatPartyStorage<TGame extends NamedSeatPartyGame> = NamedSeatJoinStorage<TGame> &
-    PendingDisconnectStorageLike<TGame>;
+export type NamedSeatPartyStorage<TGame extends NamedSeatPartyGame> = NamedSeatLobbyStorage<TGame>;
 
 export type CreateNamedSeatPartyRouteKitOptions<
     TPlatform,

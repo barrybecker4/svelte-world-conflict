@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebSocketConfig } from '../platform/config';
 import type { BaseMessage } from '../protocol';
-import { createLobbyNotifier, getLobbyGameId } from './lobbyNotifier';
+import { createLobbyNotifier, getLobbyChannelId } from './lobbyNotifier';
 import { postNotification } from './transport';
 
 vi.mock('./transport', async importOriginal => {
@@ -15,12 +15,12 @@ vi.mock('./transport', async importOriginal => {
 const config = { workerUrl: 'https://worker.example' } as WebSocketConfig;
 const postNotificationMock = vi.mocked(postNotification);
 
-describe('getLobbyGameId', () => {
+describe('getLobbyChannelId', () => {
     it('prefixes the game identifier', () => {
-        expect(getLobbyGameId('galactic-conflict')).toBe('lobby-galactic-conflict');
-        expect(getLobbyGameId('world-conflict')).toBe('lobby-world-conflict');
-        expect(getLobbyGameId('fermi-showdown')).toBe('lobby-fermi-showdown');
-        expect(getLobbyGameId('depths-and-dragons')).toBe('lobby-depths-and-dragons');
+        expect(getLobbyChannelId('galactic-conflict')).toBe('lobby-galactic-conflict');
+        expect(getLobbyChannelId('world-conflict')).toBe('lobby-world-conflict');
+        expect(getLobbyChannelId('fermi-showdown')).toBe('lobby-fermi-showdown');
+        expect(getLobbyChannelId('depths-and-dragons')).toBe('lobby-depths-and-dragons');
     });
 });
 
