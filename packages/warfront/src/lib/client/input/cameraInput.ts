@@ -3,7 +3,7 @@ import { panDeltaFromKeys } from '$lib/client/input/cameraPan';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
-/** Camera pan/zoom/overview + middle-mouse drag + key-pan rAF loop. */
+/** Camera pan/zoom/overview + middle/right drag + key-pan rAF loop. */
 export class CameraInput {
     readonly keys = new Set<string>();
 
@@ -121,7 +121,7 @@ export class CameraInput {
         this.panDrag = { x: clientX, y: clientY };
     }
 
-    /** @returns true when a middle-mouse pan drag is active. */
+    /** @returns true when a middle- or right-mouse pan drag is active. */
     updatePanDrag(clientX: number, clientY: number): boolean {
         if (!this.panDrag) return false;
         const camera = this.renderer.camera;

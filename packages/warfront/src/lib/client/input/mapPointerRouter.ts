@@ -55,6 +55,7 @@ export class MapPointerRouter {
     private cursor = { x: 0, y: 0 };
     private pendingEmpty: { clientX: number; clientY: number; shiftKey: boolean } | null = null;
     private lastEmptyMoveAt = Number.NEGATIVE_INFINITY;
+    private rightPanActive = false;
     private detachFns: Array<() => void> = [];
 
     constructor(host: MapPointerHost, camera: CameraInput) {
@@ -98,6 +99,7 @@ export class MapPointerRouter {
 
     destroy(): void {
         this.pendingEmpty = null;
+        this.rightPanActive = false;
         for (const detach of this.detachFns) detach();
         this.detachFns = [];
     }
@@ -129,11 +131,13 @@ export class MapPointerRouter {
 
     private onMouseUp(e: MouseEvent): void {
         if (e.button !== 2 || !isMapSecondary(this.canvas, e, e.clientX, e.clientY)) return;
+        if (this.rightPanActive) return;
         this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
     }
 
     private onAuxClick(e: MouseEvent): void {
         if (e.button !== 2 || !isMapSecondary(this.canvas, e, e.clientX, e.clientY)) return;
+        if (this.rightPanActive) return;
         e.preventDefault();
         this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
     }
@@ -147,6 +151,11 @@ export class MapPointerRouter {
             return;
         }
         if (isHudTarget(this.canvas, e.target)) return;
+        if (this.rightPanActive) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
         e.preventDefault();
         e.stopPropagation();
         this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
@@ -204,6 +213,20 @@ export class MapPointerRouter {
         this.clickSelectAt(pending.clientX, pending.clientY, pending.shiftKey);
     }
 
+    /** Right-click drag past the lasso threshold pans instead of issuing a command. */
+    private maybeStartRightPan(clientX: number, clientY: number): void {
+        if (this.rightPanActive || !this.pointerDown || this.pointerDown.button !== 2) return;
+
+        const dx = clientX - this.pointerDown.x;
+        const dy = clientY - this.pointerDown.y;
+        if (Math.hypot(dx, dy) <= LASSO_THRESHOLD) return;
+
+        this.rightPanActive = true;
+        this.camera.beginPanDrag(this.pointerDown.x, this.pointerDown.y);
+        this.camera.updatePanDrag(clientX, clientY);
+        this.secondary.tryConsume();
+    }
+
     private handleSecondary(clientX: number, clientY: number, queue: boolean): void {
         this.pendingEmpty = null;
         if (!this.secondary.tryConsume()) return;
@@ -239,6 +262,9 @@ export class MapPointerRouter {
 
         if (this.camera.updatePanDrag(e.clientX, e.clientY)) return;
 
+        this.maybeStartRightPan(e.clientX, e.clientY);
+        if (this.rightPanActive) return;
+
         if (this.host.mode.kind === 'placing') {
             this.host.refreshPlacementPreview(this.cursor.x, this.cursor.y);
             return;
@@ -265,10 +291,19 @@ export class MapPointerRouter {
             this.camera.endPanDrag();
             return;
         }
+
+        const wasRightPan = this.rightPanActive && e.button === 2;
+        if (wasRightPan) {
+            this.camera.endPanDrag();
+            this.rightPanActive = false;
+        }
+
         const down = this.pointerDown;
         this.pointerDown = null;
         this.host.renderer.setLasso(null);
         if (!down) return;
+
+        if (wasRightPan) return;
 
         const rect = this.canvas.getBoundingClientRect();
         if (down.x < rect.left || down.x > rect.right || down.y < rect.top || down.y > rect.bottom) {

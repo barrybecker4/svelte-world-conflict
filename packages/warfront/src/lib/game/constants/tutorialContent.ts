@@ -10,7 +10,7 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Camera',
         content: [
-            'Two-finger drag or middle-drag / arrow keys to pan. Pinch or mouse-wheel to zoom.',
+            'Two-finger drag, right-drag, or middle-drag / arrow keys to pan. Pinch or mouse-wheel to zoom.',
             'Space or O toggles the full-map overview. F jumps to your HQ.',
             'Click or drag on the minimap to move the camera.'
         ]

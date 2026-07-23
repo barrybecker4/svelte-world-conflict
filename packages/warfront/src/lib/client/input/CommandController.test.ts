@@ -21,6 +21,7 @@ describe('CommandController selection and orders', () => {
     let win: EventTarget;
     let submitted: WarfrontAction[];
     let controller: CommandController;
+    let renderer: ReturnType<typeof makeRenderer>;
     let unitId: string;
     let unitX: number;
     let unitY: number;
@@ -39,8 +40,9 @@ describe('CommandController selection and orders', () => {
 
         canvas = new FakeCanvas();
         submitted = [];
+        renderer = makeRenderer(canvas);
 
-        controller = new CommandController(makeRenderer(canvas), {
+        controller = new CommandController(renderer, {
             getState: () => state,
             getVision: () => null,
             getLocalSlot: () => 0,
@@ -155,6 +157,21 @@ describe('CommandController selection and orders', () => {
         expect(controller.selection.has(unitId)).toBe(true);
         expect(submitted.length).toBeGreaterThanOrEqual(1);
         expect(submitted[0]).toMatchObject({ order: { kind: 'move', x: 80, y: 80 } });
+    });
+
+    it('pans on right-click drag without issuing a move command', () => {
+        selectUnit();
+        renderer.camera.x = 400;
+        renderer.camera.y = 300;
+
+        dispatch(canvas, 'pointerdown', { button: 2, clientX: 200, clientY: 200 });
+        dispatch(win, 'pointermove', { button: 2, clientX: 260, clientY: 240 });
+        dispatch(win, 'pointerup', { button: 2, clientX: 260, clientY: 240 });
+        dispatch(canvas, 'contextmenu', { button: 2, clientX: 260, clientY: 240 });
+
+        expect(renderer.camera.x).toBe(340);
+        expect(renderer.camera.y).toBe(260);
+        expect(submitted.filter(a => a.type === 'command')).toHaveLength(0);
     });
 
     it('attacks an enemy on right-click and keeps selection', () => {
@@ -768,6 +785,15 @@ describe('CommandController control groups, stop, refresh, placement', () => {
         dispatch(canvas, 'pointerdown', { button: 2, clientX: 100, clientY: 100 });
         dispatch(win, 'pointerup', { button: 2, clientX: 100, clientY: 100 });
         expect(controller.mode.kind).toBe('normal');
+        expect(submitted).toHaveLength(0);
+    });
+
+    it('does not cancel placement on secondary drag pan', () => {
+        controller.startPlacing('powerPlant');
+        dispatch(canvas, 'pointerdown', { button: 2, clientX: 100, clientY: 100 });
+        dispatch(win, 'pointermove', { button: 2, clientX: 160, clientY: 140 });
+        dispatch(win, 'pointerup', { button: 2, clientX: 160, clientY: 140 });
+        expect(controller.mode.kind).toBe('placing');
         expect(submitted).toHaveLength(0);
     });
 });
