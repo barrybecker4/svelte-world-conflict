@@ -37,7 +37,7 @@ export const WARFRONT_CONSTANTS = {
 
     CONFIG: {
         GAME_SPEED: { min: 0.5, max: 2, step: 0.25, default: 1 },
-        UNIT_CAP: { min: 25, max: 200, step: 25, default: 100 }
+        UNIT_CAP: { min: 25, max: 1000, step: 25, default: 100 }
     },
 
     STALE_GAME_TIMEOUT_MS: 60 * 60 * 1000,

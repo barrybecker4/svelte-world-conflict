@@ -30,7 +30,13 @@
                             <span class="ai-difficulty">({player.difficulty})</span>
                         {/if}
                     </span>
-                    <span class="score" data-testid="player-army">
+                    <span
+                        class="score"
+                        data-testid="player-army"
+                        title={player.eliminated
+                            ? 'Eliminated'
+                            : `Army size: ${armySizes.get(player.slotIndex) ?? 0} · Units killed: ${player.unitsKilled}`}
+                    >
                         {#if player.eliminated}
                             OUT
                         {:else}

@@ -77,7 +77,7 @@ export class MatchSession {
             this.hooks.effectSinks.toast({
                 message:
                     error === 'Invalid action'
-                        ? 'Command rejected. If tech tree clicks do nothing, restart the warfront room worker.'
+                        ? 'Command rejected. If new actions fail after an update, restart the warfront room worker.'
                         : error,
                 variant: 'warning',
                 duration: 4500,

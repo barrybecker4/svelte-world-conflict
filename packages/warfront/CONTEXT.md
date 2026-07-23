@@ -55,7 +55,7 @@ Terrain and mines stay visible; enemy units are hidden outside friendly vision; 
 
 - Free-for-all, 1–6 players (human or AI). Last player with a standing HQ wins.
 - Eliminated players lose all remaining units and structures.
-- Unit cap per player (default 100, configurable).
+- Unit cap per player (default 100, configurable 25–2000).
 - Game speed is a lobby setting (default 1×); typical match length ~15–25 minutes at 1×.
 
 ## Arenas
