@@ -12,7 +12,8 @@ export const POST: RequestHandler = createHostStartHandler({
     canStart: canHostStart,
     activate: activateGameFromLobby,
     redactGame: (game, slot) => redactGameForSlot(game, slot),
-    notify: WebSocketNotifications,
+    notifyRosterChange: (game, started) =>
+        WebSocketNotifications.notifyLobbyRosterChange(game, started),
     onStarted: async ({ game, platform }) => {
         await GameStatsService.create(platform as App.Platform).recordGameStarted(game);
     },

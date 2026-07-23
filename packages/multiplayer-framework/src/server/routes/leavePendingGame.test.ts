@@ -2,16 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { createLeavePendingGameHandler } from './leavePendingGame';
 
 describe('createLeavePendingGameHandler', () => {
-    it('removes a player and notifies for pending games', async () => {
+    it('removes a player and dual-channel notifies for pending games', async () => {
         const game = { status: 'PENDING' };
         const removePlayerFromGame = vi.fn(async () => true);
         const loadGame = vi.fn(async () => game);
         const playerLeft = vi.fn(async () => undefined);
-        const lobbyGameUpdated = vi.fn(async () => undefined);
+        const notifyRosterChange = vi.fn(async () => undefined);
 
         const handler = createLeavePendingGameHandler({
             createStorage: () => ({ removePlayerFromGame, loadGame }),
-            notify: { playerLeft, lobbyGameUpdated }
+            notifyRosterChange,
+            playerLeft
         });
 
         const response = await handler({
@@ -27,21 +28,20 @@ describe('createLeavePendingGameHandler', () => {
         expect(await response.json()).toEqual({ success: true });
         expect(removePlayerFromGame).toHaveBeenCalledWith('g1', 1);
         expect(playerLeft).toHaveBeenCalledWith('g1', '1', game);
-        expect(lobbyGameUpdated).toHaveBeenCalledWith(game);
+        expect(notifyRosterChange).toHaveBeenCalledWith(game, false);
     });
 
-    it('skips lobby update when game is not pending', async () => {
+    it('skips roster notify when game is not pending', async () => {
         const game = { status: 'ACTIVE' };
-        const lobbyGameUpdated = vi.fn(async () => undefined);
+        const notifyRosterChange = vi.fn(async () => undefined);
+        const playerLeft = vi.fn(async () => undefined);
         const handler = createLeavePendingGameHandler({
             createStorage: () => ({
                 removePlayerFromGame: async () => true,
                 loadGame: async () => game
             }),
-            notify: {
-                playerLeft: async () => undefined,
-                lobbyGameUpdated
-            }
+            notifyRosterChange,
+            playerLeft
         });
 
         await handler({
@@ -53,7 +53,8 @@ describe('createLeavePendingGameHandler', () => {
             platform: {}
         });
 
-        expect(lobbyGameUpdated).not.toHaveBeenCalled();
+        expect(playerLeft).toHaveBeenCalledWith('g1', '0', game);
+        expect(notifyRosterChange).not.toHaveBeenCalled();
     });
 
     it('requires slotIndex', async () => {
@@ -62,10 +63,7 @@ describe('createLeavePendingGameHandler', () => {
                 removePlayerFromGame: async () => true,
                 loadGame: async () => null
             }),
-            notify: {
-                playerLeft: async () => undefined,
-                lobbyGameUpdated: async () => undefined
-            }
+            notifyRosterChange: async () => undefined
         });
 
         const response = await handler({

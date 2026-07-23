@@ -6,6 +6,7 @@ import {
     createLobbyNotifier,
     getLobbyGameId,
     logger,
+    notifyLobbyRosterChange,
     shouldUseLocalWebSocketWorker
 } from 'multiplayer-framework/shared';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -69,6 +70,32 @@ class WebSocketNotifier {
         await this.getLobbyNotifier().lobbyGameRemoved(gameId);
     }
 
+    async notifyLobbyRosterChange(game: GameRecord, started: boolean): Promise<void> {
+        const lobby = this.getLobbyNotifier();
+        const state = game.gameState;
+        if (!state) {
+            if (started) {
+                await lobby.lobbyGameRemoved(game.gameId);
+            } else {
+                await lobby.lobbyGameUpdated(game);
+            }
+            return;
+        }
+        await notifyLobbyRosterChange({
+            gameId: game.gameId,
+            gameState: state,
+            started,
+            gameNotifier: {
+                gameUpdate: (gameId, gameState) => gameNotifier.gameUpdate(gameId, gameState),
+                gameStarted: (gameId, gameState) => gameNotifier.gameStarted(gameId, gameState)
+            },
+            lobbyNotifier: {
+                lobbyGameUpdated: async () => lobby.lobbyGameUpdated(game),
+                lobbyGameRemoved: id => lobby.lobbyGameRemoved(id)
+            }
+        });
+    }
+
     private getLobbyNotifier() {
         return createLobbyNotifier({
             gameIdentifier: 'tank-battle',
@@ -102,5 +129,7 @@ export const WebSocketNotifications = {
     gameStarted: (gameId: string, gameState: TankBattleState) => notifier.gameStarted(gameId, gameState),
     lobbyGameCreated: (game: GameRecord) => notifier.lobbyGameCreated(game),
     lobbyGameUpdated: (game: GameRecord) => notifier.lobbyGameUpdated(game),
-    lobbyGameRemoved: (gameId: string) => notifier.lobbyGameRemoved(gameId)
+    lobbyGameRemoved: (gameId: string) => notifier.lobbyGameRemoved(gameId),
+    notifyLobbyRosterChange: (game: GameRecord, started: boolean) =>
+        notifier.notifyLobbyRosterChange(game, started)
 };

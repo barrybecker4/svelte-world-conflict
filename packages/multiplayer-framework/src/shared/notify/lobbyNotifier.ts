@@ -7,7 +7,12 @@
 
 import type { WebSocketConfig } from '../platform/config';
 import type { LobbyGameSummary, LobbyUpdateMessage } from '../protocol';
-import { getLobbyGameId, sendNotification } from './notifications';
+import { postNotification } from './transport';
+
+/** Lobby channel id for open-game list subscribers (`lobby-{gameIdentifier}`). */
+export function getLobbyGameId(gameIdentifier: string): string {
+    return `lobby-${gameIdentifier}`;
+}
 
 export interface CreateLobbyNotifierOptions {
     gameIdentifier: string;
@@ -33,13 +38,13 @@ export function createLobbyNotifier(options: CreateLobbyNotifierOptions): LobbyN
             await sendLobbyMessage(message);
             return;
         }
-        const lobbyGameId = getLobbyGameId(gameIdentifier);
-        await sendNotification({
+        await postNotification({
             config,
-            gameId: lobbyGameId,
+            gameId: getLobbyGameId(gameIdentifier),
             message,
             useLocal,
-            timeout
+            timeout,
+            onFailure: 'swallow'
         });
     }
 

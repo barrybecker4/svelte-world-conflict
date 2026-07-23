@@ -65,7 +65,7 @@ _Avoid_: polling-only lobby, bare `gameUpdated` without summary for slot UI
 - Start, auto-start, or game leaves lobby → `lobbyGameRemoved(gameId)` **and** `gameStarted` + `gameUpdate` to `{gameId}`
 
 **Waiting room notify**:
-On roster changes while `PENDING`, always push to both the in-game channel (`gameId`) and the lobby channel. Use `notifyLobbyRosterChange()` in `shared/lobbyRosterNotify.ts`. ADR: [0011-waiting-room-notify-contract](../../docs/adr/0011-waiting-room-notify-contract.md).
+On roster changes while `PENDING` (join, leave, disconnect), and on host/auto start, always push through one Seam: `notifyLobbyRosterChange` / route option `notifyRosterChange(game, started)` — dual-channel to `{gameId}` and `lobby-{gameIdentifier}`. Implemented by `notifyLobbyRosterChange()` in `shared/notify/lobbyRosterNotify.ts`; composed for named-seat games by `createRedactedGameWebSocketNotifier`. Route factories (`namedSeatJoin`, `pendingDisconnectPlayerEvent`, `hostStart`, `leavePendingGame`) accept that Seam — do not inline `gameStarted` + `gameUpdate` + lobby calls. Optional arena `playerLeft` is additive wire, not a substitute for the dual-channel Seam. ADR: [0011-waiting-room-notify-contract](../../docs/adr/0011-waiting-room-notify-contract.md).
 
 **Waiting Room Shell**:
 Shared **PENDING** overlay UI in `shared-ui` (`WaitingRoomShell`) for arena-style named-seat lobbies: hydrate seat from client storage, refresh/join/start/leave via a game Adapter, auto-claim open seat, slot grid, Host start (including start-with-open-slots), and `useWaitingRoomSync` wiring. **Game packages** supply constants, copy, `settingsLine`, colors, and thin `GameApiClient` / storage Adapters (Tank Battle and Space War today). Not open-games home lobby UI; not party `*WaitingView`; not strategy WaitingRooms with embedded settings editors.
@@ -96,8 +96,8 @@ Shared HTTP helpers for lobby/CRUD routes used by named-seat **Game packages** (
 _Avoid_: GameApiClient (that is the game-facing class), REST client (generic)
 
 **Named-seat route factories**:
-Server request-handler factories in `server/routes/` for common lobby shells: open games, admin stats, feedback, game-state GET, named-seat join, host start (`createHostStartHandler`), pending disconnect player-event (`createPendingDisconnectPlayerEventHandler`), and arena leave (`createLeavePendingGameHandler`). **Game packages** supply storage, redact/activate/canStart, and notify adapters.
-_Avoid_: copying start/player-event/leave HTTP shells across party games; putting game-action endpoints in the framework
+Server request-handler factories in `server/routes/` for common lobby shells: open games, admin stats, feedback, game-state GET, named-seat join, host start (`createHostStartHandler`), pending disconnect player-event (`createPendingDisconnectPlayerEventHandler`), and arena leave (`createLeavePendingGameHandler`). **Game packages** supply storage, redact/activate/canStart, and **Waiting room notify** via `notifyRosterChange` (same Seam as `notifyLobbyRosterChange`).
+_Avoid_: copying start/player-event/leave HTTP shells across party games; putting game-action endpoints in the framework; passing fragmented `gameStarted`/`lobbyGameUpdated` notify bags into those factories
 
 **Named Seat Party Route Kit**:
 `createNamedSeatPartyRouteKit` (+ `createNamedSeatLobbyReadyApplyJoin` / color-seat helpers) bundles join and optional pending-disconnect `player-event` for colored named-seat party Games. **Game packages** keep one thin adapter module that supplies storage, colors, `applyJoin` (or lobby-ready helper), redact, notify, and optional `onSuccess` / rejoin / verifyMode — not twin copy-paste `+server.ts` files.

@@ -12,10 +12,13 @@ export type LeaveGameStorageLike<TGame extends LeaveGameRecordLike> = {
 
 export type CreateLeavePendingGameHandlerOptions<TPlatform, TGame extends LeaveGameRecordLike> = {
     createStorage: (platform: TPlatform) => LeaveGameStorageLike<TGame>;
-    notify: {
-        playerLeft: (gameId: string, playerId: string, game: TGame) => Promise<void>;
-        lobbyGameUpdated: (game: TGame) => Promise<void>;
-    };
+    /** ADR 0011 pending branch — dual-channel when status is still PENDING. */
+    notifyRosterChange: (game: TGame, started: boolean) => Promise<void>;
+    /**
+     * Optional arena wire event (`playerLeft`). Dual-channel Waiting room notify still
+     * goes through `notifyRosterChange` when PENDING.
+     */
+    playerLeft?: (gameId: string, playerId: string, game: TGame) => Promise<void>;
     handleError?: (error: unknown) => Response;
 };
 
@@ -27,7 +30,7 @@ type LeaveRequest = {
 
 /**
  * Leave a pending (or otherwise leave-able) game by slot index.
- * Used by arena twins (space-war / tank-battle).
+ * Used by arena twins (space-war / tank-battle / warfront).
  */
 export function createLeavePendingGameHandler<TPlatform, TGame extends LeaveGameRecordLike>(
     options: CreateLeavePendingGameHandlerOptions<TPlatform, TGame>
@@ -51,9 +54,11 @@ export function createLeavePendingGameHandler<TPlatform, TGame extends LeaveGame
 
             const gameRecord = await storage.loadGame(gameId);
             if (gameRecord) {
-                await options.notify.playerLeft(gameId, String(slotIndex), gameRecord);
+                if (options.playerLeft) {
+                    await options.playerLeft(gameId, String(slotIndex), gameRecord);
+                }
                 if (gameRecord.status === 'PENDING') {
-                    await options.notify.lobbyGameUpdated(gameRecord);
+                    await options.notifyRosterChange(gameRecord, false);
                 }
             }
 

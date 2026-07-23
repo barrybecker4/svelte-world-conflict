@@ -6,6 +6,9 @@ import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier'
 
 export const POST: RequestHandler = createLeavePendingGameHandler({
     createStorage: platform => GameStorage.create(platform as App.Platform),
-    notify: WebSocketNotifications,
+    notifyRosterChange: (game, started) =>
+        WebSocketNotifications.notifyLobbyRosterChange(game, started),
+    playerLeft: (gameId, playerId, game) =>
+        WebSocketNotifications.playerLeft(gameId, playerId, game),
     handleError: error => handleApiError(error, 'leaving game')
 });

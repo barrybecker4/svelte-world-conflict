@@ -23,9 +23,7 @@ describe('createHostStartHandler', () => {
         const activate = vi.fn((g: TestGame) => {
             g.status = 'ACTIVE';
         });
-        const gameStarted = vi.fn(async () => undefined);
-        const gameUpdate = vi.fn(async () => undefined);
-        const lobbyGameRemoved = vi.fn(async () => undefined);
+        const notifyRosterChange = vi.fn(async () => undefined);
 
         const handler = createHostStartHandler({
             createStorage: () => ({
@@ -35,7 +33,7 @@ describe('createHostStartHandler', () => {
             canStart: g => g.players.some(p => p.name.trim()),
             activate,
             redactGame: (g, slot) => ({ status: g.status, slot }),
-            notify: { gameStarted, gameUpdate, lobbyGameRemoved }
+            notifyRosterChange
         });
 
         const response = await handler({
@@ -52,9 +50,7 @@ describe('createHostStartHandler', () => {
         expect(body).toEqual({ success: true, game: { status: 'ACTIVE', slot: 0 } });
         expect(activate).toHaveBeenCalledOnce();
         expect(saveGame).toHaveBeenCalledWith(game);
-        expect(gameStarted).toHaveBeenCalledWith(game);
-        expect(gameUpdate).toHaveBeenCalledWith(game);
-        expect(lobbyGameRemoved).toHaveBeenCalledWith('g1');
+        expect(notifyRosterChange).toHaveBeenCalledWith(game, true);
     });
 
     it('rejects non-host starters', async () => {
@@ -66,11 +62,7 @@ describe('createHostStartHandler', () => {
             canStart: () => true,
             activate: () => undefined,
             redactGame: g => g,
-            notify: {
-                gameStarted: async () => undefined,
-                gameUpdate: async () => undefined,
-                lobbyGameRemoved: async () => undefined
-            }
+            notifyRosterChange: async () => undefined
         });
 
         const response = await handler({
@@ -97,11 +89,7 @@ describe('createHostStartHandler', () => {
             activate: () => undefined,
             redactGame: g => g,
             notReadyError: 'Waiting for all players',
-            notify: {
-                gameStarted: async () => undefined,
-                gameUpdate: async () => undefined,
-                lobbyGameRemoved: async () => undefined
-            }
+            notifyRosterChange: async () => undefined
         });
 
         const response = await handler({
@@ -132,11 +120,7 @@ describe('createHostStartHandler', () => {
             },
             redactGame: g => g,
             onStarted,
-            notify: {
-                gameStarted: async () => undefined,
-                gameUpdate: async () => undefined,
-                lobbyGameRemoved: async () => undefined
-            }
+            notifyRosterChange: async () => undefined
         });
 
         await handler({

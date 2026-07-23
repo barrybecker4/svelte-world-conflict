@@ -16,11 +16,8 @@ export type CreateHostStartHandlerOptions<TPlatform, TGame extends HostStartGame
     canStart: (game: TGame) => boolean;
     activate: (game: TGame, now: number) => void;
     redactGame: (game: TGame, hostSlot: number) => unknown;
-    notify: {
-        gameStarted: (game: TGame) => Promise<void>;
-        gameUpdate: (game: TGame) => Promise<void>;
-        lobbyGameRemoved: (gameId: string) => Promise<void>;
-    };
+    /** ADR 0011 started branch — same Seam as join/disconnect (`notifyLobbyRosterChange`). */
+    notifyRosterChange: (game: TGame, started: boolean) => Promise<void>;
     onStarted?: (ctx: { game: TGame; platform: TPlatform }) => Promise<void>;
     notReadyError?: string;
     handleError?: (error: unknown) => Response;
@@ -72,9 +69,7 @@ export function createHostStartHandler<TPlatform, TGame extends HostStartGameLik
                 await options.onStarted({ game, platform: validPlatform });
             }
 
-            await options.notify.gameStarted(game);
-            await options.notify.gameUpdate(game);
-            await options.notify.lobbyGameRemoved(gameId!);
+            await options.notifyRosterChange(game, true);
 
             return jsonResponse({ success: true, game: options.redactGame(game, slot) });
         } catch (error) {

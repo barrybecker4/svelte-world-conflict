@@ -11,7 +11,8 @@ export const POST: RequestHandler = createHostStartHandler({
     canStart: isLobbyReadyToStart,
     activate: activateGameFromLobby,
     redactGame: (game, slot) => redactGameForApi(game, slot),
-    notify: WebSocketNotifications,
+    notifyRosterChange: (game, started) =>
+        WebSocketNotifications.notifyLobbyRosterChange(game, started),
     notReadyError: 'Waiting for all players to join before the game can start',
     handleError: error => handleApiError(error, 'starting game')
 });

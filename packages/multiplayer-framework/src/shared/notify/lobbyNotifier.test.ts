@@ -1,20 +1,37 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WebSocketConfig } from '../platform/config';
-import { createLobbyNotifier } from './lobbyNotifier';
+import type { BaseMessage } from '../protocol';
+import { createLobbyNotifier, getLobbyGameId } from './lobbyNotifier';
+import { postNotification } from './transport';
 
-const sendNotification = vi.fn();
-
-vi.mock('./notifications', () => ({
-    getLobbyGameId: (id: string) => `lobby-${id}`,
-    sendNotification: (...args: unknown[]) => sendNotification(...args)
-}));
+vi.mock('./transport', async importOriginal => {
+    const actual = await importOriginal<typeof import('./transport')>();
+    return {
+        ...actual,
+        postNotification: vi.fn()
+    };
+});
 
 const config = { workerUrl: 'https://worker.example' } as WebSocketConfig;
+const postNotificationMock = vi.mocked(postNotification);
+
+describe('getLobbyGameId', () => {
+    it('prefixes the game identifier', () => {
+        expect(getLobbyGameId('galactic-conflict')).toBe('lobby-galactic-conflict');
+        expect(getLobbyGameId('world-conflict')).toBe('lobby-world-conflict');
+        expect(getLobbyGameId('fermi-showdown')).toBe('lobby-fermi-showdown');
+        expect(getLobbyGameId('depths-and-dragons')).toBe('lobby-depths-and-dragons');
+    });
+});
 
 describe('createLobbyNotifier', () => {
     beforeEach(() => {
-        sendNotification.mockReset();
-        sendNotification.mockResolvedValue(undefined);
+        postNotificationMock.mockReset();
+        postNotificationMock.mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+        vi.clearAllMocks();
     });
 
     it('sends gameCreated with summary to the lobby channel', async () => {
@@ -33,14 +50,15 @@ describe('createLobbyNotifier', () => {
 
         await notifier.lobbyGameCreated(summary);
 
-        expect(sendNotification).toHaveBeenCalledWith(
+        expect(postNotificationMock).toHaveBeenCalledWith(
             expect.objectContaining({
                 gameId: 'lobby-world-conflict',
+                onFailure: 'swallow',
                 message: expect.objectContaining({
                     type: 'lobbyUpdate',
                     event: 'gameCreated',
                     game: summary
-                })
+                }) as BaseMessage
             })
         );
     });
@@ -61,7 +79,7 @@ describe('createLobbyNotifier', () => {
 
         await notifier.lobbyGameUpdated(summary);
 
-        expect(sendNotification).toHaveBeenCalledWith(
+        expect(postNotificationMock).toHaveBeenCalledWith(
             expect.objectContaining({
                 gameId: 'lobby-depths-and-dragons',
                 message: expect.objectContaining({
@@ -69,7 +87,7 @@ describe('createLobbyNotifier', () => {
                     event: 'gameUpdated',
                     gameId: 'dnd-1',
                     game: summary
-                })
+                }) as BaseMessage
             })
         );
     });
@@ -92,7 +110,7 @@ describe('createLobbyNotifier', () => {
 
         await notifier.lobbyGameUpdated(summary);
 
-        expect(sendNotification).not.toHaveBeenCalled();
+        expect(postNotificationMock).not.toHaveBeenCalled();
         expect(customSend).toHaveBeenCalledWith(
             expect.objectContaining({
                 type: 'lobbyUpdate',
@@ -118,14 +136,14 @@ describe('createLobbyNotifier', () => {
 
         await notifier.lobbyGameRemoved('fermi-1');
 
-        expect(sendNotification).toHaveBeenCalledWith(
+        expect(postNotificationMock).toHaveBeenCalledWith(
             expect.objectContaining({
                 gameId: 'lobby-fermi-showdown',
                 message: expect.objectContaining({
                     type: 'lobbyUpdate',
                     event: 'gameRemoved',
                     gameId: 'fermi-1'
-                })
+                }) as BaseMessage
             })
         );
     });

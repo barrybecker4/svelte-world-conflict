@@ -4,17 +4,17 @@ import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = join(import.meta.dirname, '../../../..');
 
-function findJoinRoutes(dir: string): string[] {
+function findRoutes(dir: string, suffix: string): string[] {
     const entries = readdirSync(dir);
     const results: string[] = [];
     for (const entry of entries) {
         const fullPath = join(dir, entry);
         const stat = statSync(fullPath);
         if (stat.isDirectory()) {
-            results.push(...findJoinRoutes(fullPath));
+            results.push(...findRoutes(fullPath, suffix));
             continue;
         }
-        if (fullPath.endsWith('/join/+server.ts')) {
+        if (fullPath.endsWith(suffix)) {
             results.push(fullPath);
         }
     }
@@ -25,7 +25,7 @@ function joinRouteViolatesContract(source: string): boolean {
     if (!source.includes('lobbyGameUpdated')) {
         return false;
     }
-    if (source.includes('notifyLobbyRosterChange')) {
+    if (source.includes('notifyLobbyRosterChange') || source.includes('notifyRosterChange')) {
         return false;
     }
     if (/WebSocketNotifications\.(gameUpdate|playerJoined)/.test(source)) {
@@ -34,9 +34,16 @@ function joinRouteViolatesContract(source: string): boolean {
     return true;
 }
 
-describe('waiting room join notify contract', () => {
+function usesWaitingRoomNotifySeam(source: string): boolean {
+    return (
+        source.includes('notifyRosterChange') ||
+        source.includes('notifyLobbyRosterChange')
+    );
+}
+
+describe('waiting room notify contract', () => {
     it('join routes that update the lobby also notify the in-game waiting room', () => {
-        const joinRoutes = findJoinRoutes(join(REPO_ROOT, 'packages'));
+        const joinRoutes = findRoutes(join(REPO_ROOT, 'packages'), '/join/+server.ts');
 
         expect(joinRoutes.length).toBeGreaterThan(0);
 
@@ -47,6 +54,40 @@ describe('waiting room join notify contract', () => {
                 violations.push(file.replace(`${REPO_ROOT}/`, ''));
             }
         }
+
+        expect(violations).toEqual([]);
+    });
+
+    it('host-start handlers use the Waiting room notify Seam', () => {
+        const startRoutes = findRoutes(join(REPO_ROOT, 'packages'), '/start/+server.ts').filter(
+            file => {
+                const source = readFileSync(file, 'utf8');
+                return source.includes('createHostStartHandler');
+            }
+        );
+
+        expect(startRoutes.length).toBeGreaterThan(0);
+
+        const violations = startRoutes
+            .filter(file => !usesWaitingRoomNotifySeam(readFileSync(file, 'utf8')))
+            .map(file => file.replace(`${REPO_ROOT}/`, ''));
+
+        expect(violations).toEqual([]);
+    });
+
+    it('leave-pending handlers use the Waiting room notify Seam', () => {
+        const leaveRoutes = findRoutes(join(REPO_ROOT, 'packages'), '/leave/+server.ts').filter(
+            file => {
+                const source = readFileSync(file, 'utf8');
+                return source.includes('createLeavePendingGameHandler');
+            }
+        );
+
+        expect(leaveRoutes.length).toBeGreaterThan(0);
+
+        const violations = leaveRoutes
+            .filter(file => !usesWaitingRoomNotifySeam(readFileSync(file, 'utf8')))
+            .map(file => file.replace(`${REPO_ROOT}/`, ''));
 
         expect(violations).toEqual([]);
     });
