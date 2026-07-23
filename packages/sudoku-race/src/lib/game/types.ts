@@ -89,6 +89,11 @@ export interface OpenGameInfo {
     players?: Player[];
 }
 
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+    lastUpdated: number;
+}
+
 export type BoardWire = number[][] | null;
 
 export interface ProgressWire {
