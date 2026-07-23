@@ -48,6 +48,15 @@ export function normalizeWarfrontState(state: WarfrontState): WarfrontState {
     normalizeArenaWalkable(state.arena);
     for (const structure of Object.values(state.structures)) {
         structure.autoBuild = normalizeAutoBuild(structure.autoBuild);
+        // Drop legacy per-plant assignment (collective active set lives on ResearchState).
+        delete (structure as { researchProjectId?: unknown }).researchProjectId;
+    }
+    for (const slot of Object.keys(state.research)) {
+        const research = state.research[Number(slot)];
+        if (!research) continue;
+        if (!Array.isArray(research.active)) {
+            research.active = [];
+        }
     }
     return state;
 }

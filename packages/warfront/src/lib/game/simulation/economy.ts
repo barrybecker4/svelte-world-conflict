@@ -4,8 +4,7 @@ import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER,
     canContinueResearch,
-    RESEARCH_PROJECTS,
-    type ResearchProjectId
+    RESEARCH_PROJECTS
 } from '$lib/game/constants/researchProjects';
 import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import { applyResearchHpTopUp } from '$lib/game/research/applyResearchHpTopUp';
@@ -136,6 +135,7 @@ function collectDrainRequests(
     slot: number
 ): DrainRequest[] {
     const requests: DrainRequest[] = [];
+    let researchCapacity = 0;
     for (const s of structures) {
         const def = STRUCTURE_TYPES[s.type];
 
@@ -152,10 +152,11 @@ function collectDrainRequests(
             queueFactoryWork(state, s, requests, buildPowerByTarget.get(s.id) ?? 0, dtSec, slot);
         }
 
-        if (def.researchRate > 0 && s.researchProjectId) {
-            pushResearchDrain(state, s, def.researchRate, unlocked, research, dtSec, slot, requests);
+        if (def.researchRate > 0) {
+            researchCapacity += def.researchRate;
         }
     }
+    pushCollectiveResearchDrain(state, researchCapacity, unlocked, research, dtSec, slot, requests);
     return requests;
 }
 
@@ -190,43 +191,45 @@ function pushConstructionDrain(
     });
 }
 
-function pushResearchDrain(
+/** Split total plant capacity equally across the player's active research projects. */
+function pushCollectiveResearchDrain(
     state: WarfrontState,
-    s: StructureState,
-    researchRate: number,
+    capacity: number,
     unlocked: ReadonlySet<string>,
     research: WarfrontState['research'][number],
     dtSec: number,
     slot: number,
     requests: DrainRequest[]
 ): void {
-    const projectId = s.researchProjectId!;
-    if (unlocked.has(projectId)) {
-        s.researchProjectId = null;
-        return;
-    }
-    if (!canContinueResearch(unlocked, projectId)) {
-        s.researchProjectId = null;
-        return;
-    }
-    const project = RESEARCH_PROJECTS[projectId];
-    requests.push({
-        mass: 0,
-        energy: 0,
-        apply: stall => {
-            const current = research.progress[projectId] ?? 0;
-            const next = current + ((researchRate * dtSec) / project.cost) * stall;
-            if (next >= 1) {
-                const before = [...research.unlocked];
-                research.unlocked.push(projectId);
-                delete research.progress[projectId];
-                clearCompletedProject(state, slot, projectId);
-                applyResearchHpTopUp(state, slot, projectId, before);
-            } else {
-                research.progress[projectId] = next;
+    research.active = research.active.filter(
+        projectId => !unlocked.has(projectId) && canContinueResearch(unlocked, projectId)
+    );
+    const active = research.active;
+    if (capacity <= 0 || active.length === 0) return;
+
+    const ratePerProject = capacity / active.length;
+    for (const projectId of active) {
+        const project = RESEARCH_PROJECTS[projectId];
+        requests.push({
+            mass: 0,
+            energy: 0,
+            apply: stall => {
+                if (!research.active.includes(projectId)) return;
+                const current = research.progress[projectId] ?? 0;
+                const next = current + ((ratePerProject * dtSec) / project.cost) * stall;
+                if (next >= 1) {
+                    const before = [...research.unlocked];
+                    research.unlocked.push(projectId);
+                    delete research.progress[projectId];
+                    const idx = research.active.indexOf(projectId);
+                    if (idx >= 0) research.active.splice(idx, 1);
+                    applyResearchHpTopUp(state, slot, projectId, before);
+                } else {
+                    research.progress[projectId] = next;
+                }
             }
-        }
-    });
+        });
+    }
 }
 
 function computeStall(
@@ -258,16 +261,6 @@ function computeStall(
         requestedMass,
         requestedEnergy
     };
-}
-
-/** When a project completes, idle every plant that was researching it. */
-function clearCompletedProject(state: WarfrontState, slot: number, projectId: ResearchProjectId): void {
-    for (const id of Object.keys(state.structures)) {
-        const s = state.structures[id]!;
-        if (s.owner === slot && s.researchProjectId === projectId) {
-            s.researchProjectId = null;
-        }
-    }
 }
 
 export function createInitialEconomy(): EconomyState {

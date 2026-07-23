@@ -139,8 +139,6 @@ export interface StructureState {
     rallyY: number | null;
     /** Extractor: id of the mine it sits on. */
     mineId: string | null;
-    /** Research plant: active project. */
-    researchProjectId: ResearchProjectId | null;
     /** Tower/artillery combat state. */
     targetId: string | null;
     fireCooldown: number;
@@ -176,6 +174,8 @@ export interface ResearchState {
     unlocked: ResearchProjectId[];
     /** Progress per project id (0..1), for in-flight projects. */
     progress: Partial<Record<ResearchProjectId, number>>;
+    /** Projects currently receiving collective Research Plant capacity. */
+    active: ResearchProjectId[];
 }
 
 /** Simulated arcing shell (artillery, rockets). Damage lands at (targetX, targetY). */

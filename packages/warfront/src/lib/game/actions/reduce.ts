@@ -1,5 +1,5 @@
 import { isStationaryArtillery, STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import { canResearch } from '$lib/game/constants/researchProjects';
+import { canStartResearch } from '$lib/game/constants/researchProjects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import {
@@ -16,6 +16,20 @@ import { destroyStructure } from '$lib/game/simulation/damage';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import { simulateTick } from '$lib/game/simulation/tick';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
+
+function hasCompletedResearchPlant(state: WarfrontState, slotIndex: number): boolean {
+    for (const s of Object.values(state.structures)) {
+        if (
+            s.owner === slotIndex &&
+            s.type === 'researchPlant' &&
+            isStructureComplete(s) &&
+            STRUCTURE_TYPES[s.type].researchRate > 0
+        ) {
+            return true;
+        }
+    }
+    return false;
+}
 
 export function reduceWarfront(state: WarfrontState, action: WarfrontAction): WarfrontState {
     switch (action.type) {
@@ -84,13 +98,17 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
             break;
         }
         case 'setResearchProject': {
-            const structure = ownedStructure(state, action.slotIndex, action.structureId);
-            if (structure && STRUCTURE_TYPES[structure.type].researchRate > 0) {
-                const unlocked = state.research[action.slotIndex]?.unlocked ?? [];
-                const valid =
-                    action.projectId === null || canResearch(unlocked, action.projectId);
-                if (valid) structure.researchProjectId = action.projectId;
+            const research = state.research[action.slotIndex];
+            if (!research || !isPlaying(state)) break;
+            if (!action.active) {
+                const idx = research.active.indexOf(action.projectId);
+                if (idx >= 0) research.active.splice(idx, 1);
+                break;
             }
+            if (research.active.includes(action.projectId)) break;
+            if (!hasCompletedResearchPlant(state, action.slotIndex)) break;
+            if (!canStartResearch(research.unlocked, action.projectId)) break;
+            research.active.push(action.projectId);
             break;
         }
         case 'setHoldFire': {

@@ -136,7 +136,6 @@ export function applyPlaceStructure(
         rallyX: null,
         rallyY: null,
         mineId: placement.mine?.id ?? null,
-        researchProjectId: null,
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,

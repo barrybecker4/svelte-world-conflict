@@ -4,7 +4,6 @@ import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import {
     artilleryHoldFireSelection,
-    availableProjectsFor,
     isStructureBuildable,
     producibleUnitsFor,
     structureIncomeLine
@@ -26,7 +25,6 @@ function addStructure(state: WarfrontState, owner: number, type: StructureState[
         rallyX: null,
         rallyY: null,
         mineId: null,
-        researchProjectId: null,
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
@@ -76,27 +74,6 @@ describe('producibleUnitsFor', () => {
         const factory = addStructure(state, 0, 'factory');
         factory.buildProgress = 0.4;
         expect(producibleUnitsFor(factory, new Set())).toEqual([]);
-    });
-});
-
-describe('availableProjectsFor', () => {
-    it('lists Research Plant projects respecting prerequisites', () => {
-        const state = makeTestState(1);
-        const plant = addStructure(state, 0, 'researchPlant');
-        const initial = availableProjectsFor(plant, new Set());
-        expect(initial).toContain('landHealth1');
-        expect(initial).toContain('improvedExtraction');
-        expect(initial).not.toContain('heavyVehicles');
-
-        const afterHealth2 = availableProjectsFor(plant, new Set(['landHealth2']));
-        expect(afterHealth2).toContain('heavyVehicles');
-        expect(afterHealth2).not.toContain('landHealth2');
-    });
-
-    it('returns empty when not a research plant', () => {
-        const state = makeTestState(1);
-        const factory = addStructure(state, 0, 'factory');
-        expect(availableProjectsFor(factory, new Set())).toEqual([]);
     });
 });
 

@@ -26,7 +26,6 @@ function addShield(state: ReturnType<typeof makeTestState>, owner: number, x: nu
         rallyX: null,
         rallyY: null,
         mineId: null,
-        researchProjectId: null,
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,

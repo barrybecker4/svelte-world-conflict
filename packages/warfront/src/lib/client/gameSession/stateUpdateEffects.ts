@@ -111,19 +111,20 @@ export function detectResearchFx(
     localSlotIndex: number
 ): Pick<StateUpdateEffects, 'playResearchStartSound' | 'playResearchCompleteSound' | 'newlyUnlockedResearch'> {
     let playResearchStartSound = false;
-    for (const id of Object.keys(next.structures)) {
-        const s = next.structures[id]!;
-        if (s.owner !== localSlotIndex) continue;
-        const before = prev.structures[id];
-        if (before && s.researchProjectId && s.researchProjectId !== before.researchProjectId) {
-            playResearchStartSound = true;
+    const prevResearch = prev.research[localSlotIndex];
+    const nextResearch = next.research[localSlotIndex];
+    if (prevResearch && nextResearch) {
+        const prevActive = new Set(prevResearch.active);
+        for (const id of nextResearch.active) {
+            if (!prevActive.has(id)) {
+                playResearchStartSound = true;
+                break;
+            }
         }
     }
 
     let playResearchCompleteSound = false;
     const newlyUnlockedResearch: ResearchProjectId[] = [];
-    const prevResearch = prev.research[localSlotIndex];
-    const nextResearch = next.research[localSlotIndex];
     if (prevResearch && nextResearch && nextResearch.unlocked.length > prevResearch.unlocked.length) {
         playResearchCompleteSound = true;
         const prevSet = new Set(prevResearch.unlocked);

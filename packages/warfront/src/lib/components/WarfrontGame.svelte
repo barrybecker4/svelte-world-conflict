@@ -26,7 +26,6 @@
     import MinimapPanel from '$lib/components/hud/MinimapPanel.svelte';
     import BattleResultsTable from '$lib/components/BattleResultsTable.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { summarizeSelection } from '$lib/game/ui/selectionSummary';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =
@@ -75,11 +74,25 @@
             : undefined
     );
     const localWon = $derived(latestState.winnerId !== undefined && latestState.winnerId === localSlotIndex);
-    const selectedStructureId = $derived(summarizeSelection(latestState, selection).structure?.id ?? null);
 
     function toggleTechTree(): void {
         if (!canCommand() && !techTreeOpen) return;
         techTreeOpen = !techTreeOpen;
+    }
+
+    function openTechTreeFromResearchPlant(ids: Set<string>): void {
+        if (!canCommand() || localSlotIndex === null || ids.size !== 1) return;
+        const id = ids.values().next().value;
+        if (!id) return;
+        const structure = latestState.structures[id];
+        if (
+            structure &&
+            structure.owner === localSlotIndex &&
+            structure.type === 'researchPlant' &&
+            structure.buildProgress >= 1
+        ) {
+            techTreeOpen = true;
+        }
     }
 
     function canCommand(): boolean {
@@ -147,7 +160,10 @@
             getLocalSlot: () => localSlotIndex,
             canCommand,
             submit,
-            onSelectionChange: ids => (selection = ids),
+            onSelectionChange: ids => {
+                selection = ids;
+                openTechTreeFromResearchPlant(ids);
+            },
             onModeChange: syncControllerMode,
             onToggleTechTree: () => {
                 if (techTreeOpen) techTreeOpen = false;
@@ -214,9 +230,9 @@
         submit({ type: 'setHoldFire', slotIndex: localSlotIndex, structureIds, holdFire });
     }
 
-    function handleSetResearch(structureId: string, projectId: ResearchProjectId | null): void {
+    function handleSetResearch(projectId: ResearchProjectId, active: boolean): void {
         if (localSlotIndex === null || !canCommand()) return;
-        submit({ type: 'setResearchProject', slotIndex: localSlotIndex, structureId, projectId });
+        submit({ type: 'setResearchProject', slotIndex: localSlotIndex, projectId, active });
     }
 
     function handleCancelStructure(structureId: string): void {
@@ -319,14 +335,10 @@
                                 onQueueUnit={handleQueueUnit}
                                 onClearQueue={handleClearQueue}
                                 onSetAutoBuild={handleSetAutoBuild}
-                                onSetResearch={handleSetResearch}
                                 onCancelStructure={handleCancelStructure}
                                 onSetHoldFire={handleSetHoldFire}
                                 onStop={() => controller?.stopSelected()}
                                 onAttackMove={() => controller?.setAttackMoveMode()}
-                                onOpenTechTree={() => {
-                                    techTreeOpen = true;
-                                }}
                             />
                         </div>
                     {/if}
@@ -335,7 +347,6 @@
                         open={techTreeOpen}
                         gameState={latestState}
                         {localSlotIndex}
-                        selectedStructureId={selectedStructureId}
                         onClose={() => (techTreeOpen = false)}
                         onSetResearch={handleSetResearch}
                         onNeedPlant={() =>

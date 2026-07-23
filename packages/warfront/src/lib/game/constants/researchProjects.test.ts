@@ -23,7 +23,6 @@ import {
     clipEdgeBetweenNodeBoxes,
     techTreeEdges
 } from '$lib/game/research/techTreeLayout';
-import { pickResearchPlantForProject } from '$lib/game/research/pickResearchPlant';
 import { reduceWarfront } from '$lib/game/actions/reduce';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
@@ -161,8 +160,8 @@ describe('tech tree layout', () => {
     });
 });
 
-describe('pickResearchPlantForProject', () => {
-    function addPlant(state: ReturnType<typeof makeTestState>, id: string, projectId: null | string = null) {
+describe('setResearchProject collective active set', () => {
+    function addPlant(state: ReturnType<typeof makeTestState>, id: string) {
         const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
         const plant: StructureState = {
             id,
@@ -178,7 +177,6 @@ describe('pickResearchPlantForProject', () => {
             rallyX: null,
             rallyY: null,
             mineId: null,
-            researchProjectId: projectId as StructureState['researchProjectId'],
             targetId: null,
             fireCooldown: 0,
             scanCooldown: 0,
@@ -192,43 +190,66 @@ describe('pickResearchPlantForProject', () => {
         return plant;
     }
 
-    it('prefers idle plant then selected plant', () => {
-        const state = makeTestState(1);
-        addPlant(state, 's_idle', null);
-        addPlant(state, 's_busy', 'landHealth1');
-        state.research[0]!.progress.landHealth1 = 0.9;
-
-        expect(pickResearchPlantForProject(state, 0, 'landDamage1', null)).toEqual({
-            structureId: 's_idle'
-        });
-        expect(pickResearchPlantForProject(state, 0, 'landDamage1', 's_busy')).toEqual({
-            structureId: 's_busy'
-        });
-    });
-
-    it('returns noPlant when none exist', () => {
-        const state = makeTestState(1);
-        expect(pickResearchPlantForProject(state, 0, 'landHealth1', null)).toEqual({
-            reason: 'noPlant'
-        });
-    });
-
-    it('assigns landDamage1 after economy unlocks (pick + reduce)', () => {
+    it('activates and deactivates projects without clearing progress', () => {
         const state = makeTestState(1);
         state.phase = 'playing';
+        addPlant(state, 's_plant');
         state.research[0]!.unlocked = ['improvedExtraction', 'efficientPower'];
-        addPlant(state, 's_idle', null);
-
-        expect(canStartResearch(state.research[0]!.unlocked, 'landDamage1')).toBe(true);
-        const pick = pickResearchPlantForProject(state, 0, 'landDamage1', null);
-        expect(pick).toEqual({ structureId: 's_idle' });
 
         reduceWarfront(state, {
             type: 'setResearchProject',
             slotIndex: 0,
-            structureId: 's_idle',
-            projectId: 'landDamage1'
+            projectId: 'landDamage1',
+            active: true
         });
-        expect(state.structures.s_idle!.researchProjectId).toBe('landDamage1');
+        expect(state.research[0]!.active).toEqual(['landDamage1']);
+
+        state.research[0]!.progress.landDamage1 = 0.4;
+        reduceWarfront(state, {
+            type: 'setResearchProject',
+            slotIndex: 0,
+            projectId: 'landDamage1',
+            active: false
+        });
+        expect(state.research[0]!.active).toEqual([]);
+        expect(state.research[0]!.progress.landDamage1).toBe(0.4);
+
+        reduceWarfront(state, {
+            type: 'setResearchProject',
+            slotIndex: 0,
+            projectId: 'landDamage1',
+            active: true
+        });
+        expect(state.research[0]!.active).toEqual(['landDamage1']);
+    });
+
+    it('rejects activation without a Research Plant', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+
+        reduceWarfront(state, {
+            type: 'setResearchProject',
+            slotIndex: 0,
+            projectId: 'landHealth1',
+            active: true
+        });
+        expect(state.research[0]!.active).toEqual([]);
+    });
+
+    it('assigns landDamage1 after economy unlocks', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        state.research[0]!.unlocked = ['improvedExtraction', 'efficientPower'];
+        addPlant(state, 's_idle');
+
+        expect(canStartResearch(state.research[0]!.unlocked, 'landDamage1')).toBe(true);
+
+        reduceWarfront(state, {
+            type: 'setResearchProject',
+            slotIndex: 0,
+            projectId: 'landDamage1',
+            active: true
+        });
+        expect(state.research[0]!.active).toEqual(['landDamage1']);
     });
 });

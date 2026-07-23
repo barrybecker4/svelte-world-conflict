@@ -21,7 +21,6 @@ function addCompletedStructure(state: WarfrontState, owner: number, type: Struct
         rallyX: null,
         rallyY: null,
         mineId: null,
-        researchProjectId: null,
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
@@ -126,8 +125,8 @@ describe('runEconomy', () => {
 
     it('completes research and unlocks the project', () => {
         const state = makeTestState(1);
-        const plant = addCompletedStructure(state, 0, 'researchPlant');
-        plant.researchProjectId = 'landHealth1';
+        addCompletedStructure(state, 0, 'researchPlant');
+        state.research[0]!.active = ['landHealth1'];
         state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
 
         let unlocked = false;
@@ -138,6 +137,38 @@ describe('runEconomy', () => {
         }
 
         expect(unlocked).toBe(true);
-        expect(plant.researchProjectId).toBeNull();
+        expect(state.research[0]!.active).not.toContain('landHealth1');
+        expect(state.research[0]!.progress.landHealth1).toBeUndefined();
+    });
+
+    it('splits one plant capacity equally across three active projects', () => {
+        const state = makeTestState(1);
+        addCompletedStructure(state, 0, 'researchPlant');
+        state.research[0]!.active = ['landHealth1', 'landDamage1', 'visionRange'];
+        state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
+
+        runEconomy(state, 1);
+
+        // capacity 1 / 3 projects / cost 25 → 1/75
+        expect(state.research[0]!.progress.landHealth1).toBeCloseTo(1 / 75, 5);
+        expect(state.research[0]!.progress.landDamage1).toBeCloseTo(1 / 75, 5);
+        // visionRange cost 30 → 1/90
+        expect(state.research[0]!.progress.visionRange).toBeCloseTo(1 / 90, 5);
+    });
+
+    it('three plants researching three projects match one plant on one project', () => {
+        const state = makeTestState(1);
+        addCompletedStructure(state, 0, 'researchPlant');
+        addCompletedStructure(state, 0, 'researchPlant');
+        addCompletedStructure(state, 0, 'researchPlant');
+        state.research[0]!.active = ['landHealth1', 'landDamage1', 'visionRange'];
+        state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
+
+        runEconomy(state, 1);
+
+        // capacity 3 / 3 = 1 per project → landHealth1 cost 25 → 1/25
+        expect(state.research[0]!.progress.landHealth1).toBeCloseTo(1 / 25, 5);
+        expect(state.research[0]!.progress.landDamage1).toBeCloseTo(1 / 25, 5);
+        expect(state.research[0]!.progress.visionRange).toBeCloseTo(1 / 30, 5);
     });
 });

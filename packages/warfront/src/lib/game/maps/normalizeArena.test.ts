@@ -22,3 +22,18 @@ describe('normalizeWarfrontState autoBuild', () => {
         expect(hq.autoBuild).toEqual([]);
     });
 });
+
+describe('normalizeWarfrontState research', () => {
+    it('ensures research.active exists and strips legacy plant assignments', () => {
+        const state = makeTestState(1);
+        const research = state.research[0]!;
+        delete (research as { active?: unknown }).active;
+        const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
+        (hq as { researchProjectId?: string | null }).researchProjectId = 'landHealth1';
+
+        normalizeWarfrontState(state);
+
+        expect(research.active).toEqual([]);
+        expect('researchProjectId' in hq).toBe(false);
+    });
+});

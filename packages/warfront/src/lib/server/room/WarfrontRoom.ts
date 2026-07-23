@@ -150,14 +150,14 @@ function parseClientAction(raw: unknown): WarfrontAction | null {
 
     if (
         type === 'setResearchProject' &&
-        typeof action.structureId === 'string' &&
-        (action.projectId === null || isResearchProject(action.projectId))
+        isResearchProject(action.projectId) &&
+        typeof action.active === 'boolean'
     ) {
         return {
             type: 'setResearchProject',
             slotIndex,
-            structureId: action.structureId,
-            projectId: action.projectId as ResearchProjectId | null
+            projectId: action.projectId as ResearchProjectId,
+            active: action.active
         };
     }
 

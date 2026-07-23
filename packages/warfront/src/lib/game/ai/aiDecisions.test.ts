@@ -40,7 +40,6 @@ function addStructure(
         rallyX: null,
         rallyY: null,
         mineId: null,
-        researchProjectId: null,
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
@@ -95,7 +94,7 @@ describe('manageResearch', () => {
         const player = makeTestPlayer(0, true);
         player.difficulty = 'medium';
         const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
-        const plant = addStructure(state, {
+        addStructure(state, {
             owner: 0,
             type: 'researchPlant',
             x: hq.x + 120,
@@ -119,14 +118,14 @@ describe('manageResearch', () => {
         const view = buildView(state, player, getAiConfig('medium'));
         manageResearch(state, view);
 
-        expect(plant.researchProjectId).toBe('advancedDefense');
+        expect(state.research[0]!.active).toEqual(['advancedDefense']);
     });
 
     it('assigns advancedArtillery once advancedDefense is unlocked', () => {
         const state = makeTestState(1);
         const player = makeTestPlayer(0, true);
         const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
-        const plant = addStructure(state, {
+        addStructure(state, {
             owner: 0,
             type: 'researchPlant',
             x: hq.x + 120,
@@ -151,6 +150,6 @@ describe('manageResearch', () => {
         const view = buildView(state, player, getAiConfig('medium'));
         manageResearch(state, view);
 
-        expect(plant.researchProjectId).toBe('advancedArtillery');
+        expect(state.research[0]!.active).toEqual(['advancedArtillery']);
     });
 });

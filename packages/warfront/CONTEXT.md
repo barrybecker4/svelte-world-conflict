@@ -31,7 +31,7 @@ One node on the tech tree — an unlock or a permanent upgrade.
 _Avoid_: research points, RP
 
 **Research Plant**:
-Structure that works one research project at a time over time; completed projects apply for that player.
+Structure that contributes to the player's collective researching ability. Capacity is split equally across all selected research projects; completed projects apply for that player.
 
 **Experimental units** (Plasma Siege Engine, Infernal Howitzer, Storm Colossus):
 Late-game assault units unlocked via separate tech-tree projects after Heavy Vehicles. Land combat research upgrades do not affect them. Each trades off range, durability, and splash differently.

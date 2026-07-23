@@ -38,7 +38,6 @@ function addStructure(
         rallyX: null,
         rallyY: null,
         mineId: null,
-        researchProjectId: null,
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,

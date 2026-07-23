@@ -1,10 +1,8 @@
 import { isStationaryArtillery, STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import {
-    RESEARCH_PROJECT_IDS,
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER,
-    canResearch,
     hasResearch,
     isEconomyUpgradeActive,
     type ResearchProjectId
@@ -76,16 +74,6 @@ export function producibleUnitsFor(
         const req = UNIT_TYPES[t].requiresResearch;
         return req === null || hasResearch(unlocked, req);
     });
-}
-
-export function availableProjectsFor(
-    structure: StructureState | null,
-    unlocked: ReadonlySet<ResearchProjectId>
-): ResearchProjectId[] {
-    if (!structure || structure.type !== 'researchPlant' || structure.buildProgress < 1) {
-        return [];
-    }
-    return RESEARCH_PROJECT_IDS.filter(id => canResearch(unlocked, id));
 }
 
 export function isStructureBuildable(

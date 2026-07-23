@@ -22,7 +22,6 @@ function addCompletedStructure(state: WarfrontState, owner: number, type: Struct
         rallyX: null,
         rallyY: null,
         mineId: null,
-        researchProjectId: null,
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
@@ -100,13 +99,13 @@ describe('factory unit-cap hold', () => {
 
     it('clears invalid research assignments that lack prerequisites', () => {
         const state = makeTestState(1);
-        const plant = addCompletedStructure(state, 0, 'researchPlant');
-        plant.researchProjectId = 'advancedArtillery';
+        addCompletedStructure(state, 0, 'researchPlant');
+        state.research[0]!.active = ['advancedArtillery'];
         state.research[0]!.unlocked = [];
 
         runEconomy(state, 1);
 
-        expect(plant.researchProjectId).toBeNull();
+        expect(state.research[0]!.active).toEqual([]);
         expect(state.research[0]!.unlocked).toEqual([]);
     });
 });

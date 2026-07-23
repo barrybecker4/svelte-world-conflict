@@ -67,7 +67,7 @@ export function createInitialState(gameId: string, players: Player[], settings?:
         player.structuresKilled = 0;
 
         state.economies[player.slotIndex] = createInitialEconomy() satisfies EconomyState;
-        state.research[player.slotIndex] = { unlocked: [], progress: {} } satisfies ResearchState;
+        state.research[player.slotIndex] = { unlocked: [], progress: {}, active: [] } satisfies ResearchState;
 
         const spawn = arena.spawns[i] ?? arena.spawns[0]!;
         spawnHqWithEngineers(state, player.slotIndex, spawn.x, spawn.y);
@@ -94,7 +94,6 @@ function spawnHqWithEngineers(state: WarfrontState, owner: number, x: number, y:
         rallyX: null,
         rallyY: null,
         mineId: null,
-        researchProjectId: null,
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,

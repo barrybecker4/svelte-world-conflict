@@ -2,13 +2,11 @@
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { BUILDABLE_STRUCTURES, STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
     import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-    import { RESEARCH_PROJECTS, type ResearchProjectId } from '$lib/game/constants/researchProjects';
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
     import {
         artilleryHoldFireSelection,
         isStructureBuildable,
         producibleUnitsFor,
-        projectProgressPercent,
         structureIncomeLine
     } from '$lib/game/ui/commandPanelModel';
 
@@ -22,12 +20,10 @@
         onQueueUnit: (structureId: string, type: UnitTypeId) => void;
         onClearQueue: (structureId: string) => void;
         onSetAutoBuild: (structureId: string, type: UnitTypeId) => void;
-        onSetResearch: (structureId: string, projectId: ResearchProjectId | null) => void;
         onCancelStructure: (structureId: string) => void;
         onSetHoldFire: (structureIds: string[], holdFire: boolean) => void;
         onStop: () => void;
         onAttackMove: () => void;
-        onOpenTechTree: () => void;
     }
 
     let {
@@ -40,12 +36,10 @@
         onQueueUnit,
         onClearQueue,
         onSetAutoBuild,
-        onSetResearch,
         onCancelStructure,
         onSetHoldFire,
         onStop,
-        onAttackMove,
-        onOpenTechTree
+        onAttackMove
     }: Props = $props();
 
     const summary = $derived(summarizeSelection(gameState, selection));
@@ -54,14 +48,18 @@
     const producibleUnits = $derived(producibleUnitsFor(summary.structure, unlocked));
     const structureIncome = $derived(structureIncomeLine(summary.structure, gameState));
     const artilleryFire = $derived(artilleryHoldFireSelection(gameState, selection, localSlotIndex));
-    const currentProject = $derived(
-        summary.structure?.researchProjectId
-            ? RESEARCH_PROJECTS[summary.structure.researchProjectId]
-            : null
+
+    /** Completed Research Plants open the tech tree; no command panel content. */
+    const hideForResearchPlant = $derived(
+        summary.unitIds.length === 0 &&
+            !artilleryFire &&
+            summary.structure?.owner === localSlotIndex &&
+            summary.structure?.type === 'researchPlant' &&
+            summary.structure.buildProgress >= 1
     );
 </script>
 
-{#if selection.size > 0}
+{#if selection.size > 0 && !hideForResearchPlant}
     <div class="command-panel" data-testid="command-panel">
         {#if summary.unitIds.length > 0}
             <div class="selection-info">
@@ -183,38 +181,6 @@
                     </div>
                 {/if}
                 <div class="hint">Right-click a unit to toggle auto-build. Click or right-click the map to set the rally point (double-click empty to deselect).</div>
-            {/if}
-
-            {#if s.owner === localSlotIndex && s.type === 'researchPlant' && s.buildProgress >= 1}
-                <div class="palette-title">Research</div>
-                <div class="research-list" data-testid="research-panel">
-                    {#if currentProject && s.researchProjectId}
-                        <div class="current-research" data-testid="current-research">
-                            <span>{currentProject.name}</span>
-                            <span class="research-progress"
-                                >{projectProgressPercent(research, s.researchProjectId)}%</span
-                            >
-                            <button
-                                class="research-btn"
-                                type="button"
-                                onclick={() => onSetResearch(s.id, null)}
-                                data-testid="cancel-research"
-                            >
-                                Cancel
-                            </button>
-                        </div>
-                    {:else}
-                        <span class="hint">No active project.</span>
-                    {/if}
-                    <button
-                        class="research-btn open-tree"
-                        type="button"
-                        onclick={onOpenTechTree}
-                        data-testid="open-tech-tree"
-                    >
-                        Open tech tree (Tab)
-                    </button>
-                </div>
             {/if}
         {/if}
     </div>
@@ -377,47 +343,6 @@
     .queue-chip.current {
         border: 1px solid #38bdf8;
         color: #7dd3fc;
-    }
-    .research-list {
-        display: flex;
-        flex-direction: column;
-        gap: 0.3rem;
-    }
-    .research-btn {
-        display: flex;
-        justify-content: space-between;
-        padding: 6px 9px;
-        min-height: 34px;
-        border-radius: 6px;
-        border: 1px solid #33415c;
-        background: #121a2e;
-        color: #e2e8f0;
-        font-size: 0.74rem;
-        cursor: pointer;
-    }
-    .research-btn:hover {
-        background: #1c2947;
-    }
-    .research-btn:focus-visible {
-        outline: 2px solid var(--game-accent, #38bdf8);
-        outline-offset: 1px;
-    }
-    .research-btn.open-tree {
-        justify-content: center;
-        border-color: #38bdf8;
-        color: #7dd3fc;
-    }
-    .current-research {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.35rem;
-        font-size: 0.74rem;
-        color: #e2e8f0;
-    }
-    .research-progress {
-        color: #a78bfa;
-        font-variant-numeric: tabular-nums;
     }
     .hint {
         font-size: 0.64rem;

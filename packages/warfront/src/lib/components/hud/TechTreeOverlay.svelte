@@ -4,6 +4,7 @@
         hasResearch,
         type ResearchProjectId
     } from '$lib/game/constants/researchProjects';
+    import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import {
         TECH_TREE_NODE_HEIGHT,
@@ -11,9 +12,9 @@
         calculateTechTreeLayout,
         techTreeEdges
     } from '$lib/game/research/techTreeLayout';
-    import { pickResearchPlantForProject } from '$lib/game/research/pickResearchPlant';
     import { researchTooltipContent } from '$lib/game/research/researchTooltip';
     import { projectProgressPercent } from '$lib/game/ui/commandPanelModel';
+    import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 
     const MARKER_DIM = 14;
     const MARKER_REF_X = 14;
@@ -23,21 +24,12 @@
         open: boolean;
         gameState: WarfrontState;
         localSlotIndex: number | null;
-        selectedStructureId: string | null;
         onClose: () => void;
-        onSetResearch: (structureId: string, projectId: ResearchProjectId | null) => void;
+        onSetResearch: (projectId: ResearchProjectId, active: boolean) => void;
         onNeedPlant: () => void;
     }
 
-    let {
-        open,
-        gameState,
-        localSlotIndex,
-        selectedStructureId,
-        onClose,
-        onSetResearch,
-        onNeedPlant
-    }: Props = $props();
+    let { open, gameState, localSlotIndex, onClose, onSetResearch, onNeedPlant }: Props = $props();
 
     const layout = calculateTechTreeLayout();
     const edges = techTreeEdges(layout);
@@ -49,15 +41,20 @@
 
     let hoveredId = $state<ResearchProjectId | null>(null);
 
-    const researchingIds = $derived.by(() => {
-        const ids = new Set<ResearchProjectId>();
-        if (localSlotIndex === null) return ids;
+    const researchingIds = $derived(new Set(research?.active ?? []));
+
+    const hasResearchPlant = $derived.by(() => {
+        if (localSlotIndex === null) return false;
         for (const s of Object.values(gameState.structures)) {
-            if (s.owner === localSlotIndex && s.researchProjectId) {
-                ids.add(s.researchProjectId);
+            if (
+                s.owner === localSlotIndex &&
+                STRUCTURE_TYPES[s.type].researchRate > 0 &&
+                isStructureComplete(s)
+            ) {
+                return true;
             }
         }
-        return ids;
+        return false;
     });
 
     const tooltip = $derived(hoveredId ? researchTooltipContent(hoveredId) : null);
@@ -75,19 +72,14 @@
         const state = nodeState(id);
         if (state === 'done' || state === 'locked') return;
         if (state === 'researching') {
-            for (const s of Object.values(gameState.structures)) {
-                if (s.owner === localSlotIndex && s.researchProjectId === id) {
-                    onSetResearch(s.id, null);
-                }
-            }
+            onSetResearch(id, false);
             return;
         }
-        const pick = pickResearchPlantForProject(gameState, localSlotIndex, id, selectedStructureId);
-        if ('reason' in pick) {
+        if (!hasResearchPlant) {
             onNeedPlant();
             return;
         }
-        onSetResearch(pick.structureId, id);
+        onSetResearch(id, true);
     }
 
     function onKey(e: KeyboardEvent) {
@@ -112,7 +104,7 @@
         <div class="panel">
             <header class="header">
                 <h2>Tech Tree</h2>
-                <p class="sub">Land research — hover a node for details; click available to assign a Research Plant</p>
+                <p class="sub">Land research — hover a node for details; click to start or pause. Capacity splits across active projects.</p>
                 <button class="close-btn" type="button" onclick={onClose} data-testid="tech-tree-close">Close</button>
             </header>
             <div class="viewport">

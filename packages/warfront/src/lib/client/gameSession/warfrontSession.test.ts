@@ -32,7 +32,6 @@ function addStructure(
         rallyX: null,
         rallyY: null,
         mineId: null,
-        researchProjectId: null,
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0,
@@ -117,11 +116,11 @@ describe('computeStateUpdateEffects construction audio', () => {
         expect(effects.playQueueSound).toBe(true);
     });
 
-    it('flags research start when a project is assigned', () => {
+    it('flags research start when a project is activated', () => {
         const prev = makeTestState(1);
-        const plant = addStructure(prev, 0, 'researchPlant', 1);
+        addStructure(prev, 0, 'researchPlant', 1);
         const next = structuredClone(prev);
-        next.structures[plant.id]!.researchProjectId = 'heavyVehicles';
+        next.research[0]!.active = ['heavyVehicles'];
         const effects = computeStateUpdateEffects(prev, next, 0);
         expect(effects.playResearchStartSound).toBe(true);
     });
