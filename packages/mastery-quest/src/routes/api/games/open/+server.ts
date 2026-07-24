@@ -1,7 +1,9 @@
 import type { RequestHandler } from './$types';
 import { createSimpleOpenGamesHandler } from 'multiplayer-framework/server';
-import { GameStorage } from '$lib/server/GameStorage';
+import { loadOpenGames } from '$lib/server/storage/GameStorage';
 
 export const GET: RequestHandler = createSimpleOpenGamesHandler({
-    createStorage: platform => GameStorage.create(platform as App.Platform)
+    createStorage: (platform: App.Platform) => ({
+        getOpenGames: () => loadOpenGames(platform)
+    })
 });
