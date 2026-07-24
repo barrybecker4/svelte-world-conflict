@@ -100,7 +100,7 @@ function fillPlayersFromSlots(
                     slot.name || `AI ${slot.slotIndex + 1}`,
                     slot.slotIndex,
                     true,
-                    slot.difficulty || 'easy'
+                    slot.difficulty || 'weak'
                 )
             );
         }
@@ -132,7 +132,7 @@ export function determineGameAttributes(
     }
 
     players.push(createPlayer(playerName.trim(), 0, false));
-    players.push(createPlayer('AI Player', 1, true, 'easy'));
+    players.push(createPlayer('AI Player', 1, true, 'weak'));
     return { gameStatus: 'ACTIVE', finalGameType: 'AI' };
 }
 

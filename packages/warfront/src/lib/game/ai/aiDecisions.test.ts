@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
-import { findAttackTarget } from '$lib/game/ai/aiArmy';
+import { findAttackTarget, manageArmy } from '$lib/game/ai/aiArmy';
+import { manageEconomy } from '$lib/game/ai/aiEconomy';
 import { pickUnitType } from '$lib/game/ai/aiProduction';
 import { manageResearch } from '$lib/game/ai/aiResearch';
 import { buildView } from '$lib/game/ai/aiView';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestPlayer, makeTestState } from '$lib/game/state/testStateFactory';
@@ -75,6 +77,23 @@ describe('pickUnitType', () => {
     });
 });
 
+describe('getAiConfig', () => {
+    it('defines weak softer than easy without income cheats', () => {
+        const weak = getAiConfig('weak');
+        const easy = getAiConfig('easy');
+
+        expect(weak.attackDelaySec).toBe(200);
+        expect(weak.attackWaveSize).toBeLessThan(easy.attackWaveSize);
+        expect(weak.maxExtractors).toBe(2);
+        expect(weak.maxPowerPlants).toBe(1);
+        expect(weak.defenderFraction).toBeGreaterThan(easy.defenderFraction);
+        expect(easy.maxPowerPlants).toBe(5);
+        expect(getAiConfig('hard').maxFactories).toBe(4);
+        expect(weak).not.toHaveProperty('incomeMultiplier');
+        expect(easy).not.toHaveProperty('incomeMultiplier');
+    });
+});
+
 describe('findAttackTarget', () => {
     it('targets the enemy HQ when that is the only enemy structure', () => {
         const state = makeTestState(2);
@@ -85,6 +104,92 @@ describe('findAttackTarget', () => {
 
         const target = findAttackTarget(state, view);
         expect(target).toEqual({ x: hq1.x, y: hq1.y });
+    });
+});
+
+describe('manageArmy', () => {
+    it('does not launch attack waves before attackDelaySec', () => {
+        const state = makeTestState(2);
+        state.phase = 'playing';
+        const player = state.players[0]!;
+        player.isAI = true;
+        player.difficulty = 'weak';
+        const config = getAiConfig('weak');
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        const enemyHq = Object.values(state.structures).find(s => s.owner === 1 && s.type === 'hq')!;
+
+        for (let i = 0; i < config.attackWaveSize; i++) {
+            addUnit(state, { owner: 0, type: 'tank', x: hq.x + 800, y: hq.y, orders: [] });
+        }
+
+        state.tick = Math.floor((config.attackDelaySec - 1) * WARFRONT_CONSTANTS.TICK_RATE_HZ);
+        const view = buildView(state, player, config);
+        manageArmy(state, view);
+
+        for (const unit of view.idleCombatUnits) {
+            const order = state.units[unit.id]!.orders[0];
+            expect(order?.kind).toBe('attackMove');
+            expect(order?.x).toBe(hq.x);
+            expect(order?.y).toBe(hq.y);
+            expect(order?.x).not.toBe(enemyHq.x);
+        }
+    });
+
+    it('launches attack waves after attackDelaySec when wave size is met', () => {
+        const state = makeTestState(2);
+        state.phase = 'playing';
+        const player = state.players[0]!;
+        player.isAI = true;
+        player.difficulty = 'weak';
+        const config = getAiConfig('weak');
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        const enemyHq = Object.values(state.structures).find(s => s.owner === 1 && s.type === 'hq')!;
+
+        for (let i = 0; i < config.attackWaveSize; i++) {
+            addUnit(state, { owner: 0, type: 'tank', x: hq.x + 100, y: hq.y, orders: [] });
+        }
+
+        state.tick = Math.floor(config.attackDelaySec * WARFRONT_CONSTANTS.TICK_RATE_HZ);
+        const view = buildView(state, player, config);
+        manageArmy(state, view);
+
+        const attackers = Object.values(state.units).filter(
+            u => u.owner === 0 && u.type === 'tank' && u.orders[0]?.kind === 'attackMove'
+        );
+        expect(attackers.length).toBeGreaterThan(0);
+        expect(attackers.some(u => u.orders[0]?.x === enemyHq.x && u.orders[0]?.y === enemyHq.y)).toBe(true);
+    });
+});
+
+describe('manageEconomy', () => {
+    it('respects maxPowerPlants for weak AI', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const player = state.players[0]!;
+        player.isAI = true;
+        player.difficulty = 'weak';
+        const config = getAiConfig('weak');
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+
+        addStructure(state, { owner: 0, type: 'extractor', x: hq.x + 80, y: hq.y });
+        addStructure(state, { owner: 0, type: 'extractor', x: hq.x + 160, y: hq.y });
+        addStructure(state, { owner: 0, type: 'powerPlant', x: hq.x, y: hq.y + 120 });
+        addStructure(state, { owner: 0, type: 'factory', x: hq.x - 120, y: hq.y });
+        addUnit(state, { owner: 0, type: 'engineer', x: hq.x + 40, y: hq.y + 40, orders: [] });
+
+        state.economies[0]!.energy = 0;
+        state.economies[0]!.energyIncome = 0;
+        state.economies[0]!.energyDrain = 100;
+
+        const before = Object.values(state.structures).filter(s => s.owner === 0 && s.type === 'powerPlant').length;
+        const view = buildView(state, player, config);
+        manageEconomy(state, view);
+        const after = Object.values(state.structures).filter(s => s.owner === 0 && s.type === 'powerPlant').length;
+        const engineer = Object.values(state.units).find(u => u.owner === 0 && u.type === 'engineer')!;
+
+        expect(before).toBe(1);
+        expect(after).toBe(1);
+        expect(engineer.orders[0]?.kind === 'build' ? engineer.orders[0].structureType : null).not.toBe('powerPlant');
     });
 });
 
