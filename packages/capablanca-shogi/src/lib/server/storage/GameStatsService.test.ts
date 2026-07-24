@@ -66,6 +66,7 @@ function minimalGame(players: Player_[]): GameRecord {
         },
         createdAt: Date.now(),
         lastMoveAt: Date.now(),
+        lastUpdateAt: Date.now(),
         currentPlayerSlot: 0
     };
 }

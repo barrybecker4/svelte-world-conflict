@@ -66,6 +66,7 @@ export async function joinQuantumGame(page: Page, gameId: string, playerName: st
 
     const joinJson = (await joinRes.json()) as {
         player?: { slotIndex: number; name: string };
+        game?: { status?: string };
         gameStarted?: boolean;
         error?: string;
     };
@@ -94,7 +95,8 @@ export async function joinQuantumGame(page: Page, gameId: string, playerName: st
 
     await navigateToGame(page, gameId);
 
-    if (joinJson.gameStarted) {
+    const started = joinJson.gameStarted === true || joinJson.game?.status === 'ACTIVE';
+    if (started) {
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: TIMEOUTS.GAME_LOAD });
     }
 }

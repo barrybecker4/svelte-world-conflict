@@ -59,6 +59,8 @@ export interface GameRecord {
     gameState: CSCState;
     createdAt: number;
     lastMoveAt: number;
+    /** Optimistic-concurrency version for lobby join / pending saves. */
+    lastUpdateAt: number;
     currentPlayerSlot: number;
     hostSlotIndex?: 0 | 1;
 }

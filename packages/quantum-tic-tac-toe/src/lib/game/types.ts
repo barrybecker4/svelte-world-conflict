@@ -72,6 +72,8 @@ export interface GameRecord {
     quantumState: QuantumTTTState;
     createdAt: number;
     lastMoveAt: number;
+    /** Optimistic-concurrency version for lobby join / pending saves. */
+    lastUpdateAt: number;
     currentPlayerSlot: number;
     /** Slot index of the player who created the game (for lobby / UI). */
     hostSlotIndex?: 0 | 1;

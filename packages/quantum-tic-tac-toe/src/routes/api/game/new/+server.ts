@@ -124,6 +124,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             quantumState: createInitialState(gameId),
             createdAt: now,
             lastMoveAt: now,
+            lastUpdateAt: now,
             currentPlayerSlot: 0,
             hostSlotIndex
         };

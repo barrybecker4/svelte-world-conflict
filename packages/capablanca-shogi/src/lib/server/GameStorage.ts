@@ -1,6 +1,7 @@
 import { KVStorage } from './KVStorage';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { GameStatsService } from './storage/GameStatsService';
+import { assertPendingVersionUnchanged } from 'multiplayer-framework/shared';
 
 const OPEN_GAMES_KEY = 'csc_open_games';
 const GAME_KEY_PREFIX = 'csc_game:';
@@ -19,23 +20,36 @@ export class GameStorage {
         return new GameStorage(new KVStorage(platform), platform);
     }
 
-    async loadGame(gameId: string): Promise<GameRecord | null> {
-        return this.kv.get<GameRecord>(`${GAME_KEY_PREFIX}${gameId}`);
+    async loadLobbyGame(gameId: string): Promise<GameRecord | null> {
+        return this.loadGame(gameId);
     }
 
-    async saveGame(game: GameRecord): Promise<void> {
+    async loadGame(gameId: string): Promise<GameRecord | null> {
+        const game = await this.kv.get<GameRecord>(`${GAME_KEY_PREFIX}${gameId}`);
+        if (game && game.lastUpdateAt == null) {
+            game.lastUpdateAt = game.lastMoveAt ?? game.createdAt;
+        }
+        return game;
+    }
+
+    async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        if (expectedLastUpdateAt !== undefined) {
+            const current = await this.loadGame(game.gameId);
+            assertPendingVersionUnchanged(expectedLastUpdateAt, current);
+        }
+
         const previous = await this.loadGame(game.gameId);
         const statusChanged = !previous || previous.status !== game.status;
 
         await this.kv.put(`${GAME_KEY_PREFIX}${game.gameId}`, game);
 
-        if (statusChanged) {
-            if (game.status === 'ACTIVE' || game.status === 'COMPLETED') {
-                await this.removeFromOpenGamesList(game.gameId);
-            } else if (game.status === 'PENDING') {
-                await this.addToOpenGamesList(game);
-            }
+        if (game.status === 'PENDING') {
+            await this.addToOpenGamesList(game);
+        } else if (statusChanged && (game.status === 'ACTIVE' || game.status === 'COMPLETED')) {
+            await this.removeFromOpenGamesList(game.gameId);
+        }
 
+        if (statusChanged) {
             const statsService = GameStatsService.create(this.platform);
             if (game.status === 'ACTIVE') {
                 await statsService.recordGameStarted(game);
