@@ -1,11 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
 import { armAnsweringPhaseDeadline } from '$lib/game/phases';
+import type { GameRecord } from '$lib/game/types';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 
 function validPositive(n: unknown): n is number {
     return typeof n === 'number' && Number.isFinite(n) && n > 0;
@@ -38,51 +40,59 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'guess must lie between low and high' }, { status: 400 });
         }
 
+        const reasoning =
+            typeof body.reasoning === 'string' ? body.reasoning.trim().slice(0, 2000) : undefined;
+
         const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.loadGame(gameId!);
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
-        }
-        if (game.status !== 'ACTIVE') {
-            return json({ error: 'Game is not active' }, { status: 400 });
-        }
-        if (game.fermi.phase !== 'ANSWERING') {
-            return json({ error: 'Submissions are only accepted during the answering phase' }, { status: 400 });
-        }
+        const outcome = await mutateGameRecordWithRetry<GameRecord>({
+            storage,
+            gameId: gameId!,
+            apply: (game, now) => {
+                if (game.status !== 'ACTIVE') {
+                    return { ok: false, status: 400, error: 'Game is not active' };
+                }
+                if (game.fermi.phase !== 'ANSWERING') {
+                    return {
+                        ok: false,
+                        status: 400,
+                        error: 'Submissions are only accepted during the answering phase'
+                    };
+                }
 
-        const player = game.players.find(p => p.slotIndex === slot);
-        if (!player?.name) {
-            return json({ error: 'Invalid player slot' }, { status: 400 });
-        }
+                const player = game.players.find(p => p.slotIndex === slot);
+                if (!player?.name) {
+                    return { ok: false, status: 400, error: 'Invalid player slot' };
+                }
 
-        const reasoning = typeof body.reasoning === 'string' ? body.reasoning.trim().slice(0, 2000) : undefined;
+                game.fermi.submissions[String(slot)] = {
+                    guess,
+                    low,
+                    high,
+                    reasoning: reasoning || undefined,
+                    submittedAt: now
+                };
+                armAnsweringPhaseDeadline(game, now);
+                return { ok: true };
+            }
+        });
 
-        const now = Date.now();
-        game.fermi.submissions[String(slot)] = {
-            guess,
-            low,
-            high,
-            reasoning: reasoning || undefined,
-            submittedAt: now
-        };
-        armAnsweringPhaseDeadline(game, now);
-
-        const expected = game.lastUpdateAt;
-        await storage.saveGame(game, expected);
-        await WebSocketNotifications.gameUpdate(game);
-
-        return json({ success: true, game: redactGameForApi(game, slot) });
-    } catch (error) {
-        if (error instanceof VersionConflictError) {
+        if (outcome.kind === 'error') {
             return json(
                 {
-                    error: error.message,
-                    expectedLastUpdateAt: error.expectedLastUpdateAt,
-                    actualLastUpdateAt: error.actualLastUpdateAt
+                    error: outcome.error,
+                    expectedLastUpdateAt: outcome.expectedLastUpdateAt,
+                    actualLastUpdateAt: outcome.actualLastUpdateAt
                 },
-                { status: 409 }
+                { status: outcome.status }
             );
         }
+        if (outcome.kind === 'rejected') {
+            return json({ error: outcome.reason }, { status: 400 });
+        }
+
+        await WebSocketNotifications.gameUpdate(outcome.game);
+        return json({ success: true, game: redactGameForApi(outcome.game, slot) });
+    } catch (error) {
         return handleApiError(error, 'submitting answer');
     }
 };

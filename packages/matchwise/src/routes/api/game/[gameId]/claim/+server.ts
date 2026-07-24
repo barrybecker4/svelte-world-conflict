@@ -1,13 +1,17 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/GameStorage';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
-import { claimMatch } from '$lib/game/logic';
+import { claimMatch, type ClaimResult } from '$lib/game/logic';
+import type { GameRecord } from '$lib/game/types';
 import { parseClaimBody } from '$lib/server/requestBodies';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
+
+type ClaimData = { result: ClaimResult; completed: boolean };
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -20,36 +24,38 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         const plat = requirePlatform(platform);
         const storage = GameStorage.create(plat);
-        const game = await storage.loadGame(gameId!);
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
-        }
-        if (game.status !== 'ACTIVE') {
-            return json({ error: 'Game is not active' }, { status: 400 });
-        }
 
-        const player = game.players.find(p => p.slotIndex === slot);
-        if (!player?.name) {
-            return json({ error: 'Invalid player slot' }, { status: 403 });
-        }
+        const outcome = await mutateGameRecordWithRetry<GameRecord, ClaimData>({
+            storage,
+            gameId: gameId!,
+            apply: game => {
+                if (game.status !== 'ACTIVE') {
+                    return { ok: false, status: 400, error: 'Game is not active' };
+                }
 
-        const expectedVersion = game.lastUpdateAt;
-        const result = claimMatch(game, slot, cardIds);
-        const completed = game.matchwise.winnerSlots != null;
-        game.lastUpdateAt = Date.now();
+                const player = game.players.find(p => p.slotIndex === slot);
+                if (!player?.name) {
+                    return { ok: false, status: 403, error: 'Invalid player slot' };
+                }
 
-        try {
-            await storage.saveGame(game, expectedVersion);
-        } catch (e) {
-            if (e instanceof VersionConflictError) {
-                return json({ error: e.message }, { status: 409 });
+                const result = claimMatch(game, slot, cardIds);
+                const completed = game.matchwise.winnerSlots != null;
+                game.lastUpdateAt = Date.now();
+                return { ok: true, data: { result, completed } };
             }
-            throw e;
+        });
+
+        if (outcome.kind === 'error') {
+            return json({ error: outcome.error }, { status: outcome.status });
+        }
+        if (outcome.kind === 'rejected') {
+            return json({ error: outcome.reason }, { status: 400 });
         }
 
-        await WebSocketNotifications.gameUpdate(game);
+        const { result, completed } = outcome.data;
+        await WebSocketNotifications.gameUpdate(outcome.game);
         if (completed) {
-            await GameStatsService.create(plat).recordGameCompleted(game);
+            await GameStatsService.create(plat).recordGameCompleted(outcome.game);
             await WebSocketNotifications.lobbyGameRemoved(gameId!);
         }
 
@@ -57,7 +63,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             ok: result.ok,
             reason: result.reason,
             pointsDelta: result.pointsDelta,
-            game: redactGameForApi(game, slot)
+            game: redactGameForApi(outcome.game, slot)
         });
     } catch (error) {
         return handleApiError(error, 'claiming match');

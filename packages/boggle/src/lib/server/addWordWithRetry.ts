@@ -1,9 +1,8 @@
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 import type { GameRecord } from '$lib/game/types';
 import { isPlayingPhase } from '$lib/game/phases';
 import { validateWordSubmission } from '$lib/game/pathValidation';
-import { VersionConflictError, type GameStorage } from './GameStorage';
-
-const DEFAULT_MAX_ATTEMPTS = 5;
+import type { GameStorage } from './GameStorage';
 
 export type AddWordOutcome =
     | { kind: 'success'; word: string; game: GameRecord }
@@ -19,56 +18,46 @@ export async function addWordWithRetry(
     gameId: string,
     slot: number,
     rawWord: string,
-    maxAttempts = DEFAULT_MAX_ATTEMPTS
+    maxAttempts = 5
 ): Promise<AddWordOutcome> {
-    let lastConflict: VersionConflictError | null = null;
-
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const game = await storage.loadGame(gameId);
-        if (!game) {
-            return { kind: 'error', status: 404, error: 'Game not found' };
-        }
-        if (!isPlayingPhase(game)) {
-            return { kind: 'error', status: 400, error: 'Word entry is closed' };
-        }
-        if (Date.now() >= game.boggle.phaseEndsAt) {
-            return { kind: 'error', status: 400, error: 'Time is up' };
-        }
-
-        const player = game.players.find(p => p.slotIndex === slot);
-        if (!player?.name) {
-            return { kind: 'error', status: 403, error: 'Invalid player slot' };
-        }
-
-        const key = String(slot);
-        const existing = game.boggle.wordsBySlot[key] ?? [];
-        const validation = validateWordSubmission(game.boggle.grid, rawWord);
-        if (!validation.ok) {
-            return { kind: 'rejected', reason: validation.reason };
-        }
-
-        if (existing.some(w => w.toUpperCase() === validation.word)) {
-            return { kind: 'rejected', reason: 'Already submitted' };
-        }
-
-        const expectedLastUpdateAt = game.lastUpdateAt;
-        game.boggle.wordsBySlot[key] = [...existing, validation.word];
-
-        try {
-            await storage.saveGame(game, expectedLastUpdateAt);
-            return { kind: 'success', word: validation.word, game };
-        } catch (e) {
-            if (e instanceof VersionConflictError) {
-                lastConflict = e;
-                continue;
+    const outcome = await mutateGameRecordWithRetry<GameRecord, string>({
+        storage,
+        gameId,
+        maxAttempts,
+        apply: game => {
+            if (!isPlayingPhase(game)) {
+                return { ok: false, status: 400, error: 'Word entry is closed' };
             }
-            throw e;
-        }
-    }
+            if (Date.now() >= game.boggle.phaseEndsAt) {
+                return { ok: false, status: 400, error: 'Time is up' };
+            }
 
-    return {
-        kind: 'error',
-        status: 409,
-        error: lastConflict?.message ?? 'Game was modified by another request. Please retry.'
-    };
+            const player = game.players.find(p => p.slotIndex === slot);
+            if (!player?.name) {
+                return { ok: false, status: 403, error: 'Invalid player slot' };
+            }
+
+            const key = String(slot);
+            const existing = game.boggle.wordsBySlot[key] ?? [];
+            const validation = validateWordSubmission(game.boggle.grid, rawWord);
+            if (!validation.ok) {
+                return { ok: false, reason: validation.reason };
+            }
+
+            if (existing.some(w => w.toUpperCase() === validation.word)) {
+                return { ok: false, reason: 'Already submitted' };
+            }
+
+            game.boggle.wordsBySlot[key] = [...existing, validation.word];
+            return { ok: true, data: validation.word };
+        }
+    });
+
+    if (outcome.kind === 'success') {
+        return { kind: 'success', word: outcome.data, game: outcome.game };
+    }
+    if (outcome.kind === 'rejected') {
+        return { kind: 'rejected', reason: outcome.reason };
+    }
+    return { kind: 'error', status: outcome.status, error: outcome.error };
 }

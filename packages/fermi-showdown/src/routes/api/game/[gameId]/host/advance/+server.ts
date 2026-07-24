@@ -1,10 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { forceHostPhaseSkip } from '$lib/game/phases';
+import type { GameRecord } from '$lib/game/types';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -13,28 +15,31 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const slot = body.playerSlotIndex;
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.loadGame(gameId!);
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
+        const outcome = await mutateGameRecordWithRetry<GameRecord>({
+            storage,
+            gameId: gameId!,
+            apply: (game, now) => {
+                if (typeof slot !== 'number' || slot !== game.hostSlotIndex) {
+                    return { ok: false, status: 403, error: 'Only the host can advance the phase' };
+                }
+                if (game.status !== 'ACTIVE') {
+                    return { ok: false, status: 400, error: 'Game is not active' };
+                }
+                forceHostPhaseSkip(game, now);
+                return { ok: true };
+            }
+        });
+
+        if (outcome.kind === 'error') {
+            return json({ error: outcome.error }, { status: outcome.status });
         }
-        if (typeof slot !== 'number' || slot !== game.hostSlotIndex) {
-            return json({ error: 'Only the host can advance the phase' }, { status: 403 });
-        }
-        if (game.status !== 'ACTIVE') {
-            return json({ error: 'Game is not active' }, { status: 400 });
+        if (outcome.kind === 'rejected') {
+            return json({ error: outcome.reason }, { status: 400 });
         }
 
-        const now = Date.now();
-        const expected = game.lastUpdateAt;
-        forceHostPhaseSkip(game, now);
-        await storage.saveGame(game, expected);
-        await WebSocketNotifications.gameUpdate(game);
-
-        return json({ success: true, game });
+        await WebSocketNotifications.gameUpdate(outcome.game);
+        return json({ success: true, game: outcome.game });
     } catch (error) {
-        if (error instanceof VersionConflictError) {
-            return json({ error: error.message }, { status: 409 });
-        }
         return handleApiError(error, 'host advance');
     }
 };

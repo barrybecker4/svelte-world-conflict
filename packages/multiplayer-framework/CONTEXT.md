@@ -111,6 +111,10 @@ _Avoid_: copying tank/space join route bodies; notifying inside `startGame` when
 HTTP factory `createArenaHostStartHandler` for the same arena lobbies: require `playerSlotIndex`, Host = lowest non-AI seat (`getHostSlotIndex`), activate-only `startGame`, then **Waiting room notify** via `notifyRosterChange(started=true)`. Distinct from party `createHostStartHandler` (named-seat `hostSlotIndex` + in-memory activate).
 _Avoid_: unauthenticated arena start; stretching party hostStart onto Tick Room activate; notifying inside `startGame`
 
+**Game record OCC mutate**:
+Shared helper `mutateGameRecordWithRetry` in `shared/storage/mutateGameRecord.ts`: load → optional prepare → apply → `saveGame(expectedLastUpdateAt)` with retries on **VersionConflictError**. Apply returns success, domain rejection (no retry), or hard abort (status + error). **Game packages** supply only `apply` (and optional `prepare`); do not re-copy OCC loops in action routes.
+_Avoid_: per-route load/save/409 loops; saving ACTIVE mutations without expected version; treating domain rejection as version conflict
+
 **Named Seat Party Route Kit**:
 `createNamedSeatPartyRouteKit` (+ `createNamedSeatLobbyReadyApplyJoin` / color-seat helpers) bundles join and optional pending-disconnect `player-event` for colored named-seat party Games. Storage is **Named-seat lobby storage** (`loadLobbyGame` + `loadGame` + `saveGame`). **Game packages** keep one thin adapter module that supplies storage, colors, `applyJoin` (or lobby-ready helper), redact, notify, and optional `onSuccess` / rejoin / verifyMode — not twin copy-paste `+server.ts` files.
 _Avoid_: empty per-game `WebSocketWorkerGameRecordStore` subclasses (use `createWorkerGameRecordStore`); re-inlining identical player-event adapters; Party Route Kit storage as a union of differently named load methods

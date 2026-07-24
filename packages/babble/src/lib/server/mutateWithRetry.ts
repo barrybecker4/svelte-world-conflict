@@ -1,4 +1,5 @@
-import { VersionConflictError, type GameStorage } from './GameStorage';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
+import type { GameStorage } from './GameStorage';
 import {
     applyExchange,
     applyPass,
@@ -6,8 +7,6 @@ import {
     applyTurnTimeoutPass
 } from '$lib/game/play/apply';
 import type { GameRecord, PlacementTile } from '$lib/game/types';
-
-const DEFAULT_MAX_ATTEMPTS = 5;
 
 export type MutateOutcome =
     | { kind: 'success'; game: GameRecord }
@@ -17,41 +16,42 @@ export type MutateOutcome =
 async function mutateWithRetry(
     storage: Pick<GameStorage, 'loadGame' | 'saveGame'>,
     gameId: string,
-    apply: (game: GameRecord, now: number) => { ok: true } | { ok: false; reason: string; invalidWords?: string[] },
-    maxAttempts = DEFAULT_MAX_ATTEMPTS
+    apply: (
+        game: GameRecord,
+        now: number
+    ) => { ok: true } | { ok: false; reason: string; invalidWords?: string[] }
 ): Promise<MutateOutcome> {
-    let lastConflict: VersionConflictError | null = null;
-
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const game = await storage.loadGame(gameId);
-        if (!game) return { kind: 'error', status: 404, error: 'Game not found' };
-
-        const now = Date.now();
-        applyTurnTimeoutPass(game, now);
-
-        const result = apply(game, now);
-        if (!result.ok) {
-            return { kind: 'rejected', reason: result.reason, invalidWords: result.invalidWords };
-        }
-
-        const expectedLastUpdateAt = game.lastUpdateAt;
-        try {
-            await storage.saveGame(game, expectedLastUpdateAt);
-            return { kind: 'success', game };
-        } catch (e) {
-            if (e instanceof VersionConflictError) {
-                lastConflict = e;
-                continue;
+    const outcome = await mutateGameRecordWithRetry({
+        storage,
+        gameId,
+        prepare: (game, now) => {
+            applyTurnTimeoutPass(game, now);
+        },
+        apply: (game, now) => {
+            const result = apply(game, now);
+            if (!result.ok) {
+                return {
+                    ok: false as const,
+                    reason: result.reason,
+                    details: result.invalidWords ? { invalidWords: result.invalidWords } : undefined
+                };
             }
-            throw e;
+            return { ok: true as const };
         }
-    }
+    });
 
-    return {
-        kind: 'error',
-        status: 409,
-        error: lastConflict?.message ?? 'Game was modified by another request. Please retry.'
-    };
+    if (outcome.kind === 'rejected') {
+        const invalidWords = outcome.details?.invalidWords;
+        return {
+            kind: 'rejected',
+            reason: outcome.reason,
+            invalidWords: Array.isArray(invalidWords) ? (invalidWords as string[]) : undefined
+        };
+    }
+    if (outcome.kind === 'error') {
+        return { kind: 'error', status: outcome.status, error: outcome.error };
+    }
+    return { kind: 'success', game: outcome.game };
 }
 
 export function placeWithRetry(

@@ -1,12 +1,14 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/GameStorage';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/wire/redact';
 import { applySetCell } from '$lib/game/play/setCell';
+import type { GameRecord } from '$lib/game/types';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -32,45 +34,46 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             return json({ error: 'playerSlotIndex, row, col, and value are required' }, { status: 400 });
         }
 
-        const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.loadGame(gameId!);
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
-        }
+        const plat = requirePlatform(platform);
+        const storage = GameStorage.create(plat);
 
-        const player = game.players.find(p => p.slotIndex === slot);
-        if (!player?.name.trim()) {
-            return json({ error: 'Invalid player slot' }, { status: 403 });
-        }
+        const outcome = await mutateGameRecordWithRetry<GameRecord, { gameEnded: boolean }>({
+            storage,
+            gameId: gameId!,
+            apply: (game, now) => {
+                const player = game.players.find(p => p.slotIndex === slot);
+                if (!player?.name.trim()) {
+                    return { ok: false, status: 403, error: 'Invalid player slot' };
+                }
 
-        const now = Date.now();
-        const result = applySetCell(game, slot, row, col, value, now);
-        if (!result.ok) {
+                const result = applySetCell(game, slot, row, col, value, now);
+                if (!result.ok) {
+                    return { ok: false, reason: result.reason ?? 'Invalid move' };
+                }
+                return { ok: true, data: { gameEnded: result.gameEnded ?? false } };
+            }
+        });
+
+        if (outcome.kind === 'error') {
+            return json({ error: outcome.error }, { status: outcome.status });
+        }
+        if (outcome.kind === 'rejected') {
             return json(
-                { ok: false, reason: result.reason, error: result.reason },
+                { ok: false, reason: outcome.reason, error: outcome.reason },
                 { status: 400 }
             );
         }
 
-        try {
-            await storage.saveGame(game);
-        } catch (e) {
-            if (e instanceof VersionConflictError) {
-                return json({ error: 'Version conflict — please retry' }, { status: 409 });
-            }
-            throw e;
+        if (outcome.data.gameEnded) {
+            await GameStatsService.create(plat).recordGameCompleted(outcome.game);
         }
 
-        if (result.gameEnded) {
-            await GameStatsService.create(requirePlatform(platform)).recordGameCompleted(game);
-        }
-
-        await WebSocketNotifications.gameUpdate(game);
+        await WebSocketNotifications.gameUpdate(outcome.game);
 
         return json({
             ok: true,
-            gameEnded: result.gameEnded ?? false,
-            game: redactGameForApi(game, slot)
+            gameEnded: outcome.data.gameEnded,
+            game: redactGameForApi(outcome.game, slot)
         });
     } catch (error) {
         return handleApiError(error, 'setting cell');

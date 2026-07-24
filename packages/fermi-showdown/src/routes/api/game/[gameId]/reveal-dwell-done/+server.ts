@@ -1,11 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { GameStorage, VersionConflictError } from '$lib/server/GameStorage';
+import { GameStorage } from '$lib/server/GameStorage';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
 import { acknowledgeRevealDwell } from '$lib/game/phases';
+import type { GameRecord } from '$lib/game/types';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -18,39 +20,46 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.loadGame(gameId!);
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
-        }
-        if (game.status !== 'ACTIVE') {
-            return json({ error: 'Game is not active' }, { status: 400 });
-        }
+        const outcome = await mutateGameRecordWithRetry<GameRecord>({
+            storage,
+            gameId: gameId!,
+            apply: (game, now) => {
+                if (game.status !== 'ACTIVE') {
+                    return { ok: false, status: 400, error: 'Game is not active' };
+                }
 
-        const now = Date.now();
-        const ok = acknowledgeRevealDwell(game, slot, now);
-        if (!ok) {
-            if (game.fermi.phase !== 'REVEAL') {
-                return json({ error: 'Reveal dwell can only be acknowledged during reveal' }, { status: 400 });
+                const ok = acknowledgeRevealDwell(game, slot, now);
+                if (!ok) {
+                    if (game.fermi.phase !== 'REVEAL') {
+                        return {
+                            ok: false,
+                            status: 400,
+                            error: 'Reveal dwell can only be acknowledged during reveal'
+                        };
+                    }
+                    return { ok: false, status: 400, error: 'Invalid player slot' };
+                }
+                return { ok: true };
             }
-            return json({ error: 'Invalid player slot' }, { status: 400 });
-        }
+        });
 
-        const expected = game.lastUpdateAt;
-        await storage.saveGame(game, expected);
-        await WebSocketNotifications.gameUpdate(game);
-
-        return json({ success: true, game: redactGameForApi(game, slot) });
-    } catch (error) {
-        if (error instanceof VersionConflictError) {
+        if (outcome.kind === 'error') {
             return json(
                 {
-                    error: error.message,
-                    expectedLastUpdateAt: error.expectedLastUpdateAt,
-                    actualLastUpdateAt: error.actualLastUpdateAt
+                    error: outcome.error,
+                    expectedLastUpdateAt: outcome.expectedLastUpdateAt,
+                    actualLastUpdateAt: outcome.actualLastUpdateAt
                 },
-                { status: 409 }
+                { status: outcome.status }
             );
         }
+        if (outcome.kind === 'rejected') {
+            return json({ error: outcome.reason }, { status: 400 });
+        }
+
+        await WebSocketNotifications.gameUpdate(outcome.game);
+        return json({ success: true, game: redactGameForApi(outcome.game, slot) });
+    } catch (error) {
         return handleApiError(error, 'reveal dwell done');
     }
 };
