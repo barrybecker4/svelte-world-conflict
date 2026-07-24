@@ -63,6 +63,10 @@ interface ScorchStamp {
 
 const EXPERIMENTAL_UNIT_TYPES = new Set<string>(['plasmaEngine', 'infernalHowitzer', 'stormColossus']);
 
+function experimentalAttackPulseDurationSec(type: string): number {
+    return type === 'infernalHowitzer' ? 0.4 : 0.28;
+}
+
 interface EntityVisual {
     root: Container;
     detail: Sprite;
@@ -85,6 +89,10 @@ interface EntityVisual {
     curY: number;
     curHeading: number;
     lastTick: number;
+    /** Last synced fireCooldown; used to detect experimental attack accents. */
+    prevFireCooldown: number;
+    /** performance.now()/1000 deadline for experimental attack overlay pulse. */
+    attackPulseUntilSec: number;
 }
 
 interface Ghost {
@@ -372,6 +380,13 @@ export class WarfrontRenderer {
                 visual.curHeading = unit.heading;
                 visual.lastTick = state.tick;
             }
+            if (EXPERIMENTAL_UNIT_TYPES.has(unit.type)) {
+                if (unit.fireCooldown > visual.prevFireCooldown) {
+                    visual.attackPulseUntilSec =
+                        performance.now() * 0.001 + experimentalAttackPulseDurationSec(unit.type);
+                }
+                visual.prevFireCooldown = unit.fireCooldown;
+            }
             this.refreshUnitOverlay(visual, unit);
         }
         for (const [id, visual] of this.visuals) {
@@ -479,7 +494,9 @@ export class WarfrontRenderer {
             curX: x,
             curY: y,
             curHeading: heading,
-            lastTick: this.state?.tick ?? 0
+            lastTick: this.state?.tick ?? 0,
+            prevFireCooldown: 0,
+            attackPulseUntilSec: 0
         };
         this.visuals.set(id, visual);
         (kind === 'unit' ? this.unitLayer : this.structureLayer).addChild(root);
@@ -722,7 +739,10 @@ export class WarfrontRenderer {
             }
 
             if (visual.kind === 'unit' && EXPERIMENTAL_UNIT_TYPES.has(visual.type)) {
-                updateExperimentalBodyFx(id, visual, nowSec, iconMode);
+                const duration = experimentalAttackPulseDurationSec(visual.type);
+                const remaining = visual.attackPulseUntilSec - nowSec;
+                const attackPulse = remaining > 0 ? Math.min(1, remaining / duration) : 0;
+                updateExperimentalBodyFx(id, visual, nowSec, iconMode, attackPulse);
             }
         }
 

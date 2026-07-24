@@ -1,4 +1,4 @@
-import { SOUND_CONFIGS, type SoundType } from './sounds';
+import { SOUND_CONFIGS, SOUNDS, type SoundType } from './sounds';
 import { ConfigDrivenAudioSystem, VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 const HUM_FADE_SEC = 0.14;
@@ -18,6 +18,51 @@ export class AudioSystem extends ConfigDrivenAudioSystem<SoundType> {
 
     constructor() {
         super(SOUND_CONFIGS, { resumeIfSuspended: true });
+    }
+
+    override async playSound(soundType: SoundType | string): Promise<void> {
+        if (!this.getIsEnabled()) return;
+
+        if (soundType === SOUNDS.LIGHTNING) {
+            await this.initializeAudio();
+            if (this.audioContext?.state === 'suspended') {
+                try {
+                    await this.audioContext.resume();
+                } catch {
+                    return;
+                }
+            }
+            this.playLightningStrike();
+            return;
+        }
+
+        await super.playSound(soundType);
+    }
+
+    /**
+     * Layered Storm Colossus strike: bright crack + electric zap + thunder body.
+     * A single short noise burst reads as a quiet click.
+     */
+    private playLightningStrike(): void {
+        this.playSoundConfig({
+            type: 'noise',
+            volume: VOLUME_LEVELS.VICTORY * 1.15,
+            length: 0.12,
+            rumble: 0.04
+        });
+        this.playSoundConfig({
+            type: 'sliding',
+            startFreq: 2200,
+            endFreq: 160,
+            volume: VOLUME_LEVELS.EFFECT * 1.6,
+            length: 0.22
+        });
+        this.playSoundConfig({
+            type: 'noise',
+            volume: VOLUME_LEVELS.VICTORY * 1.05,
+            length: 0.55,
+            rumble: 0.72
+        });
     }
 
     /** Start or stop the sustained engineer construction hum. */

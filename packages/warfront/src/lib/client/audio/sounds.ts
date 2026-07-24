@@ -32,12 +32,15 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         volume: EFFECT_VOLUME * 0.5,
         length: 0.05
     },
-    /** Bright electric crack for Storm Colossus bolts. */
+    /**
+     * Storm Colossus bolt — thunder body used as a fallback single-shot.
+     * AudioSystem layers a bright crack + zap on top for the full strike.
+     */
     [SOUNDS.LIGHTNING]: {
         type: 'noise',
-        volume: EFFECT_VOLUME * 0.85,
-        length: 0.16,
-        rumble: 0.05
+        volume: VICTORY_VOLUME * 0.95,
+        length: 0.55,
+        rumble: 0.68
     },
     [SOUNDS.ARTILLERY]: {
         type: 'sliding',
