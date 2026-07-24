@@ -1,0 +1,175 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createJoinPendingGameHandler } from './joinPendingGame';
+
+type Player = { slotIndex: number; name: string };
+type Game = {
+    status: string;
+    players: Player[];
+    pendingConfiguration?: { playerSlots: Array<{ slotIndex: number; type: string }> };
+    gameState?: { tick: number };
+};
+
+function pendingGame(overrides: Partial<Game> = {}): Game {
+    return {
+        status: 'PENDING',
+        players: [{ slotIndex: 0, name: 'Host' }],
+        pendingConfiguration: {
+            playerSlots: [
+                { slotIndex: 0, type: 'Set' },
+                { slotIndex: 1, type: 'Open' }
+            ]
+        },
+        ...overrides
+    };
+}
+
+describe('createJoinPendingGameHandler', () => {
+    it('requires playerName', async () => {
+        const handler = createJoinPendingGameHandler({
+            createStorage: () => ({
+                loadGame: async () => null,
+                addPlayerToGameFromRecord: async () => ({ ok: true as const }),
+                canGameStart: async () => false
+            }),
+            createPlayer: (name, slotIndex) => ({ name, slotIndex }),
+            startGame: async () => ({ success: false }),
+            notifyRosterChange: async () => undefined
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({})
+            }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: 'Player name is required' });
+    });
+
+    it('joins an open slot and dual-channel notifies while still pending', async () => {
+        const game = pendingGame();
+        const notifyRosterChange = vi.fn(async () => undefined);
+        const playerJoined = vi.fn(async () => undefined);
+        const loadGame = vi
+            .fn()
+            .mockResolvedValueOnce(game)
+            .mockResolvedValueOnce(game);
+
+        const handler = createJoinPendingGameHandler({
+            createStorage: () => ({
+                loadGame,
+                addPlayerToGameFromRecord: async (record, player) => {
+                    record.players.push(player);
+                    return { ok: true as const };
+                },
+                canGameStart: async () => false
+            }),
+            createPlayer: (name, slotIndex) => ({ name, slotIndex }),
+            startGame: async () => ({ success: false }),
+            notifyRosterChange,
+            playerJoined
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ playerName: 'Joiner' })
+            }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(200);
+        const body = await response.json();
+        expect(body.success).toBe(true);
+        expect(body.gameStarted).toBe(false);
+        expect(body.player).toEqual({ name: 'Joiner', slotIndex: 1 });
+        expect(playerJoined).toHaveBeenCalledWith('g1', { name: 'Joiner', slotIndex: 1 });
+        expect(notifyRosterChange).toHaveBeenCalledWith(game, false);
+    });
+
+    it('auto-starts when lobby is full and notifies started', async () => {
+        const game = pendingGame();
+        const startedGame: Game = {
+            status: 'ACTIVE',
+            players: [
+                { slotIndex: 0, name: 'Host' },
+                { slotIndex: 1, name: 'Joiner' }
+            ],
+            gameState: { tick: 0 }
+        };
+        const notifyRosterChange = vi.fn(async () => undefined);
+        const startGame = vi.fn(async () => ({
+            success: true as const,
+            gameState: startedGame.gameState,
+            game: startedGame
+        }));
+
+        const handler = createJoinPendingGameHandler({
+            createStorage: () => ({
+                loadGame: async () => game,
+                addPlayerToGameFromRecord: async (record, player) => {
+                    record.players.push(player);
+                    return { ok: true as const };
+                },
+                canGameStart: async () => true
+            }),
+            createPlayer: (name, slotIndex) => ({ name, slotIndex }),
+            startGame,
+            notifyRosterChange
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ playerName: 'Joiner' })
+            }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(200);
+        const body = await response.json();
+        expect(body.gameStarted).toBe(true);
+        expect(body.gameState).toEqual({ tick: 0 });
+        expect(startGame).toHaveBeenCalled();
+        expect(notifyRosterChange).toHaveBeenCalledWith(startedGame, true);
+    });
+
+    it('hard-fails when auto-start fails after seat claim', async () => {
+        const game = pendingGame();
+        const notifyRosterChange = vi.fn(async () => undefined);
+
+        const handler = createJoinPendingGameHandler({
+            createStorage: () => ({
+                loadGame: async () => game,
+                addPlayerToGameFromRecord: async (record, player) => {
+                    record.players.push(player);
+                    return { ok: true as const };
+                },
+                canGameStart: async () => true
+            }),
+            createPlayer: (name, slotIndex) => ({ name, slotIndex }),
+            startGame: async () => ({ success: false }),
+            notifyRosterChange
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ playerName: 'Joiner' })
+            }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({
+            error: 'Joined but failed to start the full game'
+        });
+        expect(notifyRosterChange).not.toHaveBeenCalled();
+    });
+});

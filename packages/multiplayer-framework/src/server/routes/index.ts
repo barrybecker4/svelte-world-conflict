@@ -9,3 +9,4 @@ export * from './namedSeatPartyRouteKit';
 export * from './hostStart';
 export * from './pendingDisconnectPlayerEvent';
 export * from './leavePendingGame';
+export * from './joinPendingGame';

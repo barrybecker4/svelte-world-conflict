@@ -80,7 +80,11 @@ function buildPlayersForStart(gameRecord: GameRecord): Player[] {
 export async function startGame(
     gameId: string,
     gameStorage: GameStorage
-): Promise<{ success: boolean; gameState?: import('$lib/game/entities/gameTypes').TankBattleState }> {
+): Promise<{
+    success: boolean;
+    gameState?: import('$lib/game/entities/gameTypes').TankBattleState;
+    game?: GameRecord;
+}> {
     try {
         const gameRecord = await gameStorage.loadPendingGame(gameId);
 
@@ -98,12 +102,10 @@ export async function startGame(
         delete gameRecord.pendingConfiguration;
 
         await gameStorage.saveGame(gameRecord);
-        await WebSocketNotifications.gameStarted(gameId, gameRecord.gameState);
-        await WebSocketNotifications.lobbyGameRemoved(gameId);
 
         logger.info(`Game ${gameId} started with ${gameRecord.players.length} players`);
 
-        return { success: true, gameState: gameRecord.gameState };
+        return { success: true, gameState: gameRecord.gameState, game: gameRecord };
     } catch (error) {
         logger.error(`Failed to start game ${gameId}:`, error);
         return { success: false };

@@ -3,7 +3,6 @@ import type { Player, AiDifficulty, WarfrontState } from '$lib/game/entities/gam
 import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
 import { logger } from 'multiplayer-framework/shared';
 import { GameStorage, VersionConflictError, type GameRecord } from '$lib/server/storage/GameStorage';
-import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { generateShortGameId } from 'shared-ui';
 import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
 
@@ -82,7 +81,7 @@ export function buildPlayersForStart(gameRecord: GameRecord): Player[] {
 export async function startGame(
     gameId: string,
     gameStorage: GameStorage
-): Promise<{ success: boolean; gameState?: WarfrontState }> {
+): Promise<{ success: boolean; gameState?: WarfrontState; game?: GameRecord }> {
     try {
         const gameRecord = await gameStorage.loadPendingGame(gameId);
 
@@ -101,12 +100,10 @@ export async function startGame(
         delete gameRecord.pendingConfiguration;
 
         await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);
-        await WebSocketNotifications.gameStarted(gameId, gameRecord.gameState);
-        await WebSocketNotifications.lobbyGameRemoved(gameId);
 
         logger.info(`Game ${gameId} started with ${gameRecord.players.length} players`);
 
-        return { success: true, gameState: gameRecord.gameState };
+        return { success: true, gameState: gameRecord.gameState, game: gameRecord };
     } catch (error) {
         if (error instanceof VersionConflictError) {
             logger.warn(`Start game ${gameId} version conflict`);

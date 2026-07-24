@@ -91,4 +91,21 @@ describe('waiting room notify contract', () => {
 
         expect(violations).toEqual([]);
     });
+
+    it('arena join-pending handlers use the Waiting room notify Seam', () => {
+        const joinRoutes = findRoutes(join(REPO_ROOT, 'packages'), '/join/+server.ts').filter(
+            file => {
+                const source = readFileSync(file, 'utf8');
+                return source.includes('createJoinPendingGameHandler');
+            }
+        );
+
+        expect(joinRoutes.length).toBeGreaterThan(0);
+
+        const violations = joinRoutes
+            .filter(file => !usesWaitingRoomNotifySeam(readFileSync(file, 'utf8')))
+            .map(file => file.replace(`${REPO_ROOT}/`, ''));
+
+        expect(violations).toEqual([]);
+    });
 });
