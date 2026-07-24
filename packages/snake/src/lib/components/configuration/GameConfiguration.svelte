@@ -127,31 +127,36 @@
 
         <Section title="Configure Snake" borderBottom={true} padding="8px" />
 
-        <Section title="Arena Settings" borderBottom={true}>
-            <GameSettingsPanel
-                {boardPreset}
-                {boardWidth}
-                {boardHeight}
-                {speed}
-                {snakeThickness}
-                {growthPerFood}
-                {turnAngleDegrees}
-                {foodCount}
-                {wrapBoard}
-                {headOnMode}
-                {totalRounds}
-                onBoardPresetChange={v => (boardPreset = v)}
-                onBoardWidthChange={v => (boardWidth = v)}
-                onBoardHeightChange={v => (boardHeight = v)}
-                onSpeedChange={v => (speed = v)}
-                onThicknessChange={v => (snakeThickness = v)}
-                onGrowthChange={v => (growthPerFood = v)}
-                onTurnAngleChange={v => (turnAngleDegrees = v)}
-                onFoodCountChange={v => (foodCount = v)}
-                onWrapChange={v => (wrapBoard = v)}
-                onHeadOnChange={v => (headOnMode = v)}
-                onRoundsChange={v => (totalRounds = v)}
-            />
+        <Section title="" borderBottom={true} padding="0">
+            <details class="arena-settings-details" data-testid="arena-settings">
+                <summary class="arena-settings-summary">Arena Settings</summary>
+                <div class="arena-settings-panel">
+                    <GameSettingsPanel
+                        {boardPreset}
+                        {boardWidth}
+                        {boardHeight}
+                        {speed}
+                        {snakeThickness}
+                        {growthPerFood}
+                        {turnAngleDegrees}
+                        {foodCount}
+                        {wrapBoard}
+                        {headOnMode}
+                        {totalRounds}
+                        onBoardPresetChange={v => (boardPreset = v)}
+                        onBoardWidthChange={v => (boardWidth = v)}
+                        onBoardHeightChange={v => (boardHeight = v)}
+                        onSpeedChange={v => (speed = v)}
+                        onThicknessChange={v => (snakeThickness = v)}
+                        onGrowthChange={v => (growthPerFood = v)}
+                        onTurnAngleChange={v => (turnAngleDegrees = v)}
+                        onFoodCountChange={v => (foodCount = v)}
+                        onWrapChange={v => (wrapBoard = v)}
+                        onHeadOnChange={v => (headOnMode = v)}
+                        onRoundsChange={v => (totalRounds = v)}
+                    />
+                </div>
+            </details>
         </Section>
 
         <Section title="Players ({playerSlots.length}/{SNAKE_CONSTANTS.MAX_PLAYERS})" borderBottom={true}>
@@ -203,6 +208,38 @@
         gap: 0.5rem;
         margin-top: 0.75rem;
         flex-wrap: wrap;
+    }
+    .arena-settings-details {
+        padding: 16px;
+    }
+    .arena-settings-summary {
+        list-style: none;
+        cursor: pointer;
+        margin: 0;
+        color: var(--text-primary);
+        font-size: 1.1rem;
+        font-weight: 600;
+        line-height: 1.4;
+        user-select: none;
+    }
+    .arena-settings-summary::-webkit-details-marker {
+        display: none;
+    }
+    .arena-settings-summary::before {
+        content: '\25b8';
+        display: inline-block;
+        margin-right: 0.35rem;
+        font-size: 0.75em;
+        transition: transform 0.15s ease;
+    }
+    .arena-settings-details[open] .arena-settings-summary::before {
+        transform: rotate(90deg);
+    }
+    .arena-settings-details[open] .arena-settings-summary {
+        margin-bottom: 0.5rem;
+    }
+    .arena-settings-panel {
+        padding-top: 0.25rem;
     }
     :global(.create-btn) {
         width: 100%;
