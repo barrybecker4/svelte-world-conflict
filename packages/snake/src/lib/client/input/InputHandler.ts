@@ -1,8 +1,6 @@
-export type TurnCallback = (direction: -1 | 1) => void;
+import { shouldPreventGameKey, turnDirectionFromKeyboardEvent } from './turnFromKeyboard';
 
-const LEFT_KEYS = new Set(['arrowleft', 'a']);
-const RIGHT_KEYS = new Set(['arrowright', 'd']);
-const PREVENT_DEFAULT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D', 'w', 'W', 's', 'S']);
+export type TurnCallback = (direction: -1 | 1) => void;
 
 export class InputHandler {
     private enabled = true;
@@ -17,11 +15,12 @@ export class InputHandler {
 
     start(callback: TurnCallback): void {
         this.callback = callback;
-        window.addEventListener('keydown', this.boundKeyDown);
+        // Capture phase so arena controls win over focused buttons/side-panel chrome.
+        window.addEventListener('keydown', this.boundKeyDown, true);
     }
 
     stop(): void {
-        window.removeEventListener('keydown', this.boundKeyDown);
+        window.removeEventListener('keydown', this.boundKeyDown, true);
         this.callback = null;
         this.didUnlock = false;
     }
@@ -42,17 +41,16 @@ export class InputHandler {
 
     private onKeyDown(e: KeyboardEvent): void {
         if (e.repeat) return;
+
+        const direction = turnDirectionFromKeyboardEvent(e);
+        if (direction === null && !shouldPreventGameKey(e)) return;
+
         this.maybeUnlock();
-        if (PREVENT_DEFAULT_KEYS.has(e.key)) {
+        if (shouldPreventGameKey(e)) {
             e.preventDefault();
         }
-        if (!this.enabled || !this.callback) return;
 
-        const key = e.key.toLowerCase();
-        if (LEFT_KEYS.has(key)) {
-            this.callback(-1);
-        } else if (RIGHT_KEYS.has(key)) {
-            this.callback(1);
-        }
+        if (direction === null || !this.enabled || !this.callback) return;
+        this.callback(direction);
     }
 }

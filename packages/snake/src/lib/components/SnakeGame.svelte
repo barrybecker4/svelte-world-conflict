@@ -69,9 +69,14 @@
             !hasResigned
     );
 
+    /** Mutable ref so key handlers always see the latest slot/enabled (no stale closure). */
+    const controlRef = { slotIndex: null as number | null, enabled: false };
+
     function submitTurn(direction: -1 | 1) {
-        if (localSlotIndex === null || !canControl) return;
-        roomClient.submitAction({ type: 'turn', slotIndex: localSlotIndex, direction });
+        const slot = controlRef.slotIndex;
+        if (slot === null || !controlRef.enabled) return;
+        // Arrows and WASD both call this for the local seat only.
+        roomClient.submitAction({ type: 'turn', slotIndex: slot, direction });
     }
 
     function scheduleResultOverlay() {
@@ -159,7 +164,9 @@
     });
 
     $effect(() => {
-        inputHandler.setEnabled(!!canControl);
+        controlRef.slotIndex = localSlotIndex;
+        controlRef.enabled = !!canControl;
+        inputHandler.setEnabled(controlRef.enabled);
     });
 
     function handleAuthoritativeUpdate(newState: SnakeState, prev: SnakeState | null) {

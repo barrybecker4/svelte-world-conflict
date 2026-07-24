@@ -1,8 +1,6 @@
 import type { Page } from '@playwright/test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
 
-const CREATOR_KEY = 'sn_creator';
-
 export async function createSnakeGame(page: Page, playerName: string): Promise<{ gameId: string }> {
     await page.goto('/');
     await skipInstructions(page);
@@ -63,11 +61,10 @@ export async function createSnakeSoloViaApi(page: Page, playerName: string): Pro
 
     await page.goto('/');
     await page.evaluate(
-        ({ storageKey, gameId, player }) => {
-            localStorage.setItem(
-                storageKey,
+        ({ gameId, player }) => {
+            sessionStorage.setItem(
+                `sn_creator:${gameId}`,
                 JSON.stringify({
-                    gameId,
                     playerId: player.slotIndex.toString(),
                     playerSlotIndex: player.slotIndex,
                     playerName: player.name,
@@ -75,7 +72,7 @@ export async function createSnakeSoloViaApi(page: Page, playerName: string): Pro
                 })
             );
         },
-        { storageKey: CREATOR_KEY, gameId: json.gameId, player: json.player }
+        { gameId: json.gameId, player: json.player }
     );
 
     return { gameId: json.gameId };

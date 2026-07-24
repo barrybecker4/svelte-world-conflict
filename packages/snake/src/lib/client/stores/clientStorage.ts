@@ -14,7 +14,8 @@ export interface SnakeGameConfiguration {
     settings?: GameSettings;
 }
 
-const CREATOR_KEY = 'sn_creator';
+/** Per-tab seat identity so two local browsers/tabs do not overwrite each other. */
+const creatorKey = (gameId: string) => `sn_creator:${gameId}`;
 const GAME_CONFIG_KEY = 'sn_game_config';
 const storage = createClientStorage({ prefix: 'sn_' });
 
@@ -28,7 +29,7 @@ export function savePlayerName(name: string): void {
 
 export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {
     try {
-        localStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...info }));
+        sessionStorage.setItem(creatorKey(gameId), JSON.stringify(info));
     } catch (error) {
         logger.error('Error saving game creator:', error);
     }
@@ -36,12 +37,9 @@ export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {
 
 export function loadGameCreator(gameId: string): GameCreatorInfo | null {
     try {
-        const raw = localStorage.getItem(CREATOR_KEY);
+        const raw = sessionStorage.getItem(creatorKey(gameId));
         if (!raw) return null;
-        const stored = JSON.parse(raw) as { gameId: string } & GameCreatorInfo;
-        if (stored.gameId !== gameId) return null;
-        const { gameId: _g, ...data } = stored;
-        return data;
+        return JSON.parse(raw) as GameCreatorInfo;
     } catch {
         return null;
     }
@@ -64,9 +62,18 @@ export function loadGameConfiguration(): SnakeGameConfiguration | null {
     }
 }
 
-export function clearGameCreator(): void {
+export function clearGameCreator(gameId?: string): void {
     try {
-        localStorage.removeItem(CREATOR_KEY);
+        if (gameId) {
+            sessionStorage.removeItem(creatorKey(gameId));
+            return;
+        }
+        for (let i = sessionStorage.length - 1; i >= 0; i--) {
+            const key = sessionStorage.key(i);
+            if (key?.startsWith('sn_creator:')) {
+                sessionStorage.removeItem(key);
+            }
+        }
     } catch {
         // ignore
     }
