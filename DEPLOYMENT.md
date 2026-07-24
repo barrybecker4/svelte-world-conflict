@@ -31,7 +31,7 @@ The `usage-stats` package is a **read-only** Cloudflare Pages app that aggregate
 - **Local dev**: `npm run dev:usage-stats` (from monorepo root) or `npm run dev:wrangler -w usage-stats`
 - **Deploy (automatic)**: Connect a Cloudflare Pages project to Git — see [Create Usage Stats Pages Project](#step-1c-create-usage-stats-pages-project). Pushes that touch `packages/usage-stats/**` (or its shared dependencies) trigger a rebuild.
 - **Deploy (manual)**: `npm run deploy -w usage-stats` — uploads `dist` via Wrangler CLI. Does **not** enable automatic rebuilds on git push. Use only for one-off or emergency deploys when Git integration is unavailable.
-- **KV bindings**: The Pages project must bind **all** game KV namespaces listed in `packages/usage-stats/wrangler.toml`. After the first deploy, verify bindings under Pages → Settings → Functions → KV namespace bindings (including `BABBLE_KV` for Babble).
+- **KV bindings**: Managed through [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml) (`[env.production]` / `[env.preview]`). Add each game’s binding there; do not configure the same bindings in the Pages dashboard (Cloudflare reports they are managed via Wrangler).
 - **Data source**: Each game writes daily blobs at `{prefix}{YYYY-MM-DD}` (e.g. `wc_stats:2026-06-09`, `babble_stats:2026-07-14`). Usage stats reads these keys across namespaces; no new KV namespace is required beyond each game’s own.
 
 If you previously created `usage-stats` with `npm run deploy -w usage-stats` (direct upload), delete that project and recreate it via **Connect to Git** so it behaves like the game projects.
@@ -686,7 +686,7 @@ Each Pages project needs its KV namespace bound in the dashboard.
 
 #### For Usage Stats:
 
-Usage stats reads from **each game's** production KV namespace. Bind each in the **usage-stats** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**. Variable names must match [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml):
+Usage stats reads from **each game's** production KV namespace. Bindings are declared in [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml) under `[env.production]` and `[env.preview]` (the Pages UI will say they are managed through Wrangler — do not also add them in the dashboard). When adding a game, append its binding + production/preview namespace IDs there:
 
 - `WORLD_CONFLICT_KV` — World Conflict daily stats
 - `GALACTIC_CONFLICT_KV` — Galactic Conflict daily stats
@@ -704,7 +704,7 @@ Usage stats reads from **each game's** production KV namespace. Bind each in the
 - `SUDOKU_RACE_KV` — Sudoku Race daily stats
 - `WARFRONT_KV` — Warfront daily stats
 
-For each binding, select the **production** KV namespace used by that game. Repeat for **Preview** if you use preview deployments. Production namespace IDs are listed under `[env.production]` in `packages/usage-stats/wrangler.toml` for local `wrangler pages deploy` parity.
+Use each game’s production KV namespace id (same id as that game’s own `wrangler.toml` `[env.production]` entry). Preview deployments use the preview ids in `[env.preview]`.
 
 ### Step 4: Verify Build Behavior
 
