@@ -161,7 +161,8 @@ describe('computeStateUpdateEffects combat and outcome', () => {
             fromY: 0,
             toX: 10,
             toY: 10,
-            ticksRemaining: 2
+            ticksRemaining: 2,
+            style: 'kinetic'
         });
         const effects = computeStateUpdateEffects(prev, next, 0);
         expect(effects.playFireSound).toBe(true);

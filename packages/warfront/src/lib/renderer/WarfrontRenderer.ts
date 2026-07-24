@@ -10,8 +10,7 @@ import {
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { isEconomyUpgradeActive } from '$lib/game/constants/researchProjects';
 import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
-import { effectiveStructureMaxHp, effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
+import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
 import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
@@ -25,17 +24,16 @@ import {
     drawUnit,
     drawUnitIcon
 } from '$lib/renderer/art';
-import { updateExperimentalBodyFx } from '$lib/renderer/experimentalBodyFx';
 import {
-    blockedCellRuns,
-    collectBuildBeamLinks,
-    explosionVisual,
-    hashString,
-    lerpAngle,
-    lightningBoltPoints,
-    projectileFlightPose,
-    underConstructionAlpha
-} from '$lib/renderer/renderHelpers';
+    drawBuildBeams,
+    drawExplosionRings,
+    drawTracers,
+    ExplosionGlowPool
+} from '$lib/renderer/combatFx';
+import { updateExperimentalBodyFx } from '$lib/renderer/experimentalBodyFx';
+import { updateStructureOverlay, updateUnitOverlay } from '$lib/renderer/entityOverlays';
+import { ProjectileLayer } from '$lib/renderer/projectileLayer';
+import { blockedCellRuns, hashString, lerpAngle } from '$lib/renderer/renderHelpers';
 import { THEMES, type ThemePalette } from '$lib/renderer/themes';
 import {
     generateBlockedTexture,
@@ -102,7 +100,8 @@ export class WarfrontRenderer {
     private mineLayer = new Container();
     private structureLayer = new Container();
     private unitLayer = new Container();
-    private projectileLayer = new Container();
+    private projectileContainer = new Container();
+    private projectiles = new ProjectileLayer(this.projectileContainer);
     private fxLayer = new Container();
     private fogSprite: Sprite | null = null;
     private overlayLayer = new Container();
@@ -111,10 +110,9 @@ export class WarfrontRenderer {
     private visuals = new Map<string, EntityVisual>();
     private ghosts = new Map<string, Ghost>();
     private mineSprites = new Map<string, Container>();
-    private projectileSprites = new Map<string, Container>();
     private fxGraphics = new Graphics();
     private explosionGlowLayer = new Container();
-    private explosionGlows = new Map<string, Sprite>();
+    private explosionGlowPool: ExplosionGlowPool | null = null;
     private rangePreview = new Graphics();
     private placementGhost: Container | null = null;
     private rallyGraphics = new Graphics();
@@ -158,6 +156,7 @@ export class WarfrontRenderer {
 
         this.scorchTexture = generateScorchTexture();
         this.glowTexture = generateGlowTexture();
+        this.explosionGlowPool = new ExplosionGlowPool(this.explosionGlowLayer, this.glowTexture);
 
         this.buildTerrain(state);
         this.buildMines(state);
@@ -168,7 +167,7 @@ export class WarfrontRenderer {
         this.world.addChild(this.rallyGraphics);
         this.world.addChild(this.structureLayer);
         this.world.addChild(this.unitLayer);
-        this.world.addChild(this.projectileLayer);
+        this.world.addChild(this.projectileContainer);
         this.world.addChild(this.fxLayer);
         this.fxLayer.addChild(this.explosionGlowLayer);
         this.fxLayer.addChild(this.fxGraphics);
@@ -338,7 +337,7 @@ export class WarfrontRenderer {
 
         this.syncUnits(state, tickAdvanced);
         this.syncStructures(state, tickAdvanced);
-        this.syncProjectiles(state);
+        this.projectiles.sync(state.projectiles);
         this.syncMines(state);
         this.stampNewExplosionDecals(state);
         // Rally can change via setRally without a selection change — refresh every state sync.
@@ -361,7 +360,7 @@ export class WarfrontRenderer {
                 visual.curHeading = unit.heading;
                 visual.lastTick = state.tick;
             }
-            this.updateUnitBars(visual, unit);
+            this.refreshUnitOverlay(visual, unit);
         }
         for (const [id, visual] of this.visuals) {
             if (visual.kind === 'unit' && !state.units[id]) {
@@ -392,7 +391,7 @@ export class WarfrontRenderer {
                 visual.curX = s.x;
                 visual.curY = s.y;
             }
-            this.updateStructureVisual(visual, s);
+            this.refreshStructureOverlay(visual, s);
             if (tickAdvanced) this.rememberGhost(s);
         }
         for (const [id, visual] of this.visuals) {
@@ -483,110 +482,18 @@ export class WarfrontRenderer {
         this.selectedIds.delete(id);
     }
 
-    private updateUnitBars(visual: EntityVisual, unit: UnitState): void {
-        const def = UNIT_TYPES[unit.type];
-        const unlocked = this.state?.research[unit.owner]?.unlocked ?? [];
-        const maxHp = effectiveUnitMaxHp(unit.type, unlocked);
-        const selected = this.selectedIds.has(unit.id);
-        const damaged = unit.hp < maxHp;
-        visual.hpBar.visible = damaged || selected;
-        if (visual.hpBar.visible) {
-            drawHpBar(visual.hpBar, unit.hp / maxHp, def.radius);
-        }
-        visual.selection.visible = selected;
-        if (selected) {
-            visual.selection.clear();
-            visual.selection.circle(0, 0, def.radius + 4).stroke({ width: 1.5, color: 0x86efac, alpha: 0.9 });
-        }
+    private refreshUnitOverlay(visual: EntityVisual, unit: UnitState): void {
+        updateUnitOverlay(visual, unit, {
+            selected: this.selectedIds.has(unit.id),
+            unlocked: this.state?.research[unit.owner]?.unlocked ?? []
+        });
     }
 
-    private updateStructureVisual(visual: EntityVisual, s: StructureState): void {
-        const def = STRUCTURE_TYPES[s.type];
-        const unlocked = this.state?.research[s.owner]?.unlocked ?? [];
-        const maxHp = effectiveStructureMaxHp(s.type, unlocked);
-        const selected = this.selectedIds.has(s.id);
-        const underConstruction = s.buildProgress < 1;
-
-        visual.detail.alpha = underConstructionAlpha(s.buildProgress);
-
-        visual.extras.clear();
-        if (underConstruction) {
-            const w = def.radius * 1.6;
-            visual.extras
-                .rect(-w / 2, def.radius + 6, w, 5)
-                .fill(0x1f2937)
-                .rect(-w / 2, def.radius + 6, w * s.buildProgress, 5)
-                .fill(0xfbbf24)
-                .rect(-w / 2, def.radius + 6, w, 5)
-                .stroke({ width: 1, color: 0x0b1220 });
-        } else if (s.production) {
-            const w = def.radius * 1.6;
-            visual.extras
-                .rect(-w / 2, def.radius + 6, w, 4)
-                .fill(0x1f2937)
-                .rect(-w / 2, def.radius + 6, w * Math.min(1, s.production.progress), 4)
-                .fill(0x38bdf8);
-        } else if (s.type === 'shieldGenerator' && def.shieldPoolMax > 0) {
-            const poolFrac = Math.max(0, Math.min(1, s.shieldPool / def.shieldPoolMax));
-            visual.extras
-                .circle(0, 0, def.shieldRadius)
-                .stroke({ width: 1.5, color: 0x5eead4, alpha: 0.25 + poolFrac * 0.35 });
-            const w = def.radius * 1.6;
-            visual.extras
-                .rect(-w / 2, def.radius + 6, w, 4)
-                .fill(0x1f2937)
-                .rect(-w / 2, def.radius + 6, w * poolFrac, 4)
-                .fill(0x5eead4);
-        }
-
-        const damaged = s.hp < maxHp && !underConstruction;
-        visual.hpBar.visible = damaged || selected;
-        if (visual.hpBar.visible) {
-            drawHpBar(visual.hpBar, s.hp / maxHp, def.radius);
-        }
-
-        visual.selection.visible = selected;
-        if (selected) {
-            visual.selection.clear();
-            visual.selection.circle(0, 0, def.radius + 6).stroke({ width: 2, color: 0x86efac, alpha: 0.9 });
-        }
-    }
-
-    private syncProjectiles(state: WarfrontState): void {
-        const live = new Set<string>();
-        for (const p of state.projectiles) {
-            live.add(p.id);
-            if (!this.projectileSprites.has(p.id)) {
-                const c = new Container();
-                const shadow = new Graphics();
-                const isFireball = p.style === 'fireball';
-                if (isFireball) {
-                    shadow.ellipse(0, 0, 8, 4).fill({ color: 0x000000, alpha: 0.4 });
-                } else {
-                    shadow.ellipse(0, 0, 5, 2.6).fill({ color: 0x000000, alpha: 0.35 });
-                }
-                shadow.label = 'shadow';
-                const shell = new Graphics();
-                if (isFireball) {
-                    shell.circle(0, 0, 6.5).fill({ color: 0xff6a2a, alpha: 0.85 });
-                    shell.circle(0, 0, 3.8).fill(0xffc24b);
-                    shell.circle(0, 0, 1.8).fill(0xfff6c8);
-                } else {
-                    shell.circle(0, 0, 3.4).fill(0x2b2e33).stroke({ width: 1, color: 0xffc24b });
-                }
-                shell.label = 'shell';
-                c.addChild(shadow);
-                c.addChild(shell);
-                this.projectileLayer.addChild(c);
-                this.projectileSprites.set(p.id, c);
-            }
-        }
-        for (const [id, sprite] of this.projectileSprites) {
-            if (!live.has(id)) {
-                sprite.destroy({ children: true });
-                this.projectileSprites.delete(id);
-            }
-        }
+    private refreshStructureOverlay(visual: EntityVisual, s: StructureState): void {
+        updateStructureOverlay(visual, s, {
+            selected: this.selectedIds.has(s.id),
+            unlocked: this.state?.research[s.owner]?.unlocked ?? []
+        });
     }
 
     private syncMines(state: WarfrontState): void {
@@ -624,10 +531,10 @@ export class WarfrontRenderer {
             const unit = this.state.units[id];
             const visual = this.visuals.get(id);
             if (!visual) continue;
-            if (unit) this.updateUnitBars(visual, unit);
+            if (unit) this.refreshUnitOverlay(visual, unit);
             else {
                 const s = this.state.structures[id];
-                if (s) this.updateStructureVisual(visual, s);
+                if (s) this.refreshStructureOverlay(visual, s);
             }
         }
         this.updateRallyMarkers();
@@ -741,7 +648,7 @@ export class WarfrontRenderer {
         }
 
         this.renderGhosts(fogOn);
-        this.renderProjectiles(state, t, iconMode);
+        this.projectiles.render(state.projectiles, t, iconMode);
         this.renderFx(state, t, iconMode, fogOn);
         this.updateFog();
     }
@@ -791,78 +698,6 @@ export class WarfrontRenderer {
         this.ghosts.clear();
     }
 
-    private renderProjectiles(state: WarfrontState, t: number, iconMode: boolean): void {
-        for (const p of state.projectiles) {
-            const sprite = this.projectileSprites.get(p.id);
-            if (!sprite) continue;
-            const pose = projectileFlightPose(
-                p.startX,
-                p.startY,
-                p.targetX,
-                p.targetY,
-                p.ticksElapsed,
-                p.ticksTotal,
-                t
-            );
-            sprite.position.set(pose.x, pose.y);
-            const shadow = sprite.getChildByLabel('shadow');
-            const shell = sprite.getChildByLabel('shell');
-            const fireballScale = p.style === 'fireball' ? 1.35 : 1;
-            if (shell) {
-                shell.position.set(0, -pose.arcHeight);
-                shell.scale.set((iconMode ? 2.2 : 1) * fireballScale);
-                shell.alpha = p.style === 'fireball' ? 0.75 + 0.25 * Math.sin(pose.progress * Math.PI * 4) : 1;
-            }
-            if (shadow) shadow.alpha = 0.35 * (1 - pose.arcHeight / 180);
-        }
-    }
-
-    private renderBuildBeams(
-        state: WarfrontState,
-        g: Graphics,
-        t: number,
-        iconMode: boolean,
-        fogOn: boolean
-    ): void {
-        const nowSec = performance.now() * 0.001;
-        for (const link of collectBuildBeamLinks(state)) {
-            const from = this.interpolatedEntityPos(link.unitId, link.fromX, link.fromY, t);
-            const to = this.interpolatedEntityPos(link.structureId, link.toX, link.toY, t);
-
-            if (fogOn && this.vision) {
-                const unit = state.units[link.unitId]!;
-                const target = state.structures[link.structureId]!;
-                const localOwns =
-                    this.localSlot !== null && (unit.owner === this.localSlot || target.owner === this.localSlot);
-                if (
-                    !localOwns &&
-                    !isPointVisible(this.vision, from.x, from.y) &&
-                    !isPointVisible(this.vision, to.x, to.y)
-                ) {
-                    continue;
-                }
-            }
-
-            const phase = ((hashString(link.unitId) % 1000) / 1000) * Math.PI * 2;
-            const pulse = 0.55 + 0.45 * Math.sin(nowSec * 7 + phase);
-            const width = iconMode ? 3.2 : 1.8;
-            g.moveTo(from.x, from.y)
-                .lineTo(to.x, to.y)
-                .stroke({ width: width + 1.4, color: 0xf59e0b, alpha: 0.22 + pulse * 0.2 });
-            g.moveTo(from.x, from.y)
-                .lineTo(to.x, to.y)
-                .stroke({ width, color: 0xfde68a, alpha: 0.45 + pulse * 0.4 });
-            g.circle(from.x, from.y, iconMode ? 4 : 2.5).fill({
-                color: 0xfbbf24,
-                alpha: 0.5 + pulse * 0.35
-            });
-            g.circle(to.x, to.y, iconMode ? 5 : 3).fill({
-                color: 0xfde68a,
-                alpha: 0.4 + pulse * 0.35
-            });
-        }
-    }
-
     private interpolatedEntityPos(
         id: string,
         x: number,
@@ -880,152 +715,25 @@ export class WarfrontRenderer {
     private renderFx(state: WarfrontState, t: number, iconMode: boolean, fogOn: boolean): void {
         const g = this.fxGraphics;
         g.clear();
-
-        this.renderBuildBeams(state, g, t, iconMode, fogOn);
-
-        for (const tracer of state.tracers) {
-            if (fogOn && this.vision) {
-                if (!isPointVisible(this.vision, tracer.fromX, tracer.fromY) && !isPointVisible(this.vision, tracer.toX, tracer.toY)) {
-                    continue;
-                }
-            }
-            const style = tracer.style ?? 'kinetic';
-            const fade = 0.45 * Math.min(2, tracer.ticksRemaining);
-
-            if (style === 'laser') {
-                const muzzleR = iconMode ? 6 : 4;
-                g.circle(tracer.fromX, tracer.fromY, muzzleR).fill({ color: 0x67e8f9, alpha: fade });
-                g.circle(tracer.fromX, tracer.fromY, muzzleR * 0.4).fill({ color: 0xffffff, alpha: Math.min(1, fade * 1.6) });
-                g.moveTo(tracer.fromX, tracer.fromY)
-                    .lineTo(tracer.toX, tracer.toY)
-                    .stroke({ width: iconMode ? 5 : 3.2, color: 0x22d3ee, alpha: fade * 0.45 });
-                g.moveTo(tracer.fromX, tracer.fromY)
-                    .lineTo(tracer.toX, tracer.toY)
-                    .stroke({ width: iconMode ? 2 : 1.2, color: 0xffffff, alpha: Math.min(1, fade * 1.4) });
-                const hitR = iconMode ? 12 : 8;
-                g.circle(tracer.toX, tracer.toY, hitR).fill({ color: 0xa5f3fc, alpha: 0.5 * fade });
-                g.circle(tracer.toX, tracer.toY, hitR * 0.35).fill({ color: 0xffffff, alpha: 0.9 * fade });
-                continue;
-            }
-
-            if (style === 'lightning') {
-                const seed = hashString(tracer.id);
-                const dx = tracer.toX - tracer.fromX;
-                const dy = tracer.toY - tracer.fromY;
-                const points = lightningBoltPoints(
-                    tracer.fromX,
-                    tracer.fromY,
-                    tracer.toX,
-                    tracer.toY,
-                    seed,
-                    iconMode ? 8 : 5
-                );
-                for (let i = 0; i < points.length - 1; i++) {
-                    const a = points[i]!;
-                    const b = points[i + 1]!;
-                    g.moveTo(a.x, a.y)
-                        .lineTo(b.x, b.y)
-                        .stroke({ width: iconMode ? 4 : 2.4, color: 0xa78bfa, alpha: fade * 0.7 });
-                    g.moveTo(a.x, a.y)
-                        .lineTo(b.x, b.y)
-                        .stroke({ width: iconMode ? 1.8 : 1.1, color: 0xffffff, alpha: Math.min(1, fade * 1.5) });
-                }
-                // Deterministic fork
-                const mid = points[Math.floor(points.length / 2)]!;
-                const forkLen = iconMode ? 22 : 14;
-                const forkAngle = ((seed % 60) - 30) * (Math.PI / 180);
-                const baseAngle = Math.atan2(dy, dx);
-                g.moveTo(mid.x, mid.y)
-                    .lineTo(
-                        mid.x + Math.cos(baseAngle + forkAngle) * forkLen,
-                        mid.y + Math.sin(baseAngle + forkAngle) * forkLen
-                    )
-                    .stroke({ width: iconMode ? 2.2 : 1.3, color: 0xc4b5fd, alpha: fade });
-                g.circle(tracer.fromX, tracer.fromY, iconMode ? 6 : 4).fill({ color: 0xe9d5ff, alpha: fade });
-                g.circle(tracer.toX, tracer.toY, iconMode ? 10 : 7).fill({ color: 0xa78bfa, alpha: 0.55 * fade });
-                g.circle(tracer.toX, tracer.toY, iconMode ? 4 : 2.5).fill({ color: 0xffffff, alpha: 0.9 * fade });
-                continue;
-            }
-
-            // Kinetic (default) — orange muzzle, yellow line, starburst hit
-            const muzzleR = iconMode ? 5 : 3;
-            g.circle(tracer.fromX, tracer.fromY, muzzleR).fill({ color: 0xff8c3b, alpha: fade });
-            g.circle(tracer.fromX, tracer.fromY, muzzleR * 0.45).fill({ color: 0xfff6c8, alpha: Math.min(1, fade * 1.8) });
-
-            g.moveTo(tracer.fromX, tracer.fromY)
-                .lineTo(tracer.toX, tracer.toY)
-                .stroke({ width: iconMode ? 3 : 1.5, color: 0xffe08a, alpha: fade });
-
-            const hitFade = Math.min(1, 0.55 * tracer.ticksRemaining);
-            const hitR = iconMode ? 14 : 9;
-            const spikeCount = 6;
-            for (let i = 0; i < spikeCount; i++) {
-                const a = (i / spikeCount) * Math.PI * 2 + 0.2;
-                const inner = hitR * 0.25;
-                const outer = hitR * (i % 2 === 0 ? 1 : 0.65);
-                const ax = tracer.toX + Math.cos(a) * inner;
-                const ay = tracer.toY + Math.sin(a) * inner;
-                const bx = tracer.toX + Math.cos(a) * outer;
-                const by = tracer.toY + Math.sin(a) * outer;
-                g.moveTo(ax, ay)
-                    .lineTo(bx, by)
-                    .stroke({ width: iconMode ? 2.4 : 1.6, color: 0xffb347, alpha: hitFade });
-            }
-            g.circle(tracer.toX, tracer.toY, hitR * 0.35).fill({ color: 0xff6a2a, alpha: 0.55 * tracer.ticksRemaining });
-            g.circle(tracer.toX, tracer.toY, hitR * 0.18).fill({ color: 0xfff1a8, alpha: 0.85 * tracer.ticksRemaining });
-        }
-
-        const liveGlows = new Set<string>();
-        for (const explosion of state.explosions) {
-            // Always draw explosions — after an HQ kill, vision can shrink and would
-            // otherwise hide the blast that just decided the match.
-            const { life, radius, fade } = explosionVisual(explosion.size, explosion.ticksRemaining);
-
-            liveGlows.add(explosion.id);
-            let glow = this.explosionGlows.get(explosion.id);
-            if (!glow) {
-                glow = new Sprite(this.glowTexture);
-                glow.anchor.set(0.5);
-                this.explosionGlowLayer.addChild(glow);
-                this.explosionGlows.set(explosion.id, glow);
-            }
-            glow.position.set(explosion.x, explosion.y);
-            // Texture is 64px; scale so soft edge matches the blast radius.
-            glow.scale.set((radius * 2.4) / 32);
-            glow.tint = life < 0.2 ? 0xffffff : life < 0.55 ? 0xffc14d : 0xff6a2a;
-            glow.alpha = fade * (life < 0.25 ? 0.95 : 0.55);
-
-            g.circle(explosion.x, explosion.y, radius).fill({ color: 0xff8c3b, alpha: 0.45 * fade });
-            g.circle(explosion.x, explosion.y, radius * 0.5).fill({ color: 0xffe08a, alpha: 0.75 * fade });
-            g.circle(explosion.x, explosion.y, radius * (0.7 + life * 0.5)).stroke({
-                width: 2.2 * fade,
-                color: 0xffb347,
-                alpha: 0.55 * fade
-            });
-        }
-
-        for (const [id, glow] of this.explosionGlows) {
-            if (liveGlows.has(id)) continue;
-            glow.destroy();
-            this.explosionGlows.delete(id);
-        }
+        const fog = { fogOn, vision: this.vision, localSlot: this.localSlot };
+        drawBuildBeams(g, state, {
+            ...fog,
+            t,
+            iconMode,
+            nowSec: performance.now() * 0.001,
+            resolvePos: (id, x, y) => this.interpolatedEntityPos(id, x, y, t)
+        });
+        drawTracers(g, state.tracers, { ...fog, iconMode });
+        this.explosionGlowPool?.sync(state.explosions);
+        drawExplosionRings(g, state.explosions);
     }
 
     destroy(): void {
         this.destroyed = true;
-        for (const glow of this.explosionGlows.values()) glow.destroy();
-        this.explosionGlows.clear();
+        this.explosionGlowPool?.clear();
+        this.projectiles.destroy();
         if (this.app.renderer) {
             this.app.destroy(true, { children: true, texture: true });
         }
     }
-}
-
-function drawHpBar(g: Graphics, ratio: number, radius: number): void {
-    const w = Math.max(16, radius * 1.8);
-    const clamped = Math.max(0, Math.min(1, ratio));
-    const color = clamped > 0.55 ? 0x4ade80 : clamped > 0.25 ? 0xfbbf24 : 0xef4444;
-    g.clear();
-    g.rect(-w / 2, -radius - 9, w, 3.4).fill({ color: 0x111827, alpha: 0.85 });
-    g.rect(-w / 2, -radius - 9, w * clamped, 3.4).fill(color);
 }

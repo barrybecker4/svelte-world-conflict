@@ -209,8 +209,8 @@ export interface TracerEvent {
     toX: number;
     toY: number;
     ticksRemaining: number;
-    /** Cosmetic beam look; defaults to kinetic when omitted (older state). */
-    style?: TracerStyle;
+    /** Cosmetic beam look (always set by combat). */
+    style: TracerStyle;
 }
 
 export interface ExplosionEvent {
