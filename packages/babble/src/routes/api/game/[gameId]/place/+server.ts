@@ -1,11 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
-import { placeWithRetry } from '$lib/server/mutateWithRetry';
-import { jsonFromMutateOutcome } from '$lib/server/mutateHttp';
+import { jsonFromMutateOutcome, playOutcomeToApply } from '$lib/server/mutateHttp';
 import { handleApiError } from '$lib/server/api-utils';
+import { applyPlace, applyTurnTimeoutPass } from '$lib/game/play/apply';
 import { requirePlatform } from 'multiplayer-framework/server';
-import type { PlacementTile } from '$lib/game/types';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
+import type { GameRecord, PlacementTile } from '$lib/game/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -20,7 +21,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const outcome = await placeWithRetry(storage, gameId, slot, body.placements);
+        const outcome = await mutateGameRecordWithRetry<GameRecord>({
+            storage,
+            gameId,
+            prepare: (game, now) => {
+                applyTurnTimeoutPass(game, now);
+            },
+            apply: (game, now) => playOutcomeToApply(applyPlace(game, slot, body.placements!, now))
+        });
         return jsonFromMutateOutcome(outcome, {
             slot,
             gameId,

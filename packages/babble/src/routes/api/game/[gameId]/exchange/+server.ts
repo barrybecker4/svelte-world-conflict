@@ -1,10 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
-import { exchangeWithRetry } from '$lib/server/mutateWithRetry';
-import { jsonFromMutateOutcome } from '$lib/server/mutateHttp';
+import { jsonFromMutateOutcome, playOutcomeToApply } from '$lib/server/mutateHttp';
 import { handleApiError } from '$lib/server/api-utils';
+import { applyExchange, applyTurnTimeoutPass } from '$lib/game/play/apply';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
+import type { GameRecord } from '$lib/game/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -16,7 +18,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const outcome = await exchangeWithRetry(storage, gameId, slot, body.tileIds);
+        const outcome = await mutateGameRecordWithRetry<GameRecord>({
+            storage,
+            gameId,
+            prepare: (game, now) => {
+                applyTurnTimeoutPass(game, now);
+            },
+            apply: (game, now) => playOutcomeToApply(applyExchange(game, slot, body.tileIds!, now))
+        });
         return jsonFromMutateOutcome(outcome, { slot, gameId });
     } catch (error) {
         return handleApiError(error, 'exchanging tiles');

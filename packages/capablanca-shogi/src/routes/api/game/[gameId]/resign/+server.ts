@@ -3,8 +3,10 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { handleApiError } from '$lib/server/api-utils';
-import type { Player } from '$lib/game/types';
+import { applyResignMutation } from '$lib/server/resignMutation';
+import type { GameRecord, Player } from '$lib/game/types';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -17,31 +19,26 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const playerSlotIndex = body.playerSlotIndex as Player;
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.loadGame(gameId);
-        if (!game) return json({ error: 'Game not found' }, { status: 404 });
-        if (game.status !== 'ACTIVE') return json({ error: 'Game is not in progress' }, { status: 400 });
+        const outcome = await mutateGameRecordWithRetry<GameRecord>({
+            storage,
+            gameId: gameId!,
+            apply: (game, now) => applyResignMutation(game, playerSlotIndex, now)
+        });
 
-        const state = game.gameState;
-        if (state.phase !== 'playing') {
-            return json({ error: 'Not in playing phase' }, { status: 400 });
+        if (outcome.kind === 'error') {
+            return json({ error: outcome.error }, { status: outcome.status });
+        }
+        if (outcome.kind === 'rejected') {
+            return json({ error: outcome.reason }, { status: 400 });
         }
 
-        const newState = {
-            ...state,
-            phase: 'completed' as const,
-            winner: (playerSlotIndex === 0 ? 1 : 0) as Player
-        };
-        const updatedGame = {
-            ...game,
-            gameState: newState,
-            lastMoveAt: Date.now(),
-            status: 'COMPLETED' as const
-        };
+        await WebSocketNotifications.gameUpdate(outcome.game);
 
-        await storage.saveGame(updatedGame);
-        await WebSocketNotifications.gameUpdate(updatedGame);
-
-        return json({ success: true, gameState: newState, status: updatedGame.status });
+        return json({
+            success: true,
+            gameState: outcome.game.gameState,
+            status: outcome.game.status
+        });
     } catch (error) {
         return handleApiError(error, 'resign');
     }

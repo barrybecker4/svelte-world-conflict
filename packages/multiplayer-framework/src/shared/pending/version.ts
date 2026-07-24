@@ -1,8 +1,12 @@
+/** Record with an OCC version timestamp (`lastUpdateAt`). */
 export interface VersionedPendingGame {
     lastUpdateAt: number;
 }
 
-/** Thrown when a save fails because `lastUpdateAt` changed since load. */
+/**
+ * Optimistic concurrency conflict: stored `lastUpdateAt` no longer matches the
+ * value observed at load (another request saved first).
+ */
 export class VersionConflictError extends Error {
     constructor(
         readonly expectedLastUpdateAt: number,
@@ -21,7 +25,7 @@ export class PendingVersionConflictError extends VersionConflictError {
     }
 }
 
-/** Fail the save when another join (or lobby update) changed the record since load. */
+/** OCC check: fail the save when `lastUpdateAt` changed since load. */
 export function assertPendingVersionUnchanged(
     expectedLastUpdateAt: number,
     current: VersionedPendingGame | null | undefined

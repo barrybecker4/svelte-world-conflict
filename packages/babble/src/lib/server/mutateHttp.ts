@@ -1,10 +1,24 @@
 import { json } from '@sveltejs/kit';
 import { redactGameForSlot } from '$lib/game/redact';
-import type { MutateOutcome } from './mutateWithRetry';
+import type { GameRecord } from '$lib/game/types';
+import type { PlayOutcome } from '$lib/game/play/apply';
+import type { MutateApplyResult, MutateGameRecordOutcome } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from './WebSocketNotifier';
 
+/** Map domain play outcome → framework OCC apply result. */
+export function playOutcomeToApply(result: PlayOutcome): MutateApplyResult {
+    if (!result.ok) {
+        return {
+            ok: false,
+            reason: result.reason,
+            details: result.invalidWords ? { invalidWords: result.invalidWords } : undefined
+        };
+    }
+    return { ok: true };
+}
+
 export async function jsonFromMutateOutcome(
-    outcome: MutateOutcome,
+    outcome: MutateGameRecordOutcome<GameRecord>,
     opts: {
         slot: number;
         gameId: string;
@@ -15,8 +29,13 @@ export async function jsonFromMutateOutcome(
         return json({ error: outcome.error }, { status: outcome.status });
     }
     if (outcome.kind === 'rejected') {
+        const invalidWords = outcome.details?.invalidWords;
         return json(
-            { ok: false, reason: outcome.reason, invalidWords: outcome.invalidWords },
+            {
+                ok: false,
+                reason: outcome.reason,
+                invalidWords: Array.isArray(invalidWords) ? (invalidWords as string[]) : undefined
+            },
             { status: 200 }
         );
     }

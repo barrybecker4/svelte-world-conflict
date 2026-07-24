@@ -1,10 +1,12 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
-import { applySpookyMove, IllegalSpookyMoveError } from '$lib/game/logic';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { handleApiError } from '$lib/server/api-utils';
+import { applySpookyMoveMutation } from '$lib/server/moveMutation';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
+import type { GameRecord } from '$lib/game/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -19,43 +21,30 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.getGame(gameId);
-        if (!game) {
-            return json({ error: 'Game not found' }, { status: 404 });
+        const outcome = await mutateGameRecordWithRetry<GameRecord>({
+            storage,
+            gameId: gameId!,
+            apply: (game, now) => applySpookyMoveMutation(game, a, b, playerSlotIndex, now)
+        });
+
+        if (outcome.kind === 'error') {
+            return json({ error: outcome.error }, { status: outcome.status });
         }
-        if (game.status !== 'ACTIVE') {
-            return json({ error: 'Game is not in progress' }, { status: 400 });
-        }
-        if (game.quantumState.phase !== 'playing') {
-            return json({ error: 'Finish the loop resolution before placing new links' }, { status: 400 });
-        }
-        if (game.quantumState.currentPlayer !== playerSlotIndex) {
-            return json({ error: 'Not your turn' }, { status: 400 });
+        if (outcome.kind === 'rejected') {
+            return json({ error: outcome.reason }, { status: 400 });
         }
 
-        const newState = applySpookyMove(game.quantumState, a, b);
-        const updatedGame = {
-            ...game,
-            quantumState: newState,
-            currentPlayerSlot: newState.currentPlayer,
-            lastMoveAt: Date.now()
-        };
-        if (newState.winner !== null) {
-            updatedGame.status = 'COMPLETED';
-        }
-
-        await storage.saveGame(updatedGame);
-        await WebSocketNotifications.gameUpdate(updatedGame);
+        await WebSocketNotifications.gameUpdate(outcome.game);
 
         return json({
             success: true,
-            gameState: newState,
-            status: updatedGame.status
+            gameState: outcome.game.quantumState,
+            status: outcome.game.status
         });
     } catch (error) {
-        if (error instanceof IllegalSpookyMoveError) {
-            return json({ error: error.message }, { status: 400 });
-        }
-        return handleApiError(error, 'spooky move', { platform: requirePlatform(platform), gameId: params.gameId });
+        return handleApiError(error, 'spooky move', {
+            platform: requirePlatform(platform),
+            gameId: params.gameId
+        });
     }
 };

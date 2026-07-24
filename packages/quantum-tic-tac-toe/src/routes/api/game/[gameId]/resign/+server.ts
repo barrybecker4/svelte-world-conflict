@@ -3,8 +3,10 @@ import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { handleApiError } from '$lib/server/api-utils';
-import type { QuantumTTTState } from '$lib/game/types';
+import { applyResignMutation } from '$lib/server/resignMutation';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
+import type { GameRecord } from '$lib/game/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -17,35 +19,30 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const playerSlotIndex = body.playerSlotIndex;
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const game = await storage.getGame(gameId);
-        if (!game) return json({ error: 'Game not found' }, { status: 404 });
-        if (game.status !== 'ACTIVE') return json({ error: 'Game is not in progress' }, { status: 400 });
+        const outcome = await mutateGameRecordWithRetry<GameRecord>({
+            storage,
+            gameId: gameId!,
+            apply: (game, now) => applyResignMutation(game, playerSlotIndex, now)
+        });
 
-        const winner = (playerSlotIndex === 0 ? 1 : 0) as 0 | 1;
-        const newState: QuantumTTTState = {
-            gameId: game.quantumState.gameId,
-            cells: game.quantumState.cells,
-            nextMoveId: game.quantumState.nextMoveId,
-            currentPlayer: game.quantumState.currentPlayer,
-            phase: 'completed',
-            winner,
-            outcomeDetail: null
-        };
+        if (outcome.kind === 'error') {
+            return json({ error: outcome.error }, { status: outcome.status });
+        }
+        if (outcome.kind === 'rejected') {
+            return json({ error: outcome.reason }, { status: 400 });
+        }
 
-        const updatedGame = {
-            ...game,
-            quantumState: newState,
-            currentPlayerSlot: newState.currentPlayer,
-            lastMoveAt: Date.now(),
-            status: 'COMPLETED' as const,
-            endReason: 'RESIGNATION' as const
-        };
+        await WebSocketNotifications.gameUpdate(outcome.game);
 
-        await storage.saveGame(updatedGame);
-        await WebSocketNotifications.gameUpdate(updatedGame);
-
-        return json({ success: true, gameState: newState, status: updatedGame.status });
+        return json({
+            success: true,
+            gameState: outcome.game.quantumState,
+            status: outcome.game.status
+        });
     } catch (error) {
-        return handleApiError(error, 'resign', { platform: requirePlatform(platform), gameId: params.gameId });
+        return handleApiError(error, 'resign', {
+            platform: requirePlatform(platform),
+            gameId: params.gameId
+        });
     }
 };

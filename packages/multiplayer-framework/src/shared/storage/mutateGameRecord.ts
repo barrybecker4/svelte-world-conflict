@@ -1,17 +1,31 @@
 import { isPendingVersionConflict, VersionConflictError } from '../pending/version';
 
+/**
+ * Optimistic Concurrency Control (OCC) for game-record mutations.
+ *
+ * Instead of locking a record for the whole request, callers load, mutate in
+ * memory, then save with the `lastUpdateAt` observed at load. If another
+ * writer saved first, storage throws {@link VersionConflictError} and
+ * {@link mutateGameRecordWithRetry} reloads and retries.
+ *
+ * Version field: {@link MutateGameRecordLike.lastUpdateAt}.
+ */
+
+/** Game record shape required for OCC — version timestamp compared on save. */
 export type MutateGameRecordLike = {
+    /** Monotonic-ish version; captured at load and passed as `expectedLastUpdateAt` on save. */
     lastUpdateAt?: number;
 };
 
 export type MutateGameRecordStorage<TGame extends MutateGameRecordLike> = {
     loadGame(gameId: string): Promise<TGame | null>;
+    /** When `expectedLastUpdateAt` is set, fail with VersionConflictError if the stored version differs. */
     saveGame(game: TGame, expectedLastUpdateAt?: number): Promise<void>;
 };
 
 /**
- * Apply result for one OCC attempt.
- * - `ok: true` — mutation applied in memory; helper will save with expected version
+ * Result of one in-memory apply during an OCC attempt.
+ * - `ok: true` — mutation applied; helper will save with the expected version
  * - `ok: false` + `reason` — domain rejection (no save, no retry)
  * - `ok: false` + `status` — hard abort (no save, no retry)
  */
@@ -50,7 +64,7 @@ function isAbortResult(
 }
 
 /**
- * Load → prepare → apply → save(expectedLastUpdateAt) with retries on version conflict.
+ * OCC mutate: load → prepare → apply → save(expectedLastUpdateAt), retrying on version conflict.
  * Domain rejections and hard aborts do not retry.
  */
 export async function mutateGameRecordWithRetry<

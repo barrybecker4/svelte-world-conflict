@@ -1,11 +1,13 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/GameStorage';
-import { addWordWithRetry } from '$lib/server/addWordWithRetry';
+import { applyAddWordMutation } from '$lib/server/addWordMutation';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
+import type { GameRecord } from '$lib/game/types';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -25,7 +27,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const storage = GameStorage.create(requirePlatform(platform));
-        const outcome = await addWordWithRetry(storage, gameId!, slot, word);
+        const outcome = await mutateGameRecordWithRetry<GameRecord, string>({
+            storage,
+            gameId: gameId!,
+            apply: (game, now) => applyAddWordMutation(game, slot, word, now)
+        });
 
         if (outcome.kind === 'error') {
             return json({ error: outcome.error }, { status: outcome.status });
@@ -38,7 +44,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         return json({
             ok: true,
-            word: outcome.word,
+            word: outcome.data,
             game: redactGameForApi(outcome.game, slot)
         });
     } catch (error) {

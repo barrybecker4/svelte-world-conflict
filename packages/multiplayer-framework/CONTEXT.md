@@ -111,8 +111,8 @@ _Avoid_: copying tank/space join route bodies; notifying inside `startGame` when
 HTTP factory `createArenaHostStartHandler` for the same arena lobbies: require `playerSlotIndex`, Host = lowest non-AI seat (`getHostSlotIndex`), activate-only `startGame`, then **Waiting room notify** via `notifyRosterChange(started=true)`. Distinct from party `createHostStartHandler` (named-seat `hostSlotIndex` + in-memory activate).
 _Avoid_: unauthenticated arena start; stretching party hostStart onto Tick Room activate; notifying inside `startGame`
 
-**Game record OCC mutate**:
-Shared helper `mutateGameRecordWithRetry` in `shared/storage/mutateGameRecord.ts`: load → optional prepare → apply → `saveGame(expectedLastUpdateAt)` with retries on **VersionConflictError**. Apply returns success, domain rejection (no retry), or hard abort (status + error). **Game packages** supply only `apply` (and optional `prepare`); do not re-copy OCC loops in action routes.
+**Game record OCC mutate** (Optimistic Concurrency Control):
+Shared helper `mutateGameRecordWithRetry` in `shared/storage/mutateGameRecord.ts`. **OCC** here means: load a game, mutate in memory, then save only if `lastUpdateAt` still matches the value seen at load (`saveGame(expectedLastUpdateAt)`); on **VersionConflictError**, reload and retry instead of locking the record. Flow: load → optional prepare → apply → versioned save. Apply returns success, domain rejection (no retry), or hard abort (status + error). **Game packages** supply only `apply` (and optional `prepare`); do not re-copy OCC loops in action routes.
 _Avoid_: per-route load/save/409 loops; saving ACTIVE mutations without expected version; treating domain rejection as version conflict
 
 **Named Seat Party Route Kit**:
