@@ -3,12 +3,16 @@ import { navigateToGame } from 'e2e-shared/helpers/navigation';
 import { expect } from 'playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 
-const GAME_PREFIX = 'sudoku_race_';
+const GAME_PREFIX = 'sudoku_race_game_';
 
 export async function createSudokuGame(
     page: Page,
     playerName: string,
-    settings: { maxPlayers: number }
+    settings: {
+        maxPlayers: number;
+        allowCellNotes?: boolean;
+        allowPencilMarks?: boolean;
+    }
 ): Promise<{ gameId: string; playerSlotIndex: number }> {
     const response = await page.request.post('/api/game/new', {
         data: {
@@ -19,8 +23,8 @@ export async function createSudokuGame(
             gridSize: 9,
             allowValidation: true,
             showValidationReasons: false,
-            allowPencilMarks: false,
-            allowCellNotes: false
+            allowPencilMarks: settings.allowPencilMarks ?? false,
+            allowCellNotes: settings.allowCellNotes ?? false
         },
         timeout: 10000
     });

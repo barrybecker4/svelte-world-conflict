@@ -222,9 +222,15 @@
         return title ? `${base}. ${title}` : base;
     }
 
-    function handleClick(row: number, col: number) {
+    function selectCell(row: number, col: number) {
         if (!editable || givens[row]?.[col]) return;
         onSelect?.(row, col);
+    }
+
+    /** Touch/pen: select on pointerdown so iOS sticky :hover cannot swallow the click. */
+    function handlePointerDown(e: PointerEvent, row: number, col: number) {
+        if (e.pointerType === 'mouse' || e.button !== 0) return;
+        selectCell(row, col);
     }
 </script>
 
@@ -243,7 +249,9 @@
                         class={cellClass(r, c)}
                         style={cellStyle(r, c)}
                         disabled={!editable || !!givens[r]?.[c]}
-                        onclick={() => handleClick(r, c)}
+                        aria-pressed={selectedRow === r && selectedCol === c}
+                        onpointerdown={e => handlePointerDown(e, r, c)}
+                        onclick={() => selectCell(r, c)}
                         data-testid="sudoku-cell-{r}-{c}"
                         aria-label={cellAriaLabel(r, c)}
                         title={cellTitle(r, c)}
@@ -399,6 +407,7 @@
         cursor: pointer;
         padding: 0;
         position: relative;
+        touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
         transition:
             background 0.12s ease,
@@ -505,7 +514,15 @@
         transition: opacity 0.12s ease;
     }
 
-    .sudoku-cell-slot:hover .sudoku-cell-note-affordance,
+    /* Hover-reveal only on real pointers — on iOS, :hover that shows content
+       (and enables pointer-events) forces a second tap before click fires. */
+    @media (hover: hover) and (pointer: fine) {
+        .sudoku-cell-slot:hover .sudoku-cell-note-affordance {
+            opacity: 1;
+            pointer-events: auto;
+        }
+    }
+
     .sudoku-cell-slot:focus-within .sudoku-cell-note-affordance,
     .sudoku-cell-note-affordance--visible {
         opacity: 1;
@@ -623,8 +640,10 @@
         }
     }
 
-    .sudoku-cell:not(:disabled):hover {
-        background: #3f3f46;
+    @media (hover: hover) and (pointer: fine) {
+        .sudoku-cell:not(:disabled):hover {
+            background: #3f3f46;
+        }
     }
 
     .sudoku-cell:focus-visible {
