@@ -8,6 +8,7 @@ import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import { queueResearchDrain } from '$lib/game/research/researchPlant';
 import type { EconomyState, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { initializeShieldPool } from '$lib/game/simulation/damage';
+import { isBuilderOnSite } from '$lib/game/simulation/buildSite';
 import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
 import { queueFactoryWork, type DrainRequest } from '$lib/game/simulation/factorySpawn';
 
@@ -105,7 +106,7 @@ function collectBuildPower(state: WarfrontState, slot: number): Map<string, numb
         if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
         if (unit.path !== null) continue;
         const target = state.structures[order.targetId];
-        if (!target) continue;
+        if (!target || !isBuilderOnSite(unit, target)) continue;
         const power = effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).buildPower;
         if (power <= 0) continue;
         buildPowerByTarget.set(order.targetId, (buildPowerByTarget.get(order.targetId) ?? 0) + power);

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { listIdleEngineers, listIdleFactories } from '$lib/client/input/selection';
     import { countAlivePlayers } from '$lib/game/ui/selectionSummary';
@@ -20,6 +21,8 @@
         onShowInstructions?: () => void;
         onSelectFreeEngineer?: () => void;
         onSelectIdleFactory?: () => void;
+        /** Rendered directly under the players list (e.g. build/command palette). */
+        afterPlayers?: Snippet;
     }
 
     let {
@@ -34,7 +37,8 @@
         onLeave = undefined,
         onShowInstructions = undefined,
         onSelectFreeEngineer = undefined,
-        onSelectIdleFactory = undefined
+        onSelectIdleFactory = undefined,
+        afterPlayers
     }: Props = $props();
 
     let showFeedbackDialog = $state(false);
@@ -115,6 +119,12 @@
     {/if}
 
     <PlayerLeaderboard {gameState} {localSlotIndex} />
+
+    {#if afterPlayers}
+        <div class="after-players">
+            {@render afterPlayers()}
+        </div>
+    {/if}
 
     {#if isFinished && onNewGame}
         <div class="action-section">
@@ -207,6 +217,11 @@
     .my-hp-text {
         font-size: 0.8rem;
         color: var(--text-secondary);
+    }
+    .after-players {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
     }
     :global(.select-idle-btn) {
         width: 100%;

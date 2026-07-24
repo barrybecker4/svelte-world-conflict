@@ -2,13 +2,13 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { builderSettleRange } from '$lib/game/simulation/buildSite';
 import { entityRadius, getEntity, dist } from '$lib/game/simulation/entityHelpers';
 import { acquireTarget, fireAt, unitWeapon } from '$lib/game/simulation/combat';
 import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/movement';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 
 const C = WARFRONT_CONSTANTS;
-const BUILD_RANGE_PAD = 14;
 /** Re-path toward a moving chase target when it strays this far from the path end. */
 const CHASE_REPATH_DIST = 60;
 
@@ -121,10 +121,9 @@ function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash
         return;
     }
 
-    const buildRange = entityRadius(target) + UNIT_TYPES[unit.type].radius + BUILD_RANGE_PAD;
     // Path arrival can stop short of the approach cell; settle a bit further out so we don't
     // weave around the footprint (separation + turning = rotational cha-cha).
-    const settleRange = buildRange + C.ARRIVAL_BASE_DIST;
+    const settleRange = builderSettleRange(unit, target);
     const d = dist(unit.x, unit.y, target.x, target.y);
 
     if (d <= settleRange) {
@@ -135,10 +134,8 @@ function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash
 
     if (unit.path === null) {
         setUnitDestination(state, unit, target.x, target.y);
-        if (unit.path === null) {
-            advanceOrder(state, unit);
-            return;
-        }
+        // Pathfail: keep the build order and retry next tick (do not orphan the blueprint).
+        if (unit.path === null) return;
     }
 
     const headingBefore = unit.heading;

@@ -131,12 +131,12 @@ describe('explosionVisual', () => {
 });
 
 describe('collectBuildBeamLinks', () => {
-    it('includes on-site build and assist, skips pathing and missing targets', () => {
+    it('includes on-site build and assist, skips pathing, remote, and missing targets', () => {
         const state = makeTestState(1);
         const site = addStructure(state, { owner: 0, type: 'powerPlant', x: 200, y: 200, buildProgress: 0.3 });
         const factory = addStructure(state, {
             owner: 0,
-            type: 'landFactory',
+            type: 'factory',
             x: 400,
             y: 200,
             buildProgress: 1
@@ -154,7 +154,12 @@ describe('collectBuildBeamLinks', () => {
         pathing.orders = [{ kind: 'build', x: site.x, y: site.y, targetId: site.id }];
         pathing.path = [{ x: 150, y: 150 }];
 
-        const orphan = addUnit(state, { owner: 0, type: 'engineer', x: 50, y: 50 });
+        // Far away with path null must not draw a false "working" beam.
+        const remote = addUnit(state, { owner: 0, type: 'engineer', x: 50, y: 50 });
+        remote.orders = [{ kind: 'build', x: site.x, y: site.y, targetId: site.id }];
+        remote.path = null;
+
+        const orphan = addUnit(state, { owner: 0, type: 'engineer', x: 50, y: 80 });
         orphan.orders = [{ kind: 'build', x: 0, y: 0, targetId: 'missing' }];
         orphan.path = null;
 
@@ -164,9 +169,15 @@ describe('collectBuildBeamLinks', () => {
         expect(links.map(l => l.unitId).sort()).toEqual([assisting.id, building.id].sort());
         expect(links.find(l => l.unitId === building.id)?.structureId).toBe(site.id);
         expect(links.find(l => l.unitId === assisting.id)?.structureId).toBe(factory.id);
-        expect(links.some(l => l.unitId === pathing.id || l.unitId === orphan.id || l.unitId === idle.id)).toBe(
-            false
-        );
+        expect(
+            links.some(
+                l =>
+                    l.unitId === pathing.id ||
+                    l.unitId === remote.id ||
+                    l.unitId === orphan.id ||
+                    l.unitId === idle.id
+            )
+        ).toBe(false);
     });
 });
 

@@ -1,5 +1,6 @@
 import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { isBuilderOnSite } from '$lib/game/simulation/buildSite';
 
 export interface StateUpdateEffects {
     playFireSound: boolean;
@@ -31,7 +32,8 @@ export function isLocalBuildHumActive(state: WarfrontState, localSlotIndex: numb
         const order = unit.orders[0];
         if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
         if (unit.path !== null) continue;
-        if (!state.structures[order.targetId]) continue;
+        const target = state.structures[order.targetId];
+        if (!target || !isBuilderOnSite(unit, target)) continue;
         return true;
     }
     return false;

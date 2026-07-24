@@ -3,6 +3,7 @@ import { hasResearch } from '$lib/game/constants/researchProjects';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitOrder, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import type { CommandOrder } from '$lib/game/actions/types';
+import { isBuilderOnSite } from '$lib/game/simulation/buildSite';
 import { nextEntityId } from '$lib/game/simulation/entityHelpers';
 import { setUnitDestination } from '$lib/game/simulation/movement';
 import { blockStructureCells, validatePlacement } from '$lib/game/simulation/placement';
@@ -59,6 +60,13 @@ function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queu
     }
     if (order.kind === 'move' || order.kind === 'attackMove') {
         setUnitDestination(state, unit, order.x, order.y);
+        return;
+    }
+    if ((order.kind === 'build' || order.kind === 'assist') && order.targetId) {
+        const target = state.structures[order.targetId];
+        if (target && !isBuilderOnSite(unit, target)) {
+            setUnitDestination(state, unit, order.x, order.y);
+        }
     }
 }
 

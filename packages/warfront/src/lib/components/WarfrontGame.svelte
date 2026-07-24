@@ -26,6 +26,7 @@
     import MinimapPanel from '$lib/components/hud/MinimapPanel.svelte';
     import BattleResultsTable from '$lib/components/BattleResultsTable.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { summarizeSelection } from '$lib/game/ui/selectionSummary';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =
@@ -116,6 +117,16 @@
     function syncControllerMode(mode: { kind: string; structureType?: StructureTypeId }): void {
         placingType = mode.kind === 'placing' ? (mode.structureType ?? null) : null;
         attackMoveActive = mode.kind === 'attackMove';
+        if (mode.kind === 'placing') sidePanelOpen = true;
+    }
+
+    /** Keep the left nav open when the selection needs the command/build palette. */
+    function maybeOpenSidePanelForSelection(ids: Set<string>): void {
+        if (ids.size === 0) return;
+        const summary = summarizeSelection(latestState, ids);
+        if (summary.unitIds.length > 0 || summary.structure) {
+            sidePanelOpen = true;
+        }
     }
 
     onMount(async () => {
@@ -163,6 +174,7 @@
             onSelectionChange: ids => {
                 selection = ids;
                 openTechTreeFromResearchPlant(ids);
+                maybeOpenSidePanelForSelection(ids);
             },
             onModeChange: syncControllerMode,
             onToggleTechTree: () => {
@@ -193,6 +205,7 @@
 
     function handlePlaceStructure(type: StructureTypeId): void {
         if (!canCommand()) return;
+        sidePanelOpen = true;
         if (placingType === type) {
             controller?.cancelMode();
         } else {
@@ -289,7 +302,25 @@
                     }}
                     onSelectFreeEngineer={() => controller?.selectNextIdleEngineer()}
                     onSelectIdleFactory={() => controller?.selectNextIdleFactory()}
-                />
+                >
+                    {#snippet afterPlayers()}
+                        <CommandPanel
+                            gameState={latestState}
+                            {selection}
+                            {localSlotIndex}
+                            {placingType}
+                            attackMoveActive={attackMoveActive}
+                            onPlaceStructure={handlePlaceStructure}
+                            onQueueUnit={handleQueueUnit}
+                            onClearQueue={handleClearQueue}
+                            onSetAutoBuild={handleSetAutoBuild}
+                            onCancelStructure={handleCancelStructure}
+                            onSetHoldFire={handleSetHoldFire}
+                            onStop={() => controller?.stopSelected()}
+                            onAttackMove={() => controller?.setAttackMoveMode()}
+                        />
+                    {/snippet}
+                </GameInfoPanel>
             {/snippet}
             {#snippet main()}
                 <div class="arena-area">
@@ -321,24 +352,6 @@
                                 onCanvasReady={canvas => {
                                     minimap = new Minimap(canvas);
                                 }}
-                            />
-                        </div>
-
-                        <div class="hud-bottom-right">
-                            <CommandPanel
-                                gameState={latestState}
-                                {selection}
-                                {localSlotIndex}
-                                {placingType}
-                                attackMoveActive={attackMoveActive}
-                                onPlaceStructure={handlePlaceStructure}
-                                onQueueUnit={handleQueueUnit}
-                                onClearQueue={handleClearQueue}
-                                onSetAutoBuild={handleSetAutoBuild}
-                                onCancelStructure={handleCancelStructure}
-                                onSetHoldFire={handleSetHoldFire}
-                                onStop={() => controller?.stopSelected()}
-                                onAttackMove={() => controller?.setAttackMoveMode()}
                             />
                         </div>
                     {/if}
@@ -480,12 +493,6 @@
     .hud-bottom-left {
         position: absolute;
         left: 0.6rem;
-        bottom: 0.6rem;
-        z-index: 10;
-    }
-    .hud-bottom-right {
-        position: absolute;
-        right: 0.6rem;
         bottom: 0.6rem;
         z-index: 10;
     }

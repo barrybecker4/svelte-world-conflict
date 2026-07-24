@@ -1,4 +1,5 @@
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { isBuilderOnSite } from '$lib/game/simulation/buildSite';
 
 export interface Point2 {
     x: number;
@@ -109,7 +110,7 @@ export function collectBuildBeamLinks(state: WarfrontState): Array<{
         if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
         if (unit.path !== null) continue;
         const target = state.structures[order.targetId];
-        if (!target) continue;
+        if (!target || !isBuilderOnSite(unit, target)) continue;
         links.push({
             unitId: id,
             structureId: target.id,

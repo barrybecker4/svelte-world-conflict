@@ -90,6 +90,12 @@ describe('reduceWarfront', () => {
         const order = state.units[builder]!.orders[0]!;
         expect(order.kind).toBe('build');
         expect(order.targetId).toBe(blueprint.id);
+        const eng = state.units[builder]!;
+        const d = Math.hypot(eng.x - blueprint.x, eng.y - blueprint.y);
+        // Distant builders get a path immediately; on-site builders stay path-null.
+        if (d > 80) {
+            expect(eng.path).not.toBeNull();
+        }
     });
 
     it('lets the HQ queue engineers but not tanks', () => {

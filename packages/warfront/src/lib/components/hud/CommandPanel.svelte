@@ -191,15 +191,16 @@
         display: flex;
         flex-direction: column;
         gap: 0.45rem;
-        width: 300px;
-        max-height: 44vh;
-        overflow-y: auto;
+        width: 100%;
+        max-height: none;
+        overflow-y: visible;
         padding: 0.6rem 0.7rem;
         background: rgba(9, 13, 22, 0.86);
         border: 1px solid #263041;
         border-radius: 10px;
         backdrop-filter: blur(6px);
         pointer-events: auto;
+        flex-shrink: 0;
     }
     .selection-info {
         display: flex;

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { applyPlaceStructure } from '$lib/game/actions/commands';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { cellIndex, worldToCol, worldToRow } from '$lib/game/maps/grid';
+import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
 import { validatePlacement } from '$lib/game/simulation/placement';
 import { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { simulateTick } from '$lib/game/simulation/tick';
@@ -147,5 +149,76 @@ describe('engineer build approach', () => {
         // Separation used to spin builders ~2+ rad/tick ("cha-cha") near the site.
         expect(maxOnSiteSwing).toBeLessThan(0.35);
         expect(maxNearSwing).toBeLessThan(0.35);
+    });
+
+    it('assigns a path immediately when placing a distant blueprint', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
+        let siteX = 0;
+        let siteY = 0;
+        let found = false;
+        for (let attempt = 0; attempt < 80 && !found; attempt++) {
+            const angle = (attempt / 80) * Math.PI * 2;
+            const d = 200 + (attempt % 10) * 30;
+            const x = hq.x + Math.cos(angle) * d;
+            const y = hq.y + Math.sin(angle) * d;
+            if (!validatePlacement(state, 'powerPlant', x, y).ok) continue;
+            siteX = x;
+            siteY = y;
+            found = true;
+        }
+        expect(found).toBe(true);
+
+        const eng = addUnit(state, { owner: 0, type: 'engineer', x: hq.x + 50, y: hq.y });
+        const structure = applyPlaceStructure(state, 0, 'powerPlant', siteX, siteY, [eng.id], false);
+        expect(structure).not.toBeNull();
+        expect(eng.orders[0]?.kind).toBe('build');
+        expect(eng.path).not.toBeNull();
+        expect(eng.path!.length).toBeGreaterThan(0);
+    });
+
+    it('keeps the build order when pathfinding fails', () => {
+        const state = makeTestState(1, { arenaId: 'frostRift' });
+        state.phase = 'playing';
+        for (const id of Object.keys(state.units)) delete state.units[id];
+
+        const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
+        let spot: { x: number; y: number } | null = null;
+        for (let r = 200; r < 500; r += 30) {
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 10) {
+                const x = hq.x + Math.cos(a) * r;
+                const y = hq.y + Math.sin(a) * r;
+                if (validatePlacement(state, 'powerPlant', x, y).ok) {
+                    spot = { x, y };
+                    break;
+                }
+            }
+            if (spot) break;
+        }
+        expect(spot).not.toBeNull();
+
+        const eng = addUnit(state, { owner: 0, type: 'engineer', x: spot!.x + 300, y: spot!.y });
+        const grid = normalizeArenaWalkable(state.arena);
+        const col = worldToCol(eng.x);
+        const row = worldToRow(eng.y);
+        for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+                if (dr === 0 && dc === 0) continue;
+                const c = col + dc;
+                const r = row + dr;
+                if (c < 0 || r < 0 || c >= state.arena.cols || r >= state.arena.rows) continue;
+                grid[cellIndex(state.arena, c, r)] = 0;
+            }
+        }
+        syncWalkablePacked(state.arena);
+
+        const structure = applyPlaceStructure(state, 0, 'powerPlant', spot!.x, spot!.y, [eng.id], false);
+        expect(structure).not.toBeNull();
+        expect(eng.orders[0]?.kind).toBe('build');
+
+        simulateTick(state);
+        expect(eng.orders[0]?.kind).toBe('build');
+        expect(eng.orders[0]?.targetId).toBe(structure!.id);
     });
 });

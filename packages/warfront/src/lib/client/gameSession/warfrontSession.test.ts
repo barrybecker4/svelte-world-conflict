@@ -46,17 +46,18 @@ function addStructure(
 }
 
 function addEngineer(state: WarfrontState, owner: number, targetId: string, pathing: boolean): UnitState {
-    const hq = Object.values(state.structures).find(s => s.owner === owner && s.type === 'hq')!;
+    const target = state.structures[targetId]!;
+    // On-site: within settle range (~69 for factory). Pathing: far from the site.
     const unit: UnitState = {
         id: `u_eng_${state.nextEntityId++}`,
         owner,
         type: 'engineer',
-        x: hq.x + 40,
-        y: hq.y,
+        x: pathing ? target.x - 200 : target.x + 20,
+        y: target.y,
         heading: 0,
         hp: 100,
-        path: pathing ? [{ x: hq.x + 120, y: hq.y }] : null,
-        orders: [{ kind: 'build', x: hq.x + 120, y: hq.y, targetId }],
+        path: pathing ? [{ x: target.x, y: target.y }] : null,
+        orders: [{ kind: 'build', x: target.x, y: target.y, targetId }],
         targetId: null,
         fireCooldown: 0,
         scanCooldown: 0
