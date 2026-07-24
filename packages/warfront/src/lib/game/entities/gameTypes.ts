@@ -6,6 +6,9 @@ import type { ArenaId } from '$lib/game/maps/arenaDefs';
 
 export type AiDifficulty = 'weak' | 'easy' | 'medium' | 'hard';
 
+/** How long client-side scorch decals linger before fading out. */
+export type ScorchedEarthFade = '1m' | '5m' | 'never';
+
 export interface Player {
     slotIndex: number;
     name: string;
@@ -34,6 +37,7 @@ export interface GameSettings {
     fogOfWar?: boolean;
     gameSpeed?: number;
     unitCap?: number;
+    scorchedEarthFade?: ScorchedEarthFade;
 }
 
 export interface GameplaySettings {
@@ -41,6 +45,7 @@ export interface GameplaySettings {
     fogOfWar: boolean;
     gameSpeed: number;
     unitCap: number;
+    scorchedEarthFade: ScorchedEarthFade;
 }
 
 export interface PendingGameConfiguration {

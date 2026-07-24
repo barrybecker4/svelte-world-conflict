@@ -15,6 +15,7 @@ describe('normalizeGameSettings', () => {
         expect(settings.fogOfWar).toBe(true);
         expect(settings.gameSpeed).toBe(WARFRONT_CONSTANTS.CONFIG.GAME_SPEED.default);
         expect(settings.unitCap).toBe(WARFRONT_CONSTANTS.CONFIG.UNIT_CAP.default);
+        expect(settings.scorchedEarthFade).toBe(WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.default);
     });
 
     it('clamps gameSpeed and unitCap', () => {
@@ -23,8 +24,18 @@ describe('normalizeGameSettings', () => {
         expect(settings.unitCap).toBe(WARFRONT_CONSTANTS.CONFIG.UNIT_CAP.min);
     });
 
+    it('accepts scorched earth fade options', () => {
+        expect(normalizeGameSettings({ scorchedEarthFade: '1m' }).scorchedEarthFade).toBe('1m');
+        expect(normalizeGameSettings({ scorchedEarthFade: '5m' }).scorchedEarthFade).toBe('5m');
+        expect(normalizeGameSettings({ scorchedEarthFade: 'never' }).scorchedEarthFade).toBe('never');
+    });
+
     it('rejects unknown arena', () => {
         expect(() => normalizeGameSettings({ arenaId: 'nope' as never })).toThrow(ApiError);
+    });
+
+    it('rejects unknown scorched earth fade', () => {
+        expect(() => normalizeGameSettings({ scorchedEarthFade: '2m' as never })).toThrow(ApiError);
     });
 });
 

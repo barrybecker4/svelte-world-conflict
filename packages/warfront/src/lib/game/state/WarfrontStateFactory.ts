@@ -29,7 +29,8 @@ export function createInitialState(gameId: string, players: Player[], settings?:
         arenaId,
         fogOfWar: settings?.fogOfWar ?? true,
         gameSpeed: settings?.gameSpeed ?? cfg.GAME_SPEED.default,
-        unitCap: settings?.unitCap ?? cfg.UNIT_CAP.default
+        unitCap: settings?.unitCap ?? cfg.UNIT_CAP.default,
+        scorchedEarthFade: settings?.scorchedEarthFade ?? cfg.SCORCHED_EARTH_FADE.default
     };
 
     const rngSeed = `wf-${gameId}`;

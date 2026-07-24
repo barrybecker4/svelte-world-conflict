@@ -50,6 +50,16 @@ const ICON_ZOOM = 0.32;
 /** Icons keep at least this many screen pixels of size. */
 const ICON_MIN_SCREEN = 10;
 const DECAL_RESOLUTION = 0.25;
+/** How often fading scorch marks are rebuilt onto the decal texture. */
+const SCORCH_REBUILD_MS = 250;
+
+interface ScorchStamp {
+    x: number;
+    y: number;
+    scale: number;
+    rotation: number;
+    stampedAt: number;
+}
 
 const EXPERIMENTAL_UNIT_TYPES = new Set<string>(['plasmaEngine', 'infernalHowitzer', 'stormColossus']);
 
@@ -121,6 +131,8 @@ export class WarfrontRenderer {
     private scorchTexture!: Texture;
     private glowTexture!: Texture;
     private seenExplosions = new Set<string>();
+    private scorchStamps: ScorchStamp[] = [];
+    private lastScorchRebuildAt = 0;
 
     private fogCanvas: HTMLCanvasElement | null = null;
     private fogDirty = true;
@@ -505,20 +517,87 @@ export class WarfrontRenderer {
 
     private stampNewExplosionDecals(state: WarfrontState): void {
         if (!this.decalTexture) return;
+        const fadeMs = this.scorchFadeMs(state);
+        let addedFading = false;
         for (const explosion of state.explosions) {
             if (this.seenExplosions.has(explosion.id)) continue;
             this.seenExplosions.add(explosion.id);
             const scale =
                 (explosion.size === 'large' ? 2.2 : explosion.size === 'medium' ? 1.2 : 0.75) * DECAL_RESOLUTION;
-            const stamp = new Sprite(this.scorchTexture);
-            stamp.anchor.set(0.5);
-            stamp.position.set(explosion.x * DECAL_RESOLUTION, explosion.y * DECAL_RESOLUTION);
-            stamp.scale.set(scale);
-            stamp.rotation = (hashString(explosion.id) % 628) / 100;
-            this.app.renderer.render({ container: stamp, target: this.decalTexture, clear: false });
-            stamp.destroy();
+            const rotation = (hashString(explosion.id) % 628) / 100;
+            if (fadeMs === null) {
+                this.renderScorchStamp(explosion.x, explosion.y, scale, rotation, 1, false);
+            } else {
+                this.scorchStamps.push({
+                    x: explosion.x,
+                    y: explosion.y,
+                    scale,
+                    rotation,
+                    stampedAt: performance.now()
+                });
+                addedFading = true;
+            }
         }
+        if (addedFading && fadeMs !== null) this.rebuildScorchDecals(fadeMs);
         if (this.seenExplosions.size > 4000) this.seenExplosions.clear();
+    }
+
+    private scorchFadeMs(state: WarfrontState): number | null {
+        const fade =
+            state.gameplaySettings.scorchedEarthFade ??
+            WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.default;
+        return WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.durationMs[fade];
+    }
+
+    private updateScorchFade(): void {
+        const state = this.state;
+        if (!state || !this.decalTexture) return;
+        const fadeMs = this.scorchFadeMs(state);
+        if (fadeMs === null) return;
+        const now = performance.now();
+        if (now - this.lastScorchRebuildAt < SCORCH_REBUILD_MS) return;
+        this.rebuildScorchDecals(fadeMs);
+    }
+
+    private rebuildScorchDecals(fadeMs: number): void {
+        if (!this.decalTexture) return;
+        const now = performance.now();
+        this.scorchStamps = this.scorchStamps.filter(s => now - s.stampedAt < fadeMs);
+        if (this.scorchStamps.length === 0) {
+            this.app.renderer.render({
+                container: new Container(),
+                target: this.decalTexture,
+                clear: true
+            });
+            this.lastScorchRebuildAt = now;
+            return;
+        }
+        let clear = true;
+        for (const stamp of this.scorchStamps) {
+            const alpha = Math.max(0, 1 - (now - stamp.stampedAt) / fadeMs);
+            this.renderScorchStamp(stamp.x, stamp.y, stamp.scale, stamp.rotation, alpha, clear);
+            clear = false;
+        }
+        this.lastScorchRebuildAt = now;
+    }
+
+    private renderScorchStamp(
+        x: number,
+        y: number,
+        scale: number,
+        rotation: number,
+        alpha: number,
+        clear: boolean
+    ): void {
+        if (!this.decalTexture) return;
+        const stamp = new Sprite(this.scorchTexture);
+        stamp.anchor.set(0.5);
+        stamp.position.set(x * DECAL_RESOLUTION, y * DECAL_RESOLUTION);
+        stamp.scale.set(scale);
+        stamp.rotation = rotation;
+        stamp.alpha = alpha;
+        this.app.renderer.render({ container: stamp, target: this.decalTexture, clear });
+        stamp.destroy();
     }
 
     // ------------------------------------------------------------------ selection / previews
@@ -650,6 +729,7 @@ export class WarfrontRenderer {
         this.renderGhosts(fogOn);
         this.projectiles.render(state.projectiles, t, iconMode);
         this.renderFx(state, t, iconMode, fogOn);
+        this.updateScorchFade();
         this.updateFog();
     }
 

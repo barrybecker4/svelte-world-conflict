@@ -37,7 +37,13 @@ export const WARFRONT_CONSTANTS = {
 
     CONFIG: {
         GAME_SPEED: { min: 0.5, max: 2, step: 0.25, default: 1 },
-        UNIT_CAP: { min: 25, max: 1000, step: 25, default: 100 }
+        UNIT_CAP: { min: 25, max: 1000, step: 25, default: 100 },
+        /** Client scorch decal fade; never keeps marks for the whole match. */
+        SCORCHED_EARTH_FADE: {
+            default: 'never',
+            options: ['1m', '5m', 'never'],
+            durationMs: { '1m': 60_000, '5m': 300_000, never: null }
+        }
     },
 
     STALE_GAME_TIMEOUT_MS: 60 * 60 * 1000,

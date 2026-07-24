@@ -1,5 +1,6 @@
 <script lang="ts">
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import type { ScorchedEarthFade } from '$lib/game/entities/gameTypes';
     import { ARENAS, ARENA_IDS, type ArenaId } from '$lib/game/maps/arenaDefs';
 
     interface Props {
@@ -7,12 +8,14 @@
         fogOfWar: boolean;
         gameSpeed: number;
         unitCap: number;
+        scorchedEarthFade: ScorchedEarthFade;
         /** Active lobby slots (Set/AI/Open) — used to warn when arena maxPlayers is too low. */
         playerCount?: number;
         onArenaChange: (v: ArenaId) => void;
         onFogOfWarChange: (v: boolean) => void;
         onGameSpeedChange: (v: number) => void;
         onUnitCapChange: (v: number) => void;
+        onScorchedEarthFadeChange: (v: ScorchedEarthFade) => void;
     }
 
     let {
@@ -20,16 +23,24 @@
         fogOfWar,
         gameSpeed,
         unitCap,
+        scorchedEarthFade,
         playerCount = 2,
         onArenaChange,
         onFogOfWarChange,
         onGameSpeedChange,
-        onUnitCapChange
+        onUnitCapChange,
+        onScorchedEarthFadeChange
     }: Props = $props();
 
     const cfg = WARFRONT_CONSTANTS.CONFIG;
     const arena = $derived(ARENAS[arenaId]);
     const arenaTooSmall = $derived(playerCount > arena.maxPlayers);
+
+    const fadeLabels: Record<ScorchedEarthFade, string> = {
+        '1m': '1 minute',
+        '5m': '5 minutes',
+        never: 'Never'
+    };
 </script>
 
 <div class="settings-panel">
@@ -100,6 +111,24 @@
         />
         Fog of war
     </label>
+
+    <div class="setting-row">
+        <label for="scorched-earth-fade" title="How long explosion scorch marks linger on the battlefield.">
+            Scorch fade
+        </label>
+        <select
+            id="scorched-earth-fade"
+            class="setting-select"
+            value={scorchedEarthFade}
+            onchange={e => onScorchedEarthFadeChange((e.currentTarget.value as ScorchedEarthFade))}
+            data-testid="scorched-earth-fade-select"
+        >
+            {#each cfg.SCORCHED_EARTH_FADE.options as option (option)}
+                <option value={option}>{fadeLabels[option]}</option>
+            {/each}
+        </select>
+        <span></span>
+    </div>
 </div>
 
 <style>
@@ -186,6 +215,24 @@
     }
     .setting-checkbox input {
         accent-color: var(--game-accent);
+    }
+    .setting-select {
+        width: 100%;
+        padding: 0.35rem 0.5rem;
+        min-height: 36px;
+        border-radius: 8px;
+        border: 1px solid #33415c;
+        background: #121a2e;
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+    .setting-select:hover {
+        background: #1c2947;
+    }
+    .setting-select:focus-visible {
+        outline: 2px solid var(--game-accent);
+        outline-offset: 1px;
     }
     input[type='range'] {
         accent-color: var(--game-accent);

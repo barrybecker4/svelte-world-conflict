@@ -1,6 +1,6 @@
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { PlayerSlot, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
 import type { ArenaId } from '$lib/game/maps/arenaDefs';
 
 export interface GameCreatorInfo {
@@ -16,6 +16,7 @@ export interface WarfrontGameConfiguration {
     fogOfWar?: boolean;
     gameSpeed?: number;
     unitCap?: number;
+    scorchedEarthFade?: ScorchedEarthFade;
 }
 
 const CREATOR_KEY = 'wf_creator';

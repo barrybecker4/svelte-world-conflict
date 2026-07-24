@@ -51,6 +51,9 @@ Clears a mobile unit's orders and holds fire (no idle auto-acquire) until the ne
 **Fog of war** (optional):
 Terrain and mines stay visible; enemy units are hidden outside friendly vision; previously seen enemy buildings appear as ghosts.
 
+**Scorched earth** (optional fade):
+Cosmetic explosion scorch marks on the arena. Lobby setting controls how long they linger before fading (1 minute, 5 minutes, or never).
+
 ## Match rules
 
 - Free-for-all, 1–6 players (human or AI). Last player with a standing HQ wins.

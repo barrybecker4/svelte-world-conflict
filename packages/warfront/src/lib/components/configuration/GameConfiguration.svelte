@@ -2,7 +2,7 @@
     import { onMount } from 'svelte';
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
+    import type { AiDifficulty, PlayerSlot, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
     import {
         addAISlot,
@@ -28,6 +28,7 @@
                 fogOfWar: boolean;
                 gameSpeed: number;
                 unitCap: number;
+                scorchedEarthFade: ScorchedEarthFade;
             };
         }) => void;
     }
@@ -39,6 +40,7 @@
     let fogOfWar = $state(true);
     let gameSpeed = $state<number>(cfg.GAME_SPEED.default);
     let unitCap = $state<number>(cfg.UNIT_CAP.default);
+    let scorchedEarthFade = $state<ScorchedEarthFade>(cfg.SCORCHED_EARTH_FADE.default);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -50,6 +52,7 @@
             if (savedConfig.fogOfWar != null) fogOfWar = savedConfig.fogOfWar;
             if (savedConfig.gameSpeed != null) gameSpeed = savedConfig.gameSpeed;
             if (savedConfig.unitCap != null) unitCap = savedConfig.unitCap;
+            if (savedConfig.scorchedEarthFade != null) scorchedEarthFade = savedConfig.scorchedEarthFade;
         }
         if (playerSlots.length === 0) {
             playerSlots = createDefaultSlots(currentName);
@@ -66,7 +69,8 @@
             arenaId,
             fogOfWar,
             gameSpeed,
-            unitCap
+            unitCap,
+            scorchedEarthFade
         });
     });
 
@@ -92,7 +96,7 @@
     function createGame() {
         onGameCreated?.({
             playerSlots,
-            settings: { arenaId, fogOfWar, gameSpeed, unitCap }
+            settings: { arenaId, fogOfWar, gameSpeed, unitCap, scorchedEarthFade }
         });
     }
 </script>
@@ -115,11 +119,13 @@
                         {fogOfWar}
                         {gameSpeed}
                         {unitCap}
+                        {scorchedEarthFade}
                         playerCount={playerSlots.length}
                         onArenaChange={v => (arenaId = v)}
                         onFogOfWarChange={v => (fogOfWar = v)}
                         onGameSpeedChange={v => (gameSpeed = v)}
                         onUnitCapChange={v => (unitCap = v)}
+                        onScorchedEarthFadeChange={v => (scorchedEarthFade = v)}
                     />
                 </div>
             </details>

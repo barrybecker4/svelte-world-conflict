@@ -9,7 +9,8 @@ describe('createAndEnterGame', () => {
             arenaId: 'frostRift' as const,
             fogOfWar: true,
             gameSpeed: 1,
-            unitCap: 100
+            unitCap: 100,
+            scorchedEarthFade: 'never' as const
         }
     };
 

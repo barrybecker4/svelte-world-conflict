@@ -1,10 +1,13 @@
 import type { GameRecord } from '$lib/server/storage/GameStorage';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
+import type { Player, PlayerSlot, GameSettings, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
 import { ApiError, createPlayer, generateGameId } from '$lib/server/api-utils';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
 import { ARENA_IDS, DEFAULT_ARENA_ID, type ArenaId } from '$lib/game/maps/arenaDefs';
+
+const SCORCHED_EARTH_FADE_OPTIONS: readonly ScorchedEarthFade[] =
+    WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.options;
 
 export interface CreateGameRequest {
     playerName?: string;
@@ -32,11 +35,18 @@ export function normalizeGameSettings(settings: Partial<GameSettings> = {}): Gam
     );
     const unitCap = clamp(settings.unitCap ?? capCfg.default, capCfg.min, capCfg.max);
 
+    const fadeCfg = WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE;
+    const scorchedEarthFade = settings.scorchedEarthFade ?? fadeCfg.default;
+    if (!SCORCHED_EARTH_FADE_OPTIONS.includes(scorchedEarthFade)) {
+        throw new ApiError(`Unknown scorched earth fade: ${scorchedEarthFade}`);
+    }
+
     return {
         arenaId: arenaId as ArenaId,
         fogOfWar: settings.fogOfWar ?? true,
         gameSpeed,
-        unitCap
+        unitCap,
+        scorchedEarthFade
     };
 }
 
