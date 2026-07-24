@@ -33,6 +33,7 @@ import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
 import { WarfrontRoomClient } from '$lib/server/room/WarfrontRoomClient';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { recordGameStatsAfterSave } from './gameStatsAfterSave';
 
 const GAME_KEY_PREFIX = 'wf_game:';
 
@@ -101,6 +102,7 @@ export class GameStorage {
             } catch (error) {
                 logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
             }
+            await recordGameStatsAfterSave(this.platform, game, previousStatus);
             await this.cacheCoordinator.onGameSaved(game, previousStatus);
             if (previousStatus === 'ACTIVE') {
                 logger.info(`Game ${game.gameId} completed. Winner: ${game.gameState?.winnerId ?? 'draw'}`);
@@ -119,6 +121,7 @@ export class GameStorage {
                 );
             }
 
+            await recordGameStatsAfterSave(this.platform, game, previousStatus);
             await this.cacheCoordinator.onGameSaved(game, previousStatus);
         };
 

@@ -8,6 +8,7 @@ import type { WarfrontAction } from '$lib/game/actions/types';
 import { isWarfrontQuiescent } from '$lib/game/simulation/quiescence';
 import { normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
 import { parseClientAction } from '$lib/server/room/parseClientAction';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 
 export const WarfrontRoom = defineTickRoomDurableObject<WarfrontRoomEnv, GameRecord, WarfrontState, WarfrontAction>({
     roomName: 'WarfrontRoom',
@@ -36,5 +37,8 @@ export const WarfrontRoom = defineTickRoomDurableObject<WarfrontRoomEnv, GameRec
     },
     getKvNamespace: env => env.WARFRONT_KV,
     kvKeyPrefix: 'wf_game:',
-    getNotifyWorkerUrl: env => env.SHARED_STATE_WORKER_URL
+    getNotifyWorkerUrl: env => env.SHARED_STATE_WORKER_URL,
+    onGameCompleted: async ({ record, env }) => {
+        await GameStatsService.createFromKv(env.WARFRONT_KV).recordGameCompleted(record);
+    }
 });

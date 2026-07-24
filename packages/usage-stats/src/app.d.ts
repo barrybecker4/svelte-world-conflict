@@ -17,6 +17,7 @@ declare global {
                 MATCHWISE_KV: import('@cloudflare/workers-types').KVNamespace;
                 CAPABLANCA_SHOGI_KV: import('@cloudflare/workers-types').KVNamespace;
                 SUDOKU_RACE_KV: import('@cloudflare/workers-types').KVNamespace;
+                WARFRONT_KV: import('@cloudflare/workers-types').KVNamespace;
             };
         }
     }

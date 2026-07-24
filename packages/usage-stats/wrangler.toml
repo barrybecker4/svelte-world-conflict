@@ -73,6 +73,11 @@ binding = "SUDOKU_RACE_KV"
 id = "local-dev-sudoku-race-kv"
 preview_id = "local-dev-sudoku-race-kv"
 
+[[kv_namespaces]]
+binding = "WARFRONT_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
 [env.preview]
 kv_namespaces = [
     { binding = "WORLD_CONFLICT_KV", id = "a776ced349e4415ab2b2f7c519fb9642" },
@@ -88,7 +93,8 @@ kv_namespaces = [
     { binding = "BABBLE_KV", id = "8fbb6da75e8a438283857314e394c9be" },
     { binding = "MATCHWISE_KV", id = "a0b3ddbda7cc4b22bf7546aeb274f9ee" },
     { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" },
-    { binding = "SUDOKU_RACE_KV", id = "local-dev-sudoku-race-kv" }
+    { binding = "SUDOKU_RACE_KV", id = "local-dev-sudoku-race-kv" },
+    { binding = "WARFRONT_KV", id = "c0496e6f284943ada8051d4beb2d5189" }
 ]
 
 [env.production]
@@ -106,5 +112,6 @@ kv_namespaces = [
     { binding = "BABBLE_KV", id = "5cee34333b32437f9a12c83d5de639a5" },
     { binding = "MATCHWISE_KV", id = "cd4266faa8314206843c5a53bd6355b8" },
     { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" },
-    { binding = "SUDOKU_RACE_KV", id = "5e5995a80c4546f5896b880f9dcddfe0" }
+    { binding = "SUDOKU_RACE_KV", id = "5e5995a80c4546f5896b880f9dcddfe0" },
+    { binding = "WARFRONT_KV", id = "dcb4d3a79f30455daed828c5d46d3874" }
 ]

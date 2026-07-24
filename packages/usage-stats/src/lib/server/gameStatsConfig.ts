@@ -12,7 +12,8 @@ export type GameKvBinding =
     | 'BABBLE_KV'
     | 'MATCHWISE_KV'
     | 'CAPABLANCA_SHOGI_KV'
-    | 'SUDOKU_RACE_KV';
+    | 'SUDOKU_RACE_KV'
+    | 'WARFRONT_KV';
 
 export interface GameStatsConfigEntry {
     id: string;
@@ -135,5 +136,13 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         statsPrefix: 'sudoku_race_stats:',
         color: '#14b8a6',
         mergeStartedNames: true
+    },
+    {
+        id: 'warfront',
+        label: 'Warfront',
+        kvBinding: 'WARFRONT_KV',
+        statsPrefix: 'wf_stats:',
+        color: '#84cc16',
+        mergeStartedNames: false
     }
 ];

@@ -25,7 +25,7 @@ Each game communicates with the worker via HTTP (for notifications) and WebSocke
 
 ### Usage Stats Dashboard
 
-The `usage-stats` package is a **read-only** Cloudflare Pages app that aggregates daily stats from all 7 game KV namespaces. It does not run game logic or use the WebSocket worker.
+The `usage-stats` package is a **read-only** Cloudflare Pages app that aggregates daily stats from each game KV namespace listed in `packages/usage-stats/wrangler.toml`. It does not run game logic or use the WebSocket worker.
 
 - **Package**: `packages/usage-stats`
 - **Local dev**: `npm run dev:usage-stats` (from monorepo root) or `npm run dev:wrangler -w usage-stats`
@@ -423,7 +423,7 @@ The package [`packages/usage-stats/package.json`](packages/usage-stats/package.j
 
 **Root directory field:** enter the value with no leading or trailing spaces or tabs. A bad value produces `Cannot find cwd: /opt/buildhome/repo/	 packages/usage-stats` (note the stray whitespace before `packages`).
 
-After the first Git-based deploy, configure [build watch paths](#for-usage-stats-project) and [all 7 KV bindings](#for-usage-stats) below.
+After the first Git-based deploy, configure [build watch paths](#for-usage-stats-project) and [all game KV bindings](#for-usage-stats) below.
 
 ### Step 1e: Create Sudoku Race Pages Project
 
@@ -702,6 +702,7 @@ Usage stats reads from **each game's** production KV namespace. Bind each in the
 - `MATCHWISE_KV` — Matchwise daily stats
 - `CAPABLANCA_SHOGI_KV` — Capablanca Shogi Chess daily stats
 - `SUDOKU_RACE_KV` — Sudoku Race daily stats
+- `WARFRONT_KV` — Warfront daily stats
 
 For each binding, select the **production** KV namespace used by that game. Repeat for **Preview** if you use preview deployments. Production namespace IDs are listed under `[env.production]` in `packages/usage-stats/wrangler.toml` for local `wrangler pages deploy` parity.
 
