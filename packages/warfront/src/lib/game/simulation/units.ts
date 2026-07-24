@@ -122,12 +122,17 @@ function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash
     }
 
     const buildRange = entityRadius(target) + UNIT_TYPES[unit.type].radius + BUILD_RANGE_PAD;
+    // Path arrival can stop short of the approach cell; settle a bit further out so we don't
+    // weave around the footprint (separation + turning = rotational cha-cha).
+    const settleRange = buildRange + C.ARRIVAL_BASE_DIST;
     const d = dist(unit.x, unit.y, target.x, target.y);
-    if (d <= buildRange) {
+
+    if (d <= settleRange) {
         unit.path = null;
         unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
         return;
     }
+
     if (unit.path === null) {
         setUnitDestination(state, unit, target.x, target.y);
         if (unit.path === null) {
@@ -135,7 +140,22 @@ function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash
             return;
         }
     }
+
+    const headingBefore = unit.heading;
     stepUnitMovement(state, unit, hash, dtSec);
+    const dAfter = dist(unit.x, unit.y, target.x, target.y);
+    if (dAfter <= settleRange) {
+        unit.path = null;
+        unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
+        return;
+    }
+    // Far out: face the job site. Near the footprint: keep heading frozen so separation
+    // weaving does not spin the engineer (movement would otherwise rewrite facing each tick).
+    if (dAfter > settleRange * 1.75) {
+        unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
+    } else {
+        unit.heading = headingBefore;
+    }
 }
 
 /** Idle: armed units return fire on enemies in range but hold position (unless holdFire). */

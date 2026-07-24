@@ -730,7 +730,7 @@ export class WarfrontRenderer {
 
         this.renderGhosts(fogOn);
         this.renderProjectiles(state, t, iconMode);
-        this.renderFx(state, iconMode, fogOn);
+        this.renderFx(state, t, iconMode, fogOn);
         this.updateFog();
     }
 
@@ -920,9 +920,78 @@ export class WarfrontRenderer {
         }
     }
 
-    private renderFx(state: WarfrontState, iconMode: boolean, fogOn: boolean): void {
+    private renderBuildBeams(
+        state: WarfrontState,
+        g: Graphics,
+        t: number,
+        iconMode: boolean,
+        fogOn: boolean
+    ): void {
+        const nowSec = performance.now() * 0.001;
+        for (const id of Object.keys(state.units)) {
+            const unit = state.units[id]!;
+            const order = unit.orders[0];
+            if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
+            // On-site builders have cleared their path (same gate as build power / hum).
+            if (unit.path !== null) continue;
+            const target = state.structures[order.targetId];
+            if (!target) continue;
+
+            const from = this.interpolatedEntityPos(unit.id, unit.x, unit.y, t);
+            const to = this.interpolatedEntityPos(target.id, target.x, target.y, t);
+
+            if (fogOn && this.vision) {
+                const localOwns =
+                    this.localSlot !== null && (unit.owner === this.localSlot || target.owner === this.localSlot);
+                if (
+                    !localOwns &&
+                    !isPointVisible(this.vision, from.x, from.y) &&
+                    !isPointVisible(this.vision, to.x, to.y)
+                ) {
+                    continue;
+                }
+            }
+
+            const phase = ((hashString(id) % 1000) / 1000) * Math.PI * 2;
+            const pulse = 0.55 + 0.45 * Math.sin(nowSec * 7 + phase);
+            const width = iconMode ? 3.2 : 1.8;
+            // Soft amber outer cable + bright core — reads as a power feed next to the build hum.
+            g.moveTo(from.x, from.y)
+                .lineTo(to.x, to.y)
+                .stroke({ width: width + 1.4, color: 0xf59e0b, alpha: 0.22 + pulse * 0.2 });
+            g.moveTo(from.x, from.y)
+                .lineTo(to.x, to.y)
+                .stroke({ width, color: 0xfde68a, alpha: 0.45 + pulse * 0.4 });
+            g.circle(from.x, from.y, iconMode ? 4 : 2.5).fill({
+                color: 0xfbbf24,
+                alpha: 0.5 + pulse * 0.35
+            });
+            g.circle(to.x, to.y, iconMode ? 5 : 3).fill({
+                color: 0xfde68a,
+                alpha: 0.4 + pulse * 0.35
+            });
+        }
+    }
+
+    private interpolatedEntityPos(
+        id: string,
+        x: number,
+        y: number,
+        t: number
+    ): { x: number; y: number } {
+        const visual = this.visuals.get(id);
+        if (!visual) return { x, y };
+        return {
+            x: visual.prevX + (visual.curX - visual.prevX) * t,
+            y: visual.prevY + (visual.curY - visual.prevY) * t
+        };
+    }
+
+    private renderFx(state: WarfrontState, t: number, iconMode: boolean, fogOn: boolean): void {
         const g = this.fxGraphics;
         g.clear();
+
+        this.renderBuildBeams(state, g, t, iconMode, fogOn);
 
         for (const tracer of state.tracers) {
             if (fogOn && this.vision) {
