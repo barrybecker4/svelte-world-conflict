@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { get } from 'svelte/store';
+import { logger } from 'multiplayer-framework/shared';
 import { OpenGamesManager } from './OpenGamesManager';
 
 vi.mock('$app/navigation', () => ({
@@ -29,6 +30,7 @@ describe('OpenGamesManager', () => {
     afterEach(() => {
         vi.useRealTimers();
         vi.clearAllMocks();
+        vi.restoreAllMocks();
     });
 
     it('destroy is idempotent and clears connection state', async () => {
@@ -43,12 +45,14 @@ describe('OpenGamesManager', () => {
     });
 
     it('sets temporary error on join failure', async () => {
+        const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
         vi.mocked(GameApiClient.joinGame).mockRejectedValue(new Error('Join failed'));
 
         const manager = new OpenGamesManager();
         await manager.joinGame('game-1');
 
         expect(get(manager.error)).toBe('Join failed');
+        expect(errorSpy).toHaveBeenCalled();
 
         vi.advanceTimersByTime(3000);
         expect(get(manager.error)).toBeNull();

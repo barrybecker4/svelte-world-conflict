@@ -123,8 +123,26 @@ describe('CommandController selection and orders', () => {
         for (const eng of engineers) expect(controller.selection.has(eng.id)).toBe(true);
     });
 
-    it('Ctrl/Cmd+A selects all mobile units', () => {
-        const ownIds = Object.values(state.units).filter(u => u.owner === 0).map(u => u.id);
+    it('Ctrl/Cmd+A selects battle units and excludes engineers', () => {
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        state.units['tank_0'] = {
+            id: 'tank_0',
+            owner: 0,
+            type: 'tank',
+            x: hq.x + 40,
+            y: hq.y,
+            heading: 0,
+            hp: 100,
+            path: null,
+            orders: [],
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0
+        };
+        const battleIds = Object.values(state.units)
+            .filter(u => u.owner === 0 && u.type !== 'engineer')
+            .map(u => u.id);
+
         const ev = new Event('keydown', { bubbles: true, cancelable: true }) as KeyboardEvent;
         Object.defineProperty(ev, 'key', { value: 'a' });
         Object.defineProperty(ev, 'metaKey', { value: true });
@@ -132,8 +150,9 @@ describe('CommandController selection and orders', () => {
         const prevented = vi.spyOn(ev, 'preventDefault');
         win.dispatchEvent(ev);
 
-        expect(controller.selection.size).toBe(ownIds.length);
-        for (const id of ownIds) expect(controller.selection.has(id)).toBe(true);
+        expect(controller.selection.size).toBe(battleIds.length);
+        for (const id of battleIds) expect(controller.selection.has(id)).toBe(true);
+        expect(controller.selection.has(unitId)).toBe(false);
         expect(prevented).toHaveBeenCalled();
         expect(controller.mode.kind).toBe('normal');
     });
