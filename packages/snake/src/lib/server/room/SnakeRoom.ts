@@ -1,0 +1,59 @@
+import { defineTickRoomDurableObject } from 'multiplayer-framework/worker/tickRoomHost';
+import type { SnakeRoomEnv } from '$lib/server/room/roomEnv';
+import type { GameRecord } from '$lib/server/storage/types';
+import type { SnakeState } from '$lib/game/entities/gameTypes';
+import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { reduceSnake } from '$lib/game/actions/reduce';
+import type { SnakeAction } from '$lib/game/actions/types';
+import { isSnakeQuiescent } from '$lib/game/simulation/quiescence';
+
+export const SnakeRoom = defineTickRoomDurableObject<
+    SnakeRoomEnv,
+    GameRecord,
+    SnakeState,
+    SnakeAction
+>({
+    roomName: 'SnakeRoom',
+    tickMs: SNAKE_CONSTANTS.TICK_MS,
+    reduce: reduceSnake,
+    isQuiescent: isSnakeQuiescent,
+    createTickAction: () => ({ type: 'tickFrame' }),
+    parseClientAction,
+    resignOnDisconnect: true,
+    validateResign(record, slotIndex) {
+        if (!record.gameState) {
+            return { ok: false, status: 400, error: 'Game not active' };
+        }
+        const phase = record.gameState.phase;
+        if (phase !== 'playing' && phase !== 'countdown') {
+            return { ok: false, status: 400, error: 'Game not active' };
+        }
+        const snake = record.gameState.snakes[slotIndex];
+        if (!snake) {
+            return { ok: false, status: 400, error: 'Player not found' };
+        }
+        if (!snake.alive) {
+            return { ok: false, status: 400, error: 'Snake already dead' };
+        }
+        return { ok: true, action: { type: 'resign', slotIndex } };
+    },
+    getKvNamespace: env => env.SNAKE_KV,
+    kvKeyPrefix: 'sn_game:',
+    getNotifyWorkerUrl: env => env.SHARED_STATE_WORKER_URL
+});
+
+function parseClientAction(raw: unknown): SnakeAction | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const action = raw as Record<string, unknown>;
+    const type = action.type;
+    const slotIndex = typeof action.slotIndex === 'number' ? action.slotIndex : null;
+
+    if (type === 'turn' && slotIndex !== null) {
+        const direction = action.direction;
+        if (direction === -1 || direction === 1) {
+            return { type: 'turn', slotIndex, direction };
+        }
+    }
+
+    return null;
+}

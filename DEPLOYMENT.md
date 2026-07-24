@@ -19,6 +19,7 @@ The deployment consists of:
    - Babble: `https://babble.pages.dev/` (package `babble`, binding `BABBLE_KV`)
    - Tank Battle: `https://tank-battle.pages.dev/` (package `tank-battle`, binding `TANK_BATTLE_KV`, room worker `tank-battle-room`)
    - Warfront: `https://warfront.pages.dev/` (package `warfront`, binding `WARFRONT_KV`, room worker `warfront-room`)
+   - Snake: `https://snake.pages.dev/` (package `snake`, binding `SNAKE_KV`, room worker `snake-room`)
    - Usage Stats: `https://usage-stats.pages.dev/` (package `usage-stats`, read-only dashboard — not a game)
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).

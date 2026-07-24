@@ -1,0 +1,41 @@
+name = "snake-room"
+main = "index.ts"
+compatibility_date = "2024-05-15"
+compatibility_flags = ["nodejs_compat"]
+
+[dev]
+persist_to = ".wrangler/state"
+
+[vars]
+SHARED_STATE_WORKER_URL = "http://127.0.0.1:8787"
+LOG_LEVEL = "INFO"
+
+[[kv_namespaces]]
+binding = "SNAKE_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[[durable_objects.bindings]]
+name = "SNAKE_ROOM"
+class_name = "SnakeRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SnakeRoom"]
+
+[env.production]
+name = "snake-room"
+vars = { SHARED_STATE_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev", LOG_LEVEL = "WARN" }
+
+[[env.production.kv_namespaces]]
+binding = "SNAKE_KV"
+id = "ede927ec9824480a826da32f105f4715"
+
+[[env.production.durable_objects.bindings]]
+name = "SNAKE_ROOM"
+class_name = "SnakeRoom"
+script_name = "snake-room"
+
+[[env.production.migrations]]
+tag = "v1"
+new_sqlite_classes = ["SnakeRoom"]

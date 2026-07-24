@@ -1,0 +1,299 @@
+<script lang="ts">
+    import { SNAKE_CONSTANTS, type BoardPreset, type HeadOnMode, type SpeedPreset } from '$lib/game/constants/gameConstants';
+
+    interface Props {
+        boardPreset: BoardPreset;
+        boardWidth: number;
+        boardHeight: number;
+        speed: SpeedPreset;
+        snakeThickness: number;
+        growthPerFood: number;
+        turnAngleDegrees: number;
+        foodCount: number;
+        wrapBoard: boolean;
+        headOnMode: HeadOnMode;
+        totalRounds: number;
+        onBoardPresetChange: (v: BoardPreset) => void;
+        onBoardWidthChange: (v: number) => void;
+        onBoardHeightChange: (v: number) => void;
+        onSpeedChange: (v: SpeedPreset) => void;
+        onThicknessChange: (v: number) => void;
+        onGrowthChange: (v: number) => void;
+        onTurnAngleChange: (v: number) => void;
+        onFoodCountChange: (v: number) => void;
+        onWrapChange: (v: boolean) => void;
+        onHeadOnChange: (v: HeadOnMode) => void;
+        onRoundsChange: (v: number) => void;
+    }
+
+    let {
+        boardPreset,
+        boardWidth,
+        boardHeight,
+        speed,
+        snakeThickness,
+        growthPerFood,
+        turnAngleDegrees,
+        foodCount,
+        wrapBoard,
+        headOnMode,
+        totalRounds,
+        onBoardPresetChange,
+        onBoardWidthChange,
+        onBoardHeightChange,
+        onSpeedChange,
+        onThicknessChange,
+        onGrowthChange,
+        onTurnAngleChange,
+        onFoodCountChange,
+        onWrapChange,
+        onHeadOnChange,
+        onRoundsChange
+    }: Props = $props();
+
+    const s = SNAKE_CONSTANTS.SETTINGS;
+    const custom = SNAKE_CONSTANTS.CUSTOM_BOARD;
+</script>
+
+<div class="settings-panel" data-testid="game-settings-panel">
+    <div class="setting-row">
+        <span class="setting-label">Board size</span>
+        <div class="button-row">
+            {#each ['small', 'medium', 'large', 'custom'] as preset (preset)}
+                <button
+                    type="button"
+                    class="chip"
+                    class:active={boardPreset === preset}
+                    data-testid="board-preset-{preset}"
+                    onclick={() => onBoardPresetChange(preset as BoardPreset)}>{preset}</button
+                >
+            {/each}
+        </div>
+    </div>
+
+    {#if boardPreset === 'custom'}
+        <div class="setting-row">
+            <label class="setting-label-group" for="board-w">
+                <span class="setting-label">Width</span>
+                <span class="setting-value">{boardWidth}</span>
+            </label>
+            <input
+                id="board-w"
+                type="range"
+                min={custom.width.min}
+                max={custom.width.max}
+                step="10"
+                value={boardWidth}
+                oninput={e => onBoardWidthChange(Number((e.target as HTMLInputElement).value))}
+                class="game-slider"
+            />
+        </div>
+        <div class="setting-row">
+            <label class="setting-label-group" for="board-h">
+                <span class="setting-label">Height</span>
+                <span class="setting-value">{boardHeight}</span>
+            </label>
+            <input
+                id="board-h"
+                type="range"
+                min={custom.height.min}
+                max={custom.height.max}
+                step="10"
+                value={boardHeight}
+                oninput={e => onBoardHeightChange(Number((e.target as HTMLInputElement).value))}
+                class="game-slider"
+            />
+        </div>
+    {/if}
+
+    <div class="setting-row">
+        <span class="setting-label">Speed</span>
+        <div class="button-row">
+            {#each ['slow', 'normal', 'fast'] as spd (spd)}
+                <button
+                    type="button"
+                    class="chip"
+                    class:active={speed === spd}
+                    data-testid="speed-{spd}"
+                    onclick={() => onSpeedChange(spd as SpeedPreset)}>{spd}</button
+                >
+            {/each}
+        </div>
+    </div>
+
+    <div class="setting-row">
+        <label class="setting-label-group" for="thickness">
+            <span class="setting-label">Thickness</span>
+            <span class="setting-value">{snakeThickness}</span>
+        </label>
+        <input
+            id="thickness"
+            type="range"
+            min={s.THICKNESS.min}
+            max={s.THICKNESS.max}
+            step={s.THICKNESS.step}
+            value={snakeThickness}
+            oninput={e => onThicknessChange(Number((e.target as HTMLInputElement).value))}
+            class="game-slider"
+            data-testid="thickness-slider"
+        />
+    </div>
+
+    <div class="setting-row">
+        <label class="setting-label-group" for="growth">
+            <span class="setting-label">Growth / food</span>
+            <span class="setting-value">{growthPerFood}</span>
+        </label>
+        <input
+            id="growth"
+            type="range"
+            min={s.GROWTH_PER_FOOD.min}
+            max={s.GROWTH_PER_FOOD.max}
+            step={s.GROWTH_PER_FOOD.step}
+            value={growthPerFood}
+            oninput={e => onGrowthChange(Number((e.target as HTMLInputElement).value))}
+            class="game-slider"
+            data-testid="growth-slider"
+        />
+    </div>
+
+    <div class="setting-row">
+        <label class="setting-label-group" for="turn-angle">
+            <span class="setting-label">Turn angle</span>
+            <span class="setting-value">{turnAngleDegrees}°</span>
+        </label>
+        <input
+            id="turn-angle"
+            type="range"
+            min={s.TURN_ANGLE.min}
+            max={s.TURN_ANGLE.max}
+            step={s.TURN_ANGLE.step}
+            value={turnAngleDegrees}
+            oninput={e => onTurnAngleChange(Number((e.target as HTMLInputElement).value))}
+            class="game-slider"
+            data-testid="turn-angle-slider"
+        />
+    </div>
+
+    <div class="setting-row">
+        <label class="setting-label-group" for="food-count">
+            <span class="setting-label">Food on board</span>
+            <span class="setting-value">{foodCount}</span>
+        </label>
+        <input
+            id="food-count"
+            type="range"
+            min={s.FOOD_COUNT.min}
+            max={s.FOOD_COUNT.max}
+            step={s.FOOD_COUNT.step}
+            value={foodCount}
+            oninput={e => onFoodCountChange(Number((e.target as HTMLInputElement).value))}
+            class="game-slider"
+            data-testid="food-count-slider"
+        />
+    </div>
+
+    <div class="setting-row">
+        <label class="setting-label-group" for="rounds">
+            <span class="setting-label">Rounds</span>
+            <span class="setting-value">{totalRounds}</span>
+        </label>
+        <input
+            id="rounds"
+            type="range"
+            min={s.TOTAL_ROUNDS.min}
+            max={s.TOTAL_ROUNDS.max}
+            step={s.TOTAL_ROUNDS.step}
+            value={totalRounds}
+            oninput={e => onRoundsChange(Number((e.target as HTMLInputElement).value))}
+            class="game-slider"
+            data-testid="rounds-slider"
+        />
+    </div>
+
+    <div class="setting-row checkbox-row">
+        <label>
+            <input
+                type="checkbox"
+                checked={wrapBoard}
+                onchange={e => onWrapChange((e.target as HTMLInputElement).checked)}
+                data-testid="wrap-checkbox"
+            />
+            Wrap (toroidal board)
+        </label>
+    </div>
+
+    <div class="setting-row">
+        <span class="setting-label">Head-on collisions</span>
+        <div class="button-row">
+            <button
+                type="button"
+                class="chip"
+                class:active={headOnMode === 'mutual'}
+                data-testid="head-on-mutual"
+                onclick={() => onHeadOnChange('mutual')}>Mutual death</button
+            >
+            <button
+                type="button"
+                class="chip"
+                class:active={headOnMode === 'longerWins'}
+                data-testid="head-on-longer"
+                onclick={() => onHeadOnChange('longerWins')}>Longer wins</button
+            >
+        </div>
+    </div>
+</div>
+
+<style>
+    .settings-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .setting-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+    .setting-label-group {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+    }
+    .setting-label {
+        font-size: 0.85rem;
+        color: var(--color-text-muted, #94a3b8);
+        text-transform: capitalize;
+    }
+    .setting-value {
+        font-variant-numeric: tabular-nums;
+        color: var(--game-accent-primary, #4ade80);
+    }
+    .game-slider {
+        width: 100%;
+    }
+    .button-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+    .chip {
+        border: 1px solid color-mix(in srgb, var(--game-accent-primary, #4ade80) 40%, transparent);
+        background: transparent;
+        color: inherit;
+        padding: 0.35rem 0.7rem;
+        border-radius: 0.35rem;
+        text-transform: capitalize;
+        cursor: pointer;
+    }
+    .chip.active {
+        background: color-mix(in srgb, var(--game-accent-primary, #4ade80) 25%, transparent);
+        border-color: var(--game-accent-primary, #4ade80);
+    }
+    .checkbox-row label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+</style>

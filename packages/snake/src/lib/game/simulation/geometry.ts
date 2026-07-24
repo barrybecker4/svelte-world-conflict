@@ -1,0 +1,104 @@
+import type { Point } from '$lib/game/entities/gameTypes';
+
+export function dist(a: Point, b: Point): number {
+    const dx = a.x - b.x;
+    const dy = a.y - b.y;
+    return Math.hypot(dx, dy);
+}
+
+export function polylineLength(path: Point[]): number {
+    let total = 0;
+    for (let i = 0; i < path.length - 1; i++) {
+        total += dist(path[i]!, path[i + 1]!);
+    }
+    return total;
+}
+
+/** Trim from the tail so polyline length <= targetLength. Mutates path. */
+export function trimPolylineToLength(path: Point[], targetLength: number): void {
+    if (path.length < 2) return;
+    if (targetLength <= 0) {
+        path.length = 1;
+        return;
+    }
+
+    let total = polylineLength(path);
+    while (path.length > 2 && total > targetLength) {
+        const last = path[path.length - 1]!;
+        const prev = path[path.length - 2]!;
+        const seg = dist(prev, last);
+        if (total - seg >= targetLength) {
+            path.pop();
+            total -= seg;
+            continue;
+        }
+        const keep = targetLength - (total - seg);
+        const t = keep / seg;
+        path[path.length - 1] = {
+            x: prev.x + (last.x - prev.x) * t,
+            y: prev.y + (last.y - prev.y) * t
+        };
+        return;
+    }
+}
+
+export function wrapPoint(p: Point, width: number, height: number): Point {
+    let x = p.x % width;
+    let y = p.y % height;
+    if (x < 0) x += width;
+    if (y < 0) y += height;
+    return { x, y };
+}
+
+/** Distance from point to segment AB. */
+export function pointToSegmentDistance(p: Point, a: Point, b: Point): number {
+    const abx = b.x - a.x;
+    const aby = b.y - a.y;
+    const apx = p.x - a.x;
+    const apy = p.y - a.y;
+    const abLenSq = abx * abx + aby * aby;
+    if (abLenSq === 0) return Math.hypot(apx, apy);
+    let t = (apx * abx + apy * aby) / abLenSq;
+    t = Math.max(0, Math.min(1, t));
+    const cx = a.x + abx * t;
+    const cy = a.y + aby * t;
+    return Math.hypot(p.x - cx, p.y - cy);
+}
+
+/** Min distance from point to polyline, skipping the first `skipDistance` along the path from the head. */
+export function distanceToPolylineSkippingNeck(
+    point: Point,
+    path: Point[],
+    skipDistance: number
+): number {
+    if (path.length < 2) return Infinity;
+
+    let skipped = 0;
+    let min = Infinity;
+
+    for (let i = 0; i < path.length - 1; i++) {
+        const a = path[i]!;
+        const b = path[i + 1]!;
+        const segLen = dist(a, b);
+
+        if (skipped + segLen <= skipDistance) {
+            skipped += segLen;
+            continue;
+        }
+
+        let start = a;
+        if (skipped < skipDistance) {
+            const t = (skipDistance - skipped) / segLen;
+            start = {
+                x: a.x + (b.x - a.x) * t,
+                y: a.y + (b.y - a.y) * t
+            };
+            skipped = skipDistance;
+        }
+
+        min = Math.min(min, pointToSegmentDistance(point, start, b));
+        skipped += segLen;
+    }
+
+    return min;
+}

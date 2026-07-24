@@ -46,6 +46,8 @@ export interface TickRoomAdapter<
 
     migrateRecord?(record: TRecord): void;
     onGameCompleted?(ctx: { record: TRecord; env: TEnv }): Promise<void>;
+    /** When true, closing a subscribed room WebSocket applies resign for that slot. */
+    resignOnDisconnect?: boolean;
 }
 
 export interface TickRoomDoStoragePort {

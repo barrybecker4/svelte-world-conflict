@@ -1,0 +1,54 @@
+export const SNAKE_CONSTANTS = {
+    MAX_PLAYERS: 6,
+    MIN_PLAYERS: 1,
+
+    TICK_RATE_HZ: 20,
+    TICK_MS: 50,
+
+    COUNTDOWN_SECONDS: 3,
+    INTERSTITIAL_SECONDS: 3,
+    FADE_SECONDS: 1,
+
+    NECK_GRACE_WIDTHS: 1.5,
+    START_LENGTH_WIDTHS: 2,
+
+    BOARD_PRESETS: {
+        small: { width: 800, height: 600 },
+        medium: { width: 1200, height: 900 },
+        large: { width: 1600, height: 1200 }
+    },
+
+    CUSTOM_BOARD: {
+        width: { min: 400, max: 2400, default: 1200 as number },
+        height: { min: 300, max: 1800, default: 900 as number }
+    },
+
+    SPEED_PRESETS: {
+        slow: 120,
+        normal: 220,
+        fast: 360
+    },
+
+    SETTINGS: {
+        THICKNESS: { min: 4, max: 24, step: 1, default: 8 },
+        GROWTH_PER_FOOD: { min: 0.1, max: 10, step: 0.1, default: 1 },
+        TURN_ANGLE: { min: 10, max: 90, step: 10, default: 90 },
+        FOOD_COUNT: { min: 1, max: 20, step: 1, default: 3 },
+        TOTAL_ROUNDS: { min: 1, max: 10, step: 1, default: 3 }
+    },
+
+    DEFAULT_BOARD_PRESET: 'medium' as const,
+    DEFAULT_SPEED: 'normal' as const,
+    DEFAULT_WRAP: false,
+    DEFAULT_HEAD_ON: 'mutual' as const,
+
+    STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
+    ERROR_MESSAGE_TIMEOUT_MS: 3000,
+    WAITING_ROOM_POLL_INTERVAL_MS: 2000
+} as const;
+
+export type GamePhase = 'countdown' | 'playing' | 'interstitial' | 'finished';
+export type BoardPreset = 'small' | 'medium' | 'large' | 'custom';
+export type SpeedPreset = 'slow' | 'normal' | 'fast';
+export type HeadOnMode = 'mutual' | 'longerWins';
+export type FoodKind = 'apple' | 'rat';

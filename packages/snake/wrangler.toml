@@ -1,0 +1,38 @@
+name = "snake"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ROOM_WORKER_URL = "http://127.0.0.1:8794"
+
+[[kv_namespaces]]
+binding = "SNAKE_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[[services]]
+binding = "SNAKE_ROOM_SERVICE"
+service = "snake-room"
+
+[env.preview]
+vars = { ROOM_WORKER_URL = "https://snake-room.barrybecker4.workers.dev" }
+
+[[env.preview.services]]
+binding = "SNAKE_ROOM_SERVICE"
+service = "snake-room"
+
+[[env.preview.kv_namespaces]]
+binding = "SNAKE_KV"
+id = "ede927ec9824480a826da32f105f4715"
+
+[env.production]
+vars = { ROOM_WORKER_URL = "https://snake-room.barrybecker4.workers.dev" }
+
+[[env.production.services]]
+binding = "SNAKE_ROOM_SERVICE"
+service = "snake-room"
+
+[[env.production.kv_namespaces]]
+binding = "SNAKE_KV"
+id = "ede927ec9824480a826da32f105f4715"

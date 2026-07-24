@@ -1,0 +1,41 @@
+# Snake — CONTEXT
+
+Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading, configurable turn angle, last-alive rounds.
+
+## Core terms
+
+| Term | Meaning |
+| ---- | ------- |
+| **Game** | A lobby or active match identified by `gameId` (`sn-` prefix). |
+| **Snake** | A player's body: head-first polyline with heading, length, and thickness. |
+| **Heading** | Direction of travel in radians; always moves forward each tick. |
+| **TurnAngle** | Degrees rotated per Left/Right (or A/D) keydown (10–90, step 10). |
+| **Thickness** | Render width and collision diameter; unit for growth and food size. |
+| **GrowthPerFood** | Length gained per food, in thicknesses (0.1–10; default 1.0). |
+| **Food** | Apple or rat (cosmetic); diameter equals thickness. |
+| **Wrap** | Toroidal board when enabled; otherwise walls kill and are drawn. |
+| **HeadOnMode** | `mutual` (default) or `longerWins` for head–head collisions. |
+| **Round** | Until one snake remains (or solo death). Last alive wins the round. |
+| **Match** | 1–10 rounds; most round wins wins; tie-break peak length. |
+| **Seat / AI** | Lobby slots: Set, AI (easy/medium/hard), Open, Disabled. |
+| **SnakeRoom** | Durable Object that owns ACTIVE match state at 20 Hz. |
+
+## Rules (v1)
+
+- Start length = 2× thickness; grow by `growthPerFood × thickness` per food.
+- Die on wall (if no wrap), own body (neck grace ~1.5 widths), or other bodies.
+- Disconnect = resign/death. Dead bodies clear collision immediately and fade for 1s.
+- Between rounds: ~3s interstitial, then countdown.
+
+## Realtime architecture
+
+- **PENDING** lobby: Cloudflare KV; shared WebSocket worker (8787) for lobby notify.
+- **ACTIVE**: `SnakeRoom` DO on room worker (port 8794) — authoritative ticks, room WebSocket input/snapshots.
+- **COMPLETED**: KV only.
+
+Local: `npm run dev -w snake` (Vite 5187 + Pages/KV + room 8794). With lobby notify: `npm run dev:full -w snake`.
+
+## Related
+
+- [Multiplayer platform](../multiplayer-framework/CONTEXT.md)
+- [Tick Room Host ADR](../../docs/adr/0013-tick-room-host.md)

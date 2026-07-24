@@ -1,0 +1,49 @@
+import type { SnakeState } from '$lib/game/entities/gameTypes';
+import { processSnakeAI } from '$lib/game/ai/SnakeAI';
+import { killSnake } from '$lib/game/simulation/collisions';
+import { checkRoundEnd } from '$lib/game/simulation/rounds';
+import { simulateTick } from '$lib/game/simulation/tick';
+import type { SnakeAction } from './types';
+
+function canAcceptPlayerAction(state: SnakeState, slotIndex: number): boolean {
+    if (state.phase !== 'playing') return false;
+    const snake = state.snakes[slotIndex];
+    return !!snake?.alive;
+}
+
+function applyTurn(state: SnakeState, slotIndex: number, direction: -1 | 1): void {
+    if (!canAcceptPlayerAction(state, slotIndex)) return;
+    const snake = state.snakes[slotIndex]!;
+    const deg = state.gameplaySettings.turnAngleDegrees;
+    snake.heading += direction * ((deg * Math.PI) / 180);
+}
+
+function applyResign(state: SnakeState, slotIndex: number): void {
+    if (state.phase !== 'playing' && state.phase !== 'countdown') return;
+    const snake = state.snakes[slotIndex];
+    if (!snake?.alive) return;
+    killSnake(state, snake);
+    if (state.phase === 'playing') {
+        checkRoundEnd(state);
+    }
+}
+
+/** Deterministic state transition for one authoritative action. Mutates and returns `state`. */
+export function reduceSnake(state: SnakeState, action: SnakeAction): SnakeState {
+    switch (action.type) {
+        case 'turn':
+            applyTurn(state, action.slotIndex, action.direction);
+            break;
+        case 'tickFrame':
+            processSnakeAI(state);
+            simulateTick(state);
+            break;
+        case 'resign':
+            applyResign(state, action.slotIndex);
+            break;
+        default:
+            return state;
+    }
+    state.actionSeq++;
+    return state;
+}

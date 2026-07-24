@@ -1,0 +1,108 @@
+<script lang="ts">
+    import { onMount } from 'svelte';
+    import { page } from '$app/stores';
+    import { goto } from '$app/navigation';
+    import { Button, LoadingState } from 'shared-ui';
+    import SnakeGame from '$lib/components/SnakeGame.svelte';
+    import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
+    import type { SnakeState, PendingGameData } from '$lib/game/entities/gameTypes';
+
+    type GameApiResponse =
+        | PendingGameData
+        | { status: 'ACTIVE' | 'COMPLETED'; gameId: string; gameState: SnakeState }
+        | { error: string };
+
+    let gameId = $derived($page.params.gameId);
+    let gameState = $state<SnakeState | null>(null);
+    let pendingGame = $state<PendingGameData | null>(null);
+    let loading = $state(true);
+    let error = $state<string | null>(null);
+
+    onMount(() => {
+        loadGame();
+    });
+
+    async function loadGame(options: { showLoading?: boolean } = {}) {
+        if (!gameId) {
+            error = 'Game ID required';
+            loading = false;
+            return;
+        }
+
+        const showLoading = options.showLoading ?? (!gameState && !pendingGame);
+        if (showLoading) {
+            loading = true;
+        }
+        error = null;
+
+        try {
+            const response = await fetch(`/api/game/${gameId}`);
+            if (!response.ok) {
+                throw new Error('Failed to load game');
+            }
+
+            const data = (await response.json()) as GameApiResponse;
+            if ('error' in data) {
+                throw new Error(data.error);
+            }
+
+            if (data.status === 'PENDING') {
+                pendingGame = data;
+                gameState = null;
+            } else {
+                gameState = data.gameState;
+                pendingGame = null;
+            }
+        } catch (err) {
+            error = err instanceof Error ? err.message : 'Failed to load game';
+        } finally {
+            loading = false;
+        }
+    }
+</script>
+
+<svelte:head>
+    <title>Snake - {gameId}</title>
+</svelte:head>
+
+{#if loading}
+    <div class="state-container">
+        <LoadingState loading={true} loadingText="Loading arena..." />
+    </div>
+{:else if error}
+    <div class="state-container">
+        <p class="error-text">{error}</p>
+        <Button variant="primary" onclick={() => goto('/')}>Home</Button>
+    </div>
+{:else if pendingGame && gameId}
+    <WaitingRoom
+        {gameId}
+        initialGame={pendingGame}
+        onGameStarted={() => loadGame({ showLoading: false })}
+        onGameLeft={() => goto('/')}
+    />
+{:else if gameState && gameId}
+    <SnakeGame {gameId} initialState={gameState} />
+{:else}
+    <div class="state-container">
+        <p class="error-text">Game not found</p>
+        <Button variant="primary" onclick={() => goto('/')}>Home</Button>
+    </div>
+{/if}
+
+<style>
+    .state-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        gap: 1rem;
+        padding: 1.5rem;
+    }
+
+    .error-text {
+        color: var(--text-tertiary);
+        margin: 0;
+    }
+</style>

@@ -1,0 +1,118 @@
+import type {
+    BoardPreset,
+    FoodKind,
+    GamePhase,
+    HeadOnMode,
+    SpeedPreset
+} from '$lib/game/constants/gameConstants';
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+    difficulty?: AiDifficulty;
+}
+
+export interface PlayerSlot {
+    slotIndex: number;
+    type: 'Set' | 'AI' | 'Open' | 'Disabled';
+    name?: string;
+    difficulty?: AiDifficulty;
+}
+
+export interface GameSettings {
+    boardPreset: BoardPreset;
+    boardWidth?: number;
+    boardHeight?: number;
+    speed: SpeedPreset;
+    snakeThickness: number;
+    growthPerFood: number;
+    turnAngleDegrees: number;
+    foodCount: number;
+    wrapBoard: boolean;
+    headOnMode: HeadOnMode;
+    totalRounds: number;
+}
+
+export interface ResolvedGameplaySettings {
+    boardPreset: BoardPreset;
+    arenaWidth: number;
+    arenaHeight: number;
+    speedUnitsPerSec: number;
+    snakeThickness: number;
+    growthPerFood: number;
+    turnAngleDegrees: number;
+    foodCount: number;
+    wrapBoard: boolean;
+    headOnMode: HeadOnMode;
+    totalRounds: number;
+}
+
+export interface PendingGameConfiguration {
+    playerSlots: PlayerSlot[];
+    settings: GameSettings;
+}
+
+export interface Point {
+    x: number;
+    y: number;
+}
+
+export interface SnakeEntity {
+    slotIndex: number;
+    /** Head-first polyline in world units. */
+    path: Point[];
+    /** Heading in radians. */
+    heading: number;
+    /** Target body length in world units. */
+    length: number;
+    alive: boolean;
+    /** Visual fade after death; 0 when fully gone. */
+    fadeTicksRemaining: number;
+}
+
+export interface FoodItem {
+    id: number;
+    x: number;
+    y: number;
+    kind: FoodKind;
+}
+
+export interface SnakeState {
+    gameId: string;
+    phase: GamePhase;
+    gameplaySettings: ResolvedGameplaySettings;
+    countdownTicksRemaining: number;
+    interstitialTicksRemaining: number;
+    arenaWidth: number;
+    arenaHeight: number;
+    players: Player[];
+    snakes: Record<number, SnakeEntity>;
+    foods: FoodItem[];
+    nextFoodId: number;
+    /** Slot indexes eliminated this round (in order). */
+    eliminated: number[];
+    roundNumber: number;
+    totalRounds: number;
+    roundWins: Record<number, number>;
+    peakLength: Record<number, number>;
+    /** Winner of the round just finished; undefined = draw. */
+    roundWinnerId?: number;
+    /** Match winners (shared victory allowed). */
+    matchWinnerIds?: number[];
+    tick: number;
+    rngSeed: string;
+    rngState: unknown;
+    actionSeq: number;
+}
+
+export interface PendingGameData {
+    status: 'PENDING';
+    gameId: string;
+    players: Array<{ slotIndex: number; name: string }>;
+    pendingConfiguration?: PendingGameConfiguration;
+    createdAt?: number;
+}

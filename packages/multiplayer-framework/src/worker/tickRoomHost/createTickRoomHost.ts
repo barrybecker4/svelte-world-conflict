@@ -446,7 +446,20 @@ export function createTickRoomHost<
         });
 
         server.addEventListener('close', () => {
+            const session = sessions.get(sessionId);
             sessions.delete(sessionId);
+            if (
+                adapter.resignOnDisconnect &&
+                session?.slotIndex !== null &&
+                session?.slotIndex !== undefined
+            ) {
+                void handleResign(
+                    new Request('http://room/resign', {
+                        method: 'POST',
+                        body: JSON.stringify({ slotIndex: session.slotIndex })
+                    })
+                );
+            }
         });
 
         return new Response(null, { status: 101, webSocket: client });

@@ -1,0 +1,304 @@
+<script lang="ts">
+    import { onMount, onDestroy, untrack } from 'svelte';
+    import { goto } from '$app/navigation';
+    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import { logger } from 'multiplayer-framework/shared';
+    import type { SnakeState } from '$lib/game/entities/gameTypes';
+    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { SnakeRoomWebSocketClient } from '$lib/client/websocket/SnakeRoomWebSocketClient';
+    import { SnakeSyncClient, cloneGameState } from '$lib/client/sync/SnakeSyncClient';
+    import { InputHandler } from '$lib/client/input/InputHandler';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import {
+        connectSnakeRoom,
+        formatCountdownText,
+        isPlayerSpectating,
+        computeStateUpdateEffects
+    } from '$lib/client/gameSession/snakeSession';
+    import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
+    import GameHUD from '$lib/components/arena/GameHUD.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+
+    const RESULT_OVERLAY_DELAY_MS = 1500;
+    const ROOM_WORKER_INSTRUCTIONS =
+        'To start the snake room worker, run from the repo root:\nnpm run dev -w snake\nThen refresh this page.';
+
+    interface Props {
+        gameId: string;
+        initialState: SnakeState;
+    }
+
+    let { gameId, initialState }: Props = $props();
+
+    let latestState = $state<SnakeState>(untrack(() => cloneGameState(initialState)));
+    let localSlotIndex = $state<number | null>(null);
+    let showResultOverlay = $state(false);
+    let showInstructionsModal = $state(false);
+    let showResignConfirmModal = $state(false);
+    let hasResigned = $state(false);
+    let sidePanelOpen = $state(false);
+    let isConnected = $state(false);
+    let roomError = $state<string | null>(null);
+    let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
+
+    const roomClient = new SnakeRoomWebSocketClient();
+    const syncClient = new SnakeSyncClient();
+    const inputHandler = new InputHandler();
+    let snapshotResyncInFlight = false;
+
+    const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.snakes));
+
+    const myPlayerName = $derived(
+        localSlotIndex !== null
+            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
+            : undefined
+    );
+
+    const countdownText = $derived(
+        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining)
+    );
+
+    const canControl = $derived(
+        latestState.phase === 'playing' &&
+            localSlotIndex !== null &&
+            latestState.snakes[localSlotIndex]?.alive &&
+            !hasResigned
+    );
+
+    function submitTurn(direction: -1 | 1) {
+        if (localSlotIndex === null || !canControl) return;
+        roomClient.submitAction({ type: 'turn', slotIndex: localSlotIndex, direction });
+    }
+
+    function scheduleResultOverlay() {
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        showResultOverlay = false;
+        resultDelayTimer = setTimeout(() => {
+            showResultOverlay = true;
+            audioSystem.playSound(SOUNDS.VICTORY);
+            resultDelayTimer = null;
+        }, RESULT_OVERLAY_DELAY_MS);
+    }
+
+    onMount(async () => {
+        const creator = loadGameCreator(gameId);
+        if (creator) {
+            localSlotIndex = creator.playerSlotIndex;
+        }
+
+        await audioSystem.enable();
+
+        if (initialState.phase === 'finished') {
+            showResultOverlay = true;
+        }
+
+        syncClient.onStateChange((newState, prev) => {
+            handleAuthoritativeUpdate(newState, prev);
+        });
+
+        syncClient.reset(initialState);
+
+        roomClient.onGameSnapshot(msg => {
+            snapshotResyncInFlight = false;
+            syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
+        });
+
+        roomClient.onGameAction(msg => {
+            const result = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
+            if (result === 'ok' || result === 'duplicate' || result === 'stale') {
+                return;
+            }
+            const state = syncClient.getSnapshot().state;
+            if (state?.phase === 'finished' || snapshotResyncInFlight) {
+                return;
+            }
+            if (!roomClient.isConnected()) {
+                roomError = 'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
+                return;
+            }
+            snapshotResyncInFlight = true;
+            logger.warn(`[Snake] Seq ${result}; requesting room snapshot (seq=${msg.seq})`);
+            roomClient.requestSnapshot();
+        });
+
+        roomClient.onConnectionChange(connected => {
+            isConnected = connected;
+            if (connected) {
+                roomError = null;
+            } else {
+                snapshotResyncInFlight = false;
+            }
+        });
+
+        roomClient.startPingInterval();
+
+        const connectResult = await connectSnakeRoom({
+            gameId,
+            localSlotIndex,
+            connectRoom: roomClient.connect.bind(roomClient),
+            isRoomConnected: () => roomClient.isConnected()
+        });
+
+        if (connectResult.roomError) {
+            roomError = connectResult.roomError;
+            logger.error('[SnakeGame]', roomError);
+        }
+
+        inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
+        inputHandler.start(submitTurn);
+    });
+
+    onDestroy(() => {
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        inputHandler.stop();
+        roomClient.disconnect();
+    });
+
+    $effect(() => {
+        inputHandler.setEnabled(!!canControl);
+    });
+
+    function handleAuthoritativeUpdate(newState: SnakeState, prev: SnakeState | null) {
+        latestState = newState;
+
+        if (!prev) {
+            if (newState.phase === 'finished') {
+                scheduleResultOverlay();
+            }
+            return;
+        }
+
+        const effects = computeStateUpdateEffects(prev, newState, seenEliminated);
+        if (effects.newDeaths > 0) {
+            audioSystem.playSound(SOUNDS.EXPLOSION);
+        }
+        if (effects.justFinished) {
+            scheduleResultOverlay();
+        }
+    }
+
+    function handleNewGame() {
+        audioSystem.playSound(SOUNDS.CLICK);
+        roomClient.disconnect();
+        goto('/');
+    }
+
+    function handleResignClick() {
+        sidePanelOpen = false;
+        showResignConfirmModal = true;
+    }
+
+    async function handleConfirmResign() {
+        if (localSlotIndex === null) {
+            showResignConfirmModal = false;
+            return;
+        }
+        try {
+            await GameApiClient.resign(gameId, localSlotIndex);
+            hasResigned = true;
+        } catch (error) {
+            logger.error('[SnakeGame] Failed to resign:', error);
+        } finally {
+            showResignConfirmModal = false;
+        }
+    }
+</script>
+
+{#if roomError}
+    <div class="room-error-container" data-testid="room-error">
+        <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
+    </div>
+{:else}
+    <div class="game-container" data-testid="game-interface">
+        <CollapsibleSidePanel bind:open={sidePanelOpen}>
+            {#snippet panel()}
+                <GameInfoPanel
+                    gameState={latestState}
+                    {localSlotIndex}
+                    {isSpectating}
+                    {hasResigned}
+                    {isConnected}
+                    {countdownText}
+                    onNewGame={handleNewGame}
+                    onResign={localSlotIndex !== null ? handleResignClick : undefined}
+                    onLeave={handleNewGame}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
+                />
+            {/snippet}
+            {#snippet main()}
+                <div class="arena-area">
+                    <div class="arena-canvas-wrap">
+                        <ArenaCanvas gameState={latestState} overlayText={countdownText} />
+                        <GameHUD state={latestState} bind:showResultOverlay />
+                    </div>
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
+    </div>
+{/if}
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Snake"
+        userName={myPlayerName}
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+    />
+{/if}
+
+<ConfirmationModal
+    isOpen={showResignConfirmModal}
+    title="Resign?"
+    message="Are you sure you want to resign? Your snake will die this round."
+    subMessage="You'll still be able to spectate."
+    confirmText="Resign"
+    cancelText="Cancel"
+    variant="danger"
+    onconfirm={handleConfirmResign}
+    oncancel={() => (showResignConfirmModal = false)}
+/>
+
+<style>
+    .room-error-container {
+        width: 100vw;
+        height: 100dvh;
+        background: #0a0a14;
+    }
+
+    .game-container {
+        width: 100vw;
+        height: 100dvh;
+        overflow: hidden;
+        background: #0a0a14;
+    }
+
+    .arena-area {
+        flex: 1;
+        height: 100%;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        box-sizing: border-box;
+    }
+
+    .arena-canvas-wrap {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+</style>

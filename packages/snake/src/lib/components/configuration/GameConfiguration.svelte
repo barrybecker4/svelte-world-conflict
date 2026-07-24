@@ -1,0 +1,215 @@
+<script lang="ts">
+    import { onMount } from 'svelte';
+    import { AudioButton, Button, Panel, Section } from 'shared-ui';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import type { AiDifficulty, GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
+    import type { BoardPreset, HeadOnMode, SpeedPreset } from '$lib/game/constants/gameConstants';
+    import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import {
+        addAISlot,
+        addOpenSlot,
+        createDefaultSlots,
+        removeSlot,
+        setSlot0Name,
+        setSlotDifficulty
+    } from '$lib/client/configuration/playerSlots';
+    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
+    import { defaultGameSettings } from '$lib/game/settings/resolveSettings';
+    import PlayerSlotsManager from './PlayerSlotsManager.svelte';
+    import GameSettingsPanel from './GameSettingsPanel.svelte';
+
+    interface Props {
+        onBackHome?: () => void;
+        onGameCreated?: (detail: { playerSlots: PlayerSlot[]; settings: GameSettings }) => void;
+    }
+
+    let { onBackHome, onGameCreated }: Props = $props();
+
+    const defaults = defaultGameSettings();
+    let playerSlots: PlayerSlot[] = $state([]);
+    let boardPreset = $state<BoardPreset>(defaults.boardPreset);
+    let boardWidth = $state<number>(SNAKE_CONSTANTS.CUSTOM_BOARD.width.default);
+    let boardHeight = $state<number>(SNAKE_CONSTANTS.CUSTOM_BOARD.height.default);
+    let speed = $state<SpeedPreset>(defaults.speed);
+    let snakeThickness = $state(defaults.snakeThickness);
+    let growthPerFood = $state(defaults.growthPerFood);
+    let turnAngleDegrees = $state(defaults.turnAngleDegrees);
+    let foodCount = $state(defaults.foodCount);
+    let wrapBoard = $state(defaults.wrapBoard);
+    let headOnMode = $state<HeadOnMode>(defaults.headOnMode);
+    let totalRounds = $state(defaults.totalRounds);
+    let isInitialLoad = $state(true);
+
+    onMount(() => {
+        const currentName = loadPlayerName()?.trim() || '';
+        const savedConfig = loadGameConfiguration();
+        if (savedConfig?.settings) {
+            const s = savedConfig.settings;
+            boardPreset = s.boardPreset ?? boardPreset;
+            boardWidth = s.boardWidth ?? boardWidth;
+            boardHeight = s.boardHeight ?? boardHeight;
+            speed = s.speed ?? speed;
+            snakeThickness = s.snakeThickness ?? snakeThickness;
+            growthPerFood = s.growthPerFood ?? growthPerFood;
+            turnAngleDegrees = s.turnAngleDegrees ?? turnAngleDegrees;
+            foodCount = s.foodCount ?? foodCount;
+            wrapBoard = s.wrapBoard ?? wrapBoard;
+            headOnMode = s.headOnMode ?? headOnMode;
+            totalRounds = s.totalRounds ?? totalRounds;
+        }
+        if (savedConfig?.playerSlots?.length) {
+            playerSlots = savedConfig.playerSlots;
+        }
+
+        if (playerSlots.length === 0) {
+            playerSlots = createDefaultSlots(currentName);
+        } else if (currentName) {
+            playerSlots = setSlot0Name(playerSlots, currentName);
+        }
+
+        isInitialLoad = false;
+    });
+
+    function currentSettings(): GameSettings {
+        return {
+            boardPreset,
+            boardWidth,
+            boardHeight,
+            speed,
+            snakeThickness,
+            growthPerFood,
+            turnAngleDegrees,
+            foodCount,
+            wrapBoard,
+            headOnMode,
+            totalRounds
+        };
+    }
+
+    $effect(() => {
+        if (isInitialLoad) return;
+        saveGameConfiguration({
+            playerSlots,
+            settings: currentSettings()
+        });
+    });
+
+    function handleAddOpenSlot() {
+        const next = addOpenSlot(playerSlots);
+        if (next) playerSlots = next;
+    }
+
+    function handleAddAIPlayer() {
+        const next = addAISlot(playerSlots);
+        if (next) playerSlots = next;
+    }
+
+    function handleRemoveSlot(slotIndex: number) {
+        const next = removeSlot(playerSlots, slotIndex);
+        if (next) playerSlots = next;
+    }
+
+    function handleDifficultyChange(slotIndex: number, difficulty: AiDifficulty) {
+        playerSlots = setSlotDifficulty(playerSlots, slotIndex, difficulty);
+    }
+
+    function createGame() {
+        onGameCreated?.({ playerSlots, settings: currentSettings() });
+    }
+</script>
+
+<div class="game-configuration">
+    <Panel variant="dark" blur={true} customClass="config-panel">
+        <div class="config-nav">
+            <Button variant="ghost" size="sm" onclick={() => onBackHome?.()}>Home</Button>
+            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+        </div>
+
+        <Section title="Configure Snake" borderBottom={true} padding="8px" />
+
+        <Section title="Arena Settings" borderBottom={true}>
+            <GameSettingsPanel
+                {boardPreset}
+                {boardWidth}
+                {boardHeight}
+                {speed}
+                {snakeThickness}
+                {growthPerFood}
+                {turnAngleDegrees}
+                {foodCount}
+                {wrapBoard}
+                {headOnMode}
+                {totalRounds}
+                onBoardPresetChange={v => (boardPreset = v)}
+                onBoardWidthChange={v => (boardWidth = v)}
+                onBoardHeightChange={v => (boardHeight = v)}
+                onSpeedChange={v => (speed = v)}
+                onThicknessChange={v => (snakeThickness = v)}
+                onGrowthChange={v => (growthPerFood = v)}
+                onTurnAngleChange={v => (turnAngleDegrees = v)}
+                onFoodCountChange={v => (foodCount = v)}
+                onWrapChange={v => (wrapBoard = v)}
+                onHeadOnChange={v => (headOnMode = v)}
+                onRoundsChange={v => (totalRounds = v)}
+            />
+        </Section>
+
+        <Section title="Players ({playerSlots.length}/{SNAKE_CONSTANTS.MAX_PLAYERS})" borderBottom={true}>
+            <PlayerSlotsManager
+                {playerSlots}
+                onRemove={handleRemoveSlot}
+                onDifficultyChange={handleDifficultyChange}
+            />
+            <div class="slot-actions">
+                <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
+                <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Snake</Button>
+            </div>
+        </Section>
+
+        <Section title="" borderBottom={false}>
+            <Button
+                variant="primary"
+                size="md"
+                onclick={createGame}
+                customClass="create-btn"
+                data-testid="create-game-button">Create Game</Button
+            >
+        </Section>
+    </Panel>
+</div>
+
+<style>
+    .game-configuration {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+    :global(.config-panel) {
+        width: 100%;
+        max-width: 600px;
+        flex-direction: column;
+        display: flex;
+    }
+    .config-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+    .slot-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        flex-wrap: wrap;
+    }
+    :global(.create-btn) {
+        width: 100%;
+        max-width: 16rem;
+    }
+    :global(.config-panel .section-base:last-child .section-content) {
+        display: flex;
+        justify-content: center;
+    }
+</style>

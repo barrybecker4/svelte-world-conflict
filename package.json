@@ -27,6 +27,8 @@
     "dev:warfront-room": "wrangler dev -c packages/warfront/worker/wrangler.toml --port 8793",
     "deploy:warfront": "npm run deploy -w warfront",
     "deploy:warfront-room": "wrangler deploy --env production -c packages/warfront/worker/wrangler.toml",
+    "deploy:snake": "npm run deploy -w snake",
+    "deploy:snake-room": "wrangler deploy --env production -c packages/snake/worker/wrangler.toml",
     "dev:mastery-quest-session": "wrangler dev -c packages/mastery-quest/worker/wrangler.toml --port 8790",
     "deploy:mastery-quest-session": "wrangler deploy --env production -c packages/mastery-quest/worker/wrangler.toml",
     "dev:capablanca-shogi-wrangler": "wrangler pages dev --local --kv CAPABLANCA_SHOGI_KV -- vite dev --port 5179",
