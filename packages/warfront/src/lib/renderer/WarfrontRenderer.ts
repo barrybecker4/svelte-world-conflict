@@ -25,6 +25,17 @@ import {
     drawUnit,
     drawUnitIcon
 } from '$lib/renderer/art';
+import { updateExperimentalBodyFx } from '$lib/renderer/experimentalBodyFx';
+import {
+    blockedCellRuns,
+    collectBuildBeamLinks,
+    explosionVisual,
+    hashString,
+    lerpAngle,
+    lightningBoltPoints,
+    projectileFlightPose,
+    underConstructionAlpha
+} from '$lib/renderer/renderHelpers';
 import { THEMES, type ThemePalette } from '$lib/renderer/themes';
 import {
     generateBlockedTexture,
@@ -174,11 +185,15 @@ export class WarfrontRenderer {
     }
 
     get viewWidth(): number {
-        return this.app.renderer?.width / this.app.renderer?.resolution || 1;
+        const renderer = this.app.renderer;
+        if (!renderer) throw new Error('WarfrontRenderer: viewWidth before init');
+        return renderer.width / renderer.resolution;
     }
 
     get viewHeight(): number {
-        return this.app.renderer?.height / this.app.renderer?.resolution || 1;
+        const renderer = this.app.renderer;
+        if (!renderer) throw new Error('WarfrontRenderer: viewHeight before init');
+        return renderer.height / renderer.resolution;
     }
 
     private findHomePosition(state: WarfrontState): { x: number; y: number } {
@@ -214,16 +229,9 @@ export class WarfrontRenderer {
         // Impassable terrain: merged cell rects filled with the blocked texture.
         const blocked = new Graphics();
         const arena = state.arena;
-        for (let row = 0; row < arena.rows; row++) {
-            let runStart = -1;
-            for (let col = 0; col <= arena.cols; col++) {
-                const isBlocked = col < arena.cols && normalizeArenaWalkable(arena)[row * arena.cols + col] === 0;
-                if (isBlocked && runStart < 0) runStart = col;
-                if (!isBlocked && runStart >= 0) {
-                    blocked.rect(runStart * CELL, row * CELL, (col - runStart) * CELL, CELL);
-                    runStart = -1;
-                }
-            }
+        const walkable = normalizeArenaWalkable(arena);
+        for (const run of blockedCellRuns(walkable, arena.cols, arena.rows)) {
+            blocked.rect(run.col * CELL, run.row * CELL, run.widthCells * CELL, CELL);
         }
         blocked.fill({ texture: blockedTexture });
         this.terrainLayer.addChild(blocked);
@@ -268,7 +276,8 @@ export class WarfrontRenderer {
     private updateFog(): void {
         if (!this.fogSprite || !this.fogCanvas || !this.vision || !this.fogDirty) return;
         this.fogDirty = false;
-        const ctx = this.fogCanvas.getContext('2d')!;
+        const ctx = this.fogCanvas.getContext('2d');
+        if (!ctx) throw new Error('WarfrontRenderer: 2d context unavailable for fog');
         const image = ctx.createImageData(this.vision.cols, this.vision.rows);
         for (let i = 0; i < this.vision.visible.length; i++) {
             const dark = this.vision.visible[i] === 1 ? 0 : 255;
@@ -287,7 +296,10 @@ export class WarfrontRenderer {
         lod: 'detail' | 'icon',
         economyUpgraded = false
     ): Texture {
-        const color = this.colorBySlot.get(owner) ?? 0x94a3b8;
+        const color = this.colorBySlot.get(owner);
+        if (color === undefined) {
+            throw new Error(`WarfrontRenderer: no team color for slot ${owner}`);
+        }
         const upgradeKey = kind === 'structure' && economyUpgraded ? ':eco' : '';
         const key = `${kind}:${type}:${color}:${lod}${upgradeKey}`;
         let texture = this.textureCache.get(key);
@@ -495,7 +507,7 @@ export class WarfrontRenderer {
         const selected = this.selectedIds.has(s.id);
         const underConstruction = s.buildProgress < 1;
 
-        visual.detail.alpha = underConstruction ? 0.35 + s.buildProgress * 0.5 : 1;
+        visual.detail.alpha = underConstructionAlpha(s.buildProgress);
 
         visual.extras.clear();
         if (underConstruction) {
@@ -724,7 +736,7 @@ export class WarfrontRenderer {
             }
 
             if (visual.kind === 'unit' && EXPERIMENTAL_UNIT_TYPES.has(visual.type)) {
-                this.updateExperimentalBodyFx(id, visual, nowSec, iconMode);
+                updateExperimentalBodyFx(id, visual, nowSec, iconMode);
             }
         }
 
@@ -732,125 +744,6 @@ export class WarfrontRenderer {
         this.renderProjectiles(state, t, iconMode);
         this.renderFx(state, t, iconMode, fogOn);
         this.updateFog();
-    }
-
-    /** Idle / motion glow overlays for late-game assault units (detail LOD only). */
-    private updateExperimentalBodyFx(id: string, visual: EntityVisual, nowSec: number, iconMode: boolean): void {
-        const glow = visual.bodyGlow;
-        if (iconMode || !visual.root.visible || !visual.detail.visible) {
-            visual.extras.clear();
-            if (glow) glow.visible = false;
-            return;
-        }
-
-        const heading = visual.detail.rotation;
-        const moving = Math.hypot(visual.curX - visual.prevX, visual.curY - visual.prevY) > 0.12;
-        const phase = ((hashString(id) % 1000) / 1000) * Math.PI * 2;
-        const rate = moving ? 7 : 3.2;
-        const pulse = 0.5 + 0.5 * Math.sin(nowSec * rate + phase);
-        const intensity = moving ? 0.5 + 0.5 * pulse : 0.28 + 0.4 * pulse;
-
-        visual.extras.clear();
-        visual.extras.rotation = heading;
-
-        const placeRotated = (lx: number, ly: number): { x: number; y: number } => {
-            const c = Math.cos(heading);
-            const s = Math.sin(heading);
-            return { x: c * lx - s * ly, y: s * lx + c * ly };
-        };
-
-        switch (visual.type) {
-            case 'plasmaEngine': {
-                const core = placeRotated(-2, 0);
-                if (glow) {
-                    glow.visible = true;
-                    glow.position.set(core.x, core.y);
-                    glow.tint = 0x67e8f9;
-                    glow.alpha = 0.35 + intensity * 0.55;
-                    glow.scale.set((10 + intensity * 6) / 32);
-                }
-                // Core hot spot + rail energy shimmer
-                visual.extras.circle(-2, 0, 2.2 + pulse * 1.2).fill({ color: 0xffffff, alpha: 0.25 + intensity * 0.45 });
-                visual.extras.circle(-2, 0, 4.5 + pulse).fill({ color: 0xa5f3fc, alpha: 0.12 + intensity * 0.2 });
-                const railPulse = 0.35 + intensity * 0.55;
-                visual.extras.rect(4, -1, 16, 2).fill({ color: 0x67e8f9, alpha: railPulse * 0.7 });
-                visual.extras.rect(20, -2.4, 2.2, 4.8).fill({ color: 0xe0f2fe, alpha: railPulse });
-                // Vein flicker
-                visual.extras.rect(-12, -5, 20, 1.2).fill({ color: 0x5eead4, alpha: 0.25 + pulse * 0.45 });
-                visual.extras.rect(-12, 3.8, 20, 1.2).fill({ color: 0x5eead4, alpha: 0.25 + (1 - pulse) * 0.45 });
-                break;
-            }
-            case 'infernalHowitzer': {
-                const muzzle = placeRotated(10, 0);
-                if (glow) {
-                    glow.visible = true;
-                    glow.position.set(muzzle.x, muzzle.y);
-                    glow.tint = pulse > 0.55 ? 0xfff1a8 : 0xff6a2a;
-                    glow.alpha = 0.3 + intensity * 0.6;
-                    glow.scale.set((12 + intensity * 8) / 32);
-                }
-                visual.extras.circle(10, 0, 3 + pulse * 1.6).fill({ color: 0xfff1a8, alpha: 0.35 + intensity * 0.4 });
-                visual.extras.circle(10, 0, 5.5 + pulse).fill({ color: 0xff6a2a, alpha: 0.15 + intensity * 0.25 });
-                // Exhaust stack plumes — taller when moving
-                const plume = moving ? 3.5 + pulse * 2.5 : 1.5 + pulse * 1.2;
-                visual.extras.circle(-8, -14.5 - plume * 0.35, 1.4 + pulse * 0.6).fill({
-                    color: 0xff8c3b,
-                    alpha: 0.35 + intensity * 0.4
-                });
-                visual.extras.circle(-2, -15.5 - plume * 0.4, 1.6 + pulse * 0.7).fill({
-                    color: 0xff6a2a,
-                    alpha: 0.3 + intensity * 0.45
-                });
-                // Ember vent flicker (staggered)
-                for (let i = 0; i < 4; i++) {
-                    const flicker = 0.5 + 0.5 * Math.sin(nowSec * (moving ? 9 : 4) + phase + i * 1.1);
-                    visual.extras
-                        .rect(-12 + i * 5, 4, 2.4, 2)
-                        .fill({ color: 0xff6a2a, alpha: 0.2 + flicker * 0.65 * intensity });
-                }
-                break;
-            }
-            case 'stormColossus': {
-                const core = placeRotated(0, -2);
-                if (glow) {
-                    glow.visible = true;
-                    glow.position.set(core.x, core.y);
-                    glow.tint = 0xa78bfa;
-                    glow.alpha = 0.28 + intensity * 0.5;
-                    glow.scale.set((11 + intensity * 7) / 32);
-                }
-                visual.extras.circle(0, -2, 2 + pulse).fill({ color: 0xffffff, alpha: 0.3 + intensity * 0.4 });
-                visual.extras.circle(-4.4, -17, 2.2 + pulse * 0.8).fill({
-                    color: 0xe9d5ff,
-                    alpha: 0.35 + intensity * 0.45
-                });
-                visual.extras.circle(3.6, -17, 2.2 + (1 - pulse) * 0.8).fill({
-                    color: 0xe9d5ff,
-                    alpha: 0.35 + intensity * 0.45
-                });
-                // Occasional crackle arc between coil tips
-                const crackleOn = ((hashString(id) + Math.floor(nowSec * (moving ? 12 : 5))) & 3) !== 0;
-                if (crackleOn) {
-                    const wobble = (((hashString(id + String(Math.floor(nowSec * 8))) >> 3) & 7) - 3.5) * 0.6;
-                    visual.extras
-                        .moveTo(-4.4, -17)
-                        .lineTo(wobble, -19.5 + pulse)
-                        .lineTo(3.6, -17)
-                        .stroke({ width: 1.2, color: 0xc4b5fd, alpha: 0.45 + intensity * 0.4 });
-                    visual.extras
-                        .moveTo(-4.4, -17)
-                        .lineTo(wobble * 0.4, -18.5)
-                        .lineTo(3.6, -17)
-                        .stroke({ width: 0.6, color: 0xffffff, alpha: 0.55 + intensity * 0.35 });
-                }
-                // Crown tip spark
-                visual.extras.circle(0, -21, 1.2 + pulse * 0.8).fill({
-                    color: 0xe9d5ff,
-                    alpha: 0.4 + intensity * 0.5
-                });
-                break;
-            }
-        }
     }
 
     private renderGhosts(fogOn: boolean): void {
@@ -902,21 +795,25 @@ export class WarfrontRenderer {
         for (const p of state.projectiles) {
             const sprite = this.projectileSprites.get(p.id);
             if (!sprite) continue;
-            const progress = Math.min(1, (p.ticksElapsed + t) / p.ticksTotal);
-            const x = p.startX + (p.targetX - p.startX) * progress;
-            const y = p.startY + (p.targetY - p.startY) * progress;
-            const flightDist = Math.hypot(p.targetX - p.startX, p.targetY - p.startY);
-            const arcHeight = Math.sin(progress * Math.PI) * Math.min(140, flightDist * 0.22);
-            sprite.position.set(x, y);
+            const pose = projectileFlightPose(
+                p.startX,
+                p.startY,
+                p.targetX,
+                p.targetY,
+                p.ticksElapsed,
+                p.ticksTotal,
+                t
+            );
+            sprite.position.set(pose.x, pose.y);
             const shadow = sprite.getChildByLabel('shadow');
             const shell = sprite.getChildByLabel('shell');
             const fireballScale = p.style === 'fireball' ? 1.35 : 1;
             if (shell) {
-                shell.position.set(0, -arcHeight);
+                shell.position.set(0, -pose.arcHeight);
                 shell.scale.set((iconMode ? 2.2 : 1) * fireballScale);
-                shell.alpha = p.style === 'fireball' ? 0.75 + 0.25 * Math.sin(progress * Math.PI * 4) : 1;
+                shell.alpha = p.style === 'fireball' ? 0.75 + 0.25 * Math.sin(pose.progress * Math.PI * 4) : 1;
             }
-            if (shadow) shadow.alpha = 0.35 * (1 - arcHeight / 180);
+            if (shadow) shadow.alpha = 0.35 * (1 - pose.arcHeight / 180);
         }
     }
 
@@ -928,19 +825,13 @@ export class WarfrontRenderer {
         fogOn: boolean
     ): void {
         const nowSec = performance.now() * 0.001;
-        for (const id of Object.keys(state.units)) {
-            const unit = state.units[id]!;
-            const order = unit.orders[0];
-            if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
-            // On-site builders have cleared their path (same gate as build power / hum).
-            if (unit.path !== null) continue;
-            const target = state.structures[order.targetId];
-            if (!target) continue;
-
-            const from = this.interpolatedEntityPos(unit.id, unit.x, unit.y, t);
-            const to = this.interpolatedEntityPos(target.id, target.x, target.y, t);
+        for (const link of collectBuildBeamLinks(state)) {
+            const from = this.interpolatedEntityPos(link.unitId, link.fromX, link.fromY, t);
+            const to = this.interpolatedEntityPos(link.structureId, link.toX, link.toY, t);
 
             if (fogOn && this.vision) {
+                const unit = state.units[link.unitId]!;
+                const target = state.structures[link.structureId]!;
                 const localOwns =
                     this.localSlot !== null && (unit.owner === this.localSlot || target.owner === this.localSlot);
                 if (
@@ -952,10 +843,9 @@ export class WarfrontRenderer {
                 }
             }
 
-            const phase = ((hashString(id) % 1000) / 1000) * Math.PI * 2;
+            const phase = ((hashString(link.unitId) % 1000) / 1000) * Math.PI * 2;
             const pulse = 0.55 + 0.45 * Math.sin(nowSec * 7 + phase);
             const width = iconMode ? 3.2 : 1.8;
-            // Soft amber outer cable + bright core — reads as a power feed next to the build hum.
             g.moveTo(from.x, from.y)
                 .lineTo(to.x, to.y)
                 .stroke({ width: width + 1.4, color: 0xf59e0b, alpha: 0.22 + pulse * 0.2 });
@@ -1022,20 +912,14 @@ export class WarfrontRenderer {
                 const seed = hashString(tracer.id);
                 const dx = tracer.toX - tracer.fromX;
                 const dy = tracer.toY - tracer.fromY;
-                const len = Math.hypot(dx, dy) || 1;
-                const nx = -dy / len;
-                const ny = dx / len;
-                const segments = 6;
-                const points: Array<{ x: number; y: number }> = [{ x: tracer.fromX, y: tracer.fromY }];
-                for (let i = 1; i < segments; i++) {
-                    const tSeg = i / segments;
-                    const wobble = (((seed >> (i * 3)) & 7) - 3.5) * (iconMode ? 8 : 5);
-                    points.push({
-                        x: tracer.fromX + dx * tSeg + nx * wobble,
-                        y: tracer.fromY + dy * tSeg + ny * wobble
-                    });
-                }
-                points.push({ x: tracer.toX, y: tracer.toY });
+                const points = lightningBoltPoints(
+                    tracer.fromX,
+                    tracer.fromY,
+                    tracer.toX,
+                    tracer.toY,
+                    seed,
+                    iconMode ? 8 : 5
+                );
                 for (let i = 0; i < points.length - 1; i++) {
                     const a = points[i]!;
                     const b = points[i + 1]!;
@@ -1095,11 +979,7 @@ export class WarfrontRenderer {
         for (const explosion of state.explosions) {
             // Always draw explosions — after an HQ kill, vision can shrink and would
             // otherwise hide the blast that just decided the match.
-            const maxRadius = explosion.size === 'large' ? 64 : explosion.size === 'medium' ? 34 : 22;
-            const total = explosion.size === 'large' ? 18 : explosion.size === 'medium' ? 6 : 6;
-            const life = 1 - explosion.ticksRemaining / total;
-            const radius = maxRadius * (0.35 + life * 0.65);
-            const fade = Math.max(0, 1 - life);
+            const { life, radius, fade } = explosionVisual(explosion.size, explosion.ticksRemaining);
 
             liveGlows.add(explosion.id);
             let glow = this.explosionGlows.get(explosion.id);
@@ -1148,20 +1028,4 @@ function drawHpBar(g: Graphics, ratio: number, radius: number): void {
     g.clear();
     g.rect(-w / 2, -radius - 9, w, 3.4).fill({ color: 0x111827, alpha: 0.85 });
     g.rect(-w / 2, -radius - 9, w * clamped, 3.4).fill(color);
-}
-
-function lerpAngle(a: number, b: number, t: number): number {
-    let diff = b - a;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    return a + diff * t;
-}
-
-function hashString(s: string): number {
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) {
-        h ^= s.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
 }
