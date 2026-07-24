@@ -98,7 +98,11 @@
         const slot = enteredBySlot?.[selectedRow]?.[selectedCol];
         return slot !== undefined && slot >= 0 ? slot : null;
     });
-    const digitOptions = $derived(Array.from({ length: gridSize }, (_, i) => i + 1));
+    const digitOptions = $derived.by(() => {
+        const all = Array.from({ length: gridSize }, (_, i) => i + 1);
+        if (!myBoard) return all;
+        return all.filter((d) => !digitInEveryBox(myBoard, d));
+    });
     const cellCandidates = $derived(
         showCandidates && allowPencilMarks && myBoard ? getCandidatesByCell(myBoard, gridSize as GridSize) : {}
     );
@@ -264,6 +268,26 @@
         } catch (e) {
             actionError = getErrorMessage(e) || 'Failed to update cell';
         }
+    }
+
+    function digitInEveryBox(board: number[][], digit: number): boolean {
+        const n = board.length;
+        const box = Math.sqrt(n);
+        for (let br = 0; br < box; br++) {
+            for (let bc = 0; bc < box; bc++) {
+                let found = false;
+                for (let r = 0; r < box && !found; r++) {
+                    for (let c = 0; c < box; c++) {
+                        if (board[br * box + r][bc * box + c] === digit) {
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+                if (!found) return false;
+            }
+        }
+        return true;
     }
 
     function formatDigit(d: number): string {
@@ -482,8 +506,8 @@
                                 <div class="numpad" data-testid="sudoku-numpad">
                                     {#each digitOptions as d}
                                         <Button
-                                            variant="ghost"
-                                            size="sm"
+                                            variant="secondary"
+                                            size="md"
                                             onclick={() => setCellValue(d)}
                                             disabled={!canEditSelectedCell}
                                         >
@@ -491,8 +515,8 @@
                                         </Button>
                                     {/each}
                                     <Button
-                                        variant="ghost"
-                                        size="sm"
+                                        variant="secondary"
+                                        size="md"
                                         onclick={() => setCellValue(0)}
                                         disabled={!canEditSelectedCell}
                                     >
@@ -500,8 +524,8 @@
                                     </Button>
                                     {#if allowCellNotes}
                                         <Button
-                                            variant="ghost"
-                                            size="sm"
+                                            variant="secondary"
+                                            size="md"
                                             onclick={openNotesForSelection}
                                             disabled={!canEditSelectedNote}
                                             data-testid="numpad-notes-btn"
@@ -667,11 +691,26 @@
 
     .numpad {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(2.5rem, 1fr));
-        gap: 0.35rem;
+        grid-template-columns: repeat(auto-fit, minmax(3.25rem, 1fr));
+        gap: 0.5rem;
         width: 100%;
         max-width: 100%;
         margin-inline: auto;
+    }
+
+    .numpad :global(.btn-base) {
+        min-height: 2.75rem;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        border: 2px solid var(--game-accent-primary);
+        background: rgba(52, 211, 153, 0.12);
+    }
+
+    .numpad :global(.btn-base:hover:not(.btn-disabled):not(.btn-loading)) {
+        color: white;
+        background: rgba(52, 211, 153, 0.28);
+        border-color: var(--game-accent-primary);
     }
 
     @media (min-width: 1025px) {
