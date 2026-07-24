@@ -80,7 +80,9 @@ describe('applyMatchUpdateEffects', () => {
         prev.tick = 10;
         const next = structuredClone(prev);
         next.tick = 11;
-        next.tracers = [{ id: 't1', fromX: 0, fromY: 0, toX: 10, toY: 10, ticksRemaining: 2 }];
+        next.tracers = [
+            { id: 't1', fromX: 0, fromY: 0, toX: 10, toY: 10, ticksRemaining: 2, style: 'kinetic' }
+        ];
 
         const s = sinks();
         const throttle = { lastAt: 0 };
@@ -97,6 +99,22 @@ describe('applyMatchUpdateEffects', () => {
         s.now.mockReturnValue(700);
         applyMatchUpdateEffects(prev, next, 0, s, throttle);
         expect(s.playSound).toHaveBeenCalledWith(SOUNDS.FIRE);
+    });
+
+    it('plays lightning sound for Storm Colossus tracers', () => {
+        const prev = makeTestState(2);
+        prev.phase = 'playing';
+        prev.tick = 10;
+        const next = structuredClone(prev);
+        next.tick = 11;
+        next.tracers = [
+            { id: 't1', fromX: 0, fromY: 0, toX: 10, toY: 10, ticksRemaining: 4, style: 'lightning' }
+        ];
+
+        const s = sinks();
+        applyMatchUpdateEffects(prev, next, 0, s, { lastAt: 0 });
+        expect(s.playSound).toHaveBeenCalledWith(SOUNDS.LIGHTNING);
+        expect(s.playSound).not.toHaveBeenCalledWith(SOUNDS.FIRE);
     });
 });
 

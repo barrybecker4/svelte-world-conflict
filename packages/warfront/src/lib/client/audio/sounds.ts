@@ -3,6 +3,7 @@ import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
     FIRE: 'fire',
+    LIGHTNING: 'lightning',
     ARTILLERY: 'artillery',
     EXPLOSION: 'explosion',
     EXPLOSION_LARGE: 'explosionLarge',
@@ -30,6 +31,13 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         endFreq: 300,
         volume: EFFECT_VOLUME * 0.5,
         length: 0.05
+    },
+    /** Bright electric crack for Storm Colossus bolts. */
+    [SOUNDS.LIGHTNING]: {
+        type: 'noise',
+        volume: EFFECT_VOLUME * 0.85,
+        length: 0.16,
+        rumble: 0.05
     },
     [SOUNDS.ARTILLERY]: {
         type: 'sliding',

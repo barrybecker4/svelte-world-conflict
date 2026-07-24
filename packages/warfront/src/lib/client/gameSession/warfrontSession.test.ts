@@ -166,6 +166,25 @@ describe('computeStateUpdateEffects combat and outcome', () => {
         });
         const effects = computeStateUpdateEffects(prev, next, 0);
         expect(effects.playFireSound).toBe(true);
+        expect(effects.playLightningSound).toBe(false);
+    });
+
+    it('flags lightning when a Storm Colossus tracer appears', () => {
+        const prev = makeTestState(1);
+        const next = structuredClone(prev);
+        next.tick = prev.tick + 1;
+        next.tracers.push({
+            id: 't1',
+            fromX: 0,
+            fromY: 0,
+            toX: 10,
+            toY: 10,
+            ticksRemaining: 4,
+            style: 'lightning'
+        });
+        const effects = computeStateUpdateEffects(prev, next, 0);
+        expect(effects.playLightningSound).toBe(true);
+        expect(effects.playFireSound).toBe(false);
     });
 
     it('flags HQ damage warning', () => {

@@ -3,6 +3,7 @@ import type { WarfrontState } from '$lib/game/entities/gameTypes';
 
 export interface StateUpdateEffects {
     playFireSound: boolean;
+    playLightningSound: boolean;
     playArtillerySound: boolean;
     playExplosionSound: boolean;
     /** Largest new explosion this update, if any. */
@@ -43,7 +44,10 @@ function sizeRank(size: 'small' | 'medium' | 'large'): number {
 export function detectCombatFx(
     prev: WarfrontState,
     next: WarfrontState
-): Pick<StateUpdateEffects, 'playFireSound' | 'playArtillerySound' | 'playExplosionSound' | 'explosionSize'> {
+): Pick<
+    StateUpdateEffects,
+    'playFireSound' | 'playLightningSound' | 'playArtillerySound' | 'playExplosionSound' | 'explosionSize'
+> {
     let explosionSize: 'small' | 'medium' | 'large' | null = null;
     for (const e of next.explosions) {
         if (prev.explosions.some(p => p.id === e.id)) continue;
@@ -51,10 +55,14 @@ export function detectCombatFx(
             explosionSize = e.size;
         }
     }
-    const newTracer = next.tracers.length > 0 && next.tick > prev.tick && next.tracers.some(t => t.ticksRemaining >= 1);
-    const newProjectile = next.projectiles.some(p => p.ticksElapsed === 0) && next.tick > prev.tick;
+    const tickAdvanced = next.tick > prev.tick;
+    const liveTracers = tickAdvanced ? next.tracers.filter(t => t.ticksRemaining >= 1) : [];
+    const newLightning = liveTracers.some(t => t.style === 'lightning');
+    const newFire = liveTracers.some(t => t.style !== 'lightning');
+    const newProjectile = next.projectiles.some(p => p.ticksElapsed === 0) && tickAdvanced;
     return {
-        playFireSound: newTracer,
+        playFireSound: newFire,
+        playLightningSound: newLightning,
         playArtillerySound: newProjectile,
         playExplosionSound: explosionSize !== null,
         explosionSize

@@ -59,9 +59,14 @@ export function applyMatchUpdateEffects(
     const effects = computeStateUpdateEffects(prev, next, localSlotIndex);
     const now = sinks.now();
 
-    if (effects.playFireSound && now - fireThrottle.lastAt > FIRE_SOUND_THROTTLE_MS) {
-        sinks.playSound(SOUNDS.FIRE);
-        fireThrottle.lastAt = now;
+    if (now - fireThrottle.lastAt > FIRE_SOUND_THROTTLE_MS) {
+        if (effects.playLightningSound) {
+            sinks.playSound(SOUNDS.LIGHTNING);
+            fireThrottle.lastAt = now;
+        } else if (effects.playFireSound) {
+            sinks.playSound(SOUNDS.FIRE);
+            fireThrottle.lastAt = now;
+        }
     }
     if (effects.playArtillerySound) sinks.playSound(SOUNDS.ARTILLERY);
     if (effects.playExplosionSound) {
