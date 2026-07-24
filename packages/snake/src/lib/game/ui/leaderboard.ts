@@ -26,5 +26,5 @@ export function buildLeaderboard(state: SnakeState): LeaderboardRow[] {
                 peakWidths: lengthInWidths(state.peakLength[player.slotIndex] ?? 0, thickness)
             };
         })
-        .sort((a, b) => b.roundWins - a.roundWins || b.lengthWidths - a.lengthWidths);
+        .sort((a, b) => b.roundWins - a.roundWins || b.peakWidths - a.peakWidths);
 }

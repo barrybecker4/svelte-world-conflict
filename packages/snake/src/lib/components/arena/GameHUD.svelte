@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { SnakeState } from '$lib/game/entities/gameTypes';
     import { lengthInWidths } from '$lib/game/settings/resolveSettings';
+    import { buildLeaderboard } from '$lib/game/ui/leaderboard';
 
     interface Props {
         state: SnakeState;
@@ -16,6 +17,8 @@
     );
 
     const thickness = $derived(state.gameplaySettings.snakeThickness);
+    const standings = $derived(buildLeaderboard(state));
+    const winnerSlots = $derived(new Set(state.matchWinnerIds ?? []));
 </script>
 
 <div class="hud" data-testid="game-hud">
@@ -52,7 +55,7 @@
         onclick={() => (showResultOverlay = false)}
         onkeydown={e => (e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null)}
     >
-        <div class="result-card">
+        <div class="result-card" data-testid="match-result-dialog">
             {#if winners.length === 1}
                 <h2>{winners[0]!.name} wins the match!</h2>
             {:else if winners.length > 1}
@@ -60,6 +63,18 @@
             {:else}
                 <h2>Match over</h2>
             {/if}
+
+            <ol class="result-leaderboard" aria-label="Match leaderboard">
+                {#each standings as row, index (row.slotIndex)}
+                    <li class:winner={winnerSlots.has(row.slotIndex)} style="--c: {row.color}">
+                        <span class="rank">{index + 1}</span>
+                        <span class="dot" aria-hidden="true"></span>
+                        <span class="name">{row.name}</span>
+                        <span class="wins">{row.roundWins} win{row.roundWins === 1 ? '' : 's'}</span>
+                    </li>
+                {/each}
+            </ol>
+
             <p class="dismiss-hint">Click anywhere to dismiss</p>
         </div>
     </div>
@@ -107,13 +122,62 @@
         background: #1e293b;
         border: 2px solid var(--game-accent-primary, #4ade80);
         border-radius: 12px;
-        padding: 2rem 3rem;
+        padding: 1.75rem 2.25rem;
         text-align: center;
+        min-width: min(22rem, 90vw);
+        max-width: 28rem;
     }
     .result-card h2 {
         color: var(--game-accent-primary, #4ade80);
         font-size: 1.5rem;
-        margin: 0 0 0.75rem;
+        margin: 0 0 1rem;
+    }
+    .result-leaderboard {
+        list-style: none;
+        margin: 0 0 1rem;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        text-align: left;
+    }
+    .result-leaderboard li {
+        display: grid;
+        grid-template-columns: 1.5rem auto 1fr auto;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.65rem;
+        border-radius: 0.5rem;
+        background: rgba(15, 23, 42, 0.65);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        color: #e2e8f0;
+        font-size: 0.95rem;
+    }
+    .result-leaderboard li.winner {
+        border-color: color-mix(in srgb, var(--c) 70%, transparent);
+        background: color-mix(in srgb, var(--c) 18%, rgba(15, 23, 42, 0.85));
+    }
+    .rank {
+        font-variant-numeric: tabular-nums;
+        color: #94a3b8;
+        font-size: 0.85rem;
+    }
+    .dot {
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 50%;
+        background: var(--c);
+    }
+    .name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .wins {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        color: var(--game-accent-primary, #4ade80);
+        white-space: nowrap;
     }
     .dismiss-hint {
         color: #6b7280;
