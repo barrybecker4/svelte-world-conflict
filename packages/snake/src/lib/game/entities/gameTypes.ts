@@ -72,6 +72,8 @@ export interface SnakeEntity {
     alive: boolean;
     /** Visual fade after death; 0 when fully gone. */
     fadeTicksRemaining: number;
+    /** AI-only: ticks remaining before a non-emergency turn is allowed. */
+    aiTurnCooldown?: number;
 }
 
 export interface FoodItem {
