@@ -10,3 +10,4 @@ export * from './hostStart';
 export * from './pendingDisconnectPlayerEvent';
 export * from './leavePendingGame';
 export * from './joinPendingGame';
+export * from './arenaHostStart';

@@ -3,7 +3,8 @@ import {
     isPendingVersionConflict,
     joinPendingGameWithRetry,
     validatePlayerNameNotDuplicate,
-    type PendingConfigurationLike
+    type PendingConfigurationLike,
+    type PlayerLike
 } from '../../shared';
 import { jsonResponse } from '../jsonResponse';
 import { requirePlatform } from '../platform';
@@ -119,7 +120,7 @@ export function createJoinPendingGameHandler<
 
                     const nameValidation = validatePlayerNameNotDuplicate(
                         playerName,
-                        gameRecord.players
+                        gameRecord.players as PlayerLike[]
                     );
                     if (!nameValidation.valid) {
                         return {

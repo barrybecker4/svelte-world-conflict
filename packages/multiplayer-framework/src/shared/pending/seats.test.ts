@@ -3,6 +3,7 @@ import {
     findFirstEmptyNamedSeat,
     findFirstOpenConfiguredSlot,
     findFirstUnclaimedStudentSlot,
+    getHostSlotIndex,
     isCurrentPlayerForSlot
 } from './seats';
 
@@ -91,5 +92,21 @@ describe('isCurrentPlayerForSlot', () => {
                 currentPlayerId: 1
             })
         ).toBe(true);
+    });
+});
+
+describe('getHostSlotIndex', () => {
+    it('returns lowest non-AI slot', () => {
+        expect(
+            getHostSlotIndex([
+                { slotIndex: 0, isAI: true },
+                { slotIndex: 2, isAI: false },
+                { slotIndex: 1, isAI: false }
+            ])
+        ).toBe(1);
+    });
+
+    it('returns null when no humans', () => {
+        expect(getHostSlotIndex([{ slotIndex: 0, isAI: true }])).toBeNull();
     });
 });

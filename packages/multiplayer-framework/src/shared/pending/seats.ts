@@ -70,3 +70,11 @@ export function findFirstUnclaimedStudentSlot(game: {
 
     return studentSlots.find(slot => !game.slotClaims?.[String(slot)]) ?? -1;
 }
+
+/** Host = lowest non-AI player slot on the pending (or active) player list. */
+export function getHostSlotIndex(
+    players: Array<{ slotIndex: number; isAI?: boolean }>
+): number | null {
+    const humans = players.filter(p => !p.isAI).sort((a, b) => a.slotIndex - b.slotIndex);
+    return humans[0]?.slotIndex ?? null;
+}

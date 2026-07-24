@@ -114,8 +114,4 @@ export async function startGame(
     }
 }
 
-/** Host = lowest non-AI player slot on the pending (or active) player list. */
-export function getHostSlotIndex(players: { slotIndex: number; isAI?: boolean }[]): number | null {
-    const humans = players.filter(p => !p.isAI).sort((a, b) => a.slotIndex - b.slotIndex);
-    return humans[0]?.slotIndex ?? null;
-}
+export { getHostSlotIndex } from 'multiplayer-framework/shared';

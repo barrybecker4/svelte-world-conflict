@@ -1,0 +1,100 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createArenaHostStartHandler } from './arenaHostStart';
+
+type Player = { slotIndex: number; name: string; isAI?: boolean };
+type Game = {
+    status: string;
+    players: Player[];
+    gameState?: { tick: number };
+};
+
+function pendingGame(players: Player[]): Game {
+    return { status: 'PENDING', players };
+}
+
+describe('createArenaHostStartHandler', () => {
+    it('requires playerSlotIndex', async () => {
+        const handler = createArenaHostStartHandler({
+            createStorage: () => ({
+                loadPendingGame: async () => pendingGame([{ slotIndex: 0, name: 'Host' }])
+            }),
+            startGame: async () => ({ success: false }),
+            notifyRosterChange: async () => undefined
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', { method: 'POST', body: '{}' }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: 'playerSlotIndex is required' });
+    });
+
+    it('rejects non-host starters', async () => {
+        const handler = createArenaHostStartHandler({
+            createStorage: () => ({
+                loadPendingGame: async () =>
+                    pendingGame([
+                        { slotIndex: 0, name: 'Host' },
+                        { slotIndex: 1, name: 'Joiner' }
+                    ])
+            }),
+            startGame: async () => ({ success: false }),
+            notifyRosterChange: async () => undefined
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ playerSlotIndex: 1 })
+            }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(403);
+        expect(await response.json()).toEqual({ error: 'Only the host can start the game' });
+    });
+
+    it('starts when host calls and dual-channel notifies', async () => {
+        const started: Game = {
+            status: 'ACTIVE',
+            players: [{ slotIndex: 0, name: 'Host' }],
+            gameState: { tick: 0 }
+        };
+        const notifyRosterChange = vi.fn(async () => undefined);
+        const startGame = vi.fn(async () => ({
+            success: true as const,
+            gameState: started.gameState,
+            game: started
+        }));
+
+        const handler = createArenaHostStartHandler({
+            createStorage: () => ({
+                loadPendingGame: async () =>
+                    pendingGame([
+                        { slotIndex: 0, name: 'Bot', isAI: true },
+                        { slotIndex: 1, name: 'Host' }
+                    ])
+            }),
+            startGame,
+            notifyRosterChange
+        });
+
+        const response = await handler({
+            params: { gameId: 'g1' },
+            request: new Request('http://localhost', {
+                method: 'POST',
+                body: JSON.stringify({ playerSlotIndex: 1 })
+            }),
+            platform: {}
+        });
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ success: true, gameState: { tick: 0 } });
+        expect(startGame).toHaveBeenCalled();
+        expect(notifyRosterChange).toHaveBeenCalledWith(started, true);
+    });
+});

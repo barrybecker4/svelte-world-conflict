@@ -44,7 +44,11 @@
             joinGame: (gameIdArg, name) =>
                 GameApiClient.joinGame(gameIdArg, name) as ReturnType<WaitingRoomAdapter<PendingGameData>['game']['joinGame']>,
             startGame: async gameIdArg => {
-                await GameApiClient.startGame(gameIdArg);
+                const creator = loadGameCreator(gameIdArg);
+                if (creator == null || typeof creator.playerSlotIndex !== 'number') {
+                    throw new Error('You must be in the game to start it');
+                }
+                await GameApiClient.startGame(gameIdArg, creator.playerSlotIndex);
             },
             leaveGame: async (gameIdArg, slotIndex) => {
                 await GameApiClient.leaveGame(gameIdArg, slotIndex);

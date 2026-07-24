@@ -108,4 +108,21 @@ describe('waiting room notify contract', () => {
 
         expect(violations).toEqual([]);
     });
+
+    it('arena host-start handlers use the Waiting room notify Seam', () => {
+        const startRoutes = findRoutes(join(REPO_ROOT, 'packages'), '/start/+server.ts').filter(
+            file => {
+                const source = readFileSync(file, 'utf8');
+                return source.includes('createArenaHostStartHandler');
+            }
+        );
+
+        expect(startRoutes.length).toBeGreaterThan(0);
+
+        const violations = startRoutes
+            .filter(file => !usesWaitingRoomNotifySeam(readFileSync(file, 'utf8')))
+            .map(file => file.replace(`${REPO_ROOT}/`, ''));
+
+        expect(violations).toEqual([]);
+    });
 });
