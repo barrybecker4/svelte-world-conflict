@@ -22,7 +22,10 @@ export function manageEconomy(state: WarfrontState, view: AiView): void {
     if (extractors < 2 || (extractors < config.maxExtractors && economy.massIncome < economy.massDrain * 1.1)) {
         if (buildExtractor(state, view)) return;
     }
-    if (powerPlants < 1 || economy.energyIncome < economy.energyDrain * 1.15 || economy.energy < 50) {
+    if (
+        powerPlants < config.maxPowerPlants &&
+        (powerPlants < 1 || economy.energyIncome < economy.energyDrain * 1.15 || economy.energy < 50)
+    ) {
         if (buildNear(state, view, 'powerPlant', hq.x, hq.y)) return;
     }
     if (factories < 1) {

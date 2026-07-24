@@ -4,7 +4,7 @@ import type { StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
 import type { ArenaId } from '$lib/game/maps/arenaDefs';
 
-export type AiDifficulty = 'easy' | 'medium' | 'hard';
+export type AiDifficulty = 'weak' | 'easy' | 'medium' | 'hard';
 
 export interface Player {
     slotIndex: number;

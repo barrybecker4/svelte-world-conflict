@@ -13,7 +13,7 @@ export function getNextSlotIndex(slots: PlayerSlot[]): number {
 export function createDefaultSlots(playerName: string): PlayerSlot[] {
     return [
         { slotIndex: 0, type: 'Set', name: playerName },
-        { slotIndex: 1, type: 'AI', name: getPlayerDefaultName(1), difficulty: 'easy' }
+        { slotIndex: 1, type: 'AI', name: getPlayerDefaultName(1), difficulty: 'weak' }
     ];
 }
 
@@ -26,7 +26,7 @@ export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
 export function addAISlot(slots: PlayerSlot[]): PlayerSlot[] | null {
     if (slots.length >= WARFRONT_CONSTANTS.MAX_PLAYERS) return null;
     const idx = getNextSlotIndex(slots);
-    return [...slots, { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'easy' }];
+    return [...slots, { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'weak' }];
 }
 
 export function removeSlot(slots: PlayerSlot[], slotIndex: number): PlayerSlot[] | null {

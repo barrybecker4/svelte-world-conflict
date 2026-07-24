@@ -1,14 +1,16 @@
 import type { AiDifficulty } from '$lib/game/entities/gameTypes';
 
 export interface AiDifficultyConfig {
-    /** Multiplier on income (cheat factor; 1 = honest). */
-    incomeMultiplier: number;
+    /** Seconds on the match clock before the AI may launch attack waves. */
+    attackDelaySec: number;
     /** Army size that triggers an attack wave. */
     attackWaveSize: number;
     /** Seconds between AI decision passes. */
     decisionIntervalSec: number;
     /** Max extractors the AI expands to. */
     maxExtractors: number;
+    /** Max power plants the AI expands to. */
+    maxPowerPlants: number;
     /** Max factories. */
     maxFactories: number;
     /** Whether the AI researches upgrades. */
@@ -18,30 +20,43 @@ export interface AiDifficultyConfig {
 }
 
 const AI_CONFIGS: Record<AiDifficulty, AiDifficultyConfig> = {
+    weak: {
+        attackDelaySec: 200,
+        attackWaveSize: 4,
+        decisionIntervalSec: 8,
+        maxExtractors: 2,
+        maxPowerPlants: 1,
+        maxFactories: 1,
+        usesResearch: false,
+        defenderFraction: 0.8
+    },
     easy: {
-        incomeMultiplier: 0.8,
+        attackDelaySec: 90,
         attackWaveSize: 8,
         decisionIntervalSec: 4,
         maxExtractors: 4,
+        maxPowerPlants: 5,
         maxFactories: 1,
         usesResearch: false,
-        defenderFraction: 0.5
+        defenderFraction: 0.6
     },
     medium: {
-        incomeMultiplier: 1,
+        attackDelaySec: 45,
         attackWaveSize: 12,
         decisionIntervalSec: 2,
         maxExtractors: 7,
+        maxPowerPlants: 99,
         maxFactories: 2,
         usesResearch: true,
         defenderFraction: 0.3
     },
     hard: {
-        incomeMultiplier: 1.35,
+        attackDelaySec: 0,
         attackWaveSize: 16,
         decisionIntervalSec: 1,
         maxExtractors: 10,
-        maxFactories: 3,
+        maxPowerPlants: 99,
+        maxFactories: 4,
         usesResearch: true,
         defenderFraction: 0.2
     }

@@ -52,10 +52,11 @@
         {#if slot.type === 'AI' && onDifficultyChange}
             <select
                 class="difficulty-select"
-                value={slot.difficulty || 'easy'}
+                value={slot.difficulty || 'weak'}
                 onchange={e => onDifficultyChange?.(e.currentTarget.value as AiDifficulty)}
                 onclick={e => e.stopPropagation()}
             >
+                <option value="weak">Weak</option>
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
                 <option value="hard">Hard</option>

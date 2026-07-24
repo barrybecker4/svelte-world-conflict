@@ -1,3 +1,4 @@
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { applyCommand } from '$lib/game/actions/commands';
 import type { AiView } from '$lib/game/ai/aiView';
@@ -7,18 +8,9 @@ export function manageArmy(state: WarfrontState, view: AiView): void {
     const { hq, config } = view;
     if (!hq) return;
 
-    if (view.combatUnits.length < config.attackWaveSize) {
-        for (const unit of view.idleCombatUnits) {
-            if (dist(unit.x, unit.y, hq.x, hq.y) > 500) {
-                applyCommand(
-                    state,
-                    view.player.slotIndex,
-                    [unit.id],
-                    { kind: 'attackMove', x: hq.x, y: hq.y },
-                    false
-                );
-            }
-        }
+    const elapsedSec = state.tick / WARFRONT_CONSTANTS.TICK_RATE_HZ;
+    if (elapsedSec < config.attackDelaySec || view.combatUnits.length < config.attackWaveSize) {
+        rallyIdleCombatHome(state, view);
         return;
     }
 
@@ -36,6 +28,22 @@ export function manageArmy(state: WarfrontState, view: AiView): void {
         { kind: 'attackMove', x: target.x, y: target.y },
         false
     );
+}
+
+function rallyIdleCombatHome(state: WarfrontState, view: AiView): void {
+    const { hq } = view;
+    if (!hq) return;
+    for (const unit of view.idleCombatUnits) {
+        if (dist(unit.x, unit.y, hq.x, hq.y) > 500) {
+            applyCommand(
+                state,
+                view.player.slotIndex,
+                [unit.id],
+                { kind: 'attackMove', x: hq.x, y: hq.y },
+                false
+            );
+        }
+    }
 }
 
 /** Prefer nearest enemy HQ (weighted), else nearest enemy structure, else nearest unit. */

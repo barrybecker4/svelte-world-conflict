@@ -6,7 +6,6 @@ import {
 } from '$lib/game/constants/researchProjects';
 import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import { queueResearchDrain } from '$lib/game/research/researchPlant';
-import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
 import type { EconomyState, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { initializeShieldPool } from '$lib/game/simulation/damage';
 import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
@@ -38,7 +37,6 @@ function runPlayerEconomy(state: WarfrontState, slot: number, dtSec: number): vo
 
     const structures = ownedStructures(state, slot);
     const income = accumulateIncome(structures, unlocked);
-    applyAiIncomeMultiplier(state, slot, income);
 
     economy.massStorage = Math.max(WARFRONT_CONSTANTS.BASE_MASS_STORAGE, income.massStorage);
     economy.energyStorage = Math.max(WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE, income.energyStorage);
@@ -96,14 +94,6 @@ function accumulateIncome(
         energyStorage += def.energyStorage;
     }
     return { massIncome, energyIncome, massStorage, energyStorage };
-}
-
-function applyAiIncomeMultiplier(state: WarfrontState, slot: number, income: IncomeTotals): void {
-    const player = state.players.find(p => p.slotIndex === slot);
-    if (!player?.isAI) return;
-    const multiplier = getAiConfig(player.difficulty ?? 'medium').incomeMultiplier;
-    income.massIncome *= multiplier;
-    income.energyIncome *= multiplier;
 }
 
 function collectBuildPower(state: WarfrontState, slot: number): Map<string, number> {
