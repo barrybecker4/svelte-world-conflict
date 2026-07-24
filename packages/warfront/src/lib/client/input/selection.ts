@@ -103,12 +103,15 @@ export function pickSameTypeInView(
     return ids;
 }
 
-/** All own mobile units (every unit is mobile; structures are excluded). */
+/** All own battle units (engineers and structures excluded). Ctrl/Cmd+A. */
 export function pickAllMobileUnits(state: WarfrontState, localSlot: number | null): string[] {
     if (localSlot === null) return [];
     const ids: string[] = [];
     for (const id of Object.keys(state.units)) {
-        if (state.units[id]!.owner === localSlot) ids.push(id);
+        const u = state.units[id]!;
+        if (u.owner !== localSlot) continue;
+        if (UNIT_TYPES[u.type].buildPower > 0) continue;
+        ids.push(id);
     }
     return ids;
 }

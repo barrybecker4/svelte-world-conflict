@@ -127,16 +127,43 @@ describe('pickSameTypeInView', () => {
 });
 
 describe('pickAllMobileUnits', () => {
-    it('returns every own unit and ignores enemies', () => {
+    it('returns own battle units and excludes engineers and enemies', () => {
         const state = makeTestState(2);
-        const own = Object.values(state.units).filter(u => u.owner === 0).map(u => u.id);
+        const hq = firstStructure(state, 0);
+        const tank: UnitState = {
+            id: 'tank_0',
+            owner: 0,
+            type: 'tank',
+            x: hq.x + 40,
+            y: hq.y,
+            heading: 0,
+            hp: 100,
+            path: null,
+            orders: [],
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0
+        };
+        const enemyTank: UnitState = {
+            ...tank,
+            id: 'tank_enemy',
+            owner: 1,
+            x: hq.x + 80
+        };
+        state.units[tank.id] = tank;
+        state.units[enemyTank.id] = enemyTank;
+
         const ids = pickAllMobileUnits(state, 0);
-        expect(ids.sort()).toEqual(own.sort());
-        expect(ids.every(id => state.units[id]!.owner === 0)).toBe(true);
+        expect(ids).toEqual([tank.id]);
+        expect(ids.every(id => state.units[id]!.type !== 'engineer')).toBe(true);
     });
 
     it('returns empty when localSlot is null', () => {
         expect(pickAllMobileUnits(makeTestState(1), null)).toEqual([]);
+    });
+
+    it('returns empty when the player only has engineers', () => {
+        expect(pickAllMobileUnits(makeTestState(1), 0)).toEqual([]);
     });
 });
 
