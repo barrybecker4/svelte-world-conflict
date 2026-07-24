@@ -1,6 +1,7 @@
 import { KVStorageAdapter } from 'multiplayer-framework/server';
 import { logger } from 'multiplayer-framework/shared';
 import { GAME_STATS_CONFIG, type GameStatsConfigEntry } from './gameStatsConfig';
+import { buildErrorSeriesByType } from './errorSeries';
 import type { GameUsageSeries, StoredDailyStats, UsageStatsResponse, UsageSummaryKpis } from '$lib/types';
 
 function getDateKeyNDaysAgo(daysAgo: number): string {
@@ -65,13 +66,16 @@ async function fetchGameSeries(
         totalCompleted += stats?.completedGames ?? 0;
     }
 
+    const { errorCounts, errorsByType } = buildErrorSeriesByType(dayStats);
+
     return {
         id: game.id,
         label: game.label,
         color: game.color,
         gamesPlayed: dayStats.map(gamesPlayedCount),
         playerNames: dayStats.map(stats => extractPlayerNames(stats, game.mergeStartedNames)),
-        errorCounts: dayStats.map(stats => stats?.errors?.length ?? 0),
+        errorCounts,
+        errorsByType,
         totalGamesStarted,
         totalCompleted
     };

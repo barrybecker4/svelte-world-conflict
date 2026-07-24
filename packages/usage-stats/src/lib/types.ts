@@ -1,3 +1,10 @@
+export interface StoredStatsError {
+    timestamp?: number;
+    type?: string;
+    message?: string;
+    gameId?: string;
+}
+
 export interface StoredDailyStats {
     date?: string;
     completedGames?: number;
@@ -5,7 +12,12 @@ export interface StoredDailyStats {
     gamesStarted?: number;
     uniquePlayerNames?: string[];
     startedPlayerNames?: string[];
-    errors?: unknown[];
+    errors?: StoredStatsError[];
+}
+
+export interface ErrorTypeSeries {
+    type: string;
+    counts: number[];
 }
 
 export interface GameUsageSeries {
@@ -14,7 +26,10 @@ export interface GameUsageSeries {
     color: string;
     gamesPlayed: number[];
     playerNames: string[][];
+    /** Total errors per day (all types). */
     errorCounts: number[];
+    /** Per-type daily counts; only types with at least one error in the range. */
+    errorsByType: ErrorTypeSeries[];
 }
 
 export interface UsageSummaryKpis {

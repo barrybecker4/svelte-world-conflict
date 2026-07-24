@@ -1,6 +1,6 @@
 <script lang="ts">
     import { LineChart } from 'shared-ui';
-    import type { UsageStatsResponse } from '$lib/types';
+    import type { GameUsageSeries, UsageStatsResponse } from '$lib/types';
 
     interface Props {
         data: UsageStatsResponse;
@@ -11,6 +11,20 @@
     const DEFAULT_DATE_WIDTH = 100;
     const DEFAULT_GAME_WIDTH = 140;
     const MIN_COL_WIDTH = 60;
+
+    /** Distinct colors for error-type lines within a per-game chart. */
+    const ERROR_TYPE_COLORS = [
+        '#f87171',
+        '#34d399',
+        '#60a5fa',
+        '#fbbf24',
+        '#a78bfa',
+        '#fb7185',
+        '#2dd4bf',
+        '#f472b6',
+        '#94a3b8',
+        '#f97316'
+    ];
 
     let columnWidths = $state<number[]>([]);
     let resizingCol: number | null = $state(null);
@@ -25,13 +39,17 @@
         }))
     );
 
-    const errorDatasets = $derived(
-        data.games.map(game => ({
-            label: game.label,
-            data: game.errorCounts,
-            color: game.color
-        }))
+    const gamesWithErrors = $derived(
+        data.games.filter(game => game.errorsByType.some(series => series.counts.some(n => n > 0)))
     );
+
+    function errorTypeDatasets(game: GameUsageSeries) {
+        return game.errorsByType.map((series, index) => ({
+            label: series.type,
+            data: series.counts,
+            color: ERROR_TYPE_COLORS[index % ERROR_TYPE_COLORS.length]
+        }));
+    }
 
     const kpiItems = $derived([
         {
@@ -57,7 +75,7 @@
         {
             label: 'Total errors',
             value: String(data.summary.totalErrors),
-            hint: 'Logged errors across all games'
+            hint: 'Logged stats errors (includes Abandoned cleanups)'
         }
     ]);
 
@@ -125,15 +143,28 @@
         />
     </div>
 
-    <div class="chart-section">
-        <LineChart
-            title="Operational Health (errors)"
-            titleTooltipText="Daily error count per game (from stats error logs)"
-            labels={data.dateLabels}
-            datasets={errorDatasets}
-            height="260px"
-            yAxisFormat={v => String(Math.round(v))}
-        />
+    <div class="errors-section">
+        <h2 class="errors-heading">Operational Health (errors by type)</h2>
+        <p class="errors-hint">
+            One chart per game that logged errors in this period. Each line is an error type (e.g.
+            Abandoned).
+        </p>
+        {#if gamesWithErrors.length === 0}
+            <p class="errors-empty">No errors logged in this period.</p>
+        {:else}
+            {#each gamesWithErrors as game (game.id)}
+                <div class="chart-section">
+                    <LineChart
+                        title="{game.label} errors"
+                        titleTooltipText="Daily counts by error type from {game.label} stats logs"
+                        labels={data.dateLabels}
+                        datasets={errorTypeDatasets(game)}
+                        height="240px"
+                        yAxisFormat={v => String(Math.round(v))}
+                    />
+                </div>
+            {/each}
+        {/if}
     </div>
 
     <div class="table-section">
@@ -233,7 +264,37 @@
     }
 
     .chart-section {
-        min-height: 260px;
+        min-height: 240px;
+    }
+
+    .errors-section {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .errors-heading {
+        margin: 0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #f8fafc;
+        text-align: center;
+    }
+
+    .errors-hint,
+    .errors-empty {
+        margin: 0;
+        font-size: 0.75rem;
+        color: #94a3b8;
+        text-align: center;
+    }
+
+    .errors-empty {
+        font-style: italic;
+        padding: 24px 0;
+        background: rgba(15, 23, 42, 0.4);
+        border: 1px dashed rgba(71, 85, 105, 0.5);
+        border-radius: 8px;
     }
 
     .table-section {
