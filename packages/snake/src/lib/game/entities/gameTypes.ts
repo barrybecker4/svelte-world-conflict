@@ -76,6 +76,8 @@ export interface SnakeEntity {
     fadeTicksRemaining: number;
     /** AI-only: ticks remaining before a non-emergency turn is allowed. */
     aiTurnCooldown?: number;
+    /** AI-only: sticky pivot direction while escaping danger. */
+    aiCommitDir?: -1 | 1;
 }
 
 export interface FoodItem {

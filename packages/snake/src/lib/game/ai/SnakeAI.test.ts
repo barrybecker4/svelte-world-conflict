@@ -1,66 +1,481 @@
 import { describe, expect, it } from 'vitest';
-import type { Player } from '$lib/game/entities/gameTypes';
+import type { AiDifficulty, Player, SnakeState } from '$lib/game/entities/gameTypes';
 import { createInitialState } from '$lib/game/state/SnakeStateFactory';
+import { normalizeAngle } from 'multiplayer-framework/shared';
+import { getAiConfig } from './aiDifficultyConfig';
 import { processSnakeAI } from './SnakeAI';
 
-const players: Player[] = [
+const humanAndBot = (difficulty: AiDifficulty = 'medium'): Player[] => [
     { slotIndex: 0, name: 'Human', color: '#f00', isAI: false },
-    { slotIndex: 1, name: 'Bot', color: '#0f0', isAI: true, difficulty: 'medium' }
+    { slotIndex: 1, name: 'Bot', color: '#0f0', isAI: true, difficulty }
 ];
 
+function playingState(
+    gameId: string,
+    opts: {
+        difficulty?: AiDifficulty;
+        turnAngleDegrees?: number;
+        wrapBoard?: boolean;
+        snakeThickness?: number;
+        boardPreset?: 'small' | 'medium' | 'large';
+        players?: Player[];
+    } = {}
+): SnakeState {
+    const state = createInitialState(gameId, opts.players ?? humanAndBot(opts.difficulty ?? 'hard'), {
+        boardPreset: opts.boardPreset ?? 'small',
+        turnAngleDegrees: opts.turnAngleDegrees ?? 90,
+        snakeThickness: opts.snakeThickness ?? 10,
+        wrapBoard: opts.wrapBoard ?? false,
+        totalRounds: 1,
+        foodCount: 1
+    });
+    state.phase = 'playing';
+    state.countdownTicksRemaining = 0;
+    state.foods = [];
+    return state;
+}
+
+function placeBot(
+    state: SnakeState,
+    slot: number,
+    opts: { x: number; y: number; heading: number; path?: { x: number; y: number }[]; length?: number }
+): void {
+    const snake = state.snakes[slot]!;
+    snake.heading = opts.heading;
+    snake.alive = true;
+    snake.path = opts.path ?? [
+        { x: opts.x, y: opts.y },
+        { x: opts.x - Math.cos(opts.heading) * 40, y: opts.y - Math.sin(opts.heading) * 40 }
+    ];
+    if (opts.length != null) snake.length = opts.length;
+}
+
+function headingDelta(from: number, to: number): number {
+    return normalizeAngle(to - from);
+}
+
 describe('processSnakeAI', () => {
-    it('does not spam turns every tick when seeking food', () => {
-        const state = createInitialState('sn-ai', players, {
-            boardPreset: 'medium',
-            turnAngleDegrees: 90,
-            snakeThickness: 8,
-            totalRounds: 1
-        });
-        state.phase = 'playing';
-        state.countdownTicksRemaining = 0;
+    describe('existing regressions', () => {
+        it('does not spam turns every tick when seeking food', () => {
+            const state = playingState('sn-ai', {
+                difficulty: 'medium',
+                turnAngleDegrees: 90,
+                snakeThickness: 8,
+                boardPreset: 'medium'
+            });
+            state.foods = [{ id: 1, x: 100, y: 100, kind: 'apple' }];
 
-        const snake = state.snakes[1]!;
-        let turns = 0;
-        let prev = snake.heading;
+            const snake = state.snakes[1]!;
+            let turns = 0;
+            let prev = snake.heading;
 
-        for (let i = 0; i < 40; i++) {
-            processSnakeAI(state);
-            if (snake.heading !== prev) {
-                turns += 1;
-                prev = snake.heading;
+            for (let i = 0; i < 40; i++) {
+                processSnakeAI(state);
+                if (snake.heading !== prev) {
+                    turns += 1;
+                    prev = snake.heading;
+                }
             }
-        }
 
-        // Cooldown (~12 ticks) means at most a few voluntary turns in 40 ticks.
-        expect(turns).toBeLessThanOrEqual(4);
+            expect(turns).toBeLessThanOrEqual(4);
+        });
+
+        it('turns away when straight path hits own body at 90°', () => {
+            const state = playingState('sn-ai-body', {
+                difficulty: 'medium',
+                turnAngleDegrees: 90,
+                wrapBoard: true
+            });
+
+            const snake = state.snakes[1]!;
+            snake.heading = 0;
+            snake.length = 200;
+            snake.path = [
+                { x: 200, y: 200 },
+                { x: 120, y: 200 },
+                { x: 120, y: 280 },
+                { x: 240, y: 280 },
+                { x: 240, y: 120 }
+            ];
+
+            const before = snake.heading;
+            processSnakeAI(state);
+            expect(snake.heading).not.toBe(before);
+        });
     });
 
-    it('turns away when straight path hits own body', () => {
-        const state = createInitialState('sn-ai-body', players, {
-            boardPreset: 'small',
-            turnAngleDegrees: 90,
-            snakeThickness: 10,
-            wrapBoard: true,
-            totalRounds: 1
+    describe('acute-angle survival', () => {
+        // Valid TURN_ANGLE steps are 10..90 by 10 (45 snaps to 50).
+        it.each([10, 30, 40, 60] as const)(
+            'pivots away from a wall dead-end at %d° (hard)',
+            (angle) => {
+                const state = playingState(`sn-wall-${angle}`, {
+                    difficulty: 'hard',
+                    turnAngleDegrees: angle,
+                    wrapBoard: false
+                });
+                // Facing +x into the right wall; open space is -y / +y (prefer either).
+                placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+                expect(state.gameplaySettings.turnAngleDegrees).toBe(angle);
+
+                const snake = state.snakes[1]!;
+                const before = snake.heading;
+                const pivotsNeeded = Math.ceil(90 / angle);
+                const emergGap = Math.max(
+                    1,
+                    Math.ceil(getAiConfig('hard').minTicksBetweenTurns * 0.5 * (angle / 90))
+                );
+
+                for (let i = 0; i < pivotsNeeded * (emergGap + 1) + 2; i++) {
+                    processSnakeAI(state);
+                }
+
+                const delta = Math.abs(headingDelta(before, snake.heading));
+                expect(delta).toBeGreaterThanOrEqual((angle * Math.PI) / 180 - 1e-9);
+                // Should have rotated toward interior (away from +x into wall).
+                expect(Math.abs(Math.cos(snake.heading))).toBeLessThan(0.99);
+            }
+        );
+
+        it('escapes a corner trap at 30° hard', () => {
+            const state = playingState('sn-corner', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false
+            });
+            // Near bottom-right corner, heading into both walls.
+            placeBot(state, 1, {
+                x: state.arenaWidth - 60,
+                y: state.arenaHeight - 60,
+                heading: Math.PI / 4
+            });
+
+            const snake = state.snakes[1]!;
+            const before = snake.heading;
+            processSnakeAI(state);
+            expect(snake.heading).not.toBe(before);
         });
-        state.phase = 'playing';
-        state.foods = []; // avoid ranking turns by food
 
-        const snake = state.snakes[1]!;
-        // Head at (200,200) facing +x; own body crosses directly ahead at x=240.
-        snake.heading = 0;
-        snake.length = 200;
-        snake.path = [
-            { x: 200, y: 200 },
-            { x: 120, y: 200 },
-            { x: 120, y: 280 },
-            { x: 240, y: 280 },
-            { x: 240, y: 120 }
-        ];
+        it.each([10, 30] as const)('turns away from own body at %d° hard', (angle) => {
+            const state = playingState(`sn-body-${angle}`, {
+                difficulty: 'hard',
+                turnAngleDegrees: angle,
+                wrapBoard: true
+            });
 
-        const before = snake.heading;
-        processSnakeAI(state);
-        expect(snake.heading).not.toBe(before);
+            const snake = state.snakes[1]!;
+            snake.heading = 0;
+            snake.length = 200;
+            snake.path = [
+                { x: 200, y: 200 },
+                { x: 120, y: 200 },
+                { x: 120, y: 280 },
+                { x: 240, y: 280 },
+                { x: 240, y: 120 }
+            ];
+
+            const before = snake.heading;
+            // 10° may need a short chain; allow a few emergency ticks.
+            for (let i = 0; i < 6; i++) {
+                processSnakeAI(state);
+                if (snake.heading !== before) break;
+            }
+            expect(snake.heading).not.toBe(before);
+        });
+
+        it('does not thrash in open space at 30° hard', () => {
+            const state = playingState('sn-open', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false,
+                boardPreset: 'medium'
+            });
+            placeBot(state, 1, {
+                x: state.arenaWidth / 2,
+                y: state.arenaHeight / 2,
+                heading: 0
+            });
+
+            const snake = state.snakes[1]!;
+            let turns = 0;
+            let prev = snake.heading;
+            for (let i = 0; i < 40; i++) {
+                processSnakeAI(state);
+                if (snake.heading !== prev) {
+                    turns += 1;
+                    prev = snake.heading;
+                }
+            }
+            expect(turns).toBeLessThanOrEqual(3);
+        });
+    });
+
+    describe('emergency chaining and cooldowns', () => {
+        it('emergency turns even when voluntary cooldown is high', () => {
+            const state = playingState('sn-emerg-cd', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false
+            });
+            placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+            const snake = state.snakes[1]!;
+            snake.aiTurnCooldown = 99;
+
+            const before = snake.heading;
+            processSnakeAI(state);
+            expect(snake.heading).not.toBe(before);
+        });
+
+        it('uses a shorter emergency cooldown at 30° than at 90°', () => {
+            const make = (angle: number) => {
+                const state = playingState(`sn-emerg-gap-${angle}`, {
+                    difficulty: 'hard',
+                    turnAngleDegrees: angle,
+                    wrapBoard: false
+                });
+                placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+                const snake = state.snakes[1]!;
+                processSnakeAI(state);
+                return snake.aiTurnCooldown ?? 0;
+            };
+
+            const cd30 = make(30);
+            const cd90 = make(90);
+            expect(cd30).toBeLessThan(cd90);
+            expect(cd30).toBe(
+                Math.max(1, Math.ceil(getAiConfig('hard').minTicksBetweenTurns * 0.5 * (30 / 90)))
+            );
+            expect(cd90).toBe(
+                Math.max(1, Math.ceil(getAiConfig('hard').minTicksBetweenTurns * 0.5 * (90 / 90)))
+            );
+        });
+
+        it('chains emergency turns to accumulate ~90° at 30° hard', () => {
+            const state = playingState('sn-chain', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false
+            });
+            placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+            const snake = state.snakes[1]!;
+            const before = snake.heading;
+
+            for (let i = 0; i < 20; i++) {
+                processSnakeAI(state);
+            }
+
+            const delta = Math.abs(headingDelta(before, snake.heading));
+            expect(delta).toBeGreaterThanOrEqual((90 * Math.PI) / 180 - 1e-6);
+        });
+
+        it('does not oscillate while pivoting at 50° hard', () => {
+            const state = playingState('sn-no-osc', {
+                difficulty: 'hard',
+                turnAngleDegrees: 50,
+                wrapBoard: false
+            });
+            placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+            const snake = state.snakes[1]!;
+            const before = snake.heading;
+            let sign = 0;
+            let reversals = 0;
+
+            for (let i = 0; i < 16; i++) {
+                const prev = snake.heading;
+                processSnakeAI(state);
+                const step = headingDelta(prev, snake.heading);
+                if (Math.abs(step) < 1e-9) continue;
+                const s = Math.sign(step);
+                if (sign !== 0 && s !== sign) reversals += 1;
+                sign = s;
+            }
+
+            expect(reversals).toBe(0);
+            expect(Math.abs(headingDelta(before, snake.heading))).toBeGreaterThanOrEqual(
+                (50 * Math.PI) / 180 - 1e-9
+            );
+        });
+    });
+
+    describe('food vs survival', () => {
+        it('escapes a wall even when food lies beyond it', () => {
+            const state = playingState('sn-food-wall', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false
+            });
+            placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+            // Food "through" the wall (outside) / aligned with lethal heading.
+            state.foods = [{ id: 1, x: state.arenaWidth + 40, y: state.arenaHeight / 2, kind: 'apple' }];
+
+            const snake = state.snakes[1]!;
+            const before = snake.heading;
+            processSnakeAI(state);
+            expect(snake.heading).not.toBe(before);
+        });
+
+        it('eventually turns toward off-axis food when safe at 30°', () => {
+            const state = playingState('sn-food-seek', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false,
+                boardPreset: 'medium'
+            });
+            placeBot(state, 1, {
+                x: state.arenaWidth / 2,
+                y: state.arenaHeight / 2,
+                heading: 0
+            });
+            state.foods = [
+                { id: 1, x: state.arenaWidth / 2, y: state.arenaHeight / 2 - 200, kind: 'apple' }
+            ];
+
+            const snake = state.snakes[1]!;
+            const before = snake.heading;
+            let turned = false;
+            for (let i = 0; i < 80; i++) {
+                processSnakeAI(state);
+                if (snake.heading !== before) {
+                    turned = true;
+                    break;
+                }
+            }
+            expect(turned).toBe(true);
+            // Prefer turning toward -y (food).
+            expect(headingDelta(before, snake.heading)).toBeLessThan(0);
+        });
+    });
+
+    describe('difficulty scaling', () => {
+        it('hard escapes a wall-ahead fixture that needs a multi-turn arc', () => {
+            const state = playingState('sn-hard-arc', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false
+            });
+            placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+            const before = state.snakes[1]!.heading;
+            processSnakeAI(state);
+            expect(state.snakes[1]!.heading).not.toBe(before);
+        });
+
+        it('easy may turn more slowly but still starts an escape at 30°', () => {
+            const state = playingState('sn-easy-arc', {
+                difficulty: 'easy',
+                turnAngleDegrees: 30,
+                wrapBoard: false
+            });
+            placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+            const snake = state.snakes[1]!;
+            const before = snake.heading;
+            for (let i = 0; i < 4; i++) {
+                processSnakeAI(state);
+                if (snake.heading !== before) break;
+            }
+            expect(snake.heading).not.toBe(before);
+        });
+    });
+
+    describe('multi-agent / wrap / edge cases', () => {
+        it('turns away from another snake body at 30° hard', () => {
+            const players: Player[] = [
+                { slotIndex: 0, name: 'Human', color: '#f00', isAI: false },
+                { slotIndex: 1, name: 'Bot', color: '#0f0', isAI: true, difficulty: 'hard' }
+            ];
+            const state = playingState('sn-other', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: true,
+                players
+            });
+
+            placeBot(state, 1, { x: 200, y: 200, heading: 0 });
+            // Opponent vertical body blocking +x.
+            const other = state.snakes[0]!;
+            other.alive = true;
+            other.path = [
+                { x: 260, y: 120 },
+                { x: 260, y: 280 }
+            ];
+            other.length = 160;
+
+            const before = state.snakes[1]!.heading;
+            processSnakeAI(state);
+            expect(state.snakes[1]!.heading).not.toBe(before);
+        });
+
+        it('does not emergency-turn for walls when wrap is on', () => {
+            const state = playingState('sn-wrap', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: true,
+                boardPreset: 'medium'
+            });
+            placeBot(state, 1, { x: state.arenaWidth - 40, y: state.arenaHeight / 2, heading: 0 });
+            const snake = state.snakes[1]!;
+            const before = snake.heading;
+            processSnakeAI(state);
+            // Near edge with wrap + clear bodies: should stay straight (no wall danger).
+            expect(snake.heading).toBe(before);
+        });
+
+        it('skips dead AI and non-AI seats', () => {
+            const players: Player[] = [
+                { slotIndex: 0, name: 'Human', color: '#f00', isAI: false },
+                { slotIndex: 1, name: 'DeadBot', color: '#0f0', isAI: true, difficulty: 'hard' },
+                { slotIndex: 2, name: 'LiveBot', color: '#00f', isAI: true, difficulty: 'hard' }
+            ];
+            const state = playingState('sn-skip', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false,
+                players
+            });
+
+            placeBot(state, 0, { x: state.arenaWidth - 50, y: 100, heading: 0 });
+            placeBot(state, 1, { x: state.arenaWidth - 50, y: 200, heading: 0 });
+            state.snakes[1]!.alive = false;
+            placeBot(state, 2, { x: state.arenaWidth - 50, y: 300, heading: 0 });
+
+            const h0 = state.snakes[0]!.heading;
+            const h1 = state.snakes[1]!.heading;
+            const h2 = state.snakes[2]!.heading;
+            processSnakeAI(state);
+
+            expect(state.snakes[0]!.heading).toBe(h0);
+            expect(state.snakes[1]!.heading).toBe(h1);
+            expect(state.snakes[2]!.heading).not.toBe(h2);
+        });
+
+        it('does not change headings when phase is not playing', () => {
+            const state = playingState('sn-phase', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false
+            });
+            placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+            state.phase = 'countdown';
+            const before = state.snakes[1]!.heading;
+            processSnakeAI(state);
+            expect(state.snakes[1]!.heading).toBe(before);
+        });
+    });
+
+    describe('angle regression matrix', () => {
+        it.each([10, 20, 30, 40, 50, 60, 90] as const)(
+            'hard starts an escape within one tick at %d°',
+            (angle) => {
+                const state = playingState(`sn-matrix-${angle}`, {
+                    difficulty: 'hard',
+                    turnAngleDegrees: angle,
+                    wrapBoard: false
+                });
+                expect(state.gameplaySettings.turnAngleDegrees).toBe(angle);
+                placeBot(state, 1, { x: state.arenaWidth - 50, y: state.arenaHeight / 2, heading: 0 });
+                const before = state.snakes[1]!.heading;
+                processSnakeAI(state);
+                expect(state.snakes[1]!.heading).not.toBe(before);
+            }
+        );
     });
 });
-
