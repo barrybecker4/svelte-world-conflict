@@ -8,6 +8,18 @@ export {
     createKvStorageFromBinding,
     type PlatformWithEnv
 } from './storage/createKvStorageFromBinding';
+export {
+    createTickRoomPagesClient,
+    createTickRoomPagesStorage,
+    isRoomWorkerUnreachable,
+    type TickRoomPagesClient,
+    type TickRoomPagesClientConfig,
+    type TickRoomPagesGameRecord,
+    type TickRoomPagesOnAfterSave,
+    type TickRoomPagesRemoteStorePort,
+    type TickRoomPagesStorage,
+    type TickRoomPagesStorageConfig
+} from './tickRoom';
 export * from './email/emailService';
 export { getEnv } from './envLoader';
 export { jsonResponse } from './jsonResponse';

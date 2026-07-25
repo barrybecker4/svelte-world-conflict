@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { Player, AiDifficulty, WarfrontState } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
-import { logger } from 'multiplayer-framework/shared';
-import { GameStorage, VersionConflictError, type GameRecord } from '$lib/server/storage/GameStorage';
+import { logger, isPendingVersionConflict } from 'multiplayer-framework/shared';
+import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { generateShortGameId } from 'shared-ui';
 import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
 
@@ -105,7 +105,7 @@ export async function startGame(
 
         return { success: true, gameState: gameRecord.gameState, game: gameRecord };
     } catch (error) {
-        if (error instanceof VersionConflictError) {
+        if (isPendingVersionConflict(error)) {
             logger.warn(`Start game ${gameId} version conflict`);
             return { success: false };
         }

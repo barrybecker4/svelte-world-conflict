@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { Player, AiDifficulty } from '$lib/game/entities/gameTypes';
 import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
-import { logger } from 'multiplayer-framework/shared';
-import { GameStorage, VersionConflictError, type GameRecord } from '$lib/server/storage/GameStorage';
+import { logger, isPendingVersionConflict } from 'multiplayer-framework/shared';
+import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { generateShortGameId } from 'shared-ui';
 import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
@@ -50,7 +50,7 @@ export async function withRetry<T>(
         try {
             return await operation();
         } catch (error) {
-            const isVersionConflict = error instanceof VersionConflictError;
+            const isVersionConflict = isPendingVersionConflict(error);
             if (isVersionConflict && attempt < maxAttempts) {
                 await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
                 continue;

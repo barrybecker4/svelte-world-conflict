@@ -33,3 +33,7 @@ Seq gaps during ACTIVE play recover via a client `requestSnapshot` message on th
 ## Amendment — Tick Room Match Session (2026-07)
 
 Client wire-up (connect + ping, apply `gameSnapshot` / `gameAction`, single-flight gap recovery) lives in `createTickRoomMatchSession` (`multiplayer-framework/client`). **Game packages** inject room + sync adapters and error copy; presentation (vision, FX, overlays) stays outside. See platform CONTEXT — **Tick Room Match Session**.
+
+## Amendment — Tick Room Pages Client + Storage (2026-07)
+
+Pages-side room HTTP (`createTickRoomPagesClient`) and hybrid PENDING/ACTIVE/COMPLETED persistence (`createTickRoomPagesStorage`) live in `multiplayer-framework/server`. **Game packages** keep thin `*RoomClient` adapters, seat ops, open/active lists, stale scan, and `deleteGame`. Optional `onAfterSave` covers cache/stats/completed logging. See platform CONTEXT — **Tick Room Pages Client** / **Tick Room Pages Storage**.

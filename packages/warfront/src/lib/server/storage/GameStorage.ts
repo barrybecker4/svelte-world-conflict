@@ -7,13 +7,11 @@ import { KVStorage } from './KVStorage';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import {
     logger,
-    assertPendingVersionUnchanged,
-    bumpPendingLastUpdateAt,
     VersionConflictError as FrameworkVersionConflictError,
-    withPendingGameSaveLock,
     createWorkerGameRecordStore,
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
+import { createTickRoomPagesStorage, type TickRoomPagesStorage } from 'multiplayer-framework/server';
 import { deleteStaleGames } from './deleteStaleGames';
 import {
     getOpenGamesCache,
@@ -44,6 +42,7 @@ export class GameStorage {
     private platform: App.Platform;
     private cacheCoordinator: GameCacheCoordinator;
     private remoteStore: WorkerGameRecordStore<GameRecord>;
+    private hybrid: TickRoomPagesStorage<GameRecord>;
 
     constructor(platform: App.Platform) {
         this.storage = new KVStorage(platform);
@@ -53,189 +52,56 @@ export class GameStorage {
             useLocal: () => !!(import.meta.env.DEV ?? false)
         });
         this.cacheCoordinator = new GameCacheCoordinator(this.storage);
+        this.hybrid = createTickRoomPagesStorage({
+            kv: this.storage,
+            keyPrefix: GAME_KEY_PREFIX,
+            roomClient: WarfrontRoomClient.create(platform),
+            remoteStore: this.remoteStore,
+            offlineHint: 'Start it with: npm run dev:wrangler -w warfront (or npm run dev:full -w warfront)',
+            onAfterSave: async (game, previousStatus) => {
+                await recordGameStatsAfterSave(this.platform, game, previousStatus);
+                await this.cacheCoordinator.onGameSaved(game, previousStatus);
+                if (game.status === 'COMPLETED' && previousStatus === 'ACTIVE') {
+                    logger.info(`Game ${game.gameId} completed. Winner: ${game.gameState?.winnerId ?? 'draw'}`);
+                }
+            }
+        });
     }
 
     static create(platform: App.Platform): GameStorage {
         return new GameStorage(platform);
     }
 
-    /**
-     * Save a game record with optimistic locking
-     * Throws VersionConflictError if the game was modified by another request
-     *
-     * Storage strategy:
-     * - PENDING games: Stored in KV only
-     * - ACTIVE games: Stored in DO only (strongly consistent)
-     * - COMPLETED games: Stored in KV only, DO cleared (reduces DO compute/storage; loadGame finds via KV)
-     */
-    async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        const key = `${GAME_KEY_PREFIX}${game.gameId}`;
-        const existingKv = await this.loadGameFromKVOnly(game.gameId);
-
-        // PENDING games: write to KV only (skip DO /state probe)
-        if (game.status === 'PENDING') {
-            await withPendingGameSaveLock(game.gameId, async () => {
-                const freshKv = await this.loadGameFromKVOnly(game.gameId);
-                if (expectedLastUpdateAt !== undefined) {
-                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
-                }
-                bumpPendingLastUpdateAt(game);
-                await this.storage.put(key, game);
-                await this.cacheCoordinator.onGameSaved(game, freshKv?.status);
-            });
-            return;
-        }
-
-        const previousStatus = existingKv?.status;
-        const isLobbyActivation = existingKv?.status === 'PENDING' && game.status === 'ACTIVE';
-
-        // COMPLETED games: persist to KV and clear remote stores
-        if (game.status === 'COMPLETED') {
-            await this.storage.put(key, game);
-            try {
-                await WarfrontRoomClient.create(this.platform).stop(game.gameId);
-            } catch (error) {
-                logger.warn(`[GameStorage] Room stop failed for completed game ${game.gameId}:`, error);
-            }
-            try {
-                await this.remoteStore.deleteGame(game.gameId);
-            } catch (error) {
-                logger.warn(`[GameStorage] Error deleting from DO for completed game ${game.gameId}:`, error);
-            }
-            await recordGameStatsAfterSave(this.platform, game, previousStatus);
-            await this.cacheCoordinator.onGameSaved(game, previousStatus);
-            if (previousStatus === 'ACTIVE') {
-                logger.info(`Game ${game.gameId} completed. Winner: ${game.gameState?.winnerId ?? 'draw'}`);
-            }
-            return;
-        }
-
-        // ACTIVE games: KV backup + WarfrontRoom DO for realtime sim
-        const saveActiveGame = async () => {
-            await this.storage.put(key, game);
-            const roomStarted = await WarfrontRoomClient.create(this.platform).tryStart(game);
-            if (!roomStarted) {
-                logger.warn(
-                    `[GameStorage] Room worker unavailable for ${game.gameId}; game saved to KV. ` +
-                        'Start it with: npm run dev:wrangler -w warfront (or npm run dev:full -w warfront)'
-                );
-            }
-
-            await recordGameStatsAfterSave(this.platform, game, previousStatus);
-            await this.cacheCoordinator.onGameSaved(game, previousStatus);
-        };
-
-        if (isLobbyActivation) {
-            await withPendingGameSaveLock(game.gameId, async () => {
-                const freshKv = await this.loadGameFromKVOnly(game.gameId);
-                if (expectedLastUpdateAt !== undefined) {
-                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
-                }
-                await saveActiveGame();
-            });
-            return;
-        }
-
-        await saveActiveGame();
+    saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return this.hybrid.saveGame(game, expectedLastUpdateAt);
     }
 
-    /**
-     * Ensure an ACTIVE game's room DO is running (e.g. after create when worker was down).
-     * Returns true when the room has state.
-     */
-    async ensureRoomStarted(gameId: string): Promise<boolean> {
-        const kvRecord = await this.loadGameFromKVOnly(gameId);
-        if (!kvRecord || kvRecord.status !== 'ACTIVE' || !kvRecord.gameState) {
-            return false;
-        }
-
-        const roomClient = WarfrontRoomClient.create(this.platform);
-        const existing = await roomClient.loadGame(gameId);
-        if (existing?.gameState) return true;
-
-        return roomClient.tryStart(kvRecord);
+    ensureRoomStarted(gameId: string): Promise<boolean> {
+        return this.hybrid.ensureRoomStarted(gameId);
     }
 
-    /** True when the room DO is running this game's simulation. */
-    async isRoomSimulating(gameId: string): Promise<boolean> {
-        const kvRecord = await this.loadGameFromKVOnly(gameId);
-        if (!kvRecord || kvRecord.status !== 'ACTIVE') {
-            return false;
-        }
-
-        const roomRecord = await WarfrontRoomClient.create(this.platform).loadGame(gameId);
-        return !!roomRecord?.gameState && roomRecord.status === 'ACTIVE';
+    isRoomSimulating(gameId: string): Promise<boolean> {
+        return this.hybrid.isRoomSimulating(gameId);
     }
 
-    /**
-     * Persist ACTIVE/COMPLETED tick updates to KV only (Pages fallback when room worker is down).
-     */
-    async saveActiveGameToKv(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
-        const key = `${GAME_KEY_PREFIX}${game.gameId}`;
-        const existingGame = await this.loadGameFromKVOnly(game.gameId);
-
-        if (expectedLastUpdateAt !== undefined && existingGame && existingGame.lastUpdateAt !== expectedLastUpdateAt) {
-            throw new VersionConflictError(
-                game.gameId,
-                expectedLastUpdateAt,
-                existingGame.lastUpdateAt,
-                'Game was modified by another request. Please retry.'
-            );
-        }
-
-        await this.storage.put(key, game);
-
-        if (game.status === 'COMPLETED' && existingGame?.status === 'ACTIVE') {
-            await this.cacheCoordinator.onGameSaved(game, existingGame.status);
-        }
+    saveActiveGameToKv(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
+        return this.hybrid.saveActiveGameToKv(game, expectedLastUpdateAt);
     }
 
-    /**
-     * Load a game record
-     *
-     * Storage strategy:
-     * - PENDING / COMPLETED: KV only (no room /state probe)
-     * - ACTIVE: KV by default; pass `preferRoom` to read authoritative sim state from WarfrontRoom
-     */
-    async loadGame(gameId: string, options?: { preferKv?: boolean; preferRoom?: boolean }): Promise<GameRecord | null> {
-        if (options?.preferKv) {
-            return this.loadGameFromKVOnly(gameId);
-        }
-
-        const kvRecord = await this.loadGameFromKVOnly(gameId);
-        if (!kvRecord) {
-            return null;
-        }
-
-        if (kvRecord.status === 'PENDING' || kvRecord.status === 'COMPLETED') {
-            return kvRecord;
-        }
-
-        if (!options?.preferRoom) {
-            return kvRecord;
-        }
-
-        const roomRecord = await WarfrontRoomClient.create(this.platform).loadGame(gameId);
-        return roomRecord ?? kvRecord;
+    loadGame(gameId: string, options?: { preferKv?: boolean; preferRoom?: boolean }): Promise<GameRecord | null> {
+        return this.hybrid.loadGame(gameId, options);
     }
 
-    /** Load PENDING lobby games from KV without probing shared game-state DO */
-    async loadPendingGame(gameId: string): Promise<GameRecord | null> {
-        return this.loadGameFromKVOnly(gameId);
+    loadPendingGame(gameId: string): Promise<GameRecord | null> {
+        return this.hybrid.loadPendingGame(gameId);
     }
 
-    /** KV-only load for Pages-side tick fallback (avoids room HTTP when worker is down). */
-    async loadGameFromKvForTicks(gameId: string): Promise<GameRecord | null> {
-        return this.loadGameFromKVOnly(gameId);
+    loadGameFromKvForTicks(gameId: string): Promise<GameRecord | null> {
+        return this.hybrid.loadGameFromKvForTicks(gameId);
     }
 
-    /**
-     * Load a game record from KV only (optimized for cache validation)
-     * Avoids DO /state calls when validating cached PENDING games
-     */
-    private async loadGameFromKVOnly(gameId: string): Promise<GameRecord | null> {
-        const key = `${GAME_KEY_PREFIX}${gameId}`;
-        return await this.storage.get<GameRecord>(key);
+    private loadGameFromKVOnly(gameId: string): Promise<GameRecord | null> {
+        return this.hybrid.loadFromKv(gameId);
     }
 
     /**

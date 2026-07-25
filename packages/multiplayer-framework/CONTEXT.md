@@ -95,6 +95,14 @@ _Avoid_: per-game reimplementation of subscribe/reconnect/ping for arena room so
 Client module that wires a **Tick Room WebSocket client** to an **Action sync client** for an ACTIVE arena **Game**: connect + ping, apply `gameSnapshot` / `gameAction`, and single-flight room `requestSnapshot` on **seq** gap (ADR 0013). Treats `phase === 'finished'` as terminal (no gap recovery). **Game packages** inject room + sync adapters, `offlineMessage` / `gapLostMessage`, and own presentation (vision, FX, overlays) outside this module.
 _Avoid_: MatchSession (Warfront-local name for the thin shell that wraps this), inlining gap recovery in Svelte, HTTP GET for play-time resync, putting fog/FX/reduce into the framework
 
+**Tick Room Pages Client**:
+Pages-side HTTP client for a **Tick Room Host** worker (`start` / `tryStart` / `loadGame` / `stop` / `resign`): service binding in production, local URL in dev. Used by resign routes and by **Tick Room Pages Storage**. **Game packages** inject internal origin, service-binding env key, local base URL, and error label.
+_Avoid_: copying Tank/Snake/Warfront/Space War `*RoomClient` twins; putting room physics or reduce into the client
+
+**Tick Room Pages Storage**:
+Pages hybrid persistence for arena **Games**: PENDING → KV only; ACTIVE → KV backup + room `tryStart`; COMPLETED → KV + room stop + clear **Shared game-state store**. Also `loadGame` (optional `preferRoom`), `ensureRoomStarted`, `isRoomSimulating`, `saveActiveGameToKv`. Optional `onAfterSave(game, previousStatus)` for stats/completed logging. **Game packages** keep seat ops, open/active lists, stale scan, and `deleteGame` in a thin `GameStorage` shell.
+_Avoid_: full GameStorage in the framework; inlining hybrid policy per arena package; stretch to Singularity GameRoom (ADR 0010)
+
 **Named-seat game API helpers**:
 Shared HTTP helpers for lobby/CRUD routes used by named-seat **Game packages** (`handleApiResponse`, `fetchNamedSeatGameState`, `postNamedSeatCreate`, `postNamedSeatJoin`, `postNamedSeatStart`, etc. in `shared/client/namedSeatGameApi.ts`). Per-game mutations stay in each package's `GameApiClient`.
 _Avoid_: GameApiClient (that is the game-facing class), REST client (generic)
