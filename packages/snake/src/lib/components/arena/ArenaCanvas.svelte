@@ -26,7 +26,7 @@
             const h = gameState.arenaHeight;
             if (canvas.width !== w) canvas.width = w;
             if (canvas.height !== h) canvas.height = h;
-            drawArena(context, gameState, overlayText);
+            drawArena(context, gameState, overlayText, performance.now());
             frameId = requestAnimationFrame(draw);
         }
 

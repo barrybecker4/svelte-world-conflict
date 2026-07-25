@@ -31,7 +31,8 @@
         const s = game?.pendingConfiguration?.settings;
         if (!s) return 'Default arena';
         const wrap = s.wrapBoard ? 'wrap' : 'walls';
-        return `${s.boardPreset} · ${s.speed} · ${s.totalRounds} rounds · ${wrap}`;
+        const food = s.foodKind === 'rat' ? 'rats' : 'apples';
+        return `${s.boardPreset} · ${s.speed} · ${s.totalRounds} rounds · ${food} · ${wrap}`;
     }
 
     const adapter: WaitingRoomAdapter<PendingGameData> = {

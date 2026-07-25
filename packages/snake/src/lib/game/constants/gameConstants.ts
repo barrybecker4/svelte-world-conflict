@@ -41,6 +41,7 @@ export const SNAKE_CONSTANTS = {
     DEFAULT_SPEED: 'normal' as const,
     DEFAULT_WRAP: false,
     DEFAULT_HEAD_ON: 'mutual' as const,
+    DEFAULT_FOOD_KIND: 'apple' as const,
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000,

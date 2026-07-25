@@ -1,6 +1,7 @@
 import {
     SNAKE_CONSTANTS,
     type BoardPreset,
+    type FoodKind,
     type HeadOnMode,
     type SpeedPreset
 } from '$lib/game/constants/gameConstants';
@@ -25,6 +26,7 @@ export function defaultGameSettings(): GameSettings {
         growthPerFood: s.GROWTH_PER_FOOD.default,
         turnAngleDegrees: s.TURN_ANGLE.default,
         foodCount: s.FOOD_COUNT.default,
+        foodKind: SNAKE_CONSTANTS.DEFAULT_FOOD_KIND,
         wrapBoard: SNAKE_CONSTANTS.DEFAULT_WRAP,
         headOnMode: SNAKE_CONSTANTS.DEFAULT_HEAD_ON,
         totalRounds: s.TOTAL_ROUNDS.default
@@ -51,6 +53,10 @@ export function clampGameSettings(partial: Partial<GameSettings> = {}): GameSett
     )
         ? (partial.headOnMode as HeadOnMode)
         : base.headOnMode;
+
+    const foodKind = (['apple', 'rat'] as FoodKind[]).includes(partial.foodKind as FoodKind)
+        ? (partial.foodKind as FoodKind)
+        : base.foodKind;
 
     return {
         boardPreset,
@@ -91,6 +97,7 @@ export function clampGameSettings(partial: Partial<GameSettings> = {}): GameSett
             s.FOOD_COUNT.max,
             s.FOOD_COUNT.step
         ),
+        foodKind,
         wrapBoard: typeof partial.wrapBoard === 'boolean' ? partial.wrapBoard : base.wrapBoard,
         headOnMode,
         totalRounds: snap(
@@ -125,6 +132,7 @@ export function resolveGameplaySettings(settings: GameSettings): ResolvedGamepla
         growthPerFood: clamped.growthPerFood,
         turnAngleDegrees: clamped.turnAngleDegrees,
         foodCount: clamped.foodCount,
+        foodKind: clamped.foodKind,
         wrapBoard: clamped.wrapBoard,
         headOnMode: clamped.headOnMode,
         totalRounds: clamped.totalRounds

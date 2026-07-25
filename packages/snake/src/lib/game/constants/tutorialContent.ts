@@ -8,7 +8,7 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Grow',
         content: [
-            'Eat apples or rats to grow. Score is your length. Crash into walls, yourself, or others and you are out.'
+            'Eat food to grow — apples or rats, depending on the arena setting. Score is your length. Crash into walls, yourself, or others and you are out.'
         ]
     },
     {

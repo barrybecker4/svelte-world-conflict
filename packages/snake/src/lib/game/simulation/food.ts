@@ -33,7 +33,7 @@ export function spawnFood(state: SnakeState, count: number): void {
                 id: state.nextFoodId++,
                 x,
                 y,
-                kind: rng.next() < 0.5 ? 'apple' : 'rat'
+                kind: state.gameplaySettings.foodKind
             };
             break;
         }

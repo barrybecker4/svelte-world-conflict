@@ -32,6 +32,7 @@ export interface GameSettings {
     growthPerFood: number;
     turnAngleDegrees: number;
     foodCount: number;
+    foodKind: FoodKind;
     wrapBoard: boolean;
     headOnMode: HeadOnMode;
     totalRounds: number;
@@ -46,6 +47,7 @@ export interface ResolvedGameplaySettings {
     growthPerFood: number;
     turnAngleDegrees: number;
     foodCount: number;
+    foodKind: FoodKind;
     wrapBoard: boolean;
     headOnMode: HeadOnMode;
     totalRounds: number;

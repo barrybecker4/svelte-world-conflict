@@ -12,7 +12,7 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 | **TurnAngle** | Degrees rotated per Left/Right (or A/D) keydown (10–90, step 10). |
 | **Thickness** | Render width and collision diameter; unit for growth and food size. |
 | **GrowthPerFood** | Length gained per food, in thicknesses (0.1–10; default 1.0). |
-| **Food** | Apple or rat (cosmetic); diameter equals thickness. |
+| **Food** | All apples or all rats per arena (`foodKind`); diameter equals thickness. |
 | **Wrap** | Toroidal board when enabled; otherwise walls kill and are drawn. |
 | **HeadOnMode** | `mutual` (default) or `longerWins` for head–head collisions. |
 | **Round** | Until one snake remains (or solo death). Last alive wins the round. |

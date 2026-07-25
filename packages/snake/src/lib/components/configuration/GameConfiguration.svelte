@@ -3,7 +3,12 @@
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { AiDifficulty, GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
-    import type { BoardPreset, HeadOnMode, SpeedPreset } from '$lib/game/constants/gameConstants';
+    import type {
+        BoardPreset,
+        FoodKind,
+        HeadOnMode,
+        SpeedPreset
+    } from '$lib/game/constants/gameConstants';
     import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import {
         addAISlot,
@@ -35,6 +40,7 @@
     let growthPerFood = $state(defaults.growthPerFood);
     let turnAngleDegrees = $state(defaults.turnAngleDegrees);
     let foodCount = $state(defaults.foodCount);
+    let foodKind = $state<FoodKind>(defaults.foodKind);
     let wrapBoard = $state(defaults.wrapBoard);
     let headOnMode = $state<HeadOnMode>(defaults.headOnMode);
     let totalRounds = $state(defaults.totalRounds);
@@ -53,6 +59,7 @@
             growthPerFood = s.growthPerFood ?? growthPerFood;
             turnAngleDegrees = s.turnAngleDegrees ?? turnAngleDegrees;
             foodCount = s.foodCount ?? foodCount;
+            foodKind = s.foodKind ?? foodKind;
             wrapBoard = s.wrapBoard ?? wrapBoard;
             headOnMode = s.headOnMode ?? headOnMode;
             totalRounds = s.totalRounds ?? totalRounds;
@@ -80,6 +87,7 @@
             growthPerFood,
             turnAngleDegrees,
             foodCount,
+            foodKind,
             wrapBoard,
             headOnMode,
             totalRounds
@@ -140,6 +148,7 @@
                         {growthPerFood}
                         {turnAngleDegrees}
                         {foodCount}
+                        {foodKind}
                         {wrapBoard}
                         {headOnMode}
                         {totalRounds}
@@ -151,6 +160,7 @@
                         onGrowthChange={v => (growthPerFood = v)}
                         onTurnAngleChange={v => (turnAngleDegrees = v)}
                         onFoodCountChange={v => (foodCount = v)}
+                        onFoodKindChange={v => (foodKind = v)}
                         onWrapChange={v => (wrapBoard = v)}
                         onHeadOnChange={v => (headOnMode = v)}
                         onRoundsChange={v => (totalRounds = v)}

@@ -1,5 +1,11 @@
 <script lang="ts">
-    import { SNAKE_CONSTANTS, type BoardPreset, type HeadOnMode, type SpeedPreset } from '$lib/game/constants/gameConstants';
+    import {
+        SNAKE_CONSTANTS,
+        type BoardPreset,
+        type FoodKind,
+        type HeadOnMode,
+        type SpeedPreset
+    } from '$lib/game/constants/gameConstants';
 
     interface Props {
         boardPreset: BoardPreset;
@@ -10,6 +16,7 @@
         growthPerFood: number;
         turnAngleDegrees: number;
         foodCount: number;
+        foodKind: FoodKind;
         wrapBoard: boolean;
         headOnMode: HeadOnMode;
         totalRounds: number;
@@ -21,6 +28,7 @@
         onGrowthChange: (v: number) => void;
         onTurnAngleChange: (v: number) => void;
         onFoodCountChange: (v: number) => void;
+        onFoodKindChange: (v: FoodKind) => void;
         onWrapChange: (v: boolean) => void;
         onHeadOnChange: (v: HeadOnMode) => void;
         onRoundsChange: (v: number) => void;
@@ -35,6 +43,7 @@
         growthPerFood,
         turnAngleDegrees,
         foodCount,
+        foodKind,
         wrapBoard,
         headOnMode,
         totalRounds,
@@ -46,6 +55,7 @@
         onGrowthChange,
         onTurnAngleChange,
         onFoodCountChange,
+        onFoodKindChange,
         onWrapChange,
         onHeadOnChange,
         onRoundsChange
@@ -191,6 +201,26 @@
             class="game-slider"
             data-testid="food-count-slider"
         />
+    </div>
+
+    <div class="setting-row">
+        <span class="setting-label">Food type</span>
+        <div class="button-row">
+            <button
+                type="button"
+                class="chip"
+                class:active={foodKind === 'apple'}
+                data-testid="food-kind-apple"
+                onclick={() => onFoodKindChange('apple')}>Apples</button
+            >
+            <button
+                type="button"
+                class="chip"
+                class:active={foodKind === 'rat'}
+                data-testid="food-kind-rat"
+                onclick={() => onFoodKindChange('rat')}>Rats</button
+            >
+        </div>
     </div>
 
     <div class="setting-row">
