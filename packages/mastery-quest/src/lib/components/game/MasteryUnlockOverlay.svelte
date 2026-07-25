@@ -13,11 +13,13 @@
     role="dialog"
     aria-modal="true"
     aria-label="Mastery unlocked"
-    onclick={onDismiss}
+    onclick={e => {
+        if (e.target === e.currentTarget) onDismiss();
+    }}
     onkeydown={e => e.key === 'Escape' && onDismiss()}
     tabindex="-1"
 >
-    <div class="overlay-content" onclick={e => e.stopPropagation()}>
+    <div class="overlay-content">
         {#if type === 'overall'}
             <div class="star-burst">★★★</div>
             <h2 class="title overall">Overall Mastery!</h2>

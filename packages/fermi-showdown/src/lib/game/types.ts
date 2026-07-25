@@ -89,7 +89,7 @@ export interface GameRecord {
     players: Player[];
     fermi: FermiGameState;
     createdAt: number;
-    lastUpdateAt?: number;
+    lastUpdateAt: number;
     activity?: { at: number; message: string }[];
 }
 

@@ -63,7 +63,7 @@ export interface GameRecord {
     players: Player[];
     matchwise: MatchwiseGameState;
     createdAt: number;
-    lastUpdateAt?: number;
+    lastUpdateAt: number;
     activity?: { at: number; message: string }[];
 }
 

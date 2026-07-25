@@ -88,7 +88,7 @@ export function resolvePlayerMovement(
     roll: DiceRoll,
     oldPosition: number
 ): PlayerMovementResult {
-    if (DiceRoller.checkTripleDoubles(gs, roll.isDoubles ?? false)) {
+    if (DiceRoller.checkTripleDoubles(gs, roll.isDoubles)) {
         return { ...sendToPrisonForTripleDoubles(gs, playerSlot), goToPrisonPosition: null, passedHyperwarp: false };
     }
 

@@ -237,7 +237,8 @@ export class GameStorage {
         const config = 'pendingConfiguration' in game ? game.pendingConfiguration : game.pendingConfiguration;
         if (!config?.playerSlots) return false;
 
-        const players = 'players' in game ? game.players : (game as OpenGamesList['games'][0]).players || [];
+        const players =
+            ('players' in game ? game.players : (game as OpenGamesList['games'][0]).players) ?? [];
 
         // Check if there's at least one slot that is:
         // 1. Marked as 'Open'

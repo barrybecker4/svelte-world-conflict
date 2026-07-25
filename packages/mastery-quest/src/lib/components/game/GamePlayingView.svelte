@@ -58,8 +58,13 @@
 
     const PANEL_MIN = 200;
     const PANEL_MAX = 600;
+    const PANEL_STEP = 20;
     let panelWidth = $state(300);
     let dragging = $state(false);
+
+    function clampPanelWidth(width: number) {
+        return Math.min(PANEL_MAX, Math.max(PANEL_MIN, width));
+    }
 
     function onResizeStart(e: MouseEvent) {
         e.preventDefault();
@@ -69,7 +74,7 @@
 
         function onMove(ev: MouseEvent) {
             const delta = startX - ev.clientX;
-            panelWidth = Math.min(PANEL_MAX, Math.max(PANEL_MIN, startWidth + delta));
+            panelWidth = clampPanelWidth(startWidth + delta);
         }
 
         function onUp() {
@@ -80,6 +85,22 @@
 
         window.addEventListener('mousemove', onMove);
         window.addEventListener('mouseup', onUp);
+    }
+
+    function onResizeKeydown(e: KeyboardEvent) {
+        if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            panelWidth = clampPanelWidth(panelWidth + PANEL_STEP);
+        } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            panelWidth = clampPanelWidth(panelWidth - PANEL_STEP);
+        } else if (e.key === 'Home') {
+            e.preventDefault();
+            panelWidth = PANEL_MAX;
+        } else if (e.key === 'End') {
+            e.preventDefault();
+            panelWidth = PANEL_MIN;
+        }
     }
 </script>
 
@@ -107,10 +128,15 @@
         </div>
         <div
             class="resize-handle"
-            role="separator"
+            role="slider"
+            tabindex="0"
             aria-label="Resize panel"
-            aria-orientation="vertical"
+            aria-orientation="horizontal"
+            aria-valuemin={PANEL_MIN}
+            aria-valuemax={PANEL_MAX}
+            aria-valuenow={panelWidth}
             onmousedown={onResizeStart}
+            onkeydown={onResizeKeydown}
         ></div>
         <aside class="side-panel" style="width: {panelWidth}px">
             <StudentProgressPanel {game} {mySlotIndex} {latestConceptImageUrl} />
@@ -185,8 +211,13 @@
         transition: background 0.15s;
     }
     .resize-handle:hover,
+    .resize-handle:focus-visible,
     .dragging .resize-handle {
         background: oklch(0.55 0.18 210);
+    }
+    .resize-handle:focus-visible {
+        outline: 2px solid oklch(0.55 0.18 210);
+        outline-offset: 1px;
     }
     .dragging {
         cursor: col-resize;

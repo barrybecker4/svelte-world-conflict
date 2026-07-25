@@ -106,7 +106,7 @@ export class GameStorage {
             await withPendingGameSaveLock(game.gameId, async () => {
                 const freshKv = await this.getKvGame(game.gameId);
                 if (expectedLastUpdateAt !== undefined) {
-                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv as { lastUpdateAt: number } | null);
+                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
                 }
                 try {
                     await this.remote.deleteGame(game.gameId);
@@ -129,7 +129,7 @@ export class GameStorage {
             await withPendingGameSaveLock(game.gameId, async () => {
                 const freshKv = await this.getKvGame(game.gameId);
                 if (expectedLastUpdateAt !== undefined) {
-                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv as { lastUpdateAt: number } | null);
+                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
                 }
                 try {
                     await this.remote.deleteGame(game.gameId);

@@ -6,11 +6,21 @@ declare global {
     function $props(): any;
     function $state<T>(initial: T): T;
     function $state<T>(): T | undefined;
+    namespace $state {
+        function raw<T>(initial: T): T;
+        function raw<T>(): T | undefined;
+        function snapshot<T>(state: T): T;
+    }
     function $derived<T>(expression: T): T;
     namespace $derived {
         function by<T>(fn: () => T): T;
     }
     function $effect(fn: () => void | (() => void)): void;
+    namespace $effect {
+        function pre(fn: () => void | (() => void)): void;
+        function root(fn: () => void | (() => void)): () => void;
+        function tracking(): boolean;
+    }
     function $bindable<T>(fallback?: T): T;
 
     namespace svelteHTML {

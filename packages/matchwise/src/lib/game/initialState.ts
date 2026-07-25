@@ -41,6 +41,7 @@ export function createNewGameRecord(
         players,
         matchwise: createInitialMatchwiseState(settings),
         createdAt: now,
+        lastUpdateAt: now,
         activity: []
     };
 }

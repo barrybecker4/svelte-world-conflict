@@ -536,22 +536,33 @@ export class AiActionExecutor {
     ): Promise<void> {
         if (!decision.taxType) return;
 
-        const result =
-            decision.taxType === 'wealth-tax'
-                ? TaxManager.payWealthTax(gameState, playerSlot)
-                : TaxManager.payLuxuryTax(gameState, playerSlot);
-
-        const taxName = decision.taxType === 'wealth-tax' ? 'Wealth Tax' : 'Luxury Tax';
-
-        if (result.success) {
-            const explanation =
-                decision.taxType === 'wealth-tax' && result.breakdown
+        if (decision.taxType === 'wealth-tax') {
+            const result = TaxManager.payWealthTax(gameState, playerSlot);
+            if (result.success) {
+                const explanation = result.breakdown
                     ? ` ${TaxManager.formatWealthTaxExplanation(result.breakdown)}`
                     : '';
+                actions.push({
+                    ...decision,
+                    taxAmount: result.amount,
+                    message: `${formatPlayerNameForLog(playerName, playerSlot)} pays ${formatCredits(result.amount)} credits in Wealth Tax${explanation}`
+                });
+            } else {
+                actions.push({
+                    ...decision,
+                    taxAmount: result.amount,
+                    message: `${formatPlayerNameForLog(playerName, playerSlot)} cannot pay tax: ${result.error}`
+                });
+            }
+            return;
+        }
+
+        const result = TaxManager.payLuxuryTax(gameState, playerSlot);
+        if (result.success) {
             actions.push({
                 ...decision,
                 taxAmount: result.amount,
-                message: `${formatPlayerNameForLog(playerName, playerSlot)} pays ${formatCredits(result.amount)} credits in ${taxName}${explanation}`
+                message: `${formatPlayerNameForLog(playerName, playerSlot)} pays ${formatCredits(result.amount)} credits in Luxury Tax`
             });
         } else {
             actions.push({

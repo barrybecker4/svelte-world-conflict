@@ -22,7 +22,7 @@ describe('movementReplayUtils', () => {
         });
 
         it('includes diceRoll when provided', () => {
-            const diceRoll: DiceRoll = { die1: 3, die2: 4, total: 7 };
+            const diceRoll: DiceRoll = { die1: 3, die2: 4, total: 7, isDoubles: false };
             const replay = createMovementReplay('game-2', 1, 0, 7, 7, false, diceRoll);
             expect(replay.diceRoll).toEqual({ die1: 3, die2: 4, total: 7 });
             expect(replay.playerSlotIndex).toBe(1);
@@ -31,7 +31,7 @@ describe('movementReplayUtils', () => {
 
     describe('createGoToPrisonReplays', () => {
         it('returns two replays: stepwise then diagonal', () => {
-            const diceRoll: DiceRoll = { die1: 2, die2: 3, total: 5 };
+            const diceRoll: DiceRoll = { die1: 2, die2: 3, total: 5, isDoubles: false };
             const replays = createGoToPrisonReplays('game-1', 0, 10, 20, diceRoll);
             expect(replays).toHaveLength(2);
 

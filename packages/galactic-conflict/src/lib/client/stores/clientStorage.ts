@@ -80,7 +80,8 @@ export function markInstructionAsShown(instructionKey: string): void {
 
 // Game configuration persistence
 export function saveGameConfiguration(config: GalacticGameConfiguration): void {
-    storage.saveGameConfiguration(config);
+    // Galactic slots use a richer shape than the framework's PlayerSlotConfig.
+    storage.saveGameConfiguration(config as unknown as Parameters<typeof storage.saveGameConfiguration>[0]);
 }
 
 export function loadGameConfiguration(): GalacticGameConfiguration | null {

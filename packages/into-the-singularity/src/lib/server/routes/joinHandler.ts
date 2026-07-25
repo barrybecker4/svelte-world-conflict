@@ -39,7 +39,10 @@ function resolveJoinSlot(game: GameRecord, preferredSlot?: number): number {
     if (preferredSlot !== undefined && preferredSlot !== null) {
         return preferredSlot;
     }
-    return findFirstOpenConfiguredSlot(game.pendingConfiguration, game.players);
+    const playersWithSlots = game.players.filter(
+        (p): p is PlayerRecord & { slotIndex: number } => typeof p.slotIndex === 'number'
+    );
+    return findFirstOpenConfiguredSlot(game.pendingConfiguration, playersWithSlots);
 }
 
 function validateJoinRequest(game: GameRecord, slotIndex: number, playerName: string): string | null {

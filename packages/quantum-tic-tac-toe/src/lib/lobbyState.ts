@@ -30,7 +30,8 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
 
 export function summaryToOpenGameDisplay(summary: LobbyGameSummary): OpenGameDisplay {
     const players = (summary.players as OpenGameDisplay['players']) ?? [];
-    const hostIdx = (summary as LobbyGameSummary & { hostSlotIndex?: number }).hostSlotIndex ?? 0;
+    const rawHostIdx = (summary as LobbyGameSummary & { hostSlotIndex?: number }).hostSlotIndex ?? 0;
+    const hostIdx: 0 | 1 = rawHostIdx === 1 ? 1 : 0;
     const hostPlayer = players?.find(p => p.slotIndex === hostIdx);
     const creatorName =
         hostPlayer?.name && !hostPlayer.isAI

@@ -46,7 +46,7 @@ describe('stateToPositionSnapshot', () => {
             tick: 7,
             tanks: { 0: makeTankState({ x: 10, y: 20, angle: 1, vx: 2, vy: 3 }) },
             bullets: [makeBulletState({ id: 'b1', x: 5, y: 6 })]
-        } as TankBattleState;
+        } as unknown as TankBattleState;
 
         expect(stateToPositionSnapshot(state)).toEqual({
             tick: 7,

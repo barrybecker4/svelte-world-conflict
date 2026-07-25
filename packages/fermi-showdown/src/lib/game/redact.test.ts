@@ -31,7 +31,8 @@ describe('redactGameForApi', () => {
                 lastRoundBreakdown: null,
                 questionDeckIds: []
             },
-            createdAt: 1
+            createdAt: 1,
+            lastUpdateAt: 1
         };
 
         const for0 = redactGameForApi(game, 0);

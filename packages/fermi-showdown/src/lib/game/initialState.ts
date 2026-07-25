@@ -42,6 +42,7 @@ export function createNewGameRecord(
         players,
         fermi: createInitialFermiState(difficulty, totalRounds, now),
         createdAt: now,
+        lastUpdateAt: now,
         activity: []
     };
 }

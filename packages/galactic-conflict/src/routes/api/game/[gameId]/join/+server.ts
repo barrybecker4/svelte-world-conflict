@@ -12,7 +12,8 @@ import {
     joinPendingGameWithRetry,
     logger,
     validatePlayerNameNotDuplicate,
-    isPendingVersionConflict
+    isPendingVersionConflict,
+    type PlayerLike
 } from 'multiplayer-framework/shared';
 import type { Player } from '$lib/game/entities/gameTypes';
 import { requirePlatform } from 'multiplayer-framework/server';
@@ -48,7 +49,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     return { outcome: 'fail', error: 'Game is not accepting new players', statusCode: 400 };
                 }
 
-                const nameValidation = validatePlayerNameNotDuplicate(playerName, gameRecord.players);
+                const nameValidation = validatePlayerNameNotDuplicate(
+                    playerName,
+                    gameRecord.players as unknown as PlayerLike[]
+                );
                 if (!nameValidation.valid) {
                     return { outcome: 'fail', error: nameValidation.error ?? 'Invalid name', statusCode: 400 };
                 }

@@ -7,8 +7,9 @@
 
     let { data } = $props();
 
-    let playerName = $state(loadStoredName());
-    let nameConfirmed = $state(!!playerName);
+    const initialName = loadStoredName();
+    let playerName = $state(initialName);
+    let nameConfirmed = $state(!!initialName);
     let openGames = $state<MasteryQuestGameRecord[]>([]);
     let loadingGames = $state(false);
     let joinError = $state<string | null>(null);

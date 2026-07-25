@@ -62,7 +62,18 @@ describe('buildPolicySyncPresentation', () => {
         const state = minimalGameState();
         state.macro = minimalMacro({
             pendingPolicyQuestions: [],
-            policyDecisions: new Map([['wealth_taxes', { questionId: 'wealth_taxes', outcome: 'no' }]])
+            policyDecisions: new Map([
+                [
+                    'wealth_taxes',
+                    {
+                        questionId: 'wealth_taxes',
+                        outcome: 'no',
+                        effectiveProbability: 0.5,
+                        resolvedAt: new Date(),
+                        votes: {}
+                    }
+                ]
+            ])
         });
 
         const slice = buildPolicySyncPresentation(state, [humanPlayer], false);

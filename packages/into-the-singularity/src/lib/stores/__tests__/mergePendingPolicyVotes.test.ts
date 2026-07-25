@@ -4,7 +4,7 @@ import {
     registerLocalPolicyVoteAck,
     clearLocalPolicyVoteAck
 } from '../mergePendingPolicyVotes';
-import type { GameState, PendingPolicyQuestion } from '$lib/game/types';
+import type { GameState, PendingPolicyQuestion, PolicyVote } from '$lib/game/types';
 
 function makePQ(
     id: string,
@@ -162,18 +162,14 @@ describe('mergePendingPolicyVotesFromCurrent', () => {
     });
 
     it('copies co-player votes from current when incoming snapshot omits them', () => {
-        const p1 = { vote: 'yes' as const, lobbyDollars: 0 };
-        const p2 = { vote: 'no' as const, lobbyDollars: 0 };
-        const current = minimalState([
-            makePQ(
-                'q1',
-                new Map([
-                    ['p1', p1],
-                    ['p2', p2]
-                ])
-            )
+        const p1: PolicyVote = { vote: 'yes', lobbyDollars: 0 };
+        const p2: PolicyVote = { vote: 'no', lobbyDollars: 0 };
+        const currentVotes = new Map<string, PolicyVote>([
+            ['p1', p1],
+            ['p2', p2]
         ]);
-        const incoming = minimalState([makePQ('q1', new Map([['p1', p1]]))]);
+        const current = minimalState([makePQ('q1', currentVotes)]);
+        const incoming = minimalState([makePQ('q1', new Map<string, PolicyVote>([['p1', p1]]))]);
 
         mergePendingPolicyVotesFromCurrent(current, incoming, 'p1');
 

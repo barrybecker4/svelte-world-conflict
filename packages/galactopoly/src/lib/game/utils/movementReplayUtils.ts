@@ -3,13 +3,12 @@
  * Shared utilities for creating and managing movement replays
  */
 import type { MovementReplay, GalactopolyGameStateData } from '$lib/game/entities/gameTypes';
+import type { DiceRoll } from '$lib/game/mechanics/DiceRoller';
 
-export interface DiceRoll {
-    die1: number;
-    die2: number;
-    total: number;
-    isDoubles?: boolean;
-}
+export type { DiceRoll };
+
+/** Dice faces/total for replays; isDoubles is unused when building movement animations. */
+type ReplayDice = Pick<DiceRoll, 'die1' | 'die2' | 'total'>;
 
 export function createMovementReplay(
     gameId: string,
@@ -18,7 +17,7 @@ export function createMovementReplay(
     toPosition: number,
     spaces: number,
     isDiagonal: boolean,
-    diceRoll?: DiceRoll
+    diceRoll?: ReplayDice
 ): MovementReplay {
     const replay: MovementReplay = {
         id: `movement-${gameId}-${Date.now()}-${playerSlot}`,
@@ -46,7 +45,7 @@ export function createGoToPrisonReplays(
     playerSlot: number,
     fromPosition: number,
     goToPrisonPosition: number,
-    diceRoll: DiceRoll
+    diceRoll: ReplayDice
 ): MovementReplay[] {
     const baseTimestamp = Date.now();
 
