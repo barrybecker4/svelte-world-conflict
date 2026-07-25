@@ -14,12 +14,6 @@ export async function createSnakeGame(page: Page, playerName: string): Promise<{
 
     await page.getByRole('button', { name: /Configure new game/i }).click();
 
-    // Ensure at least one AI so the match can start without a second human
-    const addAi = page.getByRole('button', { name: /Add AI/i });
-    if (await addAi.isVisible({ timeout: 2000 }).catch(() => false)) {
-        // Default config already has an Open slot; convert by adding AI if needed
-    }
-
     await page.getByTestId('create-game-button').click();
 
     await page.waitForURL(/\/game\/.+/);

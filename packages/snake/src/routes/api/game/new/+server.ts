@@ -95,28 +95,20 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
             gameStatus === 'PENDING'
                 ? {
                       playerSlots:
-                          playerSlots.length > 0 ? playerSlots : createDefaultSlots(players, true),
+                          playerSlots.length > 0 ? playerSlots : createDefaultSlots(players),
                       settings: gameSettings
                   }
                 : undefined
     };
 }
 
-function createDefaultSlots(players: Player[], includeOpen = false): PlayerSlot[] {
-    const slots: PlayerSlot[] = players.map(p => ({
+function createDefaultSlots(players: Player[]): PlayerSlot[] {
+    return players.map(p => ({
         slotIndex: p.slotIndex,
         type: p.isAI ? 'AI' : 'Set',
         name: p.name,
         difficulty: p.difficulty
     }));
-
-    if (includeOpen && slots.length < 2) {
-        for (let i = slots.length; i < 2; i++) {
-            slots.push({ slotIndex: i, type: 'Open' });
-        }
-    }
-
-    return slots;
 }
 
 function determineGameAttributes(

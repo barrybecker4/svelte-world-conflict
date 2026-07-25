@@ -183,11 +183,6 @@
         line-height: 1;
         cursor: pointer;
         transition: all 0.2s;
-        opacity: 0;
-    }
-
-    .player-slot:hover .remove-btn {
-        opacity: 1;
     }
 
     .remove-btn:hover {
