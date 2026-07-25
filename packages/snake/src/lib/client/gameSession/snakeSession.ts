@@ -51,20 +51,75 @@ export async function connectSnakeRoom(options: {
     return { roomError: null };
 }
 
+export type DeathCause = 'wall' | 'body';
+
+export interface StateUpdateEffects {
+    justFinished: boolean;
+    foodEaten: number;
+    wallDeaths: number;
+    bodyDeaths: number;
+    countdownTick: boolean;
+    roundStarted: boolean;
+    roundEnded: boolean;
+}
+
+function countdownSecond(phase: GamePhase, ticksRemaining: number): number | null {
+    if (phase !== 'countdown' || ticksRemaining <= 0) return null;
+    return Math.ceil(ticksRemaining / SNAKE_CONSTANTS.TICK_RATE_HZ);
+}
+
+function countFoodEaten(prevState: SnakeState, newState: SnakeState): number {
+    const nextIds = new Set(newState.foods.map(f => f.id));
+    let eaten = 0;
+    for (const food of prevState.foods) {
+        if (!nextIds.has(food.id)) eaten += 1;
+    }
+    return eaten;
+}
+
+/** Heuristic: after a wall death the head is still at/near the arena edge. */
+export function inferDeathCause(state: SnakeState, slotIndex: number): DeathCause {
+    if (state.gameplaySettings.wrapBoard) return 'body';
+    const snake = state.snakes[slotIndex];
+    const head = snake?.path[0];
+    if (!head) return 'body';
+
+    const r = state.gameplaySettings.snakeThickness / 2;
+    const margin = r + state.gameplaySettings.snakeThickness * 0.35;
+    const { arenaWidth: w, arenaHeight: h } = state.gameplaySettings;
+    const nearWall =
+        head.x <= margin || head.x >= w - margin || head.y <= margin || head.y >= h - margin;
+    return nearWall ? 'wall' : 'body';
+}
+
 export function computeStateUpdateEffects(
     prevState: SnakeState,
     newState: SnakeState,
     seenEliminated: Set<number>
-): { justFinished: boolean; newDeaths: number } {
-    let newDeaths = 0;
+): StateUpdateEffects {
+    let wallDeaths = 0;
+    let bodyDeaths = 0;
     for (const id of newState.eliminated) {
-        if (!seenEliminated.has(id)) {
-            seenEliminated.add(id);
-            newDeaths++;
+        if (seenEliminated.has(id)) continue;
+        seenEliminated.add(id);
+        if (inferDeathCause(newState, id) === 'wall') {
+            wallDeaths += 1;
+        } else {
+            bodyDeaths += 1;
         }
     }
+
+    const prevSecond = countdownSecond(prevState.phase, prevState.countdownTicksRemaining);
+    const nextSecond = countdownSecond(newState.phase, newState.countdownTicksRemaining);
+
     return {
         justFinished: didPhaseJustFinish(prevState.phase, newState.phase),
-        newDeaths
+        foodEaten: countFoodEaten(prevState, newState),
+        wallDeaths,
+        bodyDeaths,
+        countdownTick:
+            prevSecond !== null && nextSecond !== null && nextSecond < prevSecond,
+        roundStarted: prevState.phase === 'countdown' && newState.phase === 'playing',
+        roundEnded: prevState.phase === 'playing' && newState.phase === 'interstitial'
     };
 }

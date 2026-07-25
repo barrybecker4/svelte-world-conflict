@@ -11,7 +11,7 @@
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
-    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { audioSystem, playSoundSafe, SOUNDS } from '$lib/client/audio';
     import {
         connectSnakeRoom,
         formatCountdownText,
@@ -79,12 +79,17 @@
         roomClient.submitAction({ type: 'turn', slotIndex: slot, direction });
     }
 
-    function scheduleResultOverlay() {
+    function localPlayerWon(state: SnakeState): boolean {
+        if (localSlotIndex === null) return false;
+        return state.matchWinnerIds?.includes(localSlotIndex) ?? false;
+    }
+
+    function scheduleResultOverlay(won: boolean) {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         showResultOverlay = false;
         resultDelayTimer = setTimeout(() => {
             showResultOverlay = true;
-            audioSystem.playSound(SOUNDS.VICTORY);
+            playSoundSafe(audioSystem, won ? SOUNDS.VICTORY : SOUNDS.DEFEAT);
             resultDelayTimer = null;
         }, RESULT_OVERLAY_DELAY_MS);
     }
@@ -174,22 +179,37 @@
 
         if (!prev) {
             if (newState.phase === 'finished') {
-                scheduleResultOverlay();
+                scheduleResultOverlay(localPlayerWon(newState));
             }
             return;
         }
 
         const effects = computeStateUpdateEffects(prev, newState, seenEliminated);
-        if (effects.newDeaths > 0) {
-            audioSystem.playSound(SOUNDS.EXPLOSION);
+        if (effects.foodEaten > 0) {
+            playSoundSafe(audioSystem, SOUNDS.EAT);
+        }
+        for (let i = 0; i < effects.wallDeaths; i++) {
+            playSoundSafe(audioSystem, SOUNDS.WALL_HIT);
+        }
+        for (let i = 0; i < effects.bodyDeaths; i++) {
+            playSoundSafe(audioSystem, SOUNDS.BODY_HIT);
+        }
+        if (effects.countdownTick) {
+            playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
+        }
+        if (effects.roundStarted) {
+            playSoundSafe(audioSystem, SOUNDS.GO);
+        }
+        if (effects.roundEnded) {
+            playSoundSafe(audioSystem, SOUNDS.ROUND_END);
         }
         if (effects.justFinished) {
-            scheduleResultOverlay();
+            scheduleResultOverlay(localPlayerWon(newState));
         }
     }
 
     function handleNewGame() {
-        audioSystem.playSound(SOUNDS.CLICK);
+        playSoundSafe(audioSystem, SOUNDS.CLICK);
         roomClient.disconnect();
         goto('/');
     }

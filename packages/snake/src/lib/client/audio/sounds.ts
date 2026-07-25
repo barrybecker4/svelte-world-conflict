@@ -2,12 +2,14 @@ import type { SoundConfig } from 'multiplayer-framework/shared';
 import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
-    FIRE: 'fire',
-    EXPLOSION: 'explosion',
-    RICOCHET: 'ricochet',
+    EAT: 'eat',
     WALL_HIT: 'wall_hit',
-    TANK_HIT: 'tank_hit',
+    BODY_HIT: 'body_hit',
+    COUNTDOWN_TICK: 'countdown_tick',
+    GO: 'go',
+    ROUND_END: 'round_end',
     VICTORY: 'victory',
+    DEFEAT: 'defeat',
     CLICK: 'click'
 } as const;
 
@@ -17,50 +19,72 @@ const EFFECT_VOLUME = VOLUME_LEVELS.EFFECT;
 const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
 
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
-    [SOUNDS.FIRE]: {
-        type: 'sliding',
-        startFreq: 800,
-        endFreq: 200,
-        volume: EFFECT_VOLUME,
-        length: 0.08
-    },
-    [SOUNDS.EXPLOSION]: {
-        type: 'sliding',
-        startFreq: 200,
-        endFreq: 28,
-        volume: VICTORY_VOLUME * 1.5,
-        length: 1.0
-    },
-    [SOUNDS.RICOCHET]: {
-        type: 'sliding',
-        startFreq: 600,
-        endFreq: 1200,
-        volume: EFFECT_VOLUME * 0.7,
-        length: 0.06
+    [SOUNDS.EAT]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 520, d: 0.7 },
+            { t: 0.04, p: 780, d: 0.9 }
+        ],
+        volume: EFFECT_VOLUME * 0.85,
+        length: 0.12
     },
     [SOUNDS.WALL_HIT]: {
         type: 'sliding',
-        startFreq: 260,
-        endFreq: 100,
-        volume: EFFECT_VOLUME * 0.6,
-        length: 0.09
+        startFreq: 220,
+        endFreq: 55,
+        volume: EFFECT_VOLUME * 1.15,
+        length: 0.16
     },
-    [SOUNDS.TANK_HIT]: {
-        type: 'sliding',
-        startFreq: 360,
-        endFreq: 65,
+    [SOUNDS.BODY_HIT]: {
+        type: 'noise',
+        volume: EFFECT_VOLUME * 1.3,
+        length: 0.22,
+        rumble: 0.55
+    },
+    [SOUNDS.COUNTDOWN_TICK]: {
+        type: 'note',
+        frequencies: [{ t: 0, p: 440, d: 0.5 }],
+        volume: VOLUME_LEVELS.UI,
+        length: 0.06
+    },
+    [SOUNDS.GO]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 523, d: 1 },
+            { t: 0.08, p: 784, d: 1.4 }
+        ],
         volume: EFFECT_VOLUME * 1.1,
-        length: 0.18
+        length: 0.28
+    },
+    [SOUNDS.ROUND_END]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 659, d: 1 },
+            { t: 0.12, p: 523, d: 1.2 }
+        ],
+        volume: EFFECT_VOLUME * 0.9,
+        length: 0.35
     },
     [SOUNDS.VICTORY]: {
         type: 'note',
         frequencies: [
             { t: 0, p: 440, d: 1.5 },
-            { t: 0.15, p: 554, d: 1.5 },
-            { t: 0.3, p: 659, d: 2 }
+            { t: 0.12, p: 554, d: 1.5 },
+            { t: 0.24, p: 659, d: 2 },
+            { t: 0.4, p: 784, d: 3 }
         ],
         volume: VICTORY_VOLUME,
-        length: 0.5
+        length: 0.75
+    },
+    [SOUNDS.DEFEAT]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 392, d: 1.6 },
+            { t: 0.22, p: 311, d: 1.6 },
+            { t: 0.45, p: 247, d: 2.2 }
+        ],
+        volume: VICTORY_VOLUME * 0.85,
+        length: 0.9
     },
     [SOUNDS.CLICK]: {
         type: 'note',
@@ -68,14 +92,4 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         volume: VOLUME_LEVELS.UI,
         length: 0.08
     }
-};
-
-export const SOUND_ICONS: Record<string, string> = {
-    FIRE: '🔫',
-    EXPLOSION: '💥',
-    RICOCHET: '↩️',
-    WALL_HIT: '🧱',
-    TANK_HIT: '💢',
-    VICTORY: '🏆',
-    CLICK: '👆'
 };
