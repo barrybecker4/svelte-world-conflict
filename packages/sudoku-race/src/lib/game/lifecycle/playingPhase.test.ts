@@ -27,6 +27,8 @@ describe('playingPhase', () => {
         expect(game.sudoku.boardsBySlot?.['1']).toBeDefined();
         expect(game.sudoku.sharedBoard).toBeUndefined();
         expect(game.sudoku.progressBySlot?.['0']?.filledPercent).toBe(0);
+        expect(game.sudoku.mistakesBySlot).toEqual({ '0': 0, '1': 0 });
+        expect(game.sudoku.failedAtBySlot).toEqual({});
         expect(isPlayingPhase(game)).toBe(true);
     });
 

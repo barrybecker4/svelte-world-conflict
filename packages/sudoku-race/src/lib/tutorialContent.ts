@@ -27,6 +27,14 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         ]
     },
     {
+        title: 'Incorrect guesses',
+        content: [
+            'Games can limit incorrect guesses (5, 10, 20, or unlimited). Each wrong digit against the solution uses one.',
+            'When you run out, you are eliminated. If every player is eliminated, the game ends and the solution is revealed.',
+            'In multiplayer, eliminated players stop editing while others keep playing.'
+        ]
+    },
+    {
         title: 'Candidates',
         content: [
             'When enabled, tap Candidates to show small digits in empty cells — each one that could still fit there.',

@@ -5,6 +5,7 @@ import {
     DEFAULT_DIFFICULTY,
     DEFAULT_GRID_SIZE,
     DEFAULT_MAX_PLAYERS,
+    DEFAULT_MISTAKE_LIMIT,
     DEFAULT_PLAY_MODE,
     DEFAULT_SHOW_VALIDATION_REASONS,
     MAX_PLAYERS,
@@ -13,9 +14,11 @@ import {
     resolveBoolean,
     resolveDifficulty,
     resolveGridSize,
+    resolveMistakeLimit,
     resolvePlayMode,
     type Difficulty,
     type GridSize,
+    type MistakeLimit,
     type PlayMode
 } from './constants';
 
@@ -36,6 +39,7 @@ export interface ResolvedCreateGameOptions {
     showValidationReasons: boolean;
     allowPencilMarks: boolean;
     allowCellNotes: boolean;
+    mistakeLimit: MistakeLimit;
 }
 
 export function resolveCreateGameOptions(body: {
@@ -47,6 +51,7 @@ export function resolveCreateGameOptions(body: {
     showValidationReasons?: boolean;
     allowPencilMarks?: boolean;
     allowCellNotes?: boolean;
+    mistakeLimit?: number;
 }): ResolvedCreateGameOptions {
     const allowValidation = resolveBoolean(body.allowValidation, DEFAULT_ALLOW_VALIDATION);
     return {
@@ -59,6 +64,9 @@ export function resolveCreateGameOptions(body: {
             ? resolveBoolean(body.showValidationReasons, DEFAULT_SHOW_VALIDATION_REASONS)
             : false,
         allowPencilMarks: resolveBoolean(body.allowPencilMarks, DEFAULT_ALLOW_PENCIL_MARKS),
-        allowCellNotes: resolveBoolean(body.allowCellNotes, DEFAULT_ALLOW_CELL_NOTES)
+        allowCellNotes: resolveBoolean(body.allowCellNotes, DEFAULT_ALLOW_CELL_NOTES),
+        mistakeLimit: resolveMistakeLimit(
+            body.mistakeLimit !== undefined ? body.mistakeLimit : DEFAULT_MISTAKE_LIMIT
+        )
     };
 }

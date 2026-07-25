@@ -2,6 +2,8 @@ export type PlayMode = 'competitive' | 'collaborative';
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type GridSize = 4 | 9 | 16;
 export type SudokuPhase = 'PLAYING' | 'RESULTS';
+/** 0 = unlimited incorrect guesses. */
+export type MistakeLimit = 0 | 5 | 10 | 20;
 
 export const MIN_PLAYERS = 1;
 export const MAX_PLAYERS = 6;
@@ -18,6 +20,9 @@ export const DEFAULT_ALLOW_VALIDATION = true;
 export const DEFAULT_SHOW_VALIDATION_REASONS = false;
 export const DEFAULT_ALLOW_PENCIL_MARKS = true;
 export const DEFAULT_ALLOW_CELL_NOTES = false;
+
+export const MISTAKE_LIMITS: MistakeLimit[] = [5, 10, 20, 0];
+export const DEFAULT_MISTAKE_LIMIT: MistakeLimit = 5;
 
 export const STALE_GAME_TIMEOUT_MS = 30 * 60 * 1000;
 
@@ -67,4 +72,11 @@ export function resolvePlayMode(n: unknown): PlayMode {
 export function resolveBoolean(n: unknown, defaultValue: boolean): boolean {
     if (typeof n === 'boolean') return n;
     return defaultValue;
+}
+
+export function resolveMistakeLimit(n: unknown): MistakeLimit {
+    if (typeof n === 'number' && (MISTAKE_LIMITS as readonly number[]).includes(n)) {
+        return n as MistakeLimit;
+    }
+    return DEFAULT_MISTAKE_LIMIT;
 }

@@ -16,7 +16,8 @@ describe('gameOptions', () => {
             allowValidation: false,
             showValidationReasons: true,
             allowPencilMarks: false,
-            allowCellNotes: false
+            allowCellNotes: false,
+            mistakeLimit: 10
         });
         expect(opts.maxPlayers).toBe(3);
         expect(opts.playMode).toBe('collaborative');
@@ -26,6 +27,7 @@ describe('gameOptions', () => {
         expect(opts.showValidationReasons).toBe(false);
         expect(opts.allowPencilMarks).toBe(false);
         expect(opts.allowCellNotes).toBe(false);
+        expect(opts.mistakeLimit).toBe(10);
     });
 
     it('keeps showValidationReasons only when allowValidation is on', () => {
@@ -57,9 +59,16 @@ describe('gameOptions', () => {
         expect(opts.showValidationReasons).toBe(false);
         expect(opts.allowPencilMarks).toBe(true);
         expect(opts.allowCellNotes).toBe(false);
+        expect(opts.mistakeLimit).toBe(5);
     });
 
     it('resolves allowCellNotes when provided', () => {
         expect(resolveCreateGameOptions({ allowCellNotes: true }).allowCellNotes).toBe(true);
+    });
+
+    it('resolves mistakeLimit including unlimited', () => {
+        expect(resolveCreateGameOptions({ mistakeLimit: 20 }).mistakeLimit).toBe(20);
+        expect(resolveCreateGameOptions({ mistakeLimit: 0 }).mistakeLimit).toBe(0);
+        expect(resolveCreateGameOptions({ mistakeLimit: 7 }).mistakeLimit).toBe(5);
     });
 });

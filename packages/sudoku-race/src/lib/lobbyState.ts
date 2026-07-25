@@ -35,6 +35,7 @@ export function toOpenGameDisplay(g: OpenGameInfo): OpenGameDisplay {
         showValidationReasons: g.showValidationReasons,
         allowPencilMarks: g.allowPencilMarks,
         allowCellNotes: g.allowCellNotes,
+        mistakeLimit: g.mistakeLimit,
         players: g.players
     };
 }

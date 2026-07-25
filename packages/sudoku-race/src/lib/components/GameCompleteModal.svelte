@@ -18,11 +18,24 @@
 
     const s = $derived(game.sudoku);
     const isCompetitive = $derived(s.settings.playMode === 'competitive');
-    const isSuccessMode = $derived(!isCompetitive || game.maxPlayers === 1);
+    const occupiedFailed = $derived(
+        game.players
+            .filter(p => p.name)
+            .every(p => s.failedAtBySlot?.[String(p.slotIndex)] != null)
+    );
+    const isMistakeFailure = $derived(
+        occupiedFailed &&
+            s.winnerSlotIndex == null &&
+            s.finishedAt == null
+    );
+    const isSuccessMode = $derived(
+        !isMistakeFailure && (!isCompetitive || game.maxPlayers === 1)
+    );
     const namedPlayers = $derived(game.players.filter(p => p.name));
     const activePlayers = $derived(game.players.filter(p => p.name && s.boardsBySlot?.[String(p.slotIndex)]));
     const showContributions = $derived(
         !isCompetitive &&
+            !isMistakeFailure &&
             namedPlayers.length >= 2 &&
             s.enteredBySlot &&
             s.sharedBoard &&
@@ -36,7 +49,7 @@
     const winner = $derived(
         s.winnerSlotIndex != null ? game.players.find(p => p.slotIndex === s.winnerSlotIndex) : undefined
     );
-    const iWon = $derived(isCompetitive && !isSuccessMode && mySlotIndex !== null && s.winnerSlotIndex === mySlotIndex);
+    const iWon = $derived(isCompetitive && !isSuccessMode && !isMistakeFailure && mySlotIndex !== null && s.winnerSlotIndex === mySlotIndex);
 
     let selectedTab = $state<number | null>(null);
     let fanfarePlayed = $state(false);
@@ -83,7 +96,9 @@
 
         if (!fanfarePlayed) {
             fanfarePlayed = true;
-            if (isSuccessMode) {
+            if (isMistakeFailure) {
+                playSoundSafe(audioSystem, SOUNDS.GAME_LOST);
+            } else if (isSuccessMode) {
                 playSoundSafe(audioSystem, SOUNDS.PUZZLE_COMPLETE);
             } else if (iWon) {
                 playSoundSafe(audioSystem, SOUNDS.GAME_WON);
@@ -96,14 +111,20 @@
 
 <Modal
     {isOpen}
-    title={isSuccessMode ? 'Success!' : 'Game complete'}
+    title={isMistakeFailure ? 'Out of guesses' : isSuccessMode ? 'Success!' : 'Game complete'}
     width="min(100%, 28rem)"
     height="auto"
     showCloseButton={true}
     onclose={onClose}
 >
     <div class="complete-modal" data-testid="game-complete-modal">
-        {#if isSuccessMode}
+        {#if isMistakeFailure}
+            <div class="hero fail-hero">
+                <div class="hero-icon fail-icon" aria-hidden="true">✕</div>
+                <p class="hero-text" data-testid="mistake-failure-message">Out of incorrect guesses</p>
+                <p class="time-line muted">The solved puzzle is shown behind this dialog.</p>
+            </div>
+        {:else if isSuccessMode}
             <div class="hero success-hero">
                 <div class="hero-icon" aria-hidden="true">✓</div>
                 <p class="hero-text">Puzzle solved!</p>
@@ -241,6 +262,16 @@
         background: rgb(52 211 153 / 0.15);
         color: var(--game-accent-primary, #34d399);
         border: 2px solid rgb(52 211 153 / 0.4);
+    }
+
+    .fail-hero .hero-icon {
+        background: rgb(248 113 113 / 0.15);
+        color: #f87171;
+        border: 2px solid rgb(248 113 113 / 0.4);
+    }
+
+    .time-line.muted {
+        color: #71717a;
     }
 
     .trophy {

@@ -26,6 +26,11 @@ export function beginPlayingPhase(game: GameRecord, now: number): void {
     s.finishedAtBySlot = {};
     s.progressBySlot = {};
     s.validationBySlot = {};
+    s.mistakesBySlot = {};
+    s.failedAtBySlot = {};
+    for (const slot of occupiedSlots(game)) {
+        s.mistakesBySlot[slotKey(slot)] = 0;
+    }
 
     if (s.settings.playMode === 'collaborative') {
         s.sharedBoard = cloneGrid(givens);

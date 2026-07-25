@@ -20,7 +20,8 @@ function makeGame(overrides: Partial<GameRecord> = {}): GameRecord {
                 allowValidation: true,
                 showValidationReasons: false,
                 allowPencilMarks: true,
-                allowCellNotes: false
+                allowCellNotes: false,
+                mistakeLimit: 5
             },
             phase: 'RESULTS',
             startedAt: 1000,
@@ -51,7 +52,8 @@ describe('completionTimeMs', () => {
                     allowValidation: true,
                     showValidationReasons: false,
                     allowPencilMarks: true,
-                    allowCellNotes: false
+                    allowCellNotes: false,
+                    mistakeLimit: 5
                 },
                 finishedAt: 45_000,
                 winnerSlotIndex: undefined,

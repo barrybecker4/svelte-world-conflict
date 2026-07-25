@@ -37,6 +37,7 @@ export class GameApiClient {
             showValidationReasons?: boolean;
             allowPencilMarks?: boolean;
             allowCellNotes?: boolean;
+            mistakeLimit?: number;
         }
     ): Promise<CreateGameResponse> {
         return postNamedSeatCreate({ playerName, ...opts });
@@ -62,7 +63,14 @@ export class GameApiClient {
         row: number;
         col: number;
         value: number;
-    }): Promise<{ ok: boolean; game?: GameRecord; gameEnded?: boolean; reason?: string }> {
+    }): Promise<{
+        ok: boolean;
+        game?: GameRecord;
+        gameEnded?: boolean;
+        mistake?: boolean;
+        eliminated?: boolean;
+        reason?: string;
+    }> {
         return postJsonRejectingConflict(`/api/game/${this.gameId}/set-cell`, body, 'set cell');
     }
 }

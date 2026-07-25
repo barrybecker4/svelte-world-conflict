@@ -15,7 +15,8 @@ const defaultSettings = {
     allowValidation: true,
     showValidationReasons: false,
     allowPencilMarks: true,
-    allowCellNotes: false
+    allowCellNotes: false,
+    mistakeLimit: 5 as const
 };
 
 function pendingGame(id: string, host: string, maxPlayers = 3): GameRecord {
@@ -37,6 +38,7 @@ function toInfo(game: GameRecord): OpenGameInfo {
         showValidationReasons: s.showValidationReasons,
         allowPencilMarks: s.allowPencilMarks,
         allowCellNotes: s.allowCellNotes,
+        mistakeLimit: s.mistakeLimit,
         players: game.players
     };
 }

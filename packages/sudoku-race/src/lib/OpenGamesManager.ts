@@ -20,6 +20,7 @@ export interface OpenGameDisplay {
     showValidationReasons?: boolean;
     allowPencilMarks?: boolean;
     allowCellNotes?: boolean;
+    mistakeLimit?: number;
     players?: Array<{ slotIndex: number; name: string }>;
 }
 

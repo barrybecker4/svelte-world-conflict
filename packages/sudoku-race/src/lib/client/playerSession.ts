@@ -12,5 +12,11 @@ export async function joinSudokuGame(storage: ClientStorage, gameId: string, pla
 }
 
 export function canEditBoard(game: GameRecord, mySlotIndex: number | null): boolean {
-    return game.status === 'ACTIVE' && game.sudoku.phase === 'PLAYING' && mySlotIndex !== null;
+    if (game.status !== 'ACTIVE' || game.sudoku.phase !== 'PLAYING' || mySlotIndex === null) {
+        return false;
+    }
+    if (game.sudoku.failedAtBySlot?.[String(mySlotIndex)] != null) {
+        return false;
+    }
+    return true;
 }

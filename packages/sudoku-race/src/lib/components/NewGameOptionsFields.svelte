@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Difficulty, GridSize, PlayMode } from '$lib/game/constants';
+    import type { Difficulty, GridSize, MistakeLimit, PlayMode } from '$lib/game/constants';
     import {
         DEFAULT_ALLOW_CELL_NOTES,
         DEFAULT_ALLOW_PENCIL_MARKS,
@@ -7,11 +7,13 @@
         DEFAULT_DIFFICULTY,
         DEFAULT_GRID_SIZE,
         DEFAULT_MAX_PLAYERS,
+        DEFAULT_MISTAKE_LIMIT,
         DEFAULT_PLAY_MODE,
         DEFAULT_SHOW_VALIDATION_REASONS,
         DIFFICULTIES,
         GRID_SIZES,
         MAX_PLAYERS,
+        MISTAKE_LIMITS,
         MIN_PLAYERS
     } from '$lib/game/constants';
 
@@ -24,6 +26,7 @@
         showValidationReasons?: boolean;
         allowPencilMarks?: boolean;
         allowCellNotes?: boolean;
+        mistakeLimit?: MistakeLimit;
     }
 
     let {
@@ -34,8 +37,13 @@
         allowValidation = $bindable(DEFAULT_ALLOW_VALIDATION),
         showValidationReasons = $bindable(DEFAULT_SHOW_VALIDATION_REASONS),
         allowPencilMarks = $bindable(DEFAULT_ALLOW_PENCIL_MARKS),
-        allowCellNotes = $bindable(DEFAULT_ALLOW_CELL_NOTES)
+        allowCellNotes = $bindable(DEFAULT_ALLOW_CELL_NOTES),
+        mistakeLimit = $bindable(DEFAULT_MISTAKE_LIMIT)
     }: Props = $props();
+
+    function mistakeLimitLabel(limit: MistakeLimit): string {
+        return limit === 0 ? 'Unlimited' : String(limit);
+    }
 
     $effect(() => {
         if (!allowValidation) {
@@ -110,6 +118,28 @@
             <span class="text-sm">Explain incorrect cells (row / column / box conflicts)</span>
         </label>
     {/if}
+
+    <label class="flex flex-col gap-1">
+        <span
+            class="w-fit cursor-help text-sm text-[var(--color-text-muted)] underline decoration-dotted decoration-[var(--color-text-muted)]"
+            title="If a player makes more than this many invalid guesses, they are out."
+        >
+            Max incorrect guesses
+        </span>
+        <select
+            value={mistakeLimit}
+            onchange={e => {
+                mistakeLimit = Number(e.currentTarget.value) as MistakeLimit;
+            }}
+            class="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2"
+            data-testid="mistake-limit-select"
+            title="If a player makes more than this many invalid guesses, they are out."
+        >
+            {#each MISTAKE_LIMITS as limit}
+                <option value={limit}>{mistakeLimitLabel(limit)}</option>
+            {/each}
+        </select>
+    </label>
 
     <label class="flex items-center gap-2">
         <input type="checkbox" bind:checked={allowPencilMarks} data-testid="allow-pencil-marks-checkbox" />

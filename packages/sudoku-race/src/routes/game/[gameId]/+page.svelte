@@ -57,6 +57,9 @@
     let sidePanelOpen = $state(false);
     let showCompleteModal = $state(true);
     let wasCompleted = $state(false);
+    let mistakesGlow = $state(false);
+    let lastRemainingMistakes = $state<number | null>(null);
+    let glowTimer: ReturnType<typeof setTimeout> | null = null;
 
     const gameId = $derived($page.params.gameId as string);
 
@@ -133,6 +136,22 @@
                 ? room.game.sudoku.sharedBoard
                 : myBoard)
     );
+    const mistakeLimit = $derived(room.game?.sudoku.settings.mistakeLimit ?? 0);
+    const remainingMistakes = $derived.by(() => {
+        if (!room.game || room.mySlotIndex === null || mistakeLimit <= 0) return null;
+        const used = room.game.sudoku.mistakesBySlot?.[String(room.mySlotIndex)] ?? 0;
+        return Math.max(0, mistakeLimit - used);
+    });
+
+    function triggerMistakeFeedback() {
+        playSoundSafe(audioSystem, SOUNDS.TIME_UP);
+        mistakesGlow = true;
+        if (glowTimer) clearTimeout(glowTimer);
+        glowTimer = setTimeout(() => {
+            mistakesGlow = false;
+            glowTimer = null;
+        }, 650);
+    }
 
     $effect(() => {
         const id = gameId;
@@ -175,6 +194,22 @@
         } else {
             wasCompleted = false;
         }
+    });
+
+    $effect(() => {
+        const remaining = remainingMistakes;
+        if (remaining === null) {
+            lastRemainingMistakes = null;
+            return;
+        }
+        if (
+            lastRemainingMistakes !== null &&
+            remaining < lastRemainingMistakes &&
+            room.uiPhase === 'playing'
+        ) {
+            triggerMistakeFeedback();
+        }
+        lastRemainingMistakes = remaining;
     });
 
     useWaitingRoomSync({
@@ -451,6 +486,8 @@
                     {allowCellNotes}
                     {canEditSelectedNote}
                     {highlightedSlotIndex}
+                    {remainingMistakes}
+                    {mistakesGlow}
                     onToggleShowCandidates={() => (showCandidates = !showCandidates)}
                     onOpenSelectedNotes={openNotesForSelection}
                     onShowInstructions={() => {

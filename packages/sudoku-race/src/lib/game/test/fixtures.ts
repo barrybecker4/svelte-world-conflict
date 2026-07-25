@@ -10,7 +10,8 @@ export const defaultTestSettings: SudokuSettings = {
     allowValidation: true,
     showValidationReasons: false,
     allowPencilMarks: true,
-    allowCellNotes: false
+    allowCellNotes: false,
+    mistakeLimit: 0
 };
 
 export function firstEmptyCell(givens: number[][]): [number, number] {

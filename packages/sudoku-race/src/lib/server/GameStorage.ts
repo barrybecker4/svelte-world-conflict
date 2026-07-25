@@ -255,6 +255,7 @@ export class GameStorage {
             showValidationReasons: s.showValidationReasons,
             allowPencilMarks: s.allowPencilMarks,
             allowCellNotes: s.allowCellNotes,
+            mistakeLimit: s.mistakeLimit,
             players: game.players
         };
     }

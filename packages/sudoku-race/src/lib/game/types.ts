@@ -1,5 +1,5 @@
 import type { CellValidationState } from './validation';
-import type { Difficulty, GridSize, PlayMode, SudokuPhase } from './constants';
+import type { Difficulty, GridSize, MistakeLimit, PlayMode, SudokuPhase } from './constants';
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 
@@ -33,6 +33,8 @@ export interface SudokuSettings {
     allowPencilMarks: boolean;
     /** Private free-text scratch notes on empty cells (client-only). */
     allowCellNotes: boolean;
+    /** Max incorrect guesses per seat; 0 = unlimited. */
+    mistakeLimit: MistakeLimit;
 }
 
 export interface SudokuGameState {
@@ -59,6 +61,10 @@ export interface SudokuGameState {
     /** Collaborative: live contribution % by slot (API wire; computed at redact time). */
     contributionBySlot?: Record<string, ContributionWire>;
     finishedAt?: number;
+    /** Incorrect guesses counted per seat (solution-compared). */
+    mistakesBySlot?: Record<string, number>;
+    /** Timestamp when a seat hit the mistake limit. */
+    failedAtBySlot?: Record<string, number>;
 }
 
 export interface GameRecord {
@@ -86,6 +92,7 @@ export interface OpenGameInfo {
     showValidationReasons?: boolean;
     allowPencilMarks?: boolean;
     allowCellNotes?: boolean;
+    mistakeLimit?: MistakeLimit;
     players?: Player[];
 }
 
@@ -121,6 +128,8 @@ export interface RedactedSudokuState {
     /** Collaborative: live contribution % by slot (server-computed; same for all seats). */
     contributionBySlot?: Record<string, ContributionWire>;
     finishedAt?: number;
+    mistakesBySlot?: Record<string, number>;
+    failedAtBySlot?: Record<string, number>;
     myBoard?: number[][];
     myValidation?: CellValidationState[][] | null;
 }

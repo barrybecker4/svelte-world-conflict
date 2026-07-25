@@ -23,6 +23,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             showValidationReasons?: boolean;
             allowPencilMarks?: boolean;
             allowCellNotes?: boolean;
+            mistakeLimit?: number;
         };
         const playerName = (body.playerName ?? '').trim();
         if (!playerName) {
@@ -38,7 +39,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             allowValidation: opts.allowValidation,
             showValidationReasons: opts.showValidationReasons,
             allowPencilMarks: opts.allowPencilMarks,
-            allowCellNotes: opts.allowCellNotes
+            allowCellNotes: opts.allowCellNotes,
+            mistakeLimit: opts.mistakeLimit
         });
 
         const storage = GameStorage.create(requirePlatform(platform));

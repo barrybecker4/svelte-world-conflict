@@ -37,7 +37,10 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         const plat = requirePlatform(platform);
         const storage = GameStorage.create(plat);
 
-        const outcome = await mutateGameRecordWithRetry<GameRecord, { gameEnded: boolean }>({
+        const outcome = await mutateGameRecordWithRetry<
+            GameRecord,
+            { gameEnded: boolean; mistake: boolean; eliminated: boolean }
+        >({
             storage,
             gameId: gameId!,
             apply: (game, now) => {
@@ -50,7 +53,14 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 if (!result.ok) {
                     return { ok: false, reason: result.reason ?? 'Invalid move' };
                 }
-                return { ok: true, data: { gameEnded: result.gameEnded ?? false } };
+                return {
+                    ok: true,
+                    data: {
+                        gameEnded: result.gameEnded ?? false,
+                        mistake: result.mistake ?? false,
+                        eliminated: result.eliminated ?? false
+                    }
+                };
             }
         });
 
@@ -73,6 +83,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         return json({
             ok: true,
             gameEnded: outcome.data.gameEnded,
+            mistake: outcome.data.mistake,
+            eliminated: outcome.data.eliminated,
             game: redactGameForApi(outcome.game, slot)
         });
     } catch (error) {

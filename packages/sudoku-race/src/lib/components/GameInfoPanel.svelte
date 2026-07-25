@@ -15,6 +15,8 @@
         allowCellNotes?: boolean;
         canEditSelectedNote?: boolean;
         highlightedSlotIndex?: number | null;
+        remainingMistakes?: number | null;
+        mistakesGlow?: boolean;
         onToggleShowCandidates?: () => void;
         onOpenSelectedNotes?: () => void;
         onShowInstructions?: () => void;
@@ -32,6 +34,8 @@
         allowCellNotes = false,
         canEditSelectedNote = false,
         highlightedSlotIndex = null,
+        remainingMistakes = null,
+        mistakesGlow = false,
         onToggleShowCandidates = undefined,
         onOpenSelectedNotes = undefined,
         onShowInstructions = undefined,
@@ -47,10 +51,15 @@
 
     const progress = $derived(game.sudoku.progressBySlot ?? {});
     const contributions = $derived(game.sudoku.contributionBySlot ?? {});
+    const failedAtBySlot = $derived(game.sudoku.failedAtBySlot ?? {});
     const isCompetitive = $derived(game.sudoku.settings.playMode === 'competitive');
     const isCollaborative = $derived(game.sudoku.settings.playMode === 'collaborative');
     const showPlayerList = $derived(isCompetitive || isCollaborative);
     const activePlayers = $derived(game.players.filter(p => p.name));
+    const showMistakeCounter = $derived(remainingMistakes !== null);
+    const iAmFailed = $derived(
+        mySlotIndex !== null && failedAtBySlot[String(mySlotIndex)] != null
+    );
 </script>
 
 <div class="panel">
@@ -60,6 +69,23 @@
         <code data-testid="game-id">{game.gameId}</code>
     </p>
 
+    {#if showMistakeCounter}
+        <div
+            class="mistakes-section"
+            class:mistakes-section--glow={mistakesGlow}
+            data-testid="mistakes-remaining"
+            aria-live="polite"
+        >
+            <span class="section-label">Incorrect guesses left</span>
+            <p class="mistakes-count" class:mistakes-count--zero={remainingMistakes === 0}>
+                {remainingMistakes}
+            </p>
+            {#if iAmFailed && !isGameOver}
+                <p class="mistakes-failed" data-testid="out-of-guesses-banner">Out of guesses</p>
+            {/if}
+        </div>
+    {/if}
+
     {#if showPlayerList}
         <div class="progress-section" data-testid="player-progress-sidebar">
             <span class="section-label">{isCompetitive ? 'Progress' : 'Contributions'}</span>
@@ -68,6 +94,7 @@
                     {@const key = String(player.slotIndex)}
                     {@const prog = progress[key] as ProgressWire | undefined}
                     {@const contrib = contributions[key]}
+                    {@const failed = failedAtBySlot[key] != null}
                     <li
                         class="progress-row"
                         class:progress-row--highlighted={highlightedSlotIndex === player.slotIndex}
@@ -80,7 +107,9 @@
                                 <span class="you-label">(you)</span>
                             {/if}
                         </span>
-                        {#if isCompetitive}
+                        {#if failed}
+                            <span class="progress-value progress-value--failed">Out</span>
+                        {:else if isCompetitive}
                             <span class="progress-value">
                                 {#if prog?.finished}
                                     Done
@@ -197,6 +226,44 @@
         word-break: break-all;
     }
 
+    .mistakes-section {
+        margin-bottom: 0.75rem;
+        padding: 0.5rem 0.65rem;
+        border-radius: 0.5rem;
+        border: 1px solid #3f3f46;
+        background: #18181b;
+        transition:
+            box-shadow 0.25s ease,
+            border-color 0.25s ease,
+            background 0.25s ease;
+    }
+
+    .mistakes-section--glow {
+        border-color: #f87171;
+        background: rgb(248 113 113 / 0.12);
+        box-shadow: 0 0 0 2px rgb(248 113 113 / 0.35), 0 0 18px rgb(248 113 113 / 0.45);
+    }
+
+    .mistakes-count {
+        margin: 0;
+        font-size: 1.75rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--game-accent-primary, #34d399);
+        line-height: 1.1;
+    }
+
+    .mistakes-count--zero {
+        color: #f87171;
+    }
+
+    .mistakes-failed {
+        margin: 0.35rem 0 0;
+        font-size: 0.8125rem;
+        color: #f87171;
+        font-weight: 600;
+    }
+
     .section-label {
         display: block;
         font-size: 0.75rem;
@@ -258,6 +325,11 @@
     .progress-value {
         font-variant-numeric: tabular-nums;
         flex-shrink: 0;
+    }
+
+    .progress-value--failed {
+        color: #f87171;
+        font-weight: 600;
     }
 
     .contribution-bar {

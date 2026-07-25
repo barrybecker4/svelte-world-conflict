@@ -3,7 +3,13 @@
     import { Lobby, Home, GameInstructionsModal, Panel, Button, Spinner, useLobbyHomePage } from 'shared-ui';
     import type { LobbyGameRow } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
-    import { MAX_PLAYERS, type Difficulty, type GridSize, type PlayMode } from '$lib/game/constants';
+    import {
+        MAX_PLAYERS,
+        type Difficulty,
+        type GridSize,
+        type MistakeLimit,
+        type PlayMode
+    } from '$lib/game/constants';
     import { clampMaxPlayers } from '$lib/game/gameOptions';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -53,6 +59,7 @@
     let showValidationReasons = $state(initialConfig.showValidationReasons);
     let allowPencilMarks = $state(initialConfig.allowPencilMarks);
     let allowCellNotes = $state(initialConfig.allowCellNotes);
+    let mistakeLimit = $state<MistakeLimit>(initialConfig.mistakeLimit);
 
     $effect(() => {
         saveGameConfiguration({
@@ -63,7 +70,8 @@
             allowValidation,
             showValidationReasons,
             allowPencilMarks,
-            allowCellNotes
+            allowCellNotes,
+            mistakeLimit
         });
     });
 
@@ -81,7 +89,8 @@
                 allowValidation,
                 showValidationReasons,
                 allowPencilMarks,
-                allowCellNotes
+                allowCellNotes,
+                mistakeLimit
             });
             showNewGameDialog = false;
             saveSudokuPlayerSession(storage, result.gameId, result.player);
@@ -155,6 +164,7 @@
                         bind:showValidationReasons
                         bind:allowPencilMarks
                         bind:allowCellNotes
+                        bind:mistakeLimit
                     />
                 </div>
                 {#if lobby.error}
@@ -251,6 +261,7 @@
                 bind:showValidationReasons
                 bind:allowPencilMarks
                 bind:allowCellNotes
+                bind:mistakeLimit
             />
             <Button variant="primary" loading={creating} disabled={creating} onclick={createAndGo}>
                 {creating
