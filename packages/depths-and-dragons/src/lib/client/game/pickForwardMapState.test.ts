@@ -105,7 +105,7 @@ function sunlessGameRecord(
             sheets: {},
             log: { compressedSummary: '', recentEvents: [] },
             chatTail: [],
-            campaignLevels: { activeLevelId },
+            campaignLevels: { activeLevelId, mode: 'blueprint', levelsById: {} },
             explorationMap: {
                 blueprintLevelId,
                 locations: { [roomId]: { id: roomId, label: roomId, x: 0, y: 0 } },

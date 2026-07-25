@@ -8,7 +8,39 @@ import {
     mergePendingLevelUpIntoGame,
     syncSceneUrlsFromGame
 } from './applyIncomingGameState';
-import type { ChatMessage, ExplorationMap, GameRecord, PendingLevelUp } from '@dnd/game-core/types';
+import type {
+    CharacterSheet,
+    ChatMessage,
+    ExplorationMap,
+    GameRecord,
+    PendingLevelUp
+} from '@dnd/game-core/types';
+
+function sheet(
+    partial: Partial<CharacterSheet> & Pick<CharacterSheet, 'name' | 'ownerSlot' | 'inventory'>
+): CharacterSheet {
+    return {
+        id: `s${partial.ownerSlot}`,
+        class: 'Fighter',
+        race: 'Human',
+        gender: 'Female',
+        level: 1,
+        hp: { current: 10, max: 10 },
+        ac: 14,
+        abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+        savingThrows: [],
+        skills: [],
+        spells: [],
+        spellSlots: { byLevel: {} },
+        languages: ['Common'],
+        features: [],
+        conditions: [],
+        xp: 0,
+        gold: 0,
+        notes: '',
+        ...partial
+    };
+}
 
 function mapAt(roomId: string): ExplorationMap {
     return {
@@ -429,7 +461,7 @@ describe('applyLevelUpDeltasToGame', () => {
     it('applies HP and level deltas from ceremony commit', () => {
         const base = game(1000);
         base.dnd.sheets = {
-            '0': {
+            '0': sheet({
                 ownerSlot: 0,
                 name: 'Bari',
                 level: 1,
@@ -437,11 +469,8 @@ describe('applyLevelUpDeltasToGame', () => {
                 class: 'Fighter',
                 race: 'Human',
                 hp: { current: 12, max: 12 },
-                inventory: [],
-                conditions: [],
-                spells: [],
-                spellSlots: { byLevel: {} }
-            } as GameRecord['dnd']['sheets'][string]
+                inventory: []
+            })
         };
         const merged = applyLevelUpDeltasToGame(base, [{ sheetId: '0', level: 2, hp: { current: 20, max: 20 } }], {
             sheetId: '0',

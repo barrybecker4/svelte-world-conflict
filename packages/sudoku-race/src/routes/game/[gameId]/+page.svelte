@@ -589,18 +589,6 @@
         box-sizing: border-box;
     }
 
-    .waiting-room {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-    }
-
-    .slot-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-        gap: 0.75rem;
-    }
-
     .game-interface {
         width: 100%;
         max-width: 100%;

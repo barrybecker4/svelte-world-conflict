@@ -167,6 +167,8 @@
         viewBox="0 0 {width} {height}"
         preserveAspectRatio="xMidYMid meet"
         class="galaxy-map"
+        role="application"
+        aria-label="Galaxy map"
         data-testid="galaxy-map"
         on:pointerdown={handleSvgPointerDown}
     >

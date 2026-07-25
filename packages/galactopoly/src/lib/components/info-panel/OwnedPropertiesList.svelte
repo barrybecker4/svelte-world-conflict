@@ -20,10 +20,11 @@
 <div class="owned-properties">
     <h3 class="section-label">Properties ({sortedPropertyIds.length})</h3>
     {#if sortedPropertyIds.length > 0}
-        <div class="properties-list">
+        <ul class="properties-list">
             {#each sortedPropertyIds as propId (propId)}
-                <div
+                <li
                     class="property-item"
+                    aria-label={getPropertyName(propId)}
                     onmouseenter={() => onPropertyHover?.(propId)}
                     onmouseleave={() => onPropertyHover?.(null)}
                 >
@@ -38,9 +39,9 @@
                             <span class="mortgaged">(Mortgaged)</span>
                         {/if}
                     </span>
-                </div>
+                </li>
             {/each}
-        </div>
+        </ul>
     {:else}
         <p class="no-properties">No properties owned</p>
     {/if}
@@ -80,6 +81,9 @@
         overflow-y: auto;
         flex: 1;
         min-height: 0;
+        list-style: none;
+        margin: 0;
+        padding: 0;
     }
 
     .property-item {

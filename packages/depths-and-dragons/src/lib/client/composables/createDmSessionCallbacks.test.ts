@@ -1,7 +1,33 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDmSessionCallbacks, type DmSessionHandlerContext } from './createDmSessionCallbacks';
 import { onLevelUpCommitted } from './dmSessionLevelUpHandlers';
-import type { GameRecord, PendingLevelUp } from '@dnd/game-core/types';
+import type { CharacterSheet, GameRecord, PendingLevelUp } from '@dnd/game-core/types';
+
+function sheet(
+    partial: Partial<CharacterSheet> & Pick<CharacterSheet, 'name' | 'ownerSlot' | 'inventory'>
+): CharacterSheet {
+    return {
+        id: `s${partial.ownerSlot}`,
+        class: 'Fighter',
+        race: 'Human',
+        gender: 'Female',
+        level: 1,
+        hp: { current: 10, max: 10 },
+        ac: 14,
+        abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+        savingThrows: [],
+        skills: [],
+        spells: [],
+        spellSlots: { byLevel: {} },
+        languages: ['Common'],
+        features: [],
+        conditions: [],
+        xp: 0,
+        gold: 0,
+        notes: '',
+        ...partial
+    };
+}
 
 function game(): GameRecord {
     return {
@@ -17,7 +43,7 @@ function game(): GameRecord {
         dnd: {
             scenarioId: 'test',
             sheets: {
-                '1': {
+                '1': sheet({
                     ownerSlot: 1,
                     name: 'Fifi',
                     level: 1,
@@ -25,11 +51,8 @@ function game(): GameRecord {
                     class: 'Rogue',
                     race: 'Halfling',
                     hp: { current: 9, max: 9 },
-                    inventory: [],
-                    conditions: [],
-                    spells: [],
-                    spellSlots: { byLevel: {} }
-                } as GameRecord['dnd']['sheets'][string]
+                    inventory: []
+                })
             },
             log: { compressedSummary: '', recentEvents: [] },
             chatTail: []
