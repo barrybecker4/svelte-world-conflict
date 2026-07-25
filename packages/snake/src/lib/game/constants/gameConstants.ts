@@ -29,7 +29,7 @@ export const SNAKE_CONSTANTS = {
         THICKNESS: { min: 4, max: 24, step: 1, default: 8 },
         GROWTH_PER_FOOD: { min: 0.1, max: 10, step: 0.1, default: 1 },
         TURN_ANGLE: { min: 10, max: 90, step: 10, default: 90 },
-        FOOD_COUNT: { min: 1, max: 20, step: 1, default: 3 },
+        FOOD_COUNT: { min: 1, max: 50, step: 1, default: 3 },
         TOTAL_ROUNDS: { min: 1, max: 10, step: 1, default: 3 }
     },
 
