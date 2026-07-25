@@ -373,6 +373,14 @@ For every **game** Pages project:
 - Production KV namespace `WARFRONT_KV` is set in `packages/warfront/wrangler.toml` under `[env.production]` (create via `npx wrangler kv namespace create "WARFRONT_KV"` if missing)
 - **Room worker required first:** deploy `warfront-room` before the first Pages build (`npm run deploy:warfront-room`), or the Pages service binding fails with `Script … not found`
 
+**snake**
+
+- Root directory: `packages/snake`
+- Build command: `cd ../.. && npm install && cd packages/snake && npm run build:ci`
+- Build output directory: `dist`
+- Production KV binding `SNAKE_KV` is set in `packages/snake/wrangler.toml`
+- **Room worker required first:** deploy `snake-room` before the first Pages build (`npm run deploy:snake-room`), or the Pages service binding fails with `Script … not found`
+
 **space-war**
 
 - Root directory: `packages/space-war`
@@ -474,6 +482,33 @@ Then create the Pages project:
 
 After the first Git-based deploy, configure [build watch paths](#for-warfront-project), [KV + service bindings](#for-warfront), and the `ROOM_WORKER_URL` variable below.
 
+### Step 1i: Create Snake Pages Project
+
+Snake needs two Cloudflare deployments:
+
+1. **Room worker** (`snake-room`) — Durable Object that runs the authoritative simulation
+2. **Pages app** (`snake`) — SvelteKit UI and API routes
+
+Deploy the room worker from the repository root before connecting Pages to Git:
+
+```bash
+npx wrangler login
+npm run deploy:snake-room
+```
+
+From `packages/snake`, use `npm run deploy:room` instead.
+
+Then create the Pages project:
+
+1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages**
+2. Click **Create application** → **Pages** → **Import an existing Git repository**
+3. Select the same monorepo repository
+4. Set project name to `snake` and production branch to `master`
+5. Configure using the [snake settings](#cloudflare-build-settings-copy-paste)
+6. Click **Save and Deploy**
+
+After the first Git-based deploy, configure [build watch paths](#for-snake-project), [KV + service bindings](#for-snake), and the `ROOM_WORKER_URL` variable below, then retry the deployment.
+
 ### Step 2: Configure Build Watch Paths
 
 Configure build watch paths so each project only rebuilds when its own code changes.
@@ -566,6 +601,22 @@ Configure build watch paths so each project only rebuilds when its own code chan
      - `packages/warfront/**`
      - `packages/multiplayer-framework/**` (shared dependency)
      - `packages/shared-ui/**` (lobby / waiting room components)
+   - **Exclude paths:**
+     - `packages/*/node_modules/**`
+     - `.git/**`
+
+#### For Snake Project:
+
+1. Go to your **snake** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/snake/**`
+     - `packages/multiplayer-framework/**` (shared dependency)
+     - `packages/shared-ui/**` (lobby / waiting room components)
+     - `scripts/pages-build.mjs`
+     - `package.json`
+     - `package-lock.json`
    - **Exclude paths:**
      - `packages/*/node_modules/**`
      - `.git/**`
@@ -685,6 +736,28 @@ Each Pages project needs its KV namespace bound in the dashboard.
 5. Redeploy the Pages project so bindings take effect.
 6. **Client WebSocket URLs** are already set in [`packages/warfront/src/lib/room-config.ts`](packages/warfront/src/lib/room-config.ts) (shared lobby worker + `warfront-room`).
 
+#### For Snake:
+
+1. Deploy the room worker if it is not already live:
+   ```bash
+   # From the repository root
+   npx wrangler login
+   npm run deploy:snake-room
+   ```
+   From `packages/snake`, use `npm run deploy:room` instead.
+2. In the **snake** Pages project → **Settings** → **Bindings** (or **Functions** → bindings), configure both Production and Preview:
+   - **KV namespace binding**
+     - Variable name: `SNAKE_KV`
+     - Namespace: select the namespace whose id is configured in [`packages/snake/wrangler.toml`](packages/snake/wrangler.toml)
+   - **Service binding**
+     - Variable name: `SNAKE_ROOM_SERVICE`
+     - Service: `snake-room`
+   - **Environment variable**
+     - Name: `ROOM_WORKER_URL`
+     - Value: `https://snake-room.barrybecker4.workers.dev`
+3. Redeploy the Pages project so the bindings take effect.
+4. **Client WebSocket URLs** are already set in [`packages/snake/src/lib/room-config.ts`](packages/snake/src/lib/room-config.ts) (shared lobby worker + `snake-room`).
+
 #### For Usage Stats:
 
 Usage stats reads from **each game's** production KV namespace. Bindings are declared in [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml) under `[env.production]` and `[env.preview]` (the Pages UI will say they are managed through Wrangler — do not also add them in the dashboard). When adding a game, append its binding + production/preview namespace IDs there:
@@ -784,6 +857,11 @@ npm run deploy -w warfront
 # Room worker only:
 npm run deploy:warfront-room
 
+# Snake (Pages + room worker; deploy room worker first)
+npm run deploy -w snake
+# Room worker only:
+npm run deploy:snake-room
+
 # Galactopoly
 npm run deploy -w galactopoly
 
@@ -791,7 +869,7 @@ npm run deploy -w galactopoly
 npm run deploy -w usage-stats
 ```
 
-Each workspace `deploy` script runs `npm run build:ci && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). `build:ci` runs Vitest plus Playwright smoke/waiting-room (when present) before Vite. **Into the Singularity**, **Tank Battle**, **Space War**, and **Warfront** also deploy a separate room worker first (`deploy:room`); Git-connected Pages builds will fail with `Script … not found` until that worker exists in your Cloudflare account. With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
+Each workspace `deploy` script runs `npm run build:ci && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). `build:ci` runs Vitest plus Playwright smoke/waiting-room (when present) before Vite. **Into the Singularity**, **Tank Battle**, **Space War**, **Warfront**, and **Snake** also deploy a separate room worker first (`deploy:room`); Git-connected Pages builds will fail with `Script … not found` until that worker exists in your Cloudflare account. With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
 
 ## 🚨 Troubleshooting
 
