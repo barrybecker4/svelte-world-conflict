@@ -32,7 +32,8 @@
         if (!s) return 'Default arena';
         const wrap = s.wrapBoard ? 'wrap' : 'walls';
         const food = s.foodKind === 'rat' ? 'rats' : 'apples';
-        return `${s.boardPreset} · ${s.speed} · ${s.totalRounds} rounds · ${food} · ${wrap}`;
+        const speedLabel = typeof s.speed === 'number' ? `${s.speed.toFixed(1)}×` : String(s.speed);
+        return `${s.boardPreset} · ${speedLabel} · ${s.totalRounds} rounds · ${food} · ${wrap}`;
     }
 
     const adapter: WaitingRoomAdapter<PendingGameData> = {

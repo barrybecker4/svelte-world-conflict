@@ -10,7 +10,8 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 | **Snake** | A player's body: head-first polyline with heading, length, and thickness. |
 | **Heading** | Direction of travel in radians; always moves forward each tick. |
 | **TurnAngle** | Degrees rotated per Left/Right (or A/D) keydown (10–90, step 10). |
-| **Thickness** | Render width and collision diameter; unit for growth and food size. |
+| **Thickness** | Render width and collision diameter; unit for growth, speed, and food size. |
+| **Speed** | Movement rate in body-widths per second (0.1–10, step 0.1; default 5). World speed = speed × thickness. |
 | **GrowthPerFood** | Length gained per food, in thicknesses (0.1–10; default 1.0). |
 | **Food** | All apples or all rats per arena (`foodKind`); diameter equals thickness. |
 | **Wrap** | Toroidal board when enabled; otherwise walls kill and are drawn. |

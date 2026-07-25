@@ -2,8 +2,7 @@ import type {
     BoardPreset,
     FoodKind,
     GamePhase,
-    HeadOnMode,
-    SpeedPreset
+    HeadOnMode
 } from '$lib/game/constants/gameConstants';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
@@ -27,7 +26,8 @@ export interface GameSettings {
     boardPreset: BoardPreset;
     boardWidth?: number;
     boardHeight?: number;
-    speed: SpeedPreset;
+    /** Body-widths per second (1 = one thickness per second). */
+    speed: number;
     snakeThickness: number;
     growthPerFood: number;
     turnAngleDegrees: number;

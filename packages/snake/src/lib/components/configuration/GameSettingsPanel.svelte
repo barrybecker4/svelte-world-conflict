@@ -3,15 +3,14 @@
         SNAKE_CONSTANTS,
         type BoardPreset,
         type FoodKind,
-        type HeadOnMode,
-        type SpeedPreset
+        type HeadOnMode
     } from '$lib/game/constants/gameConstants';
 
     interface Props {
         boardPreset: BoardPreset;
         boardWidth: number;
         boardHeight: number;
-        speed: SpeedPreset;
+        speed: number;
         snakeThickness: number;
         growthPerFood: number;
         turnAngleDegrees: number;
@@ -23,7 +22,7 @@
         onBoardPresetChange: (v: BoardPreset) => void;
         onBoardWidthChange: (v: number) => void;
         onBoardHeightChange: (v: number) => void;
-        onSpeedChange: (v: SpeedPreset) => void;
+        onSpeedChange: (v: number) => void;
         onThicknessChange: (v: number) => void;
         onGrowthChange: (v: number) => void;
         onTurnAngleChange: (v: number) => void;
@@ -117,18 +116,21 @@
     {/if}
 
     <div class="setting-row">
-        <span class="setting-label">Speed</span>
-        <div class="button-row">
-            {#each ['slow', 'normal', 'fast'] as spd (spd)}
-                <button
-                    type="button"
-                    class="chip"
-                    class:active={speed === spd}
-                    data-testid="speed-{spd}"
-                    onclick={() => onSpeedChange(spd as SpeedPreset)}>{spd}</button
-                >
-            {/each}
-        </div>
+        <label class="setting-label-group" for="speed">
+            <span class="setting-label">Speed</span>
+            <span class="setting-value">{speed.toFixed(1)} widths/s</span>
+        </label>
+        <input
+            id="speed"
+            type="range"
+            min={s.SPEED.min}
+            max={s.SPEED.max}
+            step={s.SPEED.step}
+            value={speed}
+            oninput={e => onSpeedChange(Number((e.target as HTMLInputElement).value))}
+            class="game-slider"
+            data-testid="speed-slider"
+        />
     </div>
 
     <div class="setting-row">

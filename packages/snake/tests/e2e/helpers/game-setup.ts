@@ -36,7 +36,7 @@ export async function createSnakeSoloViaApi(page: Page, playerName: string): Pro
             ],
             settings: {
                 boardPreset: 'small',
-                speed: 'normal',
+                speed: 5,
                 totalRounds: 1
             }
         },

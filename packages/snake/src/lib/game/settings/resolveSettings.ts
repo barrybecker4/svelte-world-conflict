@@ -17,11 +17,28 @@ function snap(n: number, min: number, max: number, step: number): number {
     return Number((min + steps * step).toFixed(4));
 }
 
+const LEGACY_SPEED: Record<SpeedPreset, number> = {
+    slow: 2.5,
+    normal: 5,
+    fast: 8
+};
+
+function resolveSpeed(raw: unknown, fallback: number): number {
+    const s = SNAKE_CONSTANTS.SETTINGS.SPEED;
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+        return snap(raw, s.min, s.max, s.step);
+    }
+    if (raw === 'slow' || raw === 'normal' || raw === 'fast') {
+        return LEGACY_SPEED[raw];
+    }
+    return fallback;
+}
+
 export function defaultGameSettings(): GameSettings {
     const s = SNAKE_CONSTANTS.SETTINGS;
     return {
         boardPreset: SNAKE_CONSTANTS.DEFAULT_BOARD_PRESET,
-        speed: SNAKE_CONSTANTS.DEFAULT_SPEED,
+        speed: s.SPEED.default,
         snakeThickness: s.THICKNESS.default,
         growthPerFood: s.GROWTH_PER_FOOD.default,
         turnAngleDegrees: s.TURN_ANGLE.default,
@@ -43,10 +60,6 @@ export function clampGameSettings(partial: Partial<GameSettings> = {}): GameSett
     ).includes(partial.boardPreset as BoardPreset)
         ? (partial.boardPreset as BoardPreset)
         : base.boardPreset;
-
-    const speed = (['slow', 'normal', 'fast'] as SpeedPreset[]).includes(partial.speed as SpeedPreset)
-        ? (partial.speed as SpeedPreset)
-        : base.speed;
 
     const headOnMode = (['mutual', 'longerWins'] as HeadOnMode[]).includes(
         partial.headOnMode as HeadOnMode
@@ -72,7 +85,7 @@ export function clampGameSettings(partial: Partial<GameSettings> = {}): GameSett
             custom.height.max,
             1
         ),
-        speed,
+        speed: resolveSpeed(partial.speed, base.speed),
         snakeThickness: snap(
             partial.snakeThickness ?? base.snakeThickness,
             s.THICKNESS.min,
@@ -127,7 +140,7 @@ export function resolveGameplaySettings(settings: GameSettings): ResolvedGamepla
         boardPreset: clamped.boardPreset,
         arenaWidth,
         arenaHeight,
-        speedUnitsPerSec: SNAKE_CONSTANTS.SPEED_PRESETS[clamped.speed],
+        speedUnitsPerSec: clamped.speed * clamped.snakeThickness,
         snakeThickness: clamped.snakeThickness,
         growthPerFood: clamped.growthPerFood,
         turnAngleDegrees: clamped.turnAngleDegrees,

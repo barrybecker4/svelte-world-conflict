@@ -3,12 +3,7 @@
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { AiDifficulty, GameSettings, PlayerSlot } from '$lib/game/entities/gameTypes';
-    import type {
-        BoardPreset,
-        FoodKind,
-        HeadOnMode,
-        SpeedPreset
-    } from '$lib/game/constants/gameConstants';
+    import type { BoardPreset, FoodKind, HeadOnMode } from '$lib/game/constants/gameConstants';
     import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import {
         addAISlot,
@@ -19,7 +14,7 @@
         setSlotDifficulty
     } from '$lib/client/configuration/playerSlots';
     import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
-    import { defaultGameSettings } from '$lib/game/settings/resolveSettings';
+    import { clampGameSettings, defaultGameSettings } from '$lib/game/settings/resolveSettings';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
 
@@ -35,7 +30,7 @@
     let boardPreset = $state<BoardPreset>(defaults.boardPreset);
     let boardWidth = $state<number>(SNAKE_CONSTANTS.CUSTOM_BOARD.width.default);
     let boardHeight = $state<number>(SNAKE_CONSTANTS.CUSTOM_BOARD.height.default);
-    let speed = $state<SpeedPreset>(defaults.speed);
+    let speed = $state(defaults.speed);
     let snakeThickness = $state(defaults.snakeThickness);
     let growthPerFood = $state(defaults.growthPerFood);
     let turnAngleDegrees = $state(defaults.turnAngleDegrees);
@@ -50,19 +45,19 @@
         const currentName = loadPlayerName()?.trim() || '';
         const savedConfig = loadGameConfiguration();
         if (savedConfig?.settings) {
-            const s = savedConfig.settings;
-            boardPreset = s.boardPreset ?? boardPreset;
+            const s = clampGameSettings(savedConfig.settings);
+            boardPreset = s.boardPreset;
             boardWidth = s.boardWidth ?? boardWidth;
             boardHeight = s.boardHeight ?? boardHeight;
-            speed = s.speed ?? speed;
-            snakeThickness = s.snakeThickness ?? snakeThickness;
-            growthPerFood = s.growthPerFood ?? growthPerFood;
-            turnAngleDegrees = s.turnAngleDegrees ?? turnAngleDegrees;
-            foodCount = s.foodCount ?? foodCount;
-            foodKind = s.foodKind ?? foodKind;
-            wrapBoard = s.wrapBoard ?? wrapBoard;
-            headOnMode = s.headOnMode ?? headOnMode;
-            totalRounds = s.totalRounds ?? totalRounds;
+            speed = s.speed;
+            snakeThickness = s.snakeThickness;
+            growthPerFood = s.growthPerFood;
+            turnAngleDegrees = s.turnAngleDegrees;
+            foodCount = s.foodCount;
+            foodKind = s.foodKind;
+            wrapBoard = s.wrapBoard;
+            headOnMode = s.headOnMode;
+            totalRounds = s.totalRounds;
         }
         if (savedConfig?.playerSlots?.length) {
             playerSlots = savedConfig.playerSlots;

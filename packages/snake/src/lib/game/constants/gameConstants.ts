@@ -23,13 +23,9 @@ export const SNAKE_CONSTANTS = {
         height: { min: 300, max: 1800, default: 900 as number }
     },
 
-    SPEED_PRESETS: {
-        slow: 120,
-        normal: 220,
-        fast: 360
-    },
-
     SETTINGS: {
+        /** Speed in body-widths per second (1 = one thickness per second). */
+        SPEED: { min: 1, max: 30, step: 1, default: 5 },
         THICKNESS: { min: 4, max: 24, step: 1, default: 8 },
         GROWTH_PER_FOOD: { min: 0.1, max: 10, step: 0.1, default: 1 },
         TURN_ANGLE: { min: 10, max: 90, step: 10, default: 90 },
@@ -38,7 +34,6 @@ export const SNAKE_CONSTANTS = {
     },
 
     DEFAULT_BOARD_PRESET: 'medium' as const,
-    DEFAULT_SPEED: 'normal' as const,
     DEFAULT_WRAP: false,
     DEFAULT_HEAD_ON: 'mutual' as const,
     DEFAULT_FOOD_KIND: 'apple' as const,
@@ -50,6 +45,7 @@ export const SNAKE_CONSTANTS = {
 
 export type GamePhase = 'countdown' | 'playing' | 'interstitial' | 'finished';
 export type BoardPreset = 'small' | 'medium' | 'large' | 'custom';
+/** @deprecated Legacy preset names; clampGameSettings maps these to numeric speed. */
 export type SpeedPreset = 'slow' | 'normal' | 'fast';
 export type HeadOnMode = 'mutual' | 'longerWins';
 export type FoodKind = 'apple' | 'rat';
