@@ -48,6 +48,7 @@ export function resetRoundSnakes(state: SnakeState): void {
     const spawns = spawnPositions(players.length, w, h);
     state.snakes = {};
     state.eliminated = [];
+    state.deathInfo = {};
     state.foods = [];
     state.roundWinnerId = undefined;
 

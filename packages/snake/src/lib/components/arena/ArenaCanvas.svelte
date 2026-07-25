@@ -1,15 +1,34 @@
 <script lang="ts">
     import type { SnakeState } from '$lib/game/entities/gameTypes';
     import { drawArena } from '$lib/game/rendering/drawArena';
+    import {
+        createImpact,
+        updateAndDrawImpact,
+        type ImpactEffect,
+        type ImpactSpawn
+    } from '$lib/game/rendering/drawImpact';
 
     interface Props {
         gameState: SnakeState;
         overlayText?: string;
+        impactSpawns?: ImpactSpawn[];
     }
 
-    let { gameState, overlayText = '' }: Props = $props();
+    let { gameState, overlayText = '', impactSpawns = [] }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
+    let activeImpacts = $state<ImpactEffect[]>([]);
+    let consumedImpactCount = 0;
+
+    $effect(() => {
+        if (impactSpawns.length <= consumedImpactCount) return;
+        const now = performance.now();
+        const newEffects = impactSpawns
+            .slice(consumedImpactCount)
+            .map(spawn => createImpact(spawn.x, spawn.y, spawn.color, spawn.thickness, now));
+        consumedImpactCount = impactSpawns.length;
+        activeImpacts = [...activeImpacts, ...newEffects];
+    });
 
     $effect(() => {
         if (!canvasEl) return;
@@ -22,11 +41,23 @@
         function draw() {
             const context = canvas.getContext('2d');
             if (!context) return;
+            const now = performance.now();
             const w = gameState.arenaWidth;
             const h = gameState.arenaHeight;
             if (canvas.width !== w) canvas.width = w;
             if (canvas.height !== h) canvas.height = h;
-            drawArena(context, gameState, overlayText, performance.now());
+            drawArena(context, gameState, overlayText, now);
+
+            const remaining: ImpactEffect[] = [];
+            for (const impact of activeImpacts) {
+                if (updateAndDrawImpact(context, impact, now)) {
+                    remaining.push(impact);
+                }
+            }
+            if (remaining.length !== activeImpacts.length) {
+                activeImpacts = remaining;
+            }
+
             frameId = requestAnimationFrame(draw);
         }
 

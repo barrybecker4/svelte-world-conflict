@@ -22,7 +22,7 @@ function applyResign(state: SnakeState, slotIndex: number): void {
     if (state.phase !== 'playing' && state.phase !== 'countdown') return;
     const snake = state.snakes[slotIndex];
     if (!snake?.alive) return;
-    killSnake(state, snake);
+    killSnake(state, snake, 'self');
     if (state.phase === 'playing') {
         checkRoundEnd(state);
     }

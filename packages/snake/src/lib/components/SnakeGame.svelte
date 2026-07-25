@@ -18,6 +18,7 @@
         isPlayerSpectating,
         computeStateUpdateEffects
     } from '$lib/client/gameSession/snakeSession';
+    import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -42,6 +43,7 @@
     let sidePanelOpen = $state(false);
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
+    let impactSpawns = $state<ImpactSpawn[]>([]);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     const seenEliminated = new Set<number>(untrack(() => initialState.eliminated));
 
@@ -191,8 +193,14 @@
         for (let i = 0; i < effects.wallDeaths; i++) {
             playSoundSafe(audioSystem, SOUNDS.WALL_HIT);
         }
-        for (let i = 0; i < effects.bodyDeaths; i++) {
+        for (let i = 0; i < effects.selfDeaths; i++) {
             playSoundSafe(audioSystem, SOUNDS.BODY_HIT);
+        }
+        if (effects.snakeCrashes.length > 0) {
+            impactSpawns = [...impactSpawns, ...effects.snakeCrashes];
+            for (let i = 0; i < effects.snakeCrashes.length; i++) {
+                playSoundSafe(audioSystem, SOUNDS.SNAKE_CRASH);
+            }
         }
         if (effects.countdownTick) {
             playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
@@ -262,7 +270,11 @@
             {#snippet main()}
                 <div class="arena-area">
                     <div class="arena-canvas-wrap">
-                        <ArenaCanvas gameState={latestState} overlayText={countdownText} />
+                        <ArenaCanvas
+                            gameState={latestState}
+                            overlayText={countdownText}
+                            {impactSpawns}
+                        />
                         <GameHUD state={latestState} bind:showResultOverlay />
                     </div>
                 </div>

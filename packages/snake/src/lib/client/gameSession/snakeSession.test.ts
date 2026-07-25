@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '$lib/game/state/SnakeStateFactory';
 import type { Player, SnakeState } from '$lib/game/entities/gameTypes';
-import {
-    computeStateUpdateEffects,
-    formatCountdownText,
-    inferDeathCause
-} from './snakeSession';
+import { computeStateUpdateEffects, formatCountdownText } from './snakeSession';
 
 const players: Player[] = [
     { slotIndex: 0, name: 'A', color: '#f00', isAI: false },
@@ -36,49 +32,61 @@ describe('snakeSession effects', () => {
 
         const effects = computeStateUpdateEffects(prev, next, new Set());
         expect(effects.foodEaten).toBe(1);
-        expect(effects.wallDeaths + effects.bodyDeaths).toBe(0);
+        expect(effects.wallDeaths + effects.selfDeaths + effects.snakeCrashes.length).toBe(0);
     });
 
-    it('classifies wall deaths near arena edge', () => {
-        const state = createInitialState('sn-fx-wall', players, {
-            boardPreset: 'small',
-            wrapBoard: false,
-            snakeThickness: 10,
-            totalRounds: 1
-        });
-        state.snakes[0]!.alive = false;
-        state.snakes[0]!.path = [{ x: 2, y: 100 }, { x: 20, y: 100 }];
-        state.eliminated = [0];
-
-        expect(inferDeathCause(state, 0)).toBe('wall');
-
-        const prev = createInitialState('sn-fx-wall-2', players, {
+    it('emits wall deaths from deathInfo', () => {
+        const prev = createInitialState('sn-fx-wall', players, {
             boardPreset: 'small',
             totalRounds: 1
         });
         const next = cloneState(prev);
         next.snakes[0]!.alive = false;
-        next.snakes[0]!.path = [{ x: 1, y: 50 }, { x: 20, y: 50 }];
+        next.snakes[0]!.path = [
+            { x: 1, y: 50 },
+            { x: 20, y: 50 }
+        ];
         next.eliminated = [0];
+        next.deathInfo = { 0: { cause: 'wall', x: 1, y: 50 } };
 
         const effects = computeStateUpdateEffects(prev, next, new Set());
         expect(effects.wallDeaths).toBe(1);
-        expect(effects.bodyDeaths).toBe(0);
+        expect(effects.selfDeaths).toBe(0);
+        expect(effects.snakeCrashes).toHaveLength(0);
     });
 
-    it('classifies mid-arena deaths as body hits', () => {
-        const state = createInitialState('sn-fx-body', players, {
+    it('emits snake crash spawns with color and impact point', () => {
+        const prev = createInitialState('sn-fx-crash', players, {
             boardPreset: 'small',
-            wrapBoard: false,
             snakeThickness: 10,
             totalRounds: 1
         });
-        state.snakes[1]!.alive = false;
-        state.snakes[1]!.path = [
-            { x: state.arenaWidth / 2, y: state.arenaHeight / 2 },
-            { x: state.arenaWidth / 2 - 20, y: state.arenaHeight / 2 }
-        ];
-        expect(inferDeathCause(state, 1)).toBe('body');
+        const next = cloneState(prev);
+        next.snakes[0]!.alive = false;
+        next.eliminated = [0];
+        next.deathInfo = { 0: { cause: 'snake', x: 200, y: 150 } };
+
+        const effects = computeStateUpdateEffects(prev, next, new Set());
+        expect(effects.snakeCrashes).toEqual([
+            { x: 200, y: 150, color: '#f00', thickness: 10 }
+        ]);
+        expect(effects.selfDeaths).toBe(0);
+        expect(effects.wallDeaths).toBe(0);
+    });
+
+    it('emits self deaths without crash VFX', () => {
+        const prev = createInitialState('sn-fx-self', players, {
+            boardPreset: 'small',
+            totalRounds: 1
+        });
+        const next = cloneState(prev);
+        next.snakes[1]!.alive = false;
+        next.eliminated = [1];
+        next.deathInfo = { 1: { cause: 'self', x: 100, y: 100 } };
+
+        const effects = computeStateUpdateEffects(prev, next, new Set());
+        expect(effects.selfDeaths).toBe(1);
+        expect(effects.snakeCrashes).toHaveLength(0);
     });
 
     it('detects countdown ticks, go, and round end', () => {

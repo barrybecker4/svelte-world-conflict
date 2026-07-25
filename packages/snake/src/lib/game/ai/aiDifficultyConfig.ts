@@ -11,6 +11,8 @@ export interface AiConfig {
     foodBias: number;
     /** Chance of a random exploratory turn when safe and due for a turn. */
     noiseChance: number;
+    /** Heading change (degrees) the arc planner commits to when turning. */
+    planHorizonDegrees: number;
 }
 
 const CONFIGS: Record<AiDifficulty, AiConfig> = {
@@ -19,21 +21,24 @@ const CONFIGS: Record<AiDifficulty, AiConfig> = {
         lookAheadWidths: 6,
         clearanceWidths: 1.2,
         foodBias: 0.35,
-        noiseChance: 0.01
+        noiseChance: 0.01,
+        planHorizonDegrees: 60
     },
     medium: {
         minTicksBetweenTurns: 12,
         lookAheadWidths: 8,
         clearanceWidths: 1.4,
         foodBias: 0.55,
-        noiseChance: 0.004
+        noiseChance: 0.004,
+        planHorizonDegrees: 90
     },
     hard: {
         minTicksBetweenTurns: 8,
         lookAheadWidths: 11,
         clearanceWidths: 1.6,
         foodBias: 0.7,
-        noiseChance: 0.001
+        noiseChance: 0.001,
+        planHorizonDegrees: 120
     }
 };
 

@@ -5,6 +5,7 @@ export const SOUNDS = {
     EAT: 'eat',
     WALL_HIT: 'wall_hit',
     BODY_HIT: 'body_hit',
+    SNAKE_CRASH: 'snake_crash',
     COUNTDOWN_TICK: 'countdown_tick',
     GO: 'go',
     ROUND_END: 'round_end',
@@ -40,6 +41,12 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         volume: EFFECT_VOLUME * 1.3,
         length: 0.22,
         rumble: 0.55
+    },
+    [SOUNDS.SNAKE_CRASH]: {
+        type: 'noise',
+        volume: EFFECT_VOLUME * 1.7,
+        length: 0.35,
+        rumble: 0.72
     },
     [SOUNDS.COUNTDOWN_TICK]: {
         type: 'note',

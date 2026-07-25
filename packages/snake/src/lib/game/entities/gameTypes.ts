@@ -85,6 +85,15 @@ export interface FoodItem {
     kind: FoodKind;
 }
 
+/** How a snake died this round (authoritative; used for SFX/VFX). */
+export type DeathCause = 'wall' | 'self' | 'snake';
+
+export interface DeathInfo {
+    cause: DeathCause;
+    x: number;
+    y: number;
+}
+
 export interface SnakeState {
     gameId: string;
     phase: GamePhase;
@@ -99,6 +108,8 @@ export interface SnakeState {
     nextFoodId: number;
     /** Slot indexes eliminated this round (in order). */
     eliminated: number[];
+    /** Per-slot death cause and impact point for this round. */
+    deathInfo: Record<number, DeathInfo>;
     roundNumber: number;
     totalRounds: number;
     roundWins: Record<number, number>;

@@ -36,6 +36,7 @@ export function createInitialState(
         foods: [],
         nextFoodId: 1,
         eliminated: [],
+        deathInfo: {},
         roundNumber: 1,
         totalRounds: gameplaySettings.totalRounds,
         roundWins,

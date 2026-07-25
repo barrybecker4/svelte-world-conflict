@@ -1,6 +1,6 @@
 import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
+import type { DeathCause, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
 
 export function isPlayerSpectating(
     localSlotIndex: number | null,
@@ -51,13 +51,19 @@ export async function connectSnakeRoom(options: {
     return { roomError: null };
 }
 
-export type DeathCause = 'wall' | 'body';
+export interface SnakeCrashSpawn {
+    x: number;
+    y: number;
+    color: string;
+    thickness: number;
+}
 
 export interface StateUpdateEffects {
     justFinished: boolean;
     foodEaten: number;
     wallDeaths: number;
-    bodyDeaths: number;
+    selfDeaths: number;
+    snakeCrashes: SnakeCrashSpawn[];
     countdownTick: boolean;
     roundStarted: boolean;
     roundEnded: boolean;
@@ -77,19 +83,23 @@ function countFoodEaten(prevState: SnakeState, newState: SnakeState): number {
     return eaten;
 }
 
-/** Heuristic: after a wall death the head is still at/near the arena edge. */
-export function inferDeathCause(state: SnakeState, slotIndex: number): DeathCause {
-    if (state.gameplaySettings.wrapBoard) return 'body';
+/** Fallback when older snapshots lack deathInfo. */
+function inferDeathCauseFallback(state: SnakeState, slotIndex: number): DeathCause {
+    if (state.gameplaySettings.wrapBoard) return 'self';
     const snake = state.snakes[slotIndex];
     const head = snake?.path[0];
-    if (!head) return 'body';
+    if (!head) return 'self';
 
     const r = state.gameplaySettings.snakeThickness / 2;
     const margin = r + state.gameplaySettings.snakeThickness * 0.35;
     const { arenaWidth: w, arenaHeight: h } = state.gameplaySettings;
     const nearWall =
         head.x <= margin || head.x >= w - margin || head.y <= margin || head.y >= h - margin;
-    return nearWall ? 'wall' : 'body';
+    return nearWall ? 'wall' : 'self';
+}
+
+function playerColor(state: SnakeState, slotIndex: number): string {
+    return state.players.find(p => p.slotIndex === slotIndex)?.color ?? '#f8fafc';
 }
 
 export function computeStateUpdateEffects(
@@ -98,14 +108,31 @@ export function computeStateUpdateEffects(
     seenEliminated: Set<number>
 ): StateUpdateEffects {
     let wallDeaths = 0;
-    let bodyDeaths = 0;
+    let selfDeaths = 0;
+    const snakeCrashes: SnakeCrashSpawn[] = [];
+    const thickness = newState.gameplaySettings.snakeThickness;
+
     for (const id of newState.eliminated) {
         if (seenEliminated.has(id)) continue;
         seenEliminated.add(id);
-        if (inferDeathCause(newState, id) === 'wall') {
+
+        const info = newState.deathInfo?.[id];
+        const cause = info?.cause ?? inferDeathCauseFallback(newState, id);
+        const head = newState.snakes[id]?.path[0];
+        const x = info?.x ?? head?.x ?? 0;
+        const y = info?.y ?? head?.y ?? 0;
+
+        if (cause === 'wall') {
             wallDeaths += 1;
+        } else if (cause === 'snake') {
+            snakeCrashes.push({
+                x,
+                y,
+                color: playerColor(newState, id),
+                thickness
+            });
         } else {
-            bodyDeaths += 1;
+            selfDeaths += 1;
         }
     }
 
@@ -116,7 +143,8 @@ export function computeStateUpdateEffects(
         justFinished: didPhaseJustFinish(prevState.phase, newState.phase),
         foodEaten: countFoodEaten(prevState, newState),
         wallDeaths,
-        bodyDeaths,
+        selfDeaths,
+        snakeCrashes,
         countdownTick:
             prevSecond !== null && nextSecond !== null && nextSecond < prevSecond,
         roundStarted: prevState.phase === 'countdown' && newState.phase === 'playing',

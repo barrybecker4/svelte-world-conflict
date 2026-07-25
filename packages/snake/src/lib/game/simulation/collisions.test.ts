@@ -61,6 +61,39 @@ describe('snake rounds / collisions', () => {
 
         expect(a.alive).toBe(false);
         expect(b.alive).toBe(false);
+        expect(state.deathInfo[0]?.cause).toBe('snake');
+        expect(state.deathInfo[1]?.cause).toBe('snake');
+        expect(state.deathInfo[0]?.x).toBeCloseTo(102.5, 5);
+        expect(state.deathInfo[0]?.y).toBeCloseTo(100, 5);
+    });
+
+    it('records snake cause when head hits another body', () => {
+        const state = createInitialState('sn-body-hit', players, {
+            boardPreset: 'small',
+            snakeThickness: 10,
+            totalRounds: 1,
+            wrapBoard: true
+        });
+        state.phase = 'playing';
+        const a = state.snakes[0]!;
+        const b = state.snakes[1]!;
+        // A head into B's body (well past B's head skip region)
+        a.path = [
+            { x: 100, y: 104 },
+            { x: 100, y: 124 }
+        ];
+        b.path = [
+            { x: 160, y: 100 },
+            { x: 40, y: 100 }
+        ];
+        a.length = 20;
+        b.length = 120;
+
+        resolveCollisions(state);
+
+        expect(a.alive).toBe(false);
+        expect(b.alive).toBe(true);
+        expect(state.deathInfo[0]).toMatchObject({ cause: 'snake', x: 100, y: 104 });
     });
 
     it('longerWins head-on keeps the longer snake', () => {
