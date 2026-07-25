@@ -28,7 +28,6 @@
         onTurnAngleChange: (v: number) => void;
         onFoodCountChange: (v: number) => void;
         onFoodKindChange: (v: FoodKind) => void;
-        onWrapChange: (v: boolean) => void;
         onHeadOnChange: (v: HeadOnMode) => void;
         onRoundsChange: (v: number) => void;
     }
@@ -43,7 +42,7 @@
         turnAngleDegrees,
         foodCount,
         foodKind,
-        wrapBoard,
+        wrapBoard = $bindable(false),
         headOnMode,
         totalRounds,
         onBoardPresetChange,
@@ -55,7 +54,6 @@
         onTurnAngleChange,
         onFoodCountChange,
         onFoodKindChange,
-        onWrapChange,
         onHeadOnChange,
         onRoundsChange
     }: Props = $props();
@@ -243,17 +241,10 @@
         />
     </div>
 
-    <div class="setting-row checkbox-row">
-        <label>
-            <input
-                type="checkbox"
-                checked={wrapBoard}
-                onchange={e => onWrapChange((e.target as HTMLInputElement).checked)}
-                data-testid="wrap-checkbox"
-            />
-            Wrap (toroidal board)
-        </label>
-    </div>
+    <label class="setting-checkbox">
+        <input type="checkbox" bind:checked={wrapBoard} data-testid="wrap-checkbox" />
+        Wrap board (no walls)
+    </label>
 
     <div class="setting-row">
         <span class="setting-label">Head-on collisions</span>
@@ -322,10 +313,16 @@
         background: color-mix(in srgb, var(--game-accent-primary, #4ade80) 25%, transparent);
         border-color: var(--game-accent-primary, #4ade80);
     }
-    .checkbox-row label {
+    .setting-checkbox {
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
+        color: var(--color-text-muted, #94a3b8);
+        cursor: pointer;
+    }
+    .setting-checkbox input {
+        accent-color: var(--game-accent-primary, #4ade80);
+        cursor: pointer;
     }
 </style>

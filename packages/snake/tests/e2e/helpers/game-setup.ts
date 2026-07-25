@@ -25,7 +25,11 @@ export async function navigateToGame(page: Page, gameId: string): Promise<void> 
     await page.goto(`/game/${gameId}`);
 }
 
-export async function createSnakeSoloViaApi(page: Page, playerName: string): Promise<{ gameId: string }> {
+export async function createSnakeSoloViaApi(
+    page: Page,
+    playerName: string,
+    settings: Record<string, unknown> = {}
+): Promise<{ gameId: string }> {
     const response = await page.request.post('/api/game/new', {
         data: {
             playerName,
@@ -37,7 +41,8 @@ export async function createSnakeSoloViaApi(page: Page, playerName: string): Pro
             settings: {
                 boardPreset: 'small',
                 speed: 5,
-                totalRounds: 1
+                totalRounds: 1,
+                ...settings
             }
         },
         timeout: 10000

@@ -6,16 +6,40 @@ export function dist(a: Point, b: Point): number {
     return Math.hypot(dx, dy);
 }
 
+/**
+ * Sentinel between polyline pieces after a toroidal wrap.
+ * Must survive JSON (NaN/Infinity become null) — use a coordinate far outside any arena.
+ */
+const PATH_BREAK_COORD = -1e9;
+
+export function createPathBreak(): Point {
+    return { x: PATH_BREAK_COORD, y: PATH_BREAK_COORD };
+}
+
+export function isPathBreak(p: Point): boolean {
+    return p.x <= PATH_BREAK_COORD / 2 && p.y <= PATH_BREAK_COORD / 2;
+}
+
 export function polylineLength(path: Point[]): number {
     let total = 0;
     for (let i = 0; i < path.length - 1; i++) {
-        total += dist(path[i]!, path[i + 1]!);
+        const a = path[i]!;
+        const b = path[i + 1]!;
+        if (isPathBreak(a) || isPathBreak(b)) continue;
+        total += dist(a, b);
     }
     return total;
 }
 
+function dropTrailingBreaks(path: Point[]): void {
+    while (path.length > 0 && isPathBreak(path[path.length - 1]!)) {
+        path.pop();
+    }
+}
+
 /** Trim from the tail so polyline length <= targetLength. Mutates path. */
 export function trimPolylineToLength(path: Point[], targetLength: number): void {
+    dropTrailingBreaks(path);
     if (path.length < 2) return;
     if (targetLength <= 0) {
         path.length = 1;
@@ -26,10 +50,19 @@ export function trimPolylineToLength(path: Point[], targetLength: number): void 
     while (path.length > 2 && total > targetLength) {
         const last = path[path.length - 1]!;
         const prev = path[path.length - 2]!;
+
+        if (isPathBreak(last) || isPathBreak(prev)) {
+            path.pop();
+            dropTrailingBreaks(path);
+            total = polylineLength(path);
+            continue;
+        }
+
         const seg = dist(prev, last);
         if (total - seg >= targetLength) {
             path.pop();
             total -= seg;
+            dropTrailingBreaks(path);
             continue;
         }
         const keep = targetLength - (total - seg);
@@ -39,6 +72,11 @@ export function trimPolylineToLength(path: Point[], targetLength: number): void 
             y: prev.y + (last.y - prev.y) * t
         };
         return;
+    }
+
+    // Head + break (+ …) with no measurable length — keep head only if needed.
+    while (path.length > 1 && isPathBreak(path[1]!)) {
+        path.splice(1, 1);
     }
 }
 
@@ -65,13 +103,59 @@ export function pointToSegmentDistance(p: Point, a: Point, b: Point): number {
     return Math.hypot(p.x - cx, p.y - cy);
 }
 
+function pointToSegmentDistanceToroidal(
+    p: Point,
+    a: Point,
+    b: Point,
+    width: number,
+    height: number
+): number {
+    let min = Infinity;
+    for (const ox of [-width, 0, width]) {
+        for (const oy of [-height, 0, height]) {
+            min = Math.min(
+                min,
+                pointToSegmentDistance(
+                    p,
+                    { x: a.x + ox, y: a.y + oy },
+                    { x: b.x + ox, y: b.y + oy }
+                )
+            );
+        }
+    }
+    return min;
+}
+
+export function toroidalDistance(
+    a: Point,
+    b: Point,
+    width: number,
+    height: number
+): number {
+    let dx = Math.abs(a.x - b.x);
+    let dy = Math.abs(a.y - b.y);
+    if (dx > width / 2) dx = width - dx;
+    if (dy > height / 2) dy = height - dy;
+    return Math.hypot(dx, dy);
+}
+
+export interface PolylineDistanceOptions {
+    wrapWidth?: number;
+    wrapHeight?: number;
+}
+
 /** Min distance from point to polyline, skipping the first `skipDistance` along the path from the head. */
 export function distanceToPolylineSkippingNeck(
     point: Point,
     path: Point[],
-    skipDistance: number
+    skipDistance: number,
+    opts?: PolylineDistanceOptions
 ): number {
     if (path.length < 2) return Infinity;
+
+    const wrapW = opts?.wrapWidth;
+    const wrapH = opts?.wrapHeight;
+    const toroidal = wrapW != null && wrapH != null && wrapW > 0 && wrapH > 0;
 
     let skipped = 0;
     let min = Infinity;
@@ -79,6 +163,8 @@ export function distanceToPolylineSkippingNeck(
     for (let i = 0; i < path.length - 1; i++) {
         const a = path[i]!;
         const b = path[i + 1]!;
+        if (isPathBreak(a) || isPathBreak(b)) continue;
+
         const segLen = dist(a, b);
 
         if (skipped + segLen <= skipDistance) {
@@ -96,7 +182,10 @@ export function distanceToPolylineSkippingNeck(
             skipped = skipDistance;
         }
 
-        min = Math.min(min, pointToSegmentDistance(point, start, b));
+        const d = toroidal
+            ? pointToSegmentDistanceToroidal(point, start, b, wrapW, wrapH)
+            : pointToSegmentDistance(point, start, b);
+        min = Math.min(min, d);
         skipped += segLen;
     }
 

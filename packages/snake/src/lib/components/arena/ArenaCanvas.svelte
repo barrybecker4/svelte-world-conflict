@@ -70,6 +70,7 @@
 
 <div
     class="arena-wrapper"
+    class:wrap-board={gameState.gameplaySettings.wrapBoard}
     style="--arena-w: {gameState.arenaWidth}; --arena-h: {gameState.arenaHeight}"
     data-testid="arena-canvas"
 >
@@ -88,6 +89,12 @@
         border: 2px solid rgba(74, 222, 128, 0.35);
         border-radius: 8px;
         box-shadow: 0 0 30px rgba(74, 222, 128, 0.12);
+    }
+
+    .arena-wrapper.wrap-board {
+        border-color: transparent;
+        box-shadow: none;
+        border-radius: 0;
     }
 
     .arena-canvas {

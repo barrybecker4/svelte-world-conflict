@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+    createPathBreak,
     dist,
+    isPathBreak,
     polylineLength,
     trimPolylineToLength,
     wrapPoint,
@@ -12,6 +14,19 @@ describe('geometry', () => {
         expect(polylineLength([{ x: 0, y: 0 }, { x: 3, y: 4 }])).toBe(5);
     });
 
+    it('ignores path breaks when measuring length', () => {
+        const breakPt = createPathBreak();
+        expect(
+            polylineLength([
+                { x: 0, y: 0 },
+                { x: 5, y: 0 },
+                breakPt,
+                { x: 100, y: 0 },
+                { x: 110, y: 0 }
+            ])
+        ).toBe(15);
+    });
+
     it('trims polyline to target length', () => {
         const path = [
             { x: 0, y: 0 },
@@ -21,6 +36,19 @@ describe('geometry', () => {
         trimPolylineToLength(path, 12);
         expect(polylineLength(path)).toBeCloseTo(12, 5);
         expect(path[0]).toEqual({ x: 0, y: 0 });
+    });
+
+    it('trims across path breaks without spanning the break', () => {
+        const path = [
+            { x: 0, y: 0 },
+            { x: 10, y: 0 },
+            createPathBreak(),
+            { x: 90, y: 0 },
+            { x: 100, y: 0 }
+        ];
+        trimPolylineToLength(path, 12);
+        expect(polylineLength(path)).toBeCloseTo(12, 5);
+        expect(path.some(p => p.x <= -1e8)).toBe(true);
     });
 
     it('wraps points toroidally', () => {
@@ -38,5 +66,26 @@ describe('geometry', () => {
         const d = distanceToPolylineSkippingNeck({ x: 2, y: 0 }, path, 8);
         expect(d).toBeGreaterThan(1);
         expect(dist(path[0]!, path[1]!)).toBe(10);
+    });
+
+    it('measures toroidal distance to a body across the seam', () => {
+        const path = [
+            { x: 5, y: 50 },
+            { x: 20, y: 50 }
+        ];
+        const d = distanceToPolylineSkippingNeck(
+            { x: 195, y: 50 },
+            path,
+            0,
+            { wrapWidth: 200, wrapHeight: 100 }
+        );
+        expect(d).toBeLessThan(15);
+    });
+
+    it('path breaks survive JSON round-trip', () => {
+        const path = [{ x: 1, y: 2 }, createPathBreak(), { x: 3, y: 4 }];
+        const restored = JSON.parse(JSON.stringify(path)) as typeof path;
+        expect(isPathBreak(restored[1]!)).toBe(true);
+        expect(polylineLength(restored)).toBe(0);
     });
 });

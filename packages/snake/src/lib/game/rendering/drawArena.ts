@@ -1,34 +1,51 @@
 import type { FoodKind } from '$lib/game/constants/gameConstants';
 import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { SnakeState } from '$lib/game/entities/gameTypes';
+import type { Point, SnakeState } from '$lib/game/entities/gameTypes';
+import { isPathBreak } from '$lib/game/simulation/geometry';
 
 function drawSnake(
     ctx: CanvasRenderingContext2D,
-    path: { x: number; y: number }[],
+    path: Point[],
     thickness: number,
     color: string,
     alpha: number
 ): void {
-    if (path.length < 2) return;
+    if (path.length < 1) return;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = color;
     ctx.lineWidth = thickness;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    let drawing = false;
     ctx.beginPath();
-    ctx.moveTo(path[0]!.x, path[0]!.y);
-    for (let i = 1; i < path.length; i++) {
-        ctx.lineTo(path[i]!.x, path[i]!.y);
+    for (const p of path) {
+        if (isPathBreak(p)) {
+            if (drawing) {
+                ctx.stroke();
+                ctx.beginPath();
+                drawing = false;
+            }
+            continue;
+        }
+        if (!drawing) {
+            ctx.moveTo(p.x, p.y);
+            drawing = true;
+        } else {
+            ctx.lineTo(p.x, p.y);
+        }
     }
-    ctx.stroke();
+    if (drawing) ctx.stroke();
 
     // Head
-    const head = path[0]!;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(head.x, head.y, thickness / 2, 0, Math.PI * 2);
-    ctx.fill();
+    const head = path.find(p => !isPathBreak(p));
+    if (head) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, thickness / 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
     ctx.restore();
 }
 

@@ -223,7 +223,11 @@
         <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
     </div>
 {:else}
-    <div class="game-container" data-testid="game-interface">
+    <div
+        class="game-container"
+        data-testid="game-interface"
+        data-wrap-board={latestState.gameplaySettings.wrapBoard ? 'true' : 'false'}
+    >
         <CollapsibleSidePanel bind:open={sidePanelOpen}>
             {#snippet panel()}
                 <GameInfoPanel

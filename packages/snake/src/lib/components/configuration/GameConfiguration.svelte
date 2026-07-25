@@ -132,7 +132,12 @@
 
         <Section title="" borderBottom={true} padding="0">
             <details class="arena-settings-details" data-testid="arena-settings">
-                <summary class="arena-settings-summary">Arena Settings</summary>
+                <summary class="arena-settings-summary">
+                    Arena Settings
+                    <span class="arena-settings-meta"
+                        >{boardPreset} · {wrapBoard ? 'wrap' : 'walls'}</span
+                    >
+                </summary>
                 <div class="arena-settings-panel">
                     <GameSettingsPanel
                         {boardPreset}
@@ -144,7 +149,7 @@
                         {turnAngleDegrees}
                         {foodCount}
                         {foodKind}
-                        {wrapBoard}
+                        bind:wrapBoard
                         {headOnMode}
                         {totalRounds}
                         onBoardPresetChange={v => (boardPreset = v)}
@@ -156,7 +161,6 @@
                         onTurnAngleChange={v => (turnAngleDegrees = v)}
                         onFoodCountChange={v => (foodCount = v)}
                         onFoodKindChange={v => (foodKind = v)}
-                        onWrapChange={v => (wrapBoard = v)}
                         onHeadOnChange={v => (headOnMode = v)}
                         onRoundsChange={v => (totalRounds = v)}
                     />
@@ -226,6 +230,16 @@
         font-weight: 600;
         line-height: 1.4;
         user-select: none;
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .arena-settings-meta {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--text-tertiary, #94a3b8);
+        text-transform: lowercase;
     }
     .arena-settings-summary::-webkit-details-marker {
         display: none;

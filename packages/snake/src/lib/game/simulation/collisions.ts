@@ -1,6 +1,12 @@
 import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { DeathCause, Point, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
-import { distanceToPolylineSkippingNeck, wrapPoint } from './geometry';
+import {
+    createPathBreak,
+    distanceToPolylineSkippingNeck,
+    isPathBreak,
+    toroidalDistance,
+    wrapPoint
+} from './geometry';
 
 function impactPoint(snake: SnakeEntity, override?: Point): Point {
     if (override) return { x: override.x, y: override.y };
@@ -27,14 +33,20 @@ export function killSnake(
 
 export function applyWallOrWrap(state: SnakeState, snake: SnakeEntity): void {
     const head = snake.path[0];
-    if (!head) return;
+    if (!head || isPathBreak(head)) return;
     const r = state.gameplaySettings.snakeThickness / 2;
     const { arenaWidth: w, arenaHeight: h, wrapBoard } = state.gameplaySettings;
 
     if (wrapBoard) {
         const wrapped = wrapPoint(head, w, h);
-        head.x = wrapped.x;
-        head.y = wrapped.y;
+        if (wrapped.x !== head.x || wrapped.y !== head.y) {
+            head.x = wrapped.x;
+            head.y = wrapped.y;
+            // Break the polyline so length/collision/draw do not span the arena.
+            if (!snake.path[1] || !isPathBreak(snake.path[1])) {
+                snake.path.splice(1, 0, createPathBreak());
+            }
+        }
         return;
     }
 
@@ -43,16 +55,31 @@ export function applyWallOrWrap(state: SnakeState, snake: SnakeEntity): void {
     }
 }
 
-function headsCollide(a: SnakeEntity, b: SnakeEntity, thickness: number): boolean {
+function headsCollide(
+    a: SnakeEntity,
+    b: SnakeEntity,
+    thickness: number,
+    wrap: boolean,
+    w: number,
+    h: number
+): boolean {
     const ha = a.path[0];
     const hb = b.path[0];
-    if (!ha || !hb) return false;
+    if (!ha || !hb || isPathBreak(ha) || isPathBreak(hb)) return false;
+    if (wrap) return toroidalDistance(ha, hb, w, h) < thickness;
     return Math.hypot(ha.x - hb.x, ha.y - hb.y) < thickness;
 }
 
-function headHitsBody(headSnake: SnakeEntity, bodySnake: SnakeEntity, thickness: number): boolean {
+function headHitsBody(
+    headSnake: SnakeEntity,
+    bodySnake: SnakeEntity,
+    thickness: number,
+    wrap: boolean,
+    w: number,
+    h: number
+): boolean {
     const head = headSnake.path[0];
-    if (!head || bodySnake.path.length < 2) return false;
+    if (!head || isPathBreak(head) || bodySnake.path.length < 2) return false;
 
     // Own neck grace; other snakes skip their head (handled by head-on rules).
     const skip =
@@ -60,13 +87,21 @@ function headHitsBody(headSnake: SnakeEntity, bodySnake: SnakeEntity, thickness:
             ? SNAKE_CONSTANTS.NECK_GRACE_WIDTHS * thickness
             : thickness;
 
-    const d = distanceToPolylineSkippingNeck(head, bodySnake.path, skip);
+    const d = distanceToPolylineSkippingNeck(
+        head,
+        bodySnake.path,
+        skip,
+        wrap ? { wrapWidth: w, wrapHeight: h } : undefined
+    );
     return d < thickness;
 }
 
 /** Resolve deaths for all living snakes after movement. */
 export function resolveCollisions(state: SnakeState): void {
     const thickness = state.gameplaySettings.snakeThickness;
+    const wrap = state.gameplaySettings.wrapBoard;
+    const w = state.gameplaySettings.arenaWidth;
+    const h = state.gameplaySettings.arenaHeight;
     const living = Object.values(state.snakes).filter(s => s.alive);
 
     for (const snake of living) {
@@ -83,7 +118,7 @@ export function resolveCollisions(state: SnakeState): void {
         for (let j = i + 1; j < aliveForHeads.length; j++) {
             const a = aliveForHeads[i]!;
             const b = aliveForHeads[j]!;
-            if (!headsCollide(a, b, thickness)) continue;
+            if (!headsCollide(a, b, thickness, wrap, w, h)) continue;
 
             const ha = a.path[0]!;
             const hb = b.path[0]!;
@@ -112,7 +147,7 @@ export function resolveCollisions(state: SnakeState): void {
     for (const snake of stillAlive()) {
         for (const other of Object.values(state.snakes)) {
             if (!other.alive) continue;
-            if (headHitsBody(snake, other, thickness)) {
+            if (headHitsBody(snake, other, thickness, wrap, w, h)) {
                 const cause: DeathCause =
                     other.slotIndex === snake.slotIndex ? 'self' : 'snake';
                 killSnake(state, snake, cause);

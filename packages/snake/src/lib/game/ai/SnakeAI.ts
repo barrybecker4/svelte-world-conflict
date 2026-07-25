@@ -1,7 +1,11 @@
 import { normalizeAngle } from 'multiplayer-framework/shared';
 import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { Point, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
-import { distanceToPolylineSkippingNeck } from '$lib/game/simulation/geometry';
+import {
+    distanceToPolylineSkippingNeck,
+    wrapPoint,
+    type PolylineDistanceOptions
+} from '$lib/game/simulation/geometry';
 import { getAiConfig, type AiConfig } from './aiDifficultyConfig';
 import { getStateRng, persistRngState } from './stateRng';
 
@@ -25,17 +29,18 @@ function bodyClearance(
     point: Point,
     own: SnakeEntity,
     others: SnakeEntity[],
-    thickness: number
+    thickness: number,
+    wrapOpts?: PolylineDistanceOptions
 ): number {
     const neckSkip = SNAKE_CONSTANTS.NECK_GRACE_WIDTHS * thickness;
     let best = Infinity;
 
-    const ownDist = distanceToPolylineSkippingNeck(point, own.path, neckSkip);
+    const ownDist = distanceToPolylineSkippingNeck(point, own.path, neckSkip, wrapOpts);
     best = Math.min(best, ownDist);
 
     for (const other of others) {
         if (!other.alive || other.slotIndex === own.slotIndex) continue;
-        const d = distanceToPolylineSkippingNeck(point, other.path, thickness);
+        const d = distanceToPolylineSkippingNeck(point, other.path, thickness, wrapOpts);
         best = Math.min(best, d);
     }
 
@@ -129,6 +134,11 @@ function scoreCommittedTurn(
 
         x += Math.cos(heading) * step;
         y += Math.sin(heading) * step;
+        if (wrap) {
+            const wrapped = wrapPoint({ x, y }, w, h);
+            x = wrapped.x;
+            y = wrapped.y;
+        }
         traveled += step;
         ticksUntilTurn -= 1;
         tipX = x;
@@ -136,7 +146,8 @@ function scoreCommittedTurn(
 
         const point = { x, y };
         const wall = wallClearanceAtPoint(point, w, h, wrap, margin);
-        const body = bodyClearance(point, snake, others, thickness);
+        const wrapOpts = wrap ? { wrapWidth: w, wrapHeight: h } : undefined;
+        const body = bodyClearance(point, snake, others, thickness, wrapOpts);
         const clear = Math.min(wall, body);
 
         if (!wrap && wall < lethalWall) return -1000;

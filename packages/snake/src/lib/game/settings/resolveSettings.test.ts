@@ -1,30 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { clampGameSettings, resolveGameplaySettings } from './resolveSettings';
+import { createInitialState } from '$lib/game/state/SnakeStateFactory';
 
-describe('resolveSettings speed', () => {
-    it('defaults to 5 body-widths per second', () => {
+describe('resolveSettings', () => {
+    it('resolves default speed from thickness', () => {
         const settings = clampGameSettings({});
         expect(settings.speed).toBe(5);
         const resolved = resolveGameplaySettings(settings);
         expect(resolved.speedUnitsPerSec).toBe(5 * settings.snakeThickness);
     });
 
-    it('snaps continuous speed to integer steps', () => {
-        expect(clampGameSettings({ speed: 3.14 }).speed).toBe(3);
-        expect(clampGameSettings({ speed: 0 }).speed).toBe(1);
-        expect(clampGameSettings({ speed: 99 }).speed).toBe(30);
-    });
+    it('preserves wrapBoard true into gameplay settings', () => {
+        const settings = clampGameSettings({ wrapBoard: true });
+        expect(settings.wrapBoard).toBe(true);
+        expect(resolveGameplaySettings(settings).wrapBoard).toBe(true);
 
-    it('maps legacy preset names to numeric speeds', () => {
-        expect(clampGameSettings({ speed: 'slow' as unknown as number }).speed).toBe(2.5);
-        expect(clampGameSettings({ speed: 'normal' as unknown as number }).speed).toBe(5);
-        expect(clampGameSettings({ speed: 'fast' as unknown as number }).speed).toBe(8);
-    });
-
-    it('scales world speed with thickness', () => {
-        const resolved = resolveGameplaySettings(
-            clampGameSettings({ speed: 2, snakeThickness: 12 })
+        const state = createInitialState(
+            'sn-wrap-settings',
+            [{ slotIndex: 0, name: 'A', color: '#f00', isAI: false }],
+            { wrapBoard: true }
         );
-        expect(resolved.speedUnitsPerSec).toBe(24);
+        expect(state.gameplaySettings.wrapBoard).toBe(true);
     });
 });

@@ -24,6 +24,9 @@
 <div class="hud" data-testid="game-hud">
     <div class="hud-left">
         Round {state.roundNumber}/{state.totalRounds}
+        {#if state.gameplaySettings.wrapBoard}
+            <span class="wrap-badge" data-testid="wrap-mode-badge">Wrap</span>
+        {/if}
         {#if state.phase === 'interstitial'}
             <span class="muted">
                 {#if state.roundWinnerId !== undefined}
@@ -107,6 +110,23 @@
     }
     .muted {
         opacity: 0.75;
+    }
+    .wrap-badge {
+        margin-left: 0.4rem;
+        padding: 0.1rem 0.45rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: #bbf7d0;
+        background: rgba(74, 222, 128, 0.18);
+        border: 1px solid rgba(74, 222, 128, 0.45);
+    }
+    .hud-left {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.15rem;
     }
     .overlay {
         position: fixed;
