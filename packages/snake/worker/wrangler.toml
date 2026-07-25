@@ -29,7 +29,7 @@ vars = { SHARED_STATE_WORKER_URL = "https://multiplayer-games-websocket.barrybec
 
 [[env.production.kv_namespaces]]
 binding = "SNAKE_KV"
-id = "ede927ec9824480a826da32f105f4715"
+id = "85557616a98c4fc08b50d5aa99cfad66"
 
 [[env.production.durable_objects.bindings]]
 name = "SNAKE_ROOM"
