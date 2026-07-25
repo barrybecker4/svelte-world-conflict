@@ -3,7 +3,9 @@
     import { goto } from '$app/navigation';
     import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
+    import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
     import type { SnakeState } from '$lib/game/entities/gameTypes';
+    import type { SnakeAction } from '$lib/game/actions/types';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { SnakeRoomWebSocketClient } from '$lib/client/websocket/SnakeRoomWebSocketClient';
     import { SnakeSyncClient, cloneGameState } from '$lib/client/sync/SnakeSyncClient';
@@ -13,7 +15,6 @@
     import { VERSION } from '$lib/version';
     import { audioSystem, playSoundSafe, SOUNDS } from '$lib/client/audio';
     import {
-        connectSnakeRoom,
         formatCountdownText,
         isPlayerSpectating,
         computeStateUpdateEffects
@@ -26,6 +27,10 @@
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the snake room worker, run from the repo root:\nnpm run dev -w snake\nThen refresh this page.';
+    const OFFLINE_MESSAGE =
+        'Not connected to room worker (localhost:8794). Run npm run dev from packages/snake and confirm the ROOM process is up.';
+    const GAP_LOST_MESSAGE =
+        'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
 
     interface Props {
         gameId: string;
@@ -50,7 +55,7 @@
     const roomClient = new SnakeRoomWebSocketClient();
     const syncClient = new SnakeSyncClient();
     const inputHandler = new InputHandler();
-    let snapshotResyncInFlight = false;
+    let matchSession: TickRoomMatchSession<SnakeAction> | null = null;
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.snakes));
 
@@ -76,9 +81,9 @@
 
     function submitTurn(direction: -1 | 1) {
         const slot = controlRef.slotIndex;
-        if (slot === null || !controlRef.enabled) return;
+        if (slot === null || !controlRef.enabled || !matchSession) return;
         // Arrows and WASD both call this for the local seat only.
-        roomClient.submitAction({ type: 'turn', slotIndex: slot, direction });
+        matchSession.submit({ type: 'turn', slotIndex: slot, direction });
     }
 
     function localPlayerWon(state: SnakeState): boolean {
@@ -111,54 +116,24 @@
         syncClient.onStateChange((newState, prev) => {
             handleAuthoritativeUpdate(newState, prev);
         });
-
         syncClient.reset(initialState);
 
-        roomClient.onGameSnapshot(msg => {
-            snapshotResyncInFlight = false;
-            syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
-        });
-
-        roomClient.onGameAction(msg => {
-            const result = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
-            if (result === 'ok' || result === 'duplicate' || result === 'stale') {
-                return;
-            }
-            const state = syncClient.getSnapshot().state;
-            if (state?.phase === 'finished' || snapshotResyncInFlight) {
-                return;
-            }
-            if (!roomClient.isConnected()) {
-                roomError = 'Lost room WebSocket during play. Reconnect or restart the snake room worker.';
-                return;
-            }
-            snapshotResyncInFlight = true;
-            logger.warn(`[Snake] Seq ${result}; requesting room snapshot (seq=${msg.seq})`);
-            roomClient.requestSnapshot();
-        });
-
-        roomClient.onConnectionChange(connected => {
-            isConnected = connected;
-            if (connected) {
-                roomError = null;
-            } else {
-                snapshotResyncInFlight = false;
+        matchSession = createTickRoomMatchSession({
+            room: roomClient,
+            sync: syncClient,
+            offlineMessage: OFFLINE_MESSAGE,
+            gapLostMessage: GAP_LOST_MESSAGE,
+            onConnected: connected => {
+                isConnected = connected;
+            },
+            onRoomError: error => {
+                roomError = error;
+                if (error) {
+                    logger.error('[SnakeGame]', error);
+                }
             }
         });
-
-        roomClient.startPingInterval();
-
-        const connectResult = await connectSnakeRoom({
-            gameId,
-            localSlotIndex,
-            connectRoom: roomClient.connect.bind(roomClient),
-            isRoomConnected: () => roomClient.isConnected()
-        });
-
-        if (connectResult.roomError) {
-            roomError = connectResult.roomError;
-            logger.error('[SnakeGame]', roomError);
-        }
+        await matchSession.start(gameId, localSlotIndex);
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(submitTurn);
@@ -167,7 +142,7 @@
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         inputHandler.stop();
-        roomClient.disconnect();
+        matchSession?.destroy();
     });
 
     $effect(() => {

@@ -19,32 +19,3 @@ export function formatCountdownText(phase: GamePhase, countdownTicksRemaining: n
     const seconds = Math.ceil(countdownTicksRemaining / WARFRONT_CONSTANTS.TICK_RATE_HZ);
     return String(seconds);
 }
-
-export interface ConnectRoomResult {
-    roomError: string | null;
-}
-
-/** Connect to the room WebSocket only — page load already bootstrapped state via HTTP. */
-export async function connectWarfrontRoom(options: {
-    gameId: string;
-    connectRoom: (gameId: string, localSlotIndex: number | null) => Promise<void>;
-    isRoomConnected: () => boolean;
-    localSlotIndex: number | null;
-}): Promise<ConnectRoomResult> {
-    try {
-        await options.connectRoom(options.gameId, options.localSlotIndex);
-    } catch (error) {
-        return {
-            roomError: `Room WebSocket connect failed: ${error instanceof Error ? error.message : 'unknown error'}`
-        };
-    }
-
-    if (!options.isRoomConnected()) {
-        return {
-            roomError:
-                'Not connected to room worker. Run npm run dev -w warfront from the repo root and confirm the ROOM process is up.'
-        };
-    }
-
-    return { roomError: null };
-}

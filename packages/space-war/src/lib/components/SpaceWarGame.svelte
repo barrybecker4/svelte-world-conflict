@@ -3,7 +3,14 @@
     import { goto } from '$app/navigation';
     import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
+    import {
+        createTickRoomMatchSession,
+        NetworkDiagnostics,
+        type DiagSnapshot,
+        type TickRoomMatchSession
+    } from 'multiplayer-framework/client';
     import type { SpaceWarState, ShipControl } from '$lib/game/entities/gameTypes';
+    import type { SpaceWarAction } from '$lib/game/actions/types';
     import { NEUTRAL_SHIP_CONTROL } from '$lib/game/constants/shipControl';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { SpaceWarRoomWebSocketClient } from '$lib/client/websocket/SpaceWarRoomWebSocketClient';
@@ -16,7 +23,6 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import {
         computeStateUpdateEffects,
-        connectSpaceWarRoom,
         formatCountdownText,
         isPlayerSpectating
     } from '$lib/client/gameSession/spaceWarSession';
@@ -38,7 +44,6 @@
         stateToPositionSnapshot,
         type TimedPositionSnapshot
     } from '$lib/client/interpolation/snapshotInterpolation';
-    import { NetworkDiagnostics, type DiagSnapshot } from 'multiplayer-framework/client';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -49,6 +54,10 @@
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the space war room worker, run from the repo root:\nnpm run dev -w space-war\nThen refresh this page.';
+    const OFFLINE_MESSAGE =
+        'Not connected to room worker (localhost:8792). Run npm run dev from packages/space-war and confirm the ROOM process is up.';
+    const GAP_LOST_MESSAGE =
+        'Lost room WebSocket during play. Reconnect or restart the space-war room worker.';
 
     interface Props {
         gameId: string;
@@ -96,7 +105,7 @@
     const roomClient = new SpaceWarRoomWebSocketClient();
     const syncClient = new SpaceWarSyncClient();
     const inputHandler = new InputHandler();
-    let snapshotResyncInFlight = false;
+    let matchSession: TickRoomMatchSession<SpaceWarAction> | null = null;
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.ships));
     const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
@@ -299,50 +308,26 @@
         });
         syncClient.reset(initialState);
 
-        roomClient.onGameSnapshot(msg => {
-            snapshotResyncInFlight = false;
-            syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
-        });
-        roomClient.onGameAction(msg => {
-            const result = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
-            if (result === 'ok' || result === 'duplicate' || result === 'stale') {
-                return;
-            }
-            const state = syncClient.getSnapshot().state;
-            if (state?.phase === 'finished' || snapshotResyncInFlight) {
-                return;
-            }
-            if (!roomClient.isConnected()) {
-                roomError = 'Lost room WebSocket during play. Reconnect or restart the space-war room worker.';
-                return;
-            }
-            snapshotResyncInFlight = true;
-            logger.warn(`[SpaceWar] Seq ${result}; requesting room snapshot (seq=${msg.seq})`);
-            roomClient.requestSnapshot();
-        });
-        roomClient.onConnectionChange(connected => {
-            isConnected = connected;
-            if (connected) {
-                roomError = null;
-            } else {
-                snapshotResyncInFlight = false;
-            }
-        });
-
         roomClient.onRttMeasured(rttMs => {
             diagnostics.recordRtt(rttMs);
         });
 
-        const connectResult = await connectSpaceWarRoom({
-            gameId,
-            localSlotIndex,
-            connectRoom: roomClient.connect.bind(roomClient),
-            isRoomConnected: () => roomClient.isConnected()
+        matchSession = createTickRoomMatchSession({
+            room: roomClient,
+            sync: syncClient,
+            offlineMessage: OFFLINE_MESSAGE,
+            gapLostMessage: GAP_LOST_MESSAGE,
+            onConnected: connected => {
+                isConnected = connected;
+            },
+            onRoomError: error => {
+                roomError = error;
+                if (error) {
+                    logger.error('[SpaceWarGame]', error);
+                }
+            }
         });
-        if (connectResult.roomError) {
-            roomError = connectResult.roomError;
-            logger.error('[SpaceWarGame]', roomError);
-        }
+        await matchSession.start(gameId, localSlotIndex);
 
         function renderLoop() {
             if (enableRenderInterpolation && positionSnapshotB) {
@@ -382,7 +367,6 @@
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(handleInputChange);
         window.addEventListener('keydown', onZoomKey);
-        roomClient.startPingInterval();
 
         warningInterval = setInterval(() => {
             if (localSlotIndex === null) return;
@@ -405,7 +389,7 @@
         if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
         window.removeEventListener('keydown', onZoomKey);
         inputHandler.stop();
-        roomClient.disconnect();
+        matchSession?.destroy();
     });
 
     $effect(() => {

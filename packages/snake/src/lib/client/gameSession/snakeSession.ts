@@ -23,34 +23,6 @@ export function didPhaseJustFinish(prevPhase: GamePhase, newPhase: GamePhase): b
     return newPhase === 'finished' && prevPhase !== 'finished';
 }
 
-export interface ConnectRoomResult {
-    roomError: string | null;
-}
-
-export async function connectSnakeRoom(options: {
-    gameId: string;
-    connectRoom: (gameId: string, localSlotIndex: number | null) => Promise<void>;
-    isRoomConnected: () => boolean;
-    localSlotIndex: number | null;
-}): Promise<ConnectRoomResult> {
-    try {
-        await options.connectRoom(options.gameId, options.localSlotIndex);
-    } catch (error) {
-        return {
-            roomError: `Room WebSocket connect failed: ${error instanceof Error ? error.message : 'unknown error'}`
-        };
-    }
-
-    if (!options.isRoomConnected()) {
-        return {
-            roomError:
-                'Not connected to room worker (localhost:8794). Run npm run dev from packages/snake and confirm the ROOM process is up.'
-        };
-    }
-
-    return { roomError: null };
-}
-
 export interface SnakeCrashSpawn {
     x: number;
     y: number;

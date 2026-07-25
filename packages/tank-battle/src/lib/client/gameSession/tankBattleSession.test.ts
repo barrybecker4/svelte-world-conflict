@@ -1,7 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
     computeStateUpdateEffects,
-    connectTankBattleRoom,
     didPhaseJustFinish,
     formatCountdownText,
     isPlayerSpectating,
@@ -125,50 +124,5 @@ describe('tankBattleSession', () => {
         const effects = computeStateUpdateEffects(prev, next, seen);
         expect(effects.playFireSound).toBe(true);
         expect(effects.justFinished).toBe(true);
-    });
-});
-
-describe('connectTankBattleRoom', () => {
-    const baseOptions = {
-        gameId: 'game-1',
-        localSlotIndex: 0,
-        connectRoom: vi.fn().mockResolvedValue(undefined),
-        isRoomConnected: vi.fn().mockReturnValue(true)
-    };
-
-    it('returns roomError when connectRoom throws', async () => {
-        const result = await connectTankBattleRoom({
-            ...baseOptions,
-            connectRoom: vi.fn().mockRejectedValue(new Error('timeout'))
-        });
-        expect(result.roomError).toMatch(/Room WebSocket connect failed/);
-        expect(result.roomError).toMatch(/timeout/);
-    });
-
-    it('returns roomError when isRoomConnected returns false after connect', async () => {
-        const result = await connectTankBattleRoom({
-            ...baseOptions,
-            connectRoom: vi.fn().mockResolvedValue(undefined),
-            isRoomConnected: vi.fn().mockReturnValue(false)
-        });
-        expect(result.roomError).toBeTruthy();
-        expect(result.roomError).toMatch(/Not connected/);
-    });
-
-    it('returns roomError: null on success', async () => {
-        const result = await connectTankBattleRoom({
-            ...baseOptions,
-            connectRoom: vi.fn().mockResolvedValue(undefined),
-            isRoomConnected: vi.fn().mockReturnValue(true)
-        });
-        expect(result.roomError).toBeNull();
-    });
-
-    it('includes unknown error type in message without crashing', async () => {
-        const result = await connectTankBattleRoom({
-            ...baseOptions,
-            connectRoom: vi.fn().mockRejectedValue('string error')
-        });
-        expect(result.roomError).toMatch(/unknown error/);
     });
 });

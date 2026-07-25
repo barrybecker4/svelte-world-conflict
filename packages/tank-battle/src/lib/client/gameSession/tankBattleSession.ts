@@ -79,32 +79,3 @@ export function computeStateUpdateEffects(
         justFinished: didPhaseJustFinish(prevState.phase, newState.phase)
     };
 }
-
-export interface ConnectRoomResult {
-    roomError: string | null;
-}
-
-/** Connect to the room WebSocket only — page load already bootstrapped state via HTTP. */
-export async function connectTankBattleRoom(options: {
-    gameId: string;
-    connectRoom: (gameId: string, localSlotIndex: number | null) => Promise<void>;
-    isRoomConnected: () => boolean;
-    localSlotIndex: number | null;
-}): Promise<ConnectRoomResult> {
-    try {
-        await options.connectRoom(options.gameId, options.localSlotIndex);
-    } catch (error) {
-        return {
-            roomError: `Room WebSocket connect failed: ${error instanceof Error ? error.message : 'unknown error'}`
-        };
-    }
-
-    if (!options.isRoomConnected()) {
-        return {
-            roomError:
-                'Not connected to room worker (localhost:8789). Run npm run dev from packages/tank-battle and confirm the ROOM process is up.'
-        };
-    }
-
-    return { roomError: null };
-}

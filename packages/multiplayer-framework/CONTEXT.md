@@ -91,6 +91,10 @@ _Avoid_: copying Tank Battle / Space War room DO shells; putting physics or redu
 Client shell (`createTickRoomWebSocketClient` in `multiplayer-framework/client`) that connects to a **Tick Room Host** worker, ping/RTT, and sends `submitAction` for control **Actions**. **Game packages** pass config + action types via a thin wrapper.
 _Avoid_: per-game reimplementation of subscribe/reconnect/ping for arena room sockets
 
+**Tick Room Match Session**:
+Client module that wires a **Tick Room WebSocket client** to an **Action sync client** for an ACTIVE arena **Game**: connect + ping, apply `gameSnapshot` / `gameAction`, and single-flight room `requestSnapshot` on **seq** gap (ADR 0013). Treats `phase === 'finished'` as terminal (no gap recovery). **Game packages** inject room + sync adapters, `offlineMessage` / `gapLostMessage`, and own presentation (vision, FX, overlays) outside this module.
+_Avoid_: MatchSession (Warfront-local name for the thin shell that wraps this), inlining gap recovery in Svelte, HTTP GET for play-time resync, putting fog/FX/reduce into the framework
+
 **Named-seat game API helpers**:
 Shared HTTP helpers for lobby/CRUD routes used by named-seat **Game packages** (`handleApiResponse`, `fetchNamedSeatGameState`, `postNamedSeatCreate`, `postNamedSeatJoin`, `postNamedSeatStart`, etc. in `shared/client/namedSeatGameApi.ts`). Per-game mutations stay in each package's `GameApiClient`.
 _Avoid_: GameApiClient (that is the game-facing class), REST client (generic)

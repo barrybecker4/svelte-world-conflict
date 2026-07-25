@@ -118,32 +118,3 @@ function countPendingFires(
     }
     return count;
 }
-
-export interface ConnectRoomResult {
-    roomError: string | null;
-}
-
-/** Connect to the room WebSocket only — page load already bootstrapped state via HTTP. */
-export async function connectSpaceWarRoom(options: {
-    gameId: string;
-    connectRoom: (gameId: string, localSlotIndex: number | null) => Promise<void>;
-    isRoomConnected: () => boolean;
-    localSlotIndex: number | null;
-}): Promise<ConnectRoomResult> {
-    try {
-        await options.connectRoom(options.gameId, options.localSlotIndex);
-    } catch (error) {
-        return {
-            roomError: `Room WebSocket connect failed: ${error instanceof Error ? error.message : 'unknown error'}`
-        };
-    }
-
-    if (!options.isRoomConnected()) {
-        return {
-            roomError:
-                'Not connected to room worker (localhost:8792). Run npm run dev from packages/space-war and confirm the ROOM process is up.'
-        };
-    }
-
-    return { roomError: null };
-}

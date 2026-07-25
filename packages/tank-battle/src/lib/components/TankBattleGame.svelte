@@ -3,8 +3,14 @@
     import { goto } from '$app/navigation';
     import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
+    import {
+        createTickRoomMatchSession,
+        NetworkDiagnostics,
+        type DiagSnapshot,
+        type TickRoomMatchSession
+    } from 'multiplayer-framework/client';
     import type { TankBattleState } from '$lib/game/entities/gameTypes';
-    import type { SteerDirection, ThrustDirection } from '$lib/game/actions/types';
+    import type { SteerDirection, TankBattleAction, ThrustDirection } from '$lib/game/actions/types';
     import { NEUTRAL_STEER, NEUTRAL_THRUST } from '$lib/game/constants/tankControl';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { TankBattleRoomWebSocketClient } from '$lib/client/websocket/TankBattleRoomWebSocketClient';
@@ -27,11 +33,9 @@
     } from '$lib/client/interpolation/snapshotInterpolation';
     import {
         computeStateUpdateEffects,
-        connectTankBattleRoom,
         formatCountdownText,
         isPlayerSpectating
     } from '$lib/client/gameSession/tankBattleSession';
-    import { NetworkDiagnostics, type DiagSnapshot } from 'multiplayer-framework/client';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -40,6 +44,10 @@
     const RESULT_OVERLAY_DELAY_MS = 2000;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the tank battle room worker, run from the repo root:\nnpm run dev -w tank-battle\nThen refresh this page.';
+    const OFFLINE_MESSAGE =
+        'Not connected to room worker (localhost:8789). Run npm run dev from packages/tank-battle and confirm the ROOM process is up.';
+    const GAP_LOST_MESSAGE =
+        'Lost room WebSocket during play. Reconnect or restart the tank-battle room worker.';
 
     interface Props {
         gameId: string;
@@ -85,7 +93,7 @@
     const roomClient = new TankBattleRoomWebSocketClient();
     const syncClient = new TankBattleSyncClient();
     const inputHandler = new InputHandler();
-    let snapshotResyncInFlight = false;
+    let matchSession: TickRoomMatchSession<TankBattleAction> | null = null;
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.tanks));
 
@@ -179,56 +187,28 @@
 
         syncClient.reset(initialState);
 
-        roomClient.onGameSnapshot(msg => {
-            snapshotResyncInFlight = false;
-            syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
-        });
-
-        roomClient.onGameAction(msg => {
-            const result = syncClient.applyAction(msg.seq, msg.action, msg.lastUpdateAt);
-            if (result === 'ok' || result === 'duplicate' || result === 'stale') {
-                return;
-            }
-            const state = syncClient.getSnapshot().state;
-            if (state?.phase === 'finished' || snapshotResyncInFlight) {
-                return;
-            }
-            if (!roomClient.isConnected()) {
-                roomError = 'Lost room WebSocket during play. Reconnect or restart the tank-battle room worker.';
-                return;
-            }
-            snapshotResyncInFlight = true;
-            logger.warn(`[TankBattle] Seq ${result}; requesting room snapshot (seq=${msg.seq})`);
-            roomClient.requestSnapshot();
-        });
-        roomClient.onConnectionChange(connected => {
-            isConnected = connected;
-            if (connected) {
-                roomError = null;
-                console.log('[TB] ws connected');
-            } else {
-                snapshotResyncInFlight = false;
-                console.log('[TB] ws disconnected');
-            }
-        });
-
         roomClient.onRttMeasured(rttMs => {
             diagnostics.recordRtt(rttMs);
             console.log(`[TB] rtt=${Math.round(rttMs)}ms`);
         });
-        roomClient.startPingInterval();
 
-        const connectResult = await connectTankBattleRoom({
-            gameId,
-            localSlotIndex,
-            connectRoom: roomClient.connect.bind(roomClient),
-            isRoomConnected: () => roomClient.isConnected()
+        matchSession = createTickRoomMatchSession({
+            room: roomClient,
+            sync: syncClient,
+            offlineMessage: OFFLINE_MESSAGE,
+            gapLostMessage: GAP_LOST_MESSAGE,
+            onConnected: connected => {
+                isConnected = connected;
+                console.log(connected ? '[TB] ws connected' : '[TB] ws disconnected');
+            },
+            onRoomError: error => {
+                roomError = error;
+                if (error) {
+                    logger.error('[TankBattleGame]', error);
+                }
+            }
         });
-
-        if (connectResult.roomError) {
-            roomError = connectResult.roomError;
-            logger.error('[TankBattleGame]', roomError);
-        }
+        await matchSession.start(gameId, localSlotIndex);
 
         countdownTimer = setInterval(() => {
             clockMs = Date.now();
@@ -284,7 +264,7 @@
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);
         inputHandler.stop();
-        roomClient.disconnect();
+        matchSession?.destroy();
     });
 
     $effect(() => {

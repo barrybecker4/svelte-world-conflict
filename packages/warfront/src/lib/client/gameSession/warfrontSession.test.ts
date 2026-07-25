@@ -5,7 +5,6 @@ import type { StructureState, UnitState, WarfrontState } from '$lib/game/entitie
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import {
     computeStateUpdateEffects,
-    connectWarfrontRoom,
     formatCountdownText,
     isLocalBuildHumActive,
     isPlayerSpectating
@@ -222,39 +221,5 @@ describe('formatCountdownText and isPlayerSpectating', () => {
         state.players[0]!.eliminated = true;
         expect(isPlayerSpectating(0, state)).toBe(true);
         expect(isPlayerSpectating(null, state)).toBe(false);
-    });
-});
-
-describe('connectWarfrontRoom', () => {
-    it('fails fast when connectRoom throws', async () => {
-        const result = await connectWarfrontRoom({
-            gameId: 'g1',
-            localSlotIndex: 0,
-            connectRoom: async () => {
-                throw new Error('boom');
-            },
-            isRoomConnected: () => true
-        });
-        expect(result.roomError).toMatch(/Room WebSocket connect failed: boom/);
-    });
-
-    it('fails fast when the room socket never connects', async () => {
-        const result = await connectWarfrontRoom({
-            gameId: 'g1',
-            localSlotIndex: 0,
-            connectRoom: async () => undefined,
-            isRoomConnected: () => false
-        });
-        expect(result.roomError).toMatch(/Not connected to room worker/);
-    });
-
-    it('returns null error when connect succeeds', async () => {
-        const result = await connectWarfrontRoom({
-            gameId: 'g1',
-            localSlotIndex: 0,
-            connectRoom: async () => undefined,
-            isRoomConnected: () => true
-        });
-        expect(result.roomError).toBeNull();
     });
 });

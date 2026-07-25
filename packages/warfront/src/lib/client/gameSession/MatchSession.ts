@@ -1,4 +1,5 @@
 import { logger } from 'multiplayer-framework/shared';
+import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { computeVision, type VisionGrid } from '$lib/game/simulation/vision';
@@ -8,7 +9,12 @@ import {
     applyMatchUpdateEffects,
     type MatchEffectSinks
 } from '$lib/client/gameSession/matchEffects';
-import { connectWarfrontRoom, isPlayerSpectating } from '$lib/client/gameSession/warfrontSession';
+import { isPlayerSpectating } from '$lib/client/gameSession/warfrontSession';
+
+const OFFLINE_MESSAGE =
+    'Not connected to room worker. Run npm run dev -w warfront from the repo root and confirm the ROOM process is up.';
+const GAP_LOST_MESSAGE =
+    'Lost room WebSocket during play. Reconnect or restart the warfront room worker.';
 
 export interface MatchSessionHooks {
     getLocalSlotIndex: () => number | null;
@@ -24,7 +30,7 @@ export interface MatchSessionHooks {
 }
 
 /**
- * Match session: room WebSocket + action sync + fog vision + FX application.
+ * Warfront match shell: Tick Room Match Session + fog vision + FX.
  * Arena UI (renderer, HUD) stays outside this module.
  */
 export class MatchSession {
@@ -33,15 +39,17 @@ export class MatchSession {
 
     private hooks: MatchSessionHooks;
     private fireThrottle = { lastAt: 0 };
-    private started = false;
-    /** True while waiting for a gap-recovery snapshot over the room WebSocket. */
-    private snapshotResyncInFlight = false;
+    private core: TickRoomMatchSession<WarfrontAction> | null = null;
 
     constructor(hooks: MatchSessionHooks) {
         this.hooks = hooks;
     }
 
     submit(action: WarfrontAction): void {
+        if (this.core) {
+            this.core.submit(action);
+            return;
+        }
         this.roomClient.submitAction(action);
     }
 
@@ -50,29 +58,13 @@ export class MatchSession {
     }
 
     async start(gameId: string, initialState: WarfrontState): Promise<void> {
-        if (this.started) {
+        if (this.core) {
             throw new Error('MatchSession.start called twice');
         }
-        this.started = true;
 
         this.syncClient.onStateChange((newState, prev) => this.handleAuthoritativeUpdate(newState, prev));
         this.syncClient.reset(cloneGameState(initialState));
 
-        this.roomClient.onGameSnapshot(msg => {
-            this.snapshotResyncInFlight = false;
-            this.syncClient.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
-        });
-        this.roomClient.onGameAction(msg => {
-            this.handleGameAction(msg.seq, msg.action, msg.lastUpdateAt);
-        });
-        this.roomClient.onConnectionChange(connected => {
-            this.hooks.onConnected(connected);
-            if (connected) {
-                this.hooks.onRoomError(null);
-            } else {
-                this.snapshotResyncInFlight = false;
-            }
-        });
         this.roomClient.onError(error => {
             this.hooks.effectSinks.toast({
                 message:
@@ -85,53 +77,25 @@ export class MatchSession {
             });
         });
 
-        const localSlotIndex = this.hooks.getLocalSlotIndex();
-        const connectResult = await connectWarfrontRoom({
-            gameId,
-            localSlotIndex,
-            connectRoom: this.roomClient.connect.bind(this.roomClient),
-            isRoomConnected: () => this.roomClient.isConnected()
+        this.core = createTickRoomMatchSession({
+            room: this.roomClient,
+            sync: this.syncClient,
+            offlineMessage: OFFLINE_MESSAGE,
+            gapLostMessage: GAP_LOST_MESSAGE,
+            onConnected: connected => this.hooks.onConnected(connected),
+            onRoomError: error => {
+                if (error) {
+                    logger.error('[MatchSession]', error);
+                }
+                this.hooks.onRoomError(error);
+            }
         });
-        if (connectResult.roomError) {
-            this.hooks.onRoomError(connectResult.roomError);
-            logger.error('[MatchSession]', connectResult.roomError);
-        }
-        this.roomClient.startPingInterval();
+
+        await this.core.start(gameId, this.hooks.getLocalSlotIndex());
     }
 
     destroy(): void {
-        this.roomClient.disconnect();
-    }
-
-    /** Package-visible for tests: apply one room action and optionally request a WS snapshot. */
-    handleGameAction(seq: number, action: WarfrontAction, lastUpdateAt?: number): void {
-        const result = this.syncClient.applyAction(seq, action, lastUpdateAt);
-        if (result === 'ok' || result === 'duplicate' || result === 'stale') {
-            if (result !== 'ok') {
-                logger.debug(`[MatchSession] Ignoring ${result} action seq=${seq}`);
-            }
-            return;
-        }
-
-        const state = this.syncClient.getSnapshot().state;
-        if (state?.phase === 'finished') {
-            return;
-        }
-
-        if (this.snapshotResyncInFlight) {
-            return;
-        }
-
-        if (!this.roomClient.isConnected()) {
-            this.hooks.onRoomError(
-                'Lost room WebSocket during play. Reconnect or restart the warfront room worker.'
-            );
-            return;
-        }
-
-        this.snapshotResyncInFlight = true;
-        logger.warn(`[MatchSession] Seq ${result}; requesting room snapshot (localSeq gap at ${seq})`);
-        this.roomClient.requestSnapshot();
+        this.core?.destroy();
     }
 
     private handleAuthoritativeUpdate(newState: WarfrontState, prev: WarfrontState | null): void {

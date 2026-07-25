@@ -29,3 +29,7 @@ ADR 0005 already defines action-sync and the Tank Battle room-DO authority model
 ## Amendment — gap recovery (2026-07)
 
 Seq gaps during ACTIVE play recover via a client `requestSnapshot` message on the **room WebSocket**; the host replies with `gameSnapshot` to that session. HTTP `GET /api/game/:id` is bootstrap-only (page load), not a play-time sync or polling channel. Duplicate/stale actions are ignored; overlapping gap recovery is single-flight. If the room socket is down, surface a connection error rather than falling back to HTTP.
+
+## Amendment — Tick Room Match Session (2026-07)
+
+Client wire-up (connect + ping, apply `gameSnapshot` / `gameAction`, single-flight gap recovery) lives in `createTickRoomMatchSession` (`multiplayer-framework/client`). **Game packages** inject room + sync adapters and error copy; presentation (vision, FX, overlays) stays outside. See platform CONTEXT — **Tick Room Match Session**.
