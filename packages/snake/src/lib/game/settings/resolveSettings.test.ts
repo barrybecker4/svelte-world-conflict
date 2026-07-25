@@ -9,10 +9,10 @@ describe('resolveSettings speed', () => {
         expect(resolved.speedUnitsPerSec).toBe(5 * settings.snakeThickness);
     });
 
-    it('snaps continuous speed to 0.1 steps', () => {
-        expect(clampGameSettings({ speed: 3.14 }).speed).toBe(3.1);
-        expect(clampGameSettings({ speed: 0 }).speed).toBe(0.1);
-        expect(clampGameSettings({ speed: 99 }).speed).toBe(10);
+    it('snaps continuous speed to integer steps', () => {
+        expect(clampGameSettings({ speed: 3.14 }).speed).toBe(3);
+        expect(clampGameSettings({ speed: 0 }).speed).toBe(1);
+        expect(clampGameSettings({ speed: 99 }).speed).toBe(30);
     });
 
     it('maps legacy preset names to numeric speeds', () => {
