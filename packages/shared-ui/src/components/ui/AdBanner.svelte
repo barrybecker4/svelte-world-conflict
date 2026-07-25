@@ -31,7 +31,7 @@
     // Check if AdSense is enabled (publisher ID configured)
     let adsEnabled = $derived(
         typeof window !== 'undefined' &&
-            (import.meta.env.VITE_ADSENSE_PUBLISHER_ID || import.meta.env.VITE_ADSENSE_ENABLED === 'true')
+            !!(import.meta.env.VITE_ADSENSE_PUBLISHER_ID || import.meta.env.VITE_ADSENSE_ENABLED === 'true')
     );
 
     let isVisible = $derived(adsEnabled && !!adUnitId && !adError);

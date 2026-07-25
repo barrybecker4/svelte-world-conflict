@@ -2,6 +2,11 @@
 /// <reference types="svelte" />
 declare global {
     namespace App {
+        interface Locals {
+            user: import('multiplayer-framework/shared').User | null;
+            entitlement: import('multiplayer-framework/shared').Entitlement | null;
+            isEntitled: boolean;
+        }
         interface Platform {
             env?: {
                 MQ_KV?: KVNamespace;

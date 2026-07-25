@@ -14,7 +14,10 @@ import {
 import { isPhotonImpactAlive, updateAndDrawPhotonImpact, type ImpactEffect } from '$lib/game/rendering/drawImpact';
 import { drawHyperspaceEffect, getHyperspaceShipAlpha } from '$lib/game/rendering/drawHyperspace';
 import { hyperspacePhaseProgress } from '$lib/game/simulation/hyperspace';
-import { collectDamagingPlanetContacts } from '$lib/game/simulation/collisions';
+import {
+    collectDamagingPlanetContacts,
+    type ShipPlanetContact
+} from '$lib/game/simulation/collisions';
 import { drawPlanetContactSparks } from '$lib/game/rendering/drawPlanetContactSparks';
 import { resolvePhotonRenderPos, resolveShipRenderPose } from '$lib/client/interpolation/snapshotInterpolation';
 
@@ -190,7 +193,7 @@ export function renderArenaFrame(
     }
 
     const planetContacts = collectDamagingPlanetContacts(state);
-    const visiblePlanetContacts = [];
+    const visiblePlanetContacts: ShipPlanetContact[] = [];
     for (const contact of planetContacts) {
         for (const { x, y } of toroidalCopiesInView(
             contact.contactX,

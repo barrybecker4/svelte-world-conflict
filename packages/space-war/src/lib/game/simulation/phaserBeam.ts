@@ -160,7 +160,7 @@ export function rayCircleIntersect(
 
 /** Beam endpoints in viewport space, aligned with the unwrapped ship hull. */
 export function phaserBeamDisplayEndpoints(
-    flash: Pick<PhaserFlashDisplay, 'shipX' | 'shipY' | 'angle' | 'beamLength'>,
+    flash: { shipX: number; shipY: number; angle: number; beamLength: number },
     refX: number,
     refY: number,
     worldWidth: number,

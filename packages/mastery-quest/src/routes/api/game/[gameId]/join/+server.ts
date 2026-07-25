@@ -27,8 +27,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         role?: PlayerRole;
     };
 
-    const playerName = body.playerName?.trim();
-    const nameLength = validatePlayerNameLength(playerName ?? '');
+    const playerName = body.playerName?.trim() ?? '';
+    const nameLength = validatePlayerNameLength(playerName);
     if (!nameLength.valid) return json({ error: nameLength.error }, { status: 400 });
 
     const joinOutcome = await joinPendingGameWithRetry<JoinResult>({
@@ -56,7 +56,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 return { outcome: 'retry', reason: 'slot_taken' };
             }
 
-            const claimId = body.claimId ?? crypto.randomUUID();
+            const claimId = (body.claimId ?? '').trim() || crypto.randomUUID();
             game.players[slot] = { ...game.players[slot]!, name: playerName };
             assignSlotClaim(game, slot, claimId);
 

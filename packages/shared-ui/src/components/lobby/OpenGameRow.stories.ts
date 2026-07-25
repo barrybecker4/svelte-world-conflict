@@ -8,7 +8,6 @@ interface OpenGame {
     playerCount: number;
     maxPlayers: number;
     createdAt: number;
-    players?: Array<{ slotIndex: number; name: string }>;
 }
 
 interface GameSlotInfo extends BaseSlotInfo {
@@ -41,18 +40,17 @@ type Story = StoryObj<typeof meta>;
 
 const mockGamesManager: OpenGamesManager = {
     getSlotInfo: (game: OpenGame, slotIndex: number): GameSlotInfo => {
-        const player = game.players?.find(p => p.slotIndex === slotIndex);
-        if (slotIndex === 0 && player?.name) {
+        if (slotIndex === 0) {
             return {
                 type: 'creator',
-                name: player.name,
+                name: game.creator,
                 canJoin: false
             };
         }
-        if (player?.name) {
+        if (slotIndex < game.playerCount) {
             return {
                 type: 'taken',
-                name: player.name,
+                name: `Player ${slotIndex + 1}`,
                 canJoin: false
             };
         }
@@ -77,11 +75,7 @@ export const SlotSelectMode: Story = {
             creator: 'Player1',
             playerCount: 2,
             maxPlayers: 4,
-            createdAt: Date.now() - 300000,
-            players: [
-                { slotIndex: 0, name: 'Player1' },
-                { slotIndex: 1, name: 'Player2' }
-            ]
+            createdAt: Date.now() - 300000
         },
         gamesManager: mockGamesManager,
         maxPlayers: 4,
@@ -96,12 +90,7 @@ export const SingleJoinMode: Story = {
             creator: 'Host',
             playerCount: 3,
             maxPlayers: 5,
-            createdAt: Date.now() - 120000,
-            players: [
-                { slotIndex: 0, name: 'Host' },
-                { slotIndex: 1, name: 'Alex' },
-                { slotIndex: 2, name: 'Sam' }
-            ]
+            createdAt: Date.now() - 120000
         },
         gamesManager: mockGamesManager,
         maxPlayers: 5,
@@ -116,13 +105,7 @@ export const FullGame: Story = {
             creator: 'Player1',
             playerCount: 4,
             maxPlayers: 4,
-            createdAt: Date.now() - 600000,
-            players: [
-                { slotIndex: 0, name: 'A' },
-                { slotIndex: 1, name: 'B' },
-                { slotIndex: 2, name: 'C' },
-                { slotIndex: 3, name: 'D' }
-            ]
+            createdAt: Date.now() - 600000
         },
         gamesManager: mockGamesManager,
         maxPlayers: 4,

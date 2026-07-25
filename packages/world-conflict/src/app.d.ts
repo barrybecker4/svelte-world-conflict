@@ -7,6 +7,10 @@ declare global {
     // App version injected at build time from package.json
     const __APP_VERSION__: string;
 
+    interface Window {
+        __APP_VERSION__?: string;
+    }
+
     namespace App {
         interface Error {}
         interface Locals {}

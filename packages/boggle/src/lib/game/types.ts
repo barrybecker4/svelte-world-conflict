@@ -61,7 +61,7 @@ export interface GameRecord {
     players: Player[];
     boggle: BoggleGameState;
     createdAt: number;
-    lastUpdateAt?: number;
+    lastUpdateAt: number;
     activity?: { at: number; message: string }[];
 }
 

@@ -1,3 +1,5 @@
+/// <reference path="../ambient.d.ts" />
+
 /**
  * Game information detection utilities
  */

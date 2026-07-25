@@ -189,7 +189,11 @@ describe('manageEconomy', () => {
 
         expect(before).toBe(1);
         expect(after).toBe(1);
-        expect(engineer.orders[0]?.kind === 'build' ? engineer.orders[0].structureType : null).not.toBe('powerPlant');
+        const buildTargetType =
+            engineer.orders[0]?.kind === 'build' && engineer.orders[0].targetId
+                ? state.structures[engineer.orders[0].targetId]?.type
+                : null;
+        expect(buildTargetType).not.toBe('powerPlant');
     });
 });
 

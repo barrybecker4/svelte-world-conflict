@@ -1,0 +1,52 @@
+{
+    "folders": [
+        {
+            "name": "snake",
+            "path": "packages/snake"
+        },
+        {
+            "name": "sudoku-race",
+            "path": "packages/sudoku-race"
+        },
+        {
+            "name": "warfront",
+            "path": "packages/warfront"
+        },
+        {
+            "name": "shared-ui",
+            "path": "packages/shared-ui"
+        },
+        {
+            "name": "multiplayer-framework",
+            "path": "packages/multiplayer-framework"
+        }
+    ],
+    "settings": {
+        "typescript.disableAutomaticTypeAcquisition": true,
+        "typescript.tsserver.maxTsServerMemory": 4096,
+        "typescript.tsserver.useSyntaxServer": "auto",
+        "typescript.tsserver.experimental.enableProjectDiagnostics": false,
+        "files.watcherExclude": {
+            "**/.git/objects/**": true,
+            "**/.git/subtree-cache/**": true,
+            "**/node_modules/**": true,
+            "**/.wrangler/**": true,
+            "**/dist/**": true,
+            "**/build/**": true,
+            "**/.svelte-kit/output/**": true,
+            "**/coverage/**": true,
+            "**/playwright-report/**": true,
+            "**/test-results/**": true
+        },
+        "search.exclude": {
+            "**/node_modules": true,
+            "**/.wrangler": true,
+            "**/dist": true,
+            "**/build": true,
+            "**/.svelte-kit/output": true,
+            "**/coverage": true,
+            "**/playwright-report": true,
+            "**/test-results": true
+        }
+    }
+}

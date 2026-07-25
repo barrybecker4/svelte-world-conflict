@@ -20,6 +20,10 @@
     let session = $state<ReturnType<typeof createGamePageSession> | null>(null);
 
     onMount(() => {
+        if (!gameId) {
+            goto('/');
+            return;
+        }
         const stored = localStorage.getItem(`mq_claim_${gameId}`);
         if (!stored) {
             goto(`/?join=${gameId}`);

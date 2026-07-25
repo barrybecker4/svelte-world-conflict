@@ -92,7 +92,7 @@
         });
     }
 
-    const isSignedIn = $derived(!!data.user?.emailVerifiedAt);
+    const isSignedIn = $derived(!!data.user?.emailVerified);
 </script>
 
 <svelte:head>
@@ -106,7 +106,7 @@
     </header>
 
     {#if !nameConfirmed}
-        <Panel class="name-panel">
+        <Panel customClass="name-panel">
             <h2>Enter your name to get started</h2>
             <div class="name-row">
                 <input
@@ -127,7 +127,10 @@
                     Create New Classroom
                 </Button>
             {:else}
-                <HostSignInPrompt message="Sign in with email to host a classroom" href="/login?next=/configure" />
+                <HostSignInPrompt
+                    message="Sign in with email to host a classroom"
+                    loginPath="/login?next=/configure"
+                />
             {/if}
 
             <div class="quick-join">

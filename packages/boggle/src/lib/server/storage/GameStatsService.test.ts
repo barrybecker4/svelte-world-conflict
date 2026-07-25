@@ -63,6 +63,7 @@ function makeGame(overrides: Partial<GameRecord> = {}): GameRecord {
             ]
         },
         createdAt: Date.now(),
+        lastUpdateAt: Date.now(),
         ...overrides
     };
 }

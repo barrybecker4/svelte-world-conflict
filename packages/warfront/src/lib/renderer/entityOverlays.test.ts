@@ -35,7 +35,7 @@ describe('structureOverlayMode', () => {
         expect(
             structureOverlayMode(
                 structure({
-                    type: 'landFactory',
+                    type: 'factory',
                     buildProgress: 0.4,
                     production: { unitType: 'tank', progress: 0.5 }
                 })
@@ -47,7 +47,7 @@ describe('structureOverlayMode', () => {
         expect(
             structureOverlayMode(
                 structure({
-                    type: 'landFactory',
+                    type: 'factory',
                     buildProgress: 1,
                     production: { unitType: 'tank', progress: 0.5 }
                 })

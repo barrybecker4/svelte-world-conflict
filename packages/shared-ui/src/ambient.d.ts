@@ -16,12 +16,10 @@ interface ImportMeta {
     readonly env: ImportMetaEnv;
 }
 
-declare global {
-    interface Window {
-        adsbygoogle?: any[];
-        __APP_VERSION__?: string;
-    }
-
-    /** Injected by each game's Vite `define` from package.json version. */
-    const __APP_VERSION__: string | undefined;
+interface Window {
+    adsbygoogle?: any[];
+    __APP_VERSION__?: string;
 }
+
+/** Injected by each game's Vite `define` from package.json version. */
+declare const __APP_VERSION__: string | undefined;

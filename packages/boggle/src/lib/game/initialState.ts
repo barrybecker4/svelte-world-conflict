@@ -44,6 +44,7 @@ export function createNewGameRecord(
         players,
         boggle: createInitialBoggleState(roundDurationMs, boardSize),
         createdAt: now,
+        lastUpdateAt: now,
         activity: []
     };
 }
