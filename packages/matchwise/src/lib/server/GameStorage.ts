@@ -4,7 +4,9 @@ import {
     VersionConflictError as FrameworkVersionConflictError,
     withPendingGameSaveLock,
     createWorkerGameRecordStore,
-    type WorkerGameRecordStore
+    createNamedSeatHybridGameLoader,
+    type WorkerGameRecordStore,
+    type NamedSeatHybridGameLoader
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
@@ -30,6 +32,7 @@ export class GameStorage {
     private kv: KVStorage;
     private remote: WorkerGameRecordStore<GameRecord>;
     private platform: App.Platform;
+    private hybridLoader: NamedSeatHybridGameLoader<GameRecord>;
 
     constructor(platform: App.Platform) {
         this.platform = platform;
@@ -37,6 +40,13 @@ export class GameStorage {
         this.remote = createWorkerGameRecordStore<GameRecord>({
             websocketConfig: WEBSOCKET_CONFIG,
             useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
+        this.hybridLoader = createNamedSeatHybridGameLoader({
+            loadKv: (gameId) => this.getKvGame(gameId),
+            loadRemote: (gameId) => this.loadRemoteGame(gameId),
+            onRemoteLoadFailed: (gameId, error) => {
+                logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
+            }
         });
     }
 
@@ -56,40 +66,21 @@ export class GameStorage {
         return game;
     }
 
+    private async loadRemoteGame(gameId: string): Promise<GameRecord | null> {
+        const remote = await this.remote.loadGame(gameId);
+        if (remote && isMatchwiseGameRecord(remote, gameId)) {
+            return remote;
+        }
+        if (remote) {
+            logger.warn(
+                `[GameStorage] Ignoring non-Matchwise remote blob for ${gameId}; falling back to KV if present.`
+            );
+        }
+        return null;
+    }
+
     private async fetchGame(gameId: string): Promise<GameRecord | null> {
-        const kvGame = await this.getKvGame(gameId);
-        let remoteGame: GameRecord | null = null;
-
-        try {
-            const remote = await this.remote.loadGame(gameId);
-            if (remote && isMatchwiseGameRecord(remote, gameId)) {
-                remoteGame = remote;
-            } else if (remote) {
-                logger.warn(
-                    `[GameStorage] Ignoring non-Matchwise remote blob for ${gameId}; falling back to KV if present.`
-                );
-            }
-        } catch (error) {
-            logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
-        }
-
-        if (remoteGame?.status === 'ACTIVE' || remoteGame?.status === 'COMPLETED') {
-            return remoteGame;
-        }
-
-        if (kvGame?.status === 'PENDING') {
-            const remoteStatus = remoteGame?.status as string | undefined;
-            if (
-                remoteStatus === 'ACTIVE' &&
-                remoteGame &&
-                (remoteGame.lastUpdateAt ?? 0) >= (kvGame.lastUpdateAt ?? 0)
-            ) {
-                return remoteGame;
-            }
-            return kvGame;
-        }
-
-        return remoteGame ?? kvGame;
+        return this.hybridLoader.fetchGame(gameId);
     }
 
     async loadGame(gameId: string): Promise<GameRecord | null> {
@@ -103,26 +94,7 @@ export class GameStorage {
     }
 
     async loadLobbyGame(gameId: string): Promise<GameRecord | null> {
-        const kvGame = await this.getKvGame(gameId);
-        if (!kvGame) {
-            return this.loadGame(gameId);
-        }
-        if (kvGame.status !== 'PENDING') {
-            return this.loadGame(gameId);
-        }
-
-        try {
-            const remote = await this.remote.loadGame(gameId);
-            if (remote && isMatchwiseGameRecord(remote, gameId) && remote.status === 'ACTIVE') {
-                if ((remote.lastUpdateAt ?? 0) >= (kvGame.lastUpdateAt ?? 0)) {
-                    return remote;
-                }
-            }
-        } catch (error) {
-            logger.warn(`[GameStorage] remote load failed for lobby ${gameId}:`, error);
-        }
-
-        return kvGame;
+        return this.hybridLoader.loadLobbyGame(gameId, () => this.loadGame(gameId));
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {

@@ -4,7 +4,9 @@ import {
     VersionConflictError as FrameworkVersionConflictError,
     withPendingGameSaveLock,
     createWorkerGameRecordStore,
-    type WorkerGameRecordStore
+    createNamedSeatHybridGameLoader,
+    type WorkerGameRecordStore,
+    type NamedSeatHybridGameLoader
 } from 'multiplayer-framework/shared';
 import { KVStorage } from './KVStorage';
 import { GameStatsService } from './storage/GameStatsService';
@@ -31,6 +33,7 @@ export class GameStorage {
     private kv: KVStorage;
     private remote: WorkerGameRecordStore<GameRecord>;
     private platform: App.Platform;
+    private hybridLoader: NamedSeatHybridGameLoader<GameRecord>;
 
     constructor(platform: App.Platform) {
         this.platform = platform;
@@ -38,6 +41,13 @@ export class GameStorage {
         this.remote = createWorkerGameRecordStore<GameRecord>({
             websocketConfig: WEBSOCKET_CONFIG,
             useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
+        this.hybridLoader = createNamedSeatHybridGameLoader({
+            loadKv: (gameId) => this.getKvGame(gameId),
+            loadRemote: (gameId) => this.loadRemoteGame(gameId),
+            onRemoteLoadFailed: (gameId, error) => {
+                logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
+            }
         });
     }
 
@@ -57,38 +67,21 @@ export class GameStorage {
         return game;
     }
 
-    private mergeKvAndRemote(kvGame: GameRecord | null, remoteGame: GameRecord | null): GameRecord | null {
-        if (!kvGame) return remoteGame;
-        if (!remoteGame) return kvGame;
-
-        if (kvGame.status === 'PENDING') {
-            if (remoteGame.status === 'ACTIVE' && remoteGame.lastUpdateAt >= kvGame.lastUpdateAt) {
-                return remoteGame;
-            }
-            return kvGame;
+    private async loadRemoteGame(gameId: string): Promise<GameRecord | null> {
+        const remote = await this.remote.loadGame(gameId);
+        if (remote && isFermiGameRecord(remote, gameId)) {
+            return remote;
         }
-
-        return kvGame.lastUpdateAt >= remoteGame.lastUpdateAt ? kvGame : remoteGame;
+        if (remote) {
+            logger.warn(
+                `[GameStorage] Ignoring non-Fermi remote blob for ${gameId}; falling back to KV if present.`
+            );
+        }
+        return null;
     }
 
     private async fetchGame(gameId: string): Promise<GameRecord | null> {
-        const kvGame = await this.getKvGame(gameId);
-        let remoteGame: GameRecord | null = null;
-
-        try {
-            const remote = await this.remote.loadGame(gameId);
-            if (remote && isFermiGameRecord(remote, gameId)) {
-                remoteGame = remote;
-            } else if (remote) {
-                logger.warn(
-                    `[GameStorage] Ignoring non-Fermi remote blob for ${gameId}; falling back to KV if present.`
-                );
-            }
-        } catch (error) {
-            logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
-        }
-
-        return this.mergeKvAndRemote(kvGame, remoteGame);
+        return this.hybridLoader.fetchGame(gameId);
     }
 
     async loadGame(gameId: string): Promise<GameRecord | null> {
@@ -107,26 +100,7 @@ export class GameStorage {
     }
 
     async loadLobbyGame(gameId: string): Promise<GameRecord | null> {
-        const kvGame = await this.getKvGame(gameId);
-        if (!kvGame) {
-            return this.loadGame(gameId);
-        }
-        if (kvGame.status !== 'PENDING') {
-            return this.loadGame(gameId);
-        }
-
-        try {
-            const remote = await this.remote.loadGame(gameId);
-            if (remote && isFermiGameRecord(remote, gameId) && remote.status === 'ACTIVE') {
-                if (remote.lastUpdateAt >= kvGame.lastUpdateAt) {
-                    return remote;
-                }
-            }
-        } catch (error) {
-            logger.warn(`[GameStorage] remote load failed for lobby ${gameId}:`, error);
-        }
-
-        return kvGame;
+        return this.hybridLoader.loadLobbyGame(gameId, () => this.loadGame(gameId));
     }
 
     /**

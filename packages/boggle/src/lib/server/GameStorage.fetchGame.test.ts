@@ -81,6 +81,24 @@ describe('GameStorage.fetchGame', () => {
         expect(game?.lastUpdateAt).toBe(now);
     });
 
+    it('prefers KV COMPLETED over stale DO ACTIVE', async () => {
+        const now = Date.now();
+        const storage = GameStorage.create({ env: { BOGGLE_KV: {} } } as App.Platform);
+        const remoteStore = (storage as unknown as { remote: { loadGame: (id: string) => Promise<GameRecord | null> } })
+            .remote;
+        const kvStore = (storage as unknown as { kv: { get: <T>(key: string) => Promise<T | null> } }).kv;
+
+        const completed = activeGame(now);
+        completed.status = 'COMPLETED';
+
+        vi.spyOn(remoteStore, 'loadGame').mockResolvedValue(activeGame(now - 5000));
+        vi.spyOn(kvStore, 'get').mockResolvedValue(completed);
+
+        const game = await storage.loadGame(GAME_ID);
+        expect(game?.status).toBe('COMPLETED');
+        expect(game?.lastUpdateAt).toBe(now);
+    });
+
     it('getGame prefers KV PENDING roster over stale DO PENDING', async () => {
         const now = Date.now();
         const kvPending = pendingGame(now);
