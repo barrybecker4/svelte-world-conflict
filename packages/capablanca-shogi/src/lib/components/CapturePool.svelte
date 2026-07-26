@@ -131,8 +131,8 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         border-radius: 6px;
         border: 2px solid transparent;
         background: rgba(51, 65, 85, 0.5);

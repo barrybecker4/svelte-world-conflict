@@ -86,7 +86,7 @@
                 {/each}
             </ol>
 
-            <p class="dismiss-hint">Click anywhere to dismiss</p>
+            <p class="dismiss-hint">Tap anywhere to dismiss</p>
         </div>
     </div>
 {/if}

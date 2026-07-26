@@ -477,6 +477,7 @@
         width: 100vw;
         height: 100dvh;
         overflow: hidden;
+        overscroll-behavior: none;
         background: #0a0a14;
     }
 
@@ -492,22 +493,13 @@
         box-sizing: border-box;
     }
 
-    @media (max-width: 1024px) {
+    @media (pointer: coarse) {
         .arena-area {
             flex-direction: column;
             align-items: stretch;
             justify-content: flex-start;
             padding: 0.5rem;
             padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-        }
-
-        .arena-canvas-wrap {
-            flex: 1;
-            min-height: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
         }
     }
 
@@ -519,6 +511,7 @@
         align-items: center;
         justify-content: center;
         position: relative;
+        container-type: size;
     }
 
     .diag-overlay {

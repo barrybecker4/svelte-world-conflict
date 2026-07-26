@@ -389,8 +389,9 @@
         height: var(--line-thick);
     }
 
+    /* Keep ~2.5rem cells on 16×16 so the wrap scrolls instead of crushing targets. */
     .sudoku-grid--compact {
-        min-width: min(100%, 20rem);
+        min-width: calc(var(--grid-size) * 2.5rem);
     }
 
     .sudoku-cell {

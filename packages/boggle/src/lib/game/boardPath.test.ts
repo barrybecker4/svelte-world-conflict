@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCellTap, isAdjacent, wordFromPath } from './boardPath';
+import { applyCellDragEnter, applyCellTap, isAdjacent, wordFromPath } from './boardPath';
 
 const grid = [
     ['C', 'A', 'T', 'S'],
@@ -61,4 +61,31 @@ describe('boardPath', () => {
             ])
         ).toBe('QUIZ');
     });
+
+    it('drag-enter starts a path and extends through adjacent cells', () => {
+        const start = applyCellDragEnter([], 0, 0, 4);
+        expect(start).toEqual([{ r: 0, c: 0 }]);
+        expect(applyCellDragEnter(start, 0, 1, 4)).toEqual([
+            { r: 0, c: 0 },
+            { r: 0, c: 1 }
+        ]);
+    });
+
+    it('drag-enter ignores non-adjacent cells instead of restarting', () => {
+        const path = [{ r: 0, c: 0 }];
+        expect(applyCellDragEnter(path, 2, 2, 4)).toEqual([{ r: 0, c: 0 }]);
+    });
+
+    it('drag-enter backtracks when re-entering an earlier cell', () => {
+        const path = [
+            { r: 0, c: 0 },
+            { r: 0, c: 1 },
+            { r: 0, c: 2 }
+        ];
+        expect(applyCellDragEnter(path, 0, 1, 4)).toEqual([
+            { r: 0, c: 0 },
+            { r: 0, c: 1 }
+        ]);
+    });
 });
+

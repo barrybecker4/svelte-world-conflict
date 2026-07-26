@@ -80,6 +80,11 @@
             onclick={() => onCellClick(i)}
             onmouseenter={() => onHighlightEnter(cell.spooky.map(s => s.moveId))}
             onmouseleave={onHighlightLeave}
+            onfocus={() => onHighlightEnter(cell.spooky.map(s => s.moveId))}
+            onblur={onHighlightLeave}
+            onpointerdown={() => {
+                if (cell.spooky.length > 0) onHighlightEnter(cell.spooky.map(s => s.moveId));
+            }}
         >
             {#if cell.classical}
                 <span class="sr-only">{cell.classical.player} move {cell.classical.moveId}, collapsed</span>

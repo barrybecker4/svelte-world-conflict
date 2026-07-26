@@ -81,6 +81,18 @@
         font-size: 1.4rem;
     }
 
+    @media (pointer: coarse) {
+        .icon-btn-sm {
+            width: 44px;
+            height: 44px;
+        }
+
+        .icon-btn-md {
+            width: 44px;
+            height: 44px;
+        }
+    }
+
     /* Variants */
     .icon-btn-default {
         background: rgba(0, 0, 0, 0.3);

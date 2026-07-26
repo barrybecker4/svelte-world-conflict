@@ -72,12 +72,15 @@
         gap: 0.4rem;
         justify-content: center;
         align-items: stretch;
+        min-width: 0;
     }
 
-    /* Explicit size — flex-fill + popover width was capping cards below max-width. */
+    /* Shrink on narrow dialogs so three cards fit without clipping. */
     .history-card-wrap {
-        flex: 0 0 auto;
-        width: 7.25rem;
+        flex: 1 1 0;
+        min-width: 0;
+        width: min(7.25rem, calc((100% - 0.8rem) / 3));
+        max-width: 7.25rem;
     }
 
     .history-card-wrap :global(.card-tile) {

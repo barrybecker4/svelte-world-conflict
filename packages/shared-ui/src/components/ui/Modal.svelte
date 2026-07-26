@@ -127,6 +127,14 @@
         justify-content: center;
         z-index: var(--z-modal, 2000);
         backdrop-filter: blur(1px);
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+            env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        box-sizing: border-box;
+    }
+
+    .modal-wrapper {
+        max-width: 100%;
+        box-sizing: border-box;
     }
 
     :global(.modal-container) {

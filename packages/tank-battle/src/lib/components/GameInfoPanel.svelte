@@ -221,7 +221,7 @@
         display: none;
     }
 
-    @media (max-width: 1024px) {
+    @media (pointer: coarse) {
         .controls-hint-desktop {
             display: none;
         }

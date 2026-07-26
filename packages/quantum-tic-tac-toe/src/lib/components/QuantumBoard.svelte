@@ -445,6 +445,13 @@
         gap: 0.5rem;
         padding: 0.35rem 0.15rem;
     }
+    @media (max-width: 991px) {
+        .rail-collapse-settling,
+        .rail-await-resolve,
+        .rail-completed-placeholder {
+            min-height: 0;
+        }
+    }
     .rail-settling-title {
         margin: 0;
         font-size: 1rem;

@@ -100,3 +100,20 @@ body {
 [data-tooltip]:hover::after {
     opacity: 1;
 }
+
+/*
+ * Touch-target floors for coarse pointers (phones/tablets).
+ * Component-scoped btn/icon-btn rules live in Button.svelte / IconButton.svelte;
+ * this block covers any unscoped or game-local .btn-sm / .icon-btn-* usage.
+ */
+@media (pointer: coarse) {
+    .btn-sm {
+        min-height: 44px;
+    }
+
+    .icon-btn-sm,
+    .icon-btn-md {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}

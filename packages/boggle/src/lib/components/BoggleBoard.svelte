@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { applyCellTap, pathIndex, type BoardCell } from '$lib/game/boardPath';
+    import { applyCellDragEnter, applyCellTap, pathIndex, type BoardCell } from '$lib/game/boardPath';
 
     interface Props {
         grid: string[][];
@@ -13,13 +13,83 @@
 
     const size = $derived(grid.length);
 
+    let boardEl: HTMLDivElement | undefined = $state();
+    let dragPointerId: number | null = null;
+    let dragStart: BoardCell | null = null;
+    let dragMoved = false;
+    let dragPath: BoardCell[] = [];
+    /** Suppress the synthetic click after a touch/pen gesture. */
+    let suppressClick = false;
+
     function handleCellClick(r: number, c: number) {
         if (!interactive || disabled || !onpathchange) return;
+        if (suppressClick) {
+            suppressClick = false;
+            return;
+        }
         onpathchange(applyCellTap(selectedPath, r, c, size));
+    }
+
+    function cellFromPoint(clientX: number, clientY: number): BoardCell | null {
+        const el = document.elementFromPoint(clientX, clientY);
+        const cellBtn = el?.closest?.('[data-cell-r]') as HTMLElement | null;
+        if (!cellBtn || !boardEl?.contains(cellBtn)) return null;
+        const r = Number(cellBtn.dataset.cellR);
+        const c = Number(cellBtn.dataset.cellC);
+        if (!Number.isInteger(r) || !Number.isInteger(c)) return null;
+        return { r, c };
+    }
+
+    function handlePointerDown(e: PointerEvent, r: number, c: number) {
+        if (!interactive || disabled || !onpathchange) return;
+        // Mouse uses click for tap semantics; only capture touch/pen for swipe paths.
+        if (e.pointerType === 'mouse') return;
+        e.preventDefault();
+        dragPointerId = e.pointerId;
+        dragStart = { r, c };
+        dragMoved = false;
+        dragPath = [];
+        (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
+    }
+
+    function handlePointerMove(e: PointerEvent) {
+        if (dragPointerId === null || e.pointerId !== dragPointerId || !onpathchange || !dragStart) return;
+        const cell = cellFromPoint(e.clientX, e.clientY);
+        if (!cell) return;
+        if (cell.r === dragStart.r && cell.c === dragStart.c && !dragMoved) return;
+
+        if (!dragMoved) {
+            dragMoved = true;
+            dragPath = applyCellDragEnter([], dragStart.r, dragStart.c, size);
+        }
+
+        const next = applyCellDragEnter(dragPath, cell.r, cell.c, size);
+        const changed =
+            next.length !== dragPath.length ||
+            next.some((p, i) => p.r !== dragPath[i]?.r || p.c !== dragPath[i]?.c);
+        if (changed) {
+            dragPath = next;
+            onpathchange(dragPath);
+        }
+    }
+
+    function endPointerGesture(e: PointerEvent) {
+        if (dragPointerId === null || e.pointerId !== dragPointerId) return;
+        const start = dragStart;
+        const wasMoved = dragMoved;
+        dragPointerId = null;
+        dragStart = null;
+        dragMoved = false;
+        dragPath = [];
+        suppressClick = true;
+
+        if (!wasMoved && start && onpathchange) {
+            onpathchange(applyCellTap(selectedPath, start.r, start.c, size));
+        }
     }
 </script>
 
-<div class="board" data-testid="boggle-board" style:--board-size={size}>
+<div class="board" data-testid="boggle-board" style:--board-size={size} bind:this={boardEl}>
     {#each grid as row, r}
         {#each row as cell, c}
             {@const pathIdx = pathIndex(selectedPath, r, c)}
@@ -33,7 +103,13 @@
                     {disabled}
                     aria-label="{cell}{isSelected ? `, letter ${pathIdx + 1} in word` : ''}"
                     data-testid="boggle-cell-{r}-{c}"
+                    data-cell-r={r}
+                    data-cell-c={c}
                     onclick={() => handleCellClick(r, c)}
+                    onpointerdown={e => handlePointerDown(e, r, c)}
+                    onpointermove={handlePointerMove}
+                    onpointerup={endPointerGesture}
+                    onpointercancel={endPointerGesture}
                 >
                     <span class="letter">{cell}</span>
                 </button>
@@ -61,6 +137,7 @@
         aspect-ratio: 1;
         margin-inline: auto;
         box-sizing: border-box;
+        touch-action: none;
     }
 
     .cell {
@@ -81,12 +158,13 @@
     .cell.interactive {
         padding: 0;
         cursor: pointer;
-        touch-action: manipulation;
+        touch-action: none;
         -webkit-tap-highlight-color: transparent;
         transition:
             background 0.12s ease,
             border-color 0.12s ease,
             box-shadow 0.12s ease;
+        user-select: none;
     }
 
     .cell.interactive:not(:disabled):hover {

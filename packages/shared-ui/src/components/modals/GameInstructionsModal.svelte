@@ -71,7 +71,7 @@
     }
 </script>
 
-<Modal {isOpen} showHeader={false} width="1000px" onclose={handleClose}>
+<Modal {isOpen} showHeader={false} width="min(1000px, calc(100vw - 2rem))" onclose={handleClose}>
     {#snippet children()}
         <div class="tutorial-container" data-testid="instructions-modal">
             <div class="tutorial-header">

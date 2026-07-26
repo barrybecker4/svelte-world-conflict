@@ -36,7 +36,7 @@
             {disabled}
             data-testid="word-input"
         />
-        <Button variant="primary" type="submit" size="sm" {disabled} data-testid="word-submit">Add</Button>
+        <Button variant="primary" type="submit" {disabled} data-testid="word-submit">Add</Button>
     </form>
 
     {#if lastError}

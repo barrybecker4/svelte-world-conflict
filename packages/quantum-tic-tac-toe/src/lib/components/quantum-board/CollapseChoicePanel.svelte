@@ -148,13 +148,15 @@
     }
     .collapse-btn {
         width: 100%;
-        padding: 0.4rem;
+        min-height: 44px;
+        padding: 0.65rem 0.4rem;
         border-radius: 6px;
         border: none;
         background: #3b82f6;
         color: white;
         font-weight: 600;
         cursor: pointer;
+        touch-action: manipulation;
     }
     .collapse-btn:hover {
         background: #2563eb;

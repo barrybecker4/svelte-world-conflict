@@ -672,12 +672,16 @@
 
 <style>
     .game-page {
-        min-height: 100vh;
-        padding: 0.75rem 1rem;
+        min-height: 100dvh;
+        padding: calc(0.75rem + env(safe-area-inset-top, 0px))
+            calc(1rem + env(safe-area-inset-right, 0px))
+            calc(0.75rem + env(safe-area-inset-bottom, 0px))
+            calc(1rem + env(safe-area-inset-left, 0px));
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 1rem;
+        box-sizing: border-box;
     }
 
     .game-layout {
@@ -707,7 +711,8 @@
         border-radius: 8px;
     }
 
-    @media (max-width: 768px) {
+    /* Stack side panel under the board through iPad portrait so the 10-wide board keeps full width. */
+    @media (max-width: 1024px) {
         .game-layout {
             flex-direction: column;
             /* row mode's align-items:flex-start would otherwise shrink-wrap children to their
@@ -743,6 +748,8 @@
         flex-direction: column;
         align-items: center;
         gap: 0.5rem;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     .ai-thinking {

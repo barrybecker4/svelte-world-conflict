@@ -24,6 +24,9 @@
     function handlePointerDown(e: PointerEvent, action: () => void, repeat = false) {
         if (!enabled) return;
         e.preventDefault();
+        // Capture so finger drift off the small button does not cancel hold.
+        // Do not use pointerleave for release — capture itself fires leave.
+        (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
         unlockAudio();
         action();
         if (repeat) {
@@ -56,10 +59,6 @@
                 handlePointerUp(e);
                 onThrust('parked');
             }}
-            onpointerleave={e => {
-                handlePointerUp(e);
-                onThrust('parked');
-            }}
             aria-label="Move forward"
         >
             ▲
@@ -79,10 +78,6 @@
                     handlePointerUp(e);
                     onSteer('straight');
                 }}
-                onpointerleave={e => {
-                    handlePointerUp(e);
-                    onSteer('straight');
-                }}
                 aria-label="Steer left"
             >
                 ◀
@@ -98,10 +93,6 @@
                     onSteer('straight');
                 }}
                 onpointercancel={e => {
-                    handlePointerUp(e);
-                    onSteer('straight');
-                }}
-                onpointerleave={e => {
                     handlePointerUp(e);
                     onSteer('straight');
                 }}
@@ -124,10 +115,6 @@
                 handlePointerUp(e);
                 onThrust('parked');
             }}
-            onpointerleave={e => {
-                handlePointerUp(e);
-                onThrust('parked');
-            }}
             aria-label="Move reverse"
         >
             ▼
@@ -141,7 +128,6 @@
         onpointerdown={e => handlePointerDown(e, onFire, true)}
         onpointerup={handlePointerUp}
         onpointercancel={handlePointerUp}
-        onpointerleave={handlePointerUp}
         aria-label="Fire"
     >
         FIRE
@@ -159,7 +145,7 @@
         touch-action: manipulation;
     }
 
-    @media (max-width: 1024px) {
+    @media (pointer: coarse) {
         .mobile-controls {
             display: flex;
         }

@@ -97,9 +97,16 @@
 </div>
 
 <style>
+    /*
+     * Contain-fit in the size-container parent. Requires .arena-canvas-wrap to
+     * have container-type: size and a definite flex height so cqh != 0.
+     */
     .arena-wrapper {
-        width: min(100%, calc(100% * var(--arena-w) / var(--arena-h)), calc(100dvh * var(--arena-w) / var(--arena-h)));
         aspect-ratio: var(--arena-w) / var(--arena-h);
+        box-sizing: border-box;
+        width: min(100cqw, calc(100cqh * var(--arena-w) / var(--arena-h)));
+        height: min(100cqh, calc(100cqw * var(--arena-h) / var(--arena-w)));
+        max-width: 100%;
         max-height: 100%;
         display: flex;
         align-items: center;
@@ -108,6 +115,10 @@
         border: 2px solid rgba(34, 211, 238, 0.3);
         border-radius: 8px;
         box-shadow: 0 0 30px rgba(34, 211, 238, 0.1);
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        overscroll-behavior: none;
     }
 
     .arena-canvas {

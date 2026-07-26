@@ -82,6 +82,10 @@
 
     /** Width of the rank-labels strip beside the board (must match the .rank-labels CSS width). */
     const RANK_LABELS_WIDTH = 20;
+    /** Minimum tappable square size on phones; board may scroll horizontally when needed. */
+    const MIN_SQUARE_PX = 40;
+    /** Approximate chrome above/below the board (pools, padding, labels). */
+    const HEIGHT_CHROME_PX = 220;
 
     function squareSize(): number {
         if (typeof window === 'undefined') return 52;
@@ -89,11 +93,15 @@
         // the full window width if the caller hasn't measured a container yet.
         const widthBasis =
             availableWidth && availableWidth > 0 ? availableWidth - RANK_LABELS_WIDTH - 4 : window.innerWidth - 32;
-        const available = Math.min(widthBasis, window.innerHeight - 120);
-        return Math.floor(available / BOARD_COLS);
+        const heightBudget = Math.max(MIN_SQUARE_PX * BOARD_ROWS, window.innerHeight - HEIGHT_CHROME_PX);
+        const fromWidth = widthBasis / BOARD_COLS;
+        const fromHeight = heightBudget / BOARD_ROWS;
+        return Math.max(MIN_SQUARE_PX, Math.floor(Math.min(fromWidth, fromHeight)));
     }
 
     $effect(() => {
+        // Track availableWidth so sizing updates when the board area is measured/resized.
+        void availableWidth;
         sqSize = squareSize();
         const handler = () => {
             sqSize = squareSize();

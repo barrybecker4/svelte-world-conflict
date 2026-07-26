@@ -172,9 +172,14 @@
         .collapsible-toggle {
             display: block;
             position: fixed;
-            top: 1rem;
-            left: 1rem;
+            top: calc(1rem + env(safe-area-inset-top, 0px));
+            left: calc(1rem + env(safe-area-inset-left, 0px));
             z-index: 1001;
+        }
+
+        .collapsible-toggle :global(.icon-btn-md) {
+            min-width: 44px;
+            min-height: 44px;
         }
 
         .collapsible-main {

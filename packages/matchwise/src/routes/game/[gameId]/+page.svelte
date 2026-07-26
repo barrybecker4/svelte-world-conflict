@@ -519,7 +519,10 @@
                             />
                         </div>
                     {/if}
-                    <div class="play-content">
+                    <div
+                        class="play-content"
+                        style="--board-rows: {Math.max(3, Math.ceil(boardSlots.length / 4))}"
+                    >
                         <MatchwiseBoard
                             slots={boardSlots}
                             {selectedIds}
@@ -660,9 +663,13 @@
         }
     }
 
+    /*
+     * Height-fit width for a 4-column board of 4:5 cards:
+     * width/height ≈ 16 / (5 * rows). Rows grow when the board expands to 20 cards.
+     */
     .play-content {
         width: 100%;
-        max-width: min(100%, 64rem, calc((100dvh - 8.5rem) * 16 / 15));
+        max-width: min(100%, 64rem, calc((100dvh - 8.5rem) * 16 / (5 * var(--board-rows, 3))));
         display: flex;
         flex-direction: column;
         align-items: center;

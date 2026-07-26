@@ -103,6 +103,13 @@
         font-size: 1rem;
     }
 
+    @media (pointer: coarse) {
+        .btn-sm {
+            min-height: 44px;
+            padding: 10px 14px;
+        }
+    }
+
     /* Variants */
     .btn-primary {
         background: linear-gradient(135deg, #2563eb, #1d4ed8);
