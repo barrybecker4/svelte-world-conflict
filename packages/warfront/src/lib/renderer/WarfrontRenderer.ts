@@ -13,7 +13,6 @@ import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from 
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
-import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
 import { clampCamera, createCamera, type CameraState } from '$lib/client/camera/camera';
 import {
@@ -33,7 +32,7 @@ import {
 import { updateExperimentalBodyFx } from '$lib/renderer/experimentalBodyFx';
 import { updateStructureOverlay, updateUnitOverlay } from '$lib/renderer/entityOverlays';
 import { ProjectileLayer } from '$lib/renderer/projectileLayer';
-import { blockedCellRuns, hashString, lerpAngle } from '$lib/renderer/renderHelpers';
+import { blockedCellRuns, hashString, lerpAngle, terrainObstacleWalkable } from '$lib/renderer/renderHelpers';
 import { THEMES, type ThemePalette } from '$lib/renderer/themes';
 import {
     generateBlockedTexture,
@@ -245,10 +244,10 @@ export class WarfrontRenderer {
         grid.stroke({ width: 1, color: 0x000000, alpha: 0.07 });
         this.terrainLayer.addChild(grid);
 
-        // Impassable terrain: merged cell rects filled with the blocked texture.
+        // Impassable terrain: natural obstacles only (structure footprints stay pathfinding-blocked).
         const blocked = new Graphics();
         const arena = state.arena;
-        const walkable = normalizeArenaWalkable(arena);
+        const walkable = terrainObstacleWalkable(state);
         for (const run of blockedCellRuns(walkable, arena.cols, arena.rows)) {
             blocked.rect(run.col * CELL, run.row * CELL, run.widthCells * CELL, CELL);
         }

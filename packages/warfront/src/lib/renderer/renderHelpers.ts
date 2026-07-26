@@ -1,4 +1,5 @@
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
 import { isBuilderOnSite } from '$lib/game/simulation/buildSite';
 
 export interface Point2 {
@@ -155,6 +156,21 @@ export interface BlockedRun {
     col: number;
     row: number;
     widthCells: number;
+}
+
+/**
+ * Walkability for terrain paint: natural obstacles only.
+ * Structure footprints stay blocked for pathfinding but must not draw as rock/lava tiles.
+ */
+export function terrainObstacleWalkable(state: WarfrontState): Uint8Array {
+    const live = normalizeArenaWalkable(state.arena);
+    const visual = new Uint8Array(live);
+    for (const id of Object.keys(state.structures)) {
+        for (const idx of state.structures[id]!.blockedCells) {
+            if (idx >= 0 && idx < visual.length) visual[idx] = 1;
+        }
+    }
+    return visual;
 }
 
 /** Horizontal run-length encode of blocked (0) walkability cells. */

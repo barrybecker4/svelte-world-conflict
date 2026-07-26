@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import {
     blockedCellRuns,
@@ -10,6 +11,7 @@ import {
     lerpAngle,
     lightningBoltPoints,
     projectileFlightPose,
+    terrainObstacleWalkable,
     underConstructionAlpha
 } from '$lib/renderer/renderHelpers';
 
@@ -207,5 +209,37 @@ describe('blockedCellRuns', () => {
     it('merges full-row blocks', () => {
         const walkable = [0, 0, 0];
         expect(blockedCellRuns(walkable, 3, 1)).toEqual([{ col: 0, row: 0, widthCells: 3 }]);
+    });
+});
+
+describe('terrainObstacleWalkable', () => {
+    it('treats structure footprints as walkable for terrain paint while keeping natural blocks', () => {
+        const state = makeTestState(1);
+        const live = normalizeArenaWalkable(state.arena);
+        const footprintIdx = [...Object.values(state.structures)].flatMap(s => s.blockedCells);
+        expect(footprintIdx.length).toBeGreaterThan(0);
+        for (const idx of footprintIdx) {
+            expect(live[idx]).toBe(0);
+        }
+
+        // Mark a natural obstacle outside any structure footprint.
+        let naturalIdx = -1;
+        for (let i = 0; i < live.length; i++) {
+            if (live[i] === 1 && !footprintIdx.includes(i)) {
+                naturalIdx = i;
+                break;
+            }
+        }
+        expect(naturalIdx).toBeGreaterThanOrEqual(0);
+        live[naturalIdx] = 0;
+        syncWalkablePacked(state.arena);
+
+        const visual = terrainObstacleWalkable(state);
+        for (const idx of footprintIdx) {
+            expect(visual[idx]).toBe(1);
+        }
+        expect(visual[naturalIdx]).toBe(0);
+        // Pathfinding grid unchanged.
+        expect(normalizeArenaWalkable(state.arena)[footprintIdx[0]!]).toBe(0);
     });
 });

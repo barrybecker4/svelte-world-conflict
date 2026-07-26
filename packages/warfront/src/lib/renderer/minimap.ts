@@ -2,9 +2,9 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
-import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
 import type { CameraState } from '$lib/client/camera/camera';
+import { terrainObstacleWalkable } from '$lib/renderer/renderHelpers';
 import { THEMES } from '$lib/renderer/themes';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
@@ -33,9 +33,10 @@ export class Minimap {
 
         ctx.fillStyle = cssColor(theme.blockedB);
         const arena = state.arena;
+        const walkable = terrainObstacleWalkable(state);
         for (let row = 0; row < arena.rows; row++) {
             for (let col = 0; col < arena.cols; col++) {
-                if (normalizeArenaWalkable(arena)[row * arena.cols + col] === 0) {
+                if (walkable[row * arena.cols + col] === 0) {
                     ctx.fillRect(col * CELL * sx, row * CELL * sy, Math.ceil(CELL * sx), Math.ceil(CELL * sy));
                 }
             }
