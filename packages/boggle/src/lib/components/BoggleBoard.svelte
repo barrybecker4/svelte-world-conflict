@@ -219,7 +219,7 @@
         }
 
         .letter {
-            font-size: clamp(1rem, 48cqi, 4.5rem);
+            font-size: clamp(1rem, 48cqi, 7rem);
         }
     }
 </style>

@@ -492,13 +492,15 @@
             align-self: stretch;
             gap: 1rem;
             --board-chrome: clamp(5rem, 14vh, 8rem);
-            /* No percentage: cyclic % against indefinite parents collapses the board. */
-            --board-max: min(82svh, 56rem);
+            /* No percentage: cyclic % against indefinite parents collapses the board.
+               Cap grows with the window so large screens get bigger cubes. */
+            --board-max: min(85svh, 72rem);
         }
 
         .play-panel {
             width: 100%;
-            max-width: min(56rem, 100%);
+            /* Match the board so the word entry stays aligned as the board scales up. */
+            max-width: var(--board-max);
             margin-inline: auto;
         }
 
@@ -513,7 +515,7 @@
             align-items: stretch;
             --board-chrome: clamp(4rem, 10vh, 6rem);
             /* Definite length only — `auto` + `min(..., 100%)` collapses via cyclic %. */
-            --board-max: min(85svh, 56rem);
+            --board-max: min(88svh, 72rem);
         }
 
         .play-panel {
@@ -521,7 +523,7 @@
             grid-template-columns: minmax(0, var(--board-max)) minmax(0, 1fr);
             gap: clamp(1.5rem, 3vw, 3rem);
             align-items: start;
-            max-width: 80rem;
+            max-width: 104rem;
             flex: 1;
         }
 
