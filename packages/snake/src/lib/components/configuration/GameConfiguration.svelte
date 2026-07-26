@@ -194,11 +194,19 @@
 
 <style>
     .game-configuration {
-        min-height: 100vh;
+        min-height: 100dvh;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: center;
         padding: 1rem;
+        padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+        box-sizing: border-box;
+        overflow-y: auto;
+    }
+    @media (min-width: 640px) {
+        .game-configuration {
+            align-items: center;
+        }
     }
     :global(.config-panel) {
         width: 100%;

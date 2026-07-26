@@ -304,10 +304,12 @@
         border: 1px solid color-mix(in srgb, var(--game-accent-primary, #4ade80) 40%, transparent);
         background: transparent;
         color: inherit;
-        padding: 0.35rem 0.7rem;
+        padding: 0.45rem 0.75rem;
+        min-height: 2.75rem;
         border-radius: 0.35rem;
         text-transform: capitalize;
         cursor: pointer;
+        touch-action: manipulation;
     }
     .chip.active {
         background: color-mix(in srgb, var(--game-accent-primary, #4ade80) 25%, transparent);

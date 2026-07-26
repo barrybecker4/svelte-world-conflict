@@ -135,14 +135,16 @@
 
     .difficulty-select {
         margin-top: 0.35em;
-        padding: 0.25em 0.4em;
+        padding: 0.4em 0.5em;
+        min-height: 2.75rem;
         background: rgba(0, 0, 0, 0.3);
         border: 1px solid var(--border-light);
         border-radius: 0.25em;
         color: var(--text-primary);
-        font-size: 0.75em;
+        font-size: 0.85em;
         cursor: pointer;
         width: 100%;
+        touch-action: manipulation;
     }
 
     .difficulty-select:hover {

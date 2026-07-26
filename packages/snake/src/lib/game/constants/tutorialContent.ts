@@ -2,7 +2,7 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Steer',
         content: [
-            'Use Left/Right arrows or A/D to turn by the configured angle. Your snake always moves forward.'
+            'Use Left/Right arrows or A/D to turn by the configured angle. On phones and tablets, use the on-screen arrows under the board, or tap the left/right half of the arena. Hold to keep turning. Your snake always moves forward.'
         ]
     },
     {

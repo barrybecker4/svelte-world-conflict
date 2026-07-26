@@ -108,6 +108,19 @@
         border-radius: 999px;
         padding: 0.15rem 0.55rem;
     }
+    @media (max-width: 1024px) {
+        .hud {
+            inset: 0.5rem 0.5rem auto;
+            /* Clear the fixed CollapsibleSidePanel hamburger (top/left 1rem, ~2.75rem) */
+            padding-left: 3.25rem;
+            font-size: 0.75rem;
+            gap: 0.5rem;
+        }
+        .pill {
+            padding: 0.1rem 0.4rem;
+            font-size: 0.7rem;
+        }
+    }
     .muted {
         opacity: 0.75;
     }

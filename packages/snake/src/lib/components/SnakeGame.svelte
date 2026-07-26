@@ -22,6 +22,7 @@
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
+    import MobileTurnControls from '$lib/components/arena/MobileTurnControls.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
@@ -253,9 +254,17 @@
                             gameState={latestState}
                             overlayText={countdownText}
                             {impactSpawns}
+                            onTurn={submitTurn}
+                            turnEnabled={canControl}
                         />
                         <GameHUD state={latestState} bind:showResultOverlay />
                     </div>
+                    <MobileTurnControls
+                        enabled={canControl}
+                        turnAngleDegrees={latestState.gameplaySettings.turnAngleDegrees}
+                        onTurn={submitTurn}
+                        onFirstTouch={() => audioSystem.unlockFromUserGesture()}
+                    />
                 </div>
             {/snippet}
         </CollapsibleSidePanel>
@@ -296,16 +305,19 @@
         height: 100dvh;
         overflow: hidden;
         background: #0a0a14;
+        overscroll-behavior: none;
     }
 
+    /* Column + stretch: wrap needs a definite height so arena cqh sizing works. */
     .arena-area {
         flex: 1;
         height: 100%;
         overflow: hidden;
         position: relative;
         display: flex;
-        align-items: center;
-        justify-content: center;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
         padding: 1rem;
         box-sizing: border-box;
     }
@@ -318,5 +330,13 @@
         align-items: center;
         justify-content: center;
         position: relative;
+        container-type: size;
+    }
+
+    @media (pointer: coarse), (max-width: 1024px) {
+        .arena-area {
+            padding: 0.5rem;
+            padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+        }
     }
 </style>

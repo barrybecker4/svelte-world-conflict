@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import type { SnakeState } from '$lib/game/entities/gameTypes';
+    import { turnRepeatIntervalMs } from '$lib/client/input/turnRepeat';
     import { drawArena } from '$lib/game/rendering/drawArena';
     import {
         createImpact,
@@ -12,13 +14,63 @@
         gameState: SnakeState;
         overlayText?: string;
         impactSpawns?: ImpactSpawn[];
+        /** When set, non-mouse pointer presses on left/right halves submit turns (hold-to-repeat). */
+        onTurn?: (direction: -1 | 1) => void;
+        turnEnabled?: boolean;
     }
 
-    let { gameState, overlayText = '', impactSpawns = [] }: Props = $props();
+    let {
+        gameState,
+        overlayText = '',
+        impactSpawns = [],
+        onTurn,
+        turnEnabled = false
+    }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
+    let wrapperEl: HTMLDivElement | undefined = $state();
     let activeImpacts = $state<ImpactEffect[]>([]);
     let consumedImpactCount = 0;
+    let repeatInterval: ReturnType<typeof setInterval> | null = null;
+
+    function clearRepeat() {
+        if (repeatInterval) {
+            clearInterval(repeatInterval);
+            repeatInterval = null;
+        }
+    }
+
+    function handlePointerDown(e: PointerEvent) {
+        if (!onTurn || !turnEnabled || e.pointerType === 'mouse' || !wrapperEl) return;
+        e.preventDefault();
+        const rect = wrapperEl.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const direction: -1 | 1 = e.clientX < rect.left + rect.width / 2 ? -1 : 1;
+        clearRepeat();
+        onTurn(direction);
+        const intervalMs = turnRepeatIntervalMs(gameState.gameplaySettings.turnAngleDegrees);
+        repeatInterval = setInterval(() => {
+            if (!turnEnabled) {
+                clearRepeat();
+                return;
+            }
+            onTurn(direction);
+        }, intervalMs);
+    }
+
+    function handlePointerUp(e: PointerEvent) {
+        if (e.pointerType === 'mouse') return;
+        e.preventDefault();
+        clearRepeat();
+    }
+
+    $effect(() => {
+        if (!turnEnabled) {
+            clearRepeat();
+        }
+    });
+
+    onDestroy(clearRepeat);
 
     $effect(() => {
         if (impactSpawns.length <= consumedImpactCount) return;
@@ -69,18 +121,35 @@
 </script>
 
 <div
+    bind:this={wrapperEl}
     class="arena-wrapper"
     class:wrap-board={gameState.gameplaySettings.wrapBoard}
+    class:interactive={!!onTurn}
     style="--arena-w: {gameState.arenaWidth}; --arena-h: {gameState.arenaHeight}"
     data-testid="arena-canvas"
 >
-    <canvas bind:this={canvasEl} class="arena-canvas" aria-label="Snake arena"></canvas>
+    <canvas
+        bind:this={canvasEl}
+        class="arena-canvas"
+        aria-label="Snake arena — tap left or right half to turn"
+        onpointerdown={handlePointerDown}
+        onpointerup={handlePointerUp}
+        onpointercancel={handlePointerUp}
+        onpointerleave={handlePointerUp}
+    ></canvas>
 </div>
 
 <style>
+    /*
+     * Contain-fit in the size-container parent. Requires .arena-canvas-wrap to
+     * have a definite flex height (stretch, not align-items:center) so cqh != 0.
+     */
     .arena-wrapper {
-        width: min(100%, calc(100% * var(--arena-w) / var(--arena-h)), calc(100dvh * var(--arena-w) / var(--arena-h)));
         aspect-ratio: var(--arena-w) / var(--arena-h);
+        box-sizing: border-box;
+        width: min(100cqw, calc(100cqh * var(--arena-w) / var(--arena-h)));
+        height: min(100cqh, calc(100cqw * var(--arena-h) / var(--arena-w)));
+        max-width: 100%;
         max-height: 100%;
         display: flex;
         align-items: center;
@@ -89,6 +158,13 @@
         border: 2px solid rgba(74, 222, 128, 0.35);
         border-radius: 8px;
         box-shadow: 0 0 30px rgba(74, 222, 128, 0.12);
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    .arena-wrapper.interactive {
+        cursor: crosshair;
     }
 
     .arena-wrapper.wrap-board {
