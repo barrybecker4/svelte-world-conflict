@@ -302,6 +302,8 @@
                     }}
                     onSelectFreeEngineer={() => controller?.selectNextIdleEngineer()}
                     onSelectIdleFactory={() => controller?.selectNextIdleFactory()}
+                    onToggleTechTree={toggleTechTree}
+                    {techTreeOpen}
                 >
                     {#snippet afterPlayers()}
                         <CommandPanel
@@ -330,17 +332,6 @@
                         <div class="hud-top">
                             {#if localEconomy}
                                 <ResourceBar economy={localEconomy} />
-                            {/if}
-                            {#if canCommand() || techTreeOpen}
-                                <button
-                                    type="button"
-                                    class="tech-tree-btn"
-                                    onclick={toggleTechTree}
-                                    data-testid="tech-tree-hud-btn"
-                                    title="Tech tree (Tab)"
-                                >
-                                    Tech Tree
-                                </button>
                             {/if}
                         </div>
 
@@ -471,24 +462,6 @@
     }
     .hud-top :global(*) {
         pointer-events: auto;
-    }
-    .tech-tree-btn {
-        padding: 0.35rem 0.75rem;
-        border-radius: 6px;
-        border: 1px solid #334155;
-        background: rgba(15, 23, 42, 0.9);
-        color: #e2e8f0;
-        font-size: 0.75rem;
-        font-weight: 600;
-        cursor: pointer;
-    }
-    .tech-tree-btn:hover {
-        border-color: #38bdf8;
-        color: #7dd3fc;
-    }
-    .tech-tree-btn:focus-visible {
-        outline: 2px solid var(--game-accent, #38bdf8);
-        outline-offset: 1px;
     }
     .hud-bottom-left {
         position: absolute;

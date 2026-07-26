@@ -21,6 +21,8 @@
         onShowInstructions?: () => void;
         onSelectFreeEngineer?: () => void;
         onSelectIdleFactory?: () => void;
+        onToggleTechTree?: () => void;
+        techTreeOpen?: boolean;
         /** Rendered directly under the players list (e.g. build/command palette). */
         afterPlayers?: Snippet;
     }
@@ -38,6 +40,8 @@
         onShowInstructions = undefined,
         onSelectFreeEngineer = undefined,
         onSelectIdleFactory = undefined,
+        onToggleTechTree = undefined,
+        techTreeOpen = false,
         afterPlayers
     }: Props = $props();
 
@@ -56,6 +60,10 @@
     const canSelectIdleFactory = $derived(
         !!onSelectIdleFactory && !isSpectating && localSlotIndex !== null && hasIdleFactory && !isFinished
     );
+    const canCommand = $derived(
+        gameState.phase === 'playing' && localSlotIndex !== null && !hasResigned && !isSpectating
+    );
+    const showTechTreeButton = $derived(!!onToggleTechTree && (canCommand || techTreeOpen));
 </script>
 
 <div class="panel">
@@ -113,6 +121,18 @@
                     title="Select next idle factory"
                 >
                     Select idle factory
+                </Button>
+            {/if}
+            {#if showTechTreeButton}
+                <Button
+                    variant="secondary"
+                    size="sm"
+                    onclick={onToggleTechTree}
+                    customClass="select-idle-btn"
+                    data-testid="tech-tree-hud-btn"
+                    title="Tech tree (Tab)"
+                >
+                    Tech Tree
                 </Button>
             {/if}
         </div>
