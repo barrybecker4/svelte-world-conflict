@@ -3,7 +3,7 @@ import type { WarfrontAction } from '$lib/game/actions/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { validatePlacement } from '$lib/game/simulation/placement';
 import type { VisionGrid } from '$lib/game/simulation/vision';
-import { pickAt, selectedEngineers, splitSelection } from '$lib/client/input/selection';
+import { pickAt, pickOwnStructureAt, selectedEngineers, splitSelection } from '$lib/client/input/selection';
 
 /** Move selected units to a world point (no auto-engage along the way). */
 export function buildGroundCommand(
@@ -105,38 +105,40 @@ export function buildContextCommand(
         };
     }
 
-    if (picked && picked.owner === slot) {
-        const engineers = selectedEngineers(state, unitIds);
-        if (engineers.length > 0) {
-            if (picked.kind === 'structure') {
-                const target = state.structures[picked.id]!;
-                const orderKind = target.buildProgress < 1 ? 'build' : 'assist';
+    const engineers = selectedEngineers(state, unitIds);
+    if (engineers.length > 0) {
+        // Prefer the structure under the cursor even if a friendly unit overlaps it,
+        // so a builder parked on a blueprint doesn't block its own build order.
+        const structureId = pickOwnStructureAt(state, worldX, worldY, slot);
+        if (structureId) {
+            const target = state.structures[structureId]!;
+            const orderKind = target.buildProgress < 1 ? 'build' : 'assist';
+            return {
+                kind: 'action',
+                action: {
+                    type: 'command',
+                    slotIndex: slot,
+                    unitIds: engineers,
+                    order: { kind: orderKind, x: target.x, y: target.y, targetId: structureId },
+                    queue
+                }
+            };
+        }
+        // Otherwise, repair a friendly unit under the cursor.
+        if (picked && picked.owner === slot && picked.kind === 'unit') {
+            const target = state.units[picked.id]!;
+            const builders = engineers.filter(id => id !== target.id);
+            if (builders.length > 0) {
                 return {
                     kind: 'action',
                     action: {
                         type: 'command',
                         slotIndex: slot,
-                        unitIds: engineers,
-                        order: { kind: orderKind, x: target.x, y: target.y, targetId: picked.id },
+                        unitIds: builders,
+                        order: { kind: 'assist', x: target.x, y: target.y, targetId: picked.id },
                         queue
                     }
                 };
-            }
-            if (picked.kind === 'unit') {
-                const target = state.units[picked.id]!;
-                const builders = engineers.filter(id => id !== target.id);
-                if (builders.length > 0) {
-                    return {
-                        kind: 'action',
-                        action: {
-                            type: 'command',
-                            slotIndex: slot,
-                            unitIds: builders,
-                            order: { kind: 'assist', x: target.x, y: target.y, targetId: picked.id },
-                            queue
-                        }
-                    };
-                }
             }
         }
     }

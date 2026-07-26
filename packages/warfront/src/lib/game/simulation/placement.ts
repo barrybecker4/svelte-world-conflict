@@ -6,8 +6,12 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { distSq } from '$lib/game/simulation/entityHelpers';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
-/** How close a click must be to a mine to snap an extractor onto it. */
-export const MINE_SNAP_DIST = 48;
+/**
+ * How close a click must be to a mine to snap an extractor onto it.
+ * Must be >= the mine crystal visual radius (drawMine uses 13 * ART_SCALE = 52)
+ * or clicks on the glowing rim silently fail while power-plant placement still works.
+ */
+export const MINE_SNAP_DIST = 72;
 const STRUCTURE_GAP = 6;
 
 export interface PlacementResult {

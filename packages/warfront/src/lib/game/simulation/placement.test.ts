@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyPlaceStructure } from '$lib/game/actions/commands';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { validatePlacement } from '$lib/game/simulation/placement';
+import { MINE_SNAP_DIST, validatePlacement } from '$lib/game/simulation/placement';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function addEngineer(state: WarfrontState, owner: number, x: number, y: number): UnitState {
@@ -51,6 +51,20 @@ describe('validatePlacement', () => {
         const result = validatePlacement(state, 'extractor', mine.x, mine.y);
         expect(result.ok).toBe(false);
         expect(result.reason).toBe('Deposit occupied');
+    });
+
+    it('snaps extractors when the click is on the mine crystal rim', () => {
+        const state = makeTestState(1);
+        const mine = state.arena.mines[0]!;
+        // drawMine glow hex uses radius 13 * ART_SCALE (4) = 52 world units.
+        const visualRadius = 52;
+        expect(MINE_SNAP_DIST).toBeGreaterThanOrEqual(visualRadius);
+
+        const result = validatePlacement(state, 'extractor', mine.x + visualRadius - 1, mine.y);
+        expect(result.ok).toBe(true);
+        expect(result.mine?.id).toBe(mine.id);
+        expect(result.x).toBe(mine.x);
+        expect(result.y).toBe(mine.y);
     });
 });
 

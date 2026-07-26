@@ -185,6 +185,29 @@ describe('buildContextCommand', () => {
         });
     });
 
+    it('builds a blueprint even when an engineer is parked on top of it', () => {
+        const state = makeTestState(1);
+        const engineer = firstEngineer(state, 0);
+        const blueprint = addOwnStructure(state, 0, {
+            type: 'powerPlant',
+            x: 300,
+            y: 300,
+            buildProgress: 0.2
+        });
+        // Builder sits exactly on the blueprint, so pickAt would otherwise return the unit.
+        engineer.x = 300;
+        engineer.y = 300;
+
+        const result = buildContextCommand(state, new Set([engineer.id]), 0, 300, 300, false, null);
+        expect(result).toMatchObject({
+            kind: 'action',
+            action: {
+                order: { kind: 'build', targetId: blueprint.id, x: 300, y: 300 },
+                unitIds: [engineer.id]
+            }
+        });
+    });
+
     it('orders engineers to assist (repair) an own unit', () => {
         const state = makeTestState(1);
         const engineer = firstEngineer(state, 0);

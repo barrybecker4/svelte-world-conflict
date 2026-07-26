@@ -53,6 +53,34 @@ export function pickAt(
     return best;
 }
 
+/**
+ * Nearest own structure at a point (ignores overlapping units).
+ * Used for engineer build/repair orders so a builder parked on a blueprint
+ * does not steal the pick from the structure underneath it.
+ */
+export function pickOwnStructureAt(
+    state: WarfrontState,
+    x: number,
+    y: number,
+    localSlot: number | null
+): string | null {
+    if (localSlot === null) return null;
+    let best: string | null = null;
+    let bestD2 = Infinity;
+    for (const id of Object.keys(state.structures)) {
+        const s = state.structures[id]!;
+        if (s.owner !== localSlot) continue;
+        const reach = STRUCTURE_TYPES[s.type].radius + PICK_PAD;
+        const d2 = distSq(x, y, s.x, s.y);
+        if (d2 > reach * reach) continue;
+        if (d2 < bestD2) {
+            bestD2 = d2;
+            best = id;
+        }
+    }
+    return best;
+}
+
 /** Own units inside a world-space rect; falls back to own structures when no units match. */
 export function pickInRect(
     state: WarfrontState,
