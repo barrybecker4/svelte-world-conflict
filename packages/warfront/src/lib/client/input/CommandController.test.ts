@@ -722,6 +722,29 @@ describe('CommandController control groups, stop, refresh, placement', () => {
         dispatch(canvas, 'click', { button: 0, clientX: x, clientY: y, shiftKey });
     }
 
+    function findPlacementSpots(
+        s: WarfrontState,
+        structureType: 'powerPlant',
+        count: number
+    ): Array<{ x: number; y: number }> {
+        const hq = Object.values(s.structures).find(st => st.owner === 0 && st.type === 'hq')!;
+        const spots: Array<{ x: number; y: number }> = [];
+        for (let x = hq.x + 80; x < hq.x + 500 && spots.length < count; x += 40) {
+            for (let y = hq.y - 120; y < hq.y + 120 && spots.length < count; y += 40) {
+                if (validatePlacement(s, structureType, x, y).ok) {
+                    spots.push({ x, y });
+                }
+            }
+        }
+        return spots;
+    }
+
+    function placeAt(x: number, y: number, shiftKey: boolean): void {
+        dispatch(win, 'pointermove', { button: 0, clientX: x, clientY: y, shiftKey });
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: x, clientY: y, shiftKey });
+        dispatch(win, 'pointerup', { button: 0, clientX: x, clientY: y, shiftKey });
+    }
+
     it('saves and recalls a control group; dead ids are pruned on recall', () => {
         controller.selection = new Set([unitId]);
         pressKey('1', { metaKey: true });
@@ -812,5 +835,57 @@ describe('CommandController control groups, stop, refresh, placement', () => {
         dispatch(win, 'pointerup', { button: 2, clientX: 160, clientY: 140 });
         expect(controller.mode.kind).toBe('placing');
         expect(submitted).toHaveLength(0);
+    });
+
+    it('queues later placements in a session even after Shift is released', () => {
+        const spots = findPlacementSpots(state, 'powerPlant', 3);
+        expect(spots).toHaveLength(3);
+
+        controller.startPlacing('powerPlant');
+        placeAt(spots[0]!.x, spots[0]!.y, true);
+        placeAt(spots[1]!.x, spots[1]!.y, true);
+        placeAt(spots[2]!.x, spots[2]!.y, false);
+
+        expect(submitted).toHaveLength(3);
+        // First Shift-click queues (honors Shift); later placements always queue.
+        expect(submitted.map(a => (a.type === 'placeStructure' ? a.queue : null))).toEqual([
+            true,
+            true,
+            true
+        ]);
+        expect(controller.mode.kind).toBe('normal');
+    });
+
+    it('plain click on a fresh placement session replaces (queue false)', () => {
+        const spots = findPlacementSpots(state, 'powerPlant', 1);
+        expect(spots).toHaveLength(1);
+
+        controller.startPlacing('powerPlant');
+        placeAt(spots[0]!.x, spots[0]!.y, false);
+
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({ type: 'placeStructure', queue: false });
+        expect(controller.mode.kind).toBe('normal');
+    });
+
+    it('resets placement session queue flag after Escape', () => {
+        const spots = findPlacementSpots(state, 'powerPlant', 2);
+        expect(spots).toHaveLength(2);
+
+        controller.startPlacing('powerPlant');
+        placeAt(spots[0]!.x, spots[0]!.y, true);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({ type: 'placeStructure', queue: true });
+        expect(controller.mode.kind).toBe('placing');
+
+        pressKey('Escape');
+        expect(controller.mode.kind).toBe('normal');
+
+        submitted.length = 0;
+        controller.startPlacing('powerPlant');
+        placeAt(spots[1]!.x, spots[1]!.y, false);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({ type: 'placeStructure', queue: false });
+        expect(controller.mode.kind).toBe('normal');
     });
 });

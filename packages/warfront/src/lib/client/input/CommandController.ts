@@ -40,6 +40,8 @@ export class CommandController {
     private pointer: MapPointerRouter;
     private groups = new Map<number, string[]>();
     private detachKeyFns: Array<() => void> = [];
+    /** True after the first successful placeStructure in the current placing session. */
+    private placedThisSession = false;
 
     constructor(renderer: WarfrontRenderer, hooks: ControllerHooks) {
         this.renderer = renderer;
@@ -62,6 +64,7 @@ export class CommandController {
     }
 
     startPlacing(structureType: StructureTypeId): void {
+        this.placedThisSession = false;
         this.setMode({ kind: 'placing', structureType });
         const cursor = this.pointer.getCursor();
         this.refreshPlacementPreview(cursor.x, cursor.y);
@@ -159,6 +162,7 @@ export class CommandController {
     }
 
     private setMode(mode: ControllerMode): void {
+        if (mode.kind !== 'placing') this.placedThisSession = false;
         this.mode = mode;
         this.hooks.onModeChange?.(mode);
     }
@@ -176,6 +180,7 @@ export class CommandController {
     }
 
     private replaceSelection(ids: Set<string>): void {
+        this.placedThisSession = false;
         this.selection = ids;
         this.emitSelection();
     }
@@ -277,6 +282,7 @@ export class CommandController {
         if (slot === null) return;
         const cursor = this.pointer.getCursor();
         const world = this.toWorld(cursor.x, cursor.y);
+        const queue = keepPlacing || this.placedThisSession;
         const action = buildPlaceStructureAction(
             this.hooks.getState(),
             this.selection,
@@ -284,10 +290,11 @@ export class CommandController {
             this.mode.structureType,
             world.x,
             world.y,
-            keepPlacing
+            queue
         );
         if (!action) return;
         this.hooks.submit(action);
+        this.placedThisSession = true;
         if (!keepPlacing) this.cancelMode();
     }
 
