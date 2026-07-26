@@ -6,7 +6,7 @@ export const CLAIM_ANIMATION_TIMING = {
     /** Initial highlight + glow burst so other players notice the claim. */
     glowMs: 400,
     /** Hold just-highlighted cards before they exit. */
-    highlightMs: 2000,
+    highlightMs: 1000,
     exitMs: 400,
     shakeMs: 400,
     dealStaggerMs: 175

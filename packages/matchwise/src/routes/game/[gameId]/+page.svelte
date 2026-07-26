@@ -26,11 +26,7 @@
     import { getErrorMessage } from '$lib/errorMessage';
     import { isPracticeGame, findAllMatches, normalizeMatchwiseState, describeInvalidMatch } from '$lib/game/logic';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
-    import {
-        createIdleAnimationState,
-        getDisplaySlots,
-        type ClaimAnimationState
-    } from '$lib/client/claimAnimation';
+    import { createIdleAnimationState, getDisplaySlots, type ClaimAnimationState } from '$lib/client/claimAnimation';
     import { hasPendingClaimAnimation } from '$lib/client/claimsToAnimate';
     import {
         applyPendingClaimScoreHold,
@@ -161,9 +157,7 @@
         },
         resolveFlyTargetRect: slotIndex => resolveRegisteredFlyTargetRect(flyTargetEls, slotIndex),
         collectFlyCards: claim =>
-            room.game
-                ? collectFlyCardsFromSlots(claim, room.game.matchwise.cardsById, slotEls)
-                : [],
+            room.game ? collectFlyCardsFromSlots(claim, room.game.matchwise.cardsById, slotEls) : [],
         onRevealScores: (game, claim) => {
             applyReveal(game, claim);
         },
@@ -177,9 +171,7 @@
     const joinedCount = $derived(room.game?.players.filter(p => p.name).length ?? 0);
     const boardLocked = $derived(claiming || animatingClaim || claimAnimation.phase !== 'idle');
     const canClaim = $derived(
-        room.game && room.mySlotIndex !== null && !boardLocked
-            ? canClaimMatches(room.game, room.mySlotIndex)
-            : false
+        room.game && room.mySlotIndex !== null && !boardLocked ? canClaimMatches(room.game, room.mySlotIndex) : false
     );
     const practice = $derived(room.game ? isPracticeGame(room.game) : false);
     const deckRemaining = $derived(room.game?.matchwise.deckCardIds.length ?? 0);
@@ -216,11 +208,7 @@
     const displaySlotIds = $derived.by(() => {
         if (!room.game) return [] as (string | null)[];
         if (claimAnimation.phase !== 'idle' && claimAnimation.snapshot) {
-            return getDisplaySlots(
-                claimAnimation.snapshot,
-                claimAnimation.phase,
-                claimAnimation.dealtSlotIndices
-            );
+            return getDisplaySlots(claimAnimation.snapshot, claimAnimation.phase, claimAnimation.dealtSlotIndices);
         }
         return room.game.matchwise.visibleCardIds;
     });
@@ -232,8 +220,7 @@
     });
 
     const claimedIds = $derived(
-        (claimAnimation.phase === 'glow' || claimAnimation.phase === 'highlight') &&
-            claimAnimation.snapshot
+        (claimAnimation.phase === 'glow' || claimAnimation.phase === 'highlight') && claimAnimation.snapshot
             ? [...claimAnimation.snapshot.claim.cardIds]
             : []
     );
@@ -241,9 +228,7 @@
     const glowingClaim = $derived(claimAnimation.phase === 'glow');
 
     const highlightedClaimerSlot = $derived(
-        claimAnimation.phase !== 'idle' && claimAnimation.snapshot
-            ? claimAnimation.snapshot.claim.slotIndex
-            : null
+        claimAnimation.phase !== 'idle' && claimAnimation.snapshot ? claimAnimation.snapshot.claim.slotIndex : null
     );
 
     const boardShaking = $derived(claimAnimation.phase === 'shake');
@@ -273,10 +258,7 @@
     function applyRemoteGameUpdate(data: GameRecord) {
         const game = { ...data, matchwise: normalizeMatchwiseState(data.matchwise) };
         const scoresBefore = room.game ? { ...room.game.matchwise.scores } : { ...game.matchwise.scores };
-        const pending = hasPendingClaimAnimation(
-            game.matchwise.recentClaims ?? [],
-            playback.getLastSeenClaimSeq()
-        );
+        const pending = hasPendingClaimAnimation(game.matchwise.recentClaims ?? [], playback.getLastSeenClaimSeq());
         room.game = game;
 
         if (pending) {
@@ -430,17 +412,10 @@
 </script>
 
 {#if showTriadsModal && room.game}
-    <TriadsModal
-        isOpen={showTriadsModal}
-        triads={triadsForModal}
-        onclose={() => (showTriadsModal = false)}
-    />
+    <TriadsModal isOpen={showTriadsModal} triads={triadsForModal} onclose={() => (showTriadsModal = false)} />
 {/if}
 
-<MatchwiseInstructionsModal
-    open={showInstructionsModal}
-    onclose={() => (showInstructionsModal = false)}
-/>
+<MatchwiseInstructionsModal open={showInstructionsModal} onclose={() => (showInstructionsModal = false)} />
 
 {#if showGameSummary && room.game}
     <GameSummaryDialog
@@ -479,7 +454,7 @@
                     {isGameOver}
                     highlightedSlot={highlightedClaimerSlot}
                     {triadPulseKey}
-                    registerFlyTarget={registerFlyTarget}
+                    {registerFlyTarget}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
                         showInstructionsModal = true;
@@ -508,21 +483,16 @@
                                 pulseKey={triadPulseKey}
                                 size="sm"
                                 testId="triad-count-badge-hud"
-                                onclick={
-                                    showTriads
-                                        ? () => {
-                                              sidePanelOpen = false;
-                                              showTriadsModal = true;
-                                          }
-                                        : undefined
-                                }
+                                onclick={showTriads
+                                    ? () => {
+                                          sidePanelOpen = false;
+                                          showTriadsModal = true;
+                                      }
+                                    : undefined}
                             />
                         </div>
                     {/if}
-                    <div
-                        class="play-content"
-                        style="--board-rows: {Math.max(3, Math.ceil(boardSlots.length / 4))}"
-                    >
+                    <div class="play-content" style="--board-rows: {Math.max(3, Math.ceil(boardSlots.length / 4))}">
                         <MatchwiseBoard
                             slots={boardSlots}
                             {selectedIds}
@@ -531,9 +501,9 @@
                             shaking={boardShaking}
                             {enteringSlotIndices}
                             disabled={!canClaim || isGameOver}
-                            boardLocked={boardLocked}
+                            {boardLocked}
                             ontoggle={toggleCard}
-                            registerSlotElement={registerSlotElement}
+                            {registerSlotElement}
                         />
                         <ClaimFlyLayer cards={flyCards} targetRect={flyTargetRect} active={showFlyLayer} />
                         {#if invalidMatchExplanation}
