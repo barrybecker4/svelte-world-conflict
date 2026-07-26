@@ -1,18 +1,15 @@
 import type { FoodKind } from '$lib/game/constants/gameConstants';
 import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
 import type { Point, SnakeState } from '$lib/game/entities/gameTypes';
 import { isPathBreak } from '$lib/game/simulation/geometry';
 
-function drawSnake(
+function strokeSnakePath(
     ctx: CanvasRenderingContext2D,
     path: Point[],
     thickness: number,
-    color: string,
-    alpha: number
+    color: string
 ): void {
-    if (path.length < 1) return;
-    ctx.save();
-    ctx.globalAlpha = alpha;
     ctx.strokeStyle = color;
     ctx.lineWidth = thickness;
     ctx.lineCap = 'round';
@@ -37,14 +34,142 @@ function drawSnake(
         }
     }
     if (drawing) ctx.stroke();
+}
 
-    // Head
+/** Infer facing when heading is missing (e.g. very short path). */
+function headingFromPath(path: Point[], fallback: number): number {
+    const head = path.find(p => !isPathBreak(p));
+    if (!head) return fallback;
+    for (let i = 1; i < path.length; i++) {
+        const next = path[i]!;
+        if (isPathBreak(next)) continue;
+        const dx = head.x - next.x;
+        const dy = head.y - next.y;
+        if (dx * dx + dy * dy > 0.01) return Math.atan2(dy, dx);
+        break;
+    }
+    return fallback;
+}
+
+/**
+ * Cartoon face oriented along heading (+x = forward after rotate).
+ * Local snakes get larger glowing white eyes; others stay muted.
+ */
+function drawSnakeFace(
+    ctx: CanvasRenderingContext2D,
+    head: Point,
+    heading: number,
+    thickness: number,
+    options: { local: boolean; glow: string }
+): void {
+    const r = thickness / 2;
+    if (r < 2) return;
+
+    const local = options.local;
+    const eyeSpread = r * (local ? 0.44 : 0.36);
+    const eyeForward = r * (local ? 0.24 : 0.16);
+    const eyeRx = r * (local ? 0.4 : 0.24);
+    const eyeRy = r * (local ? 0.46 : 0.28);
+
+    ctx.save();
+    ctx.translate(head.x, head.y);
+    ctx.rotate(heading);
+
+    for (const side of [-1, 1] as const) {
+        const ex = eyeForward;
+        const ey = side * eyeSpread;
+
+        if (local) {
+            // Bright bloom behind the eye so it pops against the body
+            ctx.save();
+            ctx.shadowColor = 'rgba(255, 255, 255, 0.95)';
+            ctx.shadowBlur = Math.max(4, r * 0.85);
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(ex, ey, eyeRx, eyeRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Crisp white sclera on top of the bloom
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(ex, ey, eyeRx, eyeRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Thin glow-colored rim for color identity
+            ctx.strokeStyle = options.glow;
+            ctx.lineWidth = Math.max(1.5, r * 0.12);
+            ctx.beginPath();
+            ctx.ellipse(ex, ey, eyeRx, eyeRy, 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            const pupilR = Math.min(eyeRx, eyeRy) * 0.42;
+            const px = ex + eyeRx * 0.22;
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(px, ey, pupilR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Specular highlight — sells the “bright” look
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px - pupilR * 0.35, ey - pupilR * 0.4, pupilR * 0.38, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            // Quieter eyes so the local pair reads as brighter by contrast
+            ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(ex, ey, eyeRx, eyeRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            const pupilR = Math.min(eyeRx, eyeRy) * 0.48;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+            ctx.beginPath();
+            ctx.arc(ex + eyeRx * 0.2, ey, pupilR, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    ctx.restore();
+}
+
+function drawSnake(
+    ctx: CanvasRenderingContext2D,
+    path: Point[],
+    thickness: number,
+    color: string,
+    alpha: number,
+    options?: { highlight?: boolean; glow?: string; heading?: number }
+): void {
+    if (path.length < 1) return;
+    const highlight = options?.highlight === true;
+    const glow = options?.glow ?? color;
+    const heading = options?.heading ?? headingFromPath(path, 0);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    if (highlight) {
+        // Soft outer bloom so the local trail reads at a glance
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.35;
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = thickness * 1.35;
+        strokeSnakePath(ctx, path, thickness * 1.15, glow);
+        ctx.restore();
+    }
+
+    strokeSnakePath(ctx, path, thickness, color);
+
+    // Head disc + face (path[0] is the live tip)
     const head = path.find(p => !isPathBreak(p));
     if (head) {
+        const r = thickness / 2;
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(head.x, head.y, thickness / 2, 0, Math.PI * 2);
+        ctx.arc(head.x, head.y, r, 0, Math.PI * 2);
         ctx.fill();
+        drawSnakeFace(ctx, head, heading, thickness, { local: highlight, glow });
     }
     ctx.restore();
 }
@@ -229,7 +354,8 @@ export function drawArena(
     ctx: CanvasRenderingContext2D,
     state: SnakeState,
     overlayText: string,
-    timeMs: number = 0
+    timeMs: number = 0,
+    localSlotIndex: number | null = null
 ): void {
     const w = state.arenaWidth;
     const h = state.arenaHeight;
@@ -272,12 +398,20 @@ export function drawArena(
     }
 
     const fadeMax = SNAKE_CONSTANTS.FADE_SECONDS * SNAKE_CONSTANTS.TICK_RATE_HZ;
-    for (const player of state.players) {
+    const others = state.players.filter(p => p.slotIndex !== localSlotIndex);
+    const local = state.players.find(p => p.slotIndex === localSlotIndex);
+    // Local last so its glow sits above other trails
+    for (const player of [...others, ...(local ? [local] : [])]) {
         const snake = state.snakes[player.slotIndex];
         if (!snake) continue;
         if (!snake.alive && snake.fadeTicksRemaining <= 0) continue;
         const alpha = snake.alive ? 1 : Math.max(0, snake.fadeTicksRemaining / fadeMax);
-        drawSnake(ctx, snake.path, thickness, player.color, alpha);
+        const highlight = localSlotIndex !== null && player.slotIndex === localSlotIndex;
+        drawSnake(ctx, snake.path, thickness, player.color, alpha, {
+            highlight,
+            glow: getPlayerGlow(player.slotIndex),
+            heading: snake.heading
+        });
     }
 
     if (overlayText) {

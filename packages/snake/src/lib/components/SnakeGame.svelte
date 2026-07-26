@@ -254,10 +254,15 @@
                             gameState={latestState}
                             overlayText={countdownText}
                             {impactSpawns}
+                            {localSlotIndex}
                             onTurn={submitTurn}
                             turnEnabled={canControl}
                         />
-                        <GameHUD state={latestState} bind:showResultOverlay />
+                        <GameHUD
+                            state={latestState}
+                            {localSlotIndex}
+                            bind:showResultOverlay
+                        />
                     </div>
                     <MobileTurnControls
                         enabled={canControl}

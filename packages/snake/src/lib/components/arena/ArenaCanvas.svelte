@@ -14,6 +14,8 @@
         gameState: SnakeState;
         overlayText?: string;
         impactSpawns?: ImpactSpawn[];
+        /** Local player's slot — highlights their snake; null when spectating. */
+        localSlotIndex?: number | null;
         /** When set, non-mouse pointer presses on left/right halves submit turns (hold-to-repeat). */
         onTurn?: (direction: -1 | 1) => void;
         turnEnabled?: boolean;
@@ -23,6 +25,7 @@
         gameState,
         overlayText = '',
         impactSpawns = [],
+        localSlotIndex = null,
         onTurn,
         turnEnabled = false
     }: Props = $props();
@@ -98,7 +101,7 @@
             const h = gameState.arenaHeight;
             if (canvas.width !== w) canvas.width = w;
             if (canvas.height !== h) canvas.height = h;
-            drawArena(context, gameState, overlayText, now);
+            drawArena(context, gameState, overlayText, now, localSlotIndex);
 
             const remaining: ImpactEffect[] = [];
             for (const impact of activeImpacts) {

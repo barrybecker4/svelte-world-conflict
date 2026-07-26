@@ -5,10 +5,11 @@
 
     interface Props {
         state: SnakeState;
+        localSlotIndex?: number | null;
         showResultOverlay?: boolean;
     }
 
-    let { state, showResultOverlay = $bindable(false) }: Props = $props();
+    let { state, localSlotIndex = null, showResultOverlay = $bindable(false) }: Props = $props();
 
     const winners = $derived(
         (state.matchWinnerIds ?? [])
@@ -40,7 +41,14 @@
     <div class="hud-right">
         {#each state.players as player (player.slotIndex)}
             {@const snake = state.snakes[player.slotIndex]}
-            <span class="pill" style="--c: {player.color}">
+            {@const isLocal = localSlotIndex !== null && player.slotIndex === localSlotIndex}
+            <span
+                class="pill"
+                class:local={isLocal}
+                style="--c: {player.color}"
+                data-testid={isLocal ? 'local-player-pill' : undefined}
+            >
+                {#if isLocal}<span class="you-label">YOU</span>{/if}
                 {player.name}
                 {Math.round(lengthInWidths(snake?.length ?? 0, thickness) * 10) / 10}
                 · W{state.roundWins[player.slotIndex] ?? 0}
@@ -107,6 +115,25 @@
         border: 1px solid color-mix(in srgb, var(--c) 60%, transparent);
         border-radius: 999px;
         padding: 0.15rem 0.55rem;
+    }
+    .pill.local {
+        border-color: color-mix(in srgb, var(--c) 90%, #f8fafc);
+        box-shadow:
+            0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent),
+            0 0 10px color-mix(in srgb, var(--c) 35%, transparent);
+        font-weight: 600;
+    }
+    .you-label {
+        display: inline-block;
+        margin-right: 0.25rem;
+        padding: 0.05rem 0.3rem;
+        border-radius: 0.25rem;
+        font-size: 0.65em;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #0f172a;
+        background: color-mix(in srgb, var(--c) 85%, #f8fafc);
+        vertical-align: 0.05em;
     }
     @media (max-width: 1024px) {
         .hud {
