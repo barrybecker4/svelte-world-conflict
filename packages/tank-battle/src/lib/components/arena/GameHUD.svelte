@@ -28,7 +28,7 @@
             {:else}
                 <h2>Draw!</h2>
             {/if}
-            <p class="dismiss-hint">Click anywhere to dismiss</p>
+            <p class="dismiss-hint">Tap anywhere to dismiss</p>
         </div>
     </div>
 {/if}

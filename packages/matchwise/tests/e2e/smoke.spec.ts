@@ -18,13 +18,12 @@ import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 test.describe('Smoke @smoke', () => {
     test.setTimeout(120000);
 
-    test('creates solo game, host starts, board visible', async ({ page }) => {
+    test('creates solo game and shows board', async ({ page }) => {
         await page.goto('/');
         await skipInstructions(page);
 
         const { gameId } = await createMatchwiseGame(page, TEST_PLAYERS.PLAYER1, GAME_SETTINGS.SOLO);
         await navigateToGame(page, gameId);
-        await startMatchwiseGame(page, gameId);
 
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
         await expect(page.getByTestId('matchwise-board')).toBeVisible();
@@ -109,5 +108,14 @@ test.describe('Smoke @smoke', () => {
         expect(response.ok()).toBeTruthy();
         const body = (await response.json()) as { gameId?: string };
         expect(body.gameId).toMatch(/^matchwise-[a-f0-9]{12}$/);
+    });
+
+    test('solo create returns ACTIVE game', async ({ request }) => {
+        const response = await request.post('/api/game/new', {
+            data: { playerName: 'SoloHost', maxPlayers: 1 }
+        });
+        expect(response.ok()).toBeTruthy();
+        const body = (await response.json()) as { game?: { status?: string } };
+        expect(body.game?.status).toBe('ACTIVE');
     });
 });

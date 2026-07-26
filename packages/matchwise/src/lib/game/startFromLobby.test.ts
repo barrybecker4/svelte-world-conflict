@@ -4,6 +4,11 @@ import { PLAYER_COLORS } from './constants';
 import { activateGameFromLobby, canHostStart, isLobbyReadyToStart } from './startFromLobby';
 
 describe('startFromLobby', () => {
+    it('is ready at create when maxPlayers is 1', () => {
+        const game = createNewGameRecord('matchwise-solo', 'Host', 1, PLAYER_COLORS);
+        expect(isLobbyReadyToStart(game)).toBe(true);
+    });
+
     it('is ready when every seat is filled', () => {
         const game = createNewGameRecord('matchwise-lobby', 'Host', 2, PLAYER_COLORS);
         expect(isLobbyReadyToStart(game)).toBe(false);

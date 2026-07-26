@@ -1,10 +1,6 @@
 import { test, expect } from './fixtures/base-test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
-import {
-    createMatchwiseGame,
-    navigateToGame,
-    startMatchwiseGame
-} from './helpers/game-setup';
+import { createMatchwiseGame, navigateToGame } from './helpers/game-setup';
 import { TEST_PLAYERS, GAME_SETTINGS } from './fixtures/test-data';
 import { findFirstMatch } from '../../src/lib/game/logic';
 import type { GameRecord } from '../../src/lib/game/types';
@@ -30,7 +26,6 @@ test.describe('Claim animations', () => {
 
         const { gameId } = await createMatchwiseGame(page, TEST_PLAYERS.PLAYER1, GAME_SETTINGS.SOLO);
         await navigateToGame(page, gameId);
-        await startMatchwiseGame(page, gameId);
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
 
         const game = await fetchGame(page, gameId);
@@ -56,7 +51,6 @@ test.describe('Claim animations', () => {
 
         const { gameId } = await createMatchwiseGame(page, TEST_PLAYERS.PLAYER1, GAME_SETTINGS.SOLO);
         await navigateToGame(page, gameId);
-        await startMatchwiseGame(page, gameId);
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
 
         const game = await fetchGame(page, gameId);
@@ -84,7 +78,6 @@ test.describe('Claim animations', () => {
 
         const { gameId } = await createMatchwiseGame(page, TEST_PLAYERS.PLAYER1, GAME_SETTINGS.SOLO);
         await navigateToGame(page, gameId);
-        await startMatchwiseGame(page, gameId);
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
 
         const game = await fetchGame(page, gameId);

@@ -664,17 +664,30 @@
     }
 
     /*
-     * Height-fit width for a 4-column board of 4:5 cards:
-     * width/height ≈ 16 / (5 * rows). Rows grow when the board expands to 20 cards.
+     * The board grows until either the width or the height of the play area runs out.
+     * --board-height-fit is the board width whose 4 columns of 4:5 cards exactly fill
+     * the remaining height: 4 cards wide is 3.2x one card's height, plus the gaps.
+     * Rows grow when the board expands to 20 cards.
      */
     .play-content {
+        --board-gap: 0.65rem;
+        --board-height-fit: calc(
+            (100dvh - 8.5rem - (var(--board-rows, 3) - 1) * var(--board-gap)) * 3.2 / var(--board-rows, 3) + 3 *
+                var(--board-gap)
+        );
         width: 100%;
-        max-width: min(100%, 64rem, calc((100dvh - 8.5rem) * 16 / (5 * var(--board-rows, 3))));
+        max-width: min(100%, 100rem, var(--board-height-fit));
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 0.75rem;
         box-sizing: border-box;
+    }
+
+    @media (max-width: 640px) {
+        .play-content {
+            --board-gap: 0.45rem;
+        }
     }
 
     .claim-error {

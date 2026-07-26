@@ -26,6 +26,7 @@
             <div
                 class="fly-card"
                 style="
+                    --from-w: {from.width}px;
                     --from-x: {from.left + from.width / 2}px;
                     --from-y: {from.top + from.height / 2}px;
                     --to-x: {target.left + target.width / 2}px;
@@ -49,7 +50,7 @@
 
     .fly-card {
         position: fixed;
-        width: 4.5rem;
+        width: var(--from-w, 4.5rem);
         left: 0;
         top: 0;
         transform: translate(calc(var(--from-x) - 50%), calc(var(--from-y) - 50%)) scale(1);

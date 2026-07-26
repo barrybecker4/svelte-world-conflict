@@ -74,7 +74,7 @@
     .matchwise-board {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.65rem;
+        gap: var(--board-gap, 0.65rem);
         width: 100%;
         max-width: 100%;
         margin: 0 auto;
@@ -128,12 +128,6 @@
         to {
             opacity: 1;
             transform: translateY(0) scale(1);
-        }
-    }
-
-    @media (max-width: 640px) {
-        .matchwise-board {
-            gap: 0.45rem;
         }
     }
 
