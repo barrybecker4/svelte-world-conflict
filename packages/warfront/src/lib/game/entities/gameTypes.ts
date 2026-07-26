@@ -133,7 +133,7 @@ export interface StructureState {
     x: number;
     y: number;
     hp: number;
-    /** 0..1; < 1 means under construction (blueprint). */
+    /** 0..1; 0 = queued blueprint (not yet begun), (0,1) = under construction, 1 = complete. */
     buildProgress: number;
     /** Factory: queued unit types (orders[0] is not included; current is `production`). */
     buildQueue: UnitTypeId[];

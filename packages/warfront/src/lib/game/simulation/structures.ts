@@ -1,8 +1,9 @@
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { acquireTarget, fireAt, structureWeapon } from '$lib/game/simulation/combat';
-import { entityRadius, getEntity, dist, isStructureComplete } from '$lib/game/simulation/entityHelpers';
+import { entityRadius, getEntity, dist, isConstructionBegun, isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
+import { isUnit } from '$lib/game/simulation/spatialHash';
 
 /** Combat step for towers, artillery emplacements, and the HQ's defense gun. */
 export function stepStructureCombat(state: WarfrontState, structure: StructureState, hash: SpatialHash, dtSec: number): void {
@@ -23,6 +24,7 @@ export function stepStructureCombat(state: WarfrontState, structure: StructureSt
         if (
             !target ||
             target.owner === structure.owner ||
+            (!isUnit(target) && !isConstructionBegun(target)) ||
             dist(structure.x, structure.y, target.x, target.y) > weapon.range + entityRadius(target)
         ) {
             structure.targetId = null;

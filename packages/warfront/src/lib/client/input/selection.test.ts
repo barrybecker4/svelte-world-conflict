@@ -7,7 +7,7 @@ import {
     pickInRect,
     pickSameTypeInView
 } from '$lib/client/input/selection';
-import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import type { VisionGrid } from '$lib/game/simulation/vision';
 
@@ -75,6 +75,40 @@ describe('pickAt', () => {
         const vision = emptyVision(state.arena.cols, state.arena.rows);
 
         expect(pickAt(state, 50, 50, 0, vision)).toBeNull();
+    });
+
+    it('skips enemy queued blueprints but still picks in-progress ones', () => {
+        const state = makeTestState(2);
+        for (const id of Object.keys(state.units)) delete state.units[id];
+
+        const queued: StructureState = {
+            id: 's_queued',
+            owner: 1,
+            type: 'powerPlant',
+            x: 200,
+            y: 200,
+            hp: 100,
+            buildProgress: 0,
+            buildQueue: [],
+            production: null,
+            autoBuild: [],
+            rallyX: null,
+            rallyY: null,
+            mineId: null,
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0,
+            holdFire: false,
+            heading: 0,
+            blockedCells: [],
+            shieldPool: 0,
+            shieldQuietTicks: 0
+        };
+        state.structures[queued.id] = queued;
+        expect(pickAt(state, 200, 200, 0, null)).toBeNull();
+
+        queued.buildProgress = 0.3;
+        expect(pickAt(state, 200, 200, 0, null)?.id).toBe(queued.id);
     });
 });
 

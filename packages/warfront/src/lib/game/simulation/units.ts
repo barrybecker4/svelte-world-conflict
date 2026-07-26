@@ -3,7 +3,7 @@ import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { builderSettleRange } from '$lib/game/simulation/buildSite';
-import { entityRadius, getEntity, dist } from '$lib/game/simulation/entityHelpers';
+import { entityRadius, getEntity, dist, isConstructionBegun } from '$lib/game/simulation/entityHelpers';
 import { acquireTarget, fireAt, unitWeapon } from '$lib/game/simulation/combat';
 import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/movement';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
@@ -97,6 +97,11 @@ function stepAttackOrder(state: WarfrontState, unit: UnitState, hash: SpatialHas
     const order = unit.orders[0]!;
     const target = order.targetId ? getEntity(state, order.targetId) : null;
     if (!target) {
+        advanceOrder(state, unit);
+        return;
+    }
+    // Queued blueprints are invulnerable until construction begins — drop the attack.
+    if (!('orders' in target) && !isConstructionBegun(target)) {
         advanceOrder(state, unit);
         return;
     }
@@ -219,6 +224,7 @@ function validTarget(state: WarfrontState, unit: UnitState): boolean {
     if (!unit.targetId) return false;
     const target = getEntity(state, unit.targetId);
     if (!target || target.owner === unit.owner) return false;
+    if (!('orders' in target) && !isConstructionBegun(target)) return false;
     return true;
 }
 

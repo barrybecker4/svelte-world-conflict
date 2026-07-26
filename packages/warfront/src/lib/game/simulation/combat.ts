@@ -12,7 +12,7 @@ import {
 } from '$lib/game/research/researchEffects';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { applyDamageToStructure, applyDamageToUnit } from '$lib/game/simulation/damage';
-import { dist, getEntity, nextEntityId } from '$lib/game/simulation/entityHelpers';
+import { dist, getEntity, isConstructionBegun, nextEntityId } from '$lib/game/simulation/entityHelpers';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
 
@@ -77,6 +77,8 @@ export function acquireTarget(
     hash.forEachInRadius(x, y, range, (entity, d2) => {
         if (entity.owner === owner) return;
         if (!getEntity(state, entity.id)) return;
+        // Queued blueprints (not yet under construction) are not valid combat targets.
+        if (!isUnit(entity) && !isConstructionBegun(entity)) return;
         if (d2 < bestD2 || (d2 === bestD2 && bestId !== null && entity.id < bestId)) {
             bestD2 = d2;
             bestId = entity.id;

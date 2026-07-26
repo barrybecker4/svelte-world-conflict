@@ -1,6 +1,12 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { dist, isStructureComplete, nextEntityId, sortedIds } from '$lib/game/simulation/entityHelpers';
+import {
+    dist,
+    isConstructionBegun,
+    isStructureComplete,
+    nextEntityId,
+    sortedIds
+} from '$lib/game/simulation/entityHelpers';
 import { unblockCells } from '$lib/game/simulation/placement';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
 
@@ -79,6 +85,8 @@ export function applyDamageToStructure(
     amount: number,
     attackerOwner: number
 ): void {
+    // Queued blueprints cannot be damaged until an engineer begins construction.
+    if (!isConstructionBegun(structure)) return;
     const leftover = absorbThroughShield(state, structure.owner, structure.x, structure.y, amount);
     if (leftover <= 0) return;
     structure.hp -= leftover;

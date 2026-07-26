@@ -17,7 +17,7 @@ Streaming resources. Extractors and power plants produce income per second; cons
 A mass deposit on the map. Build a **Mass Extractor** on it to harvest.
 
 **Engineer**:
-Construction unit. Places structure blueprints and builds them over time; multiple engineers can assist the same job. On-site builders show a **build beam** (power line) to the structure while contributing build power.
+Construction unit. Places structure blueprints and builds them over time; multiple engineers can assist the same job. On-site builders show a **build beam** (power line) to the structure while contributing build power. Queued blueprints (not yet begun) cannot be damaged by enemies; once construction progress starts they can be destroyed.
 
 **Land Factory**:
 Produces combat and support units; can **auto-build** one or more chosen types (round-robin) whenever idle and resources allow.

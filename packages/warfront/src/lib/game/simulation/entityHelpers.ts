@@ -19,6 +19,11 @@ export function isStructureComplete(structure: StructureState): boolean {
     return structure.buildProgress >= 1;
 }
 
+/** True once build progress has advanced — queued blueprints (progress 0) are not combat targets. */
+export function isConstructionBegun(structure: StructureState): boolean {
+    return structure.buildProgress > 0;
+}
+
 export function countUnits(state: WarfrontState, owner: number): number {
     let count = 0;
     for (const id of Object.keys(state.units)) {

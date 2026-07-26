@@ -2,7 +2,7 @@ import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
-import { distSq } from '$lib/game/simulation/entityHelpers';
+import { distSq, isConstructionBegun } from '$lib/game/simulation/entityHelpers';
 
 const PICK_PAD = 6;
 
@@ -45,6 +45,8 @@ export function pickAt(
     }
     for (const id of Object.keys(state.structures)) {
         const s = state.structures[id]!;
+        // Enemy queued blueprints are not attackable until construction begins.
+        if (s.owner !== localSlot && !isConstructionBegun(s)) continue;
         if (fogOn && s.owner !== localSlot && !isPointVisible(vision!, s.x, s.y)) continue;
         consider(id, 'structure', s.owner, s.x, s.y, STRUCTURE_TYPES[s.type].radius);
     }

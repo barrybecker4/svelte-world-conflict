@@ -158,6 +158,9 @@ function pushConstructionDrain(
     requests: DrainRequest[]
 ): void {
     if (power <= 0) return;
+    // Engineer is on-site: mark construction begun even if resources fully stall this tick,
+    // so enemies can contest the site (queued blueprints stay invulnerable until then).
+    if (s.buildProgress <= 0) s.buildProgress = Number.EPSILON;
     const rate = (power * dtSec) / def.buildTimeSec;
     requests.push({
         mass: def.massCost * rate,
