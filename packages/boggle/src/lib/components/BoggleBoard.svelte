@@ -128,12 +128,10 @@
         display: grid;
         grid-template-columns: repeat(var(--board-size, 4), minmax(0, 1fr));
         gap: var(--board-gap);
-        flex-shrink: 0;
-        width: var(--board-max, 100%);
-        max-width: min(
-            var(--board-max, 100%),
-            calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
-        );
+        flex-shrink: 1;
+        min-width: 0;
+        width: min(100%, var(--board-max, 100%));
+        max-width: 100%;
         aspect-ratio: 1;
         margin-inline: auto;
         box-sizing: border-box;

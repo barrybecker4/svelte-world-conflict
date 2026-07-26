@@ -385,11 +385,8 @@
             justify-content: flex-end;
             flex-shrink: 0;
             align-self: center;
-            width: var(--board-max, 100%);
-            max-width: min(
-                var(--board-max, 100%),
-                calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
-            );
+            width: 100%;
+            max-width: min(100%, var(--board-max, 100%));
         }
 
         .main-timer {
@@ -449,8 +446,10 @@
         font-size: 1.0625rem;
         box-sizing: border-box;
         --board-chrome: clamp(7.5rem, 20svh, 11rem);
+        /* Definite lengths only — `100%` inside --board-max is cyclic against flex
+           min-content sizing and can drop the width cap on some mobile engines,
+           leaving only the svh term (square board wider than the phone). */
         --board-max: min(
-            100%,
             calc(100svw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)),
             calc(100svh - var(--board-chrome) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
         );
@@ -458,15 +457,19 @@
 
     .play-panel {
         width: 100%;
+        max-width: min(100%, var(--board-max));
+        min-width: 0;
         display: flex;
         flex-direction: column;
         align-items: stretch;
         gap: 0.75rem;
         flex-shrink: 0;
+        box-sizing: border-box;
     }
 
     .play-panel :global([data-testid='boggle-board']) {
-        flex-shrink: 0;
+        flex-shrink: 1;
+        min-width: 0;
         align-self: center;
     }
 
@@ -531,6 +534,7 @@
             justify-self: stretch;
             width: 100%;
             max-width: none;
+            flex-shrink: 0;
             margin-inline: 0;
         }
 
