@@ -63,7 +63,7 @@ function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queu
         return;
     }
     if ((order.kind === 'build' || order.kind === 'assist') && order.targetId) {
-        const target = state.structures[order.targetId];
+        const target = state.structures[order.targetId] ?? state.units[order.targetId];
         if (target && !isBuilderOnSite(unit, target)) {
             setUnitDestination(state, unit, order.x, order.y);
         }
@@ -81,11 +81,28 @@ export function applyCommand(
     if (units.length === 0) return;
 
     if ((order.kind === 'build' || order.kind === 'assist') && order.targetId) {
-        const target = state.structures[order.targetId];
-        if (!target || target.owner !== slotIndex) return;
-        for (const unit of units) {
-            if (UNIT_TYPES[unit.type].buildPower <= 0) continue;
-            pushOrder(state, unit, { kind: order.kind, x: target.x, y: target.y, targetId: order.targetId }, queue);
+        const structure = state.structures[order.targetId];
+        if (structure) {
+            if (structure.owner !== slotIndex) return;
+            for (const unit of units) {
+                if (UNIT_TYPES[unit.type].buildPower <= 0) continue;
+                pushOrder(state, unit, { kind: order.kind, x: structure.x, y: structure.y, targetId: order.targetId }, queue);
+            }
+            return;
+        }
+        if (order.kind === 'assist') {
+            const targetUnit = state.units[order.targetId];
+            if (!targetUnit || targetUnit.owner !== slotIndex) return;
+            for (const unit of units) {
+                if (UNIT_TYPES[unit.type].buildPower <= 0) continue;
+                if (unit.id === targetUnit.id) continue;
+                pushOrder(
+                    state,
+                    unit,
+                    { kind: 'assist', x: targetUnit.x, y: targetUnit.y, targetId: order.targetId },
+                    queue
+                );
+            }
         }
         return;
     }

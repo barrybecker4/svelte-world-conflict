@@ -185,6 +185,36 @@ describe('buildContextCommand', () => {
         });
     });
 
+    it('orders engineers to assist (repair) an own unit', () => {
+        const state = makeTestState(1);
+        const engineer = firstEngineer(state, 0);
+        const tank: UnitState = {
+            id: `u_tank_${state.nextEntityId++}`,
+            owner: 0,
+            type: 'tank',
+            x: 320,
+            y: 320,
+            hp: 20,
+            heading: 0,
+            path: null,
+            orders: [],
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0,
+            holdFire: false
+        };
+        state.units[tank.id] = tank;
+
+        const result = buildContextCommand(state, new Set([engineer.id]), 0, 320, 320, false, null);
+        expect(result).toMatchObject({
+            kind: 'action',
+            action: {
+                order: { kind: 'assist', targetId: tank.id, x: 320, y: 320 },
+                unitIds: [engineer.id]
+            }
+        });
+    });
+
     it('returns rally for structures-only selection', () => {
         const state = makeTestState(1);
         const hq = firstStructure(state, 0);

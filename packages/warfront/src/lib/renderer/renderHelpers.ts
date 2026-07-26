@@ -85,7 +85,7 @@ export function explosionVisual(
 }
 
 /**
- * On-site engineer → structure links (same gate as build power / build hum):
+ * On-site engineer → structure/unit links (same gate as build power / build hum):
  * active build|assist order, path cleared, target still exists.
  */
 export function collectBuildBeamLinks(state: WarfrontState): Array<{
@@ -109,7 +109,7 @@ export function collectBuildBeamLinks(state: WarfrontState): Array<{
         const order = unit.orders[0];
         if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
         if (unit.path !== null) continue;
-        const target = state.structures[order.targetId];
+        const target = state.structures[order.targetId] ?? state.units[order.targetId];
         if (!target || !isBuilderOnSite(unit, target)) continue;
         links.push({
             unitId: id,

@@ -1,6 +1,6 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import { effectiveUnitStats } from '$lib/game/research/researchEffects';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { effectiveStructureMaxHp, effectiveUnitMaxHp, effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { builderSettleRange } from '$lib/game/simulation/buildSite';
 import { entityRadius, getEntity, dist, isConstructionBegun } from '$lib/game/simulation/entityHelpers';
@@ -116,14 +116,32 @@ function stepAttackOrder(state: WarfrontState, unit: UnitState, hash: SpatialHas
 
 function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
     const order = unit.orders[0]!;
-    const target = order.targetId ? state.structures[order.targetId] : null;
+    const structure = order.targetId ? state.structures[order.targetId] : null;
+    const unitTarget = order.targetId ? state.units[order.targetId] : null;
+    const target = structure ?? unitTarget;
     if (!target) {
         advanceOrder(state, unit);
         return;
     }
-    if (order.kind === 'build' && target.buildProgress >= 1) {
-        advanceOrder(state, unit);
-        return;
+    if (order.kind === 'build') {
+        if (!structure || structure.buildProgress >= 1) {
+            advanceOrder(state, unit);
+            return;
+        }
+    } else if (order.kind === 'assist') {
+        const unlocked = state.research[unit.owner]?.unlocked ?? [];
+        if (structure) {
+            const maxHp = effectiveStructureMaxHp(structure.type, unlocked);
+            if (structure.hp >= maxHp && !STRUCTURE_TYPES[structure.type].isFactory) {
+                advanceOrder(state, unit);
+                return;
+            }
+        } else if (unitTarget) {
+            if (unitTarget.hp >= effectiveUnitMaxHp(unitTarget.type, unlocked)) {
+                advanceOrder(state, unit);
+                return;
+            }
+        }
     }
 
     // Path arrival can stop short of the approach cell; settle a bit further out so we don't
@@ -134,6 +152,31 @@ function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: SpatialHash
     if (d <= settleRange) {
         unit.path = null;
         unit.heading = Math.atan2(target.y - unit.y, target.x - unit.x);
+        if (unitTarget) {
+            order.x = unitTarget.x;
+            order.y = unitTarget.y;
+        }
+        return;
+    }
+
+    if (unitTarget) {
+        order.x = unitTarget.x;
+        order.y = unitTarget.y;
+        chase(state, unit, unitTarget.x, unitTarget.y);
+        if (unit.path === null) return;
+        const headingBefore = unit.heading;
+        stepUnitMovement(state, unit, hash, dtSec);
+        const dAfter = dist(unit.x, unit.y, unitTarget.x, unitTarget.y);
+        if (dAfter <= settleRange) {
+            unit.path = null;
+            unit.heading = Math.atan2(unitTarget.y - unit.y, unitTarget.x - unit.x);
+            return;
+        }
+        if (dAfter > settleRange * 1.75) {
+            unit.heading = Math.atan2(unitTarget.y - unit.y, unitTarget.x - unit.x);
+        } else {
+            unit.heading = headingBefore;
+        }
         return;
     }
 

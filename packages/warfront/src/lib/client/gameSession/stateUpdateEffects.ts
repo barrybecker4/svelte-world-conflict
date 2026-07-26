@@ -32,7 +32,7 @@ export function isLocalBuildHumActive(state: WarfrontState, localSlotIndex: numb
         const order = unit.orders[0];
         if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
         if (unit.path !== null) continue;
-        const target = state.structures[order.targetId];
+        const target = state.structures[order.targetId] ?? state.units[order.targetId];
         if (!target || !isBuilderOnSite(unit, target)) continue;
         return true;
     }

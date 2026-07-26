@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
-import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { runEconomy } from '$lib/game/simulation/economy';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
@@ -32,6 +33,26 @@ function addCompletedStructure(state: WarfrontState, owner: number, type: Struct
     };
     state.structures[structure.id] = structure;
     return structure;
+}
+
+function addEngineer(state: WarfrontState, owner: number, x: number, y: number): UnitState {
+    const unit: UnitState = {
+        id: `u_test_${state.nextEntityId++}`,
+        owner,
+        type: 'engineer',
+        x,
+        y,
+        hp: UNIT_TYPES.engineer.maxHp,
+        heading: 0,
+        path: null,
+        orders: [],
+        targetId: null,
+        fireCooldown: 0,
+        scanCooldown: 0,
+        holdFire: false
+    };
+    state.units[unit.id] = unit;
+    return unit;
 }
 
 describe('runEconomy', () => {
@@ -170,5 +191,57 @@ describe('runEconomy', () => {
         expect(state.research[0]!.progress.landHealth1).toBeCloseTo(1 / 25, 5);
         expect(state.research[0]!.progress.landDamage1).toBeCloseTo(1 / 25, 5);
         expect(state.research[0]!.progress.visionRange).toBeCloseTo(1 / 30, 5);
+    });
+
+    it('repairs a damaged complete structure when an engineer assists on-site', () => {
+        const state = makeTestState(1);
+        const plant = addCompletedStructure(state, 0, 'powerPlant');
+        plant.hp = STRUCTURE_TYPES.powerPlant.maxHp * 0.1;
+        const hpBefore = plant.hp;
+
+        const eng = addEngineer(state, 0, plant.x + 10, plant.y);
+        eng.path = null;
+        eng.orders = [{ kind: 'assist', x: plant.x, y: plant.y, targetId: plant.id }];
+
+        state.economies[0]!.mass = WARFRONT_CONSTANTS.BASE_MASS_STORAGE;
+        state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
+
+        runEconomy(state, 1);
+
+        expect(plant.hp).toBeGreaterThan(hpBefore);
+        expect(plant.hp).toBeLessThanOrEqual(STRUCTURE_TYPES.powerPlant.maxHp);
+    });
+
+    it('repairs a damaged own unit when an engineer assists on-site', () => {
+        const state = makeTestState(1);
+        const tank: UnitState = {
+            id: `u_tank_${state.nextEntityId++}`,
+            owner: 0,
+            type: 'tank',
+            x: 400,
+            y: 400,
+            hp: UNIT_TYPES.tank.maxHp * 0.2,
+            heading: 0,
+            path: null,
+            orders: [],
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0,
+            holdFire: false
+        };
+        state.units[tank.id] = tank;
+        const hpBefore = tank.hp;
+
+        const eng = addEngineer(state, 0, tank.x + 8, tank.y);
+        eng.path = null;
+        eng.orders = [{ kind: 'assist', x: tank.x, y: tank.y, targetId: tank.id }];
+
+        state.economies[0]!.mass = WARFRONT_CONSTANTS.BASE_MASS_STORAGE;
+        state.economies[0]!.energy = WARFRONT_CONSTANTS.BASE_ENERGY_STORAGE;
+
+        runEconomy(state, 1);
+
+        expect(tank.hp).toBeGreaterThan(hpBefore);
+        expect(tank.hp).toBeLessThanOrEqual(UNIT_TYPES.tank.maxHp);
     });
 });

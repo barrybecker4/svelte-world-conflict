@@ -1,10 +1,15 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER
 } from '$lib/game/constants/researchProjects';
-import { effectiveUnitStats } from '$lib/game/research/researchEffects';
+import {
+    effectiveStructureMaxHp,
+    effectiveUnitMaxHp,
+    effectiveUnitStats
+} from '$lib/game/research/researchEffects';
 import { queueResearchDrain } from '$lib/game/research/researchPlant';
 import type { EconomyState, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { initializeShieldPool } from '$lib/game/simulation/damage';
@@ -105,8 +110,9 @@ function collectBuildPower(state: WarfrontState, slot: number): Map<string, numb
         const order = unit.orders[0];
         if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
         if (unit.path !== null) continue;
-        const target = state.structures[order.targetId];
-        if (!target || !isBuilderOnSite(unit, target)) continue;
+        const target = state.structures[order.targetId] ?? state.units[order.targetId];
+        if (!target || target.owner !== slot || !isBuilderOnSite(unit, target)) continue;
+        if ('orders' in target && target.id === unit.id) continue;
         const power = effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).buildPower;
         if (power <= 0) continue;
         buildPowerByTarget.set(order.targetId, (buildPowerByTarget.get(order.targetId) ?? 0) + power);
@@ -133,18 +139,36 @@ function collectDrainRequests(
             continue;
         }
 
+        const power = buildPowerByTarget.get(s.id) ?? 0;
+        const maxHp = effectiveStructureMaxHp(s.type, unlocked);
+        if (s.hp < maxHp) {
+            pushRepairDrain(s, maxHp, def.massCost, def.energyCost, def.buildTimeSec, power, dtSec, requests);
+        }
+
         if (def.energyUpkeep > 0) {
             requests.push({ mass: 0, energy: def.energyUpkeep * dtSec, apply: () => {} });
         }
 
         if (def.isFactory) {
-            queueFactoryWork(state, s, requests, buildPowerByTarget.get(s.id) ?? 0, dtSec, slot);
+            queueFactoryWork(state, s, requests, power, dtSec, slot);
         }
 
         if (def.researchRate > 0) {
             researchCapacity += def.researchRate;
         }
     }
+
+    for (const id of sortedIds(state.units)) {
+        const unit = state.units[id]!;
+        if (unit.owner !== slot) continue;
+        const power = buildPowerByTarget.get(unit.id) ?? 0;
+        if (power <= 0) continue;
+        const maxHp = effectiveUnitMaxHp(unit.type, unlocked);
+        if (unit.hp >= maxHp) continue;
+        const def = UNIT_TYPES[unit.type];
+        pushRepairDrain(unit, maxHp, def.massCost, def.energyCost, def.buildTimeSec, power, dtSec, requests);
+    }
+
     queueResearchDrain(state, researchCapacity, unlocked, research, dtSec, slot, requests);
     return requests;
 }
@@ -179,6 +203,28 @@ function pushConstructionDrain(
                     }
                 }
             }
+        }
+    });
+}
+
+/** Restore HP on a damaged complete structure or unit (same cost curve as construction). */
+function pushRepairDrain(
+    entity: { hp: number },
+    maxHp: number,
+    massCost: number,
+    energyCost: number,
+    buildTimeSec: number,
+    power: number,
+    dtSec: number,
+    requests: DrainRequest[]
+): void {
+    if (power <= 0 || maxHp <= 0 || entity.hp >= maxHp) return;
+    const rate = (power * dtSec) / buildTimeSec;
+    requests.push({
+        mass: massCost * rate,
+        energy: energyCost * rate,
+        apply: stall => {
+            entity.hp = Math.min(maxHp, entity.hp + maxHp * rate * stall);
         }
     });
 }

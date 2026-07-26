@@ -91,7 +91,7 @@ export interface UnitOrder {
     kind: OrderKind;
     x: number;
     y: number;
-    /** Target structure (build/assist) or unit/structure (attack) id. */
+    /** Target structure (build/assist/repair) or unit (assist/repair/attack) id. */
     targetId?: string;
 }
 

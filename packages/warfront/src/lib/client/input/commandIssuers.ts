@@ -64,8 +64,9 @@ export function buildRallyActions(
 }
 
 /**
- * Context (right-click) command at a world point: attack enemy, build/assist own structure,
- * or move to ground. Returns null when nothing to issue (e.g. structures-only → use rally).
+ * Context (right-click) command at a world point: attack enemy, build/assist/repair own
+ * structure or unit, or move to ground. Returns null when nothing to issue
+ * (e.g. structures-only → use rally).
  */
 export function buildContextCommand(
     state: WarfrontState,
@@ -104,21 +105,39 @@ export function buildContextCommand(
         };
     }
 
-    if (picked && picked.kind === 'structure' && picked.owner === slot) {
+    if (picked && picked.owner === slot) {
         const engineers = selectedEngineers(state, unitIds);
         if (engineers.length > 0) {
-            const target = state.structures[picked.id]!;
-            const orderKind = target.buildProgress < 1 ? 'build' : 'assist';
-            return {
-                kind: 'action',
-                action: {
-                    type: 'command',
-                    slotIndex: slot,
-                    unitIds: engineers,
-                    order: { kind: orderKind, x: target.x, y: target.y, targetId: picked.id },
-                    queue
+            if (picked.kind === 'structure') {
+                const target = state.structures[picked.id]!;
+                const orderKind = target.buildProgress < 1 ? 'build' : 'assist';
+                return {
+                    kind: 'action',
+                    action: {
+                        type: 'command',
+                        slotIndex: slot,
+                        unitIds: engineers,
+                        order: { kind: orderKind, x: target.x, y: target.y, targetId: picked.id },
+                        queue
+                    }
+                };
+            }
+            if (picked.kind === 'unit') {
+                const target = state.units[picked.id]!;
+                const builders = engineers.filter(id => id !== target.id);
+                if (builders.length > 0) {
+                    return {
+                        kind: 'action',
+                        action: {
+                            type: 'command',
+                            slotIndex: slot,
+                            unitIds: builders,
+                            order: { kind: 'assist', x: target.x, y: target.y, targetId: picked.id },
+                            queue
+                        }
+                    };
                 }
-            };
+            }
         }
     }
 
