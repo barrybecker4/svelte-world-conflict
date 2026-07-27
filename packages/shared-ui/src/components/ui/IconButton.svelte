@@ -10,6 +10,10 @@
         onclick?: (event: MouseEvent) => void;
         children?: Snippet;
         'data-testid'?: string;
+        /** When set, renders as an anchor with IconButton styling. */
+        href?: string;
+        rel?: string;
+        target?: string | null;
     }
 
     let {
@@ -19,13 +23,18 @@
         variant = 'default',
         onclick,
         children,
+        href,
+        rel,
+        target,
         ...rest
     }: Props = $props();
 
     function handleClick(event: MouseEvent) {
-        if (!disabled && onclick) {
-            onclick(event);
+        if (disabled) {
+            event.preventDefault();
+            return;
         }
+        onclick?.(event);
     }
 
     let classes = $derived(
@@ -35,9 +44,15 @@
     );
 </script>
 
-<button class={classes} {disabled} {title} onclick={handleClick} {...rest}>
-    {@render children?.()}
-</button>
+{#if href && !disabled}
+    <a class={classes} {href} {title} {rel} {target} onclick={handleClick} {...rest}>
+        {@render children?.()}
+    </a>
+{:else}
+    <button class={classes} {disabled} {title} onclick={handleClick} {...rest}>
+        {@render children?.()}
+    </button>
+{/if}
 
 <style>
     .icon-btn {
@@ -50,6 +65,8 @@
         justify-content: center;
         font-family: inherit;
         touch-action: manipulation;
+        text-decoration: none;
+        box-sizing: border-box;
     }
 
     .icon-btn:hover:not(.icon-btn-disabled) {

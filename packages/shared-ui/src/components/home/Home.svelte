@@ -1,8 +1,11 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import Button from '../ui/Button.svelte';
+    import IconButton from '../ui/IconButton.svelte';
     import Panel from '../ui/Panel.svelte';
     import HomeQuickJoin from './HomeQuickJoin.svelte';
+
+    const GAMES_LANDING_URL = 'https://barrybecker4.org/programming-projects/multiplayer-games.html';
 
     interface Props {
         gameTitle: string;
@@ -75,6 +78,19 @@
 >
     <div class="home-content">
         <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
+            <div class="back-to-games">
+                <IconButton
+                    variant="default"
+                    size="sm"
+                    href={GAMES_LANDING_URL}
+                    title="Back to all games"
+                    aria-label="Back to all games"
+                    data-testid="back-to-games-btn"
+                >
+                    ←
+                </IconButton>
+            </div>
+
             <header class="hero">
                 <h1>{gameTitle}</h1>
                 <p class="tagline">{tagline}</p>
@@ -146,7 +162,15 @@
     }
 
     :global(.home-panel) {
+        position: relative;
         border-radius: 16px;
+    }
+
+    .back-to-games {
+        position: absolute;
+        top: var(--space-4);
+        left: var(--space-4);
+        z-index: 1;
     }
 
     .hero {
