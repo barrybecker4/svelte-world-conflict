@@ -1,0 +1,24 @@
+{
+    "name": "Capablanca Shogi",
+    "short_name": "C-Shogi",
+    "description": "Capablanca Shogi Chess — Shogi-style drops on a 10×8 Capablanca board.",
+    "start_url": "/",
+    "scope": "/",
+    "display": "fullscreen",
+    "background_color": "#111827",
+    "theme_color": "#3b82f6",
+    "icons": [
+        {
+            "src": "/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

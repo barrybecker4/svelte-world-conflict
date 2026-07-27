@@ -41,7 +41,7 @@ Player colors and board/map palettes are game-specific and stay in each game pac
   `LoadingState`, `Tooltip`, `MetricTooltip`, `ComparisonValueTooltip`, `StatDisplay`,
   `CurrencyAmount`, `CashAmountSlider`, `NameInput`, `CopyToClipboardButton`, `TurnBanner`,
   `ToastContainer`, `FloatingTextMessage`, `DiceDisplay`, `ConnectionStatus`, `ConnectionError`,
-  `AdBanner`, `FeedbackButton`
+  `AdBanner`, `InstallBanner`, `FeedbackButton`
 - **Screens / flows**: `Home` (+ `HomeQuickJoin`), `Lobby` (+ `OpenGameRow`, `EditablePlayerName`),
   waiting room (`WaitingRoomShell`, `PlayerSlotCard`, `WaitingRoomStatusMessage`, `GameInfoHeader`,
   `InviteLinkButton`)

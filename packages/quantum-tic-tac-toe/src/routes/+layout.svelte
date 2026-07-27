@@ -1,11 +1,12 @@
 <script lang="ts">
     import '../app.css';
-    import { AppRootLayout } from 'shared-ui';
+    import { AppRootLayout, InstallBanner } from 'shared-ui';
 
     let { children } = $props();
 </script>
 
 <div class="app-shell">
+    <InstallBanner />
     <AppRootLayout>{@render children()}</AppRootLayout>
 </div>
 
