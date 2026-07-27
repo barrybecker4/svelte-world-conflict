@@ -30,11 +30,11 @@ describe('gameOptions', () => {
         expect(opts.mistakeLimit).toBe(10);
     });
 
-    it('keeps showValidationReasons only when allowValidation is on', () => {
+    it('ties showValidationReasons to allowValidation', () => {
         expect(
             resolveCreateGameOptions({
                 allowValidation: true,
-                showValidationReasons: true
+                showValidationReasons: false
             }).showValidationReasons
         ).toBe(true);
         expect(
@@ -56,7 +56,7 @@ describe('gameOptions', () => {
         expect(opts.playMode).toBe('competitive');
         expect(opts.gridSize).toBe(9);
         expect(opts.allowValidation).toBe(true);
-        expect(opts.showValidationReasons).toBe(false);
+        expect(opts.showValidationReasons).toBe(true);
         expect(opts.allowPencilMarks).toBe(true);
         expect(opts.allowCellNotes).toBe(false);
         expect(opts.mistakeLimit).toBe(5);

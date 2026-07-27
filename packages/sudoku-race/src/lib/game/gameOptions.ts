@@ -7,7 +7,6 @@ import {
     DEFAULT_MAX_PLAYERS,
     DEFAULT_MISTAKE_LIMIT,
     DEFAULT_PLAY_MODE,
-    DEFAULT_SHOW_VALIDATION_REASONS,
     MAX_PLAYERS,
     MIN_PLAYERS,
     PLAYER_COLORS,
@@ -60,9 +59,7 @@ export function resolveCreateGameOptions(body: {
         difficulty: resolveDifficulty(body.difficulty ?? DEFAULT_DIFFICULTY),
         gridSize: resolveGridSize(body.gridSize ?? DEFAULT_GRID_SIZE),
         allowValidation,
-        showValidationReasons: allowValidation
-            ? resolveBoolean(body.showValidationReasons, DEFAULT_SHOW_VALIDATION_REASONS)
-            : false,
+        showValidationReasons: allowValidation,
         allowPencilMarks: resolveBoolean(body.allowPencilMarks, DEFAULT_ALLOW_PENCIL_MARKS),
         allowCellNotes: resolveBoolean(body.allowCellNotes, DEFAULT_ALLOW_CELL_NOTES),
         mistakeLimit: resolveMistakeLimit(

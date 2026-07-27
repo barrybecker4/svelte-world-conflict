@@ -17,7 +17,8 @@ export const DEFAULT_DIFFICULTY: Difficulty = 'medium';
 
 export const DEFAULT_PLAY_MODE: PlayMode = 'competitive';
 export const DEFAULT_ALLOW_VALIDATION = true;
-export const DEFAULT_SHOW_VALIDATION_REASONS = false;
+/** Tied to allowValidation: explanations are always on when auto-validate is on. */
+export const DEFAULT_SHOW_VALIDATION_REASONS = true;
 export const DEFAULT_ALLOW_PENCIL_MARKS = true;
 export const DEFAULT_ALLOW_CELL_NOTES = false;
 

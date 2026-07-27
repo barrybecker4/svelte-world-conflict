@@ -6,8 +6,7 @@ import {
     DEFAULT_DIFFICULTY,
     DEFAULT_GRID_SIZE,
     DEFAULT_MISTAKE_LIMIT,
-    DEFAULT_PLAY_MODE,
-    DEFAULT_SHOW_VALIDATION_REASONS
+    DEFAULT_PLAY_MODE
 } from '../constants';
 
 export function createInitialSudokuState(settings?: Partial<SudokuSettings>): SudokuGameState {
@@ -18,9 +17,7 @@ export function createInitialSudokuState(settings?: Partial<SudokuSettings>): Su
             difficulty: settings?.difficulty ?? DEFAULT_DIFFICULTY,
             gridSize: settings?.gridSize ?? DEFAULT_GRID_SIZE,
             allowValidation,
-            showValidationReasons: allowValidation
-                ? (settings?.showValidationReasons ?? DEFAULT_SHOW_VALIDATION_REASONS)
-                : false,
+            showValidationReasons: allowValidation,
             allowPencilMarks: settings?.allowPencilMarks ?? DEFAULT_ALLOW_PENCIL_MARKS,
             allowCellNotes: settings?.allowCellNotes ?? DEFAULT_ALLOW_CELL_NOTES,
             mistakeLimit: settings?.mistakeLimit ?? DEFAULT_MISTAKE_LIMIT

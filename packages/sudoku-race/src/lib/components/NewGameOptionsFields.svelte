@@ -48,9 +48,7 @@
     }
 
     $effect(() => {
-        if (!allowValidation) {
-            showValidationReasons = false;
-        }
+        showValidationReasons = allowValidation;
     });
 </script>
 
@@ -154,19 +152,8 @@
                     bind:checked={allowValidation}
                     data-testid="allow-validation-checkbox"
                 />
-                <span class="text-sm">Auto-validate guesses (highlight correct / wrong)</span>
+                <span class="text-sm">Auto-validate guesses (highlight correct / wrong, explain conflicts)</span>
             </label>
-
-            {#if allowValidation}
-                <label class="flex items-center gap-2 pl-6">
-                    <input
-                        type="checkbox"
-                        bind:checked={showValidationReasons}
-                        data-testid="show-validation-reasons-checkbox"
-                    />
-                    <span class="text-sm">Explain incorrect cells (row / column / box conflicts)</span>
-                </label>
-            {/if}
 
             <label class="flex flex-col gap-1">
                 <span

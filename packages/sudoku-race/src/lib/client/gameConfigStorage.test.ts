@@ -25,7 +25,7 @@ describe('gameConfigStorage', () => {
             difficulty: 'medium',
             gridSize: 9,
             allowValidation: true,
-            showValidationReasons: false,
+            showValidationReasons: true,
             allowPencilMarks: true,
             allowCellNotes: false,
             mistakeLimit: 5
@@ -49,7 +49,7 @@ describe('gameConfigStorage', () => {
         expect(loadGameConfiguration()).toEqual(config);
     });
 
-    it('forces showValidationReasons off when allowValidation is off', () => {
+    it('forces showValidationReasons to match allowValidation', () => {
         const config = {
             maxPlayers: 4,
             playMode: 'collaborative' as const,
@@ -65,6 +65,12 @@ describe('gameConfigStorage', () => {
         expect(loadGameConfiguration()).toEqual({
             ...config,
             showValidationReasons: false
+        });
+        saveGameConfiguration({ ...config, allowValidation: true, showValidationReasons: false });
+        expect(loadGameConfiguration()).toEqual({
+            ...config,
+            allowValidation: true,
+            showValidationReasons: true
         });
     });
 
@@ -88,7 +94,7 @@ describe('gameConfigStorage', () => {
             difficulty: 'medium',
             gridSize: 9,
             allowValidation: true,
-            showValidationReasons: false,
+            showValidationReasons: true,
             allowPencilMarks: true,
             allowCellNotes: false,
             mistakeLimit: 5

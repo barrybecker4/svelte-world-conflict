@@ -26,9 +26,7 @@ Multiplayer sudoku built on the shared multiplayer framework (SvelteKit + KV + g
 
 ## Validation
 
-When `allowValidation` is on, each guess is auto-validated against the solution: correct (dark green) and wrong (dark red) non-given cells. Results are private in competitive mode. In collaborative mode, wrong guesses are private to the placer (teammates see those cells as empty until corrected); correct digits are shared.
-
-When `showValidationReasons` is also on, wrong cells with a visible rule conflict (same digit already in the row, column, or box) show a tooltip explaining the conflict; selecting that cell highlights the conflicting peers. Wrong cells with no visible conflict stay red without a reason.
+When `allowValidation` is on, each guess is auto-validated against the solution: correct (dark green) and wrong (dark red) non-given cells. Results are private in competitive mode. In collaborative mode, wrong guesses are private to the placer (teammates see those cells as empty until corrected); correct digits are shared. `showValidationReasons` is always on with validation: wrong cells with a visible rule conflict (same digit already in the row, column, or box) show a tooltip explaining the conflict; selecting that cell highlights the conflicting peers. Wrong cells with no visible conflict stay red without a reason.
 
 ## Incorrect guesses
 

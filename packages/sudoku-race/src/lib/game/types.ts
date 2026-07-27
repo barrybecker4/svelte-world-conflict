@@ -28,7 +28,7 @@ export interface SudokuSettings {
     difficulty: Difficulty;
     gridSize: GridSize;
     allowValidation: boolean;
-    /** When allowValidation: explain wrong cells via row/column/box conflicts. */
+    /** Same as allowValidation: explain wrong cells via row/column/box conflicts. */
     showValidationReasons: boolean;
     allowPencilMarks: boolean;
     /** Private free-text scratch notes on empty cells (client-only). */
