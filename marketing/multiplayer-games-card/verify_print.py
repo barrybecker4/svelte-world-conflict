@@ -26,7 +26,7 @@ def verify_qr() -> bool:
         data, _, _ = det.detectAndDecode(arr)
         if data:
             print(f'QR OK ({label}): {data}')
-            return data == 'https://barrybecker4.org/programming-projects/multiplayer-games.html'
+            return data == 'https://barrybecker4.org/multiplayer-games/'
     print('QR FAIL: could not decode')
     return False
 

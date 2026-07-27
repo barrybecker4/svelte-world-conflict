@@ -71,7 +71,7 @@ ASSETS = ROOT / 'assets'
 OUTPUT = ROOT / 'output'
 PREVIEWS = OUTPUT / 'previews'
 
-QR_URL = 'https://barrybecker4.org/programming-projects/multiplayer-games.html'
+QR_URL = 'https://barrybecker4.org/multiplayer-games/'
 HERO_SOURCE = ASSETS / 'hero-constellation-source.png'
 HERO_SIZED = ASSETS / 'hero-constellation-1260x735.png'
 FONT_PATH = Path('/System/Library/Fonts/HelveticaNeue.ttc')
@@ -401,7 +401,7 @@ def build_back_pdf(path: Path, qr_img: Image.Image) -> None:
     c.drawString(
         SAFE_IN * inch,
         BACK_FOOTER_URL_BOTTOM_IN * inch,
-        'barrybecker4.org/programming-projects/multiplayer-games.html',
+        'barrybecker4.org/multiplayer-games/',
     )
     c.setFont(FONT_REG, BACK_FOOTER_AGPL_PT)
     c.drawString(
@@ -496,7 +496,7 @@ def build_preview_rgb(path: Path, side: str, hero: Image.Image, qr_img: Image.Im
         )
         draw.text(
             (round(BACK_COL1_X_IN * DPI), from_bottom(BACK_FOOTER_URL_BOTTOM_IN + BACK_FOOTER_URL_PT / 72)),
-            'barrybecker4.org/programming-projects/multiplayer-games.html',
+            'barrybecker4.org/multiplayer-games/',
             fill=rgb_preview_color(TEXT_TERTIARY),
             font=pil_font(pt_to_pil(BACK_FOOTER_URL_PT)),
         )
@@ -556,7 +556,7 @@ def write_illustrator_svgs() -> None:
   <rect x="{qr_x - BACK_QR_PANEL_PAD_IN * 72}" y="{qr_y - BACK_QR_PANEL_PAD_IN * 72}" width="{(BACK_QR_SIZE_IN + 2 * BACK_QR_PANEL_PAD_IN) * 72}" height="{(BACK_QR_SIZE_IN + 2 * BACK_QR_PANEL_PAD_IN) * 72}" fill="#18181b"/>
   <image xlink:href="../assets/qr-code.png" x="{qr_x}" y="{qr_y}" width="{BACK_QR_SIZE_IN * 72}" height="{BACK_QR_SIZE_IN * 72}"/>
   <text x="{BACK_COL1_X_IN * 72}" y="{(BLEED_H_IN - BACK_FOOTER_SCAN_BOTTOM_IN) * 72}" font-family="Helvetica Neue" font-weight="600" font-size="{BACK_FOOTER_SCAN_PT}" fill="#cbd5e1">{BACK_QR_LABEL}</text>
-  <text x="{BACK_COL1_X_IN * 72}" y="{(BLEED_H_IN - BACK_FOOTER_URL_BOTTOM_IN) * 72}" font-family="Helvetica Neue" font-size="{BACK_FOOTER_URL_PT}" fill="#94a3b8">barrybecker4.org/programming-projects/multiplayer-games.html</text>
+  <text x="{BACK_COL1_X_IN * 72}" y="{(BLEED_H_IN - BACK_FOOTER_URL_BOTTOM_IN) * 72}" font-family="Helvetica Neue" font-size="{BACK_FOOTER_URL_PT}" fill="#94a3b8">barrybecker4.org/multiplayer-games/</text>
   <text x="{BACK_COL1_X_IN * 72}" y="{(BLEED_H_IN - BACK_FOOTER_AGPL_BOTTOM_IN) * 72}" font-family="Helvetica Neue" font-size="{BACK_FOOTER_AGPL_PT}" fill="#94a3b8">Made by Barry Becker · Open source (AGPL)</text>
 </svg>
 '''

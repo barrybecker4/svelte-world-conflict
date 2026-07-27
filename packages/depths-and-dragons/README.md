@@ -90,7 +90,7 @@ npm run deploy:depths-session
 
 ### Production URLs
 
-- Pages: `https://depths-and-dragons.pages.dev` (or your custom domain)
+- Pages: `https://depths-and-dragons.barrybecker4.org` (legacy `https://depths-and-dragons.pages.dev`)
 - Session worker: `https://depths-and-dragons-session.barrybecker4.workers.dev` (see `SESSION_WORKER_URL` in `wrangler.toml`)
 
 After deploy, hard-refresh the browser so the new client bundle loads.

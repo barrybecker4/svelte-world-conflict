@@ -110,7 +110,7 @@ npm run deploy:mastery-quest-session
 
 ### Production URLs
 
-- Pages: `https://mastery-quest.pages.dev` (or your custom domain)
+- Pages: `https://mastery-quest.barrybecker4.org` (after Pages project + custom domain exist; do not confuse with unrelated `mastery-quest.pages.dev` hosts)
 - Session worker: `https://mastery-quest-session.barrybecker4.workers.dev` (see `SESSION_WORKER_URL` in wrangler configs)
 
 ## Configuration

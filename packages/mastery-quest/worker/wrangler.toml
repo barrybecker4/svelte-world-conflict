@@ -1,7 +1,7 @@
 name = "mastery-quest-session"
 main = "index.ts"
 compatibility_date = "2024-05-15"
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = [ "nodejs_compat" ]
 persist_to = "../.wrangler/mq-state"
 
 [vars]
@@ -17,12 +17,12 @@ LOG_LEVEL = "INFO"
 
 [[kv_namespaces]]
 binding = "MQ_KV"
-id = "local-dev-mq-kv"
+id = "placeholder-mq-kv-id"
 preview_id = "local-dev-mq-kv"
 
 [[kv_namespaces]]
 binding = "AUTH_KV"
-id = "local-dev-auth-kv"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"
 preview_id = "local-dev-auth-kv"
 
 [[durable_objects.bindings]]
@@ -31,11 +31,11 @@ class_name = "MasteryQuestSessionDO"
 
 [[migrations]]
 tag = "v1"
-new_sqlite_classes = ["MasteryQuestSessionDO"]
+new_sqlite_classes = [ "MasteryQuestSessionDO" ]
 
 [[r2_buckets]]
 binding = "CONCEPT_IMAGES"
-bucket_name = "mq-concept-images-dev"
+bucket_name = "mq-concept-images"
 preview_bucket_name = "mq-concept-images-dev"
 
 [ai]
@@ -43,7 +43,17 @@ binding = "AI"
 
 [env.production]
 name = "mastery-quest-session"
-vars = { LLM_PROVIDER = "workers-ai", WORKERS_AI_MAIN_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast", WORKERS_AI_EVAL_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast", WORKERS_AI_MAIN_MAX_TOKENS = "2048", LOG_LEVEL = "WARN", REQUIRE_PAID_SUBSCRIPTION = "false", SHARED_STATE_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev", SESSION_PUBLIC_URL = "https://mastery-quest-session.barrybecker4.workers.dev", PAGES_APP_URL = "https://mastery-quest.pages.dev" }
+
+[env.production.vars]
+LLM_PROVIDER = "workers-ai"
+WORKERS_AI_MAIN_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+WORKERS_AI_EVAL_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast"
+WORKERS_AI_MAIN_MAX_TOKENS = "2048"
+LOG_LEVEL = "WARN"
+REQUIRE_PAID_SUBSCRIPTION = "false"
+SHARED_STATE_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev"
+SESSION_PUBLIC_URL = "https://mastery-quest-session.barrybecker4.workers.dev"
+PAGES_APP_URL = "https://mastery-quest.barrybecker4.org"
 
 [[env.production.durable_objects.bindings]]
 name = "MQ_SESSION"
@@ -52,7 +62,7 @@ script_name = "mastery-quest-session"
 
 [[env.production.migrations]]
 tag = "v1"
-new_sqlite_classes = ["MasteryQuestSessionDO"]
+new_sqlite_classes = [ "MasteryQuestSessionDO" ]
 
 [env.production.ai]
 binding = "AI"

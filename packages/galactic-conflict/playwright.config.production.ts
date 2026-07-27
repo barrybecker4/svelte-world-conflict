@@ -7,7 +7,7 @@ import { defineConfig, devices } from '@playwright/test';
  *   npx playwright test --config=playwright.config.production.ts
  *
  *   # Override URL explicitly (custom domain / preview deploy)
- *   BASE_URL=https://galactic-conflict.pages.dev npx playwright test --config=playwright.config.production.ts
+ *   BASE_URL=https://galactic-conflict.barrybecker4.org npx playwright test --config=playwright.config.production.ts
  *
  *   # Convenience for Pages projects (defaults to https://<name>.pages.dev)
  *   PAGES_PROJECT=galactic-conflict npx playwright test --config=playwright.config.production.ts
@@ -16,7 +16,7 @@ const baseURL =
     process.env.BASE_URL ||
     process.env.PAGES_URL ||
     (process.env.PAGES_PROJECT ? `https://${process.env.PAGES_PROJECT}.pages.dev` : undefined) ||
-    'https://galactic-conflict.pages.dev';
+    'https://galactic-conflict.barrybecker4.org';
 
 export default defineConfig({
     testDir: './tests/e2e',

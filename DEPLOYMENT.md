@@ -7,20 +7,25 @@ This guide explains how to deploy the games and their WebSocket infrastructure t
 The deployment consists of:
 
 1. **WebSocket Worker** (Durable Objects) - Handles real-time connections (shared by all games)
-2. **Separate Cloudflare Pages Projects** - Each game has its own Pages project (examples on `*.pages.dev`):
-   - World Conflict: `https://world-conflict.pages.dev/`
-   - Galactic Conflict: `https://galactic-conflict.pages.dev/`
-   - Galactopoly: `https://galactopoly.pages.dev/`
-   - Into the Singularity: `https://into-the-singularity.pages.dev/`
-   - Tic Tac Toe: `https://tic-tac-toe.pages.dev/` (package `tic-tac-toe`, binding `TIC_TAC_TOE_KV`)
-   - Quantum Tic-Tac-Toe: `https://quantum-tic-tac-toe.pages.dev/` (package `quantum-tic-tac-toe`, binding `QUANTUM_TTT_KV`)
-   - Sudoku Race: `https://sudoku-race.pages.dev/` (package `sudoku-race`, binding `SUDOKU_RACE_KV`)
-   - Matchwise: `https://matchwise.pages.dev/` (package `matchwise`, binding `MATCHWISE_KV`)
-   - Babble: `https://babble.pages.dev/` (package `babble`, binding `BABBLE_KV`)
-   - Tank Battle: `https://tank-battle.pages.dev/` (package `tank-battle`, binding `TANK_BATTLE_KV`, room worker `tank-battle-room`)
-   - Warfront: `https://warfront.pages.dev/` (package `warfront`, binding `WARFRONT_KV`, room worker `warfront-room`)
-   - Snake: `https://snake.pages.dev/` (package `snake`, binding `SNAKE_KV`, room worker `snake-room`)
-   - Usage Stats: `https://usage-stats.pages.dev/` (package `usage-stats`, read-only dashboard — not a game)
+2. **Separate Cloudflare Pages Projects** - Each game has its own Pages project. Canonical production hosts are custom subdomains of `barrybecker4.org` (legacy `*.pages.dev` hostnames still exist for redirects / YouTube links — see [Custom domains and Bulk Redirects](#custom-domains-and-bulk-redirects)):
+   - World Conflict: `https://world-conflict.barrybecker4.org/`
+   - Galactic Conflict: `https://galactic-conflict.barrybecker4.org/`
+   - Galactopoly: `https://galactopoly.barrybecker4.org/`
+   - Into the Singularity: `https://into-the-singularity.barrybecker4.org/`
+   - Tic Tac Toe: `https://tic-tac-toe.barrybecker4.org/` (package `tic-tac-toe`, binding `TIC_TAC_TOE_KV`; attach custom domain if missing)
+   - Quantum Tic-Tac-Toe: `https://quantum-tic-tac-toe.barrybecker4.org/`
+   - Sudoku Race: `https://sudoku-race.barrybecker4.org/`
+   - Matchwise: `https://matchwise.barrybecker4.org/`
+   - Babble: `https://babble.barrybecker4.org/`
+   - Word Shake (package `boggle`): `https://word-shake.barrybecker4.org/`
+   - Tank Battle: `https://tank-battle.barrybecker4.org/` (room worker `tank-battle-room`)
+   - Warfront: `https://warfront.barrybecker4.org/` (room worker `warfront-room`)
+   - Snake: `https://snake.barrybecker4.org/` (room worker `snake-room`)
+   - Space War: `https://space-war.barrybecker4.org/`
+   - Capablanca Shogi: `https://capablanca-shogi.barrybecker4.org/`
+   - Fermi Showdown: `https://fermi-showdown.barrybecker4.org/`
+   - Depths & Dragons: `https://depths-and-dragons.barrybecker4.org/`
+   - Usage Stats: `https://usage-stats.barrybecker4.org/` (read-only dashboard — not a game)
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).
 
@@ -163,8 +168,45 @@ npx wrangler pages deploy dist
 ```
 ✨ Success! Uploaded 123 files
 ✨ Deployment complete!
-🌍  https://world-conflict.pages.dev
+🌍  https://world-conflict.barrybecker4.org
 ```
+
+## Custom domains and Bulk Redirects
+
+Production play URLs use clean subdomains under `barrybecker4.org` (no `pages.dev` GUID suffixes). Attach one custom domain per Pages project in the dashboard (**Custom domains → Set up a custom domain**), e.g. `warfront.barrybecker4.org`.
+
+### Keep legacy `*.pages.dev` working
+
+Adding a custom domain does **not** redirect `*.pages.dev` by itself. Use account-level **Bulk Redirects** so YouTube and old links still work:
+
+| Source (actual Pages hostname) | Target |
+| --- | --- |
+| `https://babble-ay2.pages.dev/` | `https://babble.barrybecker4.org/` |
+| `https://boggle-10g.pages.dev/` | `https://word-shake.barrybecker4.org/` |
+| `https://capablanca-shogi.pages.dev/` | `https://capablanca-shogi.barrybecker4.org/` |
+| `https://depths-and-dragons.pages.dev/` | `https://depths-and-dragons.barrybecker4.org/` |
+| `https://fermi-showdown.pages.dev/` | `https://fermi-showdown.barrybecker4.org/` |
+| `https://galactic-conflict.pages.dev/` | `https://galactic-conflict.barrybecker4.org/` |
+| `https://galactopoly.pages.dev/` | `https://galactopoly.barrybecker4.org/` |
+| `https://into-the-singularity.pages.dev/` | `https://into-the-singularity.barrybecker4.org/` |
+| `https://matchwise-arr.pages.dev/` | `https://matchwise.barrybecker4.org/` |
+| `https://quantum-tic-tac-toe.pages.dev/` | `https://quantum-tic-tac-toe.barrybecker4.org/` |
+| `https://snake-5zb.pages.dev/` | `https://snake.barrybecker4.org/` |
+| `https://space-war-8ty.pages.dev/` | `https://space-war.barrybecker4.org/` |
+| `https://sudoku-race.pages.dev/` | `https://sudoku-race.barrybecker4.org/` |
+| `https://tank-battle-1p8.pages.dev/` | `https://tank-battle.barrybecker4.org/` |
+| `https://usage-stats.pages.dev/` | `https://usage-stats.barrybecker4.org/` |
+| `https://warfront-9e6.pages.dev/` | `https://warfront.barrybecker4.org/` |
+| `https://world-conflict.pages.dev/` | `https://world-conflict.barrybecker4.org/` |
+| `https://tic-tac-toe-4u7.pages.dev/` | `https://tic-tac-toe.barrybecker4.org/` (after custom domain is attached) |
+
+Include path preservation (`/*` → `/$1`) and use **301** permanent redirects. A ready-to-import list lives at [`docs/bulk-redirects-pages-dev.csv`](docs/bulk-redirects-pages-dev.csv). Re-check source hostnames with `npx wrangler pages project list` if Cloudflare ever renames a project subdomain.
+
+Do **not** delete or disable `*.pages.dev` until Bulk Redirects have been live long enough that YouTube / bookmarks no longer need the old host (and preferably until descriptions are updated). Disabling `pages.dev` without redirects breaks old links.
+
+### Hub site
+
+Public catalog: `https://barrybecker4.org/multiplayer-games/` (also `…/programming-projects/multiplayer-games.html`). Update play links there to the `*.barrybecker4.org` hosts.
 
 ## 🔧 Configuration
 
@@ -975,7 +1017,7 @@ npx wrangler tail --status error
 1. **CORS**: The worker allows all origins (`*`) by default. For production, consider restricting this in `worker/index.ts`:
    ```typescript
    const CORS_HEADERS = {
-    'Access-Control-Allow-Origin': 'https://world-conflict.pages.dev',
+    'Access-Control-Allow-Origin': 'https://world-conflict.barrybecker4.org',
      // ...
    };
    ```
@@ -989,7 +1031,7 @@ npx wrangler tail --status error
 
 ## 💡 Production Best Practices
 
-1. **Use Custom Domains**: Set up custom domains in Cloudflare dashboard
+1. **Use Custom Domains**: Prefer `*.barrybecker4.org` custom domains; keep Bulk Redirects from legacy `*.pages.dev` hostnames (see above)
 2. **Enable Analytics**: Monitor usage and performance
 3. **Set up Alerts**: Configure notifications for errors
 4. **Regular Deploys**: Keep dependencies updated

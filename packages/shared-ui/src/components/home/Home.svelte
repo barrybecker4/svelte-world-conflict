@@ -5,7 +5,7 @@
     import Panel from '../ui/Panel.svelte';
     import HomeQuickJoin from './HomeQuickJoin.svelte';
 
-    const GAMES_LANDING_URL = 'https://barrybecker4.org/programming-projects/multiplayer-games.html';
+    const GAMES_LANDING_URL = 'https://barrybecker4.org/multiplayer-games/';
 
     interface Props {
         gameTitle: string;

@@ -1,6 +1,6 @@
 # Fermi Estimate Showdown — release vlog transcript
 
-Educational YouTube vlog announcing **Fermi Estimate Showdown** at https://fermi-showdown.pages.dev
+Educational YouTube vlog announcing **Fermi Estimate Showdown** at https://fermi-showdown.barrybecker4.org
 
 **Tone:** Teach Fermi estimation and calibration first; announce the game second.
 

@@ -127,7 +127,7 @@ Ads are automatically hidden if:
    - Click "Get Started"
 
 2. **Add Your Website:**
-   - Enter your website URL (e.g., `https://your-game-domain.pages.dev`)
+   - Enter your website URL (e.g., `https://galactopoly.barrybecker4.org`)
 
 3. **Complete Account Setup:**
    - Provide payment information

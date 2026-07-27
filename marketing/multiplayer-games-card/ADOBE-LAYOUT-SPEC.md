@@ -142,7 +142,7 @@ BG
 
 - **Header:** 10 free games · barrybecker4.org  
 - **QR label:** Scan to play · Free in browser  
-- **URL:** barrybecker4.org/programming-projects/multiplayer-games.html  
+- **URL:** barrybecker4.org/multiplayer-games/  
 - **Footer:** Made by Barry Becker · Open source (AGPL)  
 
 ### Game list (two columns)
@@ -188,7 +188,7 @@ Icons: 0.12" × 0.12" vector glyphs, accent colors, 0.08" gap before name.
 
 ### QR code
 
-- URL: https://barrybecker4.org/programming-projects/multiplayer-games.html  
+- URL: https://barrybecker4.org/multiplayer-games/  
 - Error correction: Level M  
 - Asset: `assets/qr-code.png` (297 × 297 px)  
 - Solid BG-Panel behind code — no gradient  
