@@ -1,7 +1,11 @@
 import type { StructureTypeId } from '$lib/game/constants/structureTypes';
+import { resolveBuilders } from '$lib/game/actions/commands';
 import type { WarfrontAction } from '$lib/game/actions/types';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { validatePlacement } from '$lib/game/simulation/map/placement';
+import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
+import {
+    findIncompleteOwnExtractorNear,
+    validatePlacement
+} from '$lib/game/simulation/map/placement';
 import type { VisionGrid } from '$lib/game/simulation/map/vision';
 import {
     pickAt,
@@ -92,6 +96,22 @@ function buildEnemyAttackAction(
     };
 }
 
+function buildOrderForStructure(
+    engineers: string[],
+    slot: number,
+    target: StructureState,
+    queue: boolean
+): WarfrontAction {
+    const orderKind = target.buildProgress < 1 ? 'build' : 'assist';
+    return {
+        type: 'command',
+        slotIndex: slot,
+        unitIds: engineers,
+        order: { kind: orderKind, x: target.x, y: target.y, targetId: target.id },
+        queue
+    };
+}
+
 function buildEngineerContextAction(
     state: WarfrontState,
     engineers: string[],
@@ -105,16 +125,15 @@ function buildEngineerContextAction(
     // so a builder parked on a blueprint doesn't block its own build order.
     const structureId = pickOwnStructureAt(state, worldX, worldY, slot);
     if (structureId) {
-        const target = state.structures[structureId]!;
-        const orderKind = target.buildProgress < 1 ? 'build' : 'assist';
-        return {
-            type: 'command',
-            slotIndex: slot,
-            unitIds: engineers,
-            order: { kind: orderKind, x: target.x, y: target.y, targetId: structureId },
-            queue
-        };
+        return buildOrderForStructure(engineers, slot, state.structures[structureId]!, queue);
     }
+
+    // Right-click on a mine crystal / rim: resume an incomplete extractor blueprint.
+    const extractor = findIncompleteOwnExtractorNear(state, slot, worldX, worldY);
+    if (extractor) {
+        return buildOrderForStructure(engineers, slot, extractor, queue);
+    }
+
     // Otherwise, repair a friendly unit under the cursor.
     if (picked && picked.owner === slot && picked.kind === 'unit') {
         const target = state.units[picked.id]!;
@@ -198,18 +217,56 @@ export function buildPlaceStructureAction(
     worldY: number,
     queue: boolean
 ): WarfrontAction | null {
-    const placement = validatePlacement(state, structureType, worldX, worldY);
-    if (!placement.ok) return null;
-
     const { unitIds } = splitSelection(state, selection);
-    const builders = selectedEngineers(state, unitIds);
-    return {
-        type: 'placeStructure',
-        slotIndex: slot,
-        structureType,
-        x: placement.x,
-        y: placement.y,
-        builderIds: builders,
-        queue
-    };
+    const selectedBuilders = selectedEngineers(state, unitIds);
+    const placement = validatePlacement(state, structureType, worldX, worldY);
+
+    if (placement.ok) {
+        const builders = resolveBuilders(state, slot, selectedBuilders, placement.x, placement.y);
+        return {
+            type: 'placeStructure',
+            slotIndex: slot,
+            structureType,
+            x: placement.x,
+            y: placement.y,
+            builderIds: builders.map(b => b.id),
+            queue
+        };
+    }
+
+    // Re-clicking an occupied deposit: send builders to the existing incomplete extractor
+    // instead of silently failing (common when the blueprint was placed without engineers).
+    if (structureType === 'extractor') {
+        const extractor = findIncompleteOwnExtractorNear(state, slot, worldX, worldY);
+        if (extractor) {
+            const builders = resolveBuilders(state, slot, selectedBuilders, extractor.x, extractor.y);
+            if (builders.length > 0) {
+                return buildOrderForStructure(
+                    builders.map(b => b.id),
+                    slot,
+                    extractor,
+                    queue
+                );
+            }
+        }
+    }
+
+    return null;
+}
+
+/** True when the placement ghost should show as valid (including resume-build on occupied deposits). */
+export function isPlacementPreviewOk(
+    state: WarfrontState,
+    slot: number,
+    structureType: StructureTypeId,
+    worldX: number,
+    worldY: number
+): { ok: boolean; x: number; y: number } {
+    const placement = validatePlacement(state, structureType, worldX, worldY);
+    if (placement.ok) return { ok: true, x: placement.x, y: placement.y };
+    if (structureType === 'extractor') {
+        const extractor = findIncompleteOwnExtractorNear(state, slot, worldX, worldY);
+        if (extractor) return { ok: true, x: extractor.x, y: extractor.y };
+    }
+    return { ok: false, x: placement.x, y: placement.y };
 }

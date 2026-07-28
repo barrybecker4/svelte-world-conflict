@@ -22,20 +22,49 @@ export interface PlacementResult {
     reason?: string;
 }
 
+/** Nearest mass deposit within snap range of (x, y), or null. */
+export function findNearestMine(state: WarfrontState, x: number, y: number): Mine | null {
+    let nearest: Mine | null = null;
+    let nearestD2 = MINE_SNAP_DIST * MINE_SNAP_DIST;
+    for (const mine of state.arena.mines) {
+        const d2 = distSq(mine.x, mine.y, x, y);
+        if (d2 <= nearestD2) {
+            nearestD2 = d2;
+            nearest = mine;
+        }
+    }
+    return nearest;
+}
+
+/** Incomplete own extractor blueprint on the deposit nearest (x, y), if any. */
+export function findIncompleteOwnExtractorNear(
+    state: WarfrontState,
+    slot: number,
+    x: number,
+    y: number
+): StructureState | null {
+    const mine = findNearestMine(state, x, y);
+    if (!mine) return null;
+    for (const id of Object.keys(state.structures)) {
+        const s = state.structures[id]!;
+        if (
+            s.owner === slot &&
+            s.type === 'extractor' &&
+            s.mineId === mine.id &&
+            s.buildProgress < 1
+        ) {
+            return s;
+        }
+    }
+    return null;
+}
+
 /** Validate (and snap) a structure placement. Shared by the reducer and the client ghost preview. */
 export function validatePlacement(state: WarfrontState, type: StructureTypeId, x: number, y: number): PlacementResult {
     const def = STRUCTURE_TYPES[type];
 
     if (def.requiresMine) {
-        let nearest: Mine | null = null;
-        let nearestD2 = MINE_SNAP_DIST * MINE_SNAP_DIST;
-        for (const mine of state.arena.mines) {
-            const d2 = distSq(mine.x, mine.y, x, y);
-            if (d2 <= nearestD2) {
-                nearestD2 = d2;
-                nearest = mine;
-            }
-        }
+        const nearest = findNearestMine(state, x, y);
         if (!nearest) return { ok: false, x, y, mine: null, reason: 'Must be placed on a mass deposit' };
         if (nearest.extractorId) return { ok: false, x: nearest.x, y: nearest.y, mine: nearest, reason: 'Deposit occupied' };
         x = nearest.x;

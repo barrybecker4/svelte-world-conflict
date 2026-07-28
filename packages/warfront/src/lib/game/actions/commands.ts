@@ -4,7 +4,7 @@ import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitOrder, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import type { CommandOrder } from '$lib/game/actions/types';
 import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
-import { nextEntityId } from '$lib/game/simulation/entityHelpers';
+import { distSq, nextEntityId } from '$lib/game/simulation/entityHelpers';
 import { setUnitDestination } from '$lib/game/simulation/units/movement';
 import { blockStructureCells, validatePlacement } from '$lib/game/simulation/map/placement';
 
@@ -45,6 +45,38 @@ export function canProduce(
         return false;
     }
     return true;
+}
+
+/**
+ * Builders for a place/build order: selected engineers when any are selected,
+ * otherwise the nearest idle engineer (or nearest busy one to queue onto).
+ */
+export function resolveBuilders(
+    state: WarfrontState,
+    slotIndex: number,
+    builderIds: readonly string[],
+    x: number,
+    y: number
+): UnitState[] {
+    if (!isPlaying(state)) return [];
+
+    const selected: UnitState[] = [];
+    for (const id of builderIds) {
+        const unit = state.units[id];
+        if (unit && unit.owner === slotIndex && UNIT_TYPES[unit.type].buildPower > 0) {
+            selected.push(unit);
+        }
+    }
+    if (selected.length > 0) return selected;
+
+    const candidates = Object.values(state.units)
+        .filter(u => u.owner === slotIndex && UNIT_TYPES[u.type].buildPower > 0)
+        .sort((a, b) => distSq(a.x, a.y, x, y) - distSq(b.x, b.y, x, y));
+
+    const idle = candidates.find(u => u.orders.length === 0);
+    if (idle) return [idle];
+    if (candidates.length > 0) return [candidates[0]!];
+    return [];
 }
 
 function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queue: boolean): void {
@@ -199,9 +231,8 @@ export function applyPlaceStructure(
     const structure = createBlueprintStructure(state, slotIndex, structureType, x, y);
     if (!structure) return null;
 
-    const builders = ownedUnits(state, slotIndex, builderIds);
+    const builders = resolveBuilders(state, slotIndex, builderIds, structure.x, structure.y);
     for (const builder of builders) {
-        if (UNIT_TYPES[builder.type].buildPower <= 0) continue;
         pushOrder(state, builder, { kind: 'build', x: structure.x, y: structure.y, targetId: structure.id }, queue);
     }
     return structure;

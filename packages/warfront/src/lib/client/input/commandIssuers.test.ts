@@ -128,6 +128,50 @@ describe('buildPlaceStructureAction', () => {
         const action = buildPlaceStructureAction(state, new Set(), 0, 'powerPlant', hq.x, hq.y, false);
         expect(action).toBeNull();
     });
+
+    it('auto-assigns nearest idle engineer when none are selected', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const engineer = firstEngineer(state, 0);
+        const mine = state.arena.mines[0]!;
+
+        const action = buildPlaceStructureAction(state, new Set(), 0, 'extractor', mine.x, mine.y, false);
+        expect(action).toMatchObject({
+            type: 'placeStructure',
+            structureType: 'extractor',
+            builderIds: [engineer.id]
+        });
+    });
+
+    it('resumes build when re-placing extractor on an occupied deposit with engineers', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const engineer = firstEngineer(state, 0);
+        const mine = state.arena.mines[0]!;
+        const blueprint = addOwnStructure(state, 0, {
+            type: 'extractor',
+            x: mine.x,
+            y: mine.y,
+            buildProgress: 0
+        });
+        blueprint.mineId = mine.id;
+        mine.extractorId = blueprint.id;
+
+        const action = buildPlaceStructureAction(
+            state,
+            new Set([engineer.id]),
+            0,
+            'extractor',
+            mine.x + 20,
+            mine.y,
+            false
+        );
+        expect(action).toMatchObject({
+            type: 'command',
+            order: { kind: 'build', targetId: blueprint.id, x: mine.x, y: mine.y },
+            unitIds: [engineer.id]
+        });
+    });
 });
 
 describe('buildContextCommand', () => {
@@ -160,6 +204,38 @@ describe('buildContextCommand', () => {
             kind: 'action',
             action: {
                 order: { kind: 'build', targetId: blueprint.id, x: 300, y: 300 },
+                unitIds: [engineer.id]
+            }
+        });
+    });
+
+    it('orders engineers to build an incomplete extractor when clicking the mine rim', () => {
+        const state = makeTestState(1);
+        const engineer = firstEngineer(state, 0);
+        const mine = state.arena.mines[0]!;
+        const blueprint = addOwnStructure(state, 0, {
+            type: 'extractor',
+            x: mine.x,
+            y: mine.y,
+            buildProgress: 0
+        });
+        blueprint.mineId = mine.id;
+        mine.extractorId = blueprint.id;
+
+        // Click on the crystal rim — outside structure pick radius (16+6) but inside mine snap (72).
+        const result = buildContextCommand(
+            state,
+            new Set([engineer.id]),
+            0,
+            mine.x + 50,
+            mine.y,
+            false,
+            null
+        );
+        expect(result).toMatchObject({
+            kind: 'action',
+            action: {
+                order: { kind: 'build', targetId: blueprint.id, x: mine.x, y: mine.y },
                 unitIds: [engineer.id]
             }
         });

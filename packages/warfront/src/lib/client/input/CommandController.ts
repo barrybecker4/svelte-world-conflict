@@ -6,7 +6,8 @@ import {
     buildContextCommand,
     buildGroundCommand,
     buildPlaceStructureAction,
-    buildRallyActions
+    buildRallyActions,
+    isPlacementPreviewOk
 } from '$lib/client/input/commands/commandIssuers';
 import type { ControllerHooks, ControllerMode } from '$lib/client/input/controllerTypes';
 import { recallGroup, saveGroup } from '$lib/client/input/commands/controlGroups';
@@ -21,7 +22,6 @@ import {
     pickAllMobileUnits,
     splitSelection
 } from '$lib/client/input/selection';
-import { validatePlacement } from '$lib/game/simulation/map/placement';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
 export type { ControllerHooks, ControllerMode } from '$lib/client/input/controllerTypes';
@@ -260,17 +260,23 @@ export class CommandController {
     private refreshPlacementPreview(cursorX: number, cursorY: number): void {
         if (this.mode.kind !== 'placing') return;
         const world = this.toWorld(cursorX, cursorY);
-        const placement = validatePlacement(
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) {
+            this.renderer.setPlacementPreview(this.mode.structureType, world.x, world.y, false);
+            return;
+        }
+        const preview = isPlacementPreviewOk(
             this.hooks.getState(),
+            slot,
             this.mode.structureType,
             world.x,
             world.y
         );
         this.renderer.setPlacementPreview(
             this.mode.structureType,
-            placement.x,
-            placement.y,
-            placement.ok
+            preview.x,
+            preview.y,
+            preview.ok
         );
     }
 
