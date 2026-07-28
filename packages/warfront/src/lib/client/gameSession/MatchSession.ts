@@ -2,7 +2,7 @@ import { logger } from 'multiplayer-framework/shared';
 import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { computeVision, type VisionGrid } from '$lib/game/simulation/vision';
+import { computeVision, type VisionGrid } from '$lib/game/simulation/map/vision';
 import { WarfrontRoomWebSocketClient } from '$lib/client/net/WarfrontRoomWebSocketClient';
 import { WarfrontSyncClient, cloneGameState } from '$lib/client/net/WarfrontSyncClient';
 import {

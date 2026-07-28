@@ -1,15 +1,15 @@
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { stepBuildOrder } from '$lib/game/simulation/unitBuild';
+import { stepBuildOrder } from '$lib/game/simulation/units/unitBuild';
 import {
     stepAttackMove,
     stepAttackOrder,
     stepIdleUnit,
     stepTravel,
     advanceOrder
-} from '$lib/game/simulation/unitOrders';
+} from '$lib/game/simulation/units/unitOrders';
 
-export { engageOrChase } from '$lib/game/simulation/unitOrders';
+export { engageOrChase } from '$lib/game/simulation/units/unitOrders';
 
 export function stepUnit(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
     if (unit.fireCooldown > 0) unit.fireCooldown -= dtSec;

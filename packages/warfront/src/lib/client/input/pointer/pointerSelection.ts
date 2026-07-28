@@ -1,6 +1,6 @@
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import type { VisionGrid } from '$lib/game/simulation/vision';
+import type { VisionGrid } from '$lib/game/simulation/map/vision';
 import {
     pickAt,
     pickInRect,

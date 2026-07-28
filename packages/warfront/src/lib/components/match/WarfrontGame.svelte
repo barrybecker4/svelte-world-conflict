@@ -14,8 +14,8 @@
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { MatchSession } from '$lib/client/gameSession/MatchSession';
     import { formatCountdownText, isPlayerSpectating } from '$lib/client/gameSession/warfrontSession';
-    import type { VisionGrid } from '$lib/game/simulation/vision';
-    import { isAtUnitCap } from '$lib/game/simulation/factorySpawn';
+    import type { VisionGrid } from '$lib/game/simulation/map/vision';
+    import { isAtUnitCap } from '$lib/game/simulation/economy/factorySpawn';
     import { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
     import { Minimap } from '$lib/renderer/minimap';
     import { CommandController } from '$lib/client/input/CommandController';

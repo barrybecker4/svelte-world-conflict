@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { applyDamageToStructure, destroyStructure } from '$lib/game/simulation/combat/damage';
-import { runEconomy } from '$lib/game/simulation/economy';
+import { runEconomy } from '$lib/game/simulation/economy/economy';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function makePlayingState(playerCount = 2): WarfrontState {

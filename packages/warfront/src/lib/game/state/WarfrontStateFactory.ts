@@ -13,8 +13,8 @@ import type {
 } from '$lib/game/entities/gameTypes';
 import { ARENAS, DEFAULT_ARENA_ID } from '$lib/game/maps/arenaDefs';
 import { buildArena } from '$lib/game/maps/arenaFactory';
-import { createInitialEconomy } from '$lib/game/simulation/economy';
-import { blockStructureCells } from '$lib/game/simulation/placement';
+import { createInitialEconomy } from '$lib/game/simulation/economy/economy';
+import { blockStructureCells } from '$lib/game/simulation/map/placement';
 
 const STARTING_ENGINEERS = 3;
 

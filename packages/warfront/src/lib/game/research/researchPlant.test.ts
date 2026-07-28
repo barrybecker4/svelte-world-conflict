@@ -10,7 +10,7 @@ import {
     shouldHideCommandPanelForResearchPlant,
     shouldOpenTechTreeForSelection
 } from '$lib/game/research/researchPlant';
-import type { DrainRequest } from '$lib/game/simulation/factorySpawn';
+import type { DrainRequest } from '$lib/game/simulation/economy/factorySpawn';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 

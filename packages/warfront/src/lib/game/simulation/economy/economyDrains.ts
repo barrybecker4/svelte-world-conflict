@@ -8,7 +8,7 @@ import { queueResearchDrain } from '$lib/game/research/researchPlant';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { initializeShieldPool } from '$lib/game/simulation/combat/damage';
 import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
-import { queueFactoryWork, type DrainRequest } from '$lib/game/simulation/factorySpawn';
+import { queueFactoryWork, type DrainRequest } from '$lib/game/simulation/economy/factorySpawn';
 
 export function collectDrainRequests(
     state: WarfrontState,

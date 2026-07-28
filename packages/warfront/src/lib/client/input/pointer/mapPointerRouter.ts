@@ -11,7 +11,7 @@ import {
 import { SecondaryGesture } from '$lib/client/input/pointer/secondaryGesture';
 import { hasAnySelection, pickAt, splitSelection } from '$lib/client/input/selection';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import type { VisionGrid } from '$lib/game/simulation/vision';
+import type { VisionGrid } from '$lib/game/simulation/map/vision';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
 const LASSO_THRESHOLD = 5;

@@ -5,7 +5,7 @@ import {
 } from '$lib/game/constants/researchProjects';
 import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { isBuilderOnSite } from '$lib/game/simulation/buildSite';
+import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
 
 export interface IncomeTotals {

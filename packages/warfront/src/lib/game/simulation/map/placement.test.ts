@@ -4,7 +4,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
-import { MINE_SNAP_DIST, validatePlacement } from '$lib/game/simulation/placement';
+import { MINE_SNAP_DIST, validatePlacement } from '$lib/game/simulation/map/placement';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function addEngineer(state: WarfrontState, owner: number, x: number, y: number): UnitState {

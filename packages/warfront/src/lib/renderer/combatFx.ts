@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { ExplosionEvent, TracerEvent, WarfrontState } from '$lib/game/entities/gameTypes';
-import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
+import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
 import {
     collectBuildBeamLinks,
     explosionVisual,

@@ -1,7 +1,7 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
+import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
 import { distSq, isConstructionBegun } from '$lib/game/simulation/entityHelpers';
 
 const PICK_PAD = 6;

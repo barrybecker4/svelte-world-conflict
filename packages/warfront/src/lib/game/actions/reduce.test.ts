@@ -3,7 +3,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { reduceWarfront } from '$lib/game/actions/reduce';
-import { validatePlacement } from '$lib/game/simulation/placement';
+import { validatePlacement } from '$lib/game/simulation/map/placement';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function makePlayingState(playerCount = 2): WarfrontState {

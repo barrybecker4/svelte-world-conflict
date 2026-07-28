@@ -1,6 +1,6 @@
 import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { isBuilderOnSite } from '$lib/game/simulation/buildSite';
+import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 
 export interface StateUpdateEffects {
     playFireSound: boolean;

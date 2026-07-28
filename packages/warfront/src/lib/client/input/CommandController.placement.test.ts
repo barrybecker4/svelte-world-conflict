@@ -8,7 +8,7 @@ import {
 } from '$lib/client/input/testing/testHarness';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { validatePlacement } from '$lib/game/simulation/placement';
+import { validatePlacement } from '$lib/game/simulation/map/placement';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function firstUnit(state: WarfrontState, owner: number) {

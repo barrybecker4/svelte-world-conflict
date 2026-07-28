@@ -3,7 +3,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { ArenaState } from '$lib/game/entities/gameTypes';
 import { normalizeArenaWalkable, normalizeArenaWater, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
 import { packWalkable } from '$lib/game/maps/walkablePack';
-import { findPath } from '$lib/game/simulation/pathfinding';
+import { findPath } from '$lib/game/simulation/map/pathfinding';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 

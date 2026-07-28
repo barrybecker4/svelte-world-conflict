@@ -1,6 +1,6 @@
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
-import { isBuilderOnSite } from '$lib/game/simulation/buildSite';
+import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 
 export interface Point2 {
     x: number;

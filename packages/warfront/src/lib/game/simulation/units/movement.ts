@@ -8,7 +8,7 @@ import {
     isWorldPassable,
     isWorldWater
 } from '$lib/game/maps/grid';
-import { findPath } from '$lib/game/simulation/pathfinding';
+import { findPath } from '$lib/game/simulation/map/pathfinding';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
 import { dist } from '$lib/game/simulation/entityHelpers';

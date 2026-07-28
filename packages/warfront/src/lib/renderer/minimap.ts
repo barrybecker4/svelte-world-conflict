@@ -3,7 +3,7 @@ import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
 import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
-import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
+import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
 import type { CameraState } from '$lib/client/camera/camera';
 import { terrainObstacleWalkable } from '$lib/renderer/renderHelpers';
 import { THEMES } from '$lib/renderer/themes';

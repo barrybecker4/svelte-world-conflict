@@ -1,12 +1,12 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { runEconomy } from '$lib/game/simulation/economy';
+import { runEconomy } from '$lib/game/simulation/economy/economy';
 import { stepShields } from '$lib/game/simulation/combat/damage';
 import { sortedIds } from '$lib/game/simulation/entityHelpers';
 import { stepProjectiles } from '$lib/game/simulation/combat/projectiles';
 import { buildSpatialHash } from '$lib/game/simulation/spatialHash';
 import { stepStructureCombat } from '$lib/game/simulation/combat/structures';
-import { stepUnit } from '$lib/game/simulation/units';
+import { stepUnit } from '$lib/game/simulation/units/units';
 
 export function simulateTick(state: WarfrontState): void {
     if (state.phase === 'countdown') {

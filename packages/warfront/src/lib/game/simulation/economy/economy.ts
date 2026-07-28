@@ -1,13 +1,13 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { EconomyState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { collectDrainRequests } from '$lib/game/simulation/economyDrains';
+import { collectDrainRequests } from '$lib/game/simulation/economy/economyDrains';
 import {
     accumulateIncome,
     collectBuildPower,
     ownedStructures,
     type IncomeTotals
-} from '$lib/game/simulation/economyIncome';
-import type { DrainRequest } from '$lib/game/simulation/factorySpawn';
+} from '$lib/game/simulation/economy/economyIncome';
+import type { DrainRequest } from '$lib/game/simulation/economy/factorySpawn';
 
 /**
  * Streaming economy pass for one tick:

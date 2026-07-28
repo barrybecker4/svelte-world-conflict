@@ -13,7 +13,7 @@ import {
 } from '$lib/game/research/researchEffects';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
-import type { DrainRequest } from '$lib/game/simulation/factorySpawn';
+import type { DrainRequest } from '$lib/game/simulation/economy/factorySpawn';
 
 /** True when the structure is a completed Research Plant owned by the given seat. */
 export function isCompletedOwnedResearchPlant(

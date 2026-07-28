@@ -4,7 +4,7 @@ import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { countUnits, nextEntityId } from '$lib/game/simulation/entityHelpers';
-import { setUnitDestination } from '$lib/game/simulation/movement';
+import { setUnitDestination } from '$lib/game/simulation/units/movement';
 
 export interface DrainRequest {
     mass: number;

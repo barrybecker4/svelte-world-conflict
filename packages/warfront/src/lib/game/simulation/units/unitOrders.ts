@@ -3,7 +3,7 @@ import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { entityRadius, getEntity, dist, isConstructionBegun } from '$lib/game/simulation/entityHelpers';
 import { acquireTarget, fireAt, unitWeapon } from '$lib/game/simulation/combat/combat';
-import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/movement';
+import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/units/movement';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 
 const C = WARFRONT_CONSTANTS;

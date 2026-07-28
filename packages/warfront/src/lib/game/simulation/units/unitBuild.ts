@@ -1,11 +1,11 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { effectiveStructureMaxHp, effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { builderSettleRange } from '$lib/game/simulation/buildSite';
+import { builderSettleRange } from '$lib/game/simulation/units/buildSite';
 import { dist } from '$lib/game/simulation/entityHelpers';
-import { setUnitDestination, stepUnitMovement } from '$lib/game/simulation/movement';
+import { setUnitDestination, stepUnitMovement } from '$lib/game/simulation/units/movement';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
-import { advanceOrder, chase } from '$lib/game/simulation/unitOrders';
+import { advanceOrder, chase } from '$lib/game/simulation/units/unitOrders';
 
 function faceToward(unit: UnitState, x: number, y: number): void {
     unit.heading = Math.atan2(y - unit.y, x - unit.x);

@@ -4,10 +4,10 @@ import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { cellIndex, worldToCol, worldToRow } from '$lib/game/maps/grid';
 import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
-import { validatePlacement } from '$lib/game/simulation/placement';
+import { validatePlacement } from '$lib/game/simulation/map/placement';
 import { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { simulateTick } from '$lib/game/simulation/tick';
-import { engageOrChase } from '$lib/game/simulation/units';
+import { engageOrChase } from '$lib/game/simulation/units/units';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function addUnit(

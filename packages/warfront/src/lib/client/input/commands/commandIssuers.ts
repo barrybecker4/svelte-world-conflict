@@ -1,8 +1,8 @@
 import type { StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { validatePlacement } from '$lib/game/simulation/placement';
-import type { VisionGrid } from '$lib/game/simulation/vision';
+import { validatePlacement } from '$lib/game/simulation/map/placement';
+import type { VisionGrid } from '$lib/game/simulation/map/vision';
 import {
     pickAt,
     pickOwnStructureAt,

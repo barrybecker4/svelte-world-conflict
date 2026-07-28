@@ -5,7 +5,7 @@ import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 import type { AiView } from '$lib/game/ai/aiView';
 import { nearestIdleEngineer } from '$lib/game/ai/aiView';
 import { distSq, isStructureComplete } from '$lib/game/simulation/entityHelpers';
-import { validatePlacement } from '$lib/game/simulation/placement';
+import { validatePlacement } from '$lib/game/simulation/map/placement';
 
 const TOWER_TARGET = 2;
 

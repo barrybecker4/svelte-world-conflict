@@ -7,7 +7,7 @@ import {
     nextEntityId,
     sortedIds
 } from '$lib/game/simulation/entityHelpers';
-import { unblockCells } from '$lib/game/simulation/placement';
+import { unblockCells } from '$lib/game/simulation/map/placement';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
 
 const EXPLOSION_TICKS = 6;

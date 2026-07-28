@@ -9,8 +9,8 @@ import {
     worldToCol,
     worldToRow
 } from '$lib/game/maps/grid';
-import { MinHeap } from '$lib/game/simulation/minHeap';
-import { smoothPath } from '$lib/game/simulation/pathSmooth';
+import { MinHeap } from '$lib/game/simulation/map/minHeap';
+import { smoothPath } from '$lib/game/simulation/map/pathSmooth';
 
 interface PathNode {
     col: number;

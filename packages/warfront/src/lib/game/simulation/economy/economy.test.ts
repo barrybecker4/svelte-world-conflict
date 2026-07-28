@@ -3,7 +3,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { runEconomy } from '$lib/game/simulation/economy';
+import { runEconomy } from '$lib/game/simulation/economy/economy';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function addCompletedStructure(state: WarfrontState, owner: number, type: StructureState['type']): StructureState {

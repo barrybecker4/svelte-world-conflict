@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/movement';
+import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/units/movement';
 import { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 

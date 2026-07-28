@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeTestState } from '$lib/game/state/testStateFactory';
-import { resolveRallyPoint } from '$lib/game/simulation/factorySpawn';
+import { resolveRallyPoint } from '$lib/game/simulation/economy/factorySpawn';
 import { rallyMarkersForSelection } from '$lib/game/ui/rallyPoints';
 import type { StructureState } from '$lib/game/entities/gameTypes';
 

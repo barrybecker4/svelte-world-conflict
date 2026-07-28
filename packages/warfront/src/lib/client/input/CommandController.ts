@@ -21,7 +21,7 @@ import {
     pickAllMobileUnits,
     splitSelection
 } from '$lib/client/input/selection';
-import { validatePlacement } from '$lib/game/simulation/placement';
+import { validatePlacement } from '$lib/game/simulation/map/placement';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
 export type { ControllerHooks, ControllerMode } from '$lib/client/input/controllerTypes';

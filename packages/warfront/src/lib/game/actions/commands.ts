@@ -3,10 +3,10 @@ import { hasResearch } from '$lib/game/constants/researchEligibility';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitOrder, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import type { CommandOrder } from '$lib/game/actions/types';
-import { isBuilderOnSite } from '$lib/game/simulation/buildSite';
+import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 import { nextEntityId } from '$lib/game/simulation/entityHelpers';
-import { setUnitDestination } from '$lib/game/simulation/movement';
-import { blockStructureCells, validatePlacement } from '$lib/game/simulation/placement';
+import { setUnitDestination } from '$lib/game/simulation/units/movement';
+import { blockStructureCells, validatePlacement } from '$lib/game/simulation/map/placement';
 
 export function isPlaying(state: WarfrontState): boolean {
     return state.phase === 'playing';

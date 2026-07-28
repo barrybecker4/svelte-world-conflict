@@ -9,7 +9,7 @@ import {
 } from '$lib/client/input/selection';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
-import type { VisionGrid } from '$lib/game/simulation/vision';
+import type { VisionGrid } from '$lib/game/simulation/map/vision';
 
 function firstUnit(state: WarfrontState, owner: number): UnitState {
     return Object.values(state.units).find(u => u.owner === owner)!;
