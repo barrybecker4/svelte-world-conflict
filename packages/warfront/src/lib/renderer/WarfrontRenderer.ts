@@ -37,6 +37,7 @@ import { blockedCellRuns, hashString, lerpAngle, terrainObstacleWalkable, waterC
 import { THEMES, type ThemePalette } from '$lib/renderer/themes';
 import {
     generateBlockedTexture,
+    generateBridgeTexture,
     generateGlowTexture,
     generateGroundTexture,
     generateScorchTexture,
@@ -115,6 +116,7 @@ export class WarfrontRenderer {
 
     private world = new Container();
     private terrainLayer = new Container();
+    private waterTile: TilingSprite | null = null;
     private decalLayer = new Container();
     private mineLayer = new Container();
     private structureLayer = new Container();
@@ -232,6 +234,7 @@ export class WarfrontRenderer {
         const groundTexture = generateGroundTexture(this.theme, seed);
         const blockedTexture = generateBlockedTexture(this.theme, seed + 1);
         const waterTexture = generateWaterTexture(this.theme, seed + 2);
+        const bridgeTexture = generateBridgeTexture(this.theme, seed + 3);
 
         const ground = new TilingSprite({ texture: groundTexture, width: state.arena.width, height: state.arena.height });
         this.terrainLayer.addChild(ground);
@@ -247,15 +250,45 @@ export class WarfrontRenderer {
         grid.stroke({ width: 1, color: 0x000000, alpha: 0.07 });
         this.terrainLayer.addChild(grid);
 
-        // Rivers / water (under rocks so blocked terrain still reads on top).
+        // Rivers: tiled flowing texture masked to water cells.
         const arena = state.arena;
         const waterGrid = normalizeArenaWater(arena);
-        const water = new Graphics();
+        const waterMask = new Graphics();
         for (const run of waterCellRuns(waterGrid, arena.cols, arena.rows)) {
-            water.rect(run.col * CELL, run.row * CELL, run.widthCells * CELL, CELL);
+            waterMask.rect(run.col * CELL, run.row * CELL, run.widthCells * CELL, CELL);
         }
-        water.fill({ texture: waterTexture });
-        this.terrainLayer.addChild(water);
+        waterMask.fill({ color: 0xffffff });
+        const waterTile = new TilingSprite({
+            texture: waterTexture,
+            width: state.arena.width,
+            height: state.arena.height
+        });
+        this.terrainLayer.addChild(waterMask);
+        this.terrainLayer.addChild(waterTile);
+        waterTile.mask = waterMask;
+        this.waterTile = waterTile;
+
+        // Wood bridge decks over the river gaps.
+        if (arena.bridgeSpans?.length) {
+            for (const span of arena.bridgeSpans) {
+                const g = new Graphics();
+                const hw = span.length / 2;
+                const hh = span.width / 2;
+                const rail = Math.max(2.5, hh * 0.35);
+                // Slightly overhang the dry deck so planks read as sitting on the waterline.
+                const over = CELL * 0.15;
+                g.rect(-hw - over - 1, -hh - rail, hw * 2 + over * 2 + 2, hh * 2 + rail * 2);
+                g.fill({ color: this.theme.bridgeRail, alpha: 0.9 });
+                g.rect(-hw - over, -hh, hw * 2 + over * 2, hh * 2);
+                g.fill({ texture: bridgeTexture });
+                g.rect(-hw - over, -hh - rail, hw * 2 + over * 2, rail);
+                g.rect(-hw - over, hh, hw * 2 + over * 2, rail);
+                g.fill({ color: this.theme.bridgeRail });
+                g.position.set(span.x, span.y);
+                g.rotation = span.angle;
+                this.terrainLayer.addChild(g);
+            }
+        }
 
         // Impassable terrain: natural obstacles only (structure footprints stay pathfinding-blocked).
         const blocked = new Graphics();
@@ -726,6 +759,12 @@ export class WarfrontRenderer {
 
         const iconScale = Math.max(1, ICON_MIN_SCREEN / (12 * this.camera.zoom)) / ART_SCALE;
         const nowSec = performance.now() * 0.001;
+
+        // Scroll water texture so rivers read as flowing.
+        if (this.waterTile) {
+            this.waterTile.tilePosition.x = nowSec * 22;
+            this.waterTile.tilePosition.y = nowSec * 14;
+        }
 
         for (const [id, visual] of this.visuals) {
             const x = visual.prevX + (visual.curX - visual.prevX) * t;

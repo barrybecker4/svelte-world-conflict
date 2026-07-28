@@ -4,7 +4,6 @@ import { buildArena } from '$lib/game/maps/arenaFactory';
 import { isCellLand, isCellWater, worldToCol, worldToRow } from '$lib/game/maps/grid';
 import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
 import { packWalkable, unpackWalkable } from '$lib/game/maps/walkablePack';
-import { ARENAS } from '$lib/game/maps/arenaDefs';
 
 describe('buildArena rivergate', () => {
     it('builds with six spawns, water, and dry bridges', () => {
@@ -18,20 +17,18 @@ describe('buildArena rivergate', () => {
         const water = normalizeArenaWater(arena);
         expect(water.some(v => v === 1)).toBe(true);
 
-        // Dry contested center should be land.
+        // Adjacent spoke pairs join near a dry hub (not a star through the center).
         const cx = arena.width / 2;
         const cy = arena.height / 2;
         expect(isCellLand(arena, worldToCol(cx), worldToRow(cy))).toBe(true);
+        expect(isCellWater(arena, worldToCol(cx), worldToRow(cy))).toBe(false);
 
-        // Each spoke should have a dry bridge at bridgeRadiusFr.
-        const layout = ARENAS.rivergate.water!;
-        for (const deg of layout.spokeAnglesDeg) {
-            const rad = (deg * Math.PI) / 180;
-            const br = layout.bridgeRadiusFr * arena.width;
-            const bx = cx + Math.cos(rad) * br;
-            const by = cy + Math.sin(rad) * br;
-            expect(isCellWater(arena, worldToCol(bx), worldToRow(by))).toBe(false);
-            expect(isCellLand(arena, worldToCol(bx), worldToRow(by))).toBe(true);
+        // One bridge on each radial leg (three rivers × two legs).
+        expect(arena.bridgeSpans?.length).toBe(6);
+        for (const span of arena.bridgeSpans!) {
+            expect(isCellWater(arena, worldToCol(span.x), worldToRow(span.y))).toBe(false);
+            expect(isCellLand(arena, worldToCol(span.x), worldToRow(span.y))).toBe(true);
+            expect(span.width).toBeLessThan(span.length);
         }
 
         // Mines land on dry land only.

@@ -77,7 +77,7 @@ Cosmetic explosion scorch marks on the arena. Lobby setting controls how long th
 | `cinderfields` | Cinderfields | Volcanic | 1–8 |
 | `rivergate` | Rivergate | Wetland | 1–6 |
 
-Mines are scattered randomly inside designated zones each match; spawn positions are symmetric. Rivergate splits the map into six wedges with rivers to the edge and one fixed bridge per spoke; engineers and scouts can ford water.
+Mines are scattered randomly inside designated zones each match; spawn positions are symmetric. Rivergate splits the map into six wedges with three rivers (adjacent ends joined near a dry hub) and one fixed bridge per radial leg; engineers and scouts can ford water.
 
 ## Units and structures
 

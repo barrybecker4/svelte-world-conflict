@@ -93,7 +93,7 @@ export function generateBlockedTexture(theme: ThemePalette, seed: number): Textu
     return Texture.from(canvas);
 }
 
-/** Tileable texture for water / rivers. */
+/** Tileable texture for water / rivers with directional flow streaks. */
 export function generateWaterTexture(theme: ThemePalette, seed: number): Texture {
     const canvas = document.createElement('canvas');
     canvas.width = TILE;
@@ -102,15 +102,56 @@ export function generateWaterTexture(theme: ThemePalette, seed: number): Texture
     const image = ctx.createImageData(TILE, TILE);
 
     const noise = createFbmNoise(seed + 4401, 4);
+    const streak = createFbmNoise(seed + 8803, 3);
     const a = hexToRgb(theme.waterA);
     const b = hexToRgb(theme.waterB);
+    const hi = hexToRgb(theme.waterHighlight);
 
     for (let y = 0; y < TILE; y++) {
         for (let x = 0; x < TILE; x++) {
             const u = x / TILE;
             const v = y / TILE;
-            const n = noise(u, v);
-            const rgb = mix(a, b, 0.35 + n * 0.65);
+            // Stretch noise along X so streaks read as flow lines when scrolling.
+            const n = noise(u * 0.55, v);
+            const s = streak((u * 2.2) % 1, v * 0.35);
+            let rgb = mix(a, b, 0.3 + n * 0.7);
+            const gleam = Math.max(0, s - 0.55) * 2.2;
+            rgb = mix(rgb, hi, gleam * 0.55);
+            const i = (y * TILE + x) * 4;
+            image.data[i] = rgb[0];
+            image.data[i + 1] = rgb[1];
+            image.data[i + 2] = rgb[2];
+            image.data[i + 3] = 255;
+        }
+    }
+    ctx.putImageData(image, 0, 0);
+    return Texture.from(canvas);
+}
+
+/** Tileable wood-plank texture for bridge decks. */
+export function generateBridgeTexture(theme: ThemePalette, seed: number): Texture {
+    const canvas = document.createElement('canvas');
+    canvas.width = TILE;
+    canvas.height = TILE;
+    const ctx = canvas.getContext('2d')!;
+    const image = ctx.createImageData(TILE, TILE);
+
+    const noise = createFbmNoise(seed + 12011, 3);
+    const a = hexToRgb(theme.bridgeA);
+    const b = hexToRgb(theme.bridgeB);
+    const plankH = 18;
+
+    for (let y = 0; y < TILE; y++) {
+        for (let x = 0; x < TILE; x++) {
+            const plank = Math.floor(y / plankH);
+            const localY = y - plank * plankH;
+            const seam = localY < 1 || localY >= plankH - 1 ? 0.35 : 1;
+            const n = noise(x / TILE, plank * 0.13);
+            let rgb = mix(a, b, 0.25 + n * 0.5);
+            rgb = [rgb[0] * seam, rgb[1] * seam, rgb[2] * seam];
+            // Fine grain along each plank.
+            const grain = 0.92 + ((x * 17 + plank * 31) % 7) * 0.02;
+            rgb = [rgb[0] * grain, rgb[1] * grain, rgb[2] * grain];
             const i = (y * TILE + x) * 4;
             image.data[i] = rgb[0];
             image.data[i + 1] = rgb[1];

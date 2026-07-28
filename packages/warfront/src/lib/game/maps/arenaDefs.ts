@@ -30,23 +30,39 @@ export interface MineZone {
     count: number;
 }
 
-/** Hex-spoke rivers radiating from a dry center; bridges are mid-spoke dry gaps. */
+/** Rivers that split the arena; bridges are mid-spoke dry gaps. */
 export interface WaterLayout {
-    /** Dry contested center radius as fraction of arena width. */
+    /** Radius of the dry hub; adjacent river ends join just outside this. */
     dryCenterFr: number;
     /** River half-width as fraction of arena width. */
     riverHalfWidthFr: number;
     /** Bridge center distance from map center as fraction of arena width. */
     bridgeRadiusFr: number;
-    /** Half-length of bridge gap along the spoke (fraction of width). */
+    /** Half-length of bridge gap along the spoke (deck thickness; fraction of width). */
     bridgeHalfLenFr: number;
-    /** Half-width of bridge gap across the river (fraction of width). */
+    /** Half-width of bridge gap across the river (must clear banks; fraction of width). */
     bridgeHalfWidthFr: number;
+    /** Meander amplitude as fraction of arena width (0 = straight). */
+    meanderAmpFr?: number;
+    /** Number of full sine cycles along each river. */
+    meanderCycles?: number;
     /**
      * Spoke angles in degrees (from +x, CCW). Rivers run from dry center to beyond
      * the map edge so wedges stay sealed.
      */
     spokeAnglesDeg: number[];
+}
+
+/** Visual/path bridge deck spanning a river (world coords). */
+export interface BridgeSpan {
+    x: number;
+    y: number;
+    /** Radians — long axis across the river (bank to bank). */
+    angle: number;
+    /** Deck length across the water. */
+    length: number;
+    /** Deck thickness along the river. */
+    width: number;
 }
 
 export interface ArenaDef {
@@ -213,7 +229,7 @@ export const ARENAS: Record<ArenaId, ArenaDef> = {
         name: 'Rivergate',
         theme: 'wetland',
         description:
-            'Six wedges split by rivers to the edge. Cross bridges — or ford with engineers and scouts. 1-6 players.',
+            'Six wedges and three rivers that bend near a dry hub. Cross bridges — or ford with engineers and scouts. 1-6 players.',
         cols: 160,
         rows: 120,
         minPlayers: 1,
@@ -226,10 +242,12 @@ export const ARENAS: Record<ArenaId, ArenaDef> = {
         ],
         water: {
             dryCenterFr: 0.12,
-            riverHalfWidthFr: 0.028,
+            riverHalfWidthFr: 0.022,
             bridgeRadiusFr: 0.28,
-            bridgeHalfLenFr: 0.018,
-            bridgeHalfWidthFr: 0.038,
+            bridgeHalfLenFr: 0.009,
+            bridgeHalfWidthFr: 0.023,
+            meanderAmpFr: 0.032,
+            meanderCycles: 2.4,
             // Between hex spawns so each wedge is sealed to the edge
             spokeAnglesDeg: [30, 90, 150, 210, 270, 330]
         },

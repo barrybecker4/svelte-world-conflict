@@ -226,4 +226,40 @@ export function paintCapsule(
     }
 }
 
+/**
+ * Paint an oriented rectangle centered at (cx, cy). `angle` is the long-axis direction
+ * in radians; no rounded ends (unlike {@link paintCapsule}).
+ */
+export function paintOrientedRect(
+    grid: ArrayLike<number> & { [n: number]: number },
+    cols: number,
+    rows: number,
+    cx: number,
+    cy: number,
+    halfAlong: number,
+    halfAcross: number,
+    angle: number,
+    value: 0 | 1
+): void {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const pad = Math.hypot(halfAlong, halfAcross);
+    const minCol = Math.max(0, worldToCol(cx - pad));
+    const maxCol = Math.min(cols - 1, worldToCol(cx + pad));
+    const minRow = Math.max(0, worldToRow(cy - pad));
+    const maxRow = Math.min(rows - 1, worldToRow(cy + pad));
+
+    for (let row = minRow; row <= maxRow; row++) {
+        for (let col = minCol; col <= maxCol; col++) {
+            const dx = cellCenterX(col) - cx;
+            const dy = cellCenterY(row) - cy;
+            const localAlong = dx * c + dy * s;
+            const localAcross = -dx * s + dy * c;
+            if (Math.abs(localAlong) <= halfAlong && Math.abs(localAcross) <= halfAcross) {
+                grid[row * cols + col] = value;
+            }
+        }
+    }
+}
+
 export { CELL as CELL_SIZE };

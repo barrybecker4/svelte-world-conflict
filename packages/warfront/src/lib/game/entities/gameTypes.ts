@@ -2,7 +2,7 @@ import type { GamePhase } from '$lib/game/constants/gameConstants';
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
-import type { ArenaId } from '$lib/game/maps/arenaDefs';
+import type { ArenaId, BridgeSpan } from '$lib/game/maps/arenaDefs';
 
 export type AiDifficulty = 'weak' | 'easy' | 'medium' | 'hard';
 
@@ -90,6 +90,11 @@ export interface ArenaState {
      * Populated by {@link normalizeArenaWater}.
      */
     waterGrid?: Uint8Array;
+    /**
+     * Fixed bridge decks for rendering (land gaps already encoded in {@link water}).
+     * Optional — absent on arenas without rivers.
+     */
+    bridgeSpans?: BridgeSpan[];
     mines: Mine[];
     /** Spawn position (HQ location) per slot index actually in use. */
     spawns: Array<{ x: number; y: number }>;

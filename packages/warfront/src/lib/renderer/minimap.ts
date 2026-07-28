@@ -43,6 +43,19 @@ export class Minimap {
             }
         }
 
+        // Bridge decks as short brown strokes.
+        ctx.strokeStyle = cssColor(theme.bridgeA);
+        ctx.lineWidth = Math.max(1.5, 3 * Math.min(sx, sy) * CELL * 0.15);
+        ctx.lineCap = 'butt';
+        for (const span of arena.bridgeSpans ?? []) {
+            const hx = Math.cos(span.angle) * (span.length / 2);
+            const hy = Math.sin(span.angle) * (span.length / 2);
+            ctx.beginPath();
+            ctx.moveTo((span.x - hx) * sx, (span.y - hy) * sy);
+            ctx.lineTo((span.x + hx) * sx, (span.y + hy) * sy);
+            ctx.stroke();
+        }
+
         ctx.fillStyle = cssColor(theme.blockedB);
         const walkable = terrainObstacleWalkable(state);
         for (let row = 0; row < arena.rows; row++) {
