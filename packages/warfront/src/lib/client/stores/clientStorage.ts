@@ -19,6 +19,8 @@ export interface WarfrontGameConfiguration {
     scorchedEarthFade?: ScorchedEarthFade;
 }
 
+type SlotPlayer = { slotIndex: number; name: string; isAI: boolean };
+
 const CREATOR_KEY = 'wf_creator';
 const GAME_CONFIG_KEY = 'wf_game_config';
 const storage = createClientStorage({ prefix: 'wf_' });
@@ -52,27 +54,37 @@ export function loadGameCreator(gameId: string): GameCreatorInfo | null {
     }
 }
 
+function persistLocalSlot(
+    gameId: string,
+    player: SlotPlayer,
+    isCreator: boolean
+): void {
+    saveGameCreator(gameId, {
+        playerId: String(player.slotIndex),
+        playerSlotIndex: player.slotIndex,
+        playerName: player.name,
+        isCreator
+    });
+}
+
 /**
- * Resolve which slot this browser controls. Prefers the saved creator record, then
+ * Resolve which slot this browser controls. Prefers a valid saved creator record, then
  * matching player name, then the sole human in a skirmish.
  */
 export function resolveLocalSlotIndex(
     gameId: string,
-    players: Array<{ slotIndex: number; name: string; isAI: boolean }>
+    players: SlotPlayer[]
 ): number | null {
     const creator = loadGameCreator(gameId);
-    if (creator) return creator.playerSlotIndex;
+    if (creator && players.some(p => p.slotIndex === creator.playerSlotIndex)) {
+        return creator.playerSlotIndex;
+    }
 
     const name = loadPlayerName();
     if (name) {
         const byName = players.find(p => !p.isAI && p.name === name);
         if (byName) {
-            saveGameCreator(gameId, {
-                playerId: String(byName.slotIndex),
-                playerSlotIndex: byName.slotIndex,
-                playerName: byName.name,
-                isCreator: false
-            });
+            persistLocalSlot(gameId, byName, false);
             return byName.slotIndex;
         }
     }
@@ -80,12 +92,7 @@ export function resolveLocalSlotIndex(
     const humans = players.filter(p => !p.isAI);
     if (humans.length === 1) {
         const only = humans[0]!;
-        saveGameCreator(gameId, {
-            playerId: String(only.slotIndex),
-            playerSlotIndex: only.slotIndex,
-            playerName: only.name,
-            isCreator: true
-        });
+        persistLocalSlot(gameId, only, false);
         return only.slotIndex;
     }
 

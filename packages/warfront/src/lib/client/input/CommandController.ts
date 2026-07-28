@@ -1,17 +1,20 @@
 import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import { screenToWorld } from '$lib/client/camera/camera';
-import { CameraInput } from '$lib/client/input/cameraInput';
+import { clientToWorld } from '$lib/client/input/pointer/clientToWorld';
+import { CameraInput } from '$lib/client/input/camera/cameraInput';
 import {
     buildAttackMoveCommand,
     buildContextCommand,
     buildGroundCommand,
     buildPlaceStructureAction,
     buildRallyActions
-} from '$lib/client/input/commandIssuers';
+} from '$lib/client/input/commands/commandIssuers';
 import type { ControllerHooks, ControllerMode } from '$lib/client/input/controllerTypes';
-import { recallGroup, saveGroup } from '$lib/client/input/controlGroups';
-import { handleMapKeyDown } from '$lib/client/input/keyboardBindings';
-import { MapPointerRouter, type MapPointerHost } from '$lib/client/input/mapPointerRouter';
+import { recallGroup, saveGroup } from '$lib/client/input/commands/controlGroups';
+import {
+    handleMapKeyDown,
+    type MapKeyboardActions
+} from '$lib/client/input/keyboard/keyboardBindings';
+import { MapPointerRouter, type MapPointerHost } from '$lib/client/input/pointer/mapPointerRouter';
 import {
     nextIdleEngineerId,
     nextIdleFactoryId,
@@ -130,11 +133,6 @@ export class CommandController {
         this.camera.moveTo(x, y);
     }
 
-    /** Right-click-style command issued from the minimap. */
-    commandAtWorld(x: number, y: number, queue: boolean): void {
-        this.issueGroundCommand(x, y, queue);
-    }
-
     private makeHost(): MapPointerHost {
         const self = this;
         return {
@@ -193,14 +191,7 @@ export class CommandController {
     }
 
     private toWorld(clientX: number, clientY: number): { x: number; y: number } {
-        const rect = this.canvas.getBoundingClientRect();
-        return screenToWorld(
-            this.renderer.camera,
-            clientX - rect.left,
-            clientY - rect.top,
-            this.renderer.viewWidth,
-            this.renderer.viewHeight
-        );
+        return clientToWorld(this.canvas, this.renderer, clientX, clientY);
     }
 
     private contextCommandAt(clientX: number, clientY: number, queue: boolean): void {
@@ -255,7 +246,14 @@ export class CommandController {
         if (!this.hooks.canCommand()) return;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
-        const action = buildAttackMoveCommand(this.hooks.getState(), this.selection, slot, x, y, queue);
+        const action = buildAttackMoveCommand(
+            this.hooks.getState(),
+            this.selection,
+            slot,
+            x,
+            y,
+            queue
+        );
         if (action) this.hooks.submit(action);
     }
 
@@ -298,38 +296,41 @@ export class CommandController {
         if (!keepPlacing) this.cancelMode();
     }
 
+    private createKeyActions(): MapKeyboardActions {
+        return {
+            selectAllMobile: () => this.selectAllMobileUnits(),
+            setAttackMove: () => this.setAttackMoveMode(),
+            stopSelected: () => this.stopSelected(),
+            onEscape: () => {
+                if (this.mode.kind === 'placing') this.cancelMode();
+                else this.clearSelection();
+            },
+            centerOnHome: () => this.centerOnHome(),
+            selectNextIdleEngineer: () => {
+                this.selectNextIdleEngineer();
+            },
+            toggleOverview: () => this.toggleOverview(),
+            toggleTechTree: () => this.hooks.onToggleTechTree?.(),
+            zoomIn: () => this.camera.zoomCenter(1.2),
+            zoomOut: () => this.camera.zoomCenter(1 / 1.2),
+            notePanKey: key => this.camera.keys.add(key),
+            saveGroup: group => {
+                const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
+                saveGroup(this.groups, group, unitIds);
+            },
+            recallGroup: group => {
+                this.replaceSelection(recallGroup(this.groups, group, this.hooks.getState()));
+            }
+        };
+    }
+
     private attachKeys(): void {
+        const actions = this.createKeyActions();
         const on = (type: string, fn: EventListener) => {
             window.addEventListener(type, fn);
             this.detachKeyFns.push(() => window.removeEventListener(type, fn));
         };
-        on('keydown', e => {
-            handleMapKeyDown(e as KeyboardEvent, {
-                selectAllMobile: () => this.selectAllMobileUnits(),
-                setAttackMove: () => this.setAttackMoveMode(),
-                stopSelected: () => this.stopSelected(),
-                onEscape: () => {
-                    if (this.mode.kind === 'placing') this.cancelMode();
-                    else this.clearSelection();
-                },
-                centerOnHome: () => this.centerOnHome(),
-                selectNextIdleEngineer: () => {
-                    this.selectNextIdleEngineer();
-                },
-                toggleOverview: () => this.toggleOverview(),
-                toggleTechTree: () => this.hooks.onToggleTechTree?.(),
-                zoomIn: () => this.camera.zoomCenter(1.2),
-                zoomOut: () => this.camera.zoomCenter(1 / 1.2),
-                notePanKey: key => this.camera.keys.add(key),
-                saveGroup: group => {
-                    const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
-                    saveGroup(this.groups, group, unitIds);
-                },
-                recallGroup: group => {
-                    this.replaceSelection(recallGroup(this.groups, group, this.hooks.getState()));
-                }
-            });
-        });
+        on('keydown', e => handleMapKeyDown(e as KeyboardEvent, actions));
         on('keyup', e => this.camera.keys.delete((e as KeyboardEvent).key.toLowerCase()));
         on('blur', () => this.camera.keys.clear());
     }

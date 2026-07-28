@@ -1,4 +1,4 @@
-import { isOverCanvas } from '$lib/client/input/mapHitTest';
+import { isOverCanvas } from '$lib/client/input/pointer/mapHitTest';
 
 /**
  * Trackpad/Mac secondary-click quirks: button-0 + contextmenu, off-canvas coords,
@@ -17,7 +17,7 @@ export class SecondaryGesture {
     onPointerDown(secondaryButton: boolean): void {
         this.suppressNextClick = false;
         this.open = true;
-        if (secondaryButton) this.secondaryArmed = true;
+        this.secondaryArmed = secondaryButton;
     }
 
     /** Mouse button-2 down (may arrive without a prior pointerdown in tests / quirks). */

@@ -1,6 +1,6 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
-import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
 import { distSq, isConstructionBegun } from '$lib/game/simulation/entityHelpers';
 
@@ -23,7 +23,14 @@ export function pickAt(
     let best: PickResult | null = null;
     let bestScore = Infinity;
 
-    const consider = (id: string, kind: 'unit' | 'structure', owner: number, ex: number, ey: number, radius: number) => {
+    const consider = (
+        id: string,
+        kind: 'unit' | 'structure',
+        owner: number,
+        ex: number,
+        ey: number,
+        radius: number
+    ) => {
         const d2 = distSq(x, y, ex, ey);
         const reach = radius + PICK_PAD;
         if (d2 > reach * reach) return;
@@ -147,7 +154,10 @@ export function pickAllMobileUnits(state: WarfrontState, localSlot: number | nul
 }
 
 /** Split a selection into commandable units vs structures. */
-export function splitSelection(state: WarfrontState, ids: Set<string>): { unitIds: string[]; structureIds: string[] } {
+export function splitSelection(
+    state: WarfrontState,
+    ids: Set<string>
+): { unitIds: string[]; structureIds: string[] } {
     const unitIds: string[] = [];
     const structureIds: string[] = [];
     for (const id of ids) {
@@ -157,82 +167,16 @@ export function splitSelection(state: WarfrontState, ids: Set<string>): { unitId
     return { unitIds, structureIds };
 }
 
+/** True when the selection contains any living unit or structure. */
+export function hasAnySelection(state: WarfrontState, ids: Set<string>): boolean {
+    const { unitIds, structureIds } = splitSelection(state, ids);
+    return unitIds.length > 0 || structureIds.length > 0;
+}
+
 /** Engineers among the selected units. */
 export function selectedEngineers(state: WarfrontState, unitIds: string[]): string[] {
     return unitIds.filter(id => {
         const u = state.units[id];
         return u && UNIT_TYPES[u.type].buildPower > 0;
     });
-}
-
-/** Next id when cycling a sorted idle list. Wraps; null when empty. */
-export function nextIdleId(idleIds: string[], currentSelection: Set<string>): string | null {
-    if (idleIds.length === 0) return null;
-    if (currentSelection.size === 1) {
-        const selectedId = currentSelection.values().next().value as string;
-        const idx = idleIds.indexOf(selectedId);
-        if (idx >= 0) return idleIds[(idx + 1) % idleIds.length]!;
-    }
-    return idleIds[0]!;
-}
-
-/** Own idle engineers (buildPower > 0, no orders), sorted by id for stable cycling. */
-export function listIdleEngineers(state: WarfrontState, slot: number | null): UnitState[] {
-    if (slot === null) return [];
-    const idle: UnitState[] = [];
-    for (const id of Object.keys(state.units)) {
-        const u = state.units[id]!;
-        if (u.owner !== slot) continue;
-        if (UNIT_TYPES[u.type].buildPower <= 0) continue;
-        if (u.orders.length > 0) continue;
-        idle.push(u);
-    }
-    idle.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    return idle;
-}
-
-/**
- * Next idle engineer id when cycling. If the current single selection is an idle engineer,
- * advance to the next; otherwise return the first. Wraps around. Null when none idle.
- */
-export function nextIdleEngineerId(
-    state: WarfrontState,
-    slot: number | null,
-    currentSelection: Set<string>
-): string | null {
-    return nextIdleId(
-        listIdleEngineers(state, slot).map(u => u.id),
-        currentSelection
-    );
-}
-
-/** Own completed factories with no production and empty queue, sorted by id for stable cycling. */
-export function listIdleFactories(state: WarfrontState, slot: number | null): StructureState[] {
-    if (slot === null) return [];
-    const idle: StructureState[] = [];
-    for (const id of Object.keys(state.structures)) {
-        const s = state.structures[id]!;
-        if (s.owner !== slot) continue;
-        if (!STRUCTURE_TYPES[s.type].isFactory) continue;
-        if (s.buildProgress < 1) continue;
-        if (s.production !== null || s.buildQueue.length > 0) continue;
-        idle.push(s);
-    }
-    idle.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-    return idle;
-}
-
-/**
- * Next idle factory id when cycling. If the current single selection is an idle factory,
- * advance to the next; otherwise return the first. Wraps around. Null when none idle.
- */
-export function nextIdleFactoryId(
-    state: WarfrontState,
-    slot: number | null,
-    currentSelection: Set<string>
-): string | null {
-    return nextIdleId(
-        listIdleFactories(state, slot).map(s => s.id),
-        currentSelection
-    );
 }

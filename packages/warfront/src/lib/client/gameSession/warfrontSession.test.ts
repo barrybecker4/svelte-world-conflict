@@ -187,6 +187,26 @@ describe('computeStateUpdateEffects combat and outcome', () => {
         expect(effects.playFireSound).toBe(false);
     });
 
+    it('does not re-fire when the same tracer lingers into a later tick', () => {
+        const prev = makeTestState(1);
+        prev.tick = 5;
+        prev.tracers.push({
+            id: 't1',
+            fromX: 0,
+            fromY: 0,
+            toX: 10,
+            toY: 10,
+            ticksRemaining: 3,
+            style: 'lightning'
+        });
+        const next = structuredClone(prev);
+        next.tick = 6;
+        next.tracers[0]!.ticksRemaining = 2;
+        const effects = computeStateUpdateEffects(prev, next, 0);
+        expect(effects.playLightningSound).toBe(false);
+        expect(effects.playFireSound).toBe(false);
+    });
+
     it('flags HQ damage warning', () => {
         const prev = makeTestState(1);
         const hq = Object.values(prev.structures).find(s => s.type === 'hq' && s.owner === 0)!;

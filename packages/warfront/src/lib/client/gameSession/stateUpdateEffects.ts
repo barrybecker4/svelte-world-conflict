@@ -43,7 +43,7 @@ function sizeRank(size: 'small' | 'medium' | 'large'): number {
     return size === 'large' ? 3 : size === 'medium' ? 2 : 1;
 }
 
-export function detectCombatFx(
+function detectCombatFx(
     prev: WarfrontState,
     next: WarfrontState
 ): Pick<
@@ -58,9 +58,12 @@ export function detectCombatFx(
         }
     }
     const tickAdvanced = next.tick > prev.tick;
-    const liveTracers = tickAdvanced ? next.tracers.filter(t => t.ticksRemaining >= 1) : [];
-    const newLightning = liveTracers.some(t => t.style === 'lightning');
-    const newFire = liveTracers.some(t => t.style !== 'lightning');
+    const prevTracerIds = new Set(prev.tracers.map(t => t.id));
+    const spawnedTracers = tickAdvanced
+        ? next.tracers.filter(t => !prevTracerIds.has(t.id))
+        : [];
+    const newLightning = spawnedTracers.some(t => t.style === 'lightning');
+    const newFire = spawnedTracers.some(t => t.style !== 'lightning');
     const newProjectile = next.projectiles.some(p => p.ticksElapsed === 0) && tickAdvanced;
     return {
         playFireSound: newFire,
@@ -71,7 +74,7 @@ export function detectCombatFx(
     };
 }
 
-export function detectConstructionFx(
+function detectConstructionFx(
     prev: WarfrontState,
     next: WarfrontState,
     localSlotIndex: number
@@ -115,7 +118,7 @@ export function detectConstructionFx(
     };
 }
 
-export function detectResearchFx(
+function detectResearchFx(
     prev: WarfrontState,
     next: WarfrontState,
     localSlotIndex: number
@@ -146,7 +149,7 @@ export function detectResearchFx(
     return { playResearchStartSound, playResearchCompleteSound, newlyUnlockedResearch };
 }
 
-export function detectOutcomeFx(
+function detectOutcomeFx(
     prev: WarfrontState,
     next: WarfrontState,
     localSlotIndex: number | null

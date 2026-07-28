@@ -30,7 +30,11 @@ export interface OpenGamesResponse {
 }
 
 export class GameApiClient {
-    private static async makeApiRequest<T>(url: string, options?: RequestInit, errorMessage?: string): Promise<T> {
+    private static async makeApiRequest<T>(
+        url: string,
+        options?: RequestInit,
+        errorMessage?: string
+    ): Promise<T> {
         const response = await fetch(url, options);
         if (!response.ok) {
             const error = (await response.json().catch(() => ({}))) as { error?: string };
@@ -39,28 +43,28 @@ export class GameApiClient {
         return response.json();
     }
 
-    private static postSlotAction(gameId: string, action: 'leave' | 'resign', slotIndex: number): Promise<void> {
+    private static postJson<T>(url: string, body: unknown, errorMessage: string): Promise<T> {
         return this.makeApiRequest(
-            `/api/game/${gameId}/${action}`,
+            url,
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ slotIndex })
+                body: JSON.stringify(body)
             },
-            `Failed to ${action}`
+            errorMessage
         );
     }
 
+    private static postSlotAction(
+        gameId: string,
+        action: 'leave' | 'resign',
+        slotIndex: number
+    ): Promise<void> {
+        return this.postJson(`/api/game/${gameId}/${action}`, { slotIndex }, `Failed to ${action}`);
+    }
+
     static async createGame(request: Record<string, unknown>): Promise<CreateGameResponse> {
-        return this.makeApiRequest(
-            '/api/game/new',
-            {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(request)
-            },
-            'Failed to create game'
-        );
+        return this.postJson('/api/game/new', request, 'Failed to create game');
     }
 
     static async getGame(gameId: string): Promise<GetGameResponse> {
@@ -68,25 +72,13 @@ export class GameApiClient {
     }
 
     static async joinGame(gameId: string, playerName: string): Promise<JoinGameResponse> {
-        return this.makeApiRequest(
-            `/api/game/${gameId}/join`,
-            {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ playerName })
-            },
-            'Failed to join game'
-        );
+        return this.postJson(`/api/game/${gameId}/join`, { playerName }, 'Failed to join game');
     }
 
     static async startGame(gameId: string, playerSlotIndex: number): Promise<void> {
-        return this.makeApiRequest(
+        return this.postJson(
             `/api/game/${gameId}/start`,
-            {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ playerSlotIndex })
-            },
+            { playerSlotIndex },
             'Failed to start game'
         );
     }

@@ -3,7 +3,12 @@ import type { WarfrontAction } from '$lib/game/actions/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { validatePlacement } from '$lib/game/simulation/placement';
 import type { VisionGrid } from '$lib/game/simulation/vision';
-import { pickAt, pickOwnStructureAt, selectedEngineers, splitSelection } from '$lib/client/input/selection';
+import {
+    pickAt,
+    pickOwnStructureAt,
+    selectedEngineers,
+    splitSelection
+} from '$lib/client/input/selection';
 
 /** Move selected units to a world point (no auto-engage along the way). */
 export function buildGroundCommand(
@@ -63,6 +68,70 @@ export function buildRallyActions(
     return actions;
 }
 
+function buildEnemyAttackAction(
+    state: WarfrontState,
+    unitIds: string[],
+    slot: number,
+    pickedId: string,
+    worldX: number,
+    worldY: number,
+    queue: boolean
+): WarfrontAction {
+    const target = state.units[pickedId] ?? state.structures[pickedId];
+    return {
+        type: 'command',
+        slotIndex: slot,
+        unitIds,
+        order: {
+            kind: 'attack',
+            x: target?.x ?? worldX,
+            y: target?.y ?? worldY,
+            targetId: pickedId
+        },
+        queue
+    };
+}
+
+function buildEngineerContextAction(
+    state: WarfrontState,
+    engineers: string[],
+    slot: number,
+    worldX: number,
+    worldY: number,
+    queue: boolean,
+    picked: { id: string; kind: 'unit' | 'structure'; owner: number } | null
+): WarfrontAction | null {
+    // Prefer the structure under the cursor even if a friendly unit overlaps it,
+    // so a builder parked on a blueprint doesn't block its own build order.
+    const structureId = pickOwnStructureAt(state, worldX, worldY, slot);
+    if (structureId) {
+        const target = state.structures[structureId]!;
+        const orderKind = target.buildProgress < 1 ? 'build' : 'assist';
+        return {
+            type: 'command',
+            slotIndex: slot,
+            unitIds: engineers,
+            order: { kind: orderKind, x: target.x, y: target.y, targetId: structureId },
+            queue
+        };
+    }
+    // Otherwise, repair a friendly unit under the cursor.
+    if (picked && picked.owner === slot && picked.kind === 'unit') {
+        const target = state.units[picked.id]!;
+        const builders = engineers.filter(id => id !== target.id);
+        if (builders.length > 0) {
+            return {
+                type: 'command',
+                slotIndex: slot,
+                unitIds: builders,
+                order: { kind: 'assist', x: target.x, y: target.y, targetId: picked.id },
+                queue
+            };
+        }
+    }
+    return null;
+}
+
 /**
  * Context (right-click) command at a world point: attack enemy, build/assist/repair own
  * structure or unit, or move to ground. Returns null when nothing to issue
@@ -87,60 +156,32 @@ export function buildContextCommand(
     const picked = pickAt(state, worldX, worldY, slot, vision);
 
     if (picked && picked.owner !== slot) {
-        const target = state.units[picked.id] ?? state.structures[picked.id];
         return {
             kind: 'action',
-            action: {
-                type: 'command',
-                slotIndex: slot,
+            action: buildEnemyAttackAction(
+                state,
                 unitIds,
-                order: {
-                    kind: 'attack',
-                    x: target?.x ?? worldX,
-                    y: target?.y ?? worldY,
-                    targetId: picked.id
-                },
+                slot,
+                picked.id,
+                worldX,
+                worldY,
                 queue
-            }
+            )
         };
     }
 
     const engineers = selectedEngineers(state, unitIds);
     if (engineers.length > 0) {
-        // Prefer the structure under the cursor even if a friendly unit overlaps it,
-        // so a builder parked on a blueprint doesn't block its own build order.
-        const structureId = pickOwnStructureAt(state, worldX, worldY, slot);
-        if (structureId) {
-            const target = state.structures[structureId]!;
-            const orderKind = target.buildProgress < 1 ? 'build' : 'assist';
-            return {
-                kind: 'action',
-                action: {
-                    type: 'command',
-                    slotIndex: slot,
-                    unitIds: engineers,
-                    order: { kind: orderKind, x: target.x, y: target.y, targetId: structureId },
-                    queue
-                }
-            };
-        }
-        // Otherwise, repair a friendly unit under the cursor.
-        if (picked && picked.owner === slot && picked.kind === 'unit') {
-            const target = state.units[picked.id]!;
-            const builders = engineers.filter(id => id !== target.id);
-            if (builders.length > 0) {
-                return {
-                    kind: 'action',
-                    action: {
-                        type: 'command',
-                        slotIndex: slot,
-                        unitIds: builders,
-                        order: { kind: 'assist', x: target.x, y: target.y, targetId: picked.id },
-                        queue
-                    }
-                };
-            }
-        }
+        const engineerAction = buildEngineerContextAction(
+            state,
+            engineers,
+            slot,
+            worldX,
+            worldY,
+            queue,
+            picked
+        );
+        if (engineerAction) return { kind: 'action', action: engineerAction };
     }
 
     const ground = buildGroundCommand(state, selection, slot, worldX, worldY, queue);

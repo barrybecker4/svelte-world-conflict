@@ -1,15 +1,15 @@
-import { screenToWorld } from '$lib/client/camera/camera';
-import type { CameraInput } from '$lib/client/input/cameraInput';
+import type { CameraInput } from '$lib/client/input/camera/cameraInput';
 import type { ControllerMode } from '$lib/client/input/controllerTypes';
-import { isHudTarget, isMapSecondary, isOverCanvas } from '$lib/client/input/mapHitTest';
+import { clientToWorld, lassoScreenRect } from '$lib/client/input/pointer/clientToWorld';
+import { isHudTarget, isMapSecondary, isOverCanvas } from '$lib/client/input/pointer/mapHitTest';
 import {
     applyClickSelect,
     applyLassoSelect,
     emptyGroundIntent,
     type ClickSelectMemory
-} from '$lib/client/input/pointerSelection';
-import { SecondaryGesture } from '$lib/client/input/secondaryGesture';
-import { pickAt, splitSelection } from '$lib/client/input/selection';
+} from '$lib/client/input/pointer/pointerSelection';
+import { SecondaryGesture } from '$lib/client/input/pointer/secondaryGesture';
+import { hasAnySelection, pickAt, splitSelection } from '$lib/client/input/selection';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { VisionGrid } from '$lib/game/simulation/vision';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
@@ -105,23 +105,11 @@ export class MapPointerRouter {
     }
 
     private toWorld(clientX: number, clientY: number): { x: number; y: number } {
-        const rect = this.canvas.getBoundingClientRect();
-        const { renderer } = this.host;
-        return screenToWorld(
-            renderer.camera,
-            clientX - rect.left,
-            clientY - rect.top,
-            renderer.viewWidth,
-            renderer.viewHeight
-        );
+        return clientToWorld(this.canvas, this.host.renderer, clientX, clientY);
     }
 
     private hasSelectedUnits(): boolean {
         return splitSelection(this.host.getState(), this.host.selection).unitIds.length > 0;
-    }
-
-    private hasSelectedStructures(): boolean {
-        return splitSelection(this.host.getState(), this.host.selection).structureIds.length > 0;
     }
 
     private onMouseDown(e: MouseEvent): void {
@@ -145,8 +133,7 @@ export class MapPointerRouter {
     private onContextMenu(e: MouseEvent): void {
         if (
             !isMapSecondary(this.canvas, e, e.clientX, e.clientY) &&
-            !this.hasSelectedUnits() &&
-            !this.hasSelectedStructures()
+            !hasAnySelection(this.host.getState(), this.host.selection)
         ) {
             return;
         }
@@ -271,19 +258,17 @@ export class MapPointerRouter {
         }
 
         if (this.pointerDown && this.pointerDown.button === 0) {
-            const dx = e.clientX - this.pointerDown.x;
-            const dy = e.clientY - this.pointerDown.y;
-            if (this.lassoActive || Math.hypot(dx, dy) > LASSO_THRESHOLD) {
-                this.lassoActive = true;
-                const rect = this.canvas.getBoundingClientRect();
-                this.host.renderer.setLasso({
-                    x: Math.min(this.pointerDown.x, e.clientX) - rect.left,
-                    y: Math.min(this.pointerDown.y, e.clientY) - rect.top,
-                    w: Math.abs(dx),
-                    h: Math.abs(dy)
-                });
-            }
+            this.updateLasso(e.clientX, e.clientY);
         }
+    }
+
+    private updateLasso(clientX: number, clientY: number): void {
+        const down = this.pointerDown!;
+        const dx = clientX - down.x;
+        const dy = clientY - down.y;
+        if (!this.lassoActive && Math.hypot(dx, dy) <= LASSO_THRESHOLD) return;
+        this.lassoActive = true;
+        this.host.renderer.setLasso(lassoScreenRect(this.canvas, down.x, down.y, clientX, clientY));
     }
 
     private onPointerUp(e: PointerEvent): void {
@@ -292,34 +277,23 @@ export class MapPointerRouter {
             return;
         }
 
-        const wasRightPan = this.rightPanActive && e.button === 2;
-        if (wasRightPan) {
-            this.camera.endPanDrag();
-            this.rightPanActive = false;
-        }
+        if (this.finishRightPan(e.button)) return;
 
         const down = this.pointerDown;
         this.pointerDown = null;
         this.host.renderer.setLasso(null);
         if (!down) return;
 
-        if (wasRightPan) return;
-
         const rect = this.canvas.getBoundingClientRect();
         if (down.x < rect.left || down.x > rect.right || down.y < rect.top || down.y > rect.bottom) {
             return;
         }
 
-        const button = down.button;
-        const isSecondary = button === 2 || e.button === 2 || this.secondary.secondaryArmed;
+        const isSecondary =
+            down.button === 2 || e.button === 2 || this.secondary.secondaryArmed;
 
         if (this.host.mode.kind === 'placing') {
-            if (isSecondary) {
-                this.secondary.tryConsume();
-                this.host.cancelMode();
-            } else if (button === 0) {
-                this.host.confirmPlacement(e.shiftKey);
-            }
+            this.handlePlacingPointerUp(isSecondary, down.button, e.shiftKey);
             return;
         }
 
@@ -330,7 +304,7 @@ export class MapPointerRouter {
             return;
         }
 
-        if (button !== 0 || e.ctrlKey) return;
+        if (down.button !== 0 || e.ctrlKey) return;
 
         if (this.lassoActive) {
             this.finishLasso(down, e.clientX, e.clientY, e.shiftKey);
@@ -343,6 +317,29 @@ export class MapPointerRouter {
         }
 
         this.handlePrimaryPointerUp(e);
+    }
+
+    private finishRightPan(button: number): boolean {
+        const wasRightPan = this.rightPanActive && button === 2;
+        if (!wasRightPan) return false;
+        this.camera.endPanDrag();
+        this.rightPanActive = false;
+        this.pointerDown = null;
+        this.host.renderer.setLasso(null);
+        return true;
+    }
+
+    private handlePlacingPointerUp(
+        isSecondary: boolean,
+        button: number,
+        shiftKey: boolean
+    ): void {
+        if (isSecondary) {
+            this.secondary.tryConsume();
+            this.host.cancelMode();
+        } else if (button === 0) {
+            this.host.confirmPlacement(shiftKey);
+        }
     }
 
     private handleAttackMovePointerUp(e: PointerEvent): void {
@@ -370,6 +367,8 @@ export class MapPointerRouter {
         if (picked) {
             if (this.hasSelectedUnits() && slot !== null && picked.owner !== slot) {
                 this.host.contextCommandAt(e.clientX, e.clientY, e.shiftKey);
+                // Consume so a following trackpad contextmenu cannot double-issue.
+                this.secondary.tryConsume();
                 return;
             }
             this.clickSelectAt(e.clientX, e.clientY, e.shiftKey);

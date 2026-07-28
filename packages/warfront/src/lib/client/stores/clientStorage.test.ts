@@ -42,6 +42,22 @@ describe('resolveLocalSlotIndex', () => {
         ).toBe(1);
     });
 
+    it('ignores a stale creator slot that is not in players', () => {
+        saveGameCreator('g-stale', {
+            playerId: '9',
+            playerSlotIndex: 9,
+            playerName: 'Gone',
+            isCreator: true
+        });
+        savePlayerName('Barry');
+        expect(
+            resolveLocalSlotIndex('g-stale', [
+                { slotIndex: 0, name: 'Other', isAI: false },
+                { slotIndex: 1, name: 'Barry', isAI: false }
+            ])
+        ).toBe(1);
+    });
+
     it('falls back to the sole human player', () => {
         expect(
             resolveLocalSlotIndex('g3', [
@@ -49,5 +65,22 @@ describe('resolveLocalSlotIndex', () => {
                 { slotIndex: 1, name: 'Bot', isAI: true }
             ])
         ).toBe(0);
+    });
+
+    it('persists name-match slot without inventing creator', () => {
+        savePlayerName('Barry');
+        expect(
+            resolveLocalSlotIndex('g-persist', [
+                { slotIndex: 0, name: 'Other', isAI: false },
+                { slotIndex: 1, name: 'Barry', isAI: false }
+            ])
+        ).toBe(1);
+        // Second resolve should hit the saved record (now valid for this game).
+        expect(
+            resolveLocalSlotIndex('g-persist', [
+                { slotIndex: 0, name: 'Other', isAI: false },
+                { slotIndex: 1, name: 'Barry', isAI: false }
+            ])
+        ).toBe(1);
     });
 });

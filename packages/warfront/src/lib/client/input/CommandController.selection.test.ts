@@ -1,0 +1,311 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CommandController } from '$lib/client/input/CommandController';
+import {
+    FakeCanvas,
+    dispatch,
+    installControllerTestEnv,
+    makeRenderer
+} from '$lib/client/input/testing/testHarness';
+import type { WarfrontAction } from '$lib/game/actions/types';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { validatePlacement } from '$lib/game/simulation/placement';
+import { makeTestState } from '$lib/game/state/testStateFactory';
+
+function firstUnit(state: WarfrontState, owner: number) {
+    return Object.values(state.units).find(u => u.owner === owner)!;
+}
+
+describe('CommandController selection and orders', () => {
+    let state: WarfrontState;
+    let canvas: FakeCanvas;
+    let win: EventTarget;
+    let submitted: WarfrontAction[];
+    let controller: CommandController;
+    let renderer: ReturnType<typeof makeRenderer>;
+    let unitId: string;
+    let unitX: number;
+    let unitY: number;
+
+    beforeEach(() => {
+        win = installControllerTestEnv();
+
+        state = makeTestState(2);
+        state.phase = 'playing';
+        const unit = firstUnit(state, 0);
+        unitId = unit.id;
+        unit.x = 400;
+        unit.y = 300;
+        unitX = 400;
+        unitY = 300;
+
+        canvas = new FakeCanvas();
+        submitted = [];
+        renderer = makeRenderer(canvas);
+
+        controller = new CommandController(renderer, {
+            getState: () => state,
+            getVision: () => null,
+            getLocalSlot: () => 0,
+            canCommand: () => true,
+            submit: action => submitted.push(action),
+            onSelectionChange: () => {}
+        });
+    });
+
+    afterEach(() => {
+        controller?.destroy();
+        vi.restoreAllMocks();
+    });
+
+    function selectUnit(): void {
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: unitX, clientY: unitY });
+        dispatch(win, 'pointerup', { button: 0, clientX: unitX, clientY: unitY });
+        expect(controller.selection.has(unitId)).toBe(true);
+        submitted.length = 0;
+    }
+
+    function emptyClick(x: number, y: number): void {
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: x, clientY: y });
+        dispatch(win, 'pointerup', { button: 0, clientX: x, clientY: y });
+        dispatch(canvas, 'click', { button: 0, clientX: x, clientY: y });
+    }
+
+    function pressEscape(): void {
+        const ev = new Event('keydown', { bubbles: true, cancelable: true }) as KeyboardEvent;
+        Object.defineProperty(ev, 'key', { value: 'Escape' });
+        Object.defineProperty(ev, 'target', { value: canvas });
+        win.dispatchEvent(ev);
+    }
+
+    it('moves on empty click when units are selected', () => {
+        selectUnit();
+        emptyClick(80, 80);
+
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({ order: { kind: 'move', x: 80, y: 80 } });
+    });
+
+    it('double-click empty deselects', () => {
+        selectUnit();
+        emptyClick(80, 80);
+        expect(submitted).toHaveLength(1);
+        submitted.length = 0;
+
+        emptyClick(90, 90);
+
+        expect(controller.selection.size).toBe(0);
+        expect(submitted).toHaveLength(0);
+    });
+
+    it('Escape clears selection', () => {
+        selectUnit();
+        pressEscape();
+        expect(controller.selection.size).toBe(0);
+    });
+
+    it('double-click selects all on-screen units of the same type', () => {
+        const engineers = Object.values(state.units).filter(u => u.owner === 0);
+        engineers[0]!.x = 400;
+        engineers[0]!.y = 300;
+        engineers[1]!.x = 450;
+        engineers[1]!.y = 310;
+        engineers[2]!.x = 480;
+        engineers[2]!.y = 290;
+
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 400, clientY: 300 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 400, clientY: 300 });
+        // Second click on a sibling of the same type (not the same entity id)
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 450, clientY: 310 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 450, clientY: 310 });
+
+        expect(controller.selection.size).toBe(3);
+        for (const eng of engineers) expect(controller.selection.has(eng.id)).toBe(true);
+    });
+
+    it('Ctrl/Cmd+A selects battle units and excludes engineers', () => {
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        state.units['tank_0'] = {
+            id: 'tank_0',
+            owner: 0,
+            type: 'tank',
+            x: hq.x + 40,
+            y: hq.y,
+            heading: 0,
+            hp: 100,
+            path: null,
+            orders: [],
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0
+        };
+        const battleIds = Object.values(state.units)
+            .filter(u => u.owner === 0 && u.type !== 'engineer')
+            .map(u => u.id);
+
+        const ev = new Event('keydown', { bubbles: true, cancelable: true }) as KeyboardEvent;
+        Object.defineProperty(ev, 'key', { value: 'a' });
+        Object.defineProperty(ev, 'metaKey', { value: true });
+        Object.defineProperty(ev, 'target', { value: canvas });
+        const prevented = vi.spyOn(ev, 'preventDefault');
+        win.dispatchEvent(ev);
+
+        expect(controller.selection.size).toBe(battleIds.length);
+        for (const id of battleIds) expect(controller.selection.has(id)).toBe(true);
+        expect(controller.selection.has(unitId)).toBe(false);
+        expect(prevented).toHaveBeenCalled();
+        expect(controller.mode.kind).toBe('normal');
+    });
+
+    it('A without modifier enters attack-move mode when units are selected', () => {
+        selectUnit();
+        const ev = new Event('keydown', { bubbles: true, cancelable: true }) as KeyboardEvent;
+        Object.defineProperty(ev, 'key', { value: 'a' });
+        Object.defineProperty(ev, 'target', { value: canvas });
+        win.dispatchEvent(ev);
+        expect(controller.mode.kind).toBe('attackMove');
+    });
+
+    it('moves on right-click and keeps selection', () => {
+        selectUnit();
+
+        dispatch(canvas, 'pointerdown', { button: 2, clientX: 80, clientY: 80 });
+        dispatch(win, 'pointerup', { button: 2, clientX: 80, clientY: 80 });
+        dispatch(canvas, 'contextmenu', { button: 2, clientX: 80, clientY: 80 });
+
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(submitted.length).toBeGreaterThanOrEqual(1);
+        expect(submitted[0]).toMatchObject({ order: { kind: 'move', x: 80, y: 80 } });
+    });
+
+    it('pans on right-click drag without issuing a move command', () => {
+        selectUnit();
+        renderer.camera.x = 400;
+        renderer.camera.y = 300;
+
+        dispatch(canvas, 'pointerdown', { button: 2, clientX: 200, clientY: 200 });
+        dispatch(win, 'pointermove', { button: 2, clientX: 260, clientY: 240 });
+        dispatch(win, 'pointerup', { button: 2, clientX: 260, clientY: 240 });
+        dispatch(canvas, 'contextmenu', { button: 2, clientX: 260, clientY: 240 });
+
+        expect(renderer.camera.x).toBe(340);
+        expect(renderer.camera.y).toBe(260);
+        expect(submitted.filter(a => a.type === 'command')).toHaveLength(0);
+    });
+
+    it('attacks an enemy on right-click and keeps selection', () => {
+        selectUnit();
+        const enemy = firstUnit(state, 1);
+        enemy.x = 120;
+        enemy.y = 120;
+
+        dispatch(canvas, 'pointerdown', { button: 2, clientX: 120, clientY: 120 });
+        dispatch(win, 'pointerup', { button: 2, clientX: 120, clientY: 120 });
+        dispatch(canvas, 'contextmenu', { button: 2, clientX: 120, clientY: 120 });
+
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(controller.selection.has(enemy.id)).toBe(false);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({
+            order: { kind: 'attack', targetId: enemy.id, x: 120, y: 120 }
+        });
+    });
+
+    it('attacks an enemy on trackpad-style primary+contextmenu without selecting it', () => {
+        selectUnit();
+        const enemy = firstUnit(state, 1);
+        enemy.x = 120;
+        enemy.y = 120;
+
+        // Trackpads often deliver button-0 pointer events plus contextmenu.
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(canvas, 'contextmenu', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(canvas, 'click', { button: 0, clientX: 120, clientY: 120 });
+
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(controller.selection.has(enemy.id)).toBe(false);
+        expect(submitted.filter(a => a.type === 'command')).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({
+            order: { kind: 'attack', targetId: enemy.id }
+        });
+    });
+
+    it('attacks an enemy on left-click when units are already selected', () => {
+        selectUnit();
+        const enemy = firstUnit(state, 1);
+        enemy.x = 120;
+        enemy.y = 120;
+
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(canvas, 'click', { button: 0, clientX: 120, clientY: 120 });
+
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(controller.selection.has(enemy.id)).toBe(false);
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({
+            order: { kind: 'attack', targetId: enemy.id }
+        });
+    });
+
+    it('issues only one attack when left-click enemy is followed by window contextmenu', () => {
+        selectUnit();
+        const enemy = firstUnit(state, 1);
+        enemy.x = 120;
+        enemy.y = 120;
+
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 120, clientY: 120 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 120, clientY: 120 });
+        // Must hit the same EventTarget the router listens on (window), not canvas alone.
+        dispatch(win, 'contextmenu', { button: 0, clientX: 120, clientY: 120 });
+
+        expect(submitted.filter(a => a.type === 'command')).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({
+            order: { kind: 'attack', targetId: enemy.id }
+        });
+    });
+
+    it('does not steal HUD mouseup outside the canvas', () => {
+        selectUnit();
+
+        dispatch(win, 'mousedown', { button: 2, clientX: 900, clientY: 100 });
+        dispatch(win, 'mouseup', { button: 2, clientX: 900, clientY: 100 });
+        dispatch(win, 'auxclick', { button: 2, clientX: 900, clientY: 100 });
+
+        expect(controller.selection.has(unitId)).toBe(true);
+        expect(submitted).toHaveLength(0);
+    });
+
+    it('lasso replaces selection with units in the rect', () => {
+        selectUnit();
+        const other = Object.values(state.units).find(u => u.owner === 0 && u.id !== unitId);
+        expect(other).toBeTruthy();
+        other!.x = 200;
+        other!.y = 200;
+
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 150, clientY: 150 });
+        dispatch(win, 'pointermove', { button: 0, clientX: 250, clientY: 250 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 250, clientY: 250 });
+        dispatch(canvas, 'click', { button: 0, clientX: 250, clientY: 250 });
+
+        expect(controller.selection.has(other!.id)).toBe(true);
+        expect(controller.selection.has(unitId)).toBe(false);
+        expect(submitted).toHaveLength(0);
+    });
+
+    it('A-mode then left-click ground attack-moves once then returns to normal', () => {
+        selectUnit();
+        controller.setAttackMoveMode();
+        expect(controller.mode.kind).toBe('attackMove');
+
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 80, clientY: 80 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 80, clientY: 80 });
+
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({ order: { kind: 'attackMove', x: 80, y: 80 } });
+        expect(controller.mode.kind).toBe('normal');
+        expect(controller.selection.has(unitId)).toBe(true);
+    });
+});
+

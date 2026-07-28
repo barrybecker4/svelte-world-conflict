@@ -1,5 +1,5 @@
 import { fitZoom, zoomAt } from '$lib/client/camera/camera';
-import { panDeltaFromKeys } from '$lib/client/input/cameraPan';
+import { panDeltaFromKeys } from '$lib/client/input/camera/cameraPan';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 

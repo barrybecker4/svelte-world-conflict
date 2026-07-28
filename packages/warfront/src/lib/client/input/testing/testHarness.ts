@@ -5,11 +5,21 @@ export class FakeCanvas extends EventTarget {
     focus = vi.fn();
     style: Record<string, string> = {};
     getBoundingClientRect() {
-        return { left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, x: 0, y: 0, toJSON: () => ({}) };
+        return {
+            left: 0,
+            top: 0,
+            right: 800,
+            bottom: 600,
+            width: 800,
+            height: 600,
+            x: 0,
+            y: 0,
+            toJSON: () => ({})
+        };
     }
 }
 
-export class FakePointerEvent extends Event {
+class FakePointerEvent extends Event {
     button: number;
     buttons: number;
     clientX: number;
