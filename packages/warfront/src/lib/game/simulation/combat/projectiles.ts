@@ -1,5 +1,5 @@
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyDamageToStructure, applyDamageToUnit, spawnExplosion } from '$lib/game/simulation/damage';
+import { applyDamageToStructure, applyDamageToUnit, spawnExplosion } from '$lib/game/simulation/combat/damage';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
 

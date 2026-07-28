@@ -3,10 +3,9 @@ import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER,
-    hasResearch,
-    isEconomyUpgradeActive,
     type ResearchProjectId
 } from '$lib/game/constants/researchProjects';
+import { hasResearch, isEconomyUpgradeActive } from '$lib/game/constants/researchEligibility';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { formatRate } from '$lib/game/ui/economyDisplay';
 

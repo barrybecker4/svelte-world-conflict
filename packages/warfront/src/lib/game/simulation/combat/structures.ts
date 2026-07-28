@@ -1,6 +1,6 @@
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { acquireTarget, fireAt, structureWeapon } from '$lib/game/simulation/combat';
+import { acquireTarget, fireAt, structureWeapon } from '$lib/game/simulation/combat/combat';
 import { entityRadius, getEntity, dist, isConstructionBegun, isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';

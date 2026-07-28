@@ -1,9 +1,8 @@
 import {
-    canContinueResearch,
-    canStartResearch,
     RESEARCH_PROJECTS,
     type ResearchProjectId
 } from '$lib/game/constants/researchProjects';
+import { canContinueResearch, canStartResearch } from '$lib/game/constants/researchEligibility';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import {
     effectiveStructureMaxHp,

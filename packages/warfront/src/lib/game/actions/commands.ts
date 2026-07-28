@@ -1,5 +1,5 @@
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import { hasResearch } from '$lib/game/constants/researchProjects';
+import { hasResearch } from '$lib/game/constants/researchEligibility';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitOrder, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import type { CommandOrder } from '$lib/game/actions/types';
@@ -70,6 +70,64 @@ function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queu
     }
 }
 
+/** Spread large groups around the destination so they don't fight for one point. */
+function spreadMoveDestinations(
+    units: UnitState[],
+    x: number,
+    y: number
+): Array<{ unit: UnitState; x: number; y: number }> {
+    const spread = Math.ceil(Math.sqrt(units.length)) * 18;
+    return units.map((unit, i) => {
+        const jitterAngle = (i / units.length) * Math.PI * 2;
+        const jitterDist = i === 0 ? 0 : spread * (0.3 + 0.7 * ((i % 3) / 3));
+        return {
+            unit,
+            x: x + Math.cos(jitterAngle) * jitterDist,
+            y: y + Math.sin(jitterAngle) * jitterDist
+        };
+    });
+}
+
+function createBlueprintStructure(
+    state: WarfrontState,
+    slotIndex: number,
+    structureType: StructureTypeId,
+    x: number,
+    y: number
+): StructureState | null {
+    const placement = validatePlacement(state, structureType, x, y);
+    if (!placement.ok) return null;
+
+    const def = STRUCTURE_TYPES[structureType];
+    const structure: StructureState = {
+        id: nextEntityId(state, 's'),
+        owner: slotIndex,
+        type: structureType,
+        x: placement.x,
+        y: placement.y,
+        hp: Math.max(1, def.maxHp * 0.1),
+        buildProgress: 0,
+        buildQueue: [],
+        production: null,
+        autoBuild: [],
+        rallyX: null,
+        rallyY: null,
+        mineId: placement.mine?.id ?? null,
+        targetId: null,
+        fireCooldown: 0,
+        scanCooldown: 0,
+        holdFire: false,
+        heading: 0,
+        blockedCells: [],
+        shieldPool: 0,
+        shieldQuietTicks: 0
+    };
+    structure.blockedCells = blockStructureCells(state, placement.x, placement.y, structureType);
+    state.structures[structure.id] = structure;
+    if (placement.mine) placement.mine.extractorId = structure.id;
+    return structure;
+}
+
 export function applyCommand(
     state: WarfrontState,
     slotIndex: number,
@@ -115,15 +173,9 @@ export function applyCommand(
     }
 
     if (order.kind === 'move' || order.kind === 'attackMove') {
-        // Spread large groups around the destination so they don't fight for one point.
-        const spread = Math.ceil(Math.sqrt(units.length)) * 18;
-        units.forEach((unit, i) => {
-            const jitterAngle = (i / units.length) * Math.PI * 2;
-            const jitterDist = i === 0 ? 0 : spread * (0.3 + 0.7 * ((i % 3) / 3));
-            const tx = order.x + Math.cos(jitterAngle) * jitterDist;
-            const ty = order.y + Math.sin(jitterAngle) * jitterDist;
-            pushOrder(state, unit, { kind: order.kind, x: tx, y: ty }, queue);
-        });
+        for (const dest of spreadMoveDestinations(units, order.x, order.y)) {
+            pushOrder(state, dest.unit, { kind: order.kind, x: dest.x, y: dest.y }, queue);
+        }
     }
 }
 
@@ -144,35 +196,8 @@ export function applyPlaceStructure(
         return null;
     }
 
-    const placement = validatePlacement(state, structureType, x, y);
-    if (!placement.ok) return null;
-
-    const structure: StructureState = {
-        id: nextEntityId(state, 's'),
-        owner: slotIndex,
-        type: structureType,
-        x: placement.x,
-        y: placement.y,
-        hp: Math.max(1, def.maxHp * 0.1),
-        buildProgress: 0,
-        buildQueue: [],
-        production: null,
-        autoBuild: [],
-        rallyX: null,
-        rallyY: null,
-        mineId: placement.mine?.id ?? null,
-        targetId: null,
-        fireCooldown: 0,
-        scanCooldown: 0,
-        holdFire: false,
-        heading: 0,
-        blockedCells: [],
-        shieldPool: 0,
-        shieldQuietTicks: 0
-    };
-    structure.blockedCells = blockStructureCells(state, placement.x, placement.y, structureType);
-    state.structures[structure.id] = structure;
-    if (placement.mine) placement.mine.extractorId = structure.id;
+    const structure = createBlueprintStructure(state, slotIndex, structureType, x, y);
+    if (!structure) return null;
 
     const builders = ownedUnits(state, slotIndex, builderIds);
     for (const builder of builders) {

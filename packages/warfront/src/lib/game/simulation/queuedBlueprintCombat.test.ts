@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { acquireTarget } from '$lib/game/simulation/combat';
-import { applyDamageToStructure } from '$lib/game/simulation/damage';
+import { acquireTarget } from '$lib/game/simulation/combat/combat';
+import { applyDamageToStructure } from '$lib/game/simulation/combat/damage';
 import { buildSpatialHash } from '$lib/game/simulation/spatialHash';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 

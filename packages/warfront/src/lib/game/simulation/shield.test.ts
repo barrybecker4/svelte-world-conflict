@@ -8,7 +8,7 @@ import {
     initializeShieldPool,
     SHIELD_QUIET_TICKS_BEFORE_REGEN,
     stepShields
-} from '$lib/game/simulation/damage';
+} from '$lib/game/simulation/combat/damage';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function addShield(state: ReturnType<typeof makeTestState>, owner: number, x: number, y: number): StructureState {

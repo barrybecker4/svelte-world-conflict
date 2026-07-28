@@ -3,7 +3,7 @@ import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { buildSpatialHash } from '$lib/game/simulation/spatialHash';
-import { stepStructureCombat } from '$lib/game/simulation/structures';
+import { stepStructureCombat } from '$lib/game/simulation/combat/structures';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function addTower(state: WarfrontState, owner: number, x: number, y: number): StructureState {

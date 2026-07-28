@@ -15,7 +15,7 @@
     import { MatchSession } from '$lib/client/gameSession/MatchSession';
     import { formatCountdownText, isPlayerSpectating } from '$lib/client/gameSession/warfrontSession';
     import type { VisionGrid } from '$lib/game/simulation/vision';
-    import { isAtUnitCap } from '$lib/game/simulation/economy';
+    import { isAtUnitCap } from '$lib/game/simulation/factorySpawn';
     import { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
     import { Minimap } from '$lib/renderer/minimap';
     import { CommandController } from '$lib/client/input/CommandController';

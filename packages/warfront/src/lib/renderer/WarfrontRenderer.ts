@@ -8,7 +8,7 @@ import {
     TilingSprite
 } from 'pixi.js';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { isEconomyUpgradeActive } from '$lib/game/constants/researchProjects';
+import { isEconomyUpgradeActive } from '$lib/game/constants/researchEligibility';
 import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';

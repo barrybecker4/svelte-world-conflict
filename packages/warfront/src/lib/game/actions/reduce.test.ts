@@ -264,4 +264,114 @@ describe('reduceWarfront', () => {
         });
         expect(arty.holdFire).toBe(false);
     });
+
+    it('stop clears orders, path, and sets holdFire', () => {
+        const state = makePlayingState();
+        const unitId = firstUnitOf(state, 0);
+        const unit = state.units[unitId]!;
+        unit.orders = [{ kind: 'move', x: 500, y: 500 }];
+        unit.path = [{ x: 500, y: 500 }];
+        unit.targetId = 'enemy';
+        unit.holdFire = false;
+
+        reduceWarfront(state, { type: 'stop', slotIndex: 0, unitIds: [unitId] });
+
+        expect(unit.orders).toHaveLength(0);
+        expect(unit.path).toBeNull();
+        expect(unit.targetId).toBeNull();
+        expect(unit.holdFire).toBe(true);
+    });
+
+    it('cancelStructure destroys incomplete owned blueprints', () => {
+        const state = makePlayingState();
+        const builder = firstUnitOf(state, 0);
+        const spot = findBuildSpot(state, 'powerPlant');
+        reduceWarfront(state, {
+            type: 'placeStructure',
+            slotIndex: 0,
+            structureType: 'powerPlant',
+            x: spot.x,
+            y: spot.y,
+            builderIds: [builder],
+            queue: false
+        });
+        const blueprint = Object.values(state.structures).find(
+            s => s.owner === 0 && s.type === 'powerPlant' && s.buildProgress < 1
+        )!;
+        expect(blueprint).toBeDefined();
+
+        reduceWarfront(state, {
+            type: 'cancelStructure',
+            slotIndex: 0,
+            structureId: blueprint.id
+        });
+
+        expect(state.structures[blueprint.id]).toBeUndefined();
+    });
+
+    it('clearQueue empties factory queue and production', () => {
+        const state = makePlayingState();
+        const hq = hqOf(state, 0);
+        hq.buildQueue = ['engineer', 'engineer'];
+        hq.production = { unitType: 'engineer', progress: 0.4 };
+
+        reduceWarfront(state, { type: 'clearQueue', slotIndex: 0, structureId: hq.id });
+
+        expect(hq.buildQueue).toHaveLength(0);
+        expect(hq.production).toBeNull();
+    });
+
+    it('setRally stores coordinates on factories', () => {
+        const state = makePlayingState();
+        const hq = hqOf(state, 0);
+
+        reduceWarfront(state, {
+            type: 'setRally',
+            slotIndex: 0,
+            structureId: hq.id,
+            x: 640,
+            y: 480
+        });
+
+        expect(hq.rallyX).toBe(640);
+        expect(hq.rallyY).toBe(480);
+    });
+
+    it('setResearchProject activates when a research plant exists', () => {
+        const state = makePlayingState();
+        const hq = hqOf(state, 0);
+        const plant: StructureState = {
+            id: 's_plant',
+            owner: 0,
+            type: 'researchPlant',
+            x: hq.x + 150,
+            y: hq.y,
+            hp: STRUCTURE_TYPES.researchPlant.maxHp,
+            buildProgress: 1,
+            buildQueue: [],
+            production: null,
+            autoBuild: [],
+            rallyX: null,
+            rallyY: null,
+            mineId: null,
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0,
+            holdFire: false,
+            heading: 0,
+            blockedCells: [],
+            shieldPool: 0,
+            shieldQuietTicks: 0
+        };
+        state.structures[plant.id] = plant;
+
+        reduceWarfront(state, {
+            type: 'setResearchProject',
+            slotIndex: 0,
+            projectId: 'landHealth1',
+            active: true
+        });
+
+        expect(state.research[0]!.active).toContain('landHealth1');
+    });
 });

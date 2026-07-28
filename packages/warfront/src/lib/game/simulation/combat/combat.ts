@@ -5,13 +5,13 @@ import {
     muzzleLengthWorld,
     projectileStyleFor,
     tracerStyleFor
-} from '$lib/game/combatVisuals';
+} from '$lib/game/simulation/combat/combatVisuals';
 import {
     effectiveStructureStats,
     effectiveUnitStats
 } from '$lib/game/research/researchEffects';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyDamageToStructure, applyDamageToUnit } from '$lib/game/simulation/damage';
+import { applyDamageToStructure, applyDamageToUnit } from '$lib/game/simulation/combat/damage';
 import { dist, getEntity, isConstructionBegun, nextEntityId } from '$lib/game/simulation/entityHelpers';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
@@ -33,32 +33,41 @@ function unlockedFor(state: WarfrontState, owner: number): readonly string[] {
     return state.research[owner]?.unlocked ?? [];
 }
 
-export function unitWeapon(state: WarfrontState, unit: UnitState): WeaponProfile | null {
-    const def = UNIT_TYPES[unit.type];
-    if (def.weapon === 'none') return null;
-    const stats = effectiveUnitStats(unit.type, unlockedFor(state, unit.owner));
+function weaponFrom(
+    weapon: 'direct' | 'arc' | 'none',
+    stats: { weaponRange: number; weaponDamage: number; fireIntervalSec: number },
+    aoe: number,
+    projectileSpeed: number
+): WeaponProfile | null {
+    if (weapon === 'none') return null;
     return {
-        weapon: def.weapon,
+        weapon,
         range: stats.weaponRange,
         damage: stats.weaponDamage,
         fireIntervalSec: stats.fireIntervalSec,
-        aoe: def.aoe,
-        projectileSpeed: def.projectileSpeed
+        aoe,
+        projectileSpeed
     };
+}
+
+export function unitWeapon(state: WarfrontState, unit: UnitState): WeaponProfile | null {
+    const def = UNIT_TYPES[unit.type];
+    return weaponFrom(
+        def.weapon,
+        effectiveUnitStats(unit.type, unlockedFor(state, unit.owner)),
+        def.aoe,
+        def.projectileSpeed
+    );
 }
 
 export function structureWeapon(state: WarfrontState, structure: StructureState): WeaponProfile | null {
     const def = STRUCTURE_TYPES[structure.type];
-    if (def.weapon === 'none') return null;
-    const stats = effectiveStructureStats(structure.type, unlockedFor(state, structure.owner));
-    return {
-        weapon: def.weapon,
-        range: stats.weaponRange,
-        damage: stats.weaponDamage,
-        fireIntervalSec: stats.fireIntervalSec,
-        aoe: def.aoe,
-        projectileSpeed: def.projectileSpeed
-    };
+    return weaponFrom(
+        def.weapon,
+        effectiveStructureStats(structure.type, unlockedFor(state, structure.owner)),
+        def.aoe,
+        def.projectileSpeed
+    );
 }
 
 /** Find an enemy within range; deterministic (nearest, id tie-break). */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDamageToStructure } from '$lib/game/simulation/damage';
+import { applyDamageToStructure } from '$lib/game/simulation/combat/damage';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 

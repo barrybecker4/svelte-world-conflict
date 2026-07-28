@@ -1,4 +1,5 @@
-import { canStartResearch, type ResearchProjectId } from '$lib/game/constants/researchProjects';
+import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
+import { canStartResearch } from '$lib/game/constants/researchEligibility';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { AiView } from '$lib/game/ai/aiView';
 import {

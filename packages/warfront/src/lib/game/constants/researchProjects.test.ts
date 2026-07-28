@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
     EXTRACTION_UPGRADE_MULTIPLIER,
-    POWER_UPGRADE_MULTIPLIER,
+    POWER_UPGRADE_MULTIPLIER
+} from '$lib/game/constants/researchProjects';
+import {
     canContinueResearch,
-    canResearch,
     canStartResearch,
     economyUpgradeForStructure,
     hasResearch,
     isEconomyUpgradeActive,
     prereqsMet,
     researchCompleteToast
-} from '$lib/game/constants/researchProjects';
+} from '$lib/game/constants/researchEligibility';
 import {
     effectiveUnitStats,
     hpTopUpForUnit,
@@ -83,8 +84,12 @@ describe('canStartResearch / OR prerequisites', () => {
     });
 
     it('blocks advancedArtillery until advancedDefense is unlocked', () => {
-        expect(canResearch([], 'advancedArtillery')).toBe(false);
-        expect(canResearch(['advancedDefense'], 'advancedArtillery')).toBe(true);
+        expect(canStartResearch([], 'advancedArtillery')).toBe(false);
+        expect(canStartResearch(['advancedDefense'], 'advancedArtillery')).toBe(true);
+    });
+
+    it('canContinueResearch shares canStartResearch gates', () => {
+        expect(canContinueResearch).toBe(canStartResearch);
     });
 
     it('blocks already-unlocked projects from starting', () => {
@@ -144,6 +149,12 @@ describe('tech tree layout', () => {
         expect(seg.from.y).toBeCloseTo(0);
         expect(seg.to.x).toBeCloseTo(220 - NODE_HALF_W);
         expect(seg.to.y).toBeCloseTo(0);
+    });
+
+    it('completes layout without throwing (cycle guard keeps levels finite)', () => {
+        expect(() => calculateTechTreeLayout()).not.toThrow();
+        const nodes = calculateTechTreeLayout();
+        expect(nodes.every(n => Number.isFinite(n.level))).toBe(true);
     });
 
     it('keeps edge endpoints outside node half-extents', () => {

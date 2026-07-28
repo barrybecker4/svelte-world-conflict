@@ -1,4 +1,4 @@
-import { researchCompleteToast } from '$lib/game/constants/researchProjects';
+import { researchCompleteToast } from '$lib/game/constants/researchEligibility';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { SOUNDS, type SoundType } from '$lib/client/audio/sounds';
 import { computeStateUpdateEffects } from '$lib/client/gameSession/stateUpdateEffects';

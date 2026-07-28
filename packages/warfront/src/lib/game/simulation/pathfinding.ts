@@ -9,6 +9,8 @@ import {
     worldToCol,
     worldToRow
 } from '$lib/game/maps/grid';
+import { MinHeap } from '$lib/game/simulation/minHeap';
+import { smoothPath } from '$lib/game/simulation/pathSmooth';
 
 interface PathNode {
     col: number;
@@ -16,46 +18,6 @@ interface PathNode {
     g: number;
     f: number;
     parent: PathNode | null;
-}
-
-/** Binary min-heap keyed on f-score. */
-class MinHeap {
-    private items: PathNode[] = [];
-
-    get size(): number {
-        return this.items.length;
-    }
-
-    push(node: PathNode): void {
-        this.items.push(node);
-        let i = this.items.length - 1;
-        while (i > 0) {
-            const parent = (i - 1) >> 1;
-            if (this.items[parent]!.f <= this.items[i]!.f) break;
-            [this.items[parent], this.items[i]] = [this.items[i]!, this.items[parent]!];
-            i = parent;
-        }
-    }
-
-    pop(): PathNode | undefined {
-        const top = this.items[0];
-        const last = this.items.pop();
-        if (this.items.length > 0 && last) {
-            this.items[0] = last;
-            let i = 0;
-            for (;;) {
-                const left = i * 2 + 1;
-                const right = left + 1;
-                let smallest = i;
-                if (left < this.items.length && this.items[left]!.f < this.items[smallest]!.f) smallest = left;
-                if (right < this.items.length && this.items[right]!.f < this.items[smallest]!.f) smallest = right;
-                if (smallest === i) break;
-                [this.items[smallest], this.items[i]] = [this.items[i]!, this.items[smallest]!];
-                i = smallest;
-            }
-        }
-        return top;
-    }
 }
 
 const SQRT2 = Math.SQRT2;
@@ -99,7 +61,7 @@ export function findPath(
 
     const cols = arena.cols;
     const bestG = new Map<number, number>();
-    const open = new MinHeap();
+    const open = new MinHeap<PathNode>();
     const startNode: PathNode = {
         col: startCol,
         row: startRow,
@@ -175,58 +137,4 @@ export function findPath(
         result[result.length - 1] = { x: target.x, y: target.y };
     }
     return result;
-}
-
-/** String-pulling: drop intermediate cells when a straight line is clear. */
-function smoothPath(
-    arena: ArenaState,
-    cells: Array<{ col: number; row: number }>,
-    canCrossWater: boolean
-): Array<{ col: number; row: number }> {
-    if (cells.length <= 2) return cells;
-    const result: Array<{ col: number; row: number }> = [cells[0]!];
-    let anchor = 0;
-    for (let i = 2; i < cells.length; i++) {
-        if (!lineClear(arena, cells[anchor]!, cells[i]!, canCrossWater)) {
-            result.push(cells[i - 1]!);
-            anchor = i - 1;
-        }
-    }
-    result.push(cells[cells.length - 1]!);
-    return result;
-}
-
-/** Supercover line walk between cell centers; true when every touched cell is passable. */
-function lineClear(
-    arena: ArenaState,
-    a: { col: number; row: number },
-    b: { col: number; row: number },
-    canCrossWater: boolean
-): boolean {
-    let x0 = a.col;
-    let y0 = a.row;
-    const x1 = b.col;
-    const y1 = b.row;
-    const dx = Math.abs(x1 - x0);
-    const dy = Math.abs(y1 - y0);
-    const sx = x0 < x1 ? 1 : -1;
-    const sy = y0 < y1 ? 1 : -1;
-    let err = dx - dy;
-
-    for (;;) {
-        if (!isCellPassable(arena, x0, y0, canCrossWater)) return false;
-        if (x0 === x1 && y0 === y1) return true;
-        const e2 = 2 * err;
-        if (e2 > -dy) {
-            // Check the orthogonal neighbors crossed on diagonal steps.
-            if (e2 < dx && !isCellPassable(arena, x0 + sx, y0, canCrossWater)) return false;
-            err -= dy;
-            x0 += sx;
-        }
-        if (e2 < dx) {
-            if (e2 > -dy && !isCellPassable(arena, x0, y0 + sy, canCrossWater)) return false;
-            err += dx;
-            y0 += sy;
-        }
-    }
 }

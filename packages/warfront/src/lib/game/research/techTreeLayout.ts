@@ -36,6 +36,7 @@ function calculateLevels(
     const getLevel = (id: ResearchProjectId): number => {
         const cached = levelMemo.get(id);
         if (cached !== undefined) return cached;
+        // Cycle in requires: treat as root so layout still completes (catalog must stay acyclic).
         if (visiting.has(id)) return 0;
         visiting.add(id);
 

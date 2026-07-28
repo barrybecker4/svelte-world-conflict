@@ -1,10 +1,8 @@
-import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
-
-const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
+import { cellCenterX, cellCenterY, worldToCol, worldToRow } from '$lib/game/maps/grid';
 
 export interface VisionGrid {
     cols: number;
@@ -23,15 +21,15 @@ export function computeVision(state: WarfrontState, viewerSlot: number): VisionG
     const visible = new Uint8Array(cols * rows);
 
     const reveal = (x: number, y: number, range: number) => {
-        const minCol = Math.max(0, Math.floor((x - range) / CELL));
-        const maxCol = Math.min(cols - 1, Math.floor((x + range) / CELL));
-        const minRow = Math.max(0, Math.floor((y - range) / CELL));
-        const maxRow = Math.min(rows - 1, Math.floor((y + range) / CELL));
+        const minCol = Math.max(0, worldToCol(x - range));
+        const maxCol = Math.min(cols - 1, worldToCol(x + range));
+        const minRow = Math.max(0, worldToRow(y - range));
+        const maxRow = Math.min(rows - 1, worldToRow(y + range));
         const r2 = range * range;
         for (let row = minRow; row <= maxRow; row++) {
-            const cy = row * CELL + CELL / 2;
+            const cy = cellCenterY(row);
             for (let col = minCol; col <= maxCol; col++) {
-                const cx = col * CELL + CELL / 2;
+                const cx = cellCenterX(col);
                 const dx = cx - x;
                 const dy = cy - y;
                 if (dx * dx + dy * dy <= r2) {
@@ -60,8 +58,8 @@ export function computeVision(state: WarfrontState, viewerSlot: number): VisionG
 }
 
 export function isPointVisible(grid: VisionGrid, x: number, y: number): boolean {
-    const col = Math.floor(x / CELL);
-    const row = Math.floor(y / CELL);
+    const col = worldToCol(x);
+    const row = worldToRow(y);
     if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows) return false;
     return grid.visible[row * grid.cols + col] === 1;
 }
