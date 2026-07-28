@@ -9,6 +9,9 @@ export interface ThemePalette {
     blockedA: number;
     blockedB: number;
     blockedEdge: number;
+    /** Water / river fill. */
+    waterA: number;
+    waterB: number;
     /** Mine deposit crystal color. */
     mineColor: number;
     mineGlow: number;
@@ -25,6 +28,8 @@ export const THEMES: Record<ArenaTheme, ThemePalette> = {
         blockedA: 0x5c4630,
         blockedB: 0x3e2f20,
         blockedEdge: 0x2c2115,
+        waterA: 0x3a6e8a,
+        waterB: 0x2a5570,
         mineColor: 0x35d0a0,
         mineGlow: 0x8ffce0,
         void: 0x14100a,
@@ -37,6 +42,8 @@ export const THEMES: Record<ArenaTheme, ThemePalette> = {
         blockedA: 0x37536b,
         blockedB: 0x1e3348,
         blockedEdge: 0x142433,
+        waterA: 0x4a7a9a,
+        waterB: 0x2e5a78,
         mineColor: 0x38b6ff,
         mineGlow: 0xa8e4ff,
         void: 0x0a1218,
@@ -49,9 +56,25 @@ export const THEMES: Record<ArenaTheme, ThemePalette> = {
         blockedA: 0xd4491f,
         blockedB: 0x7a1f10,
         blockedEdge: 0x40120a,
+        waterA: 0x2a3848,
+        waterB: 0x1a2838,
         mineColor: 0xffb020,
         mineGlow: 0xffe08a,
         void: 0x120c0e,
         gridLine: 0x00000020
+    },
+    wetland: {
+        groundA: 0x4a6b45,
+        groundB: 0x62855a,
+        groundSpeckle: 0x3a5535,
+        blockedA: 0x4a4038,
+        blockedB: 0x322a24,
+        blockedEdge: 0x221c18,
+        waterA: 0x2e6f9e,
+        waterB: 0x1e5578,
+        mineColor: 0x5ec8a0,
+        mineGlow: 0xa8f0d0,
+        void: 0x0c1410,
+        gridLine: 0x00000018
     }
 };

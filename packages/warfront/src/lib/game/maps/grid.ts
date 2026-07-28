@@ -1,6 +1,6 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { ArenaState } from '$lib/game/entities/gameTypes';
-import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
+import { normalizeArenaWalkable, normalizeArenaWater } from '$lib/game/maps/normalizeArena';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 
@@ -28,6 +28,7 @@ export function inBounds(arena: Pick<ArenaState, 'cols' | 'rows'>, col: number, 
     return col >= 0 && row >= 0 && col < arena.cols && row < arena.rows;
 }
 
+/** Hard-block check (rocks/structures). Does not consider water. */
 export function isCellWalkable(arena: ArenaState, col: number, row: number): boolean {
     if (!inBounds(arena, col, row)) return false;
     const grid = normalizeArenaWalkable(arena);
@@ -38,6 +39,36 @@ export function isWorldWalkable(arena: ArenaState, x: number, y: number): boolea
     return isCellWalkable(arena, worldToCol(x), worldToRow(y));
 }
 
+export function isCellWater(arena: ArenaState, col: number, row: number): boolean {
+    if (!inBounds(arena, col, row)) return false;
+    const grid = normalizeArenaWater(arena);
+    return grid[cellIndex(arena, col, row)] === 1;
+}
+
+export function isWorldWater(arena: ArenaState, x: number, y: number): boolean {
+    return isCellWater(arena, worldToCol(x), worldToRow(y));
+}
+
+/** Dry land: walkable and not water. Structures and mines require land. */
+export function isCellLand(arena: ArenaState, col: number, row: number): boolean {
+    return isCellWalkable(arena, col, row) && !isCellWater(arena, col, row);
+}
+
+export function isWorldLand(arena: ArenaState, x: number, y: number): boolean {
+    return isCellLand(arena, worldToCol(x), worldToRow(y));
+}
+
+/** Unit movement passability: hard blocks always fail; water needs canCrossWater. */
+export function isCellPassable(arena: ArenaState, col: number, row: number, canCrossWater: boolean): boolean {
+    if (!isCellWalkable(arena, col, row)) return false;
+    if (isCellWater(arena, col, row) && !canCrossWater) return false;
+    return true;
+}
+
+export function isWorldPassable(arena: ArenaState, x: number, y: number, canCrossWater: boolean): boolean {
+    return isCellPassable(arena, worldToCol(x), worldToRow(y), canCrossWater);
+}
+
 /** Clamp a world position to arena bounds with a small margin. */
 export function clampToArena(arena: ArenaState, x: number, y: number, margin = 8): { x: number; y: number } {
     return {
@@ -46,11 +77,17 @@ export function clampToArena(arena: ArenaState, x: number, y: number, margin = 8
     };
 }
 
-/** Spiral-search for the nearest walkable cell center from a world position. */
-export function findNearestWalkable(arena: ArenaState, x: number, y: number): { x: number; y: number } {
+type CellPredicate = (arena: ArenaState, col: number, row: number) => boolean;
+
+function findNearestMatching(
+    arena: ArenaState,
+    x: number,
+    y: number,
+    predicate: CellPredicate
+): { x: number; y: number } {
     const startCol = worldToCol(x);
     const startRow = worldToRow(y);
-    if (isCellWalkable(arena, startCol, startRow)) return { x, y };
+    if (predicate(arena, startCol, startRow)) return { x, y };
 
     for (let radius = 1; radius < Math.max(arena.cols, arena.rows); radius++) {
         for (let dr = -radius; dr <= radius; dr++) {
@@ -58,13 +95,33 @@ export function findNearestWalkable(arena: ArenaState, x: number, y: number): { 
                 if (Math.max(Math.abs(dr), Math.abs(dc)) !== radius) continue;
                 const col = startCol + dc;
                 const row = startRow + dr;
-                if (isCellWalkable(arena, col, row)) {
+                if (predicate(arena, col, row)) {
                     return { x: cellCenterX(col), y: cellCenterY(row) };
                 }
             }
         }
     }
     return { x, y };
+}
+
+/** Spiral-search for the nearest hard-walkable cell (may be water). */
+export function findNearestWalkable(arena: ArenaState, x: number, y: number): { x: number; y: number } {
+    return findNearestMatching(arena, x, y, isCellWalkable);
+}
+
+/** Spiral-search for nearest dry land (structures / mines). */
+export function findNearestLand(arena: ArenaState, x: number, y: number): { x: number; y: number } {
+    return findNearestMatching(arena, x, y, isCellLand);
+}
+
+/** Spiral-search for nearest cell the unit can enter. */
+export function findNearestPassable(
+    arena: ArenaState,
+    x: number,
+    y: number,
+    canCrossWater: boolean
+): { x: number; y: number } {
+    return findNearestMatching(arena, x, y, (a, c, r) => isCellPassable(a, c, r, canCrossWater));
 }
 
 /** Mark all cells whose center lies within the circle as blocked (0) or walkable (1). */
@@ -114,6 +171,56 @@ export function paintRect(
             const ccy = cellCenterY(row);
             if (ccx >= x && ccx <= x + w && ccy >= y && ccy <= y + h) {
                 walkable[row * cols + col] = value;
+            }
+        }
+    }
+}
+
+/**
+ * Paint cells within `halfWidth` of the segment (ax,ay)→(bx,by), including rounded ends.
+ * Used for river spokes.
+ */
+export function paintCapsule(
+    grid: ArrayLike<number> & { [n: number]: number },
+    cols: number,
+    rows: number,
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    halfWidth: number,
+    value: 0 | 1
+): void {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    const pad = halfWidth;
+    const minCol = Math.max(0, worldToCol(Math.min(ax, bx) - pad));
+    const maxCol = Math.min(cols - 1, worldToCol(Math.max(ax, bx) + pad));
+    const minRow = Math.max(0, worldToRow(Math.min(ay, by) - pad));
+    const maxRow = Math.min(rows - 1, worldToRow(Math.max(ay, by) + pad));
+    const hw2 = halfWidth * halfWidth;
+
+    for (let row = minRow; row <= maxRow; row++) {
+        for (let col = minCol; col <= maxCol; col++) {
+            const px = cellCenterX(col);
+            const py = cellCenterY(row);
+            let dist2: number;
+            if (len2 < 1e-6) {
+                const ex = px - ax;
+                const ey = py - ay;
+                dist2 = ex * ex + ey * ey;
+            } else {
+                let t = ((px - ax) * dx + (py - ay) * dy) / len2;
+                t = Math.max(0, Math.min(1, t));
+                const cx = ax + t * dx;
+                const cy = ay + t * dy;
+                const ex = px - cx;
+                const ey = py - cy;
+                dist2 = ex * ex + ey * ey;
+            }
+            if (dist2 <= hw2) {
+                grid[row * cols + col] = value;
             }
         }
     }

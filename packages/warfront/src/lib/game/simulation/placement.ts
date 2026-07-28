@@ -1,6 +1,6 @@
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { Mine, StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { cellIndex, inBounds, isCellWalkable, worldToCol, worldToRow } from '$lib/game/maps/grid';
+import { cellIndex, inBounds, isCellLand, worldToCol, worldToRow } from '$lib/game/maps/grid';
 import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { distSq } from '$lib/game/simulation/entityHelpers';
@@ -54,7 +54,7 @@ export function validatePlacement(state: WarfrontState, type: StructureTypeId, x
         return { ok: false, x, y, mine: null, reason: 'Out of bounds' };
     }
 
-    // All covered cells must be walkable terrain.
+    // All covered cells must be dry land (not water or hard blocks).
     const minCol = worldToCol(x - def.radius);
     const maxCol = worldToCol(x + def.radius);
     const minRow = worldToRow(y - def.radius);
@@ -65,7 +65,7 @@ export function validatePlacement(state: WarfrontState, type: StructureTypeId, x
             const cx = col * CELL + CELL / 2;
             const cy = row * CELL + CELL / 2;
             if (distSq(cx, cy, x, y) > r2) continue;
-            if (!inBounds(state.arena, col, row) || !isCellWalkable(state.arena, col, row)) {
+            if (!inBounds(state.arena, col, row) || !isCellLand(state.arena, col, row)) {
                 return { ok: false, x, y, mine: null, reason: 'Terrain blocked' };
             }
         }

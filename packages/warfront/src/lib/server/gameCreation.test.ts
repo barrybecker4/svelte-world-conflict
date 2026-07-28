@@ -62,7 +62,7 @@ describe('determineGameAttributes', () => {
 
     it('rejects too many active slots', () => {
         const players: Player[] = [];
-        const slots: PlayerSlot[] = Array.from({ length: 7 }, (_, i) => ({
+        const slots: PlayerSlot[] = Array.from({ length: WARFRONT_CONSTANTS.MAX_PLAYERS + 1 }, (_, i) => ({
             slotIndex: i,
             type: 'Open' as const
         }));

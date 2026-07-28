@@ -93,6 +93,35 @@ export function generateBlockedTexture(theme: ThemePalette, seed: number): Textu
     return Texture.from(canvas);
 }
 
+/** Tileable texture for water / rivers. */
+export function generateWaterTexture(theme: ThemePalette, seed: number): Texture {
+    const canvas = document.createElement('canvas');
+    canvas.width = TILE;
+    canvas.height = TILE;
+    const ctx = canvas.getContext('2d')!;
+    const image = ctx.createImageData(TILE, TILE);
+
+    const noise = createFbmNoise(seed + 4401, 4);
+    const a = hexToRgb(theme.waterA);
+    const b = hexToRgb(theme.waterB);
+
+    for (let y = 0; y < TILE; y++) {
+        for (let x = 0; x < TILE; x++) {
+            const u = x / TILE;
+            const v = y / TILE;
+            const n = noise(u, v);
+            const rgb = mix(a, b, 0.35 + n * 0.65);
+            const i = (y * TILE + x) * 4;
+            image.data[i] = rgb[0];
+            image.data[i + 1] = rgb[1];
+            image.data[i + 2] = rgb[2];
+            image.data[i + 3] = 255;
+        }
+    }
+    ctx.putImageData(image, 0, 0);
+    return Texture.from(canvas);
+}
+
 /** Soft radial scorch decal stamped where shells land. */
 export function generateScorchTexture(): Texture {
     const size = 64;

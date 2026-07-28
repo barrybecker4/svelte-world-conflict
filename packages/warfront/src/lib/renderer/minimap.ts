@@ -2,6 +2,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
+import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
 import type { CameraState } from '$lib/client/camera/camera';
 import { terrainObstacleWalkable } from '$lib/renderer/renderHelpers';
@@ -31,8 +32,18 @@ export class Minimap {
         ctx.fillStyle = cssColor(theme.groundA);
         ctx.fillRect(0, 0, cache.width, cache.height);
 
-        ctx.fillStyle = cssColor(theme.blockedB);
+        ctx.fillStyle = cssColor(theme.waterB);
         const arena = state.arena;
+        const water = normalizeArenaWater(arena);
+        for (let row = 0; row < arena.rows; row++) {
+            for (let col = 0; col < arena.cols; col++) {
+                if (water[row * arena.cols + col] === 1) {
+                    ctx.fillRect(col * CELL * sx, row * CELL * sy, Math.ceil(CELL * sx), Math.ceil(CELL * sy));
+                }
+            }
+        }
+
+        ctx.fillStyle = cssColor(theme.blockedB);
         const walkable = terrainObstacleWalkable(state);
         for (let row = 0; row < arena.rows; row++) {
             for (let col = 0; col < arena.cols; col++) {

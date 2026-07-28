@@ -11,8 +11,8 @@ export function normalizeAutoBuild(value: unknown): UnitTypeId[] {
     return [];
 }
 
-function attachWalkableGrid(arena: ArenaState, grid: Uint8Array): void {
-    Object.defineProperty(arena, 'walkableGrid', {
+function attachGrid(arena: ArenaState, key: 'walkableGrid' | 'waterGrid', grid: Uint8Array): void {
+    Object.defineProperty(arena, key, {
         value: grid,
         writable: true,
         enumerable: false,
@@ -32,8 +32,28 @@ export function normalizeArenaWalkable(arena: ArenaState): Uint8Array {
     }
 
     const grid = unpackWalkable(arena.walkable, cellCount);
-    attachWalkableGrid(arena, grid);
+    attachGrid(arena, 'walkableGrid', grid);
     return grid;
+}
+
+/** Ensure arena.water is packed (or empty) and waterGrid is decoded. Missing water → all dry. */
+export function normalizeArenaWater(arena: ArenaState): Uint8Array {
+    const cellCount = arena.cols * arena.rows;
+    const existing = arena.waterGrid;
+    if (existing && existing.length === cellCount) {
+        return existing;
+    }
+
+    if (arena.water) {
+        const grid = unpackWalkable(arena.water, cellCount);
+        attachGrid(arena, 'waterGrid', grid);
+        return grid;
+    }
+
+    const dry = new Uint8Array(cellCount);
+    arena.water = packWalkable(dry);
+    attachGrid(arena, 'waterGrid', dry);
+    return dry;
 }
 
 /** Re-pack walkable string from the runtime grid after mutations. */
@@ -46,6 +66,7 @@ export function syncWalkablePacked(arena: ArenaState): void {
 /** Normalize every arena on a game state (KV/WS load, clone). */
 export function normalizeWarfrontState(state: WarfrontState): WarfrontState {
     normalizeArenaWalkable(state.arena);
+    normalizeArenaWater(state.arena);
     for (const structure of Object.values(state.structures)) {
         structure.autoBuild = normalizeAutoBuild(structure.autoBuild);
         // Drop legacy per-plant assignment (collective active set lives on ResearchState).

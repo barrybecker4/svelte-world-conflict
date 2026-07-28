@@ -80,6 +80,16 @@ export interface ArenaState {
      * Populated by {@link normalizeArenaWalkable}.
      */
     walkableGrid?: Uint8Array;
+    /**
+     * Water bit-pack (base64): bit 1 = water, 0 = dry; row-major.
+     * Absent or empty means no water (legacy arenas). Prefer {@link waterGrid} at runtime.
+     */
+    water?: string;
+    /**
+     * Runtime decoded water grid (0|1 per cell). Omitted from JSON / wire payloads.
+     * Populated by {@link normalizeArenaWater}.
+     */
+    waterGrid?: Uint8Array;
     mines: Mine[];
     /** Spawn position (HQ location) per slot index actually in use. */
     spawns: Array<{ x: number; y: number }>;

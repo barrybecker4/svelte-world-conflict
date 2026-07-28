@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { applyPlaceStructure } from '$lib/game/actions/commands';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
 import { MINE_SNAP_DIST, validatePlacement } from '$lib/game/simulation/placement';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
@@ -65,6 +67,30 @@ describe('validatePlacement', () => {
         expect(result.mine?.id).toBe(mine.id);
         expect(result.x).toBe(mine.x);
         expect(result.y).toBe(mine.y);
+    });
+
+    it('rejects placement on water cells', () => {
+        const state = makeTestState(1, { arenaId: 'rivergate' });
+        const water = normalizeArenaWater(state.arena);
+        const margin = 4;
+        let waterCol = -1;
+        let waterRow = -1;
+        for (let row = margin; row < state.arena.rows - margin; row++) {
+            for (let col = margin; col < state.arena.cols - margin; col++) {
+                if (water[row * state.arena.cols + col] === 1) {
+                    waterCol = col;
+                    waterRow = row;
+                    break;
+                }
+            }
+            if (waterCol >= 0) break;
+        }
+        expect(waterCol).toBeGreaterThanOrEqual(0);
+        const x = waterCol * WARFRONT_CONSTANTS.CELL_SIZE + WARFRONT_CONSTANTS.CELL_SIZE / 2;
+        const y = waterRow * WARFRONT_CONSTANTS.CELL_SIZE + WARFRONT_CONSTANTS.CELL_SIZE / 2;
+        const result = validatePlacement(state, 'powerPlant', x, y);
+        expect(result.ok).toBe(false);
+        expect(result.reason).toBe('Terrain blocked');
     });
 });
 

@@ -1,9 +1,11 @@
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { ArenaState } from '$lib/game/entities/gameTypes';
 import {
     cellCenterX,
     cellCenterY,
-    findNearestWalkable,
-    isCellWalkable,
+    findNearestPassable,
+    isCellPassable,
+    isCellWater,
     worldToCol,
     worldToRow
 } from '$lib/game/maps/grid';
@@ -57,6 +59,7 @@ class MinHeap {
 }
 
 const SQRT2 = Math.SQRT2;
+const WATER_PATH_COST = WARFRONT_CONSTANTS.WATER_PATH_COST;
 
 function heuristic(col: number, row: number, goalCol: number, goalRow: number): number {
     const dx = Math.abs(col - goalCol);
@@ -64,8 +67,13 @@ function heuristic(col: number, row: number, goalCol: number, goalRow: number): 
     return dx + dy + (SQRT2 - 2) * Math.min(dx, dy);
 }
 
+function stepCost(arena: ArenaState, col: number, row: number, diagonal: boolean): number {
+    const base = diagonal ? SQRT2 : 1;
+    return isCellWater(arena, col, row) ? base * WATER_PATH_COST : base;
+}
+
 /**
- * A* over the walkability grid with octile movement.
+ * A* over the passability grid with octile movement.
  * Returns world-coordinate waypoints (smoothed), or null when unreachable.
  * Capped at maxExpansions to bound worst-case CPU in the tick.
  */
@@ -75,10 +83,11 @@ export function findPath(
     fromY: number,
     toX: number,
     toY: number,
+    canCrossWater = false,
     maxExpansions = 6000
 ): Array<{ x: number; y: number }> | null {
-    const target = findNearestWalkable(arena, toX, toY);
-    const start = findNearestWalkable(arena, fromX, fromY);
+    const target = findNearestPassable(arena, toX, toY, canCrossWater);
+    const start = findNearestPassable(arena, fromX, fromY, canCrossWater);
     const startCol = worldToCol(start.x);
     const startRow = worldToRow(start.y);
     const goalCol = worldToCol(target.x);
@@ -126,14 +135,14 @@ export function findPath(
                 if (dr === 0 && dc === 0) continue;
                 const ncol = current.col + dc;
                 const nrow = current.row + dr;
-                if (!isCellWalkable(arena, ncol, nrow)) continue;
+                if (!isCellPassable(arena, ncol, nrow, canCrossWater)) continue;
                 // No corner cutting on diagonals.
                 if (dr !== 0 && dc !== 0) {
-                    if (!isCellWalkable(arena, current.col + dc, current.row)) continue;
-                    if (!isCellWalkable(arena, current.col, current.row + dr)) continue;
+                    if (!isCellPassable(arena, current.col + dc, current.row, canCrossWater)) continue;
+                    if (!isCellPassable(arena, current.col, current.row + dr, canCrossWater)) continue;
                 }
-                const stepCost = dr !== 0 && dc !== 0 ? SQRT2 : 1;
-                const g = current.g + stepCost;
+                const diagonal = dr !== 0 && dc !== 0;
+                const g = current.g + stepCost(arena, ncol, nrow, diagonal);
                 const key = nrow * cols + ncol;
                 const existing = bestG.get(key);
                 if (existing !== undefined && existing <= g) continue;
@@ -159,10 +168,10 @@ export function findPath(
     }
     cells.reverse();
 
-    const waypoints = smoothPath(arena, cells);
+    const waypoints = smoothPath(arena, cells, canCrossWater);
     const result = waypoints.map(c => ({ x: cellCenterX(c.col), y: cellCenterY(c.row) }));
     if (goalNode) {
-        // Land exactly on the requested point when it is walkable.
+        // Land exactly on the requested point when it is passable.
         result[result.length - 1] = { x: target.x, y: target.y };
     }
     return result;
@@ -171,13 +180,14 @@ export function findPath(
 /** String-pulling: drop intermediate cells when a straight line is clear. */
 function smoothPath(
     arena: ArenaState,
-    cells: Array<{ col: number; row: number }>
+    cells: Array<{ col: number; row: number }>,
+    canCrossWater: boolean
 ): Array<{ col: number; row: number }> {
     if (cells.length <= 2) return cells;
     const result: Array<{ col: number; row: number }> = [cells[0]!];
     let anchor = 0;
     for (let i = 2; i < cells.length; i++) {
-        if (!lineClear(arena, cells[anchor]!, cells[i]!)) {
+        if (!lineClear(arena, cells[anchor]!, cells[i]!, canCrossWater)) {
             result.push(cells[i - 1]!);
             anchor = i - 1;
         }
@@ -186,8 +196,13 @@ function smoothPath(
     return result;
 }
 
-/** Supercover line walk between cell centers; true when every touched cell is walkable. */
-function lineClear(arena: ArenaState, a: { col: number; row: number }, b: { col: number; row: number }): boolean {
+/** Supercover line walk between cell centers; true when every touched cell is passable. */
+function lineClear(
+    arena: ArenaState,
+    a: { col: number; row: number },
+    b: { col: number; row: number },
+    canCrossWater: boolean
+): boolean {
     let x0 = a.col;
     let y0 = a.row;
     const x1 = b.col;
@@ -199,17 +214,17 @@ function lineClear(arena: ArenaState, a: { col: number; row: number }, b: { col:
     let err = dx - dy;
 
     for (;;) {
-        if (!isCellWalkable(arena, x0, y0)) return false;
+        if (!isCellPassable(arena, x0, y0, canCrossWater)) return false;
         if (x0 === x1 && y0 === y1) return true;
         const e2 = 2 * err;
         if (e2 > -dy) {
             // Check the orthogonal neighbors crossed on diagonal steps.
-            if (e2 < dx && !isCellWalkable(arena, x0 + sx, y0)) return false;
+            if (e2 < dx && !isCellPassable(arena, x0 + sx, y0, canCrossWater)) return false;
             err -= dy;
             x0 += sx;
         }
         if (e2 < dx) {
-            if (e2 > -dy && !isCellWalkable(arena, x0, y0 + sy)) return false;
+            if (e2 > -dy && !isCellPassable(arena, x0, y0 + sy, canCrossWater)) return false;
             err += dx;
             y0 += sy;
         }

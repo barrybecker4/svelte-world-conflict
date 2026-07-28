@@ -2,7 +2,12 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { clampToArena, findNearestWalkable, isWorldWalkable } from '$lib/game/maps/grid';
+import {
+    clampToArena,
+    findNearestPassable,
+    isWorldPassable,
+    isWorldWater
+} from '$lib/game/maps/grid';
 import { findPath } from '$lib/game/simulation/pathfinding';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
@@ -13,7 +18,8 @@ const C = WARFRONT_CONSTANTS;
 /** Assign a fresh path toward (x, y), or clear movement when pathing fails. */
 export function setUnitDestination(state: WarfrontState, unit: UnitState, x: number, y: number): void {
     const target = clampToArena(state.arena, x, y);
-    const path = findPath(state.arena, unit.x, unit.y, target.x, target.y);
+    const canCrossWater = UNIT_TYPES[unit.type].canCrossWater;
+    const path = findPath(state.arena, unit.x, unit.y, target.x, target.y, canCrossWater);
     unit.path = path;
 }
 
@@ -25,8 +31,12 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
     if (!unit.path || unit.path.length === 0) return true;
 
     const def = UNIT_TYPES[unit.type];
-    const speed =
+    const canCrossWater = def.canCrossWater;
+    let speed =
         effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).speed * dtSec;
+    if (isWorldWater(state.arena, unit.x, unit.y)) {
+        speed *= C.WATER_SPEED_FACTOR;
+    }
     let waypoint = unit.path[0]!;
     let dToWaypoint = dist(unit.x, unit.y, waypoint.x, waypoint.y);
 
@@ -73,16 +83,16 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
     let nx = unit.x + dirX * step;
     let ny = unit.y + dirY * step;
 
-    // Never steer into blocked terrain; fall back to axis-projected moves.
-    if (!isWorldWalkable(state.arena, nx, ny)) {
-        if (isWorldWalkable(state.arena, unit.x + dirX * step, unit.y)) {
+    // Never steer into impassable terrain; fall back to axis-projected moves.
+    if (!isWorldPassable(state.arena, nx, ny, canCrossWater)) {
+        if (isWorldPassable(state.arena, unit.x + dirX * step, unit.y, canCrossWater)) {
             nx = unit.x + dirX * step;
             ny = unit.y;
-        } else if (isWorldWalkable(state.arena, unit.x, unit.y + dirY * step)) {
+        } else if (isWorldPassable(state.arena, unit.x, unit.y + dirY * step, canCrossWater)) {
             nx = unit.x;
             ny = unit.y + dirY * step;
         } else {
-            const safe = findNearestWalkable(state.arena, unit.x, unit.y);
+            const safe = findNearestPassable(state.arena, unit.x, unit.y, canCrossWater);
             nx = safe.x;
             ny = safe.y;
         }
@@ -99,6 +109,7 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
 
 /** Idle units drift apart slightly when overlapping (post-production pileups). */
 export function stepIdleSeparation(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
+    const canCrossWater = UNIT_TYPES[unit.type].canCrossWater;
     let sepX = 0;
     let sepY = 0;
     hash.forEachInRadius(unit.x, unit.y, C.SEPARATION_RADIUS * 0.8, (other, d2) => {
@@ -117,7 +128,7 @@ export function stepIdleSeparation(state: WarfrontState, unit: UnitState, hash: 
         effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).speed * dtSec * 0.5;
     const nx = unit.x + (sepX / mag) * speed;
     const ny = unit.y + (sepY / mag) * speed;
-    if (isWorldWalkable(state.arena, nx, ny)) {
+    if (isWorldPassable(state.arena, nx, ny, canCrossWater)) {
         const clamped = clampToArena(state.arena, nx, ny);
         unit.x = clamped.x;
         unit.y = clamped.y;

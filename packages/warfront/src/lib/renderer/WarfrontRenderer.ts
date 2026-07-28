@@ -13,6 +13,7 @@ import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from 
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
+import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/vision';
 import { clampCamera, createCamera, type CameraState } from '$lib/client/camera/camera';
 import {
@@ -32,13 +33,14 @@ import {
 import { updateExperimentalBodyFx } from '$lib/renderer/experimentalBodyFx';
 import { updateStructureOverlay, updateUnitOverlay } from '$lib/renderer/entityOverlays';
 import { ProjectileLayer } from '$lib/renderer/projectileLayer';
-import { blockedCellRuns, hashString, lerpAngle, terrainObstacleWalkable } from '$lib/renderer/renderHelpers';
+import { blockedCellRuns, hashString, lerpAngle, terrainObstacleWalkable, waterCellRuns } from '$lib/renderer/renderHelpers';
 import { THEMES, type ThemePalette } from '$lib/renderer/themes';
 import {
     generateBlockedTexture,
     generateGlowTexture,
     generateGroundTexture,
-    generateScorchTexture
+    generateScorchTexture,
+    generateWaterTexture
 } from '$lib/renderer/textures';
 import { rallyMarkersForSelection } from '$lib/game/ui/rallyPoints';
 import { mulberry32 } from '$lib/renderer/noise';
@@ -229,6 +231,7 @@ export class WarfrontRenderer {
         const seed = Math.floor(seedRand() * 1e9);
         const groundTexture = generateGroundTexture(this.theme, seed);
         const blockedTexture = generateBlockedTexture(this.theme, seed + 1);
+        const waterTexture = generateWaterTexture(this.theme, seed + 2);
 
         const ground = new TilingSprite({ texture: groundTexture, width: state.arena.width, height: state.arena.height });
         this.terrainLayer.addChild(ground);
@@ -244,9 +247,18 @@ export class WarfrontRenderer {
         grid.stroke({ width: 1, color: 0x000000, alpha: 0.07 });
         this.terrainLayer.addChild(grid);
 
+        // Rivers / water (under rocks so blocked terrain still reads on top).
+        const arena = state.arena;
+        const waterGrid = normalizeArenaWater(arena);
+        const water = new Graphics();
+        for (const run of waterCellRuns(waterGrid, arena.cols, arena.rows)) {
+            water.rect(run.col * CELL, run.row * CELL, run.widthCells * CELL, CELL);
+        }
+        water.fill({ texture: waterTexture });
+        this.terrainLayer.addChild(water);
+
         // Impassable terrain: natural obstacles only (structure footprints stay pathfinding-blocked).
         const blocked = new Graphics();
-        const arena = state.arena;
         const walkable = terrainObstacleWalkable(state);
         for (const run of blockedCellRuns(walkable, arena.cols, arena.rows)) {
             blocked.rect(run.col * CELL, run.row * CELL, run.widthCells * CELL, CELL);

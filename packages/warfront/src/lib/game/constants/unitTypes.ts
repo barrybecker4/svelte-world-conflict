@@ -38,6 +38,8 @@ export interface UnitTypeDef {
     projectileSpeed: number;
     /** Engineer: build power (progress contribution multiplier). */
     buildPower: number;
+    /** May path and move through water cells (ford). */
+    canCrossWater: boolean;
     /** Requires this research project to be unlocked (null = always available). */
     requiresResearch: ResearchProjectId | null;
 }
@@ -57,6 +59,7 @@ function unit(partial: UnitOverrides): UnitTypeDef {
         aoe: 0,
         projectileSpeed: 0,
         buildPower: 0,
+        canCrossWater: false,
         requiresResearch: null,
         ...partial
     };
@@ -73,7 +76,8 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         speed: 55,
         radius: 9,
         visionRange: 180,
-        buildPower: 1
+        buildPower: 1,
+        canCrossWater: true
     }),
     scout: unit({
         id: 'scout',
@@ -88,7 +92,8 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         weapon: 'direct',
         weaponRange: 90,
         weaponDamage: 4,
-        fireIntervalSec: 0.7
+        fireIntervalSec: 0.7,
+        canCrossWater: true
     }),
     tank: unit({
         id: 'tank',

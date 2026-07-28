@@ -1,6 +1,6 @@
 # Warfront
 
-Supreme Commander–inspired land RTS for 1–6 players (humans or AI). Build bases, stream mass and energy, lasso armies across a zoomable battlefield, and destroy enemy HQs. Original procedural art via PixiJS — no third-party game assets.
+Supreme Commander–inspired land RTS for 1–8 players (humans or AI). Build bases, stream mass and energy, lasso armies across a zoomable battlefield, and destroy enemy HQs. Original procedural art via PixiJS — no third-party game assets.
 
 ## Development
 

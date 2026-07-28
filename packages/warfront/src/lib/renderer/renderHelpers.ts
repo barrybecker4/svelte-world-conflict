@@ -193,3 +193,20 @@ export function blockedCellRuns(
     }
     return runs;
 }
+
+/** Horizontal run-length encode of water (1) cells. */
+export function waterCellRuns(water: ArrayLike<number>, cols: number, rows: number): BlockedRun[] {
+    const runs: BlockedRun[] = [];
+    for (let row = 0; row < rows; row++) {
+        let runStart = -1;
+        for (let col = 0; col <= cols; col++) {
+            const isWater = col < cols && water[row * cols + col] === 1;
+            if (isWater && runStart < 0) runStart = col;
+            if (!isWater && runStart >= 0) {
+                runs.push({ col: runStart, row, widthCells: col - runStart });
+                runStart = -1;
+            }
+        }
+    }
+    return runs;
+}

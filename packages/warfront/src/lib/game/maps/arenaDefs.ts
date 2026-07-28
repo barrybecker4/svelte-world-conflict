@@ -1,6 +1,6 @@
-export type ArenaId = 'dustbowl' | 'frostRift' | 'cinderfields';
+export type ArenaId = 'saltFlats' | 'dustbowl' | 'frostRift' | 'cinderfields' | 'rivergate';
 
-export type ArenaTheme = 'desert' | 'frozen' | 'volcanic';
+export type ArenaTheme = 'desert' | 'frozen' | 'volcanic' | 'wetland';
 
 export interface BlockedCircle {
     kind: 'circle';
@@ -30,6 +30,25 @@ export interface MineZone {
     count: number;
 }
 
+/** Hex-spoke rivers radiating from a dry center; bridges are mid-spoke dry gaps. */
+export interface WaterLayout {
+    /** Dry contested center radius as fraction of arena width. */
+    dryCenterFr: number;
+    /** River half-width as fraction of arena width. */
+    riverHalfWidthFr: number;
+    /** Bridge center distance from map center as fraction of arena width. */
+    bridgeRadiusFr: number;
+    /** Half-length of bridge gap along the spoke (fraction of width). */
+    bridgeHalfLenFr: number;
+    /** Half-width of bridge gap across the river (fraction of width). */
+    bridgeHalfWidthFr: number;
+    /**
+     * Spoke angles in degrees (from +x, CCW). Rivers run from dry center to beyond
+     * the map edge so wedges stay sealed.
+     */
+    spokeAnglesDeg: number[];
+}
+
 export interface ArenaDef {
     id: ArenaId;
     name: string;
@@ -42,22 +61,57 @@ export interface ArenaDef {
     maxPlayers: number;
     /** Impassable terrain, mirrored/symmetric by hand. */
     features: BlockedFeature[];
+    /** Optional rivers / bridges (Rivergate). */
+    water?: WaterLayout;
     /** Spawn points as fractions; first N used for N players. */
     spawns: Array<{ fx: number; fy: number }>;
     /** Zones where mines are randomly scattered (beyond the 2 guaranteed per spawn). */
     mineZones: MineZone[];
 }
 
+/** Six hex-ring spawn positions at radius `r` from center (fractional). */
+function hexSpawns(r: number): Array<{ fx: number; fy: number }> {
+    const out: Array<{ fx: number; fy: number }> = [];
+    for (let i = 0; i < 6; i++) {
+        const rad = (i * 60 * Math.PI) / 180;
+        // Scale Y so the ring is circular in world space on non-square maps.
+        out.push({ fx: 0.5 + Math.cos(rad) * r, fy: 0.5 + Math.sin(rad) * r * (160 / 120) });
+    }
+    return out;
+}
+
 export const ARENAS: Record<ArenaId, ArenaDef> = {
+    saltFlats: {
+        id: 'saltFlats',
+        name: 'Salt Flats',
+        theme: 'desert',
+        description: 'Tiny open salt plain. Nowhere to hide. Best for 1v1.',
+        cols: 70,
+        rows: 52,
+        minPlayers: 1,
+        maxPlayers: 2,
+        features: [
+            { kind: 'circle', fx: 0.5, fy: 0.5, fr: 0.05 },
+            { kind: 'circle', fx: 0.35, fy: 0.65, fr: 0.028 }
+        ],
+        spawns: [
+            { fx: 0.14, fy: 0.18 },
+            { fx: 0.86, fy: 0.82 }
+        ],
+        mineZones: [
+            { fx: 0.5, fy: 0.28, fr: 0.1, count: 2 },
+            { fx: 0.5, fy: 0.72, fr: 0.1, count: 2 }
+        ]
+    },
     dustbowl: {
         id: 'dustbowl',
         name: 'Dustbowl',
         theme: 'desert',
-        description: 'Small open desert. Fast expansions, faster rushes. Best for 2-3 players.',
+        description: 'Small open desert. Fast expansions, faster rushes. Best for 2-4 players.',
         cols: 100,
         rows: 75,
         minPlayers: 1,
-        maxPlayers: 3,
+        maxPlayers: 4,
         features: [
             { kind: 'circle', fx: 0.5, fy: 0.5, fr: 0.06 },
             { kind: 'circle', fx: 0.3, fy: 0.72, fr: 0.035 },
@@ -66,7 +120,8 @@ export const ARENAS: Record<ArenaId, ArenaDef> = {
         spawns: [
             { fx: 0.12, fy: 0.15 },
             { fx: 0.88, fy: 0.85 },
-            { fx: 0.12, fy: 0.85 }
+            { fx: 0.12, fy: 0.85 },
+            { fx: 0.88, fy: 0.15 }
         ],
         mineZones: [
             { fx: 0.5, fy: 0.22, fr: 0.1, count: 3 },
@@ -115,11 +170,11 @@ export const ARENAS: Record<ArenaId, ArenaDef> = {
         id: 'cinderfields',
         name: 'Cinderfields',
         theme: 'volcanic',
-        description: 'Sprawling volcanic wasteland with a mine-rich outer ring. Up to 6 players.',
+        description: 'Sprawling volcanic wasteland with a mine-rich outer ring. Up to 8 players.',
         cols: 200,
         rows: 150,
         minPlayers: 1,
-        maxPlayers: 6,
+        maxPlayers: 8,
         features: [
             // Central caldera
             { kind: 'circle', fx: 0.5, fy: 0.5, fr: 0.075 },
@@ -139,7 +194,9 @@ export const ARENAS: Record<ArenaId, ArenaDef> = {
             { fx: 0.28, fy: 0.1 },
             { fx: 0.72, fy: 0.9 },
             { fx: 0.72, fy: 0.1 },
-            { fx: 0.28, fy: 0.9 }
+            { fx: 0.28, fy: 0.9 },
+            { fx: 0.5, fy: 0.08 },
+            { fx: 0.5, fy: 0.92 }
         ],
         mineZones: [
             { fx: 0.5, fy: 0.5, fr: 0.13, count: 4 },
@@ -149,6 +206,37 @@ export const ARENAS: Record<ArenaId, ArenaDef> = {
             { fx: 0.88, fy: 0.22, fr: 0.07, count: 2 },
             { fx: 0.12, fy: 0.78, fr: 0.07, count: 2 },
             { fx: 0.88, fy: 0.78, fr: 0.07, count: 2 }
+        ]
+    },
+    rivergate: {
+        id: 'rivergate',
+        name: 'Rivergate',
+        theme: 'wetland',
+        description:
+            'Six wedges split by rivers to the edge. Cross bridges — or ford with engineers and scouts. 1-6 players.',
+        cols: 160,
+        rows: 120,
+        minPlayers: 1,
+        maxPlayers: 6,
+        features: [
+            // Light rocks in wedges (between rivers)
+            { kind: 'circle', fx: 0.5 + 0.22, fy: 0.5, fr: 0.022 },
+            { kind: 'circle', fx: 0.5 - 0.11, fy: 0.5 + 0.19, fr: 0.02 },
+            { kind: 'circle', fx: 0.5 - 0.11, fy: 0.5 - 0.19, fr: 0.02 }
+        ],
+        water: {
+            dryCenterFr: 0.12,
+            riverHalfWidthFr: 0.028,
+            bridgeRadiusFr: 0.28,
+            bridgeHalfLenFr: 0.018,
+            bridgeHalfWidthFr: 0.038,
+            // Between hex spawns so each wedge is sealed to the edge
+            spokeAnglesDeg: [30, 90, 150, 210, 270, 330]
+        },
+        spawns: hexSpawns(0.34),
+        mineZones: [
+            { fx: 0.5, fy: 0.5, fr: 0.1, count: 4 },
+            ...hexSpawns(0.2).map(s => ({ fx: s.fx, fy: s.fy, fr: 0.06, count: 2 }))
         ]
     }
 };

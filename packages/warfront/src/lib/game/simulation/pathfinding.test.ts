@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { ArenaState } from '$lib/game/entities/gameTypes';
-import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
+import { normalizeArenaWalkable, normalizeArenaWater, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
 import { packWalkable } from '$lib/game/maps/walkablePack';
 import { findPath } from '$lib/game/simulation/pathfinding';
 
@@ -20,6 +20,7 @@ function makeArena(cols: number, rows: number): ArenaState {
         spawns: []
     };
     normalizeArenaWalkable(arena);
+    normalizeArenaWater(arena);
     return arena;
 }
 
@@ -27,6 +28,12 @@ function block(arena: ArenaState, col: number, row: number): void {
     const grid = normalizeArenaWalkable(arena);
     grid[row * arena.cols + col] = 0;
     syncWalkablePacked(arena);
+}
+
+function flood(arena: ArenaState, col: number, row: number): void {
+    const grid = normalizeArenaWater(arena);
+    grid[row * arena.cols + col] = 1;
+    arena.water = packWalkable(grid);
 }
 
 function center(col: number, row: number): { x: number; y: number } {
@@ -92,5 +99,41 @@ describe('findPath', () => {
         expect(path).not.toBeNull();
         // A straight unobstructed line should collapse to very few waypoints.
         expect(path!.length).toBeLessThanOrEqual(3);
+    });
+
+    it('blocks non-amphibious units from crossing open water', () => {
+        const arena = makeArena(20, 10);
+        // Vertical river with no bridge.
+        for (let row = 0; row < 10; row++) flood(arena, 10, row);
+
+        const from = center(2, 5);
+        const to = center(17, 5);
+        const tankPath = findPath(arena, from.x, from.y, to.x, to.y, false);
+        expect(tankPath).not.toBeNull();
+        const tankLast = tankPath![tankPath!.length - 1]!;
+        expect(Math.floor(tankLast.x / CELL)).toBeLessThan(10);
+
+        const scoutPath = findPath(arena, from.x, from.y, to.x, to.y, true);
+        expect(scoutPath).not.toBeNull();
+        const scoutLast = scoutPath![scoutPath!.length - 1]!;
+        expect(Math.hypot(scoutLast.x - to.x, scoutLast.y - to.y)).toBeLessThan(CELL);
+    });
+
+    it('lets non-amphibious units cross via a bridge gap', () => {
+        const arena = makeArena(20, 10);
+        for (let row = 0; row < 10; row++) flood(arena, 10, row);
+        // Bridge at row 5.
+        const water = normalizeArenaWater(arena);
+        water[5 * arena.cols + 10] = 0;
+        arena.water = packWalkable(water);
+
+        const from = center(2, 5);
+        const to = center(17, 5);
+        const path = findPath(arena, from.x, from.y, to.x, to.y, false);
+        expect(path).not.toBeNull();
+        const last = path![path!.length - 1]!;
+        expect(Math.hypot(last.x - to.x, last.y - to.y)).toBeLessThan(CELL);
+        // Reached the far bank (open water alone cannot).
+        expect(Math.floor(last.x / CELL)).toBeGreaterThan(10);
     });
 });

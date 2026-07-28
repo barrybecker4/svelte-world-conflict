@@ -1,5 +1,5 @@
 export const WARFRONT_CONSTANTS = {
-    MAX_PLAYERS: 6,
+    MAX_PLAYERS: 8,
     MIN_PLAYERS: 1,
 
     TICK_RATE_HZ: 10,
@@ -7,6 +7,11 @@ export const WARFRONT_CONSTANTS = {
 
     /** Walkability grid cell size in world units (px at zoom 1). */
     CELL_SIZE: 32,
+
+    /** Amphibious units move this fraction of speed while fording water. */
+    WATER_SPEED_FACTOR: 0.55,
+    /** A* step cost multiplier for water cells (amphibious prefer bridges when comparable). */
+    WATER_PATH_COST: 1.8,
 
     COUNTDOWN_SECONDS: 3,
 

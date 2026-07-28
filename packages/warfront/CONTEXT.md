@@ -5,7 +5,13 @@ Supreme Commander–inspired land RTS: streaming mass/energy, HQ elimination, an
 ## Language
 
 **Arena**:
-The land battlefield (walkability grid + theme). Players see a camera viewport; the minimap shows the full arena.
+The land battlefield (walkability grid + optional water + theme). Players see a camera viewport; the minimap shows the full arena.
+
+**River / water**:
+Terrain that most units cannot enter. **Engineers** and **Scouts** may **ford** water at reduced speed; all other units must cross at a **bridge**.
+
+**Bridge**:
+A fixed dry land gap across a river. Bridges are map features (not buildable). Structures may be placed on bridges; they count as land.
 
 **HQ (Command Nexus)**:
 Each player's starting fortified headquarters. Unrebuildable — destroy it and that player is eliminated.
@@ -17,7 +23,7 @@ Streaming resources. Extractors and power plants produce income per second; cons
 A mass deposit on the map. Build a **Mass Extractor** on it to harvest.
 
 **Engineer**:
-Construction unit. Places structure blueprints and builds them over time; multiple engineers can assist the same job. Right-click a damaged own unit or complete structure to **repair** it (same build power and resource drain as construction). On-site builders show a **build beam** (power line) to the target while contributing build power. Queued blueprints (not yet begun) cannot be damaged by enemies; once construction progress starts they can be destroyed.
+Construction unit. Places structure blueprints and builds them over time; multiple engineers can assist the same job. Right-click a damaged own unit or complete structure to **repair** it (same build power and resource drain as construction). On-site builders show a **build beam** (power line) to the target while contributing build power. Queued blueprints (not yet begun) cannot be damaged by enemies; once construction progress starts they can be destroyed. Engineers can **ford** rivers (reduced speed); they cannot build on water.
 
 **Land Factory**:
 Produces combat and support units; can **auto-build** one or more chosen types (round-robin) whenever idle and resources allow.
@@ -56,7 +62,7 @@ Cosmetic explosion scorch marks on the arena. Lobby setting controls how long th
 
 ## Match rules
 
-- Free-for-all, 1–6 players (human or AI). Last player with a standing HQ wins.
+- Free-for-all, 1–8 players (human or AI). Last player with a standing HQ wins.
 - Eliminated players lose all remaining units and structures.
 - Unit cap per player (default 100, configurable 25–2000).
 - Game speed is a lobby setting (default 1×); typical match length ~15–25 minutes at 1×.
@@ -65,11 +71,13 @@ Cosmetic explosion scorch marks on the arena. Lobby setting controls how long th
 
 | Id | Name | Theme | Players |
 | --- | --- | --- | --- |
-| `dustbowl` | Dustbowl | Desert | 1–3 |
+| `saltFlats` | Salt Flats | Desert | 1–2 |
+| `dustbowl` | Dustbowl | Desert | 1–4 |
 | `frostRift` | Frost Rift | Frozen | 2–4 |
-| `cinderfields` | Cinderfields | Volcanic | 1–6 |
+| `cinderfields` | Cinderfields | Volcanic | 1–8 |
+| `rivergate` | Rivergate | Wetland | 1–6 |
 
-Mines are scattered randomly inside designated zones each match; spawn positions are symmetric.
+Mines are scattered randomly inside designated zones each match; spawn positions are symmetric. Rivergate splits the map into six wedges with rivers to the edge and one fixed bridge per spoke; engineers and scouts can ford water.
 
 ## Units and structures
 
