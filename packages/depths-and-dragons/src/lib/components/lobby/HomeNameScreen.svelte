@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
+    import { Button, BackToGamesLink } from 'shared-ui';
     import { GAME_TAGLINE, GAME_TITLE } from '$lib/config/gameBranding';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
@@ -14,6 +14,7 @@
 
 <div class="home-screen-bg">
     <div class="name-screen">
+        <BackToGamesLink variant="overlay" />
         <h1>{GAME_TITLE}</h1>
         <p class="tagline">{GAME_TAGLINE}</p>
         <form
@@ -48,6 +49,7 @@
         background-repeat: no-repeat;
     }
     .name-screen {
+        position: relative;
         min-height: 100vh;
         display: flex;
         flex-direction: column;

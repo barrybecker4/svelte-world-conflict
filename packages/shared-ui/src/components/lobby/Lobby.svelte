@@ -2,6 +2,7 @@
     import type { Snippet } from 'svelte';
     import type { LobbyGameRow, LobbyGamesManagerLike } from '../../lobby/types';
     import Button from '../ui/Button.svelte';
+    import BackToGamesLink from '../ui/BackToGamesLink.svelte';
     import NameInput from '../ui/NameInput.svelte';
     import Spinner from '../ui/Spinner.svelte';
     import EditablePlayerName from './EditablePlayerName.svelte';
@@ -90,6 +91,7 @@
 
 <div class="lobby-overlay">
     {#if showNameInput}
+        <BackToGamesLink variant="overlay" />
         <NameInput
             value={playerName}
             onsubmit={({ name }) => onNameSubmit(name)}

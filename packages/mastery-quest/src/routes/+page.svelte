@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Button, Panel, HostSignInPrompt } from 'shared-ui';
+    import { Button, Panel, HostSignInPrompt, BackToGamesLink } from 'shared-ui';
     import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
     import { GAME_TITLE, GAME_IDENTIFIER } from '$lib/config/gameBranding';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
@@ -101,6 +101,9 @@
 </svelte:head>
 
 <main class="home-page">
+    <div class="home-back">
+        <BackToGamesLink />
+    </div>
     <header class="hero">
         <h1>Mastery Quest</h1>
         <p class="tagline">AI-powered learning races. Be the first to achieve mastery!</p>
@@ -201,12 +204,16 @@
 
 <style>
     .home-page {
+        position: relative;
         max-width: 640px;
         margin: 0 auto;
         padding: 2rem 1rem;
         display: flex;
         flex-direction: column;
         gap: 1.5rem;
+    }
+    .home-back {
+        align-self: flex-start;
     }
     .hero {
         text-align: center;

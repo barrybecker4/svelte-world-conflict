@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Lobby, Home, Button, useLobbyHomePage } from 'shared-ui';
+    import { Lobby, Home, Button, useLobbyHomePage, NameGateScreen } from 'shared-ui';
     import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS } from '$lib/game/constants';
     import { clampMaxPlayers } from '$lib/game/gameOptions';
     import { createClientStorage } from 'multiplayer-framework/shared';
@@ -80,22 +80,15 @@
 
 {#if lobby.view === 'name'}
     <div class="name-screen">
-        <h1>{GAME_TITLE}</h1>
-        <p>Enter your name to continue</p>
-        <form
-            class="name-form"
-            onsubmit={e => {
-                e.preventDefault();
-                const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
-                    | HTMLInputElement
-                    | undefined;
-                if (input?.value?.trim()) lobby.handleNameSubmit(input.value.trim());
-            }}
+        <NameGateScreen
+            gameTitle={GAME_TITLE}
+            bind:playerName={lobby.playerName}
+            onsubmit={lobby.handleNameSubmit}
         >
-            <input type="text" name="name" placeholder="Player name..." bind:value={lobby.playerName} />
-            <Button variant="primary" type="submit">Continue</Button>
-        </form>
-        <LegalFooter compact />
+            {#snippet footer()}
+                <LegalFooter compact />
+            {/snippet}
+        </NameGateScreen>
     </div>
 {:else if lobby.view === 'home'}
     <div class="home-wrap">
@@ -151,13 +144,6 @@
 
 <style>
     .name-screen {
-        min-height: 100dvh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 1rem;
-        padding: 1rem;
         background: linear-gradient(135deg, #1b222c 0%, #1a2e3d 50%, #1b222c 100%);
     }
 
@@ -179,21 +165,6 @@
 
     .home-legal :global(.legal-footer) {
         pointer-events: auto;
-    }
-
-    .name-form {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        width: min(100%, 20rem);
-    }
-
-    .name-form input {
-        padding: 0.65rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid var(--color-border, #3a4556);
-        background: var(--color-surface-raised, #252d3a);
-        color: #fafafa;
     }
 
     .lobby-page {

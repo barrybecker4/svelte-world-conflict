@@ -2,7 +2,7 @@
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
     import { base } from '$app/paths';
-    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal } from 'shared-ui';
+    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, NameGateScreen } from 'shared-ui';
     import { Button } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
@@ -158,21 +158,11 @@
 
 {#if view === 'name'}
     <div class="name-screen">
-        <h1>Quantum tic-tac-toe</h1>
-        <p>Enter your name to continue</p>
-        <form
-            class="name-form"
-            onsubmit={e => {
-                e.preventDefault();
-                const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem(
-                    'name'
-                ) as HTMLInputElement | null;
-                if (input?.value?.trim()) handleNameSubmit(input.value.trim());
-            }}
-        >
-            <input type="text" name="name" placeholder="Player name..." bind:value={playerName} />
-            <Button variant="primary" type="submit">Continue</Button>
-        </form>
+        <NameGateScreen
+            gameTitle="Quantum tic-tac-toe"
+            bind:playerName
+            onsubmit={handleNameSubmit}
+        />
     </div>
 {:else if view === 'home'}
     {#if error}
@@ -234,32 +224,6 @@
 {/if}
 
 <style>
-    .name-screen {
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-    }
-    .name-screen h1 {
-        margin: 0 0 0.5rem;
-        font-size: 1.75rem;
-    }
-    .name-form {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        width: 100%;
-        max-width: 280px;
-    }
-    .name-form input {
-        padding: 0.5rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid #374151;
-        background: #1f2937;
-        color: #f3f4f6;
-    }
     .lobby-page {
         min-height: 100vh;
         padding: 1rem;

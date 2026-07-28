@@ -7,6 +7,8 @@ export { default as Button } from './components/ui/Button.svelte';
 export { default as CopyToClipboardButton } from './components/ui/CopyToClipboardButton.svelte';
 export { default as IconButton } from './components/ui/IconButton.svelte';
 export { default as NameInput } from './components/ui/NameInput.svelte';
+export { default as BackToGamesLink } from './components/ui/BackToGamesLink.svelte';
+export { GAMES_LANDING_URL } from './constants/urls';
 export { default as TruncatedName } from './components/ui/TruncatedName.svelte';
 export { default as Modal } from './components/ui/Modal.svelte';
 export { default as Panel } from './components/ui/Panel.svelte';
@@ -72,6 +74,7 @@ export { useAudio, type AudioState } from './composables/useAudio';
 // Home Components
 export { default as HomeQuickJoin } from './components/home/HomeQuickJoin.svelte';
 export { default as Home } from './components/home/Home.svelte';
+export { default as NameGateScreen } from './components/home/NameGateScreen.svelte';
 
 // Lobby Components
 export { default as Lobby } from './components/lobby/Lobby.svelte';

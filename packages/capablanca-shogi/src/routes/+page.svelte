@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal } from 'shared-ui';
+    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, BackToGamesLink } from 'shared-ui';
     import { Button } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
@@ -149,6 +149,7 @@
 
 {#if view === 'name'}
     <div class="name-screen">
+        <BackToGamesLink variant="overlay" />
         <h1 class="title">Capablanca<br />Shogi Chess</h1>
         <p class="tagline">Shogi drops on a 10×8 Capablanca board</p>
         <form
@@ -226,6 +227,7 @@
 
 <style>
     .name-screen {
+        position: relative;
         min-height: 100vh;
         display: flex;
         flex-direction: column;

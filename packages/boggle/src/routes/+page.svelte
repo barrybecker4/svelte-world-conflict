@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage } from 'shared-ui';
+    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import {
         DEFAULT_BOARD_SIZE,
@@ -134,22 +134,15 @@
 
 {#if lobby.view === 'name'}
     <div class="name-screen">
-        <h1>{GAME_TITLE}</h1>
-        <p>Enter your name to continue</p>
-        <form
-            class="name-form"
-            onsubmit={e => {
-                e.preventDefault();
-                const input = (e.currentTarget.elements as HTMLFormControlsCollection).namedItem('name') as
-                    | HTMLInputElement
-                    | undefined;
-                if (input?.value?.trim()) lobby.handleNameSubmit(input.value.trim());
-            }}
+        <NameGateScreen
+            gameTitle={GAME_TITLE}
+            bind:playerName={lobby.playerName}
+            onsubmit={lobby.handleNameSubmit}
         >
-            <input type="text" name="name" placeholder="Player name..." bind:value={lobby.playerName} />
-            <Button variant="primary" type="submit">Continue</Button>
-        </form>
-        <LegalFooter compact />
+            {#snippet footer()}
+                <LegalFooter compact />
+            {/snippet}
+        </NameGateScreen>
     </div>
 {:else if lobby.view === 'home'}
     <div class="home-wrap">
@@ -213,13 +206,6 @@
 
 <style>
     .name-screen {
-        min-height: 100dvh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 1rem;
-        padding: 1rem;
         background-image:
             linear-gradient(135deg, rgba(9, 9, 11, 0.72), rgba(24, 24, 27, 0.48)), url('/images/boggle-home-bg.png');
         background-size: cover;
@@ -244,21 +230,6 @@
 
     .home-legal :global(.legal-footer) {
         pointer-events: auto;
-    }
-
-    .name-form {
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        width: min(100%, 20rem);
-    }
-
-    .name-form input {
-        padding: 0.65rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid #3f3f46;
-        background: #18181b;
-        color: #fafafa;
     }
 
     .dialog-backdrop {

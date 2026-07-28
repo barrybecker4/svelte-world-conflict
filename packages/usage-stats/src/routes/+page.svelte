@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { Button, Spinner } from 'shared-ui';
+    import { Button, Spinner, BackToGamesLink } from 'shared-ui';
     import UsageStatsView from '$lib/components/UsageStatsView.svelte';
     import type { UsageStatsResponse } from '$lib/types';
 
@@ -49,6 +49,7 @@
 
 <div class="page">
     <header class="page-header">
+        <BackToGamesLink />
         <h1>Usage Stats</h1>
         <p class="subtitle">Cross-game activity for the last 14 days</p>
     </header>
@@ -83,8 +84,14 @@
     }
 
     .page-header {
+        position: relative;
         margin-bottom: 24px;
         text-align: center;
+    }
+
+    .page-header :global(.back-to-games-link) {
+        display: inline-flex;
+        margin-bottom: 12px;
     }
 
     .page-header h1 {

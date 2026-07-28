@@ -1,5 +1,6 @@
 <script lang="ts">
     import Button from './Button.svelte';
+    import BackToGamesLink from './BackToGamesLink.svelte';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     interface Props {
@@ -12,6 +13,8 @@
         maxlength?: number;
         title?: string;
         buttonText?: string;
+        /** When true, shows a reciprocal link to the multiplayer games hub. */
+        showBackToGames?: boolean;
         onsubmit?: (detail: { name: string }) => void;
     }
 
@@ -25,6 +28,7 @@
         maxlength = PLAYER_NAME_MAX_LENGTH,
         title = 'Enter Your Name',
         buttonText = 'Continue',
+        showBackToGames = false,
         onsubmit
     }: Props = $props();
 
@@ -72,6 +76,11 @@
 </script>
 
 <div class="name-input-container">
+    {#if showBackToGames}
+        <div class="name-input-back">
+            <BackToGamesLink />
+        </div>
+    {/if}
     {#if title}
         <h2>{title}</h2>
     {/if}
@@ -107,9 +116,14 @@
 
 <style>
     .name-input-container {
+        position: relative;
         text-align: center;
         max-width: 400px;
         margin: 0 auto;
+    }
+
+    .name-input-back {
+        margin-bottom: 1rem;
     }
 
     h2 {

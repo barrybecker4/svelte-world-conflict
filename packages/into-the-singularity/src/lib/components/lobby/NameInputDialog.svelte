@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { BackToGamesLink } from 'shared-ui';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
     interface Props {
@@ -19,6 +20,7 @@
 </script>
 
 <div class="name-input-overlay">
+    <BackToGamesLink variant="overlay" />
     <div class="name-input-container">
         <h2>Enter Your Name</h2>
         <form

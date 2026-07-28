@@ -37,7 +37,11 @@
 
 {#if page.showNameInput}
     <div class="name-entry-screen">
-        <NameInput onsubmit={page.handleNameSubmitFromInput} title="Enter Your Callsign" />
+        <NameInput
+        onsubmit={page.handleNameSubmitFromInput}
+        title="Enter Your Callsign"
+        showBackToGames={true}
+    />
     </div>
 {:else}
     <div class="page">
