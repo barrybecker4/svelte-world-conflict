@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { EconomyState } from '$lib/game/entities/gameTypes';
-    import { formatResourceStock, formatSignedRate } from '$lib/game/ui/economyDisplay';
+    import { formatResourceStock, formatSignedRate, resourceBarMetrics } from '$lib/game/ui/economyDisplay';
 
     interface Props {
         economy: EconomyState;
@@ -8,35 +8,31 @@
 
     let { economy }: Props = $props();
 
-    const massRatio = $derived(Math.min(1, economy.mass / Math.max(1, economy.massStorage)));
-    const energyRatio = $derived(Math.min(1, economy.energy / Math.max(1, economy.energyStorage)));
-    const massNet = $derived(economy.massIncome - economy.massDrain * economy.stallFactor);
-    const energyNet = $derived(economy.energyIncome - economy.energyDrain * economy.stallFactor);
-    const stalled = $derived(economy.stallFactor < 0.999);
+    const metrics = $derived(resourceBarMetrics(economy));
 </script>
 
 <div class="resource-bar" data-testid="resource-bar">
     <div class="resource mass" title="Mass — build extractors on deposits to increase income">
         <span class="resource-icon mass-icon"></span>
         <div class="resource-meter">
-            <div class="meter-track"><div class="meter-fill mass-fill" style="width: {massRatio * 100}%"></div></div>
+            <div class="meter-track"><div class="meter-fill mass-fill" style="width: {metrics.massRatio * 100}%"></div></div>
             <div class="resource-numbers">
                 <span class="stock">{formatResourceStock(economy.mass)}</span>
-                <span class="rate" class:negative={massNet < 0}>{formatSignedRate(massNet)}</span>
+                <span class="rate" class:negative={metrics.massNet < 0}>{formatSignedRate(metrics.massNet)}</span>
             </div>
         </div>
     </div>
     <div class="resource energy" title="Energy — build power plants to increase income">
         <span class="resource-icon energy-icon"></span>
         <div class="resource-meter">
-            <div class="meter-track"><div class="meter-fill energy-fill" style="width: {energyRatio * 100}%"></div></div>
+            <div class="meter-track"><div class="meter-fill energy-fill" style="width: {metrics.energyRatio * 100}%"></div></div>
             <div class="resource-numbers">
                 <span class="stock">{formatResourceStock(economy.energy)}</span>
-                <span class="rate" class:negative={energyNet < 0}>{formatSignedRate(energyNet)}</span>
+                <span class="rate" class:negative={metrics.energyNet < 0}>{formatSignedRate(metrics.energyNet)}</span>
             </div>
         </div>
     </div>
-    {#if stalled}
+    {#if metrics.stalled}
         <span class="stall-badge" title="Production is stalled — income cannot cover all drains">STALLED</span>
     {/if}
 </div>

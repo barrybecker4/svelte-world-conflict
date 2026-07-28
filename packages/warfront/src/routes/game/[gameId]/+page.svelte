@@ -3,7 +3,7 @@
     import { goto } from '$app/navigation';
     import { page } from '$app/stores';
     import { Button, LoadingState } from 'shared-ui';
-    import WarfrontGame from '$lib/components/WarfrontGame.svelte';
+    import WarfrontGame from '$lib/components/match/WarfrontGame.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import type { WarfrontState, PendingGameData } from '$lib/game/entities/gameTypes';
     import { loadGamePage } from '$lib/routes/game/loadGamePage';

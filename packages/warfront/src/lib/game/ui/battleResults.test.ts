@@ -2,11 +2,18 @@ import { describe, expect, it } from 'vitest';
 import {
     compareResultsPlayers,
     formatMatchDuration,
+    resultHeadline,
     sortedResultsPlayers
 } from '$lib/game/ui/battleResults';
 import { makeTestPlayer, makeTestState } from '$lib/game/state/testStateFactory';
 
 describe('battleResults', () => {
+    it('builds result overlay headlines', () => {
+        expect(resultHeadline(null, false)).toBe('Battle over');
+        expect(resultHeadline(0, true)).toBe('Victory');
+        expect(resultHeadline(1, false)).toBe('Defeat');
+    });
+
     it('sorts winner first, then by kills', () => {
         const a = makeTestPlayer(0);
         a.unitsKilled = 5;

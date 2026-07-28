@@ -24,13 +24,16 @@
     import CommandPanel from '$lib/components/hud/CommandPanel.svelte';
     import TechTreeOverlay from '$lib/components/hud/TechTreeOverlay.svelte';
     import MinimapPanel from '$lib/components/hud/MinimapPanel.svelte';
-    import BattleResultsTable from '$lib/components/BattleResultsTable.svelte';
+    import ResultOverlay from '$lib/components/match/ResultOverlay.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
+    import { playerCanCommand } from '$lib/game/ui/matchCommand';
+    import { shouldOpenTechTreeForSelection } from '$lib/game/research/researchPlant';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the Warfront room worker, run from the repo root:\nnpm run dev -w warfront\nThen refresh this page.';
+    const RENDERER_INIT_ERROR = 'Failed to initialize the battlefield renderer. Refresh the page and try again.';
 
     interface Props {
         gameId: string;
@@ -76,28 +79,20 @@
     );
     const localWon = $derived(latestState.winnerId !== undefined && latestState.winnerId === localSlotIndex);
 
+    function canCommand(): boolean {
+        return playerCanCommand(latestState.phase, localSlotIndex, hasResigned, isSpectating);
+    }
+
     function toggleTechTree(): void {
         if (!canCommand() && !techTreeOpen) return;
         techTreeOpen = !techTreeOpen;
     }
 
     function openTechTreeFromResearchPlant(ids: Set<string>): void {
-        if (!canCommand() || localSlotIndex === null || ids.size !== 1) return;
-        const id = ids.values().next().value;
-        if (!id) return;
-        const structure = latestState.structures[id];
-        if (
-            structure &&
-            structure.owner === localSlotIndex &&
-            structure.type === 'researchPlant' &&
-            structure.buildProgress >= 1
-        ) {
+        if (!canCommand()) return;
+        if (shouldOpenTechTreeForSelection(latestState, ids, localSlotIndex)) {
             techTreeOpen = true;
         }
-    }
-
-    function canCommand(): boolean {
-        return latestState.phase === 'playing' && localSlotIndex !== null && !hasResigned && !isSpectating;
     }
 
     function submit(action: Parameters<NonNullable<typeof session>['submit']>[0]): void {
@@ -129,6 +124,11 @@
         }
     }
 
+    function replaceMinimap(canvas: HTMLCanvasElement): void {
+        minimap?.destroy();
+        minimap = new Minimap(canvas);
+    }
+
     onMount(async () => {
         localSlotIndex = resolveLocalSlotIndex(gameId, untrack(() => initialState.players));
 
@@ -136,7 +136,10 @@
 
         renderer = new WarfrontRenderer();
         await renderer.init(rendererContainer!, untrack(() => cloneGameState(initialState)), localSlotIndex);
-        if (!renderer.app.renderer) return;
+        if (!renderer.app.renderer) {
+            roomError = RENDERER_INIT_ERROR;
+            return;
+        }
         rendererReady = true;
 
         session = new MatchSession({
@@ -198,6 +201,7 @@
         if (minimapInterval) clearInterval(minimapInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         void audioSystem.setBuildHum(false);
+        minimap?.destroy();
         controller?.destroy();
         renderer?.destroy();
         session?.destroy();
@@ -340,9 +344,7 @@
                                 worldWidth={latestState.arena.width}
                                 worldHeight={latestState.arena.height}
                                 onNavigate={(x, y) => controller?.moveCameraTo(x, y)}
-                                onCanvasReady={canvas => {
-                                    minimap = new Minimap(canvas);
-                                }}
+                                onCanvasReady={replaceMinimap}
                             />
                         </div>
                     {/if}
@@ -370,28 +372,13 @@
                     {/if}
 
                     {#if showResultOverlay && latestState.phase === 'finished'}
-                        <div class="result-overlay" data-testid="result-overlay">
-                            <div class="result-card">
-                                <h2 class:victory={localWon}>
-                                    {#if localSlotIndex === null}
-                                        Battle over
-                                    {:else if localWon}
-                                        Victory
-                                    {:else}
-                                        Defeat
-                                    {/if}
-                                </h2>
-                                {#if winnerName}
-                                    <p class="winner-line" data-testid="result-winner">
-                                        {winnerName} conquered the battlefield.
-                                    </p>
-                                {/if}
-                                <BattleResultsTable gameState={latestState} {localSlotIndex} />
-                                <button class="result-btn" onclick={handleNewGame} data-testid="result-new-game">
-                                    New Game
-                                </button>
-                            </div>
-                        </div>
+                        <ResultOverlay
+                            gameState={latestState}
+                            {localSlotIndex}
+                            {localWon}
+                            {winnerName}
+                            onNewGame={handleNewGame}
+                        />
                     {/if}
                 </div>
             {/snippet}
@@ -483,58 +470,6 @@
         font-weight: 800;
         color: #f8fafc;
         text-shadow: 0 0 32px rgba(56, 189, 248, 0.8);
-    }
-    .result-overlay {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: rgba(2, 6, 14, 0.55);
-        z-index: 30;
-    }
-    .result-card {
-        background: rgba(9, 13, 22, 0.95);
-        border: 1px solid #33415c;
-        border-radius: 14px;
-        padding: 1.5rem 1.75rem;
-        text-align: center;
-        display: flex;
-        flex-direction: column;
-        gap: 0.75rem;
-        width: min(44rem, calc(100vw - 2rem));
-        max-height: min(90dvh, 40rem);
-        overflow: auto;
-    }
-    .result-card h2 {
-        margin: 0;
-        font-size: 2.2rem;
-        color: #f87171;
-    }
-    .result-card h2.victory {
-        color: #4ade80;
-    }
-    .result-card p {
-        margin: 0;
-        color: #94a3b8;
-    }
-    .result-btn {
-        margin-top: 0.5rem;
-        padding: 0.6rem 1.4rem;
-        border-radius: 8px;
-        border: 1px solid #38bdf8;
-        background: #0c4a6e;
-        color: #e0f2fe;
-        font-weight: 600;
-        cursor: pointer;
-        min-height: 44px;
-    }
-    .result-btn:hover {
-        background: #075985;
-    }
-    .result-btn:focus-visible {
-        outline: 2px solid var(--game-accent, #38bdf8);
-        outline-offset: 2px;
     }
     .room-error-container {
         padding: 2rem;

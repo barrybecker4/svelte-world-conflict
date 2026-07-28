@@ -6,7 +6,9 @@ import {
     countCompletedResearchPlants,
     hasCompletedResearchPlant,
     queueResearchDrain,
-    setResearchActive
+    setResearchActive,
+    shouldHideCommandPanelForResearchPlant,
+    shouldOpenTechTreeForSelection
 } from '$lib/game/research/researchPlant';
 import type { DrainRequest } from '$lib/game/simulation/factorySpawn';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
@@ -82,6 +84,28 @@ describe('hasCompletedResearchPlant / countCompletedResearchPlants', () => {
         addPlant(state);
         expect(hasCompletedResearchPlant(state, 0)).toBe(true);
         expect(countCompletedResearchPlants(state, 0)).toBe(2);
+    });
+});
+
+describe('shouldOpenTechTreeForSelection / shouldHideCommandPanelForResearchPlant', () => {
+    it('opens tech tree only for a single completed owned plant', () => {
+        const state = makeTestState(1);
+        const plant = addPlant(state);
+        expect(shouldOpenTechTreeForSelection(state, new Set([plant.id]), 0)).toBe(true);
+        expect(shouldOpenTechTreeForSelection(state, new Set([plant.id]), null)).toBe(false);
+        expect(shouldOpenTechTreeForSelection(state, new Set([plant.id, 'other']), 0)).toBe(false);
+
+        plant.buildProgress = 0.4;
+        expect(shouldOpenTechTreeForSelection(state, new Set([plant.id]), 0)).toBe(false);
+    });
+
+    it('hides command panel for completed owned plant with no units', () => {
+        const state = makeTestState(1);
+        const plant = addPlant(state);
+        expect(shouldHideCommandPanelForResearchPlant(plant, 0, 0)).toBe(true);
+        expect(shouldHideCommandPanelForResearchPlant(plant, 1, 0)).toBe(false);
+        expect(shouldHideCommandPanelForResearchPlant(plant, 0, null)).toBe(false);
+        expect(shouldHideCommandPanelForResearchPlant(null, 0, 0)).toBe(false);
     });
 });
 

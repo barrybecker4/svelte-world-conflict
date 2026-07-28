@@ -25,3 +25,9 @@ export function formatMatchDuration(tick: number): string {
     }
     return `${minutes}:${String(seconds).padStart(2, '0')}`;
 }
+
+/** Result overlay title for the local player (or spectator). */
+export function resultHeadline(localSlotIndex: number | null, localWon: boolean): string {
+    if (localSlotIndex === null) return 'Battle over';
+    return localWon ? 'Victory' : 'Defeat';
+}

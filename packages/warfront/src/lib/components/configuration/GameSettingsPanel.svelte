@@ -84,7 +84,7 @@
             oninput={e => onGameSpeedChange(Number((e.target as HTMLInputElement).value))}
             data-testid="game-speed-slider"
         />
-        <span>{gameSpeed}x</span>
+        <span class="value">{gameSpeed}x</span>
     </div>
 
     <div class="setting-row">
@@ -99,7 +99,7 @@
             oninput={e => onUnitCapChange(Number((e.target as HTMLInputElement).value))}
             data-testid="unit-cap-slider"
         />
-        <span>{unitCap}</span>
+        <span class="value">{unitCap}</span>
     </div>
 
     <label class="setting-checkbox" title="Hide enemy units and buildings outside your vision range.">
@@ -237,7 +237,7 @@
     input[type='range'] {
         accent-color: var(--game-accent);
     }
-    span {
+    span.value {
         text-align: right;
         color: var(--game-accent);
         font-variant-numeric: tabular-nums;

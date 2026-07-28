@@ -12,9 +12,51 @@ import {
     hpTopUpForUnit,
     projectAffectsMaxHp
 } from '$lib/game/research/researchEffects';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
 import type { DrainRequest } from '$lib/game/simulation/factorySpawn';
+
+/** True when the structure is a completed Research Plant owned by the given seat. */
+export function isCompletedOwnedResearchPlant(
+    structure: StructureState,
+    localSlotIndex: number
+): boolean {
+    return (
+        structure.owner === localSlotIndex &&
+        structure.type === 'researchPlant' &&
+        isStructureComplete(structure) &&
+        STRUCTURE_TYPES[structure.type].researchRate > 0
+    );
+}
+
+/**
+ * True when selection is exactly one completed Research Plant owned by the local player
+ * (opens the tech tree instead of the command panel).
+ */
+export function shouldOpenTechTreeForSelection(
+    state: WarfrontState,
+    ids: Set<string>,
+    localSlotIndex: number | null
+): boolean {
+    if (localSlotIndex === null || ids.size !== 1) return false;
+    const id = ids.values().next().value;
+    if (!id) return false;
+    const structure = state.structures[id];
+    return !!structure && isCompletedOwnedResearchPlant(structure, localSlotIndex);
+}
+
+/**
+ * Hide the command panel when the only selected entity is a completed owned Research Plant
+ * (and no units are selected).
+ */
+export function shouldHideCommandPanelForResearchPlant(
+    structure: StructureState | null | undefined,
+    unitCount: number,
+    localSlotIndex: number | null
+): boolean {
+    if (localSlotIndex === null || unitCount > 0 || !structure) return false;
+    return isCompletedOwnedResearchPlant(structure, localSlotIndex);
+}
 
 /** True when the player has at least one completed Research Plant. */
 export function hasCompletedResearchPlant(state: WarfrontState, slotIndex: number): boolean {
@@ -25,14 +67,7 @@ export function hasCompletedResearchPlant(state: WarfrontState, slotIndex: numbe
 export function countCompletedResearchPlants(state: WarfrontState, slotIndex: number): number {
     let count = 0;
     for (const s of Object.values(state.structures)) {
-        if (
-            s.owner === slotIndex &&
-            s.type === 'researchPlant' &&
-            isStructureComplete(s) &&
-            STRUCTURE_TYPES[s.type].researchRate > 0
-        ) {
-            count++;
-        }
+        if (isCompletedOwnedResearchPlant(s, slotIndex)) count++;
     }
     return count;
 }

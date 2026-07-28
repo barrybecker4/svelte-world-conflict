@@ -19,10 +19,28 @@
         if (canvas) onCanvasReady(canvas);
     });
 
-    function handlePointer(event: MouseEvent): void {
+    function handlePointer(event: PointerEvent): void {
         if (!canvas) return;
         const { x, y } = worldFromMinimapEvent(event, canvas, worldWidth, worldHeight);
         onNavigate(x, y);
+    }
+
+    function onPointerDown(event: PointerEvent): void {
+        if (!canvas) return;
+        dragging = true;
+        canvas.setPointerCapture(event.pointerId);
+        handlePointer(event);
+    }
+
+    function onPointerMove(event: PointerEvent): void {
+        if (dragging) handlePointer(event);
+    }
+
+    function onPointerUp(event: PointerEvent): void {
+        dragging = false;
+        if (canvas?.hasPointerCapture(event.pointerId)) {
+            canvas.releasePointerCapture(event.pointerId);
+        }
     }
 </script>
 
@@ -32,15 +50,10 @@
     height={size}
     class="minimap"
     data-testid="minimap"
-    onmousedown={e => {
-        dragging = true;
-        handlePointer(e);
-    }}
-    onmousemove={e => {
-        if (dragging) handlePointer(e);
-    }}
-    onmouseup={() => (dragging = false)}
-    onmouseleave={() => (dragging = false)}
+    onpointerdown={onPointerDown}
+    onpointermove={onPointerMove}
+    onpointerup={onPointerUp}
+    onpointercancel={onPointerUp}
     oncontextmenu={e => e.preventDefault()}
 ></canvas>
 
@@ -52,5 +65,6 @@
         background: #0a0f18;
         cursor: crosshair;
         pointer-events: auto;
+        touch-action: none;
     }
 </style>

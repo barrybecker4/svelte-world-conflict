@@ -2,7 +2,8 @@
     import type { Snippet } from 'svelte';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { listIdleEngineers, listIdleFactories } from '$lib/client/input/selection';
-    import { countAlivePlayers } from '$lib/game/ui/selectionSummary';
+    import { playerCanCommand } from '$lib/game/ui/matchCommand';
+    import { matchStatusLabel } from '$lib/game/ui/matchStatus';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { VERSION } from '$lib/version';
@@ -47,11 +48,11 @@
 
     let showFeedbackDialog = $state(false);
 
-    const aliveCount = $derived(countAlivePlayers(gameState));
     const localPlayer = $derived(
         localSlotIndex !== null ? gameState.players.find(p => p.slotIndex === localSlotIndex) : null
     );
     const isFinished = $derived(gameState.phase === 'finished');
+    const statusLabel = $derived(matchStatusLabel(gameState, countdownText));
     const hasFreeEngineer = $derived(listIdleEngineers(gameState, localSlotIndex).length > 0);
     const canSelectFreeEngineer = $derived(
         !!onSelectFreeEngineer && !isSpectating && localSlotIndex !== null && hasFreeEngineer && !isFinished
@@ -61,7 +62,7 @@
         !!onSelectIdleFactory && !isSpectating && localSlotIndex !== null && hasIdleFactory && !isFinished
     );
     const canCommand = $derived(
-        gameState.phase === 'playing' && localSlotIndex !== null && !hasResigned && !isSpectating
+        playerCanCommand(gameState.phase, localSlotIndex, hasResigned, isSpectating)
     );
     const showTechTreeButton = $derived(!!onToggleTechTree && (canCommand || techTreeOpen));
 </script>
@@ -69,19 +70,7 @@
 <div class="panel">
     <div class="status-section">
         <span class="status-label">MATCH STATUS</span>
-        <span class="status-value">
-            {#if gameState.phase === 'countdown' && countdownText}
-                Starting in {countdownText}
-            {:else if isFinished}
-                {#if gameState.winnerId !== undefined}
-                    {gameState.players.find(p => p.slotIndex === gameState.winnerId)?.name ?? 'Commander'} wins
-                {:else}
-                    Battle over
-                {/if}
-            {:else}
-                {aliveCount} commander{aliveCount === 1 ? '' : 's'} standing
-            {/if}
-        </span>
+        <span class="status-value">{statusLabel}</span>
         {#if isSpectating && !isFinished}
             <span class="spectate-banner">Eliminated — spectating</span>
         {/if}

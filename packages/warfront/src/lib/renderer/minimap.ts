@@ -149,4 +149,9 @@ export class Minimap {
             y: (offsetY / rect.height) * state.arena.height
         };
     }
+
+    /** Drop cached terrain so a replacement Minimap can own the canvas. */
+    destroy(): void {
+        this.terrainCache = null;
+    }
 }
