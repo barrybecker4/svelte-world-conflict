@@ -1,7 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { WarfrontRoomClient } from '$lib/server/room/WarfrontRoomClient';
-import { ApiError, handleApiError } from '$lib/server/api-utils';
+import { handleApiError } from '$lib/server/api-utils';
+import { apiErrorFromRoomFailure } from '$lib/server/room/roomClientError';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
@@ -18,15 +19,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         return json({ success: true });
     } catch (error) {
-        if (error instanceof Error) {
-            const match = /WarfrontRoom resign failed \((\d+)\)/.exec(error.message);
-            if (match) {
-                const status = Number(match[1]);
-                if (status >= 400 && status < 500) {
-                    return handleApiError(new ApiError(error.message, status), 'resigning from game');
-                }
-            }
-        }
-        return handleApiError(error, 'resigning from game');
+        return handleApiError(
+            apiErrorFromRoomFailure(error, 'WarfrontRoom') ?? error,
+            'resigning from game'
+        );
     }
 };

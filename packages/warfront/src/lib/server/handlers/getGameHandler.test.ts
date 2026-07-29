@@ -1,0 +1,123 @@
+import { describe, expect, it, vi } from 'vitest';
+import { getGamePayload } from './getGameHandler';
+import { createPlayer } from '$lib/server/api-utils';
+import type { GameRecord } from '$lib/server/storage/types';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+
+function pendingRecord(): GameRecord {
+    return {
+        gameId: 'wf_1',
+        status: 'PENDING',
+        players: [createPlayer('Host', 0, false)],
+        createdAt: 10,
+        lastUpdateAt: 10,
+        gameType: 'MULTIPLAYER',
+        pendingConfiguration: {
+            playerSlots: [{ slotIndex: 0, type: 'Set', name: 'Host' }],
+            settings: {
+                arenaId: 'frostRift',
+                fogOfWar: true,
+                gameSpeed: 1,
+                unitCap: 100,
+                scorchedEarthFade: 'never'
+            }
+        }
+    };
+}
+
+describe('getGamePayload', () => {
+    it('returns not_found when missing', async () => {
+        const storage = {
+            loadGame: vi.fn(async () => null),
+            ensureRoomStarted: vi.fn()
+        };
+        expect(await getGamePayload('wf_missing', storage as never)).toEqual({ kind: 'not_found' });
+        expect(storage.ensureRoomStarted).not.toHaveBeenCalled();
+    });
+
+    it('returns PENDING payload without starting the room', async () => {
+        const record = pendingRecord();
+        const storage = {
+            loadGame: vi.fn(async () => record),
+            ensureRoomStarted: vi.fn()
+        };
+        const result = await getGamePayload('wf_1', storage as never);
+        expect(result).toEqual({
+            kind: 'ok',
+            payload: {
+                status: 'PENDING',
+                gameId: 'wf_1',
+                players: record.players,
+                pendingConfiguration: record.pendingConfiguration,
+                createdAt: 10
+            }
+        });
+        expect(storage.ensureRoomStarted).not.toHaveBeenCalled();
+    });
+
+    it('refreshes ACTIVE games from the room when state is present', async () => {
+        const state = { gameId: 'wf_1', phase: 'playing' } as WarfrontState;
+        const active: GameRecord = {
+            gameId: 'wf_1',
+            status: 'ACTIVE',
+            players: [createPlayer('Host', 0, false)],
+            createdAt: 1,
+            lastUpdateAt: 2,
+            gameType: 'MULTIPLAYER',
+            gameState: state
+        };
+        const refreshed: GameRecord = {
+            ...active,
+            gameState: { ...state, tick: 9 } as WarfrontState
+        };
+        const storage = {
+            loadGame: vi
+                .fn()
+                .mockResolvedValueOnce(active)
+                .mockResolvedValueOnce(refreshed),
+            ensureRoomStarted: vi.fn(async () => true)
+        };
+
+        const result = await getGamePayload('wf_1', storage as never);
+        expect(storage.ensureRoomStarted).toHaveBeenCalledWith('wf_1');
+        expect(storage.loadGame).toHaveBeenNthCalledWith(2, 'wf_1', { preferRoom: true });
+        expect(result).toEqual({
+            kind: 'ok',
+            payload: {
+                status: 'ACTIVE',
+                gameId: 'wf_1',
+                gameState: refreshed.gameState
+            }
+        });
+    });
+
+    it('keeps ACTIVE record when room refresh has no state', async () => {
+        const state = { gameId: 'wf_1', phase: 'playing' } as WarfrontState;
+        const active: GameRecord = {
+            gameId: 'wf_1',
+            status: 'ACTIVE',
+            players: [createPlayer('Host', 0, false)],
+            createdAt: 1,
+            lastUpdateAt: 2,
+            gameType: 'MULTIPLAYER',
+            gameState: state
+        };
+        const storage = {
+            loadGame: vi
+                .fn()
+                .mockResolvedValueOnce(active)
+                .mockResolvedValueOnce({ ...active, gameState: undefined }),
+            ensureRoomStarted: vi.fn(async () => true)
+        };
+
+        const result = await getGamePayload('wf_1', storage as never);
+        expect(result).toEqual({
+            kind: 'ok',
+            payload: {
+                status: 'ACTIVE',
+                gameId: 'wf_1',
+                gameState: state
+            }
+        });
+    });
+});

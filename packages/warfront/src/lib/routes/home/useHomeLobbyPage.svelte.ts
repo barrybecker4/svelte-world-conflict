@@ -2,9 +2,12 @@ import { onDestroy, onMount } from 'svelte';
 import { OpenGamesManager, type OpenGame } from '$lib/client/lobby/OpenGamesManager';
 import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
 import { createAndEnterGame, type CreateGameDetail } from '$lib/routes/home/createGameFlow';
+import { bindOpenGamesManager, type OpenGamesBindings } from '$lib/routes/home/bindOpenGamesManager';
+import type { HomeView } from '$lib/routes/home/homeView';
+import { shouldEnableLobbyWs } from '$lib/routes/home/lobbyEnablement';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 
-export type HomeView = 'home' | 'lobby' | 'configure';
+export type { HomeView };
 
 export function useHomeLobbyPage() {
     let currentView = $state<HomeView>('home');
@@ -17,41 +20,36 @@ export function useHomeLobbyPage() {
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
 
-    let unsubscribers: Array<() => void> = [];
-
-    function clearSubscriptions() {
-        for (const unsub of unsubscribers) {
-            unsub();
-        }
-        unsubscribers = [];
-    }
+    let bindings: OpenGamesBindings | undefined;
 
     function destroyGamesManager() {
-        clearSubscriptions();
-        gamesManager?.destroy();
+        bindings?.destroy();
+        bindings = undefined;
         gamesManager = undefined;
     }
 
     function initializeGamesManager() {
         destroyGamesManager();
-        const manager = new OpenGamesManager();
-        gamesManager = manager;
-        void manager.loadOpenGames();
-
-        unsubscribers = [
-            manager.games.subscribe(value => {
+        bindings = bindOpenGamesManager({
+            onGames: value => {
                 games = value;
-            }),
-            manager.loading.subscribe(value => {
+            },
+            onLoading: value => {
                 loading = value;
-            }),
-            manager.error.subscribe(value => {
+            },
+            onError: value => {
                 error = value;
-            }),
-            manager.wsConnected.subscribe(value => {
+            },
+            onWsConnected: value => {
                 wsConnected = value;
-            })
-        ];
+            }
+        });
+        gamesManager = bindings.manager;
+    }
+
+    function persistPlayerName(name: string) {
+        playerName = name;
+        savePlayerName(name);
     }
 
     onMount(() => {
@@ -74,20 +72,17 @@ export function useHomeLobbyPage() {
     });
 
     function handleNameSubmitFromInput({ name }: { name: string }) {
-        playerName = name;
-        savePlayerName(name);
+        persistPlayerName(name);
         showNameInput = false;
         initializeGamesManager();
     }
 
     function handleNameSubmit(name: string) {
-        playerName = name;
-        savePlayerName(name);
+        persistPlayerName(name);
     }
 
     function handleNameChange(name: string) {
-        playerName = name;
-        savePlayerName(name);
+        persistPlayerName(name);
     }
 
     function handleRetry() {
@@ -130,23 +125,8 @@ export function useHomeLobbyPage() {
         gamesManager?.wsConnected.set(connected);
     }
 
-    function shouldPollLobby(): boolean {
-        return (
-            (currentView === 'home' || currentView === 'lobby') &&
-            !showNameInput &&
-            !!gamesManager &&
-            !wsConnected
-        );
-    }
-
-    function shouldEnableLobbyWs(): boolean {
-        return (currentView === 'home' || currentView === 'lobby') && !showNameInput && !!gamesManager;
-    }
-
-    function pollOpenGames() {
-        if (shouldPollLobby() && gamesManager) {
-            void gamesManager.loadOpenGames();
-        }
+    function lobbyWsEnabled(): boolean {
+        return shouldEnableLobbyWs(currentView, showNameInput, !!gamesManager);
     }
 
     return {
@@ -189,7 +169,6 @@ export function useHomeLobbyPage() {
         handleGameCreated,
         handleLobbyUpdate,
         setWsConnected,
-        shouldEnableLobbyWs,
-        pollOpenGames
+        shouldEnableLobbyWs: lobbyWsEnabled
     };
 }

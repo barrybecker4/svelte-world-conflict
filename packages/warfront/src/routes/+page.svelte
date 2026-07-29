@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { GameInstructionsModal, Lobby, NameInput, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
+    import { GameInstructionsModal, Lobby, NameInput, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
@@ -21,14 +21,6 @@
             page.setWsConnected(connected);
         }
     });
-
-    // Fallback when the shared WebSocket worker is down (local notify cannot push).
-    useLobbyPolling({
-        pollInterval: 4000,
-        onPoll: () => {
-            page.pollOpenGames();
-        }
-    });
 </script>
 
 <svelte:head>
@@ -38,10 +30,10 @@
 {#if page.showNameInput}
     <div class="name-entry-screen">
         <NameInput
-        onsubmit={page.handleNameSubmitFromInput}
-        title="Enter Your Callsign"
-        showBackToGames={true}
-    />
+            onsubmit={page.handleNameSubmitFromInput}
+            title="Enter Your Callsign"
+            showBackToGames={true}
+        />
     </div>
 {:else}
     <div class="page">

@@ -33,10 +33,18 @@ describe('parseGetGameResponse', () => {
         });
     });
 
-    it('parses ACTIVE with state', () => {
+    it('parses ACTIVE with state as ready', () => {
         const data: GetGameResponse = { status: 'ACTIVE', gameState: minimalState };
         expect(parseGetGameResponse('wf_1', data)).toEqual({
-            kind: 'active',
+            kind: 'ready',
+            gameState: minimalState
+        });
+    });
+
+    it('parses COMPLETED with state as ready', () => {
+        const data: GetGameResponse = { status: 'COMPLETED', gameState: minimalState };
+        expect(parseGetGameResponse('wf_1', data)).toEqual({
+            kind: 'ready',
             gameState: minimalState
         });
     });
@@ -45,6 +53,13 @@ describe('parseGetGameResponse', () => {
         expect(parseGetGameResponse('wf_1', { status: 'ACTIVE' })).toEqual({
             kind: 'error',
             error: 'Game active but state is missing'
+        });
+    });
+
+    it('errors on unknown status', () => {
+        expect(parseGetGameResponse('wf_1', { status: 'WEIRD' })).toEqual({
+            kind: 'error',
+            error: 'Unknown game status: WEIRD'
         });
     });
 

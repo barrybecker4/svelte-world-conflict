@@ -3,8 +3,7 @@ import type { PendingGameData, WarfrontState } from '$lib/game/entities/gameType
 
 export type LoadGamePageResult =
     | { kind: 'pending'; pending: PendingGameData }
-    | { kind: 'active'; gameState: WarfrontState }
-    | { kind: 'completed'; gameState: WarfrontState }
+    | { kind: 'ready'; gameState: WarfrontState }
     | { kind: 'error'; error: string };
 
 function asPending(data: GetGameResponse, gameId: string): PendingGameData {
@@ -28,9 +27,7 @@ export function parseGetGameResponse(gameId: string, data: GetGameResponse): Loa
         if (!data.gameState) {
             return { kind: 'error', error: `Game ${status.toLowerCase()} but state is missing` };
         }
-        return status === 'ACTIVE'
-            ? { kind: 'active', gameState: data.gameState }
-            : { kind: 'completed', gameState: data.gameState };
+        return { kind: 'ready', gameState: data.gameState };
     }
 
     if (data.error) {
