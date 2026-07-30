@@ -17,7 +17,7 @@ LOG_LEVEL = "INFO"
 
 [[kv_namespaces]]
 binding = "MQ_KV"
-id = "placeholder-mq-kv-id"
+id = "d4e755dfdc8441f4afbbf91b1674b886"
 preview_id = "local-dev-mq-kv"
 
 [[kv_namespaces]]
@@ -69,7 +69,7 @@ binding = "AI"
 
 [[env.production.kv_namespaces]]
 binding = "MQ_KV"
-id = "placeholder-mq-kv-id"
+id = "d4e755dfdc8441f4afbbf91b1674b886"
 
 [[env.production.kv_namespaces]]
 binding = "AUTH_KV"

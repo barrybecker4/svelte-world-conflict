@@ -106,7 +106,7 @@ kv_namespaces = [
     { binding = "SUDOKU_RACE_KV", id = "local-dev-sudoku-race-kv" },
     { binding = "WARFRONT_KV", id = "c0496e6f284943ada8051d4beb2d5189" },
     { binding = "SNAKE_KV", id = "e23cf91af0e244fc8acf4d60672d444e" },
-    { binding = "MQ_KV", id = "placeholder-mq-kv-id" }
+    { binding = "MQ_KV", id = "9f2702ff3ce84c2b8b666582bc7f3bae" }
 ]
 
 [env.production]
@@ -127,5 +127,5 @@ kv_namespaces = [
     { binding = "SUDOKU_RACE_KV", id = "5e5995a80c4546f5896b880f9dcddfe0" },
     { binding = "WARFRONT_KV", id = "dcb4d3a79f30455daed828c5d46d3874" },
     { binding = "SNAKE_KV", id = "85557616a98c4fc08b50d5aa99cfad66" },
-    { binding = "MQ_KV", id = "placeholder-mq-kv-id" }
+    { binding = "MQ_KV", id = "d4e755dfdc8441f4afbbf91b1674b886" }
 ]
