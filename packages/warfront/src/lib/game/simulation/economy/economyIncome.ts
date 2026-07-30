@@ -7,6 +7,7 @@ import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
+import { areAllied } from '$lib/game/teams/teams';
 
 export interface IncomeTotals {
     massIncome: number;
@@ -51,7 +52,8 @@ export function collectBuildPower(state: WarfrontState, slot: number): Map<strin
     const buildPowerByTarget = new Map<string, number>();
     for (const id of sortedIds(state.units)) {
         const unit = state.units[id]!;
-        if (unit.owner !== slot) continue;
+        // Ally engineers can contribute; the structure/unit owner pays.
+        if (!areAllied(state, unit.owner, slot)) continue;
         const order = unit.orders[0];
         if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
         if (unit.path !== null) continue;

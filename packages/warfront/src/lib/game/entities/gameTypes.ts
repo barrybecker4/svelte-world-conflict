@@ -9,8 +9,13 @@ export type AiDifficulty = 'weak' | 'easy' | 'medium' | 'hard';
 /** How long client-side scorch decals linger before fading out. */
 export type ScorchedEarthFade = '1m' | '5m' | 'never';
 
+/** Free-for-all (unique team per player) or fixed lobby teams. */
+export type MatchMode = 'ffa' | 'teams';
+
 export interface Player {
     slotIndex: number;
+    /** Shared id = allies. FFA uses teamId === slotIndex. */
+    teamId: number;
     name: string;
     color: string;
     isAI: boolean;
@@ -30,6 +35,8 @@ export interface PlayerSlot {
     type: 'Set' | 'AI' | 'Open' | 'Disabled';
     name?: string;
     difficulty?: AiDifficulty;
+    /** Lobby team assignment; ignored when matchMode is ffa. */
+    teamId?: number;
 }
 
 export interface GameSettings {
@@ -38,6 +45,7 @@ export interface GameSettings {
     gameSpeed?: number;
     unitCap?: number;
     scorchedEarthFade?: ScorchedEarthFade;
+    matchMode?: MatchMode;
 }
 
 export interface GameplaySettings {
@@ -46,6 +54,7 @@ export interface GameplaySettings {
     gameSpeed: number;
     unitCap: number;
     scorchedEarthFade: ScorchedEarthFade;
+    matchMode: MatchMode;
 }
 
 export interface PendingGameConfiguration {
@@ -257,7 +266,10 @@ export interface WarfrontState {
     projectiles: ProjectileState[];
     tracers: TracerEvent[];
     explosions: ExplosionEvent[];
+    /** Surviving commander used as a representative winner (compat / single-player). */
     winnerId?: number;
+    /** Winning team id when the match ends. */
+    winnerTeamId?: number;
     tick: number;
     nextEntityId: number;
     rngSeed: string;

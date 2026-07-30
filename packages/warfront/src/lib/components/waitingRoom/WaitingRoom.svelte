@@ -63,12 +63,13 @@
             }
             const arena = ARENAS[s.arenaId ?? DEFAULT_ARENA_ID];
             const fog = (s.fogOfWar ?? true) ? 'Fog on' : 'Fog off';
+            const match = (s.matchMode ?? 'ffa') === 'teams' ? 'Teams' : 'FFA';
             const fade = s.scorchedEarthFade ?? cfg.SCORCHED_EARTH_FADE.default;
             const scorch =
                 fade === 'never' ? 'Scorch never fades' : fade === '1m' ? 'Scorch fades 1m' : 'Scorch fades 5m';
             return {
                 prefix: 'Arena',
-                text: `${arena.name} · ${fog} · ${s.gameSpeed ?? cfg.GAME_SPEED.default}x speed · ${s.unitCap ?? cfg.UNIT_CAP.default} unit cap · ${scorch}`
+                text: `${arena.name} · ${match} · ${fog} · ${s.gameSpeed ?? cfg.GAME_SPEED.default}x speed · ${s.unitCap ?? cfg.UNIT_CAP.default} unit cap · ${scorch}`
             };
         },
         copy: {

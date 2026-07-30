@@ -9,6 +9,7 @@ import {
 } from '$lib/game/simulation/entityHelpers';
 import { unblockCells } from '$lib/game/simulation/map/placement';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
+import { areAllied, isHostile } from '$lib/game/teams/teams';
 
 const EXPLOSION_TICKS = 6;
 /** Ticks of no absorption before shield pool starts regenerating (~2s at 10Hz). */
@@ -39,7 +40,7 @@ export function findCoveringShield(
     let bestPool = -1;
     for (const id of sortedIds(state.structures)) {
         const s = state.structures[id]!;
-        if (s.owner !== owner || s.type !== 'shieldGenerator') continue;
+        if (!areAllied(state, s.owner, owner) || s.type !== 'shieldGenerator') continue;
         if (!isStructureComplete(s)) continue;
         const def = STRUCTURE_TYPES.shieldGenerator;
         if (dist(s.x, s.y, x, y) > def.shieldRadius) continue;
@@ -100,7 +101,7 @@ function destroyUnit(state: WarfrontState, unit: UnitState, attackerOwner: numbe
     const owner = state.players.find(p => p.slotIndex === unit.owner);
     if (owner) owner.unitsLost++;
     const attacker = state.players.find(p => p.slotIndex === attackerOwner);
-    if (attacker && attackerOwner !== unit.owner) attacker.unitsKilled++;
+    if (attacker && isHostile(state, attackerOwner, unit.owner)) attacker.unitsKilled++;
 }
 
 export function destroyStructure(state: WarfrontState, structure: StructureState, attackerOwner: number): void {
@@ -111,7 +112,7 @@ export function destroyStructure(state: WarfrontState, structure: StructureState
     const owner = state.players.find(p => p.slotIndex === structure.owner);
     if (owner) owner.structuresLost++;
     const attacker = state.players.find(p => p.slotIndex === attackerOwner);
-    if (attacker && attackerOwner !== structure.owner) attacker.structuresKilled++;
+    if (attacker && isHostile(state, attackerOwner, structure.owner)) attacker.structuresKilled++;
 
     if (structure.mineId) {
         const mine = state.arena.mines.find(m => m.id === structure.mineId);

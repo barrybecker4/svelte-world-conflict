@@ -3,6 +3,7 @@ import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import { cellCenterX, cellCenterY, worldToCol, worldToRow } from '$lib/game/maps/grid';
+import { areAllied } from '$lib/game/teams/teams';
 
 export interface VisionGrid {
     cols: number;
@@ -14,6 +15,7 @@ export interface VisionGrid {
 /**
  * Client-side fog support: which cells the given player currently sees.
  * Terrain and mines are always visible; this grid gates enemy entity rendering.
+ * Vision is shared across teammates.
  */
 export function computeVision(state: WarfrontState, viewerSlot: number): VisionGrid {
     const cols = state.arena.cols;
@@ -41,7 +43,7 @@ export function computeVision(state: WarfrontState, viewerSlot: number): VisionG
 
     for (const id of Object.keys(state.units)) {
         const unit = state.units[id]!;
-        if (unit.owner !== viewerSlot) continue;
+        if (!areAllied(state, unit.owner, viewerSlot)) continue;
         reveal(
             unit.x,
             unit.y,
@@ -50,7 +52,7 @@ export function computeVision(state: WarfrontState, viewerSlot: number): VisionG
     }
     for (const id of Object.keys(state.structures)) {
         const s = state.structures[id]!;
-        if (s.owner !== viewerSlot || !isStructureComplete(s)) continue;
+        if (!areAllied(state, s.owner, viewerSlot) || !isStructureComplete(s)) continue;
         reveal(s.x, s.y, STRUCTURE_TYPES[s.type].visionRange);
     }
 

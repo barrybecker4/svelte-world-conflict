@@ -15,6 +15,7 @@ import type { StructureState, UnitState, WarfrontState } from '$lib/game/entitie
 import { ARENAS } from '$lib/game/maps/arenaDefs';
 import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
+import { areAllied } from '$lib/game/teams/teams';
 import { clampCamera, createCamera, type CameraState } from '$lib/client/camera/camera';
 import {
     ART_SCALE,
@@ -780,8 +781,12 @@ export class WarfrontRenderer {
             visual.icon.visible = iconMode;
             if (iconMode) visual.icon.scale.set(iconScale);
 
-            // Fog: hide enemy entities outside vision.
-            if (fogOn && visual.owner !== this.localSlot) {
+            // Fog: hide hostile entities outside vision (allies share vision).
+            if (
+                fogOn &&
+                this.localSlot !== null &&
+                !areAllied(state, visual.owner, this.localSlot)
+            ) {
                 const visible = isPointVisible(this.vision!, visual.curX, visual.curY);
                 visual.root.visible = visible;
             } else {
@@ -815,7 +820,13 @@ export class WarfrontRenderer {
     }
 
     private rememberGhost(s: StructureState): void {
-        if (!this.fogSprite || s.owner === this.localSlot || this.localSlot === null) return;
+        if (
+            !this.fogSprite ||
+            this.localSlot === null ||
+            areAllied(this.state!, s.owner, this.localSlot)
+        ) {
+            return;
+        }
         if (!this.vision || !isPointVisible(this.vision, s.x, s.y)) return;
         if (this.ghosts.has(s.id)) return;
         const sprite = new Container();

@@ -4,6 +4,7 @@ import { acquireTarget, fireAt, structureWeapon } from '$lib/game/simulation/com
 import { entityRadius, getEntity, dist, isConstructionBegun, isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
+import { areAllied } from '$lib/game/teams/teams';
 
 /** Combat step for towers, artillery emplacements, and the HQ's defense gun. */
 export function stepStructureCombat(state: WarfrontState, structure: StructureState, hash: SpatialHash, dtSec: number): void {
@@ -23,7 +24,7 @@ export function stepStructureCombat(state: WarfrontState, structure: StructureSt
         const target = getEntity(state, structure.targetId);
         if (
             !target ||
-            target.owner === structure.owner ||
+            areAllied(state, target.owner, structure.owner) ||
             (!isUnit(target) && !isConstructionBegun(target)) ||
             dist(structure.x, structure.y, target.x, target.y) > weapon.range + entityRadius(target)
         ) {

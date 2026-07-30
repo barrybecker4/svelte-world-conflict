@@ -13,6 +13,7 @@ import {
     selectedEngineers,
     splitSelection
 } from '$lib/client/input/selection';
+import { areAllied, isHostile } from '$lib/game/teams/teams';
 
 /** Move selected units to a world point (no auto-engage along the way). */
 export function buildGroundCommand(
@@ -135,7 +136,7 @@ function buildEngineerContextAction(
     }
 
     // Otherwise, repair a friendly unit under the cursor.
-    if (picked && picked.owner === slot && picked.kind === 'unit') {
+    if (picked && areAllied(state, picked.owner, slot) && picked.kind === 'unit') {
         const target = state.units[picked.id]!;
         const builders = engineers.filter(id => id !== target.id);
         if (builders.length > 0) {
@@ -174,7 +175,7 @@ export function buildContextCommand(
 
     const picked = pickAt(state, worldX, worldY, slot, vision);
 
-    if (picked && picked.owner !== slot) {
+    if (picked && isHostile(state, picked.owner, slot)) {
         return {
             kind: 'action',
             action: buildEnemyAttackAction(

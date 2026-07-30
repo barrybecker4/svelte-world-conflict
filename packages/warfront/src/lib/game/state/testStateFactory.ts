@@ -4,6 +4,7 @@ import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
 export function makeTestPlayer(slotIndex: number, isAI = false): Player {
     return {
         slotIndex,
+        teamId: slotIndex,
         name: `P${slotIndex}`,
         color: '#3b82f6',
         isAI,

@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { formatMatchDuration, sortedResultsPlayers } from '$lib/game/ui/battleResults';
+    import { playerOnWinningTeam, teamLabel } from '$lib/game/teams/teams';
 
     interface Props {
         gameState: WarfrontState;
@@ -11,6 +12,10 @@
 
     const sorted = $derived(sortedResultsPlayers(gameState));
     const duration = $derived(formatMatchDuration(gameState.tick));
+    const showTeams = $derived(
+        gameState.gameplaySettings.matchMode === 'teams' ||
+            new Set(gameState.players.map(p => p.teamId)).size < gameState.players.length
+    );
 </script>
 
 <p class="duration" data-testid="result-duration">Battle lasted {duration}</p>
@@ -20,6 +25,9 @@
         <thead>
             <tr>
                 <th rowspan="2" class="col-commander">Commander</th>
+                {#if showTeams}
+                    <th rowspan="2" class="col-team">Team</th>
+                {/if}
                 <th rowspan="2" class="col-result">Result</th>
                 <th colspan="3" class="group-head">Units</th>
                 <th colspan="3" class="group-head">Structures</th>
@@ -35,7 +43,8 @@
         </thead>
         <tbody>
             {#each sorted as player (player.slotIndex)}
-                {@const isWinner = gameState.winnerId === player.slotIndex}
+                {@const isWinner = playerOnWinningTeam(player, gameState.winnerTeamId) ||
+                    (gameState.winnerTeamId === undefined && gameState.winnerId === player.slotIndex)}
                 <tr
                     class:local={player.slotIndex === localSlotIndex}
                     class:winner={isWinner}
@@ -47,6 +56,9 @@
                             <span class="name">{player.name}</span>
                         </span>
                     </td>
+                    {#if showTeams}
+                        <td class="col-team">{teamLabel(player.teamId)}</td>
+                    {/if}
                     <td class="col-result">
                         {#if isWinner}
                             Winner
@@ -112,6 +124,10 @@
     .col-commander {
         text-align: left;
         max-width: 10rem;
+    }
+    .col-team {
+        text-align: left;
+        color: #94a3b8;
     }
     .col-result {
         text-align: left;

@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { armySizeBySlot, sortedLeaderboardPlayers } from '$lib/game/ui/leaderboardStats';
+    import { teamLabel } from '$lib/game/teams/teams';
 
     interface Props {
         gameState: WarfrontState;
@@ -24,12 +25,15 @@
             >
                 <span class="player-color" style="background-color: {player.color}"></span>
                 <div class="player-info">
-                    <span class="player-name" title={player.name}>
-                        {player.name}
-                        {#if player.isAI && player.difficulty}
-                            <span class="ai-difficulty">({player.difficulty})</span>
-                        {/if}
-                    </span>
+                <span class="player-name" title={player.name}>
+                    {player.name}
+                    {#if gameState.gameplaySettings.matchMode === 'teams'}
+                        <span class="team-badge">{teamLabel(player.teamId)}</span>
+                    {/if}
+                    {#if player.isAI && player.difficulty}
+                        <span class="ai-difficulty">({player.difficulty})</span>
+                    {/if}
+                </span>
                     <span
                         class="score"
                         data-testid="player-army"
@@ -104,6 +108,11 @@
     .ai-difficulty {
         color: #9ca3af;
         font-size: 0.8rem;
+    }
+    .team-badge {
+        color: #94a3b8;
+        font-size: 0.7rem;
+        margin-left: 0.25rem;
     }
     .score {
         color: #9ca3af;

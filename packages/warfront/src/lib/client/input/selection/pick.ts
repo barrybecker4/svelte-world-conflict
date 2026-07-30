@@ -3,6 +3,7 @@ import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
 import { distSq, isConstructionBegun } from '$lib/game/simulation/entityHelpers';
+import { areAllied } from '$lib/game/teams/teams';
 
 const PICK_PAD = 6;
 
@@ -34,8 +35,10 @@ export function pickAt(
         const d2 = distSq(x, y, ex, ey);
         const reach = radius + PICK_PAD;
         if (d2 > reach * reach) return;
-        // Prefer own units, then own structures, then enemies; nearest within tier.
-        const tier = owner === localSlot ? (kind === 'unit' ? 0 : 1) : 2;
+        // Prefer own, then allied, then enemies; nearest within tier.
+        let tier = 2;
+        if (localSlot !== null && owner === localSlot) tier = kind === 'unit' ? 0 : 1;
+        else if (localSlot !== null && areAllied(state, owner, localSlot)) tier = kind === 'unit' ? 1.5 : 1.7;
         const score = tier * 1e9 + d2;
         if (score < bestScore) {
             bestScore = score;
@@ -47,21 +50,23 @@ export function pickAt(
 
     for (const id of Object.keys(state.units)) {
         const u = state.units[id]!;
-        if (fogOn && u.owner !== localSlot && !isPointVisible(vision!, u.x, u.y)) continue;
+        const allied = localSlot !== null && areAllied(state, u.owner, localSlot);
+        if (fogOn && !allied && !isPointVisible(vision!, u.x, u.y)) continue;
         consider(id, 'unit', u.owner, u.x, u.y, UNIT_TYPES[u.type].radius);
     }
     for (const id of Object.keys(state.structures)) {
         const s = state.structures[id]!;
-        // Enemy queued blueprints are not attackable until construction begins.
-        if (s.owner !== localSlot && !isConstructionBegun(s)) continue;
-        if (fogOn && s.owner !== localSlot && !isPointVisible(vision!, s.x, s.y)) continue;
+        const allied = localSlot !== null && areAllied(state, s.owner, localSlot);
+        // Hostile queued blueprints are not attackable until construction begins.
+        if (!allied && !isConstructionBegun(s)) continue;
+        if (fogOn && !allied && !isPointVisible(vision!, s.x, s.y)) continue;
         consider(id, 'structure', s.owner, s.x, s.y, STRUCTURE_TYPES[s.type].radius);
     }
     return best;
 }
 
 /**
- * Nearest own structure at a point (ignores overlapping units).
+ * Nearest own or allied structure at a point (ignores overlapping units).
  * Used for engineer build/repair orders so a builder parked on a blueprint
  * does not steal the pick from the structure underneath it.
  */
@@ -76,7 +81,7 @@ export function pickOwnStructureAt(
     let bestD2 = Infinity;
     for (const id of Object.keys(state.structures)) {
         const s = state.structures[id]!;
-        if (s.owner !== localSlot) continue;
+        if (!areAllied(state, s.owner, localSlot)) continue;
         const reach = STRUCTURE_TYPES[s.type].radius + PICK_PAD;
         const d2 = distSq(x, y, s.x, s.y);
         if (d2 > reach * reach) continue;

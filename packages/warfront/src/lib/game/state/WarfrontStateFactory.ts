@@ -15,6 +15,7 @@ import { ARENAS, DEFAULT_ARENA_ID } from '$lib/game/maps/arenaDefs';
 import { buildArena } from '$lib/game/maps/arenaFactory';
 import { createInitialEconomy } from '$lib/game/simulation/economy/economy';
 import { blockStructureCells } from '$lib/game/simulation/map/placement';
+import { assignTeamSpawns, resolveMatchMode } from '$lib/game/teams/teams';
 
 const STARTING_ENGINEERS = 3;
 
@@ -30,12 +31,19 @@ export function createInitialState(gameId: string, players: Player[], settings?:
         fogOfWar: settings?.fogOfWar ?? true,
         gameSpeed: settings?.gameSpeed ?? cfg.GAME_SPEED.default,
         unitCap: settings?.unitCap ?? cfg.UNIT_CAP.default,
-        scorchedEarthFade: settings?.scorchedEarthFade ?? cfg.SCORCHED_EARTH_FADE.default
+        scorchedEarthFade: settings?.scorchedEarthFade ?? cfg.SCORCHED_EARTH_FADE.default,
+        matchMode: resolveMatchMode(settings?.matchMode)
     };
 
     const rngSeed = `wf-${gameId}`;
     const rng = new RandomNumberGenerator(rngSeed);
     const arena = buildArena(arenaId, players.length, rng);
+
+    for (const player of players) {
+        if (typeof player.teamId !== 'number') {
+            player.teamId = player.slotIndex;
+        }
+    }
 
     const state: WarfrontState = {
         gameId,
@@ -58,6 +66,8 @@ export function createInitialState(gameId: string, players: Player[], settings?:
         actionSeq: 0
     };
 
+    const playerSpawns = assignTeamSpawns(players, arena.spawns);
+
     players.forEach((player, i) => {
         player.eliminated = false;
         player.unitsBuilt = 0;
@@ -70,7 +80,7 @@ export function createInitialState(gameId: string, players: Player[], settings?:
         state.economies[player.slotIndex] = createInitialEconomy() satisfies EconomyState;
         state.research[player.slotIndex] = { unlocked: [], progress: {}, active: [] } satisfies ResearchState;
 
-        const spawn = arena.spawns[i] ?? arena.spawns[0]!;
+        const spawn = playerSpawns[i] ?? arena.spawns[0]!;
         spawnHqWithEngineers(state, player.slotIndex, spawn.x, spawn.y);
     });
 

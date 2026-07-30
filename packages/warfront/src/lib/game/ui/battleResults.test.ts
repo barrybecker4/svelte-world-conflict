@@ -24,12 +24,13 @@ describe('battleResults', () => {
         c.unitsKilled = 20;
         c.eliminated = true;
 
-        expect(compareResultsPlayers(b, a, 1)).toBeLessThan(0);
-        expect(compareResultsPlayers(c, a, 1)).toBeLessThan(0);
-        expect(compareResultsPlayers(c, a, undefined)).toBeLessThan(0);
+        expect(compareResultsPlayers(b, a, undefined, 1)).toBeLessThan(0);
+        expect(compareResultsPlayers(c, a, undefined, 1)).toBeLessThan(0);
+        expect(compareResultsPlayers(c, a, undefined, undefined)).toBeLessThan(0);
 
         const state = makeTestState(3);
         state.winnerId = 1;
+        state.winnerTeamId = 1;
         state.players[0]!.unitsKilled = 10;
         state.players[0]!.eliminated = true;
         state.players[1]!.unitsKilled = 3;
@@ -38,6 +39,24 @@ describe('battleResults', () => {
 
         const sorted = sortedResultsPlayers(state);
         expect(sorted.map(p => p.slotIndex)).toEqual([1, 0, 2]);
+    });
+
+    it('sorts entire winning team ahead of losers', () => {
+        const state = makeTestState(4);
+        state.players[0]!.teamId = 0;
+        state.players[1]!.teamId = 0;
+        state.players[2]!.teamId = 1;
+        state.players[3]!.teamId = 1;
+        state.winnerTeamId = 0;
+        state.winnerId = 0;
+        state.players[0]!.unitsKilled = 1;
+        state.players[1]!.unitsKilled = 5;
+        state.players[1]!.eliminated = true;
+        state.players[2]!.unitsKilled = 20;
+        state.players[3]!.unitsKilled = 15;
+
+        const sorted = sortedResultsPlayers(state);
+        expect(sorted.slice(0, 2).map(p => p.slotIndex).sort()).toEqual([0, 1]);
     });
 
     it('formats match duration from ticks', () => {

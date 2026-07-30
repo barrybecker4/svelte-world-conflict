@@ -76,6 +76,25 @@ describe('shield absorb pool', () => {
         expect(findCoveringShield(state, 0, tank.x, tank.y)?.id).toBe(shield.id);
     });
 
+    it('covers allied units with a teammate shield', () => {
+        const state = makeTestState(3);
+        state.phase = 'playing';
+        state.players[0]!.teamId = 0;
+        state.players[1]!.teamId = 0;
+        state.players[2]!.teamId = 1;
+        const hq0 = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        const shield = addShield(state, 0, hq0.x + 40, hq0.y);
+        const allyTank = addTank(state, 1, hq0.x + 50, hq0.y);
+        const poolBefore = shield.shieldPool;
+        const hpBefore = allyTank.hp;
+
+        applyDamageToUnit(state, allyTank, 80, 2);
+
+        expect(allyTank.hp).toBe(hpBefore);
+        expect(shield.shieldPool).toBe(poolBefore - 80);
+        expect(findCoveringShield(state, 1, allyTank.x, allyTank.y)?.id).toBe(shield.id);
+    });
+
     it('regens pool after a quiet period', () => {
         const state = makeTestState(1);
         const hq = Object.values(state.structures).find(s => s.type === 'hq')!;

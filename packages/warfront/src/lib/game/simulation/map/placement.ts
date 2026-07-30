@@ -4,6 +4,7 @@ import { cellIndex, inBounds, isCellLand, worldToCol, worldToRow } from '$lib/ga
 import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { distSq } from '$lib/game/simulation/entityHelpers';
+import { areAllied } from '$lib/game/teams/teams';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 /**
@@ -36,7 +37,7 @@ export function findNearestMine(state: WarfrontState, x: number, y: number): Min
     return nearest;
 }
 
-/** Incomplete own extractor blueprint on the deposit nearest (x, y), if any. */
+/** Incomplete own or allied extractor blueprint on the deposit nearest (x, y), if any. */
 export function findIncompleteOwnExtractorNear(
     state: WarfrontState,
     slot: number,
@@ -48,7 +49,7 @@ export function findIncompleteOwnExtractorNear(
     for (const id of Object.keys(state.structures)) {
         const s = state.structures[id]!;
         if (
-            s.owner === slot &&
+            areAllied(state, s.owner, slot) &&
             s.type === 'extractor' &&
             s.mineId === mine.id &&
             s.buildProgress < 1

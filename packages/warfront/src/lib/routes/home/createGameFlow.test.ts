@@ -10,7 +10,8 @@ describe('createAndEnterGame', () => {
             fogOfWar: true,
             gameSpeed: 1,
             unitCap: 100,
-            scorchedEarthFade: 'never' as const
+            scorchedEarthFade: 'never' as const,
+            matchMode: 'ffa' as const
         }
     };
 
@@ -20,6 +21,7 @@ describe('createAndEnterGame', () => {
             status: 'PENDING',
             player: {
                 slotIndex: 0,
+                teamId: 0,
                 name: 'Alpha',
                 color: '#fff',
                 isAI: false,

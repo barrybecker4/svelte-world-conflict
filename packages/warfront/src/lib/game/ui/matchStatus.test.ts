@@ -13,11 +13,24 @@ describe('matchStatusLabel', () => {
         const state = makeTestState(2);
         state.phase = 'finished';
         state.winnerId = 1;
+        state.winnerTeamId = 1;
         state.players[1]!.name = 'Nova';
         expect(matchStatusLabel(state, '')).toBe('Nova wins');
 
         state.winnerId = undefined;
+        state.winnerTeamId = undefined;
         expect(matchStatusLabel(state, '')).toBe('Battle over');
+    });
+
+    it('shows team victory when multiple teammates win', () => {
+        const state = makeTestState(4);
+        state.phase = 'finished';
+        state.gameplaySettings.matchMode = 'teams';
+        state.players[0]!.teamId = 0;
+        state.players[1]!.teamId = 0;
+        state.winnerTeamId = 0;
+        state.winnerId = 0;
+        expect(matchStatusLabel(state, '')).toBe('Team A wins');
     });
 
     it('shows alive commander count while playing', () => {
@@ -28,5 +41,16 @@ describe('matchStatusLabel', () => {
 
         state.players[1]!.eliminated = true;
         expect(matchStatusLabel(state, '')).toBe('1 commander standing');
+    });
+
+    it('shows team count in teams mode', () => {
+        const state = makeTestState(4);
+        state.phase = 'playing';
+        state.gameplaySettings.matchMode = 'teams';
+        state.players[0]!.teamId = 0;
+        state.players[1]!.teamId = 0;
+        state.players[2]!.teamId = 1;
+        state.players[3]!.teamId = 1;
+        expect(matchStatusLabel(state, '')).toBe('2 teams standing');
     });
 });

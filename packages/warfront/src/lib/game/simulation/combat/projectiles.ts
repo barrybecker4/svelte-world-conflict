@@ -2,6 +2,7 @@ import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { applyDamageToStructure, applyDamageToUnit, spawnExplosion } from '$lib/game/simulation/combat/damage';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
+import { areAllied } from '$lib/game/teams/teams';
 
 /** Advance all arcing shells; detonate with area damage on landing. */
 export function stepProjectiles(state: WarfrontState, hash: SpatialHash): void {
@@ -28,7 +29,7 @@ export function stepProjectiles(state: WarfrontState, hash: SpatialHash): void {
         // Collect victims first: applying damage mutates entity records.
         const victims: Array<{ id: string; falloff: number }> = [];
         hash.forEachInRadius(p.targetX, p.targetY, p.aoe, (entity, d2) => {
-            if (entity.owner === p.owner) return;
+            if (areAllied(state, entity.owner, p.owner)) return;
             const d = Math.sqrt(d2);
             victims.push({ id: entity.id, falloff: 1 - (d / p.aoe) * 0.5 });
         });

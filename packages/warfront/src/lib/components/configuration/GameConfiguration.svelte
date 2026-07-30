@@ -2,18 +2,21 @@
     import { onMount } from 'svelte';
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
-    import type { AiDifficulty, PlayerSlot, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
+    import type { AiDifficulty, MatchMode, PlayerSlot, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
     import {
         addAISlot,
         addOpenSlot,
+        applyTeamPreset,
         createDefaultSlots,
         removeSlot,
         setSlot0Name,
-        setSlotDifficulty
+        setSlotDifficulty,
+        setSlotTeamId
     } from '$lib/client/configuration/playerSlots';
     import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
     import { DEFAULT_ARENA_ID, type ArenaId } from '$lib/game/maps/arenaDefs';
+    import { validateTeamSetup } from '$lib/game/teams/teams';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
 
@@ -29,6 +32,7 @@
                 gameSpeed: number;
                 unitCap: number;
                 scorchedEarthFade: ScorchedEarthFade;
+                matchMode: MatchMode;
             };
         }) => void;
     }
@@ -41,7 +45,9 @@
     let gameSpeed = $state<number>(cfg.GAME_SPEED.default);
     let unitCap = $state<number>(cfg.UNIT_CAP.default);
     let scorchedEarthFade = $state<ScorchedEarthFade>(cfg.SCORCHED_EARTH_FADE.default);
+    let matchMode = $state<MatchMode>('ffa');
     let isInitialLoad = $state(true);
+    let teamError = $state<string | null>(null);
 
     onMount(() => {
         const currentName = loadPlayerName()?.trim() || '';
@@ -53,6 +59,7 @@
             if (savedConfig.gameSpeed != null) gameSpeed = savedConfig.gameSpeed;
             if (savedConfig.unitCap != null) unitCap = savedConfig.unitCap;
             if (savedConfig.scorchedEarthFade != null) scorchedEarthFade = savedConfig.scorchedEarthFade;
+            if (savedConfig.matchMode != null) matchMode = savedConfig.matchMode;
         }
         if (playerSlots.length === 0) {
             playerSlots = createDefaultSlots(currentName);
@@ -70,8 +77,13 @@
             fogOfWar,
             gameSpeed,
             unitCap,
-            scorchedEarthFade
+            scorchedEarthFade,
+            matchMode
         });
+    });
+
+    $effect(() => {
+        teamError = validateTeamSetup(playerSlots, matchMode);
     });
 
     function handleAddOpenSlot() {
@@ -93,10 +105,20 @@
         playerSlots = setSlotDifficulty(playerSlots, slotIndex, difficulty);
     }
 
+    function handleTeamChange(slotIndex: number, teamId: number) {
+        playerSlots = setSlotTeamId(playerSlots, slotIndex, teamId);
+    }
+
+    function handleMatchModeChange(mode: MatchMode) {
+        matchMode = mode;
+        playerSlots = applyTeamPreset(playerSlots, mode === 'ffa' ? 'ffa' : 'halves');
+    }
+
     function createGame() {
+        if (teamError) return;
         onGameCreated?.({
             playerSlots,
-            settings: { arenaId, fogOfWar, gameSpeed, unitCap, scorchedEarthFade }
+            settings: { arenaId, fogOfWar, gameSpeed, unitCap, scorchedEarthFade, matchMode }
         });
     }
 </script>
@@ -120,19 +142,30 @@
                         {gameSpeed}
                         {unitCap}
                         {scorchedEarthFade}
+                        {matchMode}
                         playerCount={playerSlots.length}
                         onArenaChange={v => (arenaId = v)}
                         onFogOfWarChange={v => (fogOfWar = v)}
                         onGameSpeedChange={v => (gameSpeed = v)}
                         onUnitCapChange={v => (unitCap = v)}
                         onScorchedEarthFadeChange={v => (scorchedEarthFade = v)}
+                        onMatchModeChange={handleMatchModeChange}
                     />
                 </div>
             </details>
         </Section>
 
         <Section title="Players ({playerSlots.length}/{WARFRONT_CONSTANTS.MAX_PLAYERS})" borderBottom={true}>
-            <PlayerSlotsManager {playerSlots} onRemove={handleRemoveSlot} onDifficultyChange={handleDifficultyChange} />
+            <PlayerSlotsManager
+                {playerSlots}
+                {matchMode}
+                onRemove={handleRemoveSlot}
+                onDifficultyChange={handleDifficultyChange}
+                onTeamChange={handleTeamChange}
+            />
+            {#if teamError}
+                <p class="team-error" data-testid="team-setup-error">{teamError}</p>
+            {/if}
             <div class="slot-actions">
                 <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
                 <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Commander</Button>
@@ -144,6 +177,7 @@
                 variant="primary"
                 size="md"
                 onclick={createGame}
+                disabled={!!teamError}
                 customClass="create-btn"
                 data-testid="create-game-button"
             >
@@ -179,6 +213,11 @@
         gap: 0.5rem;
         margin-top: 0.75rem;
         flex-wrap: wrap;
+    }
+    .team-error {
+        margin: 0.5rem 0 0;
+        font-size: 0.8rem;
+        color: #fbbf24;
     }
     .world-settings-details {
         padding: 16px;

@@ -4,6 +4,7 @@ import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
 import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
+import { areAllied } from '$lib/game/teams/teams';
 import type { CameraState } from '$lib/client/camera/camera';
 import { terrainObstacleWalkable } from '$lib/renderer/renderHelpers';
 import { THEMES } from '$lib/renderer/themes';
@@ -115,7 +116,14 @@ export class Minimap {
         // Structures (squares) then units (dots).
         for (const id of Object.keys(state.structures)) {
             const s = state.structures[id]!;
-            if (fogOn && s.owner !== localSlot && !isPointVisible(vision!, s.x, s.y)) continue;
+            if (
+                fogOn &&
+                localSlot !== null &&
+                !areAllied(state, s.owner, localSlot) &&
+                !isPointVisible(vision!, s.x, s.y)
+            ) {
+                continue;
+            }
             const player = state.players.find(p => p.slotIndex === s.owner);
             ctx.fillStyle = player?.color ?? '#94a3b8';
             const size = s.type === 'hq' ? 6 : 3.5;
@@ -128,7 +136,14 @@ export class Minimap {
         }
         for (const id of Object.keys(state.units)) {
             const u = state.units[id]!;
-            if (fogOn && u.owner !== localSlot && !isPointVisible(vision!, u.x, u.y)) continue;
+            if (
+                fogOn &&
+                localSlot !== null &&
+                !areAllied(state, u.owner, localSlot) &&
+                !isPointVisible(vision!, u.x, u.y)
+            ) {
+                continue;
+            }
             const player = state.players.find(p => p.slotIndex === u.owner);
             ctx.fillStyle = player?.color ?? '#94a3b8';
             ctx.fillRect(u.x * sx - 1, u.y * sy - 1, 2.2, 2.2);

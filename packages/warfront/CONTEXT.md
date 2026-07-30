@@ -7,6 +7,10 @@ Supreme Commander–inspired land RTS: streaming mass/energy, HQ elimination, an
 **Arena**:
 The land battlefield (walkability grid + optional water + theme). Players see a camera viewport; the minimap shows the full arena.
 
+**Team**:
+Fixed lobby grouping of commanders who share a `teamId`. Allies share fog vision, do not auto-attack each other, and can assist/repair and share shield cover. Economies and research stay per-commander. Free-for-all assigns each commander a unique team.
+_Avoid_: alliance (implies mid-match diplomacy)
+
 **River / water**:
 Terrain that most units cannot enter. **Engineers** and **Scouts** may **ford** water at reduced speed; all other units must cross at a **bridge**.
 
@@ -62,8 +66,9 @@ Cosmetic explosion scorch marks on the arena. Lobby setting controls how long th
 
 ## Match rules
 
-- Free-for-all, 1–8 players (human or AI). Last player with a standing HQ wins.
-- Eliminated players lose all remaining units and structures.
+- Free-for-all or fixed **teams** (lobby setting). FFA is the default: each commander is on their own team.
+- **Team**: commanders who share a `teamId`. Allies do not attack each other, share fog vision, and can assist/repair and cover with shields. Economies and research stay per-commander.
+- Last team with a standing HQ wins. Eliminated players lose remaining units/structures but still share a team Victory if teammates win.
 - Unit cap per player (default 100, configurable 25–2000).
 - Game speed is a lobby setting (default 1×); typical match length ~15–25 minutes at 1×.
 

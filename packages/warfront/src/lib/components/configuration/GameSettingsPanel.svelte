@@ -1,6 +1,6 @@
 <script lang="ts">
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import type { ScorchedEarthFade } from '$lib/game/entities/gameTypes';
+    import type { MatchMode, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
     import { ARENAS, type ArenaId } from '$lib/game/maps/arenaDefs';
     import ArenaPicker from './ArenaPicker.svelte';
 
@@ -10,6 +10,7 @@
         gameSpeed: number;
         unitCap: number;
         scorchedEarthFade: ScorchedEarthFade;
+        matchMode: MatchMode;
         /** Active lobby slots (Set/AI/Open) — used to warn when arena maxPlayers is too low. */
         playerCount?: number;
         onArenaChange: (v: ArenaId) => void;
@@ -17,6 +18,7 @@
         onGameSpeedChange: (v: number) => void;
         onUnitCapChange: (v: number) => void;
         onScorchedEarthFadeChange: (v: ScorchedEarthFade) => void;
+        onMatchModeChange: (v: MatchMode) => void;
     }
 
     let {
@@ -25,12 +27,14 @@
         gameSpeed,
         unitCap,
         scorchedEarthFade,
+        matchMode,
         playerCount = 2,
         onArenaChange,
         onFogOfWarChange,
         onGameSpeedChange,
         onUnitCapChange,
-        onScorchedEarthFadeChange
+        onScorchedEarthFadeChange,
+        onMatchModeChange
     }: Props = $props();
 
     const cfg = WARFRONT_CONSTANTS.CONFIG;
@@ -54,6 +58,21 @@
                 will start on Cinderfields instead — pick a larger arena or remove slots.
             </p>
         {/if}
+    </div>
+
+    <div class="setting-row">
+        <label for="match-mode">Match type</label>
+        <select
+            id="match-mode"
+            class="setting-select"
+            value={matchMode}
+            onchange={e => onMatchModeChange(e.currentTarget.value as MatchMode)}
+            data-testid="match-mode-select"
+        >
+            <option value="ffa">Free-for-all</option>
+            <option value="teams">Teams</option>
+        </select>
+        <span></span>
     </div>
 
     <div class="setting-row">

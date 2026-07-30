@@ -3,6 +3,7 @@ import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes
 import { applyCommand } from '$lib/game/actions/commands';
 import type { AiView } from '$lib/game/ai/aiView';
 import { dist, distSq, sortedIds } from '$lib/game/simulation/entityHelpers';
+import { isHostile } from '$lib/game/teams/teams';
 
 export function manageArmy(state: WarfrontState, view: AiView): void {
     const { hq, config } = view;
@@ -54,7 +55,7 @@ export function findAttackTarget(state: WarfrontState, view: AiView): { x: numbe
     let bestD2 = Infinity;
     for (const id of sortedIds(state.structures)) {
         const s = state.structures[id]!;
-        if (s.owner === view.player.slotIndex) continue;
+        if (!isHostile(state, s.owner, view.player.slotIndex)) continue;
         const weight = s.type === 'hq' ? 0.55 : 1;
         const d2 = distSq(hq.x, hq.y, s.x, s.y) * weight;
         if (d2 < bestD2) {
@@ -66,7 +67,7 @@ export function findAttackTarget(state: WarfrontState, view: AiView): { x: numbe
 
     for (const id of sortedIds(state.units)) {
         const u = state.units[id]!;
-        if (u.owner === view.player.slotIndex) continue;
+        if (!isHostile(state, u.owner, view.player.slotIndex)) continue;
         const d2 = distSq(hq.x, hq.y, u.x, u.y);
         if (d2 < bestD2) {
             bestD2 = d2;

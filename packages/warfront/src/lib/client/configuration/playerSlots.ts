@@ -1,6 +1,7 @@
 import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
+import { applyTeamPreset, setSlotTeamId } from '$lib/game/teams/teams';
 
 export function getNextSlotIndex(slots: PlayerSlot[]): number {
     const used = new Set(slots.map(s => s.slotIndex));
@@ -12,21 +13,24 @@ export function getNextSlotIndex(slots: PlayerSlot[]): number {
 
 export function createDefaultSlots(playerName: string): PlayerSlot[] {
     return [
-        { slotIndex: 0, type: 'Set', name: playerName },
-        { slotIndex: 1, type: 'AI', name: getPlayerDefaultName(1), difficulty: 'weak' }
+        { slotIndex: 0, type: 'Set', name: playerName, teamId: 0 },
+        { slotIndex: 1, type: 'AI', name: getPlayerDefaultName(1), difficulty: 'weak', teamId: 1 }
     ];
 }
 
 export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
     if (slots.length >= WARFRONT_CONSTANTS.MAX_PLAYERS) return null;
     const idx = getNextSlotIndex(slots);
-    return [...slots, { slotIndex: idx, type: 'Open' }];
+    return [...slots, { slotIndex: idx, type: 'Open', teamId: idx }];
 }
 
 export function addAISlot(slots: PlayerSlot[]): PlayerSlot[] | null {
     if (slots.length >= WARFRONT_CONSTANTS.MAX_PLAYERS) return null;
     const idx = getNextSlotIndex(slots);
-    return [...slots, { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'weak' }];
+    return [
+        ...slots,
+        { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'weak', teamId: idx }
+    ];
 }
 
 export function removeSlot(slots: PlayerSlot[], slotIndex: number): PlayerSlot[] | null {
@@ -41,3 +45,5 @@ export function setSlotDifficulty(slots: PlayerSlot[], slotIndex: number, diffic
 export function setSlot0Name(slots: PlayerSlot[], name: string): PlayerSlot[] {
     return slots.map(slot => (slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot));
 }
+
+export { applyTeamPreset, setSlotTeamId };

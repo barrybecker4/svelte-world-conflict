@@ -27,6 +27,7 @@ function createCompletedGame(winnerId: number, winnerIsAi: boolean): GameRecord 
         players: [
             {
                 slotIndex: 0,
+                teamId: 0,
                 name: 'Alice',
                 color: '#fff',
                 isAI: false,
@@ -40,6 +41,7 @@ function createCompletedGame(winnerId: number, winnerIsAi: boolean): GameRecord 
             },
             {
                 slotIndex: 1,
+                teamId: 1,
                 name: 'Bot',
                 color: '#000',
                 isAI: winnerIsAi,

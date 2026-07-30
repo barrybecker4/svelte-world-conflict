@@ -7,6 +7,7 @@ import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 import { distSq, nextEntityId } from '$lib/game/simulation/entityHelpers';
 import { setUnitDestination } from '$lib/game/simulation/units/movement';
 import { blockStructureCells, validatePlacement } from '$lib/game/simulation/map/placement';
+import { areAllied, isHostile } from '$lib/game/teams/teams';
 
 export function isPlaying(state: WarfrontState): boolean {
     return state.phase === 'playing';
@@ -173,7 +174,7 @@ export function applyCommand(
     if ((order.kind === 'build' || order.kind === 'assist') && order.targetId) {
         const structure = state.structures[order.targetId];
         if (structure) {
-            if (structure.owner !== slotIndex) return;
+            if (!areAllied(state, structure.owner, slotIndex)) return;
             for (const unit of units) {
                 if (UNIT_TYPES[unit.type].buildPower <= 0) continue;
                 pushOrder(state, unit, { kind: order.kind, x: structure.x, y: structure.y, targetId: order.targetId }, queue);
@@ -182,7 +183,7 @@ export function applyCommand(
         }
         if (order.kind === 'assist') {
             const targetUnit = state.units[order.targetId];
-            if (!targetUnit || targetUnit.owner !== slotIndex) return;
+            if (!targetUnit || !areAllied(state, targetUnit.owner, slotIndex)) return;
             for (const unit of units) {
                 if (UNIT_TYPES[unit.type].buildPower <= 0) continue;
                 if (unit.id === targetUnit.id) continue;
@@ -198,6 +199,8 @@ export function applyCommand(
     }
 
     if (order.kind === 'attack' && order.targetId) {
+        const target = state.units[order.targetId] ?? state.structures[order.targetId];
+        if (target && !isHostile(state, target.owner, slotIndex)) return;
         for (const unit of units) {
             pushOrder(state, unit, { kind: 'attack', x: order.x, y: order.y, targetId: order.targetId }, queue);
         }

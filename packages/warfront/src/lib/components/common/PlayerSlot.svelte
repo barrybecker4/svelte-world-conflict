@@ -1,24 +1,31 @@
 <script lang="ts">
-    import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '$lib/game/entities/gameTypes';
+    import type { PlayerSlot as PlayerSlotType, AiDifficulty, MatchMode } from '$lib/game/entities/gameTypes';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+    import { teamLabel } from '$lib/game/teams/teams';
 
     interface Props {
         slot: PlayerSlotType;
+        matchMode?: MatchMode;
         isCurrent?: boolean;
         showRemoveButton?: boolean;
         onRemove?: (() => void) | null;
         onDifficultyChange?: ((difficulty: AiDifficulty) => void) | null;
+        onTeamChange?: ((teamId: number) => void) | null;
     }
 
     let {
         slot,
+        matchMode = 'ffa',
         isCurrent = false,
         showRemoveButton = false,
         onRemove = null,
-        onDifficultyChange = null
+        onDifficultyChange = null,
+        onTeamChange = null
     }: Props = $props();
 
     const slotColor = $derived(getPlayerColor(slot.slotIndex));
+    const showTeams = $derived(matchMode === 'teams');
+    const teamOptions = [0, 1, 2, 3];
 </script>
 
 <div
@@ -48,6 +55,21 @@
                 <span class="open-text">&lt;Open&gt;</span>
             {/if}
         </span>
+
+        {#if showTeams && onTeamChange}
+            <select
+                class="team-select"
+                value={slot.teamId ?? 0}
+                onchange={e => onTeamChange?.(Number(e.currentTarget.value))}
+                onclick={e => e.stopPropagation()}
+                data-testid="slot-team-select"
+                aria-label="Team"
+            >
+                {#each teamOptions as id (id)}
+                    <option value={id}>{teamLabel(id)}</option>
+                {/each}
+            </select>
+        {/if}
 
         {#if slot.type === 'AI' && onDifficultyChange}
             <select
@@ -146,11 +168,25 @@
         width: 100%;
     }
 
-    .difficulty-select:hover {
+    .team-select {
+        margin-top: 0.35em;
+        padding: 0.25em 0.4em;
+        background: rgba(0, 0, 0, 0.3);
+        border: 1px solid var(--border-light);
+        border-radius: 0.25em;
+        color: var(--text-primary);
+        font-size: 0.75em;
+        cursor: pointer;
+        width: 100%;
+    }
+
+    .difficulty-select:hover,
+    .team-select:hover {
         border-color: var(--border-medium);
     }
 
-    .difficulty-select:focus {
+    .difficulty-select:focus,
+    .team-select:focus {
         outline: none;
         border-color: var(--game-accent);
     }

@@ -1,10 +1,11 @@
 import type { GameRecord } from '$lib/server/storage/GameStorage';
-import type { Player, PlayerSlot, GameSettings, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
+import type { Player, PlayerSlot, GameSettings, ScorchedEarthFade, MatchMode } from '$lib/game/entities/gameTypes';
 import { ApiError, createPlayer, generateGameId } from '$lib/server/api-utils';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
 import { ARENA_IDS, DEFAULT_ARENA_ID, type ArenaId } from '$lib/game/maps/arenaDefs';
+import { resolveMatchMode, resolveSlotTeamId, validateTeamSetup } from '$lib/game/teams/teams';
 
 const SCORCHED_EARTH_FADE_OPTIONS: readonly ScorchedEarthFade[] =
     WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.options;
@@ -41,12 +42,15 @@ export function normalizeGameSettings(settings: Partial<GameSettings> = {}): Gam
         throw new ApiError(`Unknown scorched earth fade: ${scorchedEarthFade}`);
     }
 
+    const matchMode: MatchMode = resolveMatchMode(settings.matchMode);
+
     return {
         arenaId: arenaId as ArenaId,
         fogOfWar: settings.fogOfWar ?? true,
         gameSpeed,
         unitCap,
-        scorchedEarthFade
+        scorchedEarthFade,
+        matchMode
     };
 }
 
@@ -55,12 +59,13 @@ export function createDefaultSlots(players: Player[], includeOpen = false): Play
         slotIndex: p.slotIndex,
         type: p.isAI ? 'AI' : 'Set',
         name: p.name,
-        difficulty: p.difficulty
+        difficulty: p.difficulty,
+        teamId: p.teamId
     }));
 
     if (includeOpen && slots.length < WARFRONT_CONSTANTS.MIN_PLAYERS) {
         for (let i = slots.length; i < WARFRONT_CONSTANTS.MIN_PLAYERS; i++) {
-            slots.push({ slotIndex: i, type: 'Open' });
+            slots.push({ slotIndex: i, type: 'Open', teamId: i });
         }
     }
 
@@ -79,10 +84,21 @@ function assertNoDuplicateNames(players: Player[]): void {
     }
 }
 
+function playerFromSlot(
+    name: string,
+    slot: PlayerSlot,
+    isAI: boolean,
+    matchMode: MatchMode | undefined,
+    difficulty?: Player['difficulty']
+): Player {
+    return createPlayer(name, slot.slotIndex, isAI, difficulty, resolveSlotTeamId(slot, matchMode));
+}
+
 function fillPlayersFromSlots(
     playerSlots: PlayerSlot[],
     playerName: string,
-    players: Player[]
+    players: Player[],
+    matchMode: MatchMode | undefined
 ): { gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI' } {
     const activeSlots = playerSlots.filter(slot => slot.type !== 'Disabled');
     if (activeSlots.length < WARFRONT_CONSTANTS.MIN_PLAYERS) {
@@ -91,6 +107,9 @@ function fillPlayersFromSlots(
     if (activeSlots.length > WARFRONT_CONSTANTS.MAX_PLAYERS) {
         throw new ApiError(`At most ${WARFRONT_CONSTANTS.MAX_PLAYERS} players are allowed`);
     }
+
+    const teamError = validateTeamSetup(activeSlots, matchMode);
+    if (teamError) throw new ApiError(teamError);
 
     const hasOpenSlots = activeSlots.some(slot => slot.type === 'Open');
     const gameStatus: 'PENDING' | 'ACTIVE' = hasOpenSlots ? 'PENDING' : 'ACTIVE';
@@ -102,14 +121,15 @@ function fillPlayersFromSlots(
     for (const slot of activeSlots) {
         if (slot.type === 'Set') {
             const name = !creatorAdded ? playerName.trim() : slot.name || `Player ${slot.slotIndex + 1}`;
-            players.push(createPlayer(name, slot.slotIndex, false));
+            players.push(playerFromSlot(name, slot, false, matchMode));
             creatorAdded = true;
         } else if (slot.type === 'AI' && !hasOpenSlots) {
             players.push(
-                createPlayer(
+                playerFromSlot(
                     slot.name || `AI ${slot.slotIndex + 1}`,
-                    slot.slotIndex,
+                    slot,
                     true,
+                    matchMode,
                     slot.difficulty || 'weak'
                 )
             );
@@ -121,7 +141,7 @@ function fillPlayersFromSlots(
         if (!openSlot) {
             throw new ApiError('No open slot available for the creator');
         }
-        players.push(createPlayer(playerName.trim(), openSlot.slotIndex, false));
+        players.push(playerFromSlot(playerName.trim(), openSlot, false, matchMode));
     }
 
     return { gameStatus, finalGameType };
@@ -131,14 +151,15 @@ export function determineGameAttributes(
     gameType: string,
     playerSlots: PlayerSlot[],
     playerName: string,
-    players: Player[]
+    players: Player[],
+    matchMode?: MatchMode
 ): { gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI' } {
     if (gameType === 'MULTIPLAYER') {
         if (playerSlots.length === 0) {
             players.push(createPlayer(playerName.trim(), 0, false));
             return { gameStatus: 'PENDING', finalGameType: 'MULTIPLAYER' };
         }
-        return fillPlayersFromSlots(playerSlots, playerName, players);
+        return fillPlayersFromSlots(playerSlots, playerName, players, matchMode);
     }
 
     players.push(createPlayer(playerName.trim(), 0, false));
@@ -156,7 +177,8 @@ export function createGameRecord(body: CreateGameRequest & { playerName: string 
         gameType,
         playerSlots,
         playerName,
-        players
+        players,
+        gameSettings.matchMode
     );
 
     assertNoDuplicateNames(players);

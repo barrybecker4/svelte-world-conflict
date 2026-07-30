@@ -2,6 +2,7 @@ import { researchCompleteToast } from '$lib/game/constants/researchEligibility';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { SOUNDS, type SoundType } from '$lib/client/audio/sounds';
 import { computeStateUpdateEffects } from '$lib/client/gameSession/stateUpdateEffects';
+import { localPlayerWon } from '$lib/game/ui/battleResults';
 
 export const FIRE_SOUND_THROTTLE_MS = 180;
 
@@ -103,7 +104,7 @@ export function applyMatchUpdateEffects(
 
     if (effects.justFinished) {
         sinks.setBuildHum(false);
-        const won = next.winnerId !== undefined && next.winnerId === localSlotIndex;
+        const won = localPlayerWon(next, localSlotIndex);
         if (!effects.playExplosionSound) {
             sinks.playSound(SOUNDS.EXPLOSION_LARGE);
         }

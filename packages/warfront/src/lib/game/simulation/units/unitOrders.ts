@@ -5,6 +5,7 @@ import { entityRadius, getEntity, dist, isConstructionBegun } from '$lib/game/si
 import { acquireTarget, fireAt, unitWeapon } from '$lib/game/simulation/combat/combat';
 import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/units/movement';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
+import { areAllied } from '$lib/game/teams/teams';
 
 const C = WARFRONT_CONSTANTS;
 /** Re-path toward a moving chase target when it strays this far from the path end. */
@@ -146,7 +147,7 @@ export function engageOrChase(
 function validTarget(state: WarfrontState, unit: UnitState): boolean {
     if (!unit.targetId) return false;
     const target = getEntity(state, unit.targetId);
-    if (!target || target.owner === unit.owner) return false;
+    if (!target || areAllied(state, target.owner, unit.owner)) return false;
     if (!('orders' in target) && !isConstructionBegun(target)) return false;
     return true;
 }

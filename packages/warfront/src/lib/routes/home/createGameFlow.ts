@@ -1,7 +1,7 @@
 import { goto } from '$app/navigation';
 import { GameApiClient, type CreateGameResponse } from '$lib/client/net/GameApiClient';
 import { saveGameCreator } from '$lib/client/stores/clientStorage';
-import type { ScorchedEarthFade } from '$lib/game/entities/gameTypes';
+import type { MatchMode, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
 import type { ArenaId } from '$lib/game/maps/arenaDefs';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -13,6 +13,7 @@ export type CreateGameDetail = {
         gameSpeed: number;
         unitCap: number;
         scorchedEarthFade: ScorchedEarthFade;
+        matchMode: MatchMode;
     };
 };
 

@@ -28,6 +28,8 @@
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
     import { playerCanCommand } from '$lib/game/ui/matchCommand';
+    import { localPlayerWon } from '$lib/game/ui/battleResults';
+    import { teamLabel } from '$lib/game/teams/teams';
     import { shouldOpenTechTreeForSelection } from '$lib/game/research/researchPlant';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
@@ -73,11 +75,18 @@
         localSlotIndex !== null ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name : undefined
     );
     const winnerName = $derived(
-        latestState.winnerId !== undefined
-            ? latestState.players.find(p => p.slotIndex === latestState.winnerId)?.name
-            : undefined
+        latestState.winnerTeamId !== undefined
+            ? (() => {
+                  const teammates = latestState.players.filter(p => p.teamId === latestState.winnerTeamId);
+                  return teammates.length > 1
+                      ? teamLabel(latestState.winnerTeamId)
+                      : (teammates[0]?.name ?? 'Commander');
+              })()
+            : latestState.winnerId !== undefined
+              ? latestState.players.find(p => p.slotIndex === latestState.winnerId)?.name
+              : undefined
     );
-    const localWon = $derived(latestState.winnerId !== undefined && latestState.winnerId === localSlotIndex);
+    const localWon = $derived(localPlayerWon(latestState, localSlotIndex));
 
     function canCommand(): boolean {
         return playerCanCommand(latestState.phase, localSlotIndex, hasResigned, isSpectating);

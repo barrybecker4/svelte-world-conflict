@@ -1,6 +1,7 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { ExplosionEvent, TracerEvent, WarfrontState } from '$lib/game/entities/gameTypes';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
+import { areAllied } from '$lib/game/teams/teams';
 import {
     collectBuildBeamLinks,
     explosionVisual,
@@ -33,7 +34,8 @@ export function drawBuildBeams(g: Graphics, state: WarfrontState, opts: DrawBuil
             const unit = state.units[link.unitId]!;
             const target = state.structures[link.structureId]!;
             const localOwns =
-                localSlot !== null && (unit.owner === localSlot || target.owner === localSlot);
+                localSlot !== null &&
+                (areAllied(state, unit.owner, localSlot) || areAllied(state, target.owner, localSlot));
             if (
                 !localOwns &&
                 !isPointVisible(vision, from.x, from.y) &&

@@ -10,12 +10,14 @@ export function armySizeBySlot(state: WarfrontState): Map<number, number> {
     return sizes;
 }
 
-/** Alive commanders first, then by units killed descending. */
-export function compareLeaderboardPlayers(a: Player, b: Player): number {
+/** Alive commanders first, then (teams mode) by team, then by units killed descending. */
+export function compareLeaderboardPlayers(a: Player, b: Player, groupByTeam = false): number {
     if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+    if (groupByTeam && a.teamId !== b.teamId) return a.teamId - b.teamId;
     return b.unitsKilled - a.unitsKilled;
 }
 
 export function sortedLeaderboardPlayers(state: WarfrontState): Player[] {
-    return [...state.players].sort(compareLeaderboardPlayers);
+    const groupByTeam = state.gameplaySettings.matchMode === 'teams';
+    return [...state.players].sort((a, b) => compareLeaderboardPlayers(a, b, groupByTeam));
 }

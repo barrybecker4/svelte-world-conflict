@@ -16,6 +16,7 @@ describe('normalizeGameSettings', () => {
         expect(settings.gameSpeed).toBe(WARFRONT_CONSTANTS.CONFIG.GAME_SPEED.default);
         expect(settings.unitCap).toBe(WARFRONT_CONSTANTS.CONFIG.UNIT_CAP.default);
         expect(settings.scorchedEarthFade).toBe(WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.default);
+        expect(settings.matchMode).toBe('ffa');
     });
 
     it('clamps gameSpeed and unitCap', () => {
@@ -104,6 +105,35 @@ describe('createGameRecord', () => {
                 ]
             })
         ).toThrow(/Duplicate player name/);
+    });
+
+    it('rejects teams mode with a single team', () => {
+        expect(() =>
+            createGameRecord({
+                playerName: 'Host',
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: 'Host', teamId: 0 },
+                    { slotIndex: 1, type: 'AI', name: 'Bot', teamId: 0, difficulty: 'weak' }
+                ],
+                settings: { matchMode: 'teams' }
+            })
+        ).toThrow(/two teams/i);
+    });
+
+    it('assigns shared teamIds in teams mode', () => {
+        const record = createGameRecord({
+            playerName: 'Host',
+            playerSlots: [
+                { slotIndex: 0, type: 'Set', name: 'Host', teamId: 0 },
+                { slotIndex: 1, type: 'AI', name: 'Ally', teamId: 0, difficulty: 'weak' },
+                { slotIndex: 2, type: 'AI', name: 'Foe', teamId: 1, difficulty: 'weak' },
+                { slotIndex: 3, type: 'AI', name: 'Foe2', teamId: 1, difficulty: 'weak' }
+            ],
+            settings: { matchMode: 'teams', arenaId: 'cinderfields' }
+        });
+        expect(record.status).toBe('ACTIVE');
+        expect(record.gameState?.gameplaySettings.matchMode).toBe('teams');
+        expect(record.players.map(p => p.teamId)).toEqual([0, 0, 1, 1]);
     });
 });
 

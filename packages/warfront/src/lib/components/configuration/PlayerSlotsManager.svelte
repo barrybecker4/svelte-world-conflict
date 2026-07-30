@@ -1,25 +1,35 @@
 <script lang="ts">
-    import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '$lib/game/entities/gameTypes';
+    import type { PlayerSlot as PlayerSlotType, AiDifficulty, MatchMode } from '$lib/game/entities/gameTypes';
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
     import PlayerSlot from '$lib/components/common/PlayerSlot.svelte';
 
     interface Props {
         playerSlots: PlayerSlotType[];
+        matchMode?: MatchMode;
         onRemove: (index: number) => void;
         onDifficultyChange: (index: number, difficulty: AiDifficulty) => void;
+        onTeamChange?: (index: number, teamId: number) => void;
     }
 
-    let { playerSlots, onRemove, onDifficultyChange }: Props = $props();
+    let {
+        playerSlots,
+        matchMode = 'ffa',
+        onRemove,
+        onDifficultyChange,
+        onTeamChange
+    }: Props = $props();
 </script>
 
 <div class="slots-grid">
     {#each playerSlots as slot (slot.slotIndex)}
         <PlayerSlot
             {slot}
+            {matchMode}
             isCurrent={slot.slotIndex === 0}
             showRemoveButton={playerSlots.length > WARFRONT_CONSTANTS.MIN_PLAYERS}
             onRemove={() => onRemove(slot.slotIndex)}
             onDifficultyChange={d => onDifficultyChange(slot.slotIndex, d)}
+            onTeamChange={teamId => onTeamChange?.(slot.slotIndex, teamId)}
         />
     {/each}
 </div>

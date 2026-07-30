@@ -15,6 +15,7 @@ import { applyDamageToStructure, applyDamageToUnit } from '$lib/game/simulation/
 import { dist, getEntity, isConstructionBegun, nextEntityId } from '$lib/game/simulation/entityHelpers';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
+import { areAllied } from '$lib/game/teams/teams';
 
 const TRACER_TICKS = 2;
 const LASER_TRACER_TICKS = 3;
@@ -84,7 +85,7 @@ export function acquireTarget(
     let bestId: string | null = null;
     let bestD2 = Infinity;
     hash.forEachInRadius(x, y, range, (entity, d2) => {
-        if (entity.owner === owner) return;
+        if (areAllied(state, entity.owner, owner)) return;
         if (!getEntity(state, entity.id)) return;
         // Queued blueprints (not yet under construction) are not valid combat targets.
         if (!isUnit(entity) && !isConstructionBegun(entity)) return;

@@ -5,14 +5,22 @@ import { logger, isPendingVersionConflict } from 'multiplayer-framework/shared';
 import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { generateShortGameId } from 'shared-ui';
 import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
+import { resolveSlotTeamId } from '$lib/game/teams/teams';
 
 export function generateGameId(): string {
     return generateShortGameId('wf');
 }
 
-export function createPlayer(name: string, slotIndex: number, isAI: boolean, difficulty?: AiDifficulty): Player {
+export function createPlayer(
+    name: string,
+    slotIndex: number,
+    isAI: boolean,
+    difficulty?: AiDifficulty,
+    teamId: number = slotIndex
+): Player {
     return {
         slotIndex,
+        teamId,
         name: name.trim() || getPlayerDefaultName(slotIndex),
         color: getPlayerColor(slotIndex),
         isAI,
@@ -66,13 +74,32 @@ export function handleApiError(
 export function buildPlayersForStart(gameRecord: GameRecord): Player[] {
     const players = [...gameRecord.players];
     const slots = gameRecord.pendingConfiguration?.playerSlots ?? [];
+    const matchMode = gameRecord.pendingConfiguration?.settings?.matchMode;
 
     for (const slot of slots) {
         if (slot.type !== 'AI' && slot.type !== 'Open') continue;
         if (players.some(player => player.slotIndex === slot.slotIndex)) continue;
 
         const difficulty: AiDifficulty = slot.type === 'Open' ? 'medium' : slot.difficulty || 'weak';
-        players.push(createPlayer(slot.name || getPlayerDefaultName(slot.slotIndex), slot.slotIndex, true, difficulty));
+        players.push(
+            createPlayer(
+                slot.name || getPlayerDefaultName(slot.slotIndex),
+                slot.slotIndex,
+                true,
+                difficulty,
+                resolveSlotTeamId(slot, matchMode)
+            )
+        );
+    }
+
+    // Ensure humans already in the lobby pick up slot team assignments.
+    for (const player of players) {
+        const slot = slots.find(s => s.slotIndex === player.slotIndex);
+        if (slot) {
+            player.teamId = resolveSlotTeamId(slot, matchMode);
+        } else if (typeof player.teamId !== 'number') {
+            player.teamId = player.slotIndex;
+        }
     }
 
     return players.sort((a, b) => a.slotIndex - b.slotIndex);

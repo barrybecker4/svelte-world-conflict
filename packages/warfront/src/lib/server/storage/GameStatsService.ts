@@ -47,9 +47,20 @@ function addUniqueHumanNames(stats: DailyGameStats, game: GameRecord): void {
 }
 
 function recordWinnerOutcome(stats: DailyGameStats, game: GameRecord): void {
+    const winnerTeamId = game.gameState?.winnerTeamId;
     const winnerId = game.gameState?.winnerId;
-    if (winnerId === undefined) {
+    if (winnerTeamId === undefined && winnerId === undefined) {
         stats.draws++;
+        return;
+    }
+
+    if (winnerTeamId !== undefined) {
+        const teammates = game.players.filter(p => p.teamId === winnerTeamId);
+        if (teammates.some(p => !p.isAI)) {
+            stats.humanWins++;
+        } else {
+            stats.aiWins++;
+        }
         return;
     }
 

@@ -12,6 +12,7 @@ import { SecondaryGesture } from '$lib/client/input/pointer/secondaryGesture';
 import { hasAnySelection, pickAt, splitSelection } from '$lib/client/input/selection';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { VisionGrid } from '$lib/game/simulation/map/vision';
+import { areAllied, isHostile } from '$lib/game/teams/teams';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
 const LASSO_THRESHOLD = 5;
@@ -351,7 +352,7 @@ export class MapPointerRouter {
         const state = this.host.getState();
         const slot = this.host.getLocalSlot();
         const picked = pickAt(state, world.x, world.y, slot, this.host.getVision());
-        if (picked && picked.owner === slot) {
+        if (picked && slot !== null && areAllied(state, picked.owner, slot)) {
             this.clickSelectAt(e.clientX, e.clientY, false);
             this.host.setMode({ kind: 'normal' });
             return;
@@ -363,9 +364,10 @@ export class MapPointerRouter {
     private handlePrimaryPointerUp(e: PointerEvent): void {
         const world = this.toWorld(e.clientX, e.clientY);
         const slot = this.host.getLocalSlot();
-        const picked = pickAt(this.host.getState(), world.x, world.y, slot, this.host.getVision());
+        const state = this.host.getState();
+        const picked = pickAt(state, world.x, world.y, slot, this.host.getVision());
         if (picked) {
-            if (this.hasSelectedUnits() && slot !== null && picked.owner !== slot) {
+            if (this.hasSelectedUnits() && slot !== null && isHostile(state, picked.owner, slot)) {
                 this.host.contextCommandAt(e.clientX, e.clientY, e.shiftKey);
                 // Consume so a following trackpad contextmenu cannot double-issue.
                 this.secondary.tryConsume();
