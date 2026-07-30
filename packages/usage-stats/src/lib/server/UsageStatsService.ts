@@ -2,7 +2,8 @@ import { KVStorageAdapter } from 'multiplayer-framework/server';
 import { logger } from 'multiplayer-framework/shared';
 import { GAME_STATS_CONFIG, type GameStatsConfigEntry } from './gameStatsConfig';
 import { buildErrorSeriesByType } from './errorSeries';
-import type { GameUsageSeries, StoredDailyStats, UsageStatsResponse, UsageSummaryKpis } from '$lib/types';
+import { buildGameCountSeries, computeUsageSummary } from './usageSeries';
+import type { GameUsageSeries, StoredDailyStats, UsageStatsResponse } from '$lib/types';
 
 function getDateKeyNDaysAgo(daysAgo: number): string {
     const date = new Date();
@@ -37,13 +38,6 @@ function extractPlayerNames(stats: StoredDailyStats | null, mergeStartedNames: b
     return stats.uniquePlayerNames ?? [];
 }
 
-function gamesPlayedCount(stats: StoredDailyStats | null): number {
-    if (!stats) {
-        return 0;
-    }
-    return (stats.completedGames ?? 0) + (stats.incompleteGames ?? 0);
-}
-
 async function fetchGameSeries(
     platform: App.Platform,
     game: GameStatsConfigEntry,
@@ -59,11 +53,15 @@ async function fetchGameSeries(
         })
     );
 
+    const { gamesStarted, gamesCompleted } = buildGameCountSeries(dayStats);
+
     let totalGamesStarted = 0;
     let totalCompleted = 0;
-    for (const stats of dayStats) {
-        totalGamesStarted += stats?.gamesStarted ?? 0;
-        totalCompleted += stats?.completedGames ?? 0;
+    for (const count of gamesStarted) {
+        totalGamesStarted += count;
+    }
+    for (const count of gamesCompleted) {
+        totalCompleted += count;
     }
 
     const { errorCounts, errorsByType } = buildErrorSeriesByType(dayStats);
@@ -72,50 +70,13 @@ async function fetchGameSeries(
         id: game.id,
         label: game.label,
         color: game.color,
-        gamesPlayed: dayStats.map(gamesPlayedCount),
+        gamesStarted,
+        gamesCompleted,
         playerNames: dayStats.map(stats => extractPlayerNames(stats, game.mergeStartedNames)),
         errorCounts,
         errorsByType,
         totalGamesStarted,
         totalCompleted
-    };
-}
-
-function computeSummary(
-    games: Array<GameUsageSeries & { totalGamesStarted: number; totalCompleted: number }>,
-    dayCount: number
-): UsageSummaryKpis {
-    let totalGamesPlayed = 0;
-    let totalGamesStarted = 0;
-    let totalCompleted = 0;
-    let totalErrors = 0;
-    let uniquePlayerDays = 0;
-
-    for (let dayIndex = 0; dayIndex < dayCount; dayIndex++) {
-        const namesToday = new Set<string>();
-
-        for (const game of games) {
-            totalGamesPlayed += game.gamesPlayed[dayIndex] ?? 0;
-            totalErrors += game.errorCounts[dayIndex] ?? 0;
-
-            for (const name of game.playerNames[dayIndex] ?? []) {
-                namesToday.add(name);
-            }
-        }
-        uniquePlayerDays += namesToday.size;
-    }
-
-    for (const game of games) {
-        totalGamesStarted += game.totalGamesStarted;
-        totalCompleted += game.totalCompleted;
-    }
-
-    return {
-        totalGamesPlayed,
-        totalGamesStarted,
-        completionRate: totalGamesStarted > 0 ? Math.round((totalCompleted / totalGamesStarted) * 100) : 0,
-        uniquePlayerDays,
-        totalErrors
     };
 }
 
@@ -148,7 +109,7 @@ export class UsageStatsService {
                 dates,
                 dateLabels,
                 games,
-                summary: computeSummary(gameResults, dates.length)
+                summary: computeUsageSummary(gameResults, dates.length)
             };
         } catch (error) {
             logger.error('Error aggregating usage stats:', error);

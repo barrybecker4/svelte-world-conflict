@@ -31,10 +31,18 @@
     let resizeStartX = 0;
     let resizeStartWidth = 0;
 
-    const chartDatasets = $derived(
+    const startedChartDatasets = $derived(
         data.games.map(game => ({
             label: game.label,
-            data: game.gamesPlayed,
+            data: game.gamesStarted,
+            color: game.color
+        }))
+    );
+
+    const completedChartDatasets = $derived(
+        data.games.map(game => ({
+            label: game.label,
+            data: game.gamesCompleted,
             color: game.color
         }))
     );
@@ -53,14 +61,14 @@
 
     const kpiItems = $derived([
         {
-            label: 'Games played',
-            value: String(data.summary.totalGamesPlayed),
-            hint: 'Completed + incomplete across all games'
-        },
-        {
             label: 'Games started',
             value: String(data.summary.totalGamesStarted),
             hint: 'New sessions started'
+        },
+        {
+            label: 'Games completed',
+            value: String(data.summary.totalGamesCompleted),
+            hint: 'Finished games across all titles'
         },
         {
             label: 'Completion rate',
@@ -135,9 +143,19 @@
 
     <div class="chart-section">
         <LineChart
-            title="Number of Games Played"
+            title="Number of Games Started"
             labels={data.dateLabels}
-            datasets={chartDatasets}
+            datasets={startedChartDatasets}
+            height="320px"
+            yAxisFormat={v => String(Math.round(v))}
+        />
+    </div>
+
+    <div class="chart-section">
+        <LineChart
+            title="Number of Games Completed"
+            labels={data.dateLabels}
+            datasets={completedChartDatasets}
             height="320px"
             yAxisFormat={v => String(Math.round(v))}
         />

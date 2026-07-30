@@ -24,7 +24,8 @@ export interface GameUsageSeries {
     id: string;
     label: string;
     color: string;
-    gamesPlayed: number[];
+    gamesStarted: number[];
+    gamesCompleted: number[];
     playerNames: string[][];
     /** Total errors per day (all types). */
     errorCounts: number[];
@@ -33,8 +34,8 @@ export interface GameUsageSeries {
 }
 
 export interface UsageSummaryKpis {
-    totalGamesPlayed: number;
     totalGamesStarted: number;
+    totalGamesCompleted: number;
     completionRate: number;
     uniquePlayerDays: number;
     totalErrors: number;

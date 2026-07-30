@@ -12,6 +12,7 @@
         "preview": "wrangler pages dev dist",
         "prepare": "svelte-kit sync || echo ''",
         "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
+        "test": "vitest run",
         "deploy": "npm run build:ci && wrangler pages deploy dist",
         "build:ci": "VERIFY_BUILD=1 npm run build"
     },
@@ -25,7 +26,8 @@
         "svelte-check": "^4.4.8",
         "tailwindcss": "^4.2.2",
         "typescript": "6.0.3",
-        "vite": "8.0.5"
+        "vite": "8.0.5",
+        "vitest": "4.1.7"
     },
     "dependencies": {
         "@cloudflare/workers-types": "^4.20250614.0",
