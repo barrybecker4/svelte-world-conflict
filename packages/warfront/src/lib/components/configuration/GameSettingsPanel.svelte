@@ -1,7 +1,8 @@
 <script lang="ts">
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
     import type { ScorchedEarthFade } from '$lib/game/entities/gameTypes';
-    import { ARENAS, ARENA_IDS, type ArenaId } from '$lib/game/maps/arenaDefs';
+    import { ARENAS, type ArenaId } from '$lib/game/maps/arenaDefs';
+    import ArenaPicker from './ArenaPicker.svelte';
 
     interface Props {
         arenaId: ArenaId;
@@ -44,25 +45,8 @@
 </script>
 
 <div class="settings-panel">
-    <div class="arena-picker">
-        <span class="picker-label">Arena</span>
-        <div class="arena-options">
-            {#each ARENA_IDS as id (id)}
-                {@const def = ARENAS[id]}
-                {@const overcrowded = playerCount > def.maxPlayers}
-                <button
-                    class="arena-btn"
-                    class:selected={arenaId === id}
-                    class:overcrowded
-                    onclick={() => onArenaChange(id)}
-                    data-testid="arena-{id}"
-                    title="{def.name}: {def.minPlayers}–{def.maxPlayers} players"
-                >
-                    {def.name}
-                    <span class="arena-cap">{def.maxPlayers}p</span>
-                </button>
-            {/each}
-        </div>
+    <div class="arena-section">
+        <ArenaPicker {arenaId} {playerCount} {onArenaChange} />
         <p class="arena-description">{arena.description}</p>
         {#if arenaTooSmall}
             <p class="arena-warning" data-testid="arena-capacity-warning">
@@ -137,54 +121,10 @@
         flex-direction: column;
         gap: 0.75rem;
     }
-    .arena-picker {
+    .arena-section {
         display: flex;
         flex-direction: column;
         gap: 0.4rem;
-    }
-    .picker-label {
-        font-size: 0.85rem;
-        color: var(--text-secondary);
-    }
-    .arena-options {
-        display: flex;
-        gap: 0.4rem;
-        flex-wrap: wrap;
-    }
-    .arena-btn {
-        padding: 0.4rem 0.85rem;
-        min-height: 36px;
-        border-radius: 8px;
-        border: 1px solid #33415c;
-        background: #121a2e;
-        color: var(--text-secondary);
-        font-size: 0.85rem;
-        cursor: pointer;
-    }
-    .arena-btn:hover {
-        background: #1c2947;
-    }
-    .arena-btn:focus-visible {
-        outline: 2px solid var(--game-accent);
-        outline-offset: 1px;
-    }
-    .arena-btn.selected {
-        border-color: var(--game-accent);
-        color: var(--game-accent);
-        background: rgba(56, 189, 248, 0.08);
-    }
-    .arena-btn.overcrowded {
-        opacity: 0.55;
-    }
-    .arena-btn.selected.overcrowded {
-        border-color: #f59e0b;
-        color: #fbbf24;
-    }
-    .arena-cap {
-        margin-left: 0.35rem;
-        font-size: 0.7rem;
-        opacity: 0.7;
-        font-variant-numeric: tabular-nums;
     }
     .arena-description {
         margin: 0;
