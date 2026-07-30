@@ -16,6 +16,9 @@ Babble is a multiplayer Scrabble-inspired word game: players place connected let
 | **Play mode** | `turn` (classic one-at-a-time) or `async` (everyone may submit anytime; first valid submit wins conflicts) |
 | **Hints** | Optional lobby setting; shows top 5 legal placements from rack + board |
 | **Pass / Exchange** | Skip scoring (pass) or swap rack tiles with the bag (exchange) |
+| **Timeout** | In turn mode with a timer, an expired turn counts as a pass |
+| **Going out** | Bag empty and a player clears their rack; remaining opponents' rack face values transfer to that player |
+| **Endgame rack penalty** | When the game ends by a full round of passes/timeouts, each player subtracts the face value of tiles left on their rack (scores may go negative) |
 
 ## Relationships
 

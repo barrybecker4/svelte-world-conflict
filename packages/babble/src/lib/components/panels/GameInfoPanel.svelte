@@ -32,6 +32,7 @@
         onApplyHint?: (index: number) => void;
         onShowInstructions?: () => void;
         onResign?: () => void;
+        onShowResults?: () => void;
         onLeave?: () => void;
     }
 
@@ -49,6 +50,7 @@
         onApplyHint = undefined,
         onShowInstructions = undefined,
         onResign = undefined,
+        onShowResults = undefined,
         onLeave = undefined
     }: Props = $props();
 
@@ -113,17 +115,30 @@
         </div>
     {/if}
 
-    {#if isGameOver && onLeave}
+    {#if isGameOver && (onShowResults || onLeave)}
         <div class="action-section">
-            <Button
-                variant="primary"
-                size="md"
-                onclick={onLeave}
-                customClass="leave-btn"
-                data-testid="leave-btn"
-            >
-                Play Again
-            </Button>
+            {#if onShowResults}
+                <Button
+                    variant="secondary"
+                    size="md"
+                    onclick={onShowResults}
+                    customClass="results-btn"
+                    data-testid="babble-results-btn"
+                >
+                    Results
+                </Button>
+            {/if}
+            {#if onLeave}
+                <Button
+                    variant="primary"
+                    size="md"
+                    onclick={onLeave}
+                    customClass="leave-btn"
+                    data-testid="leave-btn"
+                >
+                    Play Again
+                </Button>
+            {/if}
         </div>
     {/if}
 
@@ -283,9 +298,13 @@
         border-top: 1px solid #374151;
         margin-top: 0.75rem;
         margin-bottom: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
     }
 
-    :global(.leave-btn) {
+    :global(.leave-btn),
+    :global(.results-btn) {
         width: 100%;
     }
 

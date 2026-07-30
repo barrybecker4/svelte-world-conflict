@@ -25,6 +25,7 @@
     import BabbleRack from '$lib/components/board/BabbleRack.svelte';
     import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
     import GameInfoPanel from '$lib/components/panels/GameInfoPanel.svelte';
+    import GameSummaryDialog from '$lib/components/GameSummaryDialog.svelte';
     import type { HintPlay } from '$lib/game/hints/moveFinder';
     import { matchHintIndex, resolveHintPreview } from '$lib/game/hints/hintPreview';
     import {
@@ -61,6 +62,7 @@
     let toastTimer: ReturnType<typeof setTimeout> | null = null;
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
+    let showGameSummary = $state(false);
     let sidePanelOpen = $state(false);
     let exchanging = $state(false);
 
@@ -100,6 +102,16 @@
         onAfterLoad: ({ uiPhase, previousUiPhase, game }) => {
             if (previousUiPhase === 'waiting' && uiPhase === 'playing') {
                 playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+            }
+            if (previousUiPhase === 'playing' && uiPhase === 'completed') {
+                showGameSummary = true;
+            }
+            if (
+                game.status === 'COMPLETED' &&
+                previousUiPhase !== 'playing' &&
+                previousUiPhase !== 'completed'
+            ) {
+                showGameSummary = true;
             }
             syncDraftFromGame(game);
             syncRackOrderFromGame(game);
@@ -456,6 +468,15 @@
     </GameInstructionsModal>
 {/if}
 
+{#if showGameSummary && room.game}
+    <GameSummaryDialog
+        open={showGameSummary}
+        game={room.game}
+        onclose={() => (showGameSummary = false)}
+        onPlayAgain={() => goto('/')}
+    />
+{/if}
+
 {#if showQuitConfirm}
     <ConfirmationModal
         isOpen={showQuitConfirm}
@@ -528,6 +549,10 @@
                     onResign={() => {
                         sidePanelOpen = false;
                         showQuitConfirm = true;
+                    }}
+                    onShowResults={() => {
+                        sidePanelOpen = false;
+                        showGameSummary = true;
                     }}
                     onLeave={() => goto('/')}
                 />

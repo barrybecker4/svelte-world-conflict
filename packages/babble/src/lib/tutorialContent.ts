@@ -22,7 +22,15 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         content: [
             'Blank tiles can be any letter; they show that letter once played (worth 0 points).',
             'Pass skips scoring. Exchange trades selected rack tiles for new ones from the bag — click Exchange, select tiles, then Confirm (costs your turn in turn mode).',
-            'The game ends when the bag is empty and a player clears their rack, or after a full round of passes.'
+            'Running out of time counts as a pass.'
+        ]
+    },
+    {
+        title: 'How the game ends',
+        content: [
+            'The game ends when the bag is empty and a player clears their rack (goes out), or after a full round of passes — including timeouts.',
+            'If you go out, the face value of tiles left on opponents\' racks is subtracted from their scores and added to yours.',
+            'If the game ends by passes/timeouts, each player loses the face value of tiles still on their rack. That penalty can make a score negative when leftover tiles are worth more than points scored.'
         ]
     },
     {

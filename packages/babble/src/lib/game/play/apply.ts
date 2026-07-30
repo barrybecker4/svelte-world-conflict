@@ -69,7 +69,12 @@ export function applyPlace(
     return { ok: true, game };
 }
 
-export function applyPass(game: GameRecord, slot: number, now: number): PlayOutcome {
+function applyPassLike(
+    game: GameRecord,
+    slot: number,
+    now: number,
+    kind: 'pass' | 'timeout'
+): PlayOutcome {
     const denied = requireActiveTurn(game, slot);
     if (denied) return denied;
 
@@ -78,7 +83,7 @@ export function applyPass(game: GameRecord, slot: number, now: number): PlayOutc
     if (!b.passedSinceLastPlay.includes(slot)) {
         b.passedSinceLastPlay = [...b.passedSinceLastPlay, slot];
     }
-    b.moveHistory.push({ slotIndex: slot, kind: 'pass', at: now });
+    b.moveHistory.push({ slotIndex: slot, kind, at: now });
 
     if (shouldEndAfterPass(game)) {
         applyEndgameScoring(game);
@@ -87,6 +92,10 @@ export function applyPass(game: GameRecord, slot: number, now: number): PlayOutc
 
     advanceTurn(game, slot, now);
     return { ok: true, game };
+}
+
+export function applyPass(game: GameRecord, slot: number, now: number): PlayOutcome {
+    return applyPassLike(game, slot, now, 'pass');
 }
 
 export function applyExchange(
@@ -132,5 +141,5 @@ export function applyTurnTimeoutPass(game: GameRecord, now: number): PlayOutcome
     const b = game.babble;
     if (game.status !== 'ACTIVE' || b.playMode !== 'turn') return null;
     if (b.turnEndsAt == null || now < b.turnEndsAt) return null;
-    return applyPass(game, b.currentPlayerSlot, now);
+    return applyPassLike(game, b.currentPlayerSlot, now, 'timeout');
 }

@@ -21,7 +21,8 @@ function createInitialBabbleState(opts: {
         consecutivePasses: 0,
         passedSinceLastPlay: [],
         moveHistory: [],
-        winners: null
+        winners: null,
+        endSummary: null
     };
 }
 

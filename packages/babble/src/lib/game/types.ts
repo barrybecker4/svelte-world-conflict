@@ -44,10 +44,36 @@ export interface PlayedWord {
 
 export interface MoveRecord {
     slotIndex: number;
-    kind: 'place' | 'pass' | 'exchange';
+    kind: 'place' | 'pass' | 'exchange' | 'timeout';
     words?: PlayedWord[];
     score?: number;
     at: number;
+}
+
+/** How the game ended; drives end-of-game accounting UI. */
+export type EndReason = 'went_out' | 'consecutive_passes';
+
+export interface EndgamePlayerAdjustment {
+    slotIndex: number;
+    /** Face value of tiles still on rack at end (blanks = 0). */
+    rackPoints: number;
+    /** Letters left on rack (' ' for blank). */
+    rackLetters: string[];
+    /** Score change from rack accounting. */
+    scoreDelta: number;
+    scoreBefore: number;
+    scoreAfter: number;
+}
+
+export interface EndgameSummary {
+    reason: EndReason;
+    /** Slot that emptied their rack (went_out only). */
+    wentOutSlot: number | null;
+    /** Ending streak: how many were turn timeouts (consecutive_passes). */
+    timeoutCount: number;
+    /** Ending streak: how many were voluntary passes (consecutive_passes). */
+    passCount: number;
+    adjustments: EndgamePlayerAdjustment[];
 }
 
 export interface BabbleGameState {
@@ -68,6 +94,8 @@ export interface BabbleGameState {
     passedSinceLastPlay: number[];
     moveHistory: MoveRecord[];
     winners: number[] | null;
+    /** Set when status becomes COMPLETED; null while active / older saves. */
+    endSummary: EndgameSummary | null;
 }
 
 export interface GameRecord {

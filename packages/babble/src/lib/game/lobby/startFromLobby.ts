@@ -30,6 +30,7 @@ export function activateGameFromLobby(game: GameRecord, now: number): void {
     game.babble.consecutivePasses = 0;
     game.babble.passedSinceLastPlay = [];
     game.babble.winners = null;
+    game.babble.endSummary = null;
     armTurnTimer(game, now);
     game.lastUpdateAt = now;
 }
