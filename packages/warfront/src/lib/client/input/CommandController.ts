@@ -79,10 +79,12 @@ export class CommandController {
     }
 
     setAttackMoveMode(): void {
+        if (!this.hooks.canCommand()) return;
         if (this.selection.size > 0) this.setMode({ kind: 'attackMove' });
     }
 
     stopSelected(): void {
+        if (!this.hooks.canCommand()) return;
         const { unitIds } = splitSelection(this.hooks.getState(), this.selection);
         const slot = this.hooks.getLocalSlot();
         if (unitIds.length > 0 && slot !== null) {

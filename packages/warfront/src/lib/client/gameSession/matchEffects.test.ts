@@ -130,6 +130,12 @@ describe('computeMatchVision', () => {
         expect(computeMatchVision(state, 0)).toBeNull();
     });
 
+    it('returns null when the match is finished so the end state is fully visible', () => {
+        const state = makeTestState(2, { fogOfWar: true });
+        state.phase = 'finished';
+        expect(computeMatchVision(state, 0)).toBeNull();
+    });
+
     it('returns a vision grid for a living local player with fog on', () => {
         const state = makeTestState(2, { fogOfWar: true });
         const vision = computeMatchVision(state, 0);

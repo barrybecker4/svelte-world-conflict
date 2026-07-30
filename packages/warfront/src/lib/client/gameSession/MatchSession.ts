@@ -120,7 +120,12 @@ export class MatchSession {
 }
 
 export function computeMatchVision(state: WarfrontState, localSlotIndex: number | null): VisionGrid | null {
-    if (!state.gameplaySettings.fogOfWar || localSlotIndex === null || isPlayerSpectating(localSlotIndex, state)) {
+    if (
+        !state.gameplaySettings.fogOfWar ||
+        state.phase === 'finished' ||
+        localSlotIndex === null ||
+        isPlayerSpectating(localSlotIndex, state)
+    ) {
         return null;
     }
     return computeVision(state, localSlotIndex);

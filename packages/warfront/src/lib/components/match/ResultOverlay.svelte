@@ -8,10 +8,10 @@
         localSlotIndex: number | null;
         localWon: boolean;
         winnerName: string | undefined;
-        onNewGame: () => void;
+        onClose: () => void;
     }
 
-    let { gameState, localSlotIndex, localWon, winnerName, onNewGame }: Props = $props();
+    let { gameState, localSlotIndex, localWon, winnerName, onClose }: Props = $props();
 
     const headline = $derived(resultHeadline(localSlotIndex, localWon));
 </script>
@@ -25,8 +25,8 @@
             </p>
         {/if}
         <BattleResultsTable {gameState} {localSlotIndex} />
-        <button class="result-btn" onclick={onNewGame} data-testid="result-new-game">
-            New Game
+        <button class="result-btn" onclick={onClose} data-testid="result-close">
+            Close
         </button>
     </div>
 </div>

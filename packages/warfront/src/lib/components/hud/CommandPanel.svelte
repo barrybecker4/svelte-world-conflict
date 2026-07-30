@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { type StructureTypeId } from '$lib/game/constants/structureTypes';
+    import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
     import { type UnitTypeId } from '$lib/game/constants/unitTypes';
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
     import {
@@ -18,6 +18,7 @@
         localSlotIndex: number | null;
         placingType: StructureTypeId | null;
         attackMoveActive?: boolean;
+        commandsEnabled?: boolean;
         onPlaceStructure: (type: StructureTypeId) => void;
         onQueueUnit: (structureId: string, type: UnitTypeId) => void;
         onClearQueue: (structureId: string) => void;
@@ -34,6 +35,7 @@
         localSlotIndex,
         placingType,
         attackMoveActive = false,
+        commandsEnabled = true,
         onPlaceStructure,
         onQueueUnit,
         onClearQueue,
@@ -65,19 +67,21 @@
                     <span class="unit-chip">{entry.count}× {entry.name}</span>
                 {/each}
             </div>
-            <div class="action-row">
-                <button
-                    class="cmd-btn"
-                    class:active={attackMoveActive}
-                    onclick={onAttackMove}
-                    title="Attack-move (A): then click the ground. Empty ground clicks move without engaging."
-                >
-                    Attack Move
-                </button>
-                <button class="cmd-btn" onclick={onStop} title="Stop (S): halt and hold fire until attack or attack-move">Stop</button>
-            </div>
-            {#if summary.engineerIds.length > 0}
-                <BuildPalette {unlocked} {placingType} {onPlaceStructure} />
+            {#if commandsEnabled}
+                <div class="action-row">
+                    <button
+                        class="cmd-btn"
+                        class:active={attackMoveActive}
+                        onclick={onAttackMove}
+                        title="Attack-move (A): then click the ground. Empty ground clicks move without engaging."
+                    >
+                        Attack Move
+                    </button>
+                    <button class="cmd-btn" onclick={onStop} title="Stop (S): halt and hold fire until attack or attack-move">Stop</button>
+                </div>
+                {#if summary.engineerIds.length > 0}
+                    <BuildPalette {unlocked} {placingType} {onPlaceStructure} />
+                {/if}
             {/if}
         {:else if artilleryFire}
             <div class="selection-info">
@@ -85,30 +89,38 @@
                     <span class="unit-chip">{entry.count}× {entry.name}</span>
                 {/each}
             </div>
-            <div class="action-row">
-                <button
-                    class="cmd-btn"
-                    class:active={artilleryFire.allHoldFire}
-                    onclick={() => onSetHoldFire(artilleryFire.structureIds, !artilleryFire.allHoldFire)}
-                    title={artilleryFire.allHoldFire
-                        ? 'Resume auto-fire'
-                        : 'Hold fire — stop auto-acquiring targets'}
-                    data-testid="hold-fire-toggle"
-                >
-                    {artilleryFire.allHoldFire ? 'Fire' : 'Hold Fire'}
-                </button>
-            </div>
+            {#if commandsEnabled}
+                <div class="action-row">
+                    <button
+                        class="cmd-btn"
+                        class:active={artilleryFire.allHoldFire}
+                        onclick={() => onSetHoldFire(artilleryFire.structureIds, !artilleryFire.allHoldFire)}
+                        title={artilleryFire.allHoldFire
+                            ? 'Resume auto-fire'
+                            : 'Hold fire — stop auto-acquiring targets'}
+                        data-testid="hold-fire-toggle"
+                    >
+                        {artilleryFire.allHoldFire ? 'Fire' : 'Hold Fire'}
+                    </button>
+                </div>
+            {/if}
         {:else if summary.structure}
-            <ProducePanel
-                structure={summary.structure}
-                {localSlotIndex}
-                {producibleUnits}
-                {structureIncome}
-                {onQueueUnit}
-                {onClearQueue}
-                {onSetAutoBuild}
-                {onCancelStructure}
-            />
+            {#if commandsEnabled}
+                <ProducePanel
+                    structure={summary.structure}
+                    {localSlotIndex}
+                    {producibleUnits}
+                    {structureIncome}
+                    {onQueueUnit}
+                    {onClearQueue}
+                    {onSetAutoBuild}
+                    {onCancelStructure}
+                />
+            {:else}
+                <div class="selection-info">
+                    <span class="unit-chip">{STRUCTURE_TYPES[summary.structure.type].name}</span>
+                </div>
+            {/if}
         {/if}
     </div>
 {/if}

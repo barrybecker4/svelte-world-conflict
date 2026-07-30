@@ -111,6 +111,8 @@
     function scheduleResultOverlay(won: boolean): void {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         showResultOverlay = false;
+        controller?.cancelMode();
+        techTreeOpen = false;
         resultDelayTimer = setTimeout(() => {
             showResultOverlay = true;
             audioSystem.playSound(won ? SOUNDS.VICTORY : SOUNDS.DEFEAT);
@@ -165,7 +167,11 @@
             onRoomError: error => (roomError = error),
             onClearGhosts: () => renderer?.clearGhosts(),
             onRefreshSelection: () => controller?.refreshSelection(),
-            onShowResultOverlayImmediate: () => (showResultOverlay = true),
+            onShowResultOverlayImmediate: () => {
+                controller?.cancelMode();
+                techTreeOpen = false;
+                showResultOverlay = true;
+            },
             onScheduleResultOverlay: scheduleResultOverlay,
             effectSinks: {
                 playSound: id => audioSystem.playSound(id),
@@ -266,7 +272,12 @@
         submit({ type: 'cancelStructure', slotIndex: localSlotIndex, structureId });
     }
 
-    function handleNewGame(): void {
+    function handleCloseResult(): void {
+        audioSystem.playSound(SOUNDS.CLICK);
+        showResultOverlay = false;
+    }
+
+    function handleLeave(): void {
         audioSystem.playSound(SOUNDS.CLICK);
         session?.destroy();
         goto('/');
@@ -306,9 +317,8 @@
                     {hasResigned}
                     {isConnected}
                     {countdownText}
-                    onNewGame={handleNewGame}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
-                    onLeave={handleNewGame}
+                    onLeave={handleLeave}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
                         showInstructionsModal = true;
@@ -325,6 +335,7 @@
                             {localSlotIndex}
                             {placingType}
                             attackMoveActive={attackMoveActive}
+                            commandsEnabled={canCommand()}
                             onPlaceStructure={handlePlaceStructure}
                             onQueueUnit={handleQueueUnit}
                             onClearQueue={handleClearQueue}
@@ -386,7 +397,7 @@
                             {localSlotIndex}
                             {localWon}
                             {winnerName}
-                            onNewGame={handleNewGame}
+                            onClose={handleCloseResult}
                         />
                     {/if}
                 </div>

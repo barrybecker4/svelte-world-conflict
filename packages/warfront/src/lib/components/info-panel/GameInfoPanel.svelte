@@ -16,7 +16,6 @@
         hasResigned?: boolean;
         isConnected?: boolean;
         countdownText?: string;
-        onNewGame?: () => void;
         onResign?: () => void;
         onLeave?: () => void;
         onShowInstructions?: () => void;
@@ -35,7 +34,6 @@
         hasResigned = false,
         isConnected = false,
         countdownText = '',
-        onNewGame = undefined,
         onResign = undefined,
         onLeave = undefined,
         onShowInstructions = undefined,
@@ -135,21 +133,17 @@
         </div>
     {/if}
 
-    {#if isFinished && onNewGame}
+    {#if (isFinished || isSpectating) && onLeave}
         <div class="action-section">
             <Button
                 variant="primary"
                 size="md"
-                onclick={onNewGame}
-                customClass="new-game-btn"
-                data-testid="new-game-button"
+                onclick={onLeave}
+                customClass="leave-btn"
+                data-testid="leave-button"
             >
-                New Game
+                Leave
             </Button>
-        </div>
-    {:else if isSpectating && !isFinished && onLeave}
-        <div class="action-section">
-            <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn">Leave</Button>
         </div>
     {/if}
 
@@ -241,8 +235,7 @@
         border-top: 1px solid #374151;
         margin-bottom: 0.75rem;
     }
-    :global(.leave-btn),
-    :global(.new-game-btn) {
+    :global(.leave-btn) {
         width: 100%;
     }
     .icon-buttons {
