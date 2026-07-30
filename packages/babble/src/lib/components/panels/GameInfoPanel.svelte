@@ -3,6 +3,8 @@
     import type { HintPlay } from '$lib/game/hints/moveFinder';
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { VERSION } from '$lib/version';
+    import { COUNTDOWN_WARNING_SECONDS } from '$lib/game/constants';
+    import { formatTimer } from '$lib/game/timer';
     import {
         AudioButton,
         Button,
@@ -19,6 +21,8 @@
         mySlotIndex: number | null;
         isConnected?: boolean;
         isGameOver?: boolean;
+        /** Remaining turn seconds from the shared page clock; null when unlimited/async. */
+        secsRemaining?: number | null;
         hints?: HintPlay[];
         hintIndex?: number | null;
         onPreviewHint?: (index: number) => void;
@@ -34,6 +38,7 @@
         mySlotIndex,
         isConnected = false,
         isGameOver = false,
+        secsRemaining = null,
         hints = [],
         hintIndex = null,
         onPreviewHint = undefined,
@@ -48,6 +53,12 @@
 
     const localPlayer = $derived(
         mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
+    );
+    const timerText = $derived(secsRemaining != null ? formatTimer(secsRemaining) : null);
+    const timerWarning = $derived(
+        secsRemaining != null &&
+            secsRemaining > 0 &&
+            secsRemaining <= COUNTDOWN_WARNING_SECONDS
     );
 </script>
 
@@ -67,6 +78,12 @@
             </li>
         {/each}
     </ul>
+    {#if timerText}
+        <div class="timer-section" data-testid="side-turn-timer">
+            <span class="timer-label">Time left</span>
+            <span class="timer" class:warning={timerWarning}>{timerText}</span>
+        </div>
+    {/if}
     <p class="meta">Bag: {game.babble.bag.length}</p>
     {#if game.babble.playMode !== 'turn'}
         <p class="meta">Mode: all at once</p>
@@ -208,6 +225,34 @@
     .score {
         font-variant-numeric: tabular-nums;
         flex-shrink: 0;
+    }
+
+    .timer-section {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.75rem;
+        margin-top: 0.65rem;
+        padding: 0.35rem 0.5rem;
+        border-radius: 0.375rem;
+        background: rgba(15, 23, 42, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .timer-label {
+        font-size: 0.8rem;
+        color: #94a3b8;
+    }
+
+    .timer {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        font-size: 1.05rem;
+        color: #f7fafc;
+    }
+
+    .timer.warning {
+        color: #ffee11;
     }
 
     .meta {

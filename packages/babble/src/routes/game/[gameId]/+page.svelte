@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onDestroy, onMount } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import {
@@ -8,8 +8,10 @@
         CollapsibleSidePanel,
         ConfirmationModal,
         GameInstructionsModal,
+        TurnBanner,
         useNamedSeatGameRoom,
-        useWaitingRoomSync
+        useWaitingRoomSync,
+        type TurnBannerPlayer
     } from 'shared-ui';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { VERSION } from '$lib/version';
@@ -39,6 +41,14 @@
     import { canAct, joinBabbleGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
+    import {
+        INITIAL_COUNTDOWN_SOUND_STATE,
+        stepBabbleCountdownSound,
+        type CountdownSoundState
+    } from '$lib/client/countdownSound';
+    import { stepTurnExpiry } from '$lib/client/turnExpiry';
+    import { COUNTDOWN_WARNING_SECONDS, TURN_BANNER_MS } from '$lib/game/constants';
+    import { formatTimer, secsUntilTurnEnd } from '$lib/game/timer';
 
     const storage = createClientStorage({ prefix: 'babble_' });
 
@@ -62,6 +72,16 @@
     let hints = $state<HintPlay[]>([]);
     /** Selected top-play preview; kept as the play itself so WS polls don't wipe it. */
     let selectedHint = $state<HintPlay | null>(null);
+
+    let tick = $state(0);
+    let tickId: ReturnType<typeof setInterval> | null = null;
+    let countdownSoundState: CountdownSoundState = INITIAL_COUNTDOWN_SOUND_STATE;
+    let turnExpiryFlags = { expiredSessionKey: null as string | null };
+
+    let bannerPlayer = $state<TurnBannerPlayer | null>(null);
+    let bannerText = $state<string | undefined>(undefined);
+    let showTurnBanner = $state(false);
+    let lastBannerSlot: number | null = null;
 
     const gameId = $derived($page.params.gameId as string);
     const blankLetterValid = $derived(/^[A-Za-z]$/.test(blankLetter.trim()));
@@ -96,6 +116,17 @@
     );
     const hintIndex = $derived(matchHintIndex(hints, selectedHint));
     const preview = $derived(resolveHintPreview(selectedHint, myRack));
+    const secsRemaining = $derived.by(() => {
+        tick;
+        const g = room.game;
+        if (!g || g.status !== 'ACTIVE' || g.babble.playMode !== 'turn' || g.babble.turnEndsAt == null) {
+            return null;
+        }
+        return secsUntilTurnEnd(g.babble.turnEndsAt);
+    });
+    const timerWarning = $derived(
+        secsRemaining != null && secsRemaining > 0 && secsRemaining <= COUNTDOWN_WARNING_SECONDS
+    );
 
     useWaitingRoomSync({
         gameId: () => gameId,
@@ -299,10 +330,76 @@
         }
     }
 
+    $effect(() => {
+        const g = room.game;
+        if (!g || room.uiPhase !== 'playing' || g.status !== 'ACTIVE' || g.babble.playMode !== 'turn') {
+            return;
+        }
+        const slot = g.babble.currentPlayerSlot;
+        if (slot === lastBannerSlot) return;
+        const p = g.players.find(pl => pl.slotIndex === slot && pl.name.trim());
+        if (!p) return;
+        lastBannerSlot = slot;
+        bannerPlayer = { name: p.name, slotIndex: p.slotIndex, color: p.color };
+        const isMyTurn = room.mySlotIndex !== null && slot === room.mySlotIndex;
+        bannerText = isMyTurn ? `${p.name}, it's your turn` : undefined;
+        showTurnBanner = true;
+        if (isMyTurn) {
+            playSoundSafe(audioSystem, SOUNDS.YOUR_TURN);
+        }
+    });
+
+    $effect(() => {
+        if (typeof window === 'undefined') return;
+        const currentTick = tick;
+        const g = room.game;
+        if (!g) return;
+
+        const { state, action } = stepBabbleCountdownSound(countdownSoundState, {
+            currentTick,
+            game: g,
+            uiPhase: room.uiPhase,
+            mySlotIndex: room.mySlotIndex
+        });
+        countdownSoundState = state;
+        if (action === 'tick') playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
+        if (action === 'timeUp') playSoundSafe(audioSystem, SOUNDS.TIME_UP);
+    });
+
+    $effect(() => {
+        if (typeof window === 'undefined') return;
+        tick;
+        const next = stepTurnExpiry(room.game, turnExpiryFlags);
+        turnExpiryFlags = next;
+        if (next.shouldReload) {
+            room.loadGame({ silent: true }).catch(() => {});
+        }
+    });
+
     onMount(() => {
         void room.loadGame();
+        tickId = setInterval(() => tick++, 1000);
+    });
+
+    onDestroy(() => {
+        if (tickId) clearInterval(tickId);
+        if (toastTimer) clearTimeout(toastTimer);
     });
 </script>
+
+{#if showTurnBanner && bannerPlayer}
+    {#key bannerPlayer.slotIndex}
+        <TurnBanner
+            player={bannerPlayer}
+            type="turn"
+            duration={TURN_BANNER_MS}
+            {bannerText}
+            onComplete={() => {
+                showTurnBanner = false;
+            }}
+        />
+    {/key}
+{/if}
 
 {#if showInstructionsModal}
     <GameInstructionsModal
@@ -378,6 +475,7 @@
                     mySlotIndex={room.mySlotIndex}
                     isConnected={wsConnected}
                     {isGameOver}
+                    {secsRemaining}
                     {hints}
                     {hintIndex}
                     onPreviewHint={previewHint}
@@ -408,13 +506,28 @@
                             onCellDrop={placeOnCell}
                             onCellClick={placeOnCell}
                         />
-                        <BabbleRack
-                            rack={rackTilesAvailable(myRack, draft)}
-                            {selectedIds}
-                            disabled={!canPlay || g.status !== 'ACTIVE'}
-                            onSelect={onSelectTile}
-                            onDragStart={onDragStart}
-                        />
+                        <div class="rack-row">
+                            {#if secsRemaining != null}
+                                <div
+                                    class="turn-timer"
+                                    class:warning={timerWarning}
+                                    data-testid="rack-turn-timer"
+                                    aria-live="polite"
+                                >
+                                    <span class="timer-text">Time left</span>
+                                    <span class="timer-value" class:warning={timerWarning}>
+                                        {formatTimer(secsRemaining)}
+                                    </span>
+                                </div>
+                            {/if}
+                            <BabbleRack
+                                rack={rackTilesAvailable(myRack, draft)}
+                                {selectedIds}
+                                disabled={!canPlay || g.status !== 'ACTIVE'}
+                                onSelect={onSelectTile}
+                                onDragStart={onDragStart}
+                            />
+                        </div>
                         {#if actionError}
                             <p class="err" data-testid="play-error">{actionError}</p>
                         {/if}
@@ -557,6 +670,67 @@
         flex-wrap: wrap;
         gap: 0.4rem;
         justify-content: center;
+    }
+
+    .rack-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .turn-timer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.1rem;
+        text-align: center;
+        padding: 0.35rem 0.65rem;
+        border-radius: 0.375rem;
+        font-size: 0.75rem;
+        color: #cbd5e1;
+        background: rgba(15, 23, 42, 0.45);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
+        min-height: 3.25rem;
+        box-sizing: border-box;
+    }
+
+    .timer-text {
+        color: #94a3b8;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+
+    .timer-value {
+        font-size: 1.15rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #f7fafc;
+        line-height: 1.1;
+    }
+
+    .timer-value.warning,
+    .turn-timer.warning .timer-value {
+        color: #ffee11;
+        animation: timer-glow 0.3s ease-out;
+    }
+
+    @keyframes timer-glow {
+        0%,
+        100% {
+            text-shadow: none;
+        }
+        50% {
+            text-shadow:
+                0 0 8px #ffee11,
+                0 0 12px #ffee11;
+        }
     }
 
     .err {

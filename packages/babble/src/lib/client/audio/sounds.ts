@@ -3,6 +3,7 @@ import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
     GAME_STARTED: 'game-started',
+    YOUR_TURN: 'your-turn',
     COUNTDOWN_TICK: 'countdown-tick',
     TIME_UP: 'time-up'
 } as const;
@@ -12,6 +13,7 @@ export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
 const TICK_VOLUME = 0.08;
 const CHIME_VOLUME = VOLUME_LEVELS.EFFECT * 1.4;
 const BUZZER_VOLUME = VOLUME_LEVELS.EFFECT * 1.4;
+const TURN_VOLUME = VOLUME_LEVELS.EFFECT * 1.1;
 
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.GAME_STARTED]: {
@@ -24,6 +26,16 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: CHIME_VOLUME,
         length: 0.55
+    },
+    [SOUNDS.YOUR_TURN]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 523, d: 1.2 },
+            { t: 0.1, p: 659, d: 1.5 },
+            { t: 0.22, p: 784, d: 2 }
+        ],
+        volume: TURN_VOLUME,
+        length: 0.4
     },
     [SOUNDS.COUNTDOWN_TICK]: {
         type: 'note',

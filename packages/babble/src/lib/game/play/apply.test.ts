@@ -82,6 +82,8 @@ describe('play mutations', () => {
         const outcome = applyTurnTimeoutPass(game, 1000 + 60_000);
         expect(outcome?.ok).toBe(true);
         expect(game.babble.currentPlayerSlot).toBe(1);
+        expect(game.status).toBe('ACTIVE');
+        expect(game.babble.consecutivePasses).toBe(1);
     });
 
     it('timeout does nothing before expiry', () => {

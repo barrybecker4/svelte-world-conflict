@@ -18,6 +18,11 @@ export const DEFAULT_TURN_SECONDS: number | null = null;
 export const MIN_TURN_SECONDS = 60;
 export const MAX_TURN_SECONDS = 600;
 
+/** Beep each second when turn timer is at or below this many seconds. */
+export const COUNTDOWN_WARNING_SECONDS = 10;
+
+export const TURN_BANNER_MS = 2000;
+
 export const DEFAULT_HINTS_ENABLED = false;
 
 /** Glyph for an unassigned blank on board or rack. */
