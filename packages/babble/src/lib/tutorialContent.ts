@@ -4,7 +4,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
     {
         title: 'Place connected words',
         content: [
-            'Drag tiles from your rack onto the board, then Submit.',
+            'Drag tiles from your rack onto the board, then Submit. Drag tiles within the rack to rearrange them (does not cost a turn).',
             'Words must be at least 2 letters and connect to existing tiles (first play covers the center).',
             'All new words formed — including crosswords — must be valid.'
         ]
@@ -21,7 +21,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Blanks, pass, and exchange',
         content: [
             'Blank tiles can be any letter; they show that letter once played (worth 0 points).',
-            'Pass if you cannot play. Exchange returns tiles to the bag (costs your turn in turn mode).',
+            'Pass skips scoring. Exchange trades selected rack tiles for new ones from the bag — click Exchange, select tiles, then Confirm (costs your turn in turn mode).',
             'The game ends when the bag is empty and a player clears their rack, or after a full round of passes.'
         ]
     },

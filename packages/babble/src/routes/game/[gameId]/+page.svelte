@@ -33,10 +33,11 @@
         draftToPlacements,
         placeTileOnCell,
         rackTilesAvailable,
-        reconcileDraft as reconcileDraftAgainstGame,
+        syncDraftForActor,
         type BlankPrompt,
         type DraftMap
     } from '$lib/game/ui/draftBoard';
+    import { mergeRackOrder, orderTiles, reorderVisibleTiles } from '$lib/game/ui/rackOrder';
     import { hintsForTurn, retainSelectedHint } from '$lib/game/ui/hintClient';
     import { canAct, joinBabbleGame } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
@@ -64,6 +65,8 @@
 
     /** Private draft: cell key -> tile + blankAs */
     let draft = $state<DraftMap>({});
+    /** Preferred rack tile order (client-local; rearrange via drag). */
+    let rackOrderIds = $state<string[]>([]);
     let selectedIds = $state<string[]>([]);
     let dragTileId = $state<string | null>(null);
     let blankPrompt = $state<BlankPrompt | null>(null);
@@ -98,6 +101,7 @@
                 playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
             }
             syncDraftFromGame(game);
+            syncRackOrderFromGame(game);
             refreshHints(game);
         }
     });
@@ -111,6 +115,8 @@
             ? (room.game.babble.racks[String(room.mySlotIndex)] ?? [])
             : []
     );
+    const orderedRack = $derived(orderTiles(myRack, rackOrderIds));
+    const displayRack = $derived(rackTilesAvailable(orderedRack, draft));
     const canPlay = $derived(
         room.game && room.mySlotIndex !== null ? canAct(room.game, room.mySlotIndex) : false
     );
@@ -151,11 +157,34 @@
         }, 2500);
     }
 
+    function clearPrivateDraft() {
+        draft = {};
+        selectedIds = [];
+        selectedHint = null;
+        blankPrompt = null;
+        dragTileId = null;
+    }
+
+    function syncRackOrderFromGame(game: GameRecord) {
+        const rack =
+            room.mySlotIndex !== null ? (game.babble.racks[String(room.mySlotIndex)] ?? []) : [];
+        rackOrderIds = mergeRackOrder(rackOrderIds, rack);
+    }
+
     function syncDraftFromGame(game: GameRecord) {
         const rack = game.babble.racks[String(room.mySlotIndex)] ?? [];
-        const result = reconcileDraftAgainstGame(draft, game.babble.board, rack);
+        const result = syncDraftForActor(
+            draft,
+            game.babble.board,
+            rack,
+            canAct(game, room.mySlotIndex)
+        );
         draft = result.draft;
         if (result.clearedCount > 0) {
+            selectedIds = [];
+            selectedHint = null;
+            blankPrompt = null;
+            dragTileId = null;
             showDraftToast('Board updated — some tiles returned to your rack');
         }
     }
@@ -183,6 +212,12 @@
         dragTileId = tileId;
         selectedHint = null;
         if (!selectedIds.includes(tileId)) selectedIds = [tileId];
+    }
+
+    function onReorderRack(fromId: string, beforeId: string | null) {
+        const visibleIds = displayRack.map(t => t.id);
+        rackOrderIds = reorderVisibleTiles(rackOrderIds, visibleIds, fromId, beforeId);
+        dragTileId = null;
     }
 
     function onSelectTile(tileId: string) {
@@ -231,9 +266,7 @@
     }
 
     function recall() {
-        draft = {};
-        selectedIds = [];
-        selectedHint = null;
+        clearPrivateDraft();
     }
 
     function clearSelection() {
@@ -372,6 +405,9 @@
         const next = stepTurnExpiry(room.game, turnExpiryFlags);
         turnExpiryFlags = next;
         if (next.shouldReload) {
+            // Recall immediately so staged tiles (e.g. from a top-play click) return
+            // to the rack before the timeout-pass round-trip finishes.
+            clearPrivateDraft();
             room.loadGame({ silent: true }).catch(() => {});
         }
     });
@@ -521,11 +557,13 @@
                                 </div>
                             {/if}
                             <BabbleRack
-                                rack={rackTilesAvailable(myRack, draft)}
+                                rack={displayRack}
                                 {selectedIds}
-                                disabled={!canPlay || g.status !== 'ACTIVE'}
+                                selectDisabled={!canPlay || g.status !== 'ACTIVE'}
+                                locked={g.status !== 'ACTIVE'}
                                 onSelect={onSelectTile}
                                 onDragStart={onDragStart}
+                                onReorder={onReorderRack}
                             />
                         </div>
                         {#if actionError}
@@ -535,14 +573,27 @@
                             <Button
                                 variant="primary"
                                 disabled={!canPlay || Object.keys(draft).length === 0}
+                                title="Commit your drafted tiles to the board and score the play"
                                 onclick={submitPlay}
                             >
                                 Submit
                             </Button>
-                            <Button variant="secondary" disabled={!canPlay} onclick={passTurn}>Pass</Button>
+                            <Button
+                                variant="secondary"
+                                disabled={!canPlay}
+                                title="Skip this turn without playing or exchanging tiles"
+                                onclick={passTurn}
+                            >
+                                Pass
+                            </Button>
                             <Button
                                 variant="secondary"
                                 disabled={!canPlay || g.babble.bag.length === 0}
+                                title={
+                                    exchanging
+                                        ? 'Leave exchange mode without trading tiles'
+                                        : 'Trade selected rack tiles for new ones from the bag (costs your turn). Click Exchange, select tiles, then Confirm.'
+                                }
                                 onclick={() => {
                                     exchanging = !exchanging;
                                     selectedIds = [];
@@ -554,13 +605,30 @@
                                 <Button
                                     variant="primary"
                                     disabled={selectedIds.length === 0}
+                                    title={
+                                        selectedIds.length === 0
+                                            ? 'Select one or more rack tiles to trade with the bag'
+                                            : `Trade ${selectedIds.length} tile${selectedIds.length === 1 ? '' : 's'} with the bag and end your turn`
+                                    }
                                     onclick={exchangeTiles}
                                 >
                                     Confirm exchange
                                 </Button>
                             {/if}
-                            <Button variant="ghost" onclick={recall}>Recall</Button>
-                            <Button variant="ghost" onclick={clearSelection}>Clear selection</Button>
+                            <Button
+                                variant="ghost"
+                                title="Return all drafted tiles from the board back to your rack"
+                                onclick={recall}
+                            >
+                                Recall
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                title="Deselect tiles on your rack (does not move tiles)"
+                                onclick={clearSelection}
+                            >
+                                Clear selection
+                            </Button>
                         </div>
                     </div>
                 </div>

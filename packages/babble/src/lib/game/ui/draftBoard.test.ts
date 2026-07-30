@@ -9,6 +9,7 @@ import {
     placeTileOnCell,
     rackTilesAvailable,
     reconcileDraft,
+    syncDraftForActor,
     type DraftMap
 } from './draftBoard';
 
@@ -58,6 +59,33 @@ describe('reconcileDraft', () => {
         const draft: DraftMap = { '0,0': { tile: t } };
         const board = [[emptyCell()]];
         const result = reconcileDraft(draft, board, [t]);
+        expect(result.draft).toEqual(draft);
+        expect(result.clearedCount).toBe(0);
+    });
+});
+
+describe('syncDraftForActor', () => {
+    it('recalls all drafted tiles when the player can no longer act', () => {
+        const rack = [tile('h', 'H'), tile('o', 'O'), tile('e', 'E'), tile('z', 'Z')];
+        const draft: DraftMap = {
+            '5,5': { tile: rack[0] },
+            '6,5': { tile: rack[1] },
+            '7,5': { tile: rack[2] }
+        };
+        const board = [[emptyCell()]];
+
+        const result = syncDraftForActor(draft, board, rack, false);
+
+        expect(result.draft).toEqual({});
+        expect(result.clearedCount).toBe(3);
+        expect(rackTilesAvailable(rack, result.draft)).toHaveLength(4);
+    });
+
+    it('keeps a valid draft while the player can still act', () => {
+        const t = tile('a', 'A');
+        const draft: DraftMap = { '0,0': { tile: t } };
+        const board = [[emptyCell()]];
+        const result = syncDraftForActor(draft, board, [t], true);
         expect(result.draft).toEqual(draft);
         expect(result.clearedCount).toBe(0);
     });

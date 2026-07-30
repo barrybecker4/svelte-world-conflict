@@ -43,6 +43,24 @@ export function reconcileDraft(
     return { draft: next, clearedCount };
 }
 
+/**
+ * Sync private draft after a game reload.
+ * When the player can no longer act (turn expired/passed), recall all drafted
+ * tiles so the rack shows a full hand again.
+ */
+export function syncDraftForActor(
+    draft: DraftMap,
+    board: BoardCell[][],
+    rack: Tile[],
+    canActNow: boolean
+): { draft: DraftMap; clearedCount: number } {
+    if (!canActNow) {
+        const clearedCount = Object.keys(draft).length;
+        return { draft: {}, clearedCount };
+    }
+    return reconcileDraft(draft, board, rack);
+}
+
 export function draftToPlacements(draft: DraftMap): PlacementTile[] {
     return Object.entries(draft).map(([key, d]) => {
         const [r, c] = key.split(',').map(Number);
