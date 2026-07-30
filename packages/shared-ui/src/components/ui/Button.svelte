@@ -63,7 +63,13 @@
         border-radius: 8px;
         font-weight: 600;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition:
+            background 0.2s ease,
+            border-color 0.2s ease,
+            box-shadow 0.2s ease,
+            color 0.2s ease,
+            transform 0.08s ease,
+            filter 0.08s ease;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -76,11 +82,18 @@
         transform: translateY(-1px);
     }
 
+    .btn-base:active:not(.btn-disabled):not(.btn-loading) {
+        transform: translateY(1px);
+        filter: brightness(0.9);
+        box-shadow: none;
+    }
+
     .btn-base:disabled,
     .btn-disabled {
         opacity: 0.5;
         cursor: not-allowed;
         transform: none !important;
+        filter: none !important;
     }
 
     .btn-loading {

@@ -89,10 +89,19 @@
         background: #020617;
         color: #e2e8f0;
         cursor: pointer;
+        transition:
+            border-color 0.15s ease,
+            filter 0.08s ease,
+            transform 0.08s ease;
     }
 
     .row:hover {
         border-color: var(--game-accent-primary, #22d3ee);
+    }
+
+    .row:active {
+        transform: translateY(1px);
+        filter: brightness(0.9);
     }
 
     .word {

@@ -59,7 +59,13 @@
         border: none;
         border-radius: 50%;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition:
+            background 0.2s ease,
+            border-color 0.2s ease,
+            box-shadow 0.2s ease,
+            color 0.2s ease,
+            transform 0.08s ease,
+            filter 0.08s ease;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -73,10 +79,17 @@
         transform: translateY(-1px);
     }
 
+    .icon-btn:active:not(.icon-btn-disabled) {
+        transform: translateY(1px);
+        filter: brightness(0.9);
+        box-shadow: none;
+    }
+
     .icon-btn-disabled {
         opacity: 0.5;
         cursor: not-allowed;
         transform: none !important;
+        filter: none !important;
     }
 
     /* Sizes */

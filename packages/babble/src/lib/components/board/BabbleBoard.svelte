@@ -119,6 +119,11 @@
         color: #94a3b8;
         /* Premium labels (DL/DW/TL/TW) inherit this; sized vs board width. */
         font-size: clamp(0.55rem, 3.6cqi, 1.45rem);
+        transition: filter 0.08s ease;
+    }
+
+    .cell:active {
+        filter: brightness(1.25);
     }
 
     .cell.dl {

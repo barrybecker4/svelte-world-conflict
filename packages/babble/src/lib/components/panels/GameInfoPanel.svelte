@@ -143,7 +143,7 @@
     {/if}
 
     <div class="icon-buttons">
-        <AudioButton {audioSystem} testSound={SOUNDS.GAME_STARTED} />
+        <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
         {#if onShowInstructions}
             <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
         {/if}

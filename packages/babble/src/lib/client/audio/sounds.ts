@@ -2,6 +2,7 @@ import type { SoundConfig } from 'multiplayer-framework/shared';
 import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
+    CLICK: 'click',
     GAME_STARTED: 'game-started',
     YOUR_TURN: 'your-turn',
     COUNTDOWN_TICK: 'countdown-tick',
@@ -11,11 +12,18 @@ export const SOUNDS = {
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
 
 const TICK_VOLUME = 0.08;
+const CLICK_VOLUME = VOLUME_LEVELS.UI;
 const CHIME_VOLUME = VOLUME_LEVELS.EFFECT * 1.4;
 const BUZZER_VOLUME = VOLUME_LEVELS.EFFECT * 1.4;
 const TURN_VOLUME = VOLUME_LEVELS.EFFECT * 1.1;
 
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
+    [SOUNDS.CLICK]: {
+        type: 'note',
+        frequencies: [{ t: 0, p: 880, d: 0.5 }],
+        volume: CLICK_VOLUME,
+        length: 0.08
+    },
     [SOUNDS.GAME_STARTED]: {
         type: 'note',
         frequencies: [

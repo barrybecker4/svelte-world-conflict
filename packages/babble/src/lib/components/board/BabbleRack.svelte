@@ -157,6 +157,14 @@
         cursor: grab;
         box-shadow: 0 0 10px color-mix(in srgb, var(--game-accent-primary, #22d3ee) 13%, transparent);
         border-color: color-mix(in srgb, var(--game-accent-primary, #22d3ee) 53%, transparent);
+        transition:
+            transform 0.08s ease,
+            filter 0.08s ease;
+    }
+
+    :global(.babble-tile--rack:active:not(:disabled)) {
+        transform: translateY(1px) scale(0.96);
+        filter: brightness(0.9);
     }
 
     :global(.babble-tile--rack.drop-before) {
