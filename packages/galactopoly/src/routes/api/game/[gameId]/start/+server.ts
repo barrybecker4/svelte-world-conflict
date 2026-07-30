@@ -66,6 +66,9 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         await gameStorage.saveGameStrong(game);
 
+        const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+        await GameStatsService.create(requirePlatform(platform)).recordGameStarted();
+
         let openingPresentation;
         const currentPlayer = gameState.getCurrentPlayer();
         if (currentPlayer?.isAI) {

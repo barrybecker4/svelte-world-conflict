@@ -11,7 +11,8 @@
         "resolveJsonModule": true,
         "paths": {
             "@mastery-quest/game-core": ["../../mastery-quest-core/src/index.ts"],
-            "@mastery-quest/game-core/*": ["../../mastery-quest-core/src/*"]
+            "@mastery-quest/game-core/*": ["../../mastery-quest-core/src/*"],
+            "$lib/*": ["../src/lib/*"]
         }
     },
     "include": ["./**/*.ts"]

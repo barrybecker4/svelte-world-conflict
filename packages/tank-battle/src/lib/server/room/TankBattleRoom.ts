@@ -7,6 +7,7 @@ import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { reduceTankBattle } from '$lib/game/actions/reduce';
 import type { SteerDirection, TankBattleAction, ThrustDirection } from '$lib/game/actions/types';
 import { isTankBattleQuiescent } from '$lib/game/simulation/quiescence';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 
 export const TankBattleRoom = defineTickRoomDurableObject<
     TankBattleRoomEnv,
@@ -36,7 +37,10 @@ export const TankBattleRoom = defineTickRoomDurableObject<
     getKvNamespace: env => env.TANK_BATTLE_KV,
     kvKeyPrefix: 'tb_game:',
     getNotifyWorkerUrl: env => env.SHARED_STATE_WORKER_URL,
-    migrateRecord: migrateGameRecord
+    migrateRecord: migrateGameRecord,
+    onGameCompleted: async ({ record, env }) => {
+        await GameStatsService.createFromKv(env.TANK_BATTLE_KV).recordGameCompleted(record);
+    }
 });
 
 function migrateGameRecord(record: GameRecord): void {

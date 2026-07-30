@@ -13,7 +13,9 @@ export type GameKvBinding =
     | 'MATCHWISE_KV'
     | 'CAPABLANCA_SHOGI_KV'
     | 'SUDOKU_RACE_KV'
-    | 'WARFRONT_KV';
+    | 'WARFRONT_KV'
+    | 'SNAKE_KV'
+    | 'MQ_KV';
 
 export interface GameStatsConfigEntry {
     id: string;
@@ -144,5 +146,21 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         statsPrefix: 'wf_stats:',
         color: '#84cc16',
         mergeStartedNames: false
+    },
+    {
+        id: 'snake',
+        label: 'Snake',
+        kvBinding: 'SNAKE_KV',
+        statsPrefix: 'sn_stats:',
+        color: '#10b981',
+        mergeStartedNames: false
+    },
+    {
+        id: 'mastery-quest',
+        label: 'Mastery Quest',
+        kvBinding: 'MQ_KV',
+        statsPrefix: 'mq_stats:',
+        color: '#f43f5e',
+        mergeStartedNames: true
     }
 ];

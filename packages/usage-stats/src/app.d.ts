@@ -18,6 +18,8 @@ declare global {
                 CAPABLANCA_SHOGI_KV: import('@cloudflare/workers-types').KVNamespace;
                 SUDOKU_RACE_KV: import('@cloudflare/workers-types').KVNamespace;
                 WARFRONT_KV: import('@cloudflare/workers-types').KVNamespace;
+                SNAKE_KV: import('@cloudflare/workers-types').KVNamespace;
+                MQ_KV: import('@cloudflare/workers-types').KVNamespace;
             };
         }
     }

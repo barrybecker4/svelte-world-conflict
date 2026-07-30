@@ -115,6 +115,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         if (shouldStart) {
             logger.info('All open slots filled - auto-starting game');
+            const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+            await GameStatsService.create(requirePlatform(platform)).recordGameStarted();
             await broadcastGameSnapshot(
                 gameId,
                 game.gameState!,

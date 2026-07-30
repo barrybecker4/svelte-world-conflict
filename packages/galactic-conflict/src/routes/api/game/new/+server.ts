@@ -32,7 +32,11 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         // After validation, we know playerName is defined
         const gameRecord = createGameRecord({ ...body, playerName: playerName.trim() });
 
-        await saveGame(gameRecord, requirePlatform(platform));
+        const plat = requirePlatform(platform);
+        await saveGame(gameRecord, plat);
+
+        const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
+        await GameStatsService.create(plat).recordGameStarted();
 
         // Notify lobby clients if game has open slots (PENDING status)
         // Cache update happens inside saveGame(), so notification is sent after cache is ready

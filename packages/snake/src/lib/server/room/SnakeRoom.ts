@@ -6,6 +6,7 @@ import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { reduceSnake } from '$lib/game/actions/reduce';
 import type { SnakeAction } from '$lib/game/actions/types';
 import { isSnakeQuiescent } from '$lib/game/simulation/quiescence';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
 
 export const SnakeRoom = defineTickRoomDurableObject<
     SnakeRoomEnv,
@@ -39,7 +40,10 @@ export const SnakeRoom = defineTickRoomDurableObject<
     },
     getKvNamespace: env => env.SNAKE_KV,
     kvKeyPrefix: 'sn_game:',
-    getNotifyWorkerUrl: env => env.SHARED_STATE_WORKER_URL
+    getNotifyWorkerUrl: env => env.SHARED_STATE_WORKER_URL,
+    onGameCompleted: async ({ record, env }) => {
+        await GameStatsService.createFromKv(env.SNAKE_KV).recordGameCompleted(record);
+    }
 });
 
 function parseClientAction(raw: unknown): SnakeAction | null {

@@ -31,6 +31,7 @@ import type { GameRecord } from './types';
 import { GameCacheCoordinator } from './GameCacheCoordinator';
 import { TankBattleRoomClient } from '$lib/server/room/TankBattleRoomClient';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+import { recordGameStatsAfterSave } from './gameStatsAfterSave';
 
 const GAME_KEY_PREFIX = 'tb_game:';
 
@@ -38,12 +39,14 @@ export type { GameRecord };
 
 export class GameStorage {
     private storage: KVStorage;
+    private platform: App.Platform;
     private cacheCoordinator: GameCacheCoordinator;
     private remoteStore: WorkerGameRecordStore<GameRecord>;
     private hybrid: TickRoomPagesStorage<GameRecord>;
 
     constructor(platform: App.Platform) {
         this.storage = new KVStorage(platform);
+        this.platform = platform;
         this.remoteStore = createWorkerGameRecordStore<GameRecord>({
             websocketConfig: WEBSOCKET_CONFIG,
             useLocal: () => !!(import.meta.env.DEV ?? false)
@@ -56,6 +59,7 @@ export class GameStorage {
             remoteStore: this.remoteStore,
             offlineHint: 'Start it with: npm run dev:wrangler -w tank-battle (or npm run dev:full -w tank-battle)',
             onAfterSave: async (game, previousStatus) => {
+                await recordGameStatsAfterSave(this.platform, game, previousStatus);
                 await this.cacheCoordinator.onGameSaved(game, previousStatus);
                 if (game.status === 'COMPLETED' && previousStatus === 'ACTIVE') {
                     logger.info(`Game ${game.gameId} completed. Winner: ${game.gameState?.winnerId ?? 'draw'}`);

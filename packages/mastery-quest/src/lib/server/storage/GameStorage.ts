@@ -1,4 +1,5 @@
 import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
+import { recordMasteryQuestStatsAfterSave } from './GameStatsService';
 
 const GAME_PREFIX = 'mq_game:';
 const OPEN_GAMES_KEY = 'mq_open_games';
@@ -25,9 +26,11 @@ export async function loadGame(
 export async function saveGame(game: MasteryQuestGameRecord, platform: App.Platform | undefined): Promise<void> {
     const store = kv(platform);
     if (!store) return;
+    const previous = await loadGame(game.gameId, platform);
     const ttl = game.status === 'ACTIVE' || game.status === 'PENDING' ? 60 * 60 * 24 : 60 * 60;
     await store.put(gameKey(game.gameId), JSON.stringify(game), { expirationTtl: ttl });
     await updateOpenGames(game, store);
+    await recordMasteryQuestStatsAfterSave(store, game, previous?.status);
 }
 
 async function updateOpenGames(game: MasteryQuestGameRecord, store: KVNamespace): Promise<void> {
