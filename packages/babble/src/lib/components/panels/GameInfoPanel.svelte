@@ -21,7 +21,8 @@
         isGameOver?: boolean;
         hints?: HintPlay[];
         hintIndex?: number | null;
-        onSelectHint?: (index: number) => void;
+        onPreviewHint?: (index: number) => void;
+        onClearHintPreview?: () => void;
         onApplyHint?: (index: number) => void;
         onShowInstructions?: () => void;
         onResign?: () => void;
@@ -35,7 +36,8 @@
         isGameOver = false,
         hints = [],
         hintIndex = null,
-        onSelectHint = undefined,
+        onPreviewHint = undefined,
+        onClearHintPreview = undefined,
         onApplyHint = undefined,
         onShowInstructions = undefined,
         onResign = undefined,
@@ -78,12 +80,13 @@
         </p>
     {/if}
 
-    {#if game.babble.hintsEnabled && onSelectHint && onApplyHint}
+    {#if game.babble.hintsEnabled && onPreviewHint && onClearHintPreview && onApplyHint}
         <div class="hints-wrap">
             <HintsPanel
                 {hints}
                 selectedIndex={hintIndex}
-                onSelect={onSelectHint}
+                onPreview={onPreviewHint}
+                onClearPreview={onClearHintPreview}
                 onApply={onApplyHint}
             />
         </div>

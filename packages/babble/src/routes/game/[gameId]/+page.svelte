@@ -24,7 +24,7 @@
     import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
     import GameInfoPanel from '$lib/components/panels/GameInfoPanel.svelte';
     import type { HintPlay } from '$lib/game/hints/moveFinder';
-    import { isSameHintPlay, matchHintIndex, resolveHintPreview } from '$lib/game/hints/hintPreview';
+    import { matchHintIndex, resolveHintPreview } from '$lib/game/hints/hintPreview';
     import {
         confirmBlankOnDraft,
         draftFromHint,
@@ -138,10 +138,14 @@
         selectedHint = retainSelectedHint(selectedHint, rack);
     }
 
-    function selectHint(index: number) {
+    function previewHint(index: number) {
         const hint = hints[index];
         if (!hint) return;
-        selectedHint = isSameHintPlay(selectedHint, hint) ? null : hint;
+        selectedHint = hint;
+    }
+
+    function clearHintPreview() {
+        selectedHint = null;
     }
 
     function onDragStart(tileId: string) {
@@ -376,7 +380,8 @@
                     {isGameOver}
                     {hints}
                     {hintIndex}
-                    onSelectHint={selectHint}
+                    onPreviewHint={previewHint}
+                    onClearHintPreview={clearHintPreview}
                     onApplyHint={applyHint}
                     onShowInstructions={() => {
                         sidePanelOpen = false;

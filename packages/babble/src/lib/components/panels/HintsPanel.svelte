@@ -1,15 +1,15 @@
 <script lang="ts">
     import type { HintPlay } from '$lib/game/hints/moveFinder';
-    import { Button } from 'shared-ui';
 
     interface Props {
         hints: HintPlay[];
         selectedIndex: number | null;
-        onSelect: (index: number) => void;
+        onPreview: (index: number) => void;
+        onClearPreview: () => void;
         onApply: (index: number) => void;
     }
 
-    let { hints, selectedIndex, onSelect, onApply }: Props = $props();
+    let { hints, selectedIndex, onPreview, onClearPreview, onApply }: Props = $props();
 </script>
 
 <div class="hints" data-testid="babble-hints">
@@ -17,14 +17,19 @@
     {#if hints.length === 0}
         <p class="empty">No plays found yet — try reshuffling or waiting for the board to open up.</p>
     {:else}
-        <ul>
+        <ul onmouseleave={onClearPreview}>
             {#each hints as hint, i (i)}
                 <li class:selected={selectedIndex === i}>
-                    <button type="button" class="row" onclick={() => onSelect(i)}>
+                    <button
+                        type="button"
+                        class="row"
+                        title="Click to place on your rack draft"
+                        onmouseenter={() => onPreview(i)}
+                        onclick={() => onApply(i)}
+                    >
                         <span class="word">{hint.word}</span>
                         <span class="score">{hint.score}</span>
                     </button>
-                    <Button variant="secondary" size="sm" onclick={() => onApply(i)}>Apply</Button>
                 </li>
             {/each}
         </ul>
@@ -59,18 +64,12 @@
         gap: 0.35rem;
     }
 
-    li {
-        display: flex;
-        gap: 0.35rem;
-        align-items: center;
-    }
-
     li.selected .row {
         border-color: var(--game-accent-secondary, #a3e635);
     }
 
     .row {
-        flex: 1;
+        width: 100%;
         display: flex;
         justify-content: space-between;
         gap: 0.5rem;
@@ -80,6 +79,10 @@
         background: #020617;
         color: #e2e8f0;
         cursor: pointer;
+    }
+
+    .row:hover {
+        border-color: var(--game-accent-primary, #22d3ee);
     }
 
     .word {
