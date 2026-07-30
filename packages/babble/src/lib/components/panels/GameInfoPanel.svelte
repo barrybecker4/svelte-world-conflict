@@ -25,6 +25,8 @@
         secsRemaining?: number | null;
         hints?: HintPlay[];
         hintIndex?: number | null;
+        /** Index of the top-play currently filling the private draft, if any. */
+        appliedHintIndex?: number | null;
         onPreviewHint?: (index: number) => void;
         onClearHintPreview?: () => void;
         onApplyHint?: (index: number) => void;
@@ -41,6 +43,7 @@
         secsRemaining = null,
         hints = [],
         hintIndex = null,
+        appliedHintIndex = null,
         onPreviewHint = undefined,
         onClearHintPreview = undefined,
         onApplyHint = undefined,
@@ -102,6 +105,7 @@
             <HintsPanel
                 {hints}
                 selectedIndex={hintIndex}
+                {appliedHintIndex}
                 onPreview={onPreviewHint}
                 onClearPreview={onClearHintPreview}
                 onApply={onApplyHint}

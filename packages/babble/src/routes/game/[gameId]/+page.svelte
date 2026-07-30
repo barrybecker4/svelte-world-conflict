@@ -29,8 +29,9 @@
     import { matchHintIndex, resolveHintPreview } from '$lib/game/hints/hintPreview';
     import {
         confirmBlankOnDraft,
-        draftFromHint,
+        draftMatchesHint,
         draftToPlacements,
+        toggleHintDraft,
         placeTileOnCell,
         rackTilesAvailable,
         syncDraftForActor,
@@ -121,6 +122,7 @@
         room.game && room.mySlotIndex !== null ? canAct(room.game, room.mySlotIndex) : false
     );
     const hintIndex = $derived(matchHintIndex(hints, selectedHint));
+    const appliedHintIndex = $derived(hints.findIndex(h => draftMatchesHint(draft, h)));
     const preview = $derived(resolveHintPreview(selectedHint, myRack));
     const secsRemaining = $derived.by(() => {
         tick;
@@ -277,9 +279,10 @@
         const hint = hints[index];
         if (!hint) return;
         try {
-            draft = draftFromHint(hint, myRack);
+            const next = toggleHintDraft(draft, hint, myRack);
+            draft = next;
             selectedIds = [];
-            selectedHint = hint;
+            selectedHint = Object.keys(next).length > 0 ? hint : null;
             actionError = null;
         } catch (e) {
             actionError = getErrorMessage(e) || 'Cannot apply hint';
@@ -514,6 +517,7 @@
                     {secsRemaining}
                     {hints}
                     {hintIndex}
+                    appliedHintIndex={appliedHintIndex >= 0 ? appliedHintIndex : null}
                     onPreviewHint={previewHint}
                     onClearHintPreview={clearHintPreview}
                     onApplyHint={applyHint}

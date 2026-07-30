@@ -5,11 +5,13 @@ import {
     applyBlankLetter,
     confirmBlankOnDraft,
     draftFromHint,
+    draftMatchesHint,
     draftToPlacements,
     placeTileOnCell,
     rackTilesAvailable,
     reconcileDraft,
     syncDraftForActor,
+    toggleHintDraft,
     type DraftMap
 } from './draftBoard';
 
@@ -206,5 +208,60 @@ describe('draftFromHint', () => {
             placements: [{ row: 0, col: 0, tileId: 'missing' }]
         };
         expect(() => draftFromHint(hint, [tile('a', 'A')])).toThrow(/no longer on your rack/);
+    });
+});
+
+describe('draftMatchesHint', () => {
+    const rack = [tile('a', 'A'), tile('b', 'B')];
+    const hint: HintPlay = {
+        word: 'AB',
+        score: 4,
+        placements: [
+            { row: 7, col: 7, tileId: 'a' },
+            { row: 7, col: 8, tileId: 'b' }
+        ]
+    };
+
+    it('is true when draft matches the hint exactly', () => {
+        expect(draftMatchesHint(draftFromHint(hint, rack), hint)).toBe(true);
+    });
+
+    it('is false when draft is empty or partial', () => {
+        expect(draftMatchesHint({}, hint)).toBe(false);
+        expect(draftMatchesHint({ '7,7': { tile: rack[0] } }, hint)).toBe(false);
+    });
+
+    it('is false when an extra cell is drafted', () => {
+        const draft = {
+            ...draftFromHint(hint, rack),
+            '0,0': { tile: tile('x', 'X') }
+        };
+        expect(draftMatchesHint(draft, hint)).toBe(false);
+    });
+});
+
+describe('toggleHintDraft', () => {
+    const rack = [tile('a', 'A'), tile('b', 'B')];
+    const hint: HintPlay = {
+        word: 'AB',
+        score: 4,
+        placements: [
+            { row: 7, col: 7, tileId: 'a' },
+            { row: 7, col: 8, tileId: 'b' }
+        ]
+    };
+
+    it('applies the hint when draft is empty', () => {
+        expect(toggleHintDraft({}, hint, rack)).toEqual(draftFromHint(hint, rack));
+    });
+
+    it('clears the draft when the same hint is already applied', () => {
+        const applied = draftFromHint(hint, rack);
+        expect(toggleHintDraft(applied, hint, rack)).toEqual({});
+    });
+
+    it('replaces a different draft with the new hint', () => {
+        const other: DraftMap = { '0,0': { tile: rack[0] } };
+        expect(toggleHintDraft(other, hint, rack)).toEqual(draftFromHint(hint, rack));
     });
 });

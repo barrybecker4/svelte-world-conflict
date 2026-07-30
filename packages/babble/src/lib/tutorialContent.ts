@@ -29,7 +29,7 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
         title: 'Hints (optional)',
         content: [
             'If the host enables hints, you see the top 5 highest-scoring legal placements.',
-            'Hover a play to preview it on the board; click to fill your private draft — you still click Submit.'
+            'Hover a play to preview it on the board; click to fill your private draft, click again to clear it — you still click Submit.'
         ]
     }
 ];

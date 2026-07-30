@@ -115,6 +115,15 @@ export function confirmBlankOnDraft(
     return { ...draft, [key]: { tile: prompt.tile, blankAs: letter } };
 }
 
+export function draftMatchesHint(draft: DraftMap, hint: HintPlay): boolean {
+    const keys = Object.keys(draft);
+    if (keys.length !== hint.placements.length) return false;
+    return hint.placements.every(p => {
+        const cell = draft[cellKey(p.row, p.col)];
+        return !!cell && cell.tile.id === p.tileId && cell.blankAs === p.blankAs;
+    });
+}
+
 export function draftFromHint(hint: HintPlay, rack: Tile[]): DraftMap {
     const byId = new Map(rack.map(t => [t.id, t]));
     const next: DraftMap = {};
@@ -126,4 +135,12 @@ export function draftFromHint(hint: HintPlay, rack: Tile[]): DraftMap {
         next[cellKey(p.row, p.col)] = { tile, blankAs: p.blankAs };
     }
     return next;
+}
+
+/** Apply a top-play hint to the private draft, or clear it if that hint is already drafted. */
+export function toggleHintDraft(draft: DraftMap, hint: HintPlay, rack: Tile[]): DraftMap {
+    if (draftMatchesHint(draft, hint)) {
+        return {};
+    }
+    return draftFromHint(hint, rack);
 }

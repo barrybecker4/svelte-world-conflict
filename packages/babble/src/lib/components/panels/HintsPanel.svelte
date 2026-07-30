@@ -4,12 +4,20 @@
     interface Props {
         hints: HintPlay[];
         selectedIndex: number | null;
+        appliedHintIndex?: number | null;
         onPreview: (index: number) => void;
         onClearPreview: () => void;
         onApply: (index: number) => void;
     }
 
-    let { hints, selectedIndex, onPreview, onClearPreview, onApply }: Props = $props();
+    let {
+        hints,
+        selectedIndex,
+        appliedHintIndex = null,
+        onPreview,
+        onClearPreview,
+        onApply
+    }: Props = $props();
 </script>
 
 <div class="hints" data-testid="babble-hints">
@@ -19,11 +27,13 @@
     {:else}
         <ul onmouseleave={onClearPreview}>
             {#each hints as hint, i (i)}
-                <li class:selected={selectedIndex === i}>
+                <li class:selected={selectedIndex === i || appliedHintIndex === i}>
                     <button
                         type="button"
                         class="row"
-                        title="Click to place on your rack draft"
+                        title={appliedHintIndex === i
+                            ? 'Click again to return tiles to your rack'
+                            : 'Click to place on your rack draft'}
                         onmouseenter={() => onPreview(i)}
                         onclick={() => onApply(i)}
                     >
