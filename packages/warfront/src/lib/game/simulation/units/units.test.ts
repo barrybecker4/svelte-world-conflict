@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { applyPlaceStructure } from '$lib/game/actions/commands';
+import { applyPlaceStructure, applyCommand } from '$lib/game/actions/commands';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { cellIndex, worldToCol, worldToRow } from '$lib/game/maps/grid';
+import { cellIndex, findNearestPassable, worldToCol, worldToRow } from '$lib/game/maps/grid';
 import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
 import { validatePlacement } from '$lib/game/simulation/map/placement';
 import { SpatialHash } from '$lib/game/simulation/spatialHash';
@@ -123,8 +124,8 @@ describe('engineer build approach', () => {
         let buildingTicks = 0;
         const prev = engineers.map(e => e.heading);
         const onSite = engineers.map(() => false);
-        // powerPlant radius 20 + engineer 9 + pad 14 + arrival 20 = 63; near band ~110.
-        const nearBand = 110;
+        // powerPlant radius 20 + engineer 9 + pad 14 + arrival 20 + cell 32 = 95; near band ~140.
+        const nearBand = 140;
 
         for (let i = 0; i < 200; i++) {
             simulateTick(state);
@@ -176,6 +177,68 @@ describe('engineer build approach', () => {
         expect(eng.orders[0]?.kind).toBe('build');
         expect(eng.path).not.toBeNull();
         expect(eng.path!.length).toBeGreaterThan(0);
+    });
+
+    it('settles and builds when parked at the path-snapped approach cell', () => {
+        // Reproduces the "jittery dance": path goal is nearest passable outside the
+        // footprint; arrival can stop ARRIVAL short of that cell, leaving the engineer
+        // just outside the old settle range so it repaths forever instead of building.
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        state.economies[0]!.mass = 500;
+        state.economies[0]!.energy = 2000;
+
+        const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
+        let siteX = 0;
+        let siteY = 0;
+        let found = false;
+        for (let attempt = 0; attempt < 80 && !found; attempt++) {
+            const angle = (attempt / 80) * Math.PI * 2;
+            const d = 200 + (attempt % 10) * 30;
+            const x = hq.x + Math.cos(angle) * d;
+            const y = hq.y + Math.sin(angle) * d;
+            if (!validatePlacement(state, 'tower', x, y).ok) continue;
+            siteX = x;
+            siteY = y;
+            found = true;
+        }
+        expect(found).toBe(true);
+
+        const blueprint = applyPlaceStructure(state, 0, 'tower', siteX, siteY, [], false);
+        expect(blueprint).not.toBeNull();
+
+        const approach = findNearestPassable(state.arena, blueprint!.x, blueprint!.y);
+        const dx = approach.x - blueprint!.x;
+        const dy = approach.y - blueprint!.y;
+        const len = Math.hypot(dx, dy) || 1;
+        // Stand just outside the approach cell along the radial — within arrival of the
+        // path goal, but beyond (radius + unit + pad + arrival) of the structure center.
+        const outward = WARFRONT_CONSTANTS.ARRIVAL_BASE_DIST * 0.95;
+        const eng = addUnit(state, {
+            owner: 0,
+            type: 'engineer',
+            x: approach.x + (dx / len) * outward,
+            y: approach.y + (dy / len) * outward
+        });
+
+        applyCommand(
+            state,
+            0,
+            [eng.id],
+            {
+                kind: 'build',
+                x: blueprint!.x,
+                y: blueprint!.y,
+                targetId: blueprint!.id
+            },
+            false
+        );
+
+        const progressBefore = blueprint!.buildProgress;
+        for (let i = 0; i < 30; i++) simulateTick(state);
+
+        expect(eng.path).toBeNull();
+        expect(blueprint!.buildProgress).toBeGreaterThan(progressBefore);
     });
 
     it('keeps the build order when pathfinding fails', () => {

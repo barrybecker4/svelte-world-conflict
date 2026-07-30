@@ -91,8 +91,7 @@ export function stepBuildOrder(state: WarfrontState, unit: UnitState, hash: Spat
     const target = structure ?? unitTarget;
     if (!target) return;
 
-    // Path arrival can stop short of the approach cell; settle a bit further out so we don't
-    // weave around the footprint (separation + turning = rotational cha-cha).
+    // Settle range already includes arrival + cell snap pads (see builderSettleRange).
     const settleRange = builderSettleRange(unit, target);
 
     if (settleIfInRange(unit, target.x, target.y, settleRange)) {
