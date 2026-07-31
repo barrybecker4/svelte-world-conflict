@@ -107,21 +107,21 @@
     let glowTimer: ReturnType<typeof setTimeout> | null = null;
     let floatIdSeq = 0;
 
-    function cellCentroid(cells: Array<{ r: number; c: number }>): { x: number; y: number } | null {
-        if (cells.length === 0) return null;
-        let sx = 0;
-        let sy = 0;
-        let n = 0;
-        for (const { r, c } of cells) {
-            const el = document.querySelector(`[data-testid="babble-cell-${r}-${c}"]`);
-            if (!(el instanceof HTMLElement)) continue;
-            const rect = el.getBoundingClientRect();
-            sx += rect.left + rect.width / 2;
-            sy += rect.top + rect.height / 2;
-            n += 1;
-        }
-        if (n === 0) return null;
-        return { x: sx / n, y: sy / n };
+    /** Anchor +N near the first letter of the main word (upper-left by default). */
+    function floatAnchorNearFirstLetter(
+        cells: Array<{ r: number; c: number }>
+    ): { x: number; y: number } | null {
+        const first = cells[0];
+        if (!first) return null;
+        const el = document.querySelector(`[data-testid="babble-cell-${first.r}-${first.c}"]`);
+        if (!(el instanceof HTMLElement)) return null;
+        const rect = el.getBoundingClientRect();
+        const padX = Math.max(14, rect.width * 0.55);
+        const padY = Math.max(14, rect.height * 0.55);
+        // Prefer upper-left; flip when the letter is on the top row and/or left column.
+        const x = first.c === 0 ? rect.right + padX * 0.35 : rect.left - padX * 0.2;
+        const y = first.r === 0 ? rect.bottom + padY * 0.35 : rect.top - padY * 0.2;
+        return { x, y };
     }
 
     function boardFallbackPoint(): { x: number; y: number } {
@@ -217,8 +217,9 @@
         heldScores = scores;
 
         const from =
-            cellCentroid(move.scoreReveal?.words[0]?.cells ?? move.scoreReveal?.newCells ?? []) ??
-            boardFallbackPoint();
+            floatAnchorNearFirstLetter(
+                move.scoreReveal?.words[0]?.cells ?? move.scoreReveal?.newCells ?? []
+            ) ?? boardFallbackPoint();
 
         const scoreEl = document.querySelector(`[data-slot-score="${move.slotIndex}"]`);
         let to = from;
@@ -231,7 +232,7 @@
         scoreFloat = {
             id: floatIdSeq,
             fromX: from.x,
-            fromY: from.y - 12,
+            fromY: from.y,
             toX: to.x,
             toY: to.y,
             text: `+${points}`,

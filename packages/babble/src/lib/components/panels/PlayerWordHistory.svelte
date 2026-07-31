@@ -61,7 +61,8 @@
                 });
             }
         }
-        return out;
+        // Most recent play first.
+        return out.reverse();
     });
 </script>
 
