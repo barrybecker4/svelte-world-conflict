@@ -15,7 +15,7 @@
     href={GAMES_LANDING_URL}
     data-testid="back-to-games-link"
 >
-    ← All multiplayer games
+    ← All games
 </a>
 
 <style>
