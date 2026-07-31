@@ -7,7 +7,8 @@ export const SOUNDS = {
     GAME_STARTED: 'game-started',
     YOUR_TURN: 'your-turn',
     COUNTDOWN_TICK: 'countdown-tick',
-    TIME_UP: 'time-up'
+    TIME_UP: 'time-up',
+    SCORE_POP: 'score-pop'
 } as const;
 
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
@@ -67,5 +68,16 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: BUZZER_VOLUME,
         length: 0.5
+    },
+    // Short celebratory arpeggio when +N floats and the score increments.
+    [SOUNDS.SCORE_POP]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 659, d: 1.4 },
+            { t: 0.07, p: 784, d: 1.6 },
+            { t: 0.14, p: 988, d: 2.2 }
+        ],
+        volume: CHIME_VOLUME,
+        length: 0.35
     }
 };

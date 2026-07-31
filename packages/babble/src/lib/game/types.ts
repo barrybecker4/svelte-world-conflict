@@ -42,11 +42,44 @@ export interface PlayedWord {
     score: number;
 }
 
+/** One letter in a scored word (face value + optional premium on that cell). */
+export interface LetterScoreTerm {
+    value: number;
+    letterMul: 1 | 2 | 3;
+    /** Premium on the newly placed cell under this letter, if any. */
+    premium: 'DL' | 'TL' | 'DW' | 'TW' | null;
+}
+
+/** Word-multiplier hit from a newly placed DW/TW cell. */
+export interface WordMulFactor {
+    mul: 2 | 3;
+    premium: 'DW' | 'TW';
+}
+
+/** Per-word score breakdown for celebration FX. */
+export interface WordScoreBreakdown {
+    word: string;
+    cells: Array<{ r: number; c: number }>;
+    terms: LetterScoreTerm[];
+    wordMuls: WordMulFactor[];
+    score: number;
+}
+
+/** Full play reveal: words, new cells, bingo, total. */
+export interface PlayScoreReveal {
+    words: WordScoreBreakdown[];
+    newCells: Array<{ r: number; c: number }>;
+    bingo: boolean;
+    totalScore: number;
+}
+
 export interface MoveRecord {
     slotIndex: number;
     kind: 'place' | 'pass' | 'exchange' | 'timeout';
     words?: PlayedWord[];
     score?: number;
+    /** Present on place moves after score-FX landing; absent on older saves. */
+    scoreReveal?: PlayScoreReveal;
     at: number;
 }
 

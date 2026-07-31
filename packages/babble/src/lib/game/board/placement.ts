@@ -1,5 +1,5 @@
 import type { Premium } from '../constants';
-import type { BoardCell, PlacementTile, PlayedWord, Tile } from '../types';
+import type { BoardCell, PlacementTile, PlayedWord, PlayScoreReveal, Tile } from '../types';
 import { materializePlacement } from './materializePlacement';
 import { newCellKeys, validatePlacementShape } from './placementShape';
 import { collectPlayedWordSpans } from './collectWords';
@@ -10,6 +10,7 @@ export type PlacementOk = {
     board: BoardCell[][];
     words: PlayedWord[];
     totalScore: number;
+    scoreReveal: PlayScoreReveal;
     usedTileIds: string[];
 };
 
@@ -55,6 +56,7 @@ export function validateAndScorePlacement(
         board: material.board,
         words: scored.played,
         totalScore: scored.totalScore,
+        scoreReveal: scored.scoreReveal,
         usedTileIds: material.usedTileIds
     };
 }

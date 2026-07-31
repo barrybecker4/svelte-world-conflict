@@ -20,10 +20,11 @@
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
-    import type { GameRecord } from '$lib/game/types';
+    import type { GameRecord, MoveRecord } from '$lib/game/types';
     import BabbleBoard from '$lib/components/board/BabbleBoard.svelte';
     import BabbleRack from '$lib/components/board/BabbleRack.svelte';
     import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
+    import ScoreFloat from '$lib/components/fx/ScoreFloat.svelte';
     import GameInfoPanel from '$lib/components/panels/GameInfoPanel.svelte';
     import GameSummaryDialog from '$lib/components/GameSummaryDialog.svelte';
     import type { HintPlay } from '$lib/game/hints/moveFinder';
@@ -88,6 +89,49 @@
     let bannerText = $state<string | undefined>(undefined);
     let showTurnBanner = $state(false);
     let lastBannerSlot: number | null = null;
+
+    /** Score pop FX (+N from word → score, then glow) */
+    let heldScores = $state<Record<string, number> | null>(null);
+    let glowingSlot = $state<number | null>(null);
+    let scoreFloat = $state<{
+        id: number;
+        fromX: number;
+        fromY: number;
+        toX: number;
+        toY: number;
+        text: string;
+        slotIndex: number;
+    } | null>(null);
+    let seenMoveAt: number | null = null;
+    let scoreFxGameId: string | null = null;
+    let glowTimer: ReturnType<typeof setTimeout> | null = null;
+    let floatIdSeq = 0;
+
+    function cellCentroid(cells: Array<{ r: number; c: number }>): { x: number; y: number } | null {
+        if (cells.length === 0) return null;
+        let sx = 0;
+        let sy = 0;
+        let n = 0;
+        for (const { r, c } of cells) {
+            const el = document.querySelector(`[data-testid="babble-cell-${r}-${c}"]`);
+            if (!(el instanceof HTMLElement)) continue;
+            const rect = el.getBoundingClientRect();
+            sx += rect.left + rect.width / 2;
+            sy += rect.top + rect.height / 2;
+            n += 1;
+        }
+        if (n === 0) return null;
+        return { x: sx / n, y: sy / n };
+    }
+
+    function boardFallbackPoint(): { x: number; y: number } {
+        const board = document.querySelector('[data-testid="babble-board"]');
+        if (board instanceof HTMLElement) {
+            const rect = board.getBoundingClientRect();
+            return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        }
+        return { x: window.innerWidth * 0.55, y: window.innerHeight * 0.4 };
+    }
 
     const gameId = $derived($page.params.gameId as string);
     const blankLetterValid = $derived(/^[A-Za-z]$/.test(blankLetter.trim()));
@@ -159,6 +203,78 @@
         },
         onConnectionChange: connected => {
             wsConnected = connected;
+        }
+    });
+
+    function popScore(move: MoveRecord) {
+        const points = move.scoreReveal?.totalScore ?? move.score;
+        if (points == null || points <= 0) return;
+
+        const scores = { ...(room.game?.babble.scores ?? {}) };
+        const key = String(move.slotIndex);
+        const live = scores[key] ?? 0;
+        scores[key] = Math.max(0, live - points);
+        heldScores = scores;
+
+        const from =
+            cellCentroid(move.scoreReveal?.words[0]?.cells ?? move.scoreReveal?.newCells ?? []) ??
+            boardFallbackPoint();
+
+        const scoreEl = document.querySelector(`[data-slot-score="${move.slotIndex}"]`);
+        let to = from;
+        if (scoreEl instanceof HTMLElement) {
+            const rect = scoreEl.getBoundingClientRect();
+            to = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        }
+
+        floatIdSeq += 1;
+        scoreFloat = {
+            id: floatIdSeq,
+            fromX: from.x,
+            fromY: from.y - 12,
+            toX: to.x,
+            toY: to.y,
+            text: `+${points}`,
+            slotIndex: move.slotIndex
+        };
+    }
+
+    function onScoreFloatArrive() {
+        const fx = scoreFloat;
+        heldScores = null;
+        if (!fx) return;
+
+        playSoundSafe(audioSystem, SOUNDS.SCORE_POP);
+        glowingSlot = fx.slotIndex;
+        if (glowTimer) clearTimeout(glowTimer);
+        glowTimer = setTimeout(() => {
+            glowingSlot = null;
+            glowTimer = null;
+        }, 750);
+    }
+
+    function onScoreFloatDone() {
+        scoreFloat = null;
+    }
+
+    $effect(() => {
+        const game = room.game;
+        if (!game) return;
+
+        if (scoreFxGameId !== game.gameId) {
+            scoreFxGameId = game.gameId;
+            seenMoveAt = game.babble.moveHistory.at(-1)?.at ?? null;
+            glowingSlot = null;
+            heldScores = null;
+            scoreFloat = null;
+            return;
+        }
+
+        const last = game.babble.moveHistory.at(-1);
+        if (!last || last.at === seenMoveAt) return;
+        seenMoveAt = last.at;
+        if (last.kind === 'place' && (last.scoreReveal || last.score != null)) {
+            popScore(last);
         }
     });
 
@@ -437,8 +553,24 @@
     onDestroy(() => {
         if (tickId) clearInterval(tickId);
         if (toastTimer) clearTimeout(toastTimer);
+        if (glowTimer) clearTimeout(glowTimer);
     });
 </script>
+
+{#if scoreFloat}
+    {#key scoreFloat.id}
+        <ScoreFloat
+            fromX={scoreFloat.fromX}
+            fromY={scoreFloat.fromY}
+            toX={scoreFloat.toX}
+            toY={scoreFloat.toY}
+            text={scoreFloat.text}
+            holdMs={500}
+            onArrive={onScoreFloatArrive}
+            onDone={onScoreFloatDone}
+        />
+    {/key}
+{/if}
 
 {#if showTurnBanner && bannerPlayer}
     {#key bannerPlayer.slotIndex}
@@ -541,6 +673,8 @@
                     {hints}
                     {hintIndex}
                     appliedHintIndex={appliedHintIndex >= 0 ? appliedHintIndex : null}
+                    {heldScores}
+                    {glowingSlot}
                     onPreviewHint={previewHint}
                     onClearHintPreview={clearHintPreview}
                     onApplyHint={applyHint}

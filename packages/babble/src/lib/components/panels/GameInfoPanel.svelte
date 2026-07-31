@@ -15,6 +15,7 @@
     } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import HintsPanel from './HintsPanel.svelte';
+    import PlayerWordHistory from './PlayerWordHistory.svelte';
 
     interface Props {
         game: GameRecord;
@@ -27,6 +28,10 @@
         hintIndex?: number | null;
         /** Index of the top-play currently filling the private draft, if any. */
         appliedHintIndex?: number | null;
+        /** While score float flies, show these totals instead of live game scores. */
+        heldScores?: Record<string, number> | null;
+        /** Slot whose score should glow after +N arrives. */
+        glowingSlot?: number | null;
         onPreviewHint?: (index: number) => void;
         onClearHintPreview?: () => void;
         onApplyHint?: (index: number) => void;
@@ -45,6 +50,8 @@
         hints = [],
         hintIndex = null,
         appliedHintIndex = null,
+        heldScores = null,
+        glowingSlot = null,
         onPreviewHint = undefined,
         onClearHintPreview = undefined,
         onApplyHint = undefined,
@@ -54,7 +61,105 @@
         onLeave = undefined
     }: Props = $props();
 
+    function displayScore(slot: number): number {
+        const key = String(slot);
+        if (heldScores && key in heldScores) return heldScores[key] ?? 0;
+        return game.babble.scores[key] ?? 0;
+    }
+
     let showFeedbackDialog = $state(false);
+    /** Click pin for word history. */
+    let pinnedHistorySlot = $state<number | null>(null);
+    /** Hover open (desktop). */
+    let hoveredHistorySlot = $state<number | null>(null);
+    let popStyle = $state('');
+    const nameEls = new Map<number, HTMLElement>();
+    let hoverCloseTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const historySlot = $derived(pinnedHistorySlot ?? hoveredHistorySlot);
+    const historyPlayer = $derived(
+        historySlot != null ? game.players.find(p => p.slotIndex === historySlot) : undefined
+    );
+
+    function movesForSlot(slot: number) {
+        return game.babble.moveHistory.filter(m => m.slotIndex === slot && m.kind === 'place');
+    }
+
+    function nameAction(node: HTMLElement, slot: number) {
+        nameEls.set(slot, node);
+        return {
+            update(next: number) {
+                nameEls.delete(slot);
+                slot = next;
+                nameEls.set(slot, node);
+            },
+            destroy() {
+                nameEls.delete(slot);
+            }
+        };
+    }
+
+    /** Escape CollapsibleSidePanel overflow/transform so the popover is not clipped. */
+    function portalToBody(node: HTMLElement) {
+        document.body.appendChild(node);
+        return {
+            destroy() {
+                node.remove();
+            }
+        };
+    }
+
+    function placePopover(slot: number) {
+        const el = nameEls.get(slot);
+        if (!el || typeof window === 'undefined') return;
+        const rect = el.getBoundingClientRect();
+        const margin = 8;
+        const maxW = Math.min(28 * 16, window.innerWidth - margin * 2);
+        // Prefer opening to the right of the name into the main play area.
+        let left = rect.right + margin;
+        if (left + maxW > window.innerWidth - margin) {
+            left = Math.max(margin, window.innerWidth - margin - maxW);
+        }
+        let top = rect.top;
+        const maxH = Math.min(window.innerHeight * 0.55, 22 * 16);
+        if (top + maxH > window.innerHeight - margin) {
+            top = Math.max(margin, window.innerHeight - margin - maxH);
+        }
+        popStyle = `left:${left}px;top:${top}px;width:${maxW}px;max-height:${maxH}px`;
+    }
+
+    function cancelHoverClose() {
+        if (hoverCloseTimer) {
+            clearTimeout(hoverCloseTimer);
+            hoverCloseTimer = null;
+        }
+    }
+
+    function openHistory(slot: number, pin: boolean) {
+        cancelHoverClose();
+        if (pin) {
+            pinnedHistorySlot = pinnedHistorySlot === slot ? null : slot;
+            hoveredHistorySlot = null;
+        } else {
+            hoveredHistorySlot = slot;
+        }
+        const open = pin ? pinnedHistorySlot : hoveredHistorySlot;
+        if (open === slot) placePopover(slot);
+    }
+
+    function scheduleHoverClose() {
+        cancelHoverClose();
+        hoverCloseTimer = setTimeout(() => {
+            hoveredHistorySlot = null;
+            hoverCloseTimer = null;
+        }, 120);
+    }
+
+    function closeHistory() {
+        cancelHoverClose();
+        pinnedHistorySlot = null;
+        hoveredHistorySlot = null;
+    }
 
     const localPlayer = $derived(
         mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
@@ -65,6 +170,18 @@
             secsRemaining > 0 &&
             secsRemaining <= COUNTDOWN_WARNING_SECONDS
     );
+
+    $effect(() => {
+        if (historySlot == null) return;
+        placePopover(historySlot);
+        const onScrollOrResize = () => placePopover(historySlot);
+        window.addEventListener('resize', onScrollOrResize);
+        window.addEventListener('scroll', onScrollOrResize, true);
+        return () => {
+            window.removeEventListener('resize', onScrollOrResize);
+            window.removeEventListener('scroll', onScrollOrResize, true);
+        };
+    });
 </script>
 
 <div class="panel" data-testid="game-info-panel">
@@ -78,12 +195,69 @@
                 class:turn={game.babble.playMode === 'async'
                     ? p.slotIndex === mySlotIndex
                     : p.slotIndex === game.babble.currentPlayerSlot}
+                class:history-open={historySlot === p.slotIndex}
             >
-                <span class="name" style:--c={p.color} title={p.name}>{p.name}</span>
-                <span class="score">{game.babble.scores[String(p.slotIndex)] ?? 0}</span>
+                <button
+                    type="button"
+                    class="name"
+                    style:--c={p.color}
+                    title="Hover or click to see words played"
+                    data-testid={`babble-player-name-${p.slotIndex}`}
+                    aria-expanded={historySlot === p.slotIndex}
+                    aria-haspopup="dialog"
+                    use:nameAction={p.slotIndex}
+                    onmouseenter={() => openHistory(p.slotIndex, false)}
+                    onmouseleave={scheduleHoverClose}
+                    onfocus={() => openHistory(p.slotIndex, false)}
+                    onblur={scheduleHoverClose}
+                    onclick={() => openHistory(p.slotIndex, true)}
+                >
+                    {p.name}
+                </button>
+                <span
+                    class="score"
+                    class:score-pop={glowingSlot === p.slotIndex}
+                    data-slot-score={p.slotIndex}
+                    data-testid={`babble-score-${p.slotIndex}`}
+                >
+                    {displayScore(p.slotIndex)}
+                </span>
             </li>
         {/each}
     </ul>
+
+    {#if historySlot != null && historyPlayer}
+        <!-- Fixed so CollapsibleSidePanel overflow does not clip the list. -->
+        <div
+            class="word-pop"
+            style={popStyle}
+            role="dialog"
+            tabindex="-1"
+            aria-label={`Words played by ${historyPlayer.name}`}
+            data-testid="player-word-popover"
+            use:portalToBody
+            onmouseenter={() => {
+                cancelHoverClose();
+                if (pinnedHistorySlot == null) hoveredHistorySlot = historySlot;
+            }}
+            onmouseleave={() => {
+                if (pinnedHistorySlot == null) scheduleHoverClose();
+            }}
+        >
+            <div class="pop-head">
+                <p class="pop-title">Words by {historyPlayer.name}</p>
+                {#if pinnedHistorySlot != null}
+                    <button type="button" class="pop-close" onclick={closeHistory} aria-label="Close">
+                        ×
+                    </button>
+                {/if}
+            </div>
+            <PlayerWordHistory
+                moves={movesForSlot(historySlot)}
+                playerName={historyPlayer.name}
+            />
+        </div>
+    {/if}
     {#if timerText}
         <div class="timer-section" data-testid="side-turn-timer">
             <span class="timer-label">Time left</span>
@@ -233,18 +407,120 @@
         font-weight: 700;
     }
 
+    .scores li.history-open {
+        z-index: 5;
+    }
+
     .name {
-        color: var(--c, #e2e8f0);
+        display: block;
         flex: 1 1 0%;
         min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--c, #e2e8f0);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        border-radius: 0.25rem;
+    }
+
+    .name:hover,
+    .name:focus-visible {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .name:focus-visible {
+        outline: 2px solid var(--game-accent-primary, #22d3ee);
+        outline-offset: 2px;
+    }
+
+    :global(.word-pop) {
+        position: fixed;
+        z-index: 10050;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        padding: 0.65rem 0.75rem;
+        border-radius: 0.5rem;
+        background: #0f172af5;
+        border: 1px solid color-mix(in srgb, var(--game-accent-primary, #22d3ee) 35%, transparent);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+        overflow: auto;
+    }
+
+    :global(.word-pop) .pop-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        flex-shrink: 0;
+    }
+
+    :global(.word-pop) .pop-title {
+        margin: 0;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    :global(.word-pop) .pop-close {
+        margin: 0;
+        padding: 0 0.35rem;
+        border: none;
+        border-radius: 0.25rem;
+        background: transparent;
+        color: #94a3b8;
+        font-size: 1.25rem;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    :global(.word-pop) .pop-close:hover {
+        color: #f8fafc;
+        background: rgba(255, 255, 255, 0.08);
     }
 
     .score {
         font-variant-numeric: tabular-nums;
         flex-shrink: 0;
+        border-radius: 0.3rem;
+        padding: 0.05rem 0.2rem;
+        transition: color 0.2s ease;
+    }
+
+    .score.score-pop {
+        color: var(--game-accent-primary, #22d3ee);
+        font-weight: 800;
+        animation: score-glow 0.75s ease-out;
+    }
+
+    @keyframes score-glow {
+        0% {
+            transform: scale(1);
+            text-shadow: none;
+            box-shadow: none;
+        }
+        40% {
+            transform: scale(1.22);
+            text-shadow:
+                0 0 10px color-mix(in srgb, var(--game-accent-primary, #22d3ee) 80%, transparent),
+                0 0 18px color-mix(in srgb, var(--game-accent-secondary, #a3e635) 50%, transparent);
+            box-shadow: 0 0 14px color-mix(in srgb, var(--game-accent-primary, #22d3ee) 55%, transparent);
+        }
+        100% {
+            transform: scale(1);
+            text-shadow: 0 0 4px color-mix(in srgb, var(--game-accent-primary, #22d3ee) 25%, transparent);
+            box-shadow: none;
+        }
     }
 
     .timer-section {

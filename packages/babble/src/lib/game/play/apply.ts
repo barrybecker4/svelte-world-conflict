@@ -80,6 +80,7 @@ export function applyPlace(
         kind: 'place',
         words: result.words,
         score: result.totalScore,
+        scoreReveal: result.scoreReveal,
         at: now
     });
 
