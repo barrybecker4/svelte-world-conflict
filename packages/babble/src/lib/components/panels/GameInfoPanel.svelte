@@ -75,8 +75,9 @@
         {#each game.players.filter(p => p.name.trim()) as p (p.slotIndex)}
             <li
                 class:me={p.slotIndex === mySlotIndex}
-                class:turn={game.babble.playMode === 'turn' &&
-                    p.slotIndex === game.babble.currentPlayerSlot}
+                class:turn={game.babble.playMode === 'async'
+                    ? p.slotIndex === mySlotIndex
+                    : p.slotIndex === game.babble.currentPlayerSlot}
             >
                 <span class="name" style:--c={p.color} title={p.name}>{p.name}</span>
                 <span class="score">{game.babble.scores[String(p.slotIndex)] ?? 0}</span>
