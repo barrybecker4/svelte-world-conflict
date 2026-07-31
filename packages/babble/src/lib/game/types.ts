@@ -51,7 +51,7 @@ export interface MoveRecord {
 }
 
 /** How the game ended; drives end-of-game accounting UI. */
-export type EndReason = 'went_out' | 'consecutive_passes';
+export type EndReason = 'went_out' | 'consecutive_passes' | 'no_legal_plays';
 
 export interface EndgamePlayerAdjustment {
     slotIndex: number;
@@ -90,7 +90,7 @@ export interface BabbleGameState {
     /** Epoch ms when current turn expires; null if unlimited / async */
     turnEndsAt: number | null;
     consecutivePasses: number;
-    /** Async: slot indexes that passed since last successful place */
+    /** Async: numeric slot indexes that passed since last place/exchange */
     passedSinceLastPlay: number[];
     moveHistory: MoveRecord[];
     winners: number[] | null;

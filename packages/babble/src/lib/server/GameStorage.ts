@@ -185,6 +185,22 @@ export class GameStorage {
         }
 
         if (game.status === 'COMPLETED') {
+            if (expectedLastUpdateAt !== undefined && existing) {
+                if (existing.status === 'COMPLETED') {
+                    // Idempotent complete — keep the stored terminal record.
+                    Object.assign(game, existing);
+                    return;
+                }
+                if ((existing.lastUpdateAt ?? 0) !== expectedLastUpdateAt) {
+                    throw new VersionConflictError(
+                        game.gameId,
+                        expectedLastUpdateAt,
+                        existing.lastUpdateAt ?? 0,
+                        'Game was modified by another request. Please retry.'
+                    );
+                }
+            }
+            game.lastUpdateAt = Date.now();
             await this.recordRoundStatsIfNeeded(game, existing);
             await this.kv.put(key, game);
             try {
@@ -194,6 +210,16 @@ export class GameStorage {
             }
             await this.syncOpenGamesList(game);
             return;
+        }
+
+        // Never resurrect an ACTIVE body over a terminal COMPLETED record.
+        if (existing?.status === 'COMPLETED') {
+            throw new VersionConflictError(
+                game.gameId,
+                expectedLastUpdateAt ?? existing.lastUpdateAt ?? 0,
+                existing.lastUpdateAt ?? 0,
+                'Game is already completed.'
+            );
         }
 
         await this.recordRoundStatsIfNeeded(game, existing);

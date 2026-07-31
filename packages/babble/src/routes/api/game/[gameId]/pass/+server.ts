@@ -4,6 +4,7 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { jsonFromMutateOutcome, playOutcomeToApply } from '$lib/server/mutateHttp';
 import { handleApiError } from '$lib/server/api-utils';
 import { applyPass, applyTurnTimeoutPass } from '$lib/game/play/apply';
+import { coerceSlotIndex } from '$lib/game/play/slot';
 import { requirePlatform } from 'multiplayer-framework/server';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 import type { GameRecord } from '$lib/game/types';
@@ -12,7 +13,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {
         const gameId = params.gameId!;
         const body = (await request.json()) as { playerSlotIndex?: number };
-        const slot = body.playerSlotIndex;
+        const slot = coerceSlotIndex(body.playerSlotIndex);
         if (slot == null) {
             return json({ error: 'playerSlotIndex required' }, { status: 400 });
         }

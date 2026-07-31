@@ -4,6 +4,7 @@ import { GameStorage } from '$lib/server/GameStorage';
 import { jsonFromMutateOutcome, playOutcomeToApply } from '$lib/server/mutateHttp';
 import { handleApiError } from '$lib/server/api-utils';
 import { applyPlace, applyTurnTimeoutPass } from '$lib/game/play/apply';
+import { coerceSlotIndex } from '$lib/game/play/slot';
 import { requirePlatform } from 'multiplayer-framework/server';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 import type { GameRecord, PlacementTile } from '$lib/game/types';
@@ -15,7 +16,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             playerSlotIndex?: number;
             placements?: PlacementTile[];
         };
-        const slot = body.playerSlotIndex;
+        const slot = coerceSlotIndex(body.playerSlotIndex);
         if (slot == null || !Array.isArray(body.placements)) {
             return json({ error: 'playerSlotIndex and placements required' }, { status: 400 });
         }

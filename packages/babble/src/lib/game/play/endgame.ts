@@ -1,12 +1,18 @@
 import { letterValue } from '../constants';
+import { hasLegalPlay } from '../hints/moveFinder';
 import type {
+    EndReason,
     EndgamePlayerAdjustment,
     EndgameSummary,
     GameRecord,
     MoveRecord,
     Tile
 } from '../types';
+import { coerceSlotIndex } from './slot';
 import { namedSlots } from './turn';
+
+/** Time budget for end-of-game "any legal play?" scan across all seats. */
+const NO_MOVES_BUDGET_MS = 800;
 
 function remainingTilePoints(rack: Tile[]): number {
     return rack.reduce((sum, t) => sum + letterValue(t.letter, t.letter === ' '), 0);
@@ -31,9 +37,57 @@ function countEndingPassStreak(history: MoveRecord[], namedCount: number): {
     return { timeoutCount, passCount };
 }
 
-export function applyEndgameScoring(game: GameRecord): void {
+function passedSlotSet(game: GameRecord): Set<number> {
+    const raw = game.babble.passedSinceLastPlay ?? [];
+    const set = new Set<number>();
+    for (const s of raw) {
+        const n = coerceSlotIndex(s);
+        if (n != null) set.add(n);
+    }
+    return set;
+}
+
+function applyRackPenaltyEnd(
+    game: GameRecord,
+    reason: Exclude<EndReason, 'went_out'>,
+    adjustments: EndgamePlayerAdjustment[],
+    scoresBefore: Record<string, number>,
+    slots: number[]
+): void {
     const b = game.babble;
-    const slots = namedSlots(game);
+    for (const s of slots) {
+        const rack = b.racks[String(s)] ?? [];
+        const pts = remainingTilePoints(rack);
+        const before = scoresBefore[String(s)] ?? 0;
+        b.scores[String(s)] = before - pts;
+        adjustments.push({
+            slotIndex: s,
+            rackPoints: pts,
+            rackLetters: rackLetters(rack),
+            scoreDelta: -pts,
+            scoreBefore: before,
+            scoreAfter: before - pts
+        });
+    }
+    const streak =
+        reason === 'consecutive_passes'
+            ? countEndingPassStreak(b.moveHistory, slots.length)
+            : { timeoutCount: 0, passCount: 0 };
+    b.endSummary = {
+        reason,
+        wentOutSlot: null,
+        timeoutCount: streak.timeoutCount,
+        passCount: streak.passCount,
+        adjustments
+    } satisfies EndgameSummary;
+}
+
+export function applyEndgameScoring(
+    game: GameRecord,
+    reasonHint: EndReason = 'consecutive_passes'
+): void {
+    const b = game.babble;
+    const slots = namedSlots(game).map(s => coerceSlotIndex(s) ?? s);
     const emptied = slots.find(s => (b.racks[String(s)] ?? []).length === 0 && b.bag.length === 0);
 
     const scoresBefore: Record<string, number> = {};
@@ -80,28 +134,9 @@ export function applyEndgameScoring(game: GameRecord): void {
             adjustments
         };
     } else {
-        const streak = countEndingPassStreak(b.moveHistory, slots.length);
-        for (const s of slots) {
-            const rack = b.racks[String(s)] ?? [];
-            const pts = remainingTilePoints(rack);
-            const before = scoresBefore[String(s)] ?? 0;
-            b.scores[String(s)] = before - pts;
-            adjustments.push({
-                slotIndex: s,
-                rackPoints: pts,
-                rackLetters: rackLetters(rack),
-                scoreDelta: -pts,
-                scoreBefore: before,
-                scoreAfter: before - pts
-            });
-        }
-        b.endSummary = {
-            reason: 'consecutive_passes',
-            wentOutSlot: null,
-            timeoutCount: streak.timeoutCount,
-            passCount: streak.passCount,
-            adjustments
-        } satisfies EndgameSummary;
+        const reason: Exclude<EndReason, 'went_out'> =
+            reasonHint === 'no_legal_plays' ? 'no_legal_plays' : 'consecutive_passes';
+        applyRackPenaltyEnd(game, reason, adjustments, scoresBefore, slots);
     }
 
     let best = -Infinity;
@@ -122,16 +157,44 @@ export function applyEndgameScoring(game: GameRecord): void {
 }
 
 export function shouldEndAfterPass(game: GameRecord): boolean {
-    const slots = namedSlots(game);
+    const slots = namedSlots(game).map(s => coerceSlotIndex(s)).filter((s): s is number => s != null);
     const b = game.babble;
+    if (slots.length === 0) return false;
     if (b.playMode === 'turn') {
         return b.consecutivePasses >= slots.length;
     }
-    return slots.every(s => b.passedSinceLastPlay.includes(s));
+    const passed = passedSlotSet(game);
+    return slots.every(s => passed.has(s));
 }
 
 export function shouldEndAfterPlace(game: GameRecord, slot: number): boolean {
     const b = game.babble;
     const rack = b.racks[String(slot)] ?? [];
     return b.bag.length === 0 && rack.length === 0;
+}
+
+/** Bag empty and no named seat has a legal placement (hint move-finder). */
+export function shouldEndWhenNoLegalPlays(game: GameRecord): boolean {
+    const b = game.babble;
+    if (b.bag.length > 0) return false;
+    const slots = namedSlots(game);
+    if (slots.length === 0) return false;
+
+    const budgetPerSeat = Math.max(100, Math.floor(NO_MOVES_BUDGET_MS / slots.length));
+    for (const s of slots) {
+        const rack = b.racks[String(s)] ?? [];
+        if (hasLegalPlay(b.board, b.premiums, rack, budgetPerSeat)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** Record a pass for async end tracking; always stores numeric slot indexes. */
+export function recordAsyncPass(game: GameRecord, slot: number): void {
+    const b = game.babble;
+    const slotNum = coerceSlotIndex(slot) ?? slot;
+    const passed = passedSlotSet(game);
+    passed.add(slotNum);
+    b.passedSinceLastPlay = [...passed];
 }

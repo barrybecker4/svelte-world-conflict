@@ -2,7 +2,14 @@ import { BINGO_BONUS } from '../constants';
 import { validateAndScorePlacement } from '../board/placement';
 import { drawTiles, fillRack, shuffle } from '../board/tiles';
 import type { GameRecord, PlacementTile, Tile } from '../types';
-import { applyEndgameScoring, shouldEndAfterPass, shouldEndAfterPlace } from './endgame';
+import {
+    applyEndgameScoring,
+    recordAsyncPass,
+    shouldEndAfterPass,
+    shouldEndAfterPlace,
+    shouldEndWhenNoLegalPlays
+} from './endgame';
+import { coerceSlotIndex } from './slot';
 import { armTurnTimer, nextTurnSlot } from './turn';
 
 export type PlayOutcome =
@@ -27,12 +34,28 @@ function advanceTurn(game: GameRecord, slot: number, now: number): void {
     }
 }
 
+function resolveSlot(slot: unknown): { ok: true; slot: number } | { ok: false; reason: string } {
+    const n = coerceSlotIndex(slot);
+    if (n == null) return { ok: false, reason: 'Invalid player slot' };
+    return { ok: true, slot: n };
+}
+
+function maybeEndNoLegalPlays(game: GameRecord): boolean {
+    if (!shouldEndWhenNoLegalPlays(game)) return false;
+    applyEndgameScoring(game, 'no_legal_plays');
+    return true;
+}
+
 export function applyPlace(
     game: GameRecord,
     slot: number,
     placements: PlacementTile[],
     now: number
 ): PlayOutcome {
+    const resolved = resolveSlot(slot);
+    if (!resolved.ok) return { ok: false, reason: resolved.reason };
+    slot = resolved.slot;
+
     const denied = requireActiveTurn(game, slot);
     if (denied) return denied;
 
@@ -65,6 +88,10 @@ export function applyPlace(
         return { ok: true, game };
     }
 
+    if (maybeEndNoLegalPlays(game)) {
+        return { ok: true, game };
+    }
+
     advanceTurn(game, slot, now);
     return { ok: true, game };
 }
@@ -75,18 +102,24 @@ function applyPassLike(
     now: number,
     kind: 'pass' | 'timeout'
 ): PlayOutcome {
+    const resolved = resolveSlot(slot);
+    if (!resolved.ok) return { ok: false, reason: resolved.reason };
+    slot = resolved.slot;
+
     const denied = requireActiveTurn(game, slot);
     if (denied) return denied;
 
     const b = game.babble;
     b.consecutivePasses += 1;
-    if (!b.passedSinceLastPlay.includes(slot)) {
-        b.passedSinceLastPlay = [...b.passedSinceLastPlay, slot];
-    }
+    recordAsyncPass(game, slot);
     b.moveHistory.push({ slotIndex: slot, kind, at: now });
 
     if (shouldEndAfterPass(game)) {
-        applyEndgameScoring(game);
+        applyEndgameScoring(game, 'consecutive_passes');
+        return { ok: true, game };
+    }
+
+    if (maybeEndNoLegalPlays(game)) {
         return { ok: true, game };
     }
 
@@ -104,6 +137,10 @@ export function applyExchange(
     tileIds: string[],
     now: number
 ): PlayOutcome {
+    const resolved = resolveSlot(slot);
+    if (!resolved.ok) return { ok: false, reason: resolved.reason };
+    slot = resolved.slot;
+
     const denied = requireActiveTurn(game, slot);
     if (denied) return denied;
 

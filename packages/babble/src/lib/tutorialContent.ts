@@ -28,9 +28,9 @@ export const TUTORIAL_CARDS: TutorialCard[] = [
     {
         title: 'How the game ends',
         content: [
-            'The game ends when the bag is empty and a player clears their rack (goes out), or after a full round of passes — including timeouts.',
+            'The game ends when the bag is empty and a player clears their rack (goes out), after every player has passed since the last play, or when the bag is empty and nobody has a legal play.',
             'If you go out, the face value of tiles left on opponents\' racks is subtracted from their scores and added to yours.',
-            'If the game ends by passes/timeouts, each player loses the face value of tiles still on their rack. That penalty can make a score negative when leftover tiles are worth more than points scored.'
+            'If the game ends by passes/timeouts or no legal plays, each player loses the face value of tiles still on their rack. That penalty can make a score negative when leftover tiles are worth more than points scored.'
         ]
     },
     {

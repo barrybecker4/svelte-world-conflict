@@ -1,7 +1,10 @@
 import type { GameRecord } from '../types';
 
 export function namedSlots(game: GameRecord): number[] {
-    return game.players.filter(p => p.name.trim()).map(p => p.slotIndex);
+    return game.players
+        .filter(p => p.name.trim())
+        .map(p => (typeof p.slotIndex === 'number' ? p.slotIndex : Number(p.slotIndex)))
+        .filter(s => Number.isInteger(s) && s >= 0);
 }
 
 export function nextTurnSlot(game: GameRecord, fromSlot: number): number {

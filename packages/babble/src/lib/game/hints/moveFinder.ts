@@ -59,3 +59,14 @@ export function findTopPlays(
     results.sort((a, b) => b.score - a.score || b.placements.length - a.placements.length);
     return results.slice(0, limit);
 }
+
+/** True if the rack has at least one legal placement on this board (hint-heuristic). */
+export function hasLegalPlay(
+    board: BoardCell[][],
+    premiums: Premium[][],
+    rack: Tile[],
+    timeBudgetMs = 500
+): boolean {
+    if (rack.length === 0) return false;
+    return findTopPlays(board, premiums, rack, 1, timeBudgetMs).length > 0;
+}

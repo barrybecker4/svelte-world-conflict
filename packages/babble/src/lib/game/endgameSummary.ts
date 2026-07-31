@@ -43,6 +43,14 @@ export function describeEndReason(game: GameRecord, summary: EndgameSummary): st
         );
     }
 
+    if (summary.reason === 'no_legal_plays') {
+        return (
+            'The bag was empty and no player had a legal play. Each player lost the face value ' +
+            'of tiles left on their rack — scores can go negative when unplayed tiles are worth ' +
+            'more than points scored.'
+        );
+    }
+
     const { timeoutCount, passCount } = summary;
     const total = timeoutCount + passCount;
     let how: string;
