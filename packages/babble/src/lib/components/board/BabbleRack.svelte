@@ -116,6 +116,7 @@
             class:drop-before={dragOverId === tile.id}
             draggable={!locked}
             disabled={locked}
+            data-no-ui-click-sound
             data-testid={`rack-tile-${tile.id}`}
             title="Drag to reorder on the rack, or onto the board to place"
             ondragstart={e => handleTileDragStart(e, tile.id)}

@@ -264,6 +264,7 @@
         selectedIds = selectedIds.filter(id => id !== result.placedTileId);
         dragTileId = null;
         selectedHint = null;
+        playSoundSafe(audioSystem, SOUNDS.TILE_PLACE);
     }
 
     function confirmBlank() {
@@ -274,6 +275,7 @@
             blankPrompt = null;
             dragTileId = null;
             actionError = null;
+            playSoundSafe(audioSystem, SOUNDS.TILE_PLACE);
         } catch (e) {
             actionError = getErrorMessage(e) || 'Invalid blank letter';
         }

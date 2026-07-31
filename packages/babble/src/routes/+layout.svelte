@@ -13,6 +13,7 @@
         if (
             !btn ||
             btn.disabled ||
+            btn.hasAttribute('data-no-ui-click-sound') ||
             btn.classList.contains('btn-disabled') ||
             btn.classList.contains('btn-loading') ||
             btn.classList.contains('icon-btn-disabled')

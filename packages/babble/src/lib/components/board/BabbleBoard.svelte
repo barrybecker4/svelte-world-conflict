@@ -58,6 +58,7 @@
                 class:dw={prem === 'DW'}
                 class:tw={prem === 'TW'}
                 class:preview={previewByKey.has(`${r},${c}`)}
+                data-no-ui-click-sound
                 data-testid={`babble-cell-${r}-${c}`}
                 title={shown ? undefined : premiumTitle(prem)}
                 ondragover={handleDragOver}
