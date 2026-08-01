@@ -7,6 +7,7 @@ import {
     createFullDeck,
     describeInvalidMatch,
     encodeCardId,
+    expireTimedGameIfNeeded,
     findAllMatches,
     findFirstMatch,
     getOccupiedSlotIndices,
@@ -325,5 +326,78 @@ describe('getOccupiedSlotIndices', () => {
         beginMatchwiseGame(game);
         game.matchwise.visibleCardIds = ['a', null, 'b', 'c', null];
         expect(getOccupiedSlotIndices(game.matchwise)).toEqual([0, 2, 3]);
+    });
+});
+
+describe('end conditions', () => {
+    it('sets endsAt for timed games on begin', () => {
+        const game = createNewGameRecord('timed', 'Host', 1, PLAYER_COLORS, {
+            endCondition: 'timed',
+            timedSeconds: 180
+        });
+        const now = 1_000_000;
+        beginMatchwiseGame(game, now);
+        expect(game.matchwise.endsAt).toBe(now + 180_000);
+        expect(game.matchwise.targetMatches).toBeNull();
+    });
+
+    it('sets targetMatches for first-to-N games on begin', () => {
+        const game = createNewGameRecord('first', 'Host', 1, PLAYER_COLORS, {
+            endCondition: 'firstToN',
+            firstToN: 3
+        });
+        beginMatchwiseGame(game);
+        expect(game.matchwise.targetMatches).toBe(3);
+        expect(game.matchwise.endsAt).toBeNull();
+    });
+
+    it('completes first-to-N when a player reaches the target', () => {
+        const game = createNewGameRecord('first', 'Host', 2, PLAYER_COLORS, {
+            endCondition: 'firstToN',
+            firstToN: 3
+        });
+        game.players[1] = { ...game.players[1]!, name: 'Guest' };
+        beginMatchwiseGame(game);
+        game.status = 'ACTIVE';
+        // Use a small target so the test finishes quickly.
+        game.matchwise.targetMatches = 2;
+
+        for (let i = 0; i < 2; i++) {
+            const match = findFirstMatch(game.matchwise);
+            expect(match).not.toBeNull();
+            claimMatch(game, 0, match!);
+        }
+        expect(game.status).toBe('COMPLETED');
+        expect(game.matchwise.winnerSlots).toEqual([0]);
+        expect(game.matchwise.validClaimsBySlot['0']).toBe(2);
+    });
+
+    it('expires timed games by score', () => {
+        const game = createNewGameRecord('timed', 'Host', 2, PLAYER_COLORS, {
+            endCondition: 'timed',
+            timedSeconds: 180
+        });
+        game.players[1] = { ...game.players[1]!, name: 'Guest' };
+        beginMatchwiseGame(game, 1000);
+        game.status = 'ACTIVE';
+        game.matchwise.scores['0'] = 3;
+        game.matchwise.scores['1'] = 1;
+        expect(expireTimedGameIfNeeded(game, game.matchwise.endsAt!)).toBe(true);
+        expect(game.status).toBe('COMPLETED');
+        expect(game.matchwise.winnerSlots).toEqual([0]);
+    });
+
+    it('rejects claims after time expires', () => {
+        const game = createNewGameRecord('timed', 'Host', 1, PLAYER_COLORS, {
+            endCondition: 'timed',
+            timedSeconds: 180
+        });
+        beginMatchwiseGame(game, 1000);
+        game.status = 'ACTIVE';
+        const match = findFirstMatch(game.matchwise)!;
+        const result = claimMatch(game, 0, match, game.matchwise.endsAt!);
+        expect(result.ok).toBe(false);
+        expect(result.reason).toBe('Time is up');
+        expect(game.status).toBe('COMPLETED');
     });
 });

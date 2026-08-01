@@ -3,6 +3,8 @@
         count: number;
         /** Remounts the count chip so the close/reopen animation runs after a match. */
         pulseKey?: number | string;
+        /** Soft continuous pulse when a match exists (hint level: pulse). */
+        matchExistsPulse?: boolean;
         /** When set, badge is a button (e.g. open the triples list). */
         onclick?: () => void;
         size?: 'sm' | 'md';
@@ -12,6 +14,7 @@
     let {
         count,
         pulseKey = 0,
+        matchExistsPulse = false,
         onclick = undefined,
         size = 'md',
         testId = 'triad-count-badge'
@@ -19,6 +22,7 @@
 
     const label = $derived(count === 1 ? '1 triple available' : `${count} triples available`);
     const shouldPulse = $derived(pulseKey !== 0 && pulseKey !== '0');
+    const showMatchPulse = $derived(matchExistsPulse && count > 0);
 </script>
 
 {#snippet badgeBody()}
@@ -33,6 +37,7 @@
         type="button"
         class="triples-badge size-{size}"
         class:interactive={true}
+        class:match-exists={showMatchPulse}
         data-testid={testId}
         aria-label={label}
         title={label}
@@ -43,6 +48,7 @@
 {:else}
     <div
         class="triples-badge size-{size}"
+        class:match-exists={showMatchPulse}
         data-testid={testId}
         aria-label={label}
         title={label}
@@ -72,6 +78,22 @@
     .triples-badge.interactive {
         cursor: pointer;
         touch-action: manipulation;
+    }
+
+    .triples-badge.match-exists {
+        animation: match-exists-glow 1.8s ease-in-out infinite;
+    }
+
+    @keyframes match-exists-glow {
+        0%,
+        100% {
+            box-shadow: 0 0 0 1px color-mix(in srgb, var(--game-accent-glow) 35%, transparent);
+        }
+        50% {
+            box-shadow:
+                0 0 0 2px color-mix(in srgb, var(--game-accent) 55%, transparent),
+                0 0 12px color-mix(in srgb, var(--game-accent-glow) 50%, transparent);
+        }
     }
 
     .triples-badge.interactive:hover {

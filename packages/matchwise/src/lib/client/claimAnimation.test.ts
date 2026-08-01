@@ -63,7 +63,7 @@ describe('buildClaimSnapshot', () => {
             slotsBefore: ['a', 'b', 'c', 'd']
         };
         const authoritative: MatchwiseGameState = {
-            settings: { showTriads: false },
+            settings: { endCondition: 'classic', hintLevel: 'off' },
             cardsById: {},
             visibleCardIds: ['n1', 'n2', 'n3', 'd'],
             deckCardIds: [],
@@ -75,7 +75,9 @@ describe('buildClaimSnapshot', () => {
             claimSeq: 2,
             lastClaim: claim,
             recentClaims: [claim],
-            foundMatchesBySlot: {}
+            foundMatchesBySlot: {},
+            endsAt: null,
+            targetMatches: null
         };
         const snapshot = buildClaimSnapshot(claim, authoritative);
         expect(snapshot).not.toBeNull();

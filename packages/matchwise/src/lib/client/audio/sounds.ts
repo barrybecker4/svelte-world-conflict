@@ -5,13 +5,17 @@ export const SOUNDS = {
     GAME_STARTED: 'game-started',
     MATCH_FOUND: 'match-found',
     GAME_OVER: 'game-over',
-    INVALID_MATCH: 'invalid-match'
+    INVALID_MATCH: 'invalid-match',
+    COUNTDOWN_TICK: 'countdown-tick',
+    TIME_UP: 'time-up'
 } as const;
 
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
 
 const CHIME_VOLUME = VOLUME_LEVELS.EFFECT * 1.4;
 const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
+const TICK_VOLUME = 0.08;
+const BUZZER_VOLUME = VOLUME_LEVELS.EFFECT * 1.4;
 
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.GAME_STARTED]: {
@@ -57,5 +61,22 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         ],
         volume: VICTORY_VOLUME * 0.65,
         length: 1.2
+    },
+    [SOUNDS.COUNTDOWN_TICK]: {
+        type: 'note',
+        frequencies: [{ t: 0, p: 440, d: 0.5 }],
+        volume: TICK_VOLUME,
+        length: 0.05
+    },
+    [SOUNDS.TIME_UP]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 452, d: 2 },
+            { t: 0.1, p: 339, d: 2 },
+            { t: 0.2, p: 452, d: 2 },
+            { t: 0.3, p: 309, d: 2 }
+        ],
+        volume: BUZZER_VOLUME,
+        length: 0.5
     }
 };

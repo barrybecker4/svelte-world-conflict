@@ -2,6 +2,14 @@ export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
 
 export type AttrValue = 0 | 1 | 2;
 
+export type EndCondition = 'classic' | 'timed' | 'firstToN';
+
+export type HintLevel = 'off' | 'pulse' | 'nudge' | 'partial' | 'reveal';
+
+export type TimedSeconds = 180 | 300 | 600;
+
+export type FirstToNTarget = 3 | 5 | 7 | 10;
+
 export interface MatchwiseCard {
     id: string;
     count: AttrValue;
@@ -11,7 +19,10 @@ export interface MatchwiseCard {
 }
 
 export interface MatchwiseSettings {
-    showTriads: boolean;
+    endCondition: EndCondition;
+    timedSeconds?: TimedSeconds;
+    firstToN?: FirstToNTarget;
+    hintLevel: HintLevel;
 }
 
 export interface Player {
@@ -53,6 +64,10 @@ export interface MatchwiseGameState {
     /** Capped recent claim events (oldest first) for ordered animation catch-up. */
     recentClaims: MatchwiseClaimEvent[];
     foundMatchesBySlot: Record<string, MatchwiseFoundMatch[]>;
+    /** Epoch ms when timed game ends; null if not timed. */
+    endsAt: number | null;
+    /** Valid-claim target for first-to-N; null if not that mode. */
+    targetMatches: number | null;
 }
 
 export interface GameRecord {
@@ -65,6 +80,13 @@ export interface GameRecord {
     createdAt: number;
     lastUpdateAt: number;
     activity?: { at: number; message: string }[];
+    /** Sibling game created for rematch; set on the completed source game. */
+    rematchGameId?: string;
+    /**
+     * Seated slots that have entered a rematch lobby.
+     * When every named seat has arrived, the rematch auto-starts.
+     */
+    rematchArrivedSlots?: number[];
 }
 
 export interface OpenGameInfo {

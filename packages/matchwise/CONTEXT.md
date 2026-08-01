@@ -23,6 +23,24 @@ A solo session with the same rules and scoring, labeled non-competitive in the U
 **Claim**:
 Submitting a triad to the server; the first valid claim wins the race.
 
+**End condition**:
+Mutually exclusive create-time mode that decides how a game finishes: **classic** (deck empty and no matches remain), **timed** (whole-game countdown), or **first-to-N** (first player to N valid claims).
+
+**Timed round**:
+An end condition where the game ends at `endsAt`; winners are highest score (ties allowed).
+
+**First to N**:
+An end condition where the first player to reach N **valid claims** wins. If the board is exhausted first, fall back to highest score.
+
+**Hint level**:
+Shared teaching setting for the table: `off`, `pulse` (match-exists affordance), `nudge` (highlight one card after a miss), `partial` (triad list with 2 cards + `?`), or `reveal` (full triad list). Discrete packages, not cumulative.
+
+**Post-miss coaching**:
+Claimer-only feedback after an invalid claim: trait failure chips plus an example valid triad from the board (preferring overlap with the selected cards). Independent of hint level.
+
+**Rematch**:
+A new game created from a completed game that copies seats, host, `maxPlayers`, and settings. Idempotent via `rematchGameId` on the source game. Solo rematches auto-start. Multiplayer rematches open a short lobby; each seated player **arrives** when they open the rematch page, and the game auto-starts once every named seat has arrived (`rematchArrivedSlots`).
+
 **Game summary**:
 End-of-game recap of the winner(s) and each player's valid claim count, invalid claim count, and final score.
 

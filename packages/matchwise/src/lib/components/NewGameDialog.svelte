@@ -1,11 +1,15 @@
 <script lang="ts">
     import { Panel, Button } from 'shared-ui';
     import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
+    import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '$lib/game/types';
 
     interface Props {
         open: boolean;
         maxPlayers: number;
-        showTriads: boolean;
+        endCondition: EndCondition;
+        timedSeconds: TimedSeconds;
+        firstToN: FirstToNTarget;
+        hintLevel: HintLevel;
         error: string | null;
         onclose: () => void;
         oncreate: () => void;
@@ -14,7 +18,10 @@
     let {
         open,
         maxPlayers = $bindable(),
-        showTriads = $bindable(),
+        endCondition = $bindable(),
+        timedSeconds = $bindable(),
+        firstToN = $bindable(),
+        hintLevel = $bindable(),
         error,
         onclose,
         oncreate
@@ -41,9 +48,15 @@
         >
             <Panel variant="dark" size="md" customClass="new-game-panel">
                 <h2 id="new-game-title" class="dialog-title">Configure new game</h2>
-                <p class="dialog-hint">Choose how many player seats to open. The host starts when ready.</p>
+                <p class="dialog-hint">Choose seats, how the game ends, and optional teaching hints.</p>
                 <div class="dialog-fields">
-                    <NewGameOptionsFields bind:maxPlayers bind:showTriads />
+                    <NewGameOptionsFields
+                        bind:maxPlayers
+                        bind:endCondition
+                        bind:timedSeconds
+                        bind:firstToN
+                        bind:hintLevel
+                    />
                 </div>
                 {#if error}
                     <p class="dialog-err">{error}</p>
@@ -82,6 +95,12 @@
         font-size: 0.875rem;
         color: #a1a1aa;
         margin-bottom: 1rem;
+    }
+
+    .dialog-fields {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
     }
 
     .dialog-err {

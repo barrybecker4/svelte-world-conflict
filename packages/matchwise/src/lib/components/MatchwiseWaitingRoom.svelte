@@ -48,7 +48,9 @@
     <WaitingRoomStatusMessage
         openSlotsCount={game.maxPlayers - joinedCount}
         gameId={game.gameId}
-        waitingText="The game starts when all seats are filled, or the host can start early."
+        waitingText={game.rematchArrivedSlots !== undefined
+            ? 'Rematch starts automatically when every player is here. The host can also start early.'
+            : 'The game starts when all seats are filled, or the host can start early.'}
     />
     {#if mySlotIndex === null && joinedCount < game.maxPlayers}
         <NameInput

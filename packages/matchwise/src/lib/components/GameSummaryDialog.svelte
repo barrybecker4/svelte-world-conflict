@@ -6,11 +6,24 @@
     interface Props {
         open: boolean;
         game: GameRecord;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
         onclose: () => void;
-        onPlayAgain?: () => void;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
+        onHome?: () => void;
     }
 
-    let { open, game, onclose, onPlayAgain }: Props = $props();
+    let {
+        open,
+        game,
+        rematchBusy = false,
+        rematchError = null,
+        onclose,
+        onRematch,
+        onJoinRematch,
+        onHome
+    }: Props = $props();
 
     const rows = $derived(buildGameSummaryRows(game));
     const winners = $derived(
@@ -19,6 +32,7 @@
             .filter((p): p is NonNullable<typeof p> => !!p?.name.trim())
     );
     const headline = $derived(formatWinnerHeadline(winners));
+    const hasRematch = $derived(!!game.rematchGameId);
 </script>
 
 <Modal
@@ -64,18 +78,38 @@
             </table>
         </div>
 
+        {#if rematchError}
+            <p class="rematch-error" role="alert">{rematchError}</p>
+        {/if}
+
         <div class="actions">
-            {#if onPlayAgain}
+            {#if hasRematch && onJoinRematch}
                 <Button
                     variant="primary"
                     size="md"
-                    onclick={onPlayAgain}
-                    data-testid="game-summary-play-again"
+                    onclick={onJoinRematch}
+                    disabled={rematchBusy}
+                    data-testid="game-summary-join-rematch"
                 >
-                    Play Again
+                    {rematchBusy ? 'Joining…' : 'Join rematch'}
+                </Button>
+            {:else if onRematch}
+                <Button
+                    variant="primary"
+                    size="md"
+                    onclick={onRematch}
+                    disabled={rematchBusy}
+                    data-testid="game-summary-rematch"
+                >
+                    {rematchBusy ? 'Starting…' : 'Rematch'}
                 </Button>
             {/if}
-            <Button variant="secondary" size="md" onclick={onclose} data-testid="game-summary-close">
+            {#if onHome}
+                <Button variant="secondary" size="md" onclick={onHome} data-testid="game-summary-home">
+                    Home
+                </Button>
+            {/if}
+            <Button variant="ghost" size="md" onclick={onclose} data-testid="game-summary-close">
                 Close
             </Button>
         </div>
@@ -178,6 +212,13 @@
         border: 1px solid color-mix(in srgb, var(--game-accent-500, #38bdf8) 40%, transparent);
         border-radius: 0.35rem;
         padding: 0.1rem 0.35rem;
+    }
+
+    .rematch-error {
+        margin: 0;
+        text-align: center;
+        color: #f87171;
+        font-size: 0.875rem;
     }
 
     .actions {

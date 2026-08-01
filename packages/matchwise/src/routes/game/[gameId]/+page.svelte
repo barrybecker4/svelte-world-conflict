@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
+    import { untrack } from 'svelte';
     import {
         LoadingState,
         Button,
@@ -22,9 +22,27 @@
     import MatchwiseWaitingRoom from '$lib/components/MatchwiseWaitingRoom.svelte';
     import MatchwiseInstructionsModal from '$lib/components/MatchwiseInstructionsModal.svelte';
     import GameSummaryDialog from '$lib/components/GameSummaryDialog.svelte';
-    import { canClaimMatches, joinMatchwiseGame } from '$lib/client/playerSession';
+    import MissCoachingPanel from '$lib/components/MissCoachingPanel.svelte';
+    import {
+        canClaimMatches,
+        joinMatchwiseGame,
+        saveMatchwisePlayerSession
+    } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
-    import { isPracticeGame, findAllMatches, normalizeMatchwiseState, describeInvalidMatch } from '$lib/game/logic';
+    import {
+        isPracticeGame,
+        findAllMatches,
+        normalizeMatchwiseState,
+        describeInvalidMatch,
+        listInvalidTraitFailures
+    } from '$lib/game/logic';
+    import { pickCoachingTriad, pickNudgeCardId } from '$lib/game/hints';
+    import { formatTimer, secsUntilEndsAt } from '$lib/game/timer';
+    import {
+        INITIAL_COUNTDOWN_SOUND_STATE,
+        stepTimedCountdownSound,
+        type CountdownSoundState
+    } from '$lib/client/countdownSound';
     import { audioSystem, SOUNDS, playSoundSafe } from '$lib/client/audio';
     import { createIdleAnimationState, getDisplaySlots, type ClaimAnimationState } from '$lib/client/claimAnimation';
     import { hasPendingClaimAnimation } from '$lib/client/claimsToAnimate';
@@ -48,9 +66,19 @@
     let wsConnected = $state(false);
     let claimError = $state<string | null>(null);
     let invalidMatchExplanation = $state<string | null>(null);
+    let missFailures = $state<ReturnType<typeof listInvalidTraitFailures>>([]);
+    let coachingTriad = $state<MatchwiseCard[] | null>(null);
+    let nudgedIds = $state<string[]>([]);
     let selectedIds = $state<string[]>([]);
     let claiming = $state(false);
     let starting = $state(false);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    /** Drives derived countdown; interval must not live inside an effect that writes other $state. */
+    let clockTick = $state(0);
+    let expireRequestedForEndsAt = $state<number | null>(null);
+    let countdownSoundState: CountdownSoundState = INITIAL_COUNTDOWN_SOUND_STATE;
+    let rematchArriveSentForGameId = $state<string | null>(null);
 
     let showQuitConfirm = $state(false);
     let showInstructionsModal = $state(false);
@@ -175,10 +203,13 @@
     );
     const practice = $derived(room.game ? isPracticeGame(room.game) : false);
     const deckRemaining = $derived(room.game?.matchwise.deckCardIds.length ?? 0);
-    const showTriads = $derived(room.game?.matchwise.settings?.showTriads === true);
+    const hintLevel = $derived(room.game?.matchwise.settings?.hintLevel ?? 'off');
+    const canShowTriadList = $derived(hintLevel === 'partial' || hintLevel === 'reveal');
+    const triadListPartial = $derived(hintLevel === 'partial');
+    const matchExistsPulse = $derived(hintLevel === 'pulse');
     const triadCount = $derived(room.game ? findAllMatches(room.game.matchwise).length : 0);
     const triadsForModal = $derived.by(() => {
-        if (!room.game || !showTriads) return [] as Array<[MatchwiseCard, MatchwiseCard, MatchwiseCard]>;
+        if (!room.game || !canShowTriadList) return [] as Array<[MatchwiseCard, MatchwiseCard, MatchwiseCard]>;
         const { cardsById } = room.game.matchwise;
         return findAllMatches(room.game.matchwise)
             .map(ids => {
@@ -186,6 +217,10 @@
                 return cards as [MatchwiseCard, MatchwiseCard, MatchwiseCard];
             })
             .filter(triad => triad.length === 3);
+    });
+    const coachingTriadCards = $derived.by(() => {
+        if (!coachingTriad || coachingTriad.length !== 3) return null;
+        return coachingTriad as [MatchwiseCard, MatchwiseCard, MatchwiseCard];
     });
 
     $effect(() => {
@@ -293,6 +328,11 @@
     }
 
     function handleWsGameUpdate(data: GameRecord) {
+        if (room.uiPhase === 'completed') {
+            const game = { ...data, matchwise: normalizeMatchwiseState(data.matchwise) };
+            room.game = game;
+            return;
+        }
         if (room.uiPhase !== 'playing') return;
         applyRemoteGameUpdate(data);
     }
@@ -301,7 +341,8 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
-        enabled: () => room.uiPhase === 'waiting' || room.uiPhase === 'playing',
+        enabled: () =>
+            room.uiPhase === 'waiting' || room.uiPhase === 'playing' || room.uiPhase === 'completed',
         pollMode: () => room.syncPollMode(),
         fetchState: () => {
             void room.loadGame({ silent: true });
@@ -311,6 +352,195 @@
             wsConnected = connected;
         }
     });
+
+    $effect(() => {
+        if (typeof window === 'undefined') return;
+        const id = setInterval(() => {
+            clockTick += 1;
+        }, 250);
+        return () => clearInterval(id);
+    });
+
+    const secondsLeft = $derived.by(() => {
+        clockTick;
+        const endsAt = room.game?.matchwise.endsAt ?? null;
+        if (room.uiPhase !== 'playing' || room.game?.status !== 'ACTIVE' || endsAt == null) {
+            return null;
+        }
+        return secsUntilEndsAt(endsAt);
+    });
+
+    $effect(() => {
+        clockTick;
+        const endsAt = room.game?.matchwise.endsAt ?? null;
+        const { state, action } = stepTimedCountdownSound(countdownSoundState, {
+            endsAt,
+            uiPhase: room.uiPhase,
+            gameStatus: room.game?.status ?? 'PENDING'
+        });
+        countdownSoundState = state;
+        if (action === 'tick') playSoundSafe(audioSystem, SOUNDS.COUNTDOWN_TICK);
+        if (action === 'timeUp') playSoundSafe(audioSystem, SOUNDS.TIME_UP);
+
+        if (
+            endsAt != null &&
+            room.uiPhase === 'playing' &&
+            room.game?.status === 'ACTIVE' &&
+            secsUntilEndsAt(endsAt) <= 0 &&
+            expireRequestedForEndsAt !== endsAt &&
+            room.mySlotIndex !== null
+        ) {
+            expireRequestedForEndsAt = endsAt;
+            void requestExpire();
+        }
+    });
+
+    $effect(() => {
+        const g = room.game;
+        const slot = room.mySlotIndex;
+        if (!g || room.uiPhase !== 'waiting' || slot === null) return;
+        if (g.status !== 'PENDING') return;
+        // Rematch lobbies track arrival so the table starts when everyone is present.
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === g.gameId) return;
+        rematchArriveSentForGameId = g.gameId;
+        void announceRematchArrival(slot);
+    });
+
+    async function announceRematchArrival(slot: number) {
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.arrive(slot);
+            if (result.game) {
+                result.game.matchwise = normalizeMatchwiseState(result.game.matchwise);
+                room.game = result.game;
+                if (result.game.status === 'ACTIVE' || result.started) {
+                    room.uiPhase = 'playing';
+                    scoreSync = syncScorerTracking(
+                        syncDisplayScores(scoreSync, result.game.matchwise.scores),
+                        result.game.matchwise.lastScorerSlot
+                    );
+                    playback.resetTracking(result.game.matchwise.claimSeq);
+                    playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+                }
+            }
+        } catch {
+            rematchArriveSentForGameId = null;
+            await room.loadGame({ silent: true });
+        }
+    }
+
+    async function requestExpire() {
+        if (room.mySlotIndex === null) return;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.expire(room.mySlotIndex);
+            if (result.game) {
+                result.game.matchwise = normalizeMatchwiseState(result.game.matchwise);
+                room.game = result.game;
+                if (result.game.status === 'COMPLETED') {
+                    room.uiPhase = 'completed';
+                    playGameOverSound();
+                    showGameSummary = true;
+                }
+            }
+        } catch {
+            // Another client may have expired; reload silently.
+            await room.loadGame({ silent: true });
+        }
+    }
+
+    function resetClientPlayState() {
+        showGameSummary = false;
+        showTriadsModal = false;
+        showQuitConfirm = false;
+        rematchBusy = false;
+        rematchError = null;
+        claimError = null;
+        invalidMatchExplanation = null;
+        missFailures = [];
+        coachingTriad = null;
+        nudgedIds = [];
+        selectedIds = [];
+        claiming = false;
+        starting = false;
+        gameOverSoundPlayed = false;
+        triadPulseKey = 0;
+        lastTriadCount = null;
+        expireRequestedForEndsAt = null;
+        countdownSoundState = INITIAL_COUNTDOWN_SOUND_STATE;
+        rematchArriveSentForGameId = null;
+        scoreSync = createClaimScoreSyncState();
+        claimAnimation = createIdleAnimationState();
+        animatingClaim = false;
+        showFlyLayer = false;
+        flyCards = [];
+        flyTargetRect = null;
+        playback.resetTracking(0);
+    }
+
+    /** Same-route navigations (/game/a → /game/b) reuse this page; force a fresh load. */
+    async function enterRematchGame(rematchId: string) {
+        const seat =
+            room.mySlotIndex !== null
+                ? room.game?.players.find(p => p.slotIndex === room.mySlotIndex)
+                : undefined;
+        const named =
+            seat?.name.trim()
+                ? seat
+                : room.game?.players.find(
+                      p => p.name.trim() && p.name.trim() === (room.myPlayerName ?? storage.loadPlayerName() ?? '').trim()
+                  );
+        if (named?.name.trim()) {
+            saveMatchwisePlayerSession(storage, rematchId, {
+                slotIndex: named.slotIndex,
+                name: named.name
+            });
+        }
+
+        showGameSummary = false;
+        rematchError = null;
+        await goto(`/game/${rematchId}`);
+        loadedGameId = rematchId;
+        resetClientPlayState();
+        await room.loadGame();
+    }
+
+    async function handleRematch() {
+        if (!room.game || room.mySlotIndex === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(room.mySlotIndex);
+            // Keep rematchGameId on the completed record for other clients' Join rematch UI.
+            room.game = { ...room.game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = getErrorMessage(e) || 'Failed to start rematch';
+            showGameSummary = true;
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        const rematchId = room.game?.rematchGameId;
+        if (!rematchId || rematchBusy) {
+            if (!rematchId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            await enterRematchGame(rematchId);
+        } catch (e) {
+            rematchError = getErrorMessage(e) || 'Failed to join rematch';
+            showGameSummary = true;
+        } finally {
+            rematchBusy = false;
+        }
+    }
 
     async function handleHostStart() {
         if (!room.game || room.mySlotIndex === null) return;
@@ -330,10 +560,16 @@
         }
     }
 
-    function toggleCard(cardId: string) {
-        if (!canClaim || claiming || boardLocked) return;
+    function clearMissFeedback() {
         claimError = null;
         invalidMatchExplanation = null;
+        missFailures = [];
+        coachingTriad = null;
+    }
+
+    function toggleCard(cardId: string) {
+        if (!canClaim || claiming || boardLocked) return;
+        clearMissFeedback();
         if (selectedIds.includes(cardId)) {
             selectedIds = selectedIds.filter(id => id !== cardId);
             return;
@@ -345,11 +581,38 @@
         }
     }
 
+    function applyMissCoaching(cardIds: string[], stateGame: GameRecord) {
+        const cards = cardIds
+            .map(id => stateGame.matchwise.cardsById[id])
+            .filter((card): card is MatchwiseCard => !!card);
+        if (cards.length === 3) {
+            const triad = cards as [MatchwiseCard, MatchwiseCard, MatchwiseCard];
+            missFailures = listInvalidTraitFailures(triad);
+            invalidMatchExplanation = describeInvalidMatch(triad);
+            const exampleIds = pickCoachingTriad(stateGame.matchwise, cardIds);
+            if (exampleIds) {
+                coachingTriad = exampleIds
+                    .map(id => stateGame.matchwise.cardsById[id])
+                    .filter((card): card is MatchwiseCard => !!card);
+            } else {
+                coachingTriad = null;
+            }
+        }
+        if (hintLevel === 'nudge') {
+            const nudgeId = pickNudgeCardId(stateGame.matchwise);
+            nudgedIds = nudgeId ? [nudgeId] : [];
+            if (nudgeId) {
+                setTimeout(() => {
+                    nudgedIds = [];
+                }, 2400);
+            }
+        }
+    }
+
     async function submitClaim(cardIds: string[]) {
         if (!room.game || room.mySlotIndex === null || claiming || boardLocked) return;
         claiming = true;
-        claimError = null;
-        invalidMatchExplanation = null;
+        clearMissFeedback();
         const scoresBefore = { ...room.game.matchwise.scores };
         scoreSync = {
             ...scoreSync,
@@ -373,17 +636,10 @@
                 scoreSync = syncDisplayScores(scoreSync, room.game.matchwise.scores);
             }
             if (!result.ok) {
-                if (result.reason === 'Not a match') {
-                    const cards = cardIds
-                        .map(id => room.game!.matchwise.cardsById[id])
-                        .filter((card): card is MatchwiseCard => !!card);
-                    if (cards.length === 3) {
-                        invalidMatchExplanation = describeInvalidMatch(
-                            cards as [MatchwiseCard, MatchwiseCard, MatchwiseCard]
-                        );
-                    } else {
-                        claimError = result.reason;
-                    }
+                if (result.reason === 'Not a match' && room.game) {
+                    applyMissCoaching(cardIds, room.game);
+                } else if (result.reason === 'Time is up') {
+                    claimError = 'Time is up';
                 } else {
                     claimError = result.reason ?? 'Not a match';
                 }
@@ -406,13 +662,26 @@
         }
     }
 
-    onMount(() => {
-        void room.loadGame();
+    let loadedGameId: string | null = null;
+
+    $effect(() => {
+        const id = gameId;
+        if (!id || id === loadedGameId) return;
+        loadedGameId = id;
+        untrack(() => {
+            resetClientPlayState();
+            void room.loadGame();
+        });
     });
 </script>
 
 {#if showTriadsModal && room.game}
-    <TriadsModal isOpen={showTriadsModal} triads={triadsForModal} onclose={() => (showTriadsModal = false)} />
+    <TriadsModal
+        isOpen={showTriadsModal}
+        triads={triadsForModal}
+        partial={triadListPartial}
+        onclose={() => (showTriadsModal = false)}
+    />
 {/if}
 
 <MatchwiseInstructionsModal open={showInstructionsModal} onclose={() => (showInstructionsModal = false)} />
@@ -421,8 +690,12 @@
     <GameSummaryDialog
         open={showGameSummary}
         game={room.game}
+        {rematchBusy}
+        {rematchError}
         onclose={() => (showGameSummary = false)}
-        onPlayAgain={() => goto('/')}
+        onRematch={handleRematch}
+        onJoinRematch={room.game.rematchGameId ? handleJoinRematch : undefined}
+        onHome={() => goto('/')}
     />
 {/if}
 
@@ -454,6 +727,7 @@
                     {isGameOver}
                     highlightedSlot={highlightedClaimerSlot}
                     {triadPulseKey}
+                    {secondsLeft}
                     {registerFlyTarget}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
@@ -481,15 +755,25 @@
                             <TriplesCountBadge
                                 count={triadCount}
                                 pulseKey={triadPulseKey}
+                                {matchExistsPulse}
                                 size="sm"
                                 testId="triad-count-badge-hud"
-                                onclick={showTriads
+                                onclick={canShowTriadList
                                     ? () => {
                                           sidePanelOpen = false;
                                           showTriadsModal = true;
                                       }
                                     : undefined}
                             />
+                            {#if secondsLeft != null}
+                                <span
+                                    class="hud-timer"
+                                    class:urgent={secondsLeft <= 30}
+                                    data-testid="game-timer-hud"
+                                >
+                                    {formatTimer(secondsLeft)}
+                                </span>
+                            {/if}
                         </div>
                     {/if}
                     <div class="play-content" style="--board-rows: {Math.max(3, Math.ceil(boardSlots.length / 4))}">
@@ -497,6 +781,7 @@
                             slots={boardSlots}
                             {selectedIds}
                             {claimedIds}
+                            {nudgedIds}
                             {glowingClaim}
                             shaking={boardShaking}
                             {enteringSlotIndices}
@@ -506,10 +791,12 @@
                             {registerSlotElement}
                         />
                         <ClaimFlyLayer cards={flyCards} targetRect={flyTargetRect} active={showFlyLayer} />
-                        {#if invalidMatchExplanation}
-                            <p class="claim-error" role="alert" data-testid="invalid-claim-explanation">
-                                {invalidMatchExplanation}
-                            </p>
+                        {#if missFailures.length > 0 || coachingTriadCards || invalidMatchExplanation}
+                            <MissCoachingPanel
+                                failures={missFailures}
+                                explanation={invalidMatchExplanation}
+                                exampleTriad={coachingTriadCards}
+                            />
                         {:else if claimError}
                             <p class="claim-error" role="alert">{claimError}</p>
                         {/if}
@@ -622,6 +909,25 @@
         left: max(0.75rem, env(safe-area-inset-left, 0px));
         z-index: 5;
         pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .hud-timer {
+        padding: 0.3rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid #3a4556;
+        background: #1b222c;
+        color: #e5e7eb;
+        font-size: 0.8rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hud-timer.urgent {
+        color: #fecaca;
+        border-color: color-mix(in srgb, #f87171 50%, #3a4556);
     }
 
     @media (max-width: 1024px) {

@@ -5,6 +5,7 @@
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { findAllMatches } from '$lib/game/logic';
+    import { formatTimer } from '$lib/game/timer';
     import Scoreboard from './Scoreboard.svelte';
     import TriplesCountBadge from './TriplesCountBadge.svelte';
 
@@ -21,6 +22,7 @@
         isGameOver?: boolean;
         highlightedSlot?: number | null;
         triadPulseKey?: number;
+        secondsLeft?: number | null;
         registerFlyTarget?: (slotIndex: number, el: HTMLElement | null) => void;
         onShowInstructions?: () => void;
         onShowTriads?: () => void;
@@ -40,6 +42,7 @@
         isGameOver = false,
         highlightedSlot = null,
         triadPulseKey = 0,
+        secondsLeft = null,
         registerFlyTarget = undefined,
         onShowInstructions = undefined,
         onShowTriads = undefined,
@@ -58,14 +61,35 @@
     const localPlayer = $derived(
         mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
     );
-    const showTriads = $derived(game.matchwise.settings?.showTriads === true);
+    const hintLevel = $derived(game.matchwise.settings?.hintLevel ?? 'off');
+    const canShowTriadList = $derived(hintLevel === 'partial' || hintLevel === 'reveal');
+    const matchExistsPulse = $derived(hintLevel === 'pulse');
     const triadCount = $derived(findAllMatches(game.matchwise).length);
+    const targetMatches = $derived(game.matchwise.targetMatches);
+    const myValid = $derived(
+        mySlotIndex !== null ? (game.matchwise.validClaimsBySlot[String(mySlotIndex)] ?? 0) : 0
+    );
 </script>
 
 <div class="panel">
     <h1 class="game-title">{isGameOver ? 'Game over' : GAME_TITLE}</h1>
 
     <p class="deck-count" data-testid="deck-count">{deckRemaining} cards left in deck</p>
+
+    {#if secondsLeft != null && !isGameOver}
+        <p class="timer" data-testid="game-timer" class:urgent={secondsLeft <= 30}>
+            Time left: {formatTimer(secondsLeft)}
+        </p>
+    {/if}
+
+    {#if targetMatches != null && !isGameOver}
+        <p class="target" data-testid="first-to-n-progress">
+            First to {targetMatches}
+            {#if mySlotIndex !== null}
+                — you have {myValid}
+            {/if}
+        </p>
+    {/if}
 
     <Scoreboard
         players={game.players}
@@ -81,8 +105,8 @@
     {#if !isGameOver}
         <div class="action-section">
             <div class="triad-row">
-                <TriplesCountBadge count={triadCount} pulseKey={triadPulseKey} />
-                {#if showTriads && onShowTriads}
+                <TriplesCountBadge count={triadCount} pulseKey={triadPulseKey} {matchExistsPulse} />
+                {#if canShowTriadList && onShowTriads}
                     <Button
                         variant="secondary"
                         size="sm"
@@ -112,7 +136,7 @@
             {/if}
             {#if onLeave}
                 <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn" data-testid="leave-btn">
-                    Play Again
+                    Home
                 </Button>
             {/if}
         </div>
@@ -161,10 +185,27 @@
         -webkit-text-fill-color: transparent;
     }
 
-    .deck-count {
-        margin: 0 0 0.75rem;
+    .deck-count,
+    .timer,
+    .target {
+        margin: 0 0 0.5rem;
         font-size: 0.85rem;
         color: #a1a1aa;
+    }
+
+    .timer {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        color: #e5e7eb;
+    }
+
+    .timer.urgent {
+        color: #f87171;
+    }
+
+    .target {
+        color: #d4d4d8;
+        font-weight: 600;
     }
 
     .action-section {

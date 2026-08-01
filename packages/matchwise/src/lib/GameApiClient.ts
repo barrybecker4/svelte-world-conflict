@@ -1,4 +1,11 @@
-import type { GameRecord, OpenGameInfo } from '$lib/game/types';
+import type {
+    EndCondition,
+    FirstToNTarget,
+    GameRecord,
+    HintLevel,
+    OpenGameInfo,
+    TimedSeconds
+} from '$lib/game/types';
 import {
     postNamedSeatCreate,
     fetchNamedSeatGameState,
@@ -26,6 +33,26 @@ export interface ClaimResponse {
     game?: GameRecord;
 }
 
+export interface CreateGameOpts {
+    maxPlayers?: number;
+    endCondition?: EndCondition;
+    timedSeconds?: TimedSeconds;
+    firstToN?: FirstToNTarget;
+    hintLevel?: HintLevel;
+}
+
+export interface RematchResponse {
+    rematchGameId: string;
+    game: GameRecord;
+    created: boolean;
+}
+
+export interface ExpireResponse {
+    ok: boolean;
+    completed: boolean;
+    game?: GameRecord;
+}
+
 export class GameApiClient {
     constructor(private gameId: string) {}
 
@@ -33,14 +60,14 @@ export class GameApiClient {
         return fetchNamedSeatGameState(this.gameId, forSlot);
     }
 
-    static async createGame(
-        playerName: string,
-        opts?: { maxPlayers?: number; showTriads?: boolean }
-    ): Promise<CreateGameResponse> {
+    static async createGame(playerName: string, opts?: CreateGameOpts): Promise<CreateGameResponse> {
         return postNamedSeatCreate({
             playerName,
             maxPlayers: opts?.maxPlayers,
-            showTriads: opts?.showTriads
+            endCondition: opts?.endCondition,
+            timedSeconds: opts?.timedSeconds,
+            firstToN: opts?.firstToN,
+            hintLevel: opts?.hintLevel
         });
     }
 
@@ -61,5 +88,29 @@ export class GameApiClient {
 
     async claim(body: { playerSlotIndex: number; cardIds: string[] }): Promise<ClaimResponse> {
         return postJsonRejectingConflict(`/api/game/${this.gameId}/claim`, body, 'claim match');
+    }
+
+    async expire(playerSlotIndex: number): Promise<ExpireResponse> {
+        return postJsonRejectingConflict(
+            `/api/game/${this.gameId}/expire`,
+            { playerSlotIndex },
+            'expire timed game'
+        );
+    }
+
+    async rematch(playerSlotIndex: number): Promise<RematchResponse> {
+        return postJsonRejectingConflict(
+            `/api/game/${this.gameId}/rematch`,
+            { playerSlotIndex },
+            'create rematch'
+        );
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean; game: GameRecord }> {
+        return postJsonRejectingConflict(
+            `/api/game/${this.gameId}/arrive`,
+            { playerSlotIndex },
+            'record rematch arrival'
+        );
     }
 }

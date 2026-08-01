@@ -15,7 +15,7 @@ export function canHostStart(game: GameRecord): boolean {
     return countNamedPlayers(game) >= 1;
 }
 
-export function activateGameFromLobby(game: GameRecord, _now: number): void {
+export function activateGameFromLobby(game: GameRecord, now: number): void {
     game.status = 'ACTIVE';
-    beginMatchwiseGame(game);
+    beginMatchwiseGame(game, now);
 }

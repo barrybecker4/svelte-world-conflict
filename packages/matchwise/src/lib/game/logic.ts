@@ -8,11 +8,12 @@ import type {
 } from './types';
 import {
     CARDS_PER_REFILL,
-    DEFAULT_SHOW_TRIADS,
     INITIAL_VISIBLE_CARDS,
     MAX_VISIBLE_CARDS,
     RECENT_CLAIMS_CAP
 } from './constants';
+import { normalizeSettings } from './gameOptions';
+import { isTimedExpired } from './timer';
 import { formatTraitValues, TRAIT_KEYS, TRAIT_LABELS } from './traitLabels';
 
 export function encodeCardId(count: AttrValue, glyph: AttrValue, hue: AttrValue, fill: AttrValue): string {
@@ -82,6 +83,32 @@ export function describeInvalidMatch(cards: [MatchwiseCard, MatchwiseCard, Match
 
     if (failures.length === 0) return null;
     return `${failures.join('; ')}. ${INVALID_MATCH_SUFFIX}`;
+}
+
+export interface InvalidTraitFailure {
+    trait: (typeof TRAIT_KEYS)[number];
+    label: string;
+    valuesLabel: string;
+}
+
+export function listInvalidTraitFailures(
+    cards: [MatchwiseCard, MatchwiseCard, MatchwiseCard]
+): InvalidTraitFailure[] {
+    if (isMatch(cards)) return [];
+    const failures: InvalidTraitFailure[] = [];
+    for (const attr of TRAIT_KEYS) {
+        const values = [cards[0][attr], cards[1][attr], cards[2][attr]] as [AttrValue, AttrValue, AttrValue];
+        const allSame = values[0] === values[1] && values[1] === values[2];
+        const allDifferent = values[0] !== values[1] && values[1] !== values[2] && values[0] !== values[2];
+        if (!allSame && !allDifferent) {
+            failures.push({
+                trait: attr,
+                label: TRAIT_LABELS[attr],
+                valuesLabel: formatTraitValues(attr, values)
+            });
+        }
+    }
+    return failures;
 }
 
 export function countVisibleCards(state: MatchwiseGameState): number {
@@ -182,8 +209,21 @@ export function autoDealIfNoMatch(state: MatchwiseGameState): void {
     }
 }
 
-export function isGameOver(state: MatchwiseGameState): boolean {
+/** Classic deck-exhaustion end (also used as first-to-N fallback). */
+export function isClassicBoardExhausted(state: MatchwiseGameState): boolean {
     return state.deckCardIds.length === 0 && !hasMatchOnBoard(state);
+}
+
+export function isGameOver(state: MatchwiseGameState, now = Date.now()): boolean {
+    if (isTimedExpired(state.endsAt, now)) return true;
+    const target = state.targetMatches;
+    if (target != null) {
+        for (const count of Object.values(state.validClaimsBySlot)) {
+            if (count >= target) return true;
+        }
+        return isClassicBoardExhausted(state);
+    }
+    return isClassicBoardExhausted(state);
 }
 
 export function determineWinnerSlots(game: GameRecord): number[] {
@@ -203,11 +243,28 @@ export function determineWinnerSlots(game: GameRecord): number[] {
     return winners;
 }
 
+export function completeGameByScore(game: GameRecord): void {
+    game.status = 'COMPLETED';
+    game.matchwise.winnerSlots = determineWinnerSlots(game);
+}
+
+export function completeGameWithWinners(game: GameRecord, winnerSlots: number[]): void {
+    game.status = 'COMPLETED';
+    game.matchwise.winnerSlots = winnerSlots;
+}
+
+/** Complete a timed game if the deadline has passed. Returns true if completed. */
+export function expireTimedGameIfNeeded(game: GameRecord, now = Date.now()): boolean {
+    if (game.status !== 'ACTIVE') return false;
+    if (!isTimedExpired(game.matchwise.endsAt, now)) return false;
+    completeGameByScore(game);
+    return true;
+}
+
 export function createInitialMatchwiseState(settings?: Partial<MatchwiseSettings>): MatchwiseGameState {
+    const resolved = normalizeSettings(settings);
     return {
-        settings: {
-            showTriads: settings?.showTriads ?? DEFAULT_SHOW_TRIADS
-        },
+        settings: resolved,
         cardsById: {},
         visibleCardIds: [],
         deckCardIds: [],
@@ -219,11 +276,13 @@ export function createInitialMatchwiseState(settings?: Partial<MatchwiseSettings
         claimSeq: 0,
         lastClaim: null,
         recentClaims: [],
-        foundMatchesBySlot: {}
+        foundMatchesBySlot: {},
+        endsAt: null,
+        targetMatches: null
     };
 }
 
-export function beginMatchwiseGame(game: GameRecord): void {
+export function beginMatchwiseGame(game: GameRecord, now = Date.now()): void {
     const deck = createFullDeck();
     const cardsById: Record<string, MatchwiseCard> = {};
     for (const card of deck) {
@@ -243,7 +302,17 @@ export function beginMatchwiseGame(game: GameRecord): void {
             invalidClaimsBySlot[key] = 0;
         }
     }
-    const settings = game.matchwise.settings ?? { showTriads: DEFAULT_SHOW_TRIADS };
+    const settings = normalizeSettings(game.matchwise.settings);
+    let endsAt: number | null = null;
+    let targetMatches: number | null = null;
+    if (settings.endCondition === 'timed') {
+        const seconds = settings.timedSeconds ?? 300;
+        endsAt = now + seconds * 1000;
+    }
+    if (settings.endCondition === 'firstToN') {
+        targetMatches = settings.firstToN ?? 7;
+    }
+
     const state: MatchwiseGameState = {
         settings,
         cardsById,
@@ -257,7 +326,9 @@ export function beginMatchwiseGame(game: GameRecord): void {
         claimSeq: 0,
         lastClaim: null,
         recentClaims: [],
-        foundMatchesBySlot: {}
+        foundMatchesBySlot: {},
+        endsAt,
+        targetMatches
     };
     autoDealIfNoMatch(state);
     game.matchwise = state;
@@ -310,9 +381,32 @@ function nullOutClaimedSlots(state: MatchwiseGameState, cardIds: Set<string>): n
     return vacated;
 }
 
-export function claimMatch(game: GameRecord, slotIndex: number, cardIds: string[]): ClaimResult {
+function maybeCompleteAfterValidClaim(game: GameRecord, claimerSlot: number): void {
+    const state = game.matchwise;
+    const target = state.targetMatches;
+    if (target != null) {
+        const validCount = state.validClaimsBySlot[String(claimerSlot)] ?? 0;
+        if (validCount >= target) {
+            completeGameWithWinners(game, [claimerSlot]);
+            return;
+        }
+        if (isClassicBoardExhausted(state)) {
+            completeGameByScore(game);
+        }
+        return;
+    }
+    if (isClassicBoardExhausted(state)) {
+        completeGameByScore(game);
+    }
+}
+
+export function claimMatch(game: GameRecord, slotIndex: number, cardIds: string[], now = Date.now()): ClaimResult {
     if (game.status !== 'ACTIVE') {
         return { ok: false, pointsDelta: 0, reason: 'Game is not active' };
+    }
+
+    if (expireTimedGameIfNeeded(game, now)) {
+        return { ok: false, pointsDelta: 0, reason: 'Time is up' };
     }
 
     const state = game.matchwise;
@@ -328,9 +422,7 @@ export function claimMatch(game: GameRecord, slotIndex: number, cardIds: string[
         return applyWrongClaim(state, key, 'Cards must be distinct');
     }
 
-    const visibleSet = new Set(
-        state.visibleCardIds.filter((id): id is string => id !== null)
-    );
+    const visibleSet = new Set(state.visibleCardIds.filter((id): id is string => id !== null));
     if (!cardIds.every(id => visibleSet.has(id))) {
         return { ok: false, pointsDelta: 0, reason: 'Already taken' };
     }
@@ -360,10 +452,7 @@ export function claimMatch(game: GameRecord, slotIndex: number, cardIds: string[
     recordClaimEvent(state, slotIndex, triadIds, true, slotsBefore);
     appendFoundMatch(state, slotIndex, triadIds);
 
-    if (isGameOver(state)) {
-        game.status = 'COMPLETED';
-        state.winnerSlots = determineWinnerSlots(game);
-    }
+    maybeCompleteAfterValidClaim(game, slotIndex);
 
     return { ok: true, pointsDelta: 1 };
 }
@@ -398,12 +487,15 @@ export function normalizeMatchwiseState(state: MatchwiseGameState): MatchwiseGam
     const foundMatchesBySlot = state.foundMatchesBySlot ?? {};
     return {
         ...state,
+        settings: normalizeSettings(state.settings),
         claimSeq: state.claimSeq ?? 0,
         lastClaim,
         recentClaims,
         foundMatchesBySlot,
         validClaimsBySlot: state.validClaimsBySlot ?? backfillValidClaimsBySlot(foundMatchesBySlot),
-        invalidClaimsBySlot: state.invalidClaimsBySlot ?? {}
+        invalidClaimsBySlot: state.invalidClaimsBySlot ?? {},
+        endsAt: state.endsAt ?? null,
+        targetMatches: state.targetMatches ?? null
     };
 }
 

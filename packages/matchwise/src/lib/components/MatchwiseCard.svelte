@@ -7,6 +7,7 @@
         selected?: boolean;
         claimHighlight?: boolean;
         claimGlow?: boolean;
+        hintHighlight?: boolean;
         disabled?: boolean;
         readonly?: boolean;
         size?: 'normal' | 'mini';
@@ -18,6 +19,7 @@
         selected = false,
         claimHighlight = false,
         claimGlow = false,
+        hintHighlight = false,
         disabled = false,
         readonly = false,
         size = 'normal',
@@ -48,10 +50,12 @@
     class:selected
     class:claim-highlight={claimHighlight}
     class:claim-glow={claimGlow}
+    class:hint-highlight={hintHighlight}
     class:disabled
     class:readonly
     class:mini={size === 'mini'}
     data-testid="matchwise-card-{card.id}"
+    data-hint-highlight={hintHighlight ? 'true' : undefined}
     disabled={disabled && !readonly}
     onclick={readonly ? undefined : onclick}
     aria-pressed={selected}
@@ -149,6 +153,25 @@
             0 0 18px color-mix(in srgb, var(--card-selection, #fbbf24) 55%, transparent);
         transform: scale(1.04);
         z-index: 1;
+    }
+
+    .card-tile.hint-highlight {
+        border-color: var(--game-accent, #34d399);
+        box-shadow:
+            0 0 0 3px color-mix(in srgb, var(--game-accent, #34d399) 55%, transparent),
+            0 0 16px color-mix(in srgb, var(--game-accent, #34d399) 40%, transparent);
+        animation: hint-pulse 1.2s ease-in-out 2;
+        z-index: 1;
+    }
+
+    @keyframes hint-pulse {
+        0%,
+        100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.04);
+        }
     }
 
     .card-tile.mini {

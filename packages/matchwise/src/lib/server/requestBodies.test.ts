@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseClaimBody, parseCreateGameBody } from './requestBodies';
+import { parseClaimBody, parseCreateGameBody, parseExpireBody, parseRematchBody } from './requestBodies';
 
 describe('parseClaimBody', () => {
     it('accepts a valid body', () => {
@@ -33,16 +33,28 @@ describe('parseClaimBody', () => {
 });
 
 describe('parseCreateGameBody', () => {
-    it('accepts a valid body', () => {
+    it('accepts a valid body with new options', () => {
         const result = parseCreateGameBody({
             playerName: ' Ada ',
             maxPlayers: 4,
-            showTriads: true
+            endCondition: 'timed',
+            timedSeconds: 300,
+            hintLevel: 'partial'
         });
         expect(result.ok).toBe(true);
         if (result.ok) {
             expect(result.value.playerName).toBe('Ada');
             expect(result.value.maxPlayers).toBe(4);
+            expect(result.value.endCondition).toBe('timed');
+            expect(result.value.timedSeconds).toBe(300);
+            expect(result.value.hintLevel).toBe('partial');
+        }
+    });
+
+    it('still accepts legacy showTriads', () => {
+        const result = parseCreateGameBody({ playerName: 'Ada', showTriads: true });
+        expect(result.ok).toBe(true);
+        if (result.ok) {
             expect(result.value.showTriads).toBe(true);
         }
     });
@@ -55,8 +67,25 @@ describe('parseCreateGameBody', () => {
         }
     });
 
+    it('rejects invalid endCondition', () => {
+        const result = parseCreateGameBody({ playerName: 'Ada', endCondition: 'suddenDeath' });
+        expect(result.ok).toBe(false);
+    });
+
     it('rejects non-boolean showTriads', () => {
         const result = parseCreateGameBody({ playerName: 'Ada', showTriads: 'yes' });
         expect(result.ok).toBe(false);
+    });
+});
+
+describe('parseRematchBody / parseExpireBody', () => {
+    it('accepts playerSlotIndex', () => {
+        expect(parseRematchBody({ playerSlotIndex: 0 }).ok).toBe(true);
+        expect(parseExpireBody({ playerSlotIndex: 2 }).ok).toBe(true);
+    });
+
+    it('rejects missing slot', () => {
+        expect(parseRematchBody({}).ok).toBe(false);
+        expect(parseExpireBody(null).ok).toBe(false);
     });
 });

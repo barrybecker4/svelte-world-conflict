@@ -2,14 +2,17 @@
     import type { MatchwiseCard as MatchwiseCardType } from '$lib/game/types';
     import { Modal } from 'shared-ui';
     import MatchwiseCard from './MatchwiseCard.svelte';
+    import { projectPartialTriadCards } from '$lib/game/hints';
 
     interface Props {
         isOpen?: boolean;
         triads?: Array<[MatchwiseCardType, MatchwiseCardType, MatchwiseCardType]>;
+        /** When true, show two cards + ? for each triad. */
+        partial?: boolean;
         onclose?: () => void;
     }
 
-    let { isOpen = false, triads = [], onclose }: Props = $props();
+    let { isOpen = false, triads = [], partial = false, onclose }: Props = $props();
 
     const title = $derived(
         triads.length === 1 ? '1 triad on the board' : `${triads.length} triads on the board`
@@ -18,19 +21,39 @@
 
 <Modal {isOpen} {title} width="min(36rem, 94vw)" height="80vh" customClass="triads-modal" {onclose}>
     <div class="modal-body" data-testid="triads-modal">
+        {#if partial}
+            <p class="partial-note" data-testid="triads-partial-note">
+                Each row shows two cards from a match — find the third on the board.
+            </p>
+        {/if}
         {#if triads.length === 0}
             <p class="empty">No triads on the board right now.</p>
         {:else}
             <ul class="triad-list" data-testid="triads-list">
                 {#each triads as triad, index (triad.map(card => card.id).join('-'))}
+                    {@const projected = partial ? projectPartialTriadCards(triad) : null}
                     <li class="triad-row" data-testid="triad-row-{index}">
                         <span class="triad-label">Triad {index + 1}</span>
                         <div class="triad-cards">
-                            {#each triad as card (card.id)}
-                                <div class="triad-card-wrap">
-                                    <MatchwiseCard {card} readonly />
-                                </div>
-                            {/each}
+                            {#if projected}
+                                {#each projected as card, cardIndex (card?.id ?? `mystery-${index}-${cardIndex}`)}
+                                    {#if card}
+                                        <div class="triad-card-wrap">
+                                            <MatchwiseCard {card} readonly />
+                                        </div>
+                                    {:else}
+                                        <div class="mystery" data-testid="triad-mystery-{index}" aria-label="Hidden card">
+                                            ?
+                                        </div>
+                                    {/if}
+                                {/each}
+                            {:else}
+                                {#each triad as card (card.id)}
+                                    <div class="triad-card-wrap">
+                                        <MatchwiseCard {card} readonly />
+                                    </div>
+                                {/each}
+                            {/if}
                         </div>
                     </li>
                 {/each}
@@ -53,8 +76,9 @@
         max-height: calc(80vh - 4rem);
     }
 
+    .partial-note,
     .empty {
-        margin: 0;
+        margin: 0 0 0.75rem;
         color: #a1a1aa;
         font-size: 0.9375rem;
     }
@@ -103,5 +127,18 @@
     .triad-card-wrap :global(.card-tile) {
         padding: 0.2rem;
         border-radius: 0.5rem;
+    }
+
+    .mystery {
+        aspect-ratio: 4 / 5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.5rem;
+        border: 1px dashed #64748b;
+        background: #111827;
+        color: #e2e8f0;
+        font-size: 1.5rem;
+        font-weight: 700;
     }
 </style>

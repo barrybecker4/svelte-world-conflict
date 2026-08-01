@@ -5,7 +5,7 @@ import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/redact';
-import { claimMatch, type ClaimResult } from '$lib/game/logic';
+import { claimMatch, expireTimedGameIfNeeded, type ClaimResult } from '$lib/game/logic';
 import type { GameRecord } from '$lib/game/types';
 import { parseClaimBody } from '$lib/server/requestBodies';
 import { requirePlatform } from 'multiplayer-framework/server';
@@ -29,18 +29,40 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
             storage,
             gameId: gameId!,
             apply: game => {
-                if (game.status !== 'ACTIVE') {
-                    return { ok: false, status: 400, error: 'Game is not active' };
-                }
-
                 const player = game.players.find(p => p.slotIndex === slot);
                 if (!player?.name) {
                     return { ok: false, status: 403, error: 'Invalid player slot' };
                 }
 
-                const result = claimMatch(game, slot, cardIds);
+                if (game.status === 'COMPLETED') {
+                    return {
+                        ok: true,
+                        data: {
+                            result: { ok: false, pointsDelta: 0, reason: 'Game is not active' },
+                            completed: false
+                        }
+                    };
+                }
+
+                if (game.status !== 'ACTIVE') {
+                    return { ok: false, status: 400, error: 'Game is not active' };
+                }
+
+                const now = Date.now();
+                if (expireTimedGameIfNeeded(game, now)) {
+                    game.lastUpdateAt = now;
+                    return {
+                        ok: true,
+                        data: {
+                            result: { ok: false, pointsDelta: 0, reason: 'Time is up' },
+                            completed: true
+                        }
+                    };
+                }
+
+                const result = claimMatch(game, slot, cardIds, now);
                 const completed = game.matchwise.winnerSlots != null;
-                game.lastUpdateAt = Date.now();
+                game.lastUpdateAt = now;
                 return { ok: true, data: { result, completed } };
             }
         });

@@ -1,7 +1,14 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { Lobby, Home, Button, useLobbyHomePage, NameGateScreen } from 'shared-ui';
-    import { DEFAULT_MAX_PLAYERS, MAX_PLAYERS } from '$lib/game/constants';
+    import {
+        DEFAULT_END_CONDITION,
+        DEFAULT_FIRST_TO_N,
+        DEFAULT_HINT_LEVEL,
+        DEFAULT_MAX_PLAYERS,
+        DEFAULT_TIMED_SECONDS,
+        MAX_PLAYERS
+    } from '$lib/game/constants';
     import { clampMaxPlayers } from '$lib/game/gameOptions';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -18,6 +25,7 @@
     import MatchwiseInstructionsModal from '$lib/components/MatchwiseInstructionsModal.svelte';
     import { joinMatchwiseGame, saveMatchwisePlayerSession } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
+    import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'matchwise_' });
 
@@ -31,7 +39,10 @@
     let showInstructionsModal = $state(false);
     let showNewGameDialog = $state(false);
     let maxPlayers = $state(DEFAULT_MAX_PLAYERS);
-    let showTriads = $state(false);
+    let endCondition = $state<EndCondition>(DEFAULT_END_CONDITION);
+    let timedSeconds = $state<TimedSeconds>(DEFAULT_TIMED_SECONDS);
+    let firstToN = $state<FirstToNTarget>(DEFAULT_FIRST_TO_N);
+    let hintLevel = $state<HintLevel>(DEFAULT_HINT_LEVEL);
 
     async function createAndGo() {
         if (!lobby.playerName.trim()) return;
@@ -41,7 +52,10 @@
         try {
             const result = await GameApiClient.createGame(lobby.playerName, {
                 maxPlayers: resolvedMax,
-                showTriads
+                endCondition,
+                timedSeconds: Number(timedSeconds) as TimedSeconds,
+                firstToN: Number(firstToN) as FirstToNTarget,
+                hintLevel
             });
             showNewGameDialog = false;
             saveMatchwisePlayerSession(storage, result.gameId, result.player);
@@ -72,7 +86,10 @@
 <NewGameDialog
     open={showNewGameDialog && lobby.view === 'home'}
     bind:maxPlayers
-    bind:showTriads
+    bind:endCondition
+    bind:timedSeconds
+    bind:firstToN
+    bind:hintLevel
     error={lobby.error}
     onclose={() => (showNewGameDialog = false)}
     oncreate={createAndGo}
@@ -119,7 +136,13 @@
         </div>
         <div class="create-panel">
             <h2>New game options</h2>
-            <NewGameOptionsFields bind:maxPlayers bind:showTriads />
+            <NewGameOptionsFields
+                bind:maxPlayers
+                bind:endCondition
+                bind:timedSeconds
+                bind:firstToN
+                bind:hintLevel
+            />
             <Button variant="primary" onclick={createAndGo}>Create Game</Button>
         </div>
         <Lobby

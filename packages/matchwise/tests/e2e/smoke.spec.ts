@@ -118,4 +118,53 @@ test.describe('Smoke @smoke', () => {
         const body = (await response.json()) as { game?: { status?: string } };
         expect(body.game?.status).toBe('ACTIVE');
     });
+
+    test('create options accept timed and first-to-N settings', async ({ request }) => {
+        const timed = await request.post('/api/game/new', {
+            data: {
+                playerName: 'TimedHost',
+                maxPlayers: 1,
+                endCondition: 'timed',
+                timedSeconds: 180,
+                hintLevel: 'pulse'
+            }
+        });
+        expect(timed.ok()).toBeTruthy();
+        const timedBody = (await timed.json()) as {
+            game?: { matchwise?: { endsAt?: number | null; settings?: { endCondition?: string; hintLevel?: string } } };
+        };
+        expect(timedBody.game?.matchwise?.settings?.endCondition).toBe('timed');
+        expect(timedBody.game?.matchwise?.settings?.hintLevel).toBe('pulse');
+        expect(typeof timedBody.game?.matchwise?.endsAt).toBe('number');
+
+        const first = await request.post('/api/game/new', {
+            data: {
+                playerName: 'RaceHost',
+                maxPlayers: 1,
+                endCondition: 'firstToN',
+                firstToN: 3,
+                hintLevel: 'partial'
+            }
+        });
+        expect(first.ok()).toBeTruthy();
+        const firstBody = (await first.json()) as {
+            game?: { matchwise?: { targetMatches?: number | null; settings?: { firstToN?: number } } };
+        };
+        expect(firstBody.game?.matchwise?.targetMatches).toBe(3);
+        expect(firstBody.game?.matchwise?.settings?.firstToN).toBe(3);
+    });
+
+    test('home configure dialog exposes end condition and hint controls', async ({ page }) => {
+        await page.goto('/');
+        await skipInstructions(page);
+        await page.getByTestId('player-name-input').fill(TEST_PLAYERS.PLAYER1);
+        await page.getByTestId('player-name-submit').click();
+        await page.getByRole('button', { name: /configure new game/i }).click();
+        await expect(page.getByTestId('end-condition-select')).toBeVisible();
+        await expect(page.getByTestId('hint-level-select')).toBeVisible();
+        await page.getByTestId('end-condition-select').selectOption('timed');
+        await expect(page.getByTestId('timed-seconds-select')).toBeVisible();
+        await page.getByTestId('end-condition-select').selectOption('firstToN');
+        await expect(page.getByTestId('first-to-n-select')).toBeVisible();
+    });
 });
