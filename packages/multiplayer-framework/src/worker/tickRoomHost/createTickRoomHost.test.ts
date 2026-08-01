@@ -22,18 +22,19 @@ type TestAction =
 type TestRecord = TickRoomRecord<TestState>;
 
 function makeRecord(overrides?: Partial<TestRecord> & { gameState?: Partial<TestState> }): TestRecord {
+    const { gameState: gameStateOverrides, ...rest } = overrides ?? {};
     return {
         gameId: 'g1',
         status: 'ACTIVE',
         lastUpdateAt: 1000,
+        ...rest,
         gameState: {
             actionSeq: 0,
             phase: 'playing',
             alive: true,
             score: 0,
-            ...overrides?.gameState
-        },
-        ...overrides
+            ...gameStateOverrides
+        }
     };
 }
 
@@ -99,7 +100,15 @@ describe('createTickRoomHost', () => {
                     state.alive = false;
                     state.phase = 'finished';
                 }
-                if (action.type === 'tickFrame') state.score += 10;
+                if (action.type === 'tickFrame') {
+                    state.score += 10;
+                    // Mirror snake/warfront: countdown elapses into playing on ticks.
+                    if (state.phase === 'countdown') {
+                        state.phase = 'playing';
+                    } else if (state.phase === 'interstitial') {
+                        state.phase = 'countdown';
+                    }
+                }
                 if (action.type === 'idleTimeout') {
                     state.phase = 'finished';
                     state.endReason = 'idle_timeout';
@@ -421,8 +430,53 @@ describe('createTickRoomHost', () => {
 
         advance(20_000);
         await wsPair!.sendToServer({ type: 'ping', timestamp: 1 });
+        // Idle check runs before the tick that would leave countdown — still safe.
         await host.alarm();
         expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+    });
+
+    it('resets action idle clock when entering playing after interstitial/countdown', async () => {
+        // Repro: human watches round 1 without turning; wall-clock exceeds actionMs during
+        // interstitial+countdown; round 2 must not force-finish on the first playing tick.
+        const { host, doStorage, advance, wsPair } = setup({
+            withWebSocket: true,
+            idlePresenceMs: 60_000,
+            idleActionMs: 5_000,
+            actionIdlePhases: ['playing']
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({
+                    gameRecord: makeRecord({ gameState: { phase: 'interstitial' } })
+                })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        // Age well past actionMs while not in an action-idle phase.
+        advance(20_000);
+        await wsPair!.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm(); // interstitial → countdown
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+
+        advance(50);
+        await wsPair!.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm(); // countdown → playing (clock must refresh here)
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+
+        // Still within a fresh actionMs window after entering playing.
+        advance(4_000);
+        await wsPair!.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+
+        // After a full actionMs in playing with no gameplay actions, timeout applies.
+        advance(1_500);
+        await wsPair!.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeUndefined();
     });
 
     it('schedules idle-check alarm when quiescent with idle policy', async () => {

@@ -48,6 +48,8 @@ export function createTickRoomHost<
     let lastDoPersistAt = 0;
     let lastHumanActionAt: number | null = null;
     const lastPresenceBySlot = new Map<number, number>();
+    /** Tracks whether we were last in an action-idle phase (for enter-edge clock reset). */
+    let actionIdlePhaseActive = false;
     const sessions = new Map<string, RoomSession>();
 
     function json(body: unknown, status = 200): Response {
@@ -113,6 +115,9 @@ export function createTickRoomHost<
         lastHumanActionAt = t;
         lastPresenceBySlot.clear();
         const policy = adapter.idleTimeout;
+        actionIdlePhaseActive = policy
+            ? (policy.isActionIdlePhase?.(state) ?? state.phase === 'playing')
+            : false;
         if (!policy) return;
         for (const slot of policy.getPlayerSlots(state)) {
             lastPresenceBySlot.set(slot, t);
@@ -122,6 +127,22 @@ export function createTickRoomHost<
     function clearIdleClocks(): void {
         lastHumanActionAt = null;
         lastPresenceBySlot.clear();
+        actionIdlePhaseActive = false;
+    }
+
+    /**
+     * Action idle must measure time spent while humans are expected to act.
+     * Interstitial/countdown wall-clock must not count — reset on phase enter so a new
+     * round cannot force-finish immediately after a long previous round of spectating.
+     */
+    function syncActionIdlePhaseClock(state: TState): void {
+        const policy = adapter.idleTimeout;
+        if (!policy?.actionMs) return;
+        const inPhase = policy.isActionIdlePhase?.(state) ?? state.phase === 'playing';
+        if (inPhase && !actionIdlePhaseActive) {
+            lastHumanActionAt = now();
+        }
+        actionIdlePhaseActive = inPhase;
     }
 
     function notePresence(slotIndex: number | null): void {
@@ -169,6 +190,8 @@ export function createTickRoomHost<
 
         const state = gameRecord.gameState;
         if (state.phase === 'finished') return false;
+
+        syncActionIdlePhaseClock(state);
 
         const t = now();
         if (!isPresenceExpired(state, t) && !isActionExpired(state, t)) return false;
@@ -328,6 +351,7 @@ export function createTickRoomHost<
 
         const action = adapter.createTickAction();
         adapter.reduce(state, action);
+        syncActionIdlePhaseClock(state);
 
         gameRecord.lastUpdateAt = t;
         if (lastDoPersistAt === 0 || t - lastDoPersistAt >= doStorageThrottleMs) {
