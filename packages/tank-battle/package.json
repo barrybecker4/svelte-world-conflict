@@ -9,7 +9,7 @@
         "dev:room": "wrangler dev -c worker/wrangler.toml --port 8789 --inspector-port 0",
         "dev:clean": "rm -rf worker/.wrangler/state .wrangler/state",
         "dev:kill": "pkill -9 workerd 2>/dev/null; pkill -9 -f 'wrangler dev' 2>/dev/null; pkill -9 -f 'wrangler pages' 2>/dev/null; echo done",
-        "dev:wrangler": "npm run dev:clean && concurrently -k -n VITE,WRANGLER,ROOM -c cyan,magenta,green \"vite dev --port 5178\" \"wrangler pages dev --local --kv TANK_BATTLE_KV --proxy 5178 --inspector-port 0\" \"npm run dev:room\"",
+        "dev:wrangler": "npm run build --prefix ../multiplayer-framework && npm run dev:clean && concurrently -k -n VITE,WRANGLER,ROOM -c cyan,magenta,green \"vite dev --port 5178\" \"wrangler pages dev --local --kv TANK_BATTLE_KV --proxy 5178 --inspector-port 0\" \"npm run dev:room\"",
         "dev:full": "concurrently -k -n WS,APP -c green,magenta \"npm run dev:websocket --prefix ../..\" \"npm run dev:wrangler\"",
         "prebuild": "cd ../multiplayer-framework && npm run build",
         "build": "node ../../scripts/pages-build.mjs",

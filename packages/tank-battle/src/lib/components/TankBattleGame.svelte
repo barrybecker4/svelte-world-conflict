@@ -26,6 +26,7 @@
     import { shouldPushRenderSnapshot } from '$lib/client/interpolation/renderSnapshot';
     import {
         advanceRenderSnapshots,
+        createBulletCoastSmoother,
         createRenderPositionsRef,
         sampleRenderSnapshot,
         stateToPositionSnapshot,
@@ -60,6 +61,8 @@
     let latestState = $state<TankBattleState>(untrack(() => cloneGameState(initialState)));
     /** Interpolated positions updated every rAF without Svelte reactivity. */
     const renderPositionsRef = createRenderPositionsRef();
+    /** Extra wall-clock coasting for bullets between 20 Hz sim ticks. */
+    const bulletCoastSmoother = createBulletCoastSmoother();
     let positionSnapshotA: TimedPositionSnapshot | null = null;
     let positionSnapshotB: TimedPositionSnapshot | null = null;
     let rafId: number | null = null;
@@ -180,6 +183,8 @@
                         time: performance.now()
                     };
                     positionSnapshotA = null;
+                    // Seed draw poses before latestState triggers a canvas frame.
+                    sampleIntoRenderPositions();
                 }
             }
             handleAuthoritativeUpdate(newState, prev);
@@ -216,14 +221,7 @@
 
         function renderLoop() {
             if (enableRenderInterpolation && positionSnapshotB) {
-                const sampled = sampleRenderSnapshot(
-                    positionSnapshotA,
-                    positionSnapshotB,
-                    performance.now(),
-                    TANK_BATTLE_CONSTANTS.TICK_MS
-                );
-                renderPositionsRef.current = sampled.snapshot;
-                _currentLerpT = sampled.t;
+                sampleIntoRenderPositions();
             } else {
                 renderPositionsRef.current = null;
             }
@@ -271,19 +269,40 @@
         inputHandler.setEnabled(!!canControl);
     });
 
+    function sampleIntoRenderPositions(now = performance.now()) {
+        if (!positionSnapshotB) {
+            renderPositionsRef.current = null;
+            return;
+        }
+        const sampled = sampleRenderSnapshot(
+            positionSnapshotA,
+            positionSnapshotB,
+            now,
+            TANK_BATTLE_CONSTANTS.TICK_MS,
+            bulletCoastSmoother
+        );
+        renderPositionsRef.current = sampled.snapshot;
+        _currentLerpT = sampled.t;
+    }
+
     function pushRenderSnapshots(prev: TankBattleState, next: TankBattleState) {
         diagnostics.recordUpdate(_currentLerpT, next.tick);
+        const now = performance.now();
         const advanced = advanceRenderSnapshots({
             prevA: positionSnapshotA,
             prevB: positionSnapshotB,
             currentRender: renderPositionsRef.current,
             fallbackPrev: stateToPositionSnapshot(prev),
             next: stateToPositionSnapshot(next),
-            now: performance.now(),
+            now,
             tickMs: TANK_BATTLE_CONSTANTS.TICK_MS
         });
         positionSnapshotA = advanced.a;
         positionSnapshotB = advanced.b;
+        // Sample immediately so the canvas never draws a new bullet at the
+        // authoritative post-tick pose before the next rAF (which would snap
+        // ahead of the barrel, then jump back when lerp seeds B−v).
+        sampleIntoRenderPositions(now);
     }
 
     function handleAuthoritativeUpdate(newState: TankBattleState, prev: TankBattleState | null) {

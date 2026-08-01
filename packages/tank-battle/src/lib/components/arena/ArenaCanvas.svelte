@@ -22,10 +22,29 @@
     }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
-    let activeExplosions = $state<ExplosionEffect[]>([]);
-    let activeImpacts = $state<ImpactEffect[]>([]);
     let consumedExplosionCount = 0;
     let consumedImpactCount = 0;
+
+    /**
+     * Mutable live refs so the rAF loop always reads the latest props without
+     * re-subscribing (and tearing down) when gameState updates every tick.
+     */
+    const live: {
+        gameState: TankBattleState | null;
+        countdownText: string;
+        explosions: ExplosionEffect[];
+        impacts: ImpactEffect[];
+    } = {
+        gameState: null,
+        countdownText: '',
+        explosions: [],
+        impacts: []
+    };
+
+    $effect(() => {
+        live.gameState = gameState;
+        live.countdownText = countdownText;
+    });
 
     $effect(() => {
         if (explosionSpawns.length <= consumedExplosionCount) return;
@@ -34,7 +53,7 @@
             .slice(consumedExplosionCount)
             .map(spawn => createExplosion(spawn.x, spawn.y, spawn.color, now));
         consumedExplosionCount = explosionSpawns.length;
-        activeExplosions = [...activeExplosions, ...newEffects];
+        live.explosions = [...live.explosions, ...newEffects];
     });
 
     $effect(() => {
@@ -44,7 +63,7 @@
             .slice(consumedImpactCount)
             .map(spawn => createImpact(spawn.x, spawn.y, spawn.kind, spawn.color, now));
         consumedImpactCount = impactSpawns.length;
-        activeImpacts = [...activeImpacts, ...newEffects];
+        live.impacts = [...live.impacts, ...newEffects];
     });
 
     $effect(() => {
@@ -58,28 +77,30 @@
         let frameId: number | null = null;
 
         function draw() {
+            const state = live.gameState;
+            if (!state) {
+                frameId = requestAnimationFrame(draw);
+                return;
+            }
+
             const now = performance.now();
-            const w = gameState.arenaWidth;
-            const h = gameState.arenaHeight;
+            const w = state.arenaWidth;
+            const h = state.arenaHeight;
             if (canvas.width !== w) canvas.width = w;
             if (canvas.height !== h) canvas.height = h;
 
             const { remainingExplosions, remainingImpacts } = renderArenaFrame(
                 context,
-                gameState,
-                activeExplosions,
-                activeImpacts,
-                countdownText,
+                state,
+                live.explosions,
+                live.impacts,
+                live.countdownText,
                 now,
                 renderPositionsRef?.current ?? null
             );
 
-            if (remainingExplosions.length !== activeExplosions.length) {
-                activeExplosions = remainingExplosions;
-            }
-            if (remainingImpacts.length !== activeImpacts.length) {
-                activeImpacts = remainingImpacts;
-            }
+            live.explosions = remainingExplosions;
+            live.impacts = remainingImpacts;
 
             frameId = requestAnimationFrame(draw);
         }

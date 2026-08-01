@@ -2,10 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TankBattleState } from '$lib/game/entities/gameTypes';
 import { NEUTRAL_STEER, NEUTRAL_THRUST } from '$lib/game/constants/tankControl';
 import { renderArenaFrame } from './arenaFrame';
+import { drawBullet } from './drawBullet';
 import { drawTank } from './drawTank';
 
 vi.mock('./drawTank', () => ({
     drawTank: vi.fn()
+}));
+
+vi.mock('./drawBullet', () => ({
+    drawBullet: vi.fn()
 }));
 
 vi.mock('./drawExplosion', () => ({
@@ -82,25 +87,34 @@ function minimalGameState(): TankBattleState {
 describe('renderArenaFrame', () => {
     it('draws tanks and bullets from authoritative state when no render positions are provided', () => {
         const ctx = makeCtx();
+        vi.mocked(drawBullet).mockClear();
         renderArenaFrame(ctx, minimalGameState(), [], [], '', 0, null);
 
         expect(drawTank).toHaveBeenCalledWith(ctx, 10, 20, 0.25, '#f00', expect.any(String), expect.any(String), 0);
-        expect(ctx.arc).toHaveBeenCalledWith(1, 1, expect.any(Number), 0, Math.PI * 2);
+        expect(drawBullet).toHaveBeenCalledWith(ctx, 1, 1, 0, 0, {
+            authX: 1,
+            authY: 1,
+            age: 0
+        });
     });
 
     it('draws tanks and bullets from interpolated positions when provided', () => {
         const ctx = makeCtx();
         vi.mocked(drawTank).mockClear();
-        vi.mocked(ctx.arc).mockClear();
+        vi.mocked(drawBullet).mockClear();
 
         renderArenaFrame(ctx, minimalGameState(), [], [], '', 0, {
             tick: 2,
             entities: { 0: { x: 50, y: 60, angle: 1.5, vx: 0, vy: 0 } },
-            projectiles: [{ id: 'b1', x: 70, y: 80, vx: 0, vy: 0 }]
+            projectiles: [{ id: 'b1', x: 70, y: 80, vx: 12, vy: -3 }]
         });
 
         expect(drawTank).toHaveBeenCalledWith(ctx, 50, 60, 1.5, '#f00', expect.any(String), expect.any(String), 0);
-        expect(ctx.arc).toHaveBeenCalledWith(70, 80, expect.any(Number), 0, Math.PI * 2);
+        expect(drawBullet).toHaveBeenCalledWith(ctx, 70, 80, 12, -3, {
+            authX: 1,
+            authY: 1,
+            age: 0
+        });
     });
 
     it('keeps authoritative tank health while using interpolated pose', () => {

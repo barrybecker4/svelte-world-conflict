@@ -15,7 +15,25 @@ export const TANK_BATTLE_CONSTANTS = {
     /** Distance from tank center to barrel tip — must match drawTank barrel length. */
     BARREL_TIP_OFFSET: 14,
     TANK_MAX_HP: 100,
+    /** Collision / hit-test radius (gameplay). */
     BULLET_RADIUS: 4,
+    /** Drawn tip radius — smaller than collision so the streak reads as a tracer, not a blob. */
+    BULLET_DRAW_RADIUS: 2.5,
+    /**
+     * Motion-streak length as a fraction of one-tick travel (`hypot(vx,vy)`).
+     * Opaque tip at the bullet; transparent tail opposite velocity (toward turret).
+     * Trail is also clamped to distance traveled from the muzzle so it never starts behind the tank.
+     */
+    BULLET_TRAIL_TICK_FRACTION: 1.6,
+    BULLET_TRAIL_MIN_PX: 10,
+    /** Allow ~2.5 ticks of path at max speed so long flights stay visible. */
+    BULLET_TRAIL_MAX_PX: 250,
+    /**
+     * For the first N travel ticks after leaving the muzzle, scale trail length down
+     * so the streak does not read as starting behind the turret.
+     */
+    BULLET_TRAIL_EARLY_TRAVEL_TICKS: 2,
+    BULLET_TRAIL_EARLY_SCALE: 0.35,
     BULLET_MAX_AGE_TICKS: 60,
     /** Minimum ticks between shots (20 Hz → 10 ticks ≈ 0.5s). */
     FIRE_COOLDOWN_TICKS: 10,

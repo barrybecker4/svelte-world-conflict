@@ -55,6 +55,9 @@ function lerpProjectiles(
 
     return projectilesB.map(pB => {
         const pA = indexA.get(pB.id);
+        // New ids snap to B. Games that spawn projectiles at the muzzle (e.g. tank-battle
+        // deferring first-tick travel) already place B on the barrel; synthesizing B−v
+        // would draw the shot behind the shooter.
         if (!pA) return { ...pB };
         return {
             ...pB,
@@ -64,6 +67,33 @@ function lerpProjectiles(
             vy: lerp(pA.vy, pB.vy, t)
         };
     });
+}
+
+/**
+ * Ensure snapshot A has a start pose for every projectile in `next`.
+ * Prefer the prior B pose when present (multi-tick burst), else start at `next`
+ * (stationary until the following sample advances).
+ */
+function injectMissingProjectilesIntoA(
+    projectilesA: ProjectilePose[],
+    prevBProjectiles: ProjectilePose[] | undefined,
+    nextProjectiles: ProjectilePose[]
+): ProjectilePose[] {
+    const indexA = new Map<string, ProjectilePose>();
+    for (const p of projectilesA) indexA.set(p.id, p);
+
+    const indexPrevB = new Map<string, ProjectilePose>();
+    for (const p of prevBProjectiles ?? []) indexPrevB.set(p.id, p);
+
+    let changed = false;
+    const merged = [...projectilesA];
+    for (const pNext of nextProjectiles) {
+        if (indexA.has(pNext.id)) continue;
+        const seeded = indexPrevB.get(pNext.id) ?? { ...pNext };
+        merged.push(seeded);
+        changed = true;
+    }
+    return changed ? merged : projectilesA;
 }
 
 /** Lerp entity/projectile positions between two position snapshots. */
@@ -218,12 +248,22 @@ export function advanceRenderSnapshots(args: {
     now: number;
     tickMs: number;
     burstWindowFraction?: number;
+    world?: SnapshotWorld;
 }): { a: TimedPositionSnapshot; b: TimedPositionSnapshot } {
     const burstFrac = args.burstWindowFraction ?? 0.5;
 
     if (args.prevA && args.prevB && args.now - args.prevB.time < args.tickMs * burstFrac) {
+        const projectiles = injectMissingProjectilesIntoA(
+            args.prevA.state.projectiles,
+            args.prevB.state.projectiles,
+            args.next.projectiles
+        );
+        const aState =
+            projectiles === args.prevA.state.projectiles
+                ? args.prevA.state
+                : { ...args.prevA.state, projectiles };
         return {
-            a: args.prevA,
+            a: projectiles === args.prevA.state.projectiles ? args.prevA : { state: aState, time: args.prevA.time },
             b: { state: args.next, time: args.prevB.time }
         };
     }

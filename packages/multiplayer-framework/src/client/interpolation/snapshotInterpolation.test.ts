@@ -89,7 +89,7 @@ describe('lerpPositionSnapshot', () => {
     });
 
     it('copies new projectiles (no prior id) directly from b', () => {
-        const projectileB = makeProjectile({ id: 'new', x: 42, y: 7 });
+        const projectileB = makeProjectile({ id: 'new', x: 42, y: 7, vx: 20, vy: 4 });
         const a = makeSnapshot({}, []);
         const b = makeSnapshot({}, [projectileB]);
         const result = lerpPositionSnapshot(a, b, 0.5);
@@ -284,6 +284,58 @@ describe('advanceRenderSnapshots', () => {
         expect(advanced.a).toBe(a);
         expect(advanced.b.time).toBe(1000);
         expect(advanced.b.state.entities[0].x).toBe(50);
+    });
+
+    it('injects new projectiles into A from prevB during a burst', () => {
+        const a = { state: makeSnapshot({ 0: makeEntity({ x: 0, y: 0 }) }), time: 1000 };
+        const b = {
+            state: makeSnapshot(
+                { 0: makeEntity({ x: 10, y: 0 }) },
+                [makeProjectile({ id: 'b1', x: 30, y: 0, vx: 20, vy: 0 })],
+                2
+            ),
+            time: 1000
+        };
+        const next = makeSnapshot(
+            { 0: makeEntity({ x: 50, y: 0 }) },
+            [makeProjectile({ id: 'b1', x: 50, y: 0, vx: 20, vy: 0 })],
+            3
+        );
+        const advanced = advanceRenderSnapshots({
+            prevA: a,
+            prevB: b,
+            currentRender: null,
+            fallbackPrev: a.state,
+            next,
+            now: 1010,
+            tickMs: 50
+        });
+        expect(advanced.a.state.projectiles).toEqual([
+            makeProjectile({ id: 'b1', x: 30, y: 0, vx: 20, vy: 0 })
+        ]);
+        expect(advanced.b.state.projectiles[0].x).toBe(50);
+    });
+
+    it('seeds new projectiles into A at next pose when prevB lacks them during a burst', () => {
+        const a = { state: makeSnapshot({ 0: makeEntity({ x: 0, y: 0 }) }), time: 1000 };
+        const b = { state: makeSnapshot({ 0: makeEntity({ x: 10, y: 0 }) }), time: 1000 };
+        const next = makeSnapshot(
+            { 0: makeEntity({ x: 50, y: 0 }) },
+            [makeProjectile({ id: 'b1', x: 60, y: 10, vx: 20, vy: 4 })],
+            3
+        );
+        const advanced = advanceRenderSnapshots({
+            prevA: a,
+            prevB: b,
+            currentRender: null,
+            fallbackPrev: a.state,
+            next,
+            now: 1010,
+            tickMs: 50
+        });
+        expect(advanced.a.state.projectiles).toEqual([
+            makeProjectile({ id: 'b1', x: 60, y: 10, vx: 20, vy: 4 })
+        ]);
     });
 
     it('starts a fresh lerp outside the burst window', () => {

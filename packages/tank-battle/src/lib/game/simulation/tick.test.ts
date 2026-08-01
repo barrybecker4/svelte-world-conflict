@@ -161,9 +161,31 @@ describe('simulateTick', () => {
         tank.firePending = true;
 
         simulateTick(state);
+        // Spawn tick keeps the bullet at the muzzle for client visibility.
+        expect(state.bullets.length).toBe(1);
+        expect(wall.health).toBe(healthBefore);
 
+        simulateTick(state);
         expect(wall.health).toBe(healthBefore - state.gameplaySettings.bulletDamage);
         expect(state.bullets.length).toBe(0);
+    });
+
+    it('keeps a newly fired bullet at the muzzle for one tick before travel', () => {
+        const state = createInitialState('tb-test', 'arena-open', makePlayers(2));
+        state.phase = 'playing';
+        const tank = state.tanks[0]!;
+        tank.x = 200;
+        tank.y = 200;
+        tank.angle = 0;
+        tank.firePending = true;
+
+        simulateTick(state);
+
+        expect(state.bullets).toHaveLength(1);
+        const bullet = state.bullets[0]!;
+        expect(bullet.x).toBeCloseTo(tank.x + TANK_BATTLE_CONSTANTS.BARREL_TIP_OFFSET);
+        expect(bullet.y).toBeCloseTo(tank.y);
+        expect(bullet.age).toBe(1);
     });
 
     it('damages a tank on oblique bullet approaches', () => {

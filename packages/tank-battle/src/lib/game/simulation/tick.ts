@@ -84,6 +84,15 @@ export function simulateTick(state: TankBattleState): void {
     const remainingBullets: typeof state.bullets = [];
 
     for (const bullet of state.bullets) {
+        // Brand-new shots stay at the muzzle for this tick so clients can render them
+        // before the first travel/collision step (otherwise point-blank shots vanish
+        // in the same tick they spawn and never appear in flight).
+        if (bullet.age === 0) {
+            bullet.age = 1;
+            remainingBullets.push(bullet);
+            continue;
+        }
+
         const bulletStartX = bullet.x;
         const bulletStartY = bullet.y;
         const { hitWall } = advanceBulletWithCollisions(bullet, activeWalls, state.arenaWidth, state.arenaHeight);

@@ -3,6 +3,7 @@ import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
 import type { PositionSnapshot } from '$lib/client/interpolation/snapshotInterpolation';
 import { resolveBulletRenderPos, resolveTankRenderPose } from '$lib/client/interpolation/snapshotInterpolation';
+import { drawBullet } from '$lib/game/rendering/drawBullet';
 import { drawTank } from '$lib/game/rendering/drawTank';
 import {
     getExplosionShakeOffset,
@@ -93,13 +94,14 @@ export function renderArenaFrame(
 
     for (const bullet of gameState.bullets) {
         const { x, y } = resolveBulletRenderPos(bullet, renderPositions);
-        ctx.beginPath();
-        ctx.arc(x, y, TANK_BATTLE_CONSTANTS.BULLET_RADIUS, 0, Math.PI * 2);
-        ctx.fillStyle = '#fef08a';
-        ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 10;
-        ctx.fill();
-        ctx.shadowBlur = 0;
+        const interpolated = renderPositions?.projectiles.find(p => p.id === bullet.id);
+        const vx = interpolated?.vx ?? bullet.vx;
+        const vy = interpolated?.vy ?? bullet.vy;
+        drawBullet(ctx, x, y, vx, vy, {
+            authX: bullet.x,
+            authY: bullet.y,
+            age: bullet.age
+        });
     }
 
     const remainingExplosions: ExplosionEffect[] = [];
