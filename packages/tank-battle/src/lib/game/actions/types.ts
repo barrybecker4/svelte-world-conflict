@@ -6,4 +6,5 @@ export type TankBattleAction =
     | { type: 'thrust'; slotIndex: number; direction: ThrustDirection }
     | { type: 'fire'; slotIndex: number }
     | { type: 'tickFrame' }
-    | { type: 'resign'; slotIndex: number };
+    | { type: 'resign'; slotIndex: number }
+    | { type: 'idleTimeout' };

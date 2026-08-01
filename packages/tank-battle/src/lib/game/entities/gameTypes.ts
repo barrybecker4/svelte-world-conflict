@@ -94,6 +94,8 @@ export interface TankBattleState {
     bullets: BulletState[];
     eliminated: number[];
     winnerId?: number;
+    /** Set when the room force-finishes for AFK / abandoned humans. */
+    endReason?: 'idle_timeout';
     tick: number;
     nextBulletId: number;
     rngSeed: string;

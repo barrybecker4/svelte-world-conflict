@@ -270,6 +270,8 @@ export interface WarfrontState {
     winnerId?: number;
     /** Winning team id when the match ends. */
     winnerTeamId?: number;
+    /** Set when the room force-finishes for AFK / abandoned humans. */
+    endReason?: 'idle_timeout';
     tick: number;
     nextEntityId: number;
     rngSeed: string;

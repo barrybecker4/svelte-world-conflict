@@ -8,6 +8,9 @@ export function matchStatusLabel(state: WarfrontState, countdownText: string): s
         return `Starting in ${countdownText}`;
     }
     if (state.phase === 'finished') {
+        if (state.endReason === 'idle_timeout') {
+            return 'Ended — idle';
+        }
         if (state.winnerTeamId !== undefined) {
             const teammates = state.players.filter(p => p.teamId === state.winnerTeamId);
             if (teammates.length > 1) {

@@ -34,6 +34,11 @@ export const TANK_BATTLE_CONSTANTS = {
         BULLET_SPEED: { min: 5, max: 100, step: 5, default: 20 }
     },
 
+    /** Force-finish when all living humans miss room WebSocket presence (pings). */
+    IDLE_PRESENCE_TIMEOUT_MS: 30_000,
+    /** Force-finish when no human steer/thrust/fire while playing. */
+    IDLE_ACTION_TIMEOUT_MS: 40_000,
+
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
 
     ERROR_MESSAGE_TIMEOUT_MS: 3000,

@@ -12,6 +12,7 @@ describe('battleResults', () => {
         expect(resultHeadline(null, false)).toBe('Battle over');
         expect(resultHeadline(0, true)).toBe('Victory');
         expect(resultHeadline(1, false)).toBe('Defeat');
+        expect(resultHeadline(0, true, 'idle_timeout')).toBe('Game ended — players were idle');
     });
 
     it('sorts winner first, then by kills', () => {

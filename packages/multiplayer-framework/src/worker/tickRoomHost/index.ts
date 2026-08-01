@@ -5,6 +5,7 @@ export type {
     TickRoomGameState,
     TickRoomHost,
     TickRoomHostPorts,
+    TickRoomIdleTimeout,
     TickRoomKvPort,
     TickRoomNotifyPort,
     TickRoomRecord,

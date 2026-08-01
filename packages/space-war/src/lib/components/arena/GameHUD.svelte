@@ -82,7 +82,9 @@
 
         {#if gameState.phase === 'finished' && !showResultOverlay}
             <div class="winner" data-testid="winner-banner">
-                {#if winner}
+                {#if gameState.endReason === 'idle_timeout'}
+                    Game ended — players were idle
+                {:else if winner}
                     {winner.name} wins!
                 {:else}
                     Draw!
@@ -102,7 +104,9 @@
             onkeydown={e => (e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null)}
         >
             <div class="result-card">
-                {#if winner}
+                {#if gameState.endReason === 'idle_timeout'}
+                    <h2 data-testid="winner-banner">Game ended — players were idle</h2>
+                {:else if winner}
                     <h2 data-testid="winner-banner">{winner.name} wins!</h2>
                 {:else}
                     <h2 data-testid="winner-banner">Draw!</h2>

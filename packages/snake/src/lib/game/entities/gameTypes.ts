@@ -120,6 +120,8 @@ export interface SnakeState {
     roundWinnerId?: number;
     /** Match winners (shared victory allowed). */
     matchWinnerIds?: number[];
+    /** Set when the room force-finishes for AFK / abandoned humans. */
+    endReason?: 'idle_timeout';
     tick: number;
     rngSeed: string;
     rngState: unknown;

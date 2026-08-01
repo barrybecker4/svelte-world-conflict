@@ -17,6 +17,20 @@ export const WarfrontRoom = defineTickRoomDurableObject<WarfrontRoomEnv, GameRec
     isQuiescent: isWarfrontQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
     parseClientAction,
+    idleTimeout: {
+        actionMs: WARFRONT_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,
+        getPlayerSlots: state => state.players.map(p => p.slotIndex),
+        isPresenceHuman(state, slotIndex) {
+            const player = state.players.find(p => p.slotIndex === slotIndex);
+            return !!player && !player.isAI && !player.eliminated;
+        },
+        isActionableHuman(state, slotIndex) {
+            const player = state.players.find(p => p.slotIndex === slotIndex);
+            return !!player && !player.isAI && !player.eliminated && state.phase === 'playing';
+        },
+        isActionIdlePhase: state => state.phase === 'playing',
+        createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
+    },
     migrateRecord(record) {
         if (record.gameState) {
             normalizeWarfrontState(record.gameState);

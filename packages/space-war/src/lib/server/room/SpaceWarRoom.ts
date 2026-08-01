@@ -22,6 +22,23 @@ export const SpaceWarRoom = defineTickRoomDurableObject<
     isQuiescent: isSpaceWarQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
     parseClientAction,
+    idleTimeout: {
+        presenceMs: SPACE_WAR_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
+        actionMs: SPACE_WAR_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,
+        getPlayerSlots: state => state.players.map(p => p.slotIndex),
+        isPresenceHuman(state, slotIndex) {
+            const player = state.players.find(p => p.slotIndex === slotIndex);
+            return !!player && !player.isAI;
+        },
+        isActionableHuman(state, slotIndex) {
+            const player = state.players.find(p => p.slotIndex === slotIndex);
+            if (!player || player.isAI || state.phase !== 'playing') return false;
+            const ship = state.ships[slotIndex];
+            return !!ship?.alive && ship.respawnTicksRemaining <= 0;
+        },
+        isActionIdlePhase: state => state.phase === 'playing',
+        createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
+    },
     validateResign(record, slotIndex) {
         if (!record.gameState || record.gameState.phase !== 'playing') {
             return { ok: false, status: 400, error: 'Game not active' };

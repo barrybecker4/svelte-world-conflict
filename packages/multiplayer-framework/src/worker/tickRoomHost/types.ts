@@ -20,6 +20,25 @@ export type ValidateResignResult<TAction> =
     | { ok: true; action: TAction }
     | { ok: false; status: number; error: string };
 
+/**
+ * Optional idle policy: force-finish ACTIVE rooms when humans go AFK so DO alarms stop.
+ * Presence uses room WebSocket pings; action uses gameplay `submitAction` only.
+ */
+export interface TickRoomIdleTimeout<TState extends TickRoomGameState, TAction> {
+    /** Max age of last presence (ping/subscribe/message) across presence-tracked humans. */
+    presenceMs?: number;
+    /** Max age of last human gameplay action while in an action-idle phase. */
+    actionMs?: number;
+    getPlayerSlots(state: TState): number[];
+    /** Non-AI participant whose presence is required (includes respawning seats). */
+    isPresenceHuman(state: TState, slotIndex: number): boolean;
+    /** Non-AI participant expected to send gameplay actions. */
+    isActionableHuman(state: TState, slotIndex: number): boolean;
+    /** Default: `phase === 'playing'`. */
+    isActionIdlePhase?(state: TState): boolean;
+    createIdleTimeoutAction(): TAction;
+}
+
 /** Game-owned rules + wiring for one Tick Room Host. */
 export interface TickRoomAdapter<
     TEnv,
@@ -48,6 +67,8 @@ export interface TickRoomAdapter<
     onGameCompleted?(ctx: { record: TRecord; env: TEnv }): Promise<void>;
     /** When true, closing a subscribed room WebSocket applies resign for that slot. */
     resignOnDisconnect?: boolean;
+    /** When set, abandoned/AFK matches force-finish to stop DO alarm usage. */
+    idleTimeout?: TickRoomIdleTimeout<TState, TAction>;
 }
 
 export interface TickRoomDoStoragePort {

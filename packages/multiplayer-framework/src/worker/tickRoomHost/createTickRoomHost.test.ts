@@ -9,12 +9,15 @@ interface TestState {
     phase: string;
     alive: boolean;
     score: number;
+    humanSlots?: number[];
+    endReason?: 'idle_timeout';
 }
 
 type TestAction =
     | { type: 'tickFrame' }
     | { type: 'resign'; slotIndex: number }
-    | { type: 'bump'; slotIndex: number };
+    | { type: 'bump'; slotIndex: number }
+    | { type: 'idleTimeout' };
 
 type TestRecord = TickRoomRecord<TestState>;
 
@@ -69,7 +72,13 @@ function createFakeWebSocketPair(): {
 }
 
 describe('createTickRoomHost', () => {
-    function setup(opts?: { quiescent?: boolean; withWebSocket?: boolean }) {
+    function setup(opts?: {
+        quiescent?: boolean;
+        withWebSocket?: boolean;
+        idlePresenceMs?: number;
+        idleActionMs?: number;
+        actionIdlePhases?: string[];
+    }) {
         const doStorage = createFakeDoStorage();
         const kvPuts: string[] = [];
         const notifier: TickRoomNotifyPort<TestState, TestAction> = {
@@ -91,6 +100,10 @@ describe('createTickRoomHost', () => {
                     state.phase = 'finished';
                 }
                 if (action.type === 'tickFrame') state.score += 10;
+                if (action.type === 'idleTimeout') {
+                    state.phase = 'finished';
+                    state.endReason = 'idle_timeout';
+                }
             },
             isQuiescent: () => opts?.quiescent ?? false,
             createTickAction: () => ({ type: 'tickFrame' }),
@@ -121,7 +134,20 @@ describe('createTickRoomHost', () => {
                 }
             }),
             kvKeyPrefix: 'test_game:',
-            getNotifyWorkerUrl: () => 'http://worker'
+            getNotifyWorkerUrl: () => 'http://worker',
+            idleTimeout:
+                opts?.idlePresenceMs !== undefined || opts?.idleActionMs !== undefined
+                    ? {
+                          presenceMs: opts.idlePresenceMs,
+                          actionMs: opts.idleActionMs,
+                          getPlayerSlots: state => state.humanSlots ?? [0],
+                          isPresenceHuman: state => state.alive,
+                          isActionableHuman: state => state.alive && state.phase === 'playing',
+                          isActionIdlePhase: state =>
+                              (opts.actionIdlePhases ?? ['playing']).includes(state.phase),
+                          createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
+                      }
+                    : undefined
         };
 
         const host = createTickRoomHost(
@@ -274,5 +300,169 @@ describe('createTickRoomHost', () => {
         await wsPair!.sendToServer({ type: 'requestSnapshot' });
 
         expect(wsPair!.serverMessages).toContainEqual({ type: 'error', error: 'No game state' });
+    });
+
+    it('force-finishes on presence idle timeout', async () => {
+        const { host, doStorage, notifier, advance, wsPair } = setup({
+            withWebSocket: true,
+            idlePresenceMs: 10_000
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        advance(9_999);
+        await host.alarm();
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+
+        advance(2);
+        await host.alarm();
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeUndefined();
+        expect(notifier.gameEnded).toHaveBeenCalledOnce();
+        const endedState = (notifier.gameEnded as ReturnType<typeof vi.fn>).mock.calls[0]![1] as TestState;
+        expect(endedState.endReason).toBe('idle_timeout');
+    });
+
+    it('presence pings refresh idle clock', async () => {
+        const { host, doStorage, advance, wsPair } = setup({
+            withWebSocket: true,
+            idlePresenceMs: 10_000
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        for (let i = 0; i < 3; i++) {
+            advance(9_000);
+            await wsPair!.sendToServer({ type: 'ping', timestamp: 1 });
+            await host.alarm();
+        }
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+    });
+
+    it('force-finishes on action idle timeout while still present', async () => {
+        const { host, doStorage, notifier, advance, wsPair } = setup({
+            withWebSocket: true,
+            idlePresenceMs: 60_000,
+            idleActionMs: 20_000
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        advance(19_999);
+        await wsPair!.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+
+        advance(2);
+        await wsPair!.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeUndefined();
+        expect(notifier.gameEnded).toHaveBeenCalledOnce();
+    });
+
+    it('gameplay actions refresh action idle clock', async () => {
+        const { host, doStorage, advance, wsPair } = setup({
+            withWebSocket: true,
+            idleActionMs: 20_000
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        for (let i = 0; i < 3; i++) {
+            advance(15_000);
+            await wsPair!.sendToServer({
+                type: 'submitAction',
+                action: { type: 'bump', slotIndex: 0 }
+            });
+            await host.alarm();
+        }
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+    });
+
+    it('does not action-timeout outside action-idle phases', async () => {
+        const { host, doStorage, advance, wsPair } = setup({
+            withWebSocket: true,
+            idleActionMs: 5_000,
+            actionIdlePhases: ['playing']
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({
+                    gameRecord: makeRecord({ gameState: { phase: 'countdown' } })
+                })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        advance(20_000);
+        await wsPair!.sendToServer({ type: 'ping', timestamp: 1 });
+        await host.alarm();
+        expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeDefined();
+    });
+
+    it('schedules idle-check alarm when quiescent with idle policy', async () => {
+        const { host, doStorage } = setup({ quiescent: true, idlePresenceMs: 10_000 });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await doStorage.deleteAlarm();
+
+        await host.alarm();
+        expect(doStorage.getAlarmAt()).not.toBeNull();
+    });
+
+    it('does not presence-timeout when no humans remain alive (e.g. crash death)', async () => {
+        const { host, doStorage, advance } = setup({ idlePresenceMs: 1_000 });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({
+                    gameRecord: makeRecord({
+                        gameState: {
+                            alive: false,
+                            phase: 'playing',
+                            actionSeq: 0,
+                            score: 0
+                        }
+                    })
+                })
+            })
+        );
+
+        advance(5_000);
+        await host.alarm();
+
+        const still = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
+        expect(still).toBeDefined();
+        expect(still?.gameState?.endReason).toBeUndefined();
+        expect(still?.gameState?.phase).toBe('playing');
     });
 });

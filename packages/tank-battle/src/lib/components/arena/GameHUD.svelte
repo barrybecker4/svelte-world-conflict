@@ -23,7 +23,9 @@
         onkeydown={e => (e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null)}
     >
         <div class="result-card">
-            {#if winner}
+            {#if state.endReason === 'idle_timeout'}
+                <h2>Game ended — players were idle</h2>
+            {:else if winner}
                 <h2>{winner.name} wins!</h2>
             {:else}
                 <h2>Draw!</h2>

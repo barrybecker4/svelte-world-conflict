@@ -21,6 +21,23 @@ export const SnakeRoom = defineTickRoomDurableObject<
     createTickAction: () => ({ type: 'tickFrame' }),
     parseClientAction,
     resignOnDisconnect: true,
+    idleTimeout: {
+        presenceMs: SNAKE_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
+        actionMs: SNAKE_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,
+        getPlayerSlots: state => state.players.map(p => p.slotIndex),
+        isPresenceHuman(state, slotIndex) {
+            const player = state.players.find(p => p.slotIndex === slotIndex);
+            if (!player || player.isAI) return false;
+            return !!state.snakes[slotIndex]?.alive;
+        },
+        isActionableHuman(state, slotIndex) {
+            const player = state.players.find(p => p.slotIndex === slotIndex);
+            if (!player || player.isAI) return false;
+            return state.phase === 'playing' && !!state.snakes[slotIndex]?.alive;
+        },
+        isActionIdlePhase: state => state.phase === 'playing',
+        createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
+    },
     validateResign(record, slotIndex) {
         if (!record.gameState) {
             return { ok: false, status: 400, error: 'Game not active' };

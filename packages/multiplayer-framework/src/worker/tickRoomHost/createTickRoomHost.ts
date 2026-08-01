@@ -38,6 +38,7 @@ export function createTickRoomHost<
     const kvThrottleMs = adapter.kvThrottleMs ?? 1000;
     const doStorageThrottleMs = adapter.doStorageThrottleMs ?? 250;
     const jitterWarnMs = adapter.alarmJitterWarnMs ?? 25;
+    const idleCheckMs = 1000;
     const log = adapter.roomName;
 
     let gameRecord: TRecord | null = null;
@@ -45,6 +46,8 @@ export function createTickRoomHost<
     let lastTickMs = 0;
     let lastKvPersistAt = 0;
     let lastDoPersistAt = 0;
+    let lastHumanActionAt: number | null = null;
+    const lastPresenceBySlot = new Map<number, number>();
     const sessions = new Map<string, RoomSession>();
 
     function json(body: unknown, status = 200): Response {
@@ -96,20 +99,109 @@ export function createTickRoomHost<
             adapter.migrateRecord?.(stored);
             gameRecord = stored;
             running = stored.status === 'ACTIVE' && stored.gameState?.phase !== 'finished';
+            if (running && stored.gameState && lastHumanActionAt === null) {
+                seedIdleClocks(stored.gameState);
+            }
             if (running) {
                 await scheduleNextTickIfActive();
             }
         }
     }
 
+    function seedIdleClocks(state: TState): void {
+        const t = now();
+        lastHumanActionAt = t;
+        lastPresenceBySlot.clear();
+        const policy = adapter.idleTimeout;
+        if (!policy) return;
+        for (const slot of policy.getPlayerSlots(state)) {
+            lastPresenceBySlot.set(slot, t);
+        }
+    }
+
+    function clearIdleClocks(): void {
+        lastHumanActionAt = null;
+        lastPresenceBySlot.clear();
+    }
+
+    function notePresence(slotIndex: number | null): void {
+        if (slotIndex === null) return;
+        lastPresenceBySlot.set(slotIndex, now());
+    }
+
+    function isPresenceExpired(state: TState, t: number): boolean {
+        const policy = adapter.idleTimeout;
+        if (!policy?.presenceMs) return false;
+
+        const tracked = policy
+            .getPlayerSlots(state)
+            .filter(slot => policy.isPresenceHuman(state, slot));
+
+        // No presence-tracked humans (e.g. sole human just died): do not vacuous-timeout;
+        // let normal win/round logic finish. All-AI rooms rely on action idle / natural end.
+        if (tracked.length === 0) return false;
+
+        return tracked.every(slot => {
+            const last = lastPresenceBySlot.get(slot);
+            if (last === undefined) return true;
+            return t - last >= policy.presenceMs!;
+        });
+    }
+
+    function isActionExpired(state: TState, t: number): boolean {
+        const policy = adapter.idleTimeout;
+        if (!policy?.actionMs || lastHumanActionAt === null) return false;
+
+        const inPhase = policy.isActionIdlePhase?.(state) ?? state.phase === 'playing';
+        if (!inPhase) return false;
+
+        const actionable = policy
+            .getPlayerSlots(state)
+            .filter(slot => policy.isActionableHuman(state, slot));
+        if (actionable.length === 0) return false;
+
+        return t - lastHumanActionAt >= policy.actionMs;
+    }
+
+    async function applyIdleTimeoutIfNeeded(): Promise<boolean> {
+        const policy = adapter.idleTimeout;
+        if (!policy || !gameRecord?.gameState) return false;
+
+        const state = gameRecord.gameState;
+        if (state.phase === 'finished') return false;
+
+        const t = now();
+        if (!isPresenceExpired(state, t) && !isActionExpired(state, t)) return false;
+
+        const action = policy.createIdleTimeoutAction();
+        adapter.reduce(state, action);
+        gameRecord.lastUpdateAt = t;
+        await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+        lastDoPersistAt = t;
+        broadcastGameAction(action, state.actionSeq);
+
+        if (state.phase === 'finished') {
+            await broadcastSnapshot();
+            await finishGame();
+        }
+        return true;
+    }
+
     async function scheduleNextTickIfActive(): Promise<void> {
         if (!running || !gameRecord?.gameState) return;
-        if (adapter.isQuiescent(gameRecord.gameState)) return;
 
         const alarm = await storage.getAlarm();
         if (alarm !== null) return;
 
-        await storage.setAlarm(now() + adapter.tickMs);
+        if (!adapter.isQuiescent(gameRecord.gameState)) {
+            await storage.setAlarm(now() + adapter.tickMs);
+            return;
+        }
+
+        // Sim paused, but idle policy still needs wall-clock checks.
+        if (adapter.idleTimeout) {
+            await storage.setAlarm(now() + idleCheckMs);
+        }
     }
 
     function sendSnapshotToSession(sessionId: string, record: TRecord): void {
@@ -199,6 +291,7 @@ export function createTickRoomHost<
             }
         }
 
+        clearIdleClocks();
         gameRecord = null;
     }
 
@@ -256,19 +349,21 @@ export function createTickRoomHost<
 
     async function handleStart(request: Request): Promise<Response> {
         const body = (await request.json()) as { gameRecord?: TRecord };
-        if (!body.gameRecord?.gameState || body.gameRecord.status !== 'ACTIVE') {
+        const incoming = body.gameRecord;
+        const incomingState = incoming?.gameState;
+        if (!incoming || !incomingState || incoming.status !== 'ACTIVE') {
             return json({ error: 'ACTIVE gameRecord with gameState required' }, 400);
         }
 
         await ensureLoaded();
 
-        const incoming = body.gameRecord;
         adapter.migrateRecord?.(incoming);
         if (gameRecord?.gameState && running && incoming.lastUpdateAt <= gameRecord.lastUpdateAt) {
             return json({ message: 'Room already running' });
         }
 
         gameRecord = incoming;
+        seedIdleClocks(incomingState);
         await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
         lastDoPersistAt = now();
 
@@ -354,6 +449,11 @@ export function createTickRoomHost<
             return;
         }
 
+        if (action.type === 'idleTimeout') {
+            sendToSession(sessionId, { type: 'error', error: 'Clients cannot submit idleTimeout' });
+            return;
+        }
+
         if (
             session.slotIndex !== null &&
             action.slotIndex !== undefined &&
@@ -366,6 +466,19 @@ export function createTickRoomHost<
         adapter.reduce(state, action);
         const t = now();
         gameRecord.lastUpdateAt = t;
+
+        const policy = adapter.idleTimeout;
+        const actionSlot = action.slotIndex ?? session.slotIndex;
+        if (
+            policy &&
+            actionSlot !== null &&
+            policy.getPlayerSlots(state).includes(actionSlot) &&
+            policy.isPresenceHuman(state, actionSlot)
+        ) {
+            lastHumanActionAt = t;
+            notePresence(actionSlot);
+        }
+
         await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
         lastDoPersistAt = t;
         broadcastGameAction(action, state.actionSeq);
@@ -376,11 +489,13 @@ export function createTickRoomHost<
         const session = sessions.get(sessionId);
         if (!session) return;
         session.lastActivity = now();
+        notePresence(session.slotIndex);
 
         const type = data.type;
         if (type === 'subscribe') {
             const slotIndex = parseSlotIndex(data.slotIndex ?? data.playerId);
             session.slotIndex = slotIndex;
+            notePresence(slotIndex);
             sendToSession(sessionId, { type: 'subscribed', gameId: session.gameId });
             await ensureLoaded();
             if (gameRecord?.gameState) {
@@ -492,7 +607,10 @@ export function createTickRoomHost<
             if (!running) return;
 
             try {
-                await runTick();
+                const timedOut = await applyIdleTimeoutIfNeeded();
+                if (!timedOut) {
+                    await runTick();
+                }
             } catch (error) {
                 console.error(`[${log}] Tick error for ${ports.gameId}:`, error);
             }

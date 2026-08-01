@@ -40,7 +40,12 @@ export const SNAKE_CONSTANTS = {
 
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000,
-    WAITING_ROOM_POLL_INTERVAL_MS: 2000
+    WAITING_ROOM_POLL_INTERVAL_MS: 2000,
+
+    /** Force-finish when all living humans miss room WebSocket presence (pings). */
+    IDLE_PRESENCE_TIMEOUT_MS: 10_000,
+    /** Force-finish when no human turn actions while playing. */
+    IDLE_ACTION_TIMEOUT_MS: 30_000
 } as const;
 
 export type GamePhase = 'countdown' | 'playing' | 'interstitial' | 'finished';

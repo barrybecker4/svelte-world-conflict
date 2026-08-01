@@ -31,4 +31,5 @@ export type WarfrontAction =
     | { type: 'setResearchProject'; slotIndex: number; projectId: ResearchProjectId; active: boolean }
     | { type: 'setHoldFire'; slotIndex: number; structureIds: string[]; holdFire: boolean }
     | { type: 'tickFrame' }
-    | { type: 'resign'; slotIndex: number };
+    | { type: 'resign'; slotIndex: number }
+    | { type: 'idleTimeout' };

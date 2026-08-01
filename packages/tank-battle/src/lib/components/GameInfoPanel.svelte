@@ -54,6 +54,8 @@
         <span class="status-value">
             {#if gameState.phase === 'countdown' && countdownText}
                 Starting in {countdownText}
+            {:else if isFinished && gameState.endReason === 'idle_timeout'}
+                Ended — idle
             {:else if isFinished}
                 Battle over
             {:else}

@@ -125,6 +125,8 @@ export interface SpaceWarState {
     photons: PhotonState[];
     explosions: ExplosionState[];
     winnerId?: number;
+    /** Set when the room force-finishes for AFK / abandoned humans. */
+    endReason?: 'idle_timeout';
     tick: number;
     nextPhotonId: number;
     nextExplosionId: number;

@@ -41,6 +41,11 @@ export function reduceSnake(state: SnakeState, action: SnakeAction): SnakeState 
         case 'resign':
             applyResign(state, action.slotIndex);
             break;
+        case 'idleTimeout':
+            state.phase = 'finished';
+            state.endReason = 'idle_timeout';
+            state.matchWinnerIds = undefined;
+            break;
         default:
             return state;
     }

@@ -39,7 +39,12 @@ export function formatMatchDuration(tick: number): string {
 }
 
 /** Result overlay title for the local player (or spectator). */
-export function resultHeadline(localSlotIndex: number | null, localWon: boolean): string {
+export function resultHeadline(
+    localSlotIndex: number | null,
+    localWon: boolean,
+    endReason?: WarfrontState['endReason']
+): string {
+    if (endReason === 'idle_timeout') return 'Game ended — players were idle';
     if (localSlotIndex === null) return 'Battle over';
     return localWon ? 'Victory' : 'Defeat';
 }

@@ -13,13 +13,14 @@
 
     let { gameState, localSlotIndex, localWon, winnerName, onClose }: Props = $props();
 
-    const headline = $derived(resultHeadline(localSlotIndex, localWon));
+    const headline = $derived(resultHeadline(localSlotIndex, localWon, gameState.endReason));
+    const idleTimeout = $derived(gameState.endReason === 'idle_timeout');
 </script>
 
 <div class="result-overlay" data-testid="result-overlay">
     <div class="result-card">
-        <h2 class:victory={localWon}>{headline}</h2>
-        {#if winnerName}
+        <h2 class:victory={localWon && !idleTimeout}>{headline}</h2>
+        {#if winnerName && !idleTimeout}
             <p class="winner-line" data-testid="result-winner">
                 {winnerName} conquered the battlefield.
             </p>

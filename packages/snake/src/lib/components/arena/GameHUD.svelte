@@ -67,7 +67,9 @@
         onkeydown={e => (e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null)}
     >
         <div class="result-card" data-testid="match-result-dialog">
-            {#if winners.length === 1}
+            {#if state.endReason === 'idle_timeout'}
+                <h2>Game ended — players were idle</h2>
+            {:else if winners.length === 1}
                 <h2>{winners[0]!.name} wins the match!</h2>
             {:else if winners.length > 1}
                 <h2>Shared victory: {winners.map(w => w!.name).join(', ')}</h2>

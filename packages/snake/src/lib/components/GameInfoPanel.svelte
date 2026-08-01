@@ -53,6 +53,8 @@
                 Starting in {countdownText}
             {:else if gameState.phase === 'interstitial'}
                 Between rounds
+            {:else if isFinished && gameState.endReason === 'idle_timeout'}
+                Ended — idle
             {:else if isFinished}
                 Match over
             {:else}

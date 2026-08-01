@@ -63,6 +63,11 @@ export function reduceSpaceWar(state: SpaceWarState, action: SpaceWarAction): Sp
         case 'resign':
             applyResign(state, action.slotIndex);
             break;
+        case 'idleTimeout':
+            state.phase = 'finished';
+            state.endReason = 'idle_timeout';
+            state.winnerId = undefined;
+            break;
         default:
             return state;
     }

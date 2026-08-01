@@ -20,6 +20,9 @@ describe('matchStatusLabel', () => {
         state.winnerId = undefined;
         state.winnerTeamId = undefined;
         expect(matchStatusLabel(state, '')).toBe('Battle over');
+
+        state.endReason = 'idle_timeout';
+        expect(matchStatusLabel(state, '')).toBe('Ended — idle');
     });
 
     it('shows team victory when multiple teammates win', () => {

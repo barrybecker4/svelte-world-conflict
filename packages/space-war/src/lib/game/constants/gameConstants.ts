@@ -68,6 +68,11 @@ export const SPACE_WAR_CONSTANTS = {
     LOW_ENERGY_WARNING_THRESHOLD: 15,
     LOW_SHIELD_WARNING_THRESHOLD: 15,
 
+    /** Force-finish when all human participants miss room WebSocket presence (pings). */
+    IDLE_PRESENCE_TIMEOUT_MS: 30_000,
+    /** Force-finish when no human control/fire actions while playing. */
+    IDLE_ACTION_TIMEOUT_MS: 40_000,
+
     STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
     ERROR_MESSAGE_TIMEOUT_MS: 3000,
     WAITING_ROOM_POLL_INTERVAL_MS: 2000,

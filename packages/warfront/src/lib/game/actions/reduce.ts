@@ -108,6 +108,12 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
         case 'resign':
             applyResign(state, action.slotIndex);
             break;
+        case 'idleTimeout':
+            state.phase = 'finished';
+            state.endReason = 'idle_timeout';
+            state.winnerId = undefined;
+            state.winnerTeamId = undefined;
+            break;
         default:
             return state;
     }
