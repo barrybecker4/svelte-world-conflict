@@ -95,10 +95,10 @@
     <div class="icon-buttons">
         <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
         {#if onShowInstructions}
-            <IconButton title="Instructions" onclick={onShowInstructions}>?</IconButton>
+            <IconButton title="Instructions" onclick={onShowInstructions}>❓</IconButton>
         {/if}
         {#if onResign && !isFinished && !isSpectating && !hasResigned}
-            <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">Resign</IconButton>
+            <IconButton title="Resign" onclick={onResign} data-testid="resign-btn">🏳️</IconButton>
         {/if}
         <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
     </div>
