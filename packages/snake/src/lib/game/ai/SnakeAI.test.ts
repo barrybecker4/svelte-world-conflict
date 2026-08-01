@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AiDifficulty, Player, SnakeState } from '$lib/game/entities/gameTypes';
+import { reduceSnake } from '$lib/game/actions/reduce';
 import { createInitialState } from '$lib/game/state/SnakeStateFactory';
 import { normalizeAngle } from 'multiplayer-framework/shared';
 import { getAiConfig } from './aiDifficultyConfig';
@@ -477,5 +478,100 @@ describe('processSnakeAI', () => {
                 expect(state.snakes[1]!.heading).not.toBe(before);
             }
         );
+    });
+
+    describe('self-collision regressions', () => {
+        it('hard does not U-turn into itself on the food-behind spawn seed', () => {
+            // Deterministic repro: food behind + hard 2-turn plans used to false-lethal
+            // scoreStraight, bypass emergCd, and sticky-commit a second 90° into the body.
+            const players: Player[] = Array.from({ length: 4 }, (_, i) => ({
+                slotIndex: i,
+                name: `Bot${i}`,
+                color: '#0f0',
+                isAI: true,
+                difficulty: 'hard' as const
+            }));
+            const state = createInitialState('probe2-hard-90-1', players, {
+                boardPreset: 'medium',
+                turnAngleDegrees: 90,
+                totalRounds: 1,
+                foodCount: 3
+            });
+            state.phase = 'playing';
+            state.countdownTicksRemaining = 0;
+
+            for (let t = 0; t < 40; t++) {
+                reduceSnake(state, { type: 'tickFrame' });
+            }
+
+            expect(state.deathInfo[1]?.cause).not.toBe('self');
+            expect(state.snakes[1]?.alive || state.deathInfo[1]?.cause === 'snake').toBe(true);
+        });
+
+        it.each(['medium', 'hard'] as const)(
+            '%s AI self-death rate stays low in the first 5s at 90°',
+            (difficulty) => {
+                const botCount = 4;
+                const seeds = 40;
+                const ticks = 100;
+                let self = 0;
+                let samples = 0;
+
+                for (let s = 0; s < seeds; s++) {
+                    const players: Player[] = Array.from({ length: botCount }, (_, i) => ({
+                        slotIndex: i,
+                        name: `Bot${i}`,
+                        color: '#0f0',
+                        isAI: true,
+                        difficulty
+                    }));
+                    const state = createInitialState(`ai-self-rate-${difficulty}-${s}`, players, {
+                        boardPreset: 'medium',
+                        turnAngleDegrees: 90,
+                        totalRounds: 1,
+                        foodCount: 3
+                    });
+                    state.phase = 'playing';
+                    state.countdownTicksRemaining = 0;
+
+                    for (let t = 0; t < ticks; t++) {
+                        reduceSnake(state, { type: 'tickFrame' });
+                        if (state.phase !== 'playing') break;
+                    }
+
+                    for (const p of players) {
+                        samples += 1;
+                        if (state.deathInfo[p.slotIndex]?.cause === 'self') self += 1;
+                    }
+                }
+
+                expect(self / samples).toBeLessThan(0.08);
+            }
+        );
+
+        it('does not sticky-commit a second 90° turn into own body while on emergCd', () => {
+            const state = playingState('sn-no-uturn', {
+                difficulty: 'hard',
+                turnAngleDegrees: 90,
+                wrapBoard: true
+            });
+            const snake = state.snakes[1]!;
+            // Just after a right-angle corner; another +90° reverses into the neck/body.
+            snake.heading = -Math.PI / 2;
+            snake.length = 40;
+            snake.path = [
+                { x: 200, y: 198 },
+                { x: 200, y: 200 },
+                { x: 230, y: 200 }
+            ];
+            snake.aiCommitDir = 1;
+            snake.aiTurnCooldown = 3;
+            // Food behind (+x) so preference still favors continuing the commit.
+            state.foods = [{ id: 1, x: 320, y: 198, kind: 'apple' }];
+
+            const before = snake.heading;
+            processSnakeAI(state);
+            expect(snake.heading).toBe(before);
+        });
     });
 });

@@ -89,6 +89,11 @@ function wallAwayBonus(
     return away * thickness * 5;
 }
 
+/** Clearance-only lethality is separate from preference biases (food can be negative). */
+type TurnScore = { total: number; clear: number; lethal: boolean };
+
+const LETHAL_TOTAL = -1000;
+
 /**
  * Score a committed turn plan: apply ±turnRad every emergencyGap ticks for up to
  * maxPlanTurns, then continue straight. Samples clearance along the polyline.
@@ -102,7 +107,7 @@ function scoreCommittedTurn(
     foodTarget: Point | null,
     emergencyGap: number,
     planTurns: number
-): number {
+): TurnScore {
     const thickness = state.gameplaySettings.snakeThickness;
     const look = config.lookAheadWidths * thickness;
     const margin = config.clearanceWidths * thickness;
@@ -150,8 +155,12 @@ function scoreCommittedTurn(
         const body = bodyClearance(point, snake, others, thickness, wrapOpts);
         const clear = Math.min(wall, body);
 
-        if (!wrap && wall < lethalWall) return -1000;
-        if (body < lethalBody) return -1000;
+        if (!wrap && wall < lethalWall) {
+            return { total: LETHAL_TOTAL, clear: LETHAL_TOTAL, lethal: true };
+        }
+        if (body < lethalBody) {
+            return { total: LETHAL_TOTAL, clear: LETHAL_TOTAL, lethal: true };
+        }
 
         minClear = Math.min(minClear, clear);
     }
@@ -182,7 +191,55 @@ function scoreCommittedTurn(
     // Prefer finishing pointed away from the nearest wall (stops pivot oscillation).
     score += wallAwayBonus(snake.path[0]!.x, snake.path[0]!.y, heading, w, h, wrap, thickness);
 
-    return score;
+    return { total: score, clear: minClear, lethal: false };
+}
+
+/**
+ * True if applying one turn now would collide within a short horizon.
+ * Uses a short look so multi-step wall escapes are not blocked, while still
+ * catching immediate 180° reverses into the neck/body.
+ */
+function nextTurnIsImmediateSuicide(
+    state: SnakeState,
+    snake: SnakeEntity,
+    dir: -1 | 1,
+    turnRad: number
+): boolean {
+    const thickness = state.gameplaySettings.snakeThickness;
+    const wrap = state.gameplaySettings.wrapBoard;
+    const w = state.arenaWidth;
+    const h = state.arenaHeight;
+    const others = Object.values(state.snakes);
+    const step = Math.max(1e-6, state.gameplaySettings.speedUnitsPerSec * (SNAKE_CONSTANTS.TICK_MS / 1000));
+    const look = thickness * 2.5;
+    const margin = thickness * 0.5;
+    const lethalWall = margin * 0.25;
+    const lethalBody = thickness * 0.85;
+
+    let x = snake.path[0]!.x;
+    let y = snake.path[0]!.y;
+    let heading = snake.heading + dir * turnRad;
+    let traveled = 0;
+
+    while (traveled < look) {
+        x += Math.cos(heading) * step;
+        y += Math.sin(heading) * step;
+        if (wrap) {
+            const wrapped = wrapPoint({ x, y }, w, h);
+            x = wrapped.x;
+            y = wrapped.y;
+        }
+        traveled += step;
+
+        const point = { x, y };
+        const wall = wallClearanceAtPoint(point, w, h, wrap, margin);
+        const wrapOpts = wrap ? { wrapWidth: w, wrapHeight: h } : undefined;
+        const body = bodyClearance(point, snake, others, thickness, wrapOpts);
+
+        if (!wrap && wall < lethalWall) return true;
+        if (body < lethalBody) return true;
+    }
+    return false;
 }
 
 function nearestFood(state: SnakeState, head: Point): Point | null {
@@ -223,7 +280,7 @@ export function processSnakeAI(state: SnakeState): void {
         const planTurns = maxPlanTurns(config, turnAngleDegrees);
         const emergCd = emergencyCooldownTicks(config, turnAngleDegrees);
 
-        const scoreStraight = scoreCommittedTurn(
+        const straight = scoreCommittedTurn(
             state,
             snake,
             0,
@@ -233,7 +290,7 @@ export function processSnakeAI(state: SnakeState): void {
             emergCd,
             planTurns
         );
-        const scoreLeft = scoreCommittedTurn(
+        const left = scoreCommittedTurn(
             state,
             snake,
             -1,
@@ -243,7 +300,7 @@ export function processSnakeAI(state: SnakeState): void {
             emergCd,
             planTurns
         );
-        const scoreRight = scoreCommittedTurn(
+        const right = scoreCommittedTurn(
             state,
             snake,
             1,
@@ -255,14 +312,14 @@ export function processSnakeAI(state: SnakeState): void {
         );
 
         let bestDir: -1 | 0 | 1 = 0;
-        let bestScore = scoreStraight;
+        let bestScore = straight.total;
 
-        if (scoreLeft > bestScore) {
-            bestScore = scoreLeft;
+        if (left.total > bestScore) {
+            bestScore = left.total;
             bestDir = -1;
         }
-        if (scoreRight > bestScore) {
-            bestScore = scoreRight;
+        if (right.total > bestScore) {
+            bestScore = right.total;
             bestDir = 1;
         }
 
@@ -270,9 +327,9 @@ export function processSnakeAI(state: SnakeState): void {
         // when left/right arc scores are close (avoids optimistic long-way arcs).
         const thickness = state.gameplaySettings.snakeThickness;
         if (
-            scoreLeft >= 0 &&
-            scoreRight >= 0 &&
-            Math.abs(scoreLeft - scoreRight) < thickness * 3
+            !left.lethal &&
+            !right.lethal &&
+            Math.abs(left.total - right.total) < thickness * 3
         ) {
             const wrap = state.gameplaySettings.wrapBoard;
             const leftAway = wallAwayBonus(
@@ -295,21 +352,22 @@ export function processSnakeAI(state: SnakeState): void {
             );
             if (leftAway > rightAway + 1e-6) {
                 bestDir = -1;
-                bestScore = scoreLeft;
+                bestScore = left.total;
             } else if (rightAway > leftAway + 1e-6) {
                 bestDir = 1;
-                bestScore = scoreRight;
+                bestScore = right.total;
             }
         }
 
         const clearanceMargin = config.clearanceWidths * thickness;
-        // Lethal: bypass voluntary cooldown. Soft: keep pivoting until clearance
-        // is comfortable, but honor emergCd so acute angles do not spin 360°.
-        const lethal = scoreStraight < 0;
+        // Lethal: actual collision probe failure (not food-biased total < 0).
+        // Soft: keep pivoting until clearance is comfortable, but honor emergCd
+        // so acute angles do not spin 360°.
+        const lethal = straight.lethal;
         const needsPivot =
-            scoreStraight < clearanceMargin &&
+            straight.clear < clearanceMargin &&
             (bestDir !== 0 || snake.aiCommitDir != null) &&
-            Math.max(bestScore, scoreLeft, scoreRight) > scoreStraight + thickness * 0.25;
+            Math.max(bestScore, left.total, right.total) > straight.total + thickness * 0.25;
 
         // Sticky commit: once escaping, keep turning the same way until clear.
         // Re-planning each tick otherwise oscillates on optimistic opposite arcs.
@@ -323,14 +381,20 @@ export function processSnakeAI(state: SnakeState): void {
         }
 
         const margin = turnMargin(thickness, turnAngleDegrees);
-        const worthTurning = bestDir !== 0 && bestScore > scoreStraight + margin;
+        const worthTurning = bestDir !== 0 && bestScore > straight.total + margin;
         const onCooldown = (snake.aiTurnCooldown ?? 0) > 0;
 
         if (needsPivot && pivotDir !== 0 && (lethal || !onCooldown)) {
-            snake.heading += pivotDir * turnRad;
-            snake.aiTurnCooldown = emergCd;
-            snake.aiCommitDir = pivotDir;
-            continue;
+            // Block sticky/emergency turns that reverse straight into the body,
+            // without using the long look-ahead (that falsely blocks wall arcs).
+            if (nextTurnIsImmediateSuicide(state, snake, pivotDir, turnRad)) {
+                snake.aiCommitDir = undefined;
+            } else {
+                snake.heading += pivotDir * turnRad;
+                snake.aiTurnCooldown = emergCd;
+                snake.aiCommitDir = pivotDir;
+                continue;
+            }
         }
 
         if (!needsPivot) {
@@ -342,16 +406,24 @@ export function processSnakeAI(state: SnakeState): void {
         }
 
         if (worthTurning) {
-            snake.heading += bestDir * turnRad;
-            snake.aiTurnCooldown = config.minTicksBetweenTurns;
+            if (bestDir === -1 || bestDir === 1) {
+                if (!nextTurnIsImmediateSuicide(state, snake, bestDir, turnRad)) {
+                    snake.heading += bestDir * turnRad;
+                    snake.aiTurnCooldown = config.minTicksBetweenTurns;
+                }
+            }
         } else if (
-            scoreStraight >= 0 &&
+            !straight.lethal &&
             rng.chance(config.noiseChance) &&
-            Math.max(scoreLeft, scoreRight) >= 0
+            Math.max(left.total, right.total) >= 0
         ) {
-            const dir: -1 | 1 = scoreLeft >= scoreRight ? -1 : 1;
-            const exploreScore = dir === -1 ? scoreLeft : scoreRight;
-            if (exploreScore >= scoreStraight - margin * 0.25) {
+            const dir: -1 | 1 = left.total >= right.total ? -1 : 1;
+            const exploreScore = dir === -1 ? left : right;
+            if (
+                !exploreScore.lethal &&
+                exploreScore.total >= straight.total - margin * 0.25 &&
+                !nextTurnIsImmediateSuicide(state, snake, dir, turnRad)
+            ) {
                 snake.heading += dir * turnRad;
                 snake.aiTurnCooldown = config.minTicksBetweenTurns;
             }
