@@ -1,7 +1,7 @@
 {
     "name": "e2e-shared",
     "private": true,
-    "version": "1.0.0",
+    "version": "1.0.1",
     "type": "module",
     "exports": {
         "./fixtures/base-test": "./src/fixtures/base-test.ts",
@@ -13,6 +13,7 @@
         "./helpers/concurrentJoin": "./src/helpers/concurrentJoin.ts",
         "./helpers/lobbyNavigation": "./src/helpers/lobbyNavigation.ts",
         "./helpers/waitingRoomSync": "./src/helpers/waitingRoomSync.ts",
+        "./helpers/arenaCanvas": "./src/helpers/arenaCanvas.ts",
         "./config/createPlaywrightConfig": "./src/config/createPlaywrightConfig.ts"
     },
     "scripts": {

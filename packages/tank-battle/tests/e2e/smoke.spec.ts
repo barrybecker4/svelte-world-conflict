@@ -1,6 +1,7 @@
 import { test, expect } from './fixtures/base-test';
 import { createTankBattleGame, navigateToGame } from './helpers/game-setup';
 import { startGameFromWaitingRoom, waitForWaitingRoomOrGameInterface } from 'e2e-shared/helpers/navigation';
+import { expectArenaCanvasLaidOut } from 'e2e-shared/helpers/arenaCanvas';
 
 test.describe('Smoke @smoke', () => {
     test.setTimeout(120000);
@@ -15,18 +16,12 @@ test.describe('Smoke @smoke', () => {
         }
 
         await expect(page.getByTestId('game-interface')).toBeVisible({ timeout: 30000 });
-
-        // Guard against cqh collapse (0×0 canvas with live audio/UI).
-        const canvas = page.getByTestId('arena-canvas');
-        await expect(canvas).toBeVisible({ timeout: 10000 });
-        const box = await canvas.boundingBox();
-        expect(box).not.toBeNull();
-        expect(box!.width).toBeGreaterThan(100);
-        expect(box!.height).toBeGreaterThan(100);
+        await expectArenaCanvasLaidOut(page);
 
         await page.keyboard.press('ArrowLeft');
         await page.waitForTimeout(300);
         await page.keyboard.up('ArrowLeft');
         await expect(page.getByTestId('game-interface')).toBeVisible();
+        await expectArenaCanvasLaidOut(page);
     });
 });

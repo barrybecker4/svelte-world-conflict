@@ -101,7 +101,7 @@ npm run test:e2e -w world-conflict
 
 - [`.github/workflows/e2e-smoke.yml`](.github/workflows/e2e-smoke.yml) — smoke matrix on shared/game changes
 - [`.github/workflows/e2e-waiting-room.yml`](.github/workflows/e2e-waiting-room.yml) — waiting room sync matrix
-- **Cloudflare Pages deploy builds** — each game’s `npm run build:ci` (via [`scripts/pages-build.mjs`](../scripts/pages-build.mjs)) runs Vitest, then smoke + waiting-room E2E when those scripts exist, and fails the deploy on failure. See [DEPLOYMENT.md](../DEPLOYMENT.md#cloudflare-build-settings-copy-paste) for the exact Pages build command per project.
+- **Cloudflare Pages deploy builds** — [`scripts/pages-build.mjs`](../scripts/pages-build.mjs) runs Vitest on `CF_PAGES=1`, but **skips Playwright** (wrangler-based E2E is unreliable in the Pages build VM). Browser E2E gates are GitHub Actions smoke/waiting-room, or local `npm run build:ci` / `VERIFY_BUILD=1` (without `CF_PAGES`). See [DEPLOYMENT.md](../DEPLOYMENT.md#deploy-build-test-gates).
 
 GitHub secrets / Pages env vars for Depths auth:
 
