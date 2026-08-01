@@ -481,23 +481,22 @@
         background: #0a0a14;
     }
 
+    /* Column + stretch: wrap needs a definite height so arena cqh sizing works. */
     .arena-area {
         flex: 1;
         height: 100%;
         overflow: hidden;
         position: relative;
         display: flex;
-        align-items: center;
-        justify-content: center;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
         padding: 1rem;
         box-sizing: border-box;
     }
 
-    @media (pointer: coarse) {
+    @media (pointer: coarse), (max-width: 1024px) {
         .arena-area {
-            flex-direction: column;
-            align-items: stretch;
-            justify-content: flex-start;
             padding: 0.5rem;
             padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
         }

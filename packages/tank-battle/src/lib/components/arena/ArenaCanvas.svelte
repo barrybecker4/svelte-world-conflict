@@ -93,7 +93,12 @@
 </script>
 
 <div class="arena-wrapper" style="--arena-w: {gameState.arenaWidth}; --arena-h: {gameState.arenaHeight}">
-    <canvas bind:this={canvasEl} class="arena-canvas" aria-label="Tank battle arena"></canvas>
+    <canvas
+        bind:this={canvasEl}
+        class="arena-canvas"
+        data-testid="arena-canvas"
+        aria-label="Tank battle arena"
+    ></canvas>
 </div>
 
 <style>
