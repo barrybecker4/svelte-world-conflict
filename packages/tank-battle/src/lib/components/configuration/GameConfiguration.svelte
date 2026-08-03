@@ -3,7 +3,7 @@
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
-    import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { snapGameplaySetting, TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import {
         addAISlot,
         addOpenSlot,
@@ -46,9 +46,15 @@
             if (savedConfig.playerSlots?.length) {
                 playerSlots = savedConfig.playerSlots;
             }
-            if (savedConfig.bulletDamage != null) bulletDamage = savedConfig.bulletDamage;
-            if (savedConfig.tankSpeed != null) tankSpeed = savedConfig.tankSpeed;
-            if (savedConfig.bulletSpeed != null) bulletSpeed = savedConfig.bulletSpeed;
+            if (savedConfig.bulletDamage != null) {
+                bulletDamage = snapGameplaySetting(savedConfig.bulletDamage, gs.BULLET_DAMAGE);
+            }
+            if (savedConfig.tankSpeed != null) {
+                tankSpeed = snapGameplaySetting(savedConfig.tankSpeed, gs.TANK_SPEED);
+            }
+            if (savedConfig.bulletSpeed != null) {
+                bulletSpeed = snapGameplaySetting(savedConfig.bulletSpeed, gs.BULLET_SPEED);
+            }
             if (savedConfig.enableRenderInterpolation != null) {
                 enableRenderInterpolation = savedConfig.enableRenderInterpolation;
             }

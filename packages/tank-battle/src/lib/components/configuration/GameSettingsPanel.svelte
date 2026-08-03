@@ -38,9 +38,10 @@
         { value: spd.max, label: 'Fast', pos: 'end' as const }
     ];
 
+    const bulletSpeedMid = Math.round((bspd.min + bspd.max) / 2 / bspd.step) * bspd.step;
     const BULLET_SPEED_LABELS = [
         { value: bspd.min, label: 'Slow', pos: 'start' as const },
-        { value: 20, label: 'Medium', pos: 'mid' as const },
+        { value: bulletSpeedMid, label: 'Medium', pos: 'mid' as const },
         { value: bspd.max, label: 'Fast', pos: 'end' as const }
     ];
 

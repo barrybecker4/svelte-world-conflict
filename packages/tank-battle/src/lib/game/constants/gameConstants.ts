@@ -48,8 +48,9 @@ export const TANK_BATTLE_CONSTANTS = {
 
     GAMEPLAY_SETTINGS: {
         BULLET_DAMAGE: { min: 1, max: 20, step: 1, default: 10 },
-        TANK_SPEED: { min: 1, max: 10, step: 1, default: 7 },
-        BULLET_SPEED: { min: 5, max: 100, step: 5, default: 20 }
+        TANK_SPEED: { min: 1, max: 10, step: 1, default: 5 },
+        // min must be aligned with step so the range input can reach max (2+5n stops at 47).
+        BULLET_SPEED: { min: 5, max: 50, step: 5, default: 15 }
     },
 
     /** Force-finish when all living humans miss room WebSocket presence (pings). */
@@ -63,5 +64,20 @@ export const TANK_BATTLE_CONSTANTS = {
     /** Poll while in the waiting room so creators transition when another player auto-starts the game. */
     WAITING_ROOM_POLL_INTERVAL_MS: 2000
 } as const;
+
+export type GameplaySettingRange = {
+    min: number;
+    max: number;
+    step: number;
+    default: number;
+};
+
+/** Snap a saved/slider value onto a setting's min/step/max grid. */
+export function snapGameplaySetting(value: number, range: GameplaySettingRange): number {
+    const { min, max, step } = range;
+    if (!(step > 0)) return Math.min(max, Math.max(min, value));
+    const snapped = Math.round((value - min) / step) * step + min;
+    return Math.min(max, Math.max(min, snapped));
+}
 
 export type GamePhase = 'countdown' | 'playing' | 'finished';
