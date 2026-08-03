@@ -1,4 +1,7 @@
 import type { ProjectilePose } from 'multiplayer-framework/client';
+import { TANK_BATTLE_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { WallSegment } from '$lib/game/entities/gameTypes';
+import { clampProjectileMotionToWalls } from '$lib/game/simulation/collisions';
 
 interface BulletCoastEntry {
     x: number;
@@ -11,10 +14,41 @@ interface BulletCoastEntry {
     lastNow: number;
 }
 
+/** Walls used to keep coasted tips from tunneling through obstacles under late ticks. */
+export interface BulletCoastWalls {
+    walls: WallSegment[];
+}
+
 export interface BulletCoastSmoother {
     /** Integrate projectiles for this frame; `targets` come from snapshot sampling. */
-    step(targets: ProjectilePose[], now: number, tickMs: number): ProjectilePose[];
+    step(
+        targets: ProjectilePose[],
+        now: number,
+        tickMs: number,
+        wallCtx?: BulletCoastWalls | null
+    ): ProjectilePose[];
     reset(): void;
+}
+
+const BULLET_R = TANK_BATTLE_CONSTANTS.BULLET_RADIUS;
+/** Match framework MAX_EXTRAPOLATE_MS / tick so lookback covers late-tick coast. */
+const LOOKBACK_TICKS = 5;
+
+function clampPoseAgainstWalls(
+    fromX: number,
+    fromY: number,
+    toX: number,
+    toY: number,
+    walls: WallSegment[]
+): { x: number; y: number; hitWall: boolean } {
+    return clampProjectileMotionToWalls(fromX, fromY, toX, toY, BULLET_R, walls);
+}
+
+function lookbackStart(target: ProjectilePose): { x: number; y: number } {
+    return {
+        x: target.x - target.vx * LOOKBACK_TICKS,
+        y: target.y - target.vy * LOOKBACK_TICKS
+    };
 }
 
 /**
@@ -22,7 +56,8 @@ export interface BulletCoastSmoother {
  * re-lerping A→B each sim tick (which re-anchors and looks stepped at high speed).
  *
  * Soft-corrects toward the snapshot target only when error grows large or velocity
- * changes (ricochet / stop). Gameplay/authority are unchanged.
+ * changes (ricochet / stop). When walls are provided, motion is clamped so tips do
+ * not tunnel through obstacles during late ticks. Gameplay/authority are unchanged.
  */
 export function createBulletCoastSmoother(): BulletCoastSmoother {
     const entries = new Map<string, BulletCoastEntry>();
@@ -32,9 +67,10 @@ export function createBulletCoastSmoother(): BulletCoastSmoother {
             entries.clear();
         },
 
-        step(targets, now, tickMs) {
+        step(targets, now, tickMs, wallCtx) {
             if (!(tickMs > 0)) return targets;
 
+            const walls = wallCtx?.walls;
             const alive = new Set(targets.map(t => t.id));
             for (const id of entries.keys()) {
                 if (!alive.has(id)) entries.delete(id);
@@ -43,17 +79,34 @@ export function createBulletCoastSmoother(): BulletCoastSmoother {
             return targets.map(target => {
                 let entry = entries.get(target.id);
                 if (!entry) {
+                    let x = target.x;
+                    let y = target.y;
+                    let hitWall = false;
+                    if (walls?.length) {
+                        const start = lookbackStart(target);
+                        const clamped = clampPoseAgainstWalls(start.x, start.y, x, y, walls);
+                        x = clamped.x;
+                        y = clamped.y;
+                        hitWall = clamped.hitWall;
+                    }
+                    // Keep entry.vx/vy = auth velocity so wall stops are not mistaken for ricochets.
                     entry = {
-                        x: target.x,
-                        y: target.y,
+                        x,
+                        y,
                         vx: target.vx,
                         vy: target.vy,
-                        spawnX: target.x,
-                        spawnY: target.y,
+                        spawnX: x,
+                        spawnY: y,
                         lastNow: now
                     };
                     entries.set(target.id, entry);
-                    return { ...target, x: entry.x, y: entry.y };
+                    return {
+                        ...target,
+                        x: entry.x,
+                        y: entry.y,
+                        vx: hitWall ? 0 : entry.vx,
+                        vy: hitWall ? 0 : entry.vy
+                    };
                 }
 
                 const dtMs = Math.max(0, Math.min(now - entry.lastNow, tickMs * 2));
@@ -63,14 +116,33 @@ export function createBulletCoastSmoother(): BulletCoastSmoother {
                     Math.abs(entry.vx - target.vx) > 1e-3 || Math.abs(entry.vy - target.vy) > 1e-3;
 
                 if (bounced) {
-                    entry.x = target.x;
-                    entry.y = target.y;
+                    let x = target.x;
+                    let y = target.y;
+                    let hitWall = false;
+                    if (walls?.length) {
+                        const start = lookbackStart(target);
+                        const clamped = clampPoseAgainstWalls(start.x, start.y, x, y, walls);
+                        x = clamped.x;
+                        y = clamped.y;
+                        hitWall = clamped.hitWall;
+                    }
+                    entry.x = x;
+                    entry.y = y;
                     entry.vx = target.vx;
                     entry.vy = target.vy;
-                    entry.spawnX = target.x;
-                    entry.spawnY = target.y;
-                    return { ...target, x: entry.x, y: entry.y };
+                    entry.spawnX = x;
+                    entry.spawnY = y;
+                    return {
+                        ...target,
+                        x: entry.x,
+                        y: entry.y,
+                        vx: hitWall ? 0 : entry.vx,
+                        vy: hitWall ? 0 : entry.vy
+                    };
                 }
+
+                const prevX = entry.x;
+                const prevY = entry.y;
 
                 // Primary motion: wall-clock integration (smooth between 20 Hz ticks).
                 entry.x += entry.vx * (dtMs / tickMs);
@@ -88,6 +160,14 @@ export function createBulletCoastSmoother(): BulletCoastSmoother {
                     entry.y += errY * pull;
                 }
 
+                let hitWall = false;
+                if (walls?.length) {
+                    const clamped = clampPoseAgainstWalls(prevX, prevY, entry.x, entry.y, walls);
+                    entry.x = clamped.x;
+                    entry.y = clamped.y;
+                    hitWall = clamped.hitWall;
+                }
+
                 // Never draw the tip behind the muzzle along the shot axis.
                 if (speed > 1e-6) {
                     const ux = entry.vx / speed;
@@ -103,7 +183,13 @@ export function createBulletCoastSmoother(): BulletCoastSmoother {
                 entry.vx = target.vx;
                 entry.vy = target.vy;
 
-                return { ...target, x: entry.x, y: entry.y, vx: entry.vx, vy: entry.vy };
+                return {
+                    ...target,
+                    x: entry.x,
+                    y: entry.y,
+                    vx: hitWall ? 0 : entry.vx,
+                    vy: hitWall ? 0 : entry.vy
+                };
             });
         }
     };

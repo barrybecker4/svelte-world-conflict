@@ -524,6 +524,32 @@ function earliestWallHit(
     return best ? { wall: best.wall, t: best.t } : null;
 }
 
+/**
+ * Clamp a projectile motion segment against internal walls (render / coast path).
+ * Snaps to the earliest swept entry and reports a hit so callers can zero display velocity.
+ */
+export function clampProjectileMotionToWalls(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    r: number,
+    activeWalls: WallSegment[]
+): { x: number; y: number; hitWall: boolean } {
+    const hit = earliestWallHit(x0, y0, x1, y1, r, activeWalls);
+    if (hit) {
+        return {
+            x: x0 + (x1 - x0) * hit.t,
+            y: y0 + (y1 - y0) * hit.t,
+            hitWall: true
+        };
+    }
+    if (stationaryWallOverlap(x1, y1, r, activeWalls)) {
+        return { x: x0, y: y0, hitWall: true };
+    }
+    return { x: x1, y: y1, hitWall: false };
+}
+
 function stationaryWallOverlap(x: number, y: number, r: number, activeWalls: WallSegment[]): WallSegment | undefined {
     for (const wall of activeWalls) {
         if (wall.destroyed) continue;

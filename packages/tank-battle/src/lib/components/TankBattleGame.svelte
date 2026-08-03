@@ -279,7 +279,8 @@
             positionSnapshotB,
             now,
             TANK_BATTLE_CONSTANTS.TICK_MS,
-            bulletCoastSmoother
+            bulletCoastSmoother,
+            latestState.walls
         );
         renderPositionsRef.current = sampled.snapshot;
         _currentLerpT = sampled.t;

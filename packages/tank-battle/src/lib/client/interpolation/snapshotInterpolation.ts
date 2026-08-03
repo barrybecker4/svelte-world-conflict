@@ -1,4 +1,4 @@
-import type { BulletState, TankBattleState } from '$lib/game/entities/gameTypes';
+import type { BulletState, TankBattleState, WallSegment } from '$lib/game/entities/gameTypes';
 import {
     resolveEntityRenderPose,
     resolveProjectileRenderPos,
@@ -9,11 +9,12 @@ import {
 } from 'multiplayer-framework/client';
 import {
     createBulletCoastSmoother,
-    type BulletCoastSmoother
+    type BulletCoastSmoother,
+    type BulletCoastWalls
 } from './bulletCoastSmoother';
 
 export type { PositionSnapshot, RenderPositionsRef, TimedPositionSnapshot } from 'multiplayer-framework/client';
-export type { BulletCoastSmoother } from './bulletCoastSmoother';
+export type { BulletCoastSmoother, BulletCoastWalls } from './bulletCoastSmoother';
 
 export {
     advanceRenderSnapshots,
@@ -29,22 +30,27 @@ export { createBulletCoastSmoother } from './bulletCoastSmoother';
 /**
  * Sample A/B poses, then coast bullets on wall-clock velocity so they do not
  * re-anchor to 20 Hz tick endpoints every frame.
+ * When `walls` are provided, coast/extrapolate tips are clamped to wall faces.
  */
 export function sampleRenderSnapshot(
     a: TimedPositionSnapshot | null,
     b: TimedPositionSnapshot,
     now: number,
     tickMs: number,
-    bulletSmoother?: BulletCoastSmoother | null
+    bulletSmoother?: BulletCoastSmoother | null,
+    walls?: WallSegment[] | null
 ): { snapshot: PositionSnapshot; t: number } {
     const sampled = sampleRenderSnapshotBase(a, b, now, tickMs);
     if (!bulletSmoother) return sampled;
+
+    const wallCtx: BulletCoastWalls | null =
+        walls && walls.length > 0 ? { walls } : null;
 
     return {
         t: sampled.t,
         snapshot: {
             ...sampled.snapshot,
-            projectiles: bulletSmoother.step(sampled.snapshot.projectiles, now, tickMs)
+            projectiles: bulletSmoother.step(sampled.snapshot.projectiles, now, tickMs, wallCtx)
         }
     };
 }
