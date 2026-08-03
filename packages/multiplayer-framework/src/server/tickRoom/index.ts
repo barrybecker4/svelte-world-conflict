@@ -7,6 +7,7 @@ export {
 } from './tickRoomPagesClient';
 export {
     createTickRoomPagesStorage,
+    mergeTickRoomLoadRecords,
     type TickRoomPagesOnAfterSave,
     type TickRoomPagesRemoteStorePort,
     type TickRoomPagesStorage,

@@ -4,6 +4,7 @@ import {
     VersionConflictError as FrameworkVersionConflictError,
     createWorkerGameRecordStore,
     createNamedSeatHybridGameLoader,
+    persistPendingLobbyRecord,
     type WorkerGameRecordStore,
     type NamedSeatHybridGameLoader
 } from 'multiplayer-framework/shared';
@@ -104,16 +105,14 @@ export class GameStorage {
             if (expectedLastUpdateAt !== undefined) {
                 assertPendingVersionUnchanged(expectedLastUpdateAt, existingKv);
             }
-            try {
-                await this.remote.deleteGame(game.gameId);
-            } catch (error) {
-                logger.warn(
-                    `[GameStorage] Could not clear stale DO record before saving PENDING game ${game.gameId}:`,
-                    error
-                );
-            }
             game.lastUpdateAt = Date.now();
-            await this.kv.put(key, game);
+            await persistPendingLobbyRecord({
+                game,
+                expectedLastUpdateAt,
+                putKv: g => this.kv.put(key, g),
+                remote: this.remote,
+                bestEffortRemote: true
+            });
             await this.syncOpenGamesList(game);
             return;
         }

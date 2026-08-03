@@ -1,15 +1,28 @@
 import { KVStorage } from './KVStorage';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
-import { assertPendingVersionUnchanged } from 'multiplayer-framework/shared';
+import {
+    assertPendingVersionUnchanged,
+    createWorkerGameRecordStore,
+    mergeNamedSeatKvAndRemote,
+    persistPendingLobbyRecord,
+    type WorkerGameRecordStore
+} from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 const OPEN_GAMES_KEY = 'ttt_open_games';
 const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000; // 20 minutes
+const GAME_KEY_PREFIX = 'ttt_game:';
 
 export class GameStorage {
     private kv: KVStorage;
+    private remote: WorkerGameRecordStore<GameRecord>;
 
     constructor(kv: KVStorage) {
         this.kv = kv;
+        this.remote = createWorkerGameRecordStore<GameRecord>({
+            websocketConfig: WEBSOCKET_CONFIG,
+            useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
     }
 
     static create(platform: App.Platform): GameStorage {
@@ -20,8 +33,19 @@ export class GameStorage {
         return this.loadGame(gameId);
     }
 
+    private async getKvGame(gameId: string): Promise<GameRecord | null> {
+        return this.kv.get<GameRecord>(`${GAME_KEY_PREFIX}${gameId}`);
+    }
+
     async loadGame(gameId: string): Promise<GameRecord | null> {
-        return this.kv.get<GameRecord>(`ttt_game:${gameId}`);
+        const kvGame = await this.getKvGame(gameId);
+        let remoteGame: GameRecord | null = null;
+        try {
+            remoteGame = await this.remote.loadGame(gameId);
+        } catch {
+            /* fall through */
+        }
+        return mergeNamedSeatKvAndRemote(kvGame, remoteGame);
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
@@ -30,13 +54,41 @@ export class GameStorage {
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
         }
 
-        await this.kv.put(`ttt_game:${game.gameId}`, game);
+        const key = `${GAME_KEY_PREFIX}${game.gameId}`;
 
-        if (game.status === 'ACTIVE' || game.status === 'COMPLETED') {
-            await this.removeFromOpenGamesList(game.gameId);
-        } else if (game.status === 'PENDING') {
+        if (game.status === 'PENDING') {
+            await persistPendingLobbyRecord({
+                game,
+                expectedLastUpdateAt,
+                putKv: g => this.kv.put(key, g),
+                remote: this.remote,
+                bestEffortRemote: true
+            });
             await this.addToOpenGamesList(game);
+            return;
         }
+
+        if (game.status === 'ACTIVE') {
+            try {
+                const saved = await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
+                if (typeof saved.lastUpdateAt === 'number') {
+                    game.lastUpdateAt = saved.lastUpdateAt;
+                }
+            } catch {
+                /* KV backup below */
+            }
+            await this.kv.put(key, game);
+            await this.removeFromOpenGamesList(game.gameId);
+            return;
+        }
+
+        await this.kv.put(key, game);
+        try {
+            await this.remote.deleteGame(game.gameId);
+        } catch {
+            /* ignore */
+        }
+        await this.removeFromOpenGamesList(game.gameId);
     }
 
     async getOpenGames(): Promise<OpenGameInfo[]> {
@@ -60,7 +112,12 @@ export class GameStorage {
 
     private async pruneStaleGame(gameId: string): Promise<void> {
         await this.removeFromOpenGamesList(gameId);
-        await this.kv.delete(`ttt_game:${gameId}`);
+        await this.kv.delete(`${GAME_KEY_PREFIX}${gameId}`);
+        try {
+            await this.remote.deleteGame(gameId);
+        } catch {
+            /* ignore */
+        }
     }
 
     private async addToOpenGamesList(game: GameRecord): Promise<void> {

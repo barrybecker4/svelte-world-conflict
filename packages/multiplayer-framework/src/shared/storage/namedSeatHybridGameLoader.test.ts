@@ -47,6 +47,21 @@ describe('mergeNamedSeatKvAndRemote', () => {
         expect(mergeNamedSeatKvAndRemote(kv, remote)).toBe(kv);
     });
 
+    it('prefers newer DO PENDING over stale KV PENDING', () => {
+        const kv = game('PENDING', 10);
+        const remote = game('PENDING', 100);
+        remote.label = 'joiner';
+        expect(mergeNamedSeatKvAndRemote(kv, remote)).toBe(remote);
+    });
+
+    it('prefers DO PENDING on equal lastUpdateAt', () => {
+        const kv = game('PENDING', 50);
+        kv.label = 'kv';
+        const remote = game('PENDING', 50);
+        remote.label = 'do';
+        expect(mergeNamedSeatKvAndRemote(kv, remote)).toBe(remote);
+    });
+
     it('falls back to DO when KV is missing', () => {
         const remote = game('ACTIVE', 100);
         expect(mergeNamedSeatKvAndRemote(null, remote)).toBe(remote);
@@ -64,6 +79,12 @@ describe('resolveNamedSeatLobbyGame', () => {
         const kv = game('PENDING', 100);
         const remote = game('ACTIVE', 10);
         expect(resolveNamedSeatLobbyGame(kv, remote)).toBe(kv);
+    });
+
+    it('returns newer DO PENDING over stale KV PENDING', () => {
+        const kv = game('PENDING', 10);
+        const remote = game('PENDING', 100);
+        expect(resolveNamedSeatLobbyGame(kv, remote)).toBe(remote);
     });
 });
 

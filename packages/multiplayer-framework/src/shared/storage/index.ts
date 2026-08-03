@@ -7,3 +7,4 @@ export * from './deleteStaleGames';
 export * from './dailyGameStatsService';
 export * from './mutateGameRecord';
 export * from './namedSeatHybridGameLoader';
+export * from './pendingLobbyRecord';

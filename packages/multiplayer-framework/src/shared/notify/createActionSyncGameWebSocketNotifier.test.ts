@@ -116,14 +116,23 @@ describe('createActionSyncGameWebSocketNotifier', () => {
         expect(lobbyGameRemoved).toHaveBeenCalledWith('g1');
     });
 
-    it('notifyLobbyRosterChange without gameState only updates lobby', async () => {
+    it('notifyLobbyRosterChange without gameState pending only updates lobby', async () => {
         const notifier = createNotifier();
         const game: TestGame = { gameId: 'g1', status: 'PENDING' };
         await notifier.notifyLobbyRosterChange(game, false);
-        await notifier.notifyLobbyRosterChange(game, true);
 
         expect(gameUpdate).not.toHaveBeenCalled();
+        expect(gameStarted).not.toHaveBeenCalled();
         expect(lobbyGameUpdated).toHaveBeenCalledWith(game);
+    });
+
+    it('notifyLobbyRosterChange started without gameState still dual-channels waiting room', async () => {
+        const notifier = createNotifier();
+        const game: TestGame = { gameId: 'g1', status: 'ACTIVE' };
+        await notifier.notifyLobbyRosterChange(game, true);
+
+        expect(gameStarted).toHaveBeenCalledWith('g1', { status: 'ACTIVE' });
+        expect(gameUpdate).toHaveBeenCalledWith('g1', { status: 'ACTIVE' });
         expect(lobbyGameRemoved).toHaveBeenCalledWith('g1');
     });
 

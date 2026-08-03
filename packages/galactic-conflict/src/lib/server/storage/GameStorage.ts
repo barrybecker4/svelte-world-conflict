@@ -13,6 +13,7 @@ import {
     VersionConflictError as FrameworkVersionConflictError,
     withPendingGameSaveLock,
     createWorkerGameRecordStore,
+    persistPendingLobbyRecord,
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
 import { deleteStaleGames } from './deleteStaleGames';
@@ -78,7 +79,7 @@ export class GameStorage {
      * Throws VersionConflictError if the game was modified by another request
      *
      * Storage strategy:
-     * - PENDING games: Stored in KV only
+     * - PENDING games: Shared game-state store + KV backup (ADR 0015)
      * - ACTIVE games: Stored in DO only (strongly consistent)
      * - COMPLETED games: Stored in KV only, DO cleared (reduces DO compute/storage; loadGame finds via KV)
      */
@@ -86,7 +87,6 @@ export class GameStorage {
         const key = `${GAME_KEY_PREFIX}${game.gameId}`;
         const existingKv = await this.loadGameFromKVOnly(game.gameId);
 
-        // PENDING games: write to KV only (skip DO /state probe)
         if (game.status === 'PENDING') {
             await withPendingGameSaveLock(game.gameId, async () => {
                 const freshKv = await this.loadGameFromKVOnly(game.gameId);
@@ -94,7 +94,13 @@ export class GameStorage {
                     assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
                 }
                 bumpPendingLastUpdateAt(game);
-                await this.storage.put(key, game);
+                await persistPendingLobbyRecord({
+                    game,
+                    expectedLastUpdateAt,
+                    putKv: g => this.storage.put(key, g),
+                    remote: this.remoteStore,
+                    bestEffortRemote: true
+                });
                 await this.cacheCoordinator.onGameSaved(game, freshKv?.status);
                 await this.statusHandler.handleStatusChange(game, freshKv?.status);
             });
@@ -140,9 +146,8 @@ export class GameStorage {
      * Load a game record
      *
      * Storage strategy:
-     * - PENDING / COMPLETED: KV only (no shared game-state DO probe)
-     * - ACTIVE: shared game-state DO when available, else KV
-     * - Fail fast on errors (no fallbacks)
+     * - COMPLETED: KV wins
+     * - ACTIVE / PENDING: Shared game-state store when present (ADR 0015), else KV
      */
     async loadGame(gameId: string): Promise<GameRecord | null> {
         const kvRecord = await this.loadGameFromKVOnly(gameId);
@@ -314,7 +319,7 @@ export class GameStorage {
                 }
 
                 // For older cached games, validate by loading from KV
-                // PENDING games are stored in KV, so we avoid DO /state calls here
+                // Open-list prune: KV is enough for list UX; waiting rooms use DO-authoritative loadGame
                 // This reduces unnecessary network traffic for completed/deleted games
                 const actualGame = await this.loadGameFromKVOnly(gameInfo.gameId);
 

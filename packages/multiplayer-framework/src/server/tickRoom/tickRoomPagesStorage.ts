@@ -1,11 +1,13 @@
 /**
  * Tick Room Pages Storage — hybrid PENDING/ACTIVE/COMPLETED persistence for arena Games.
+ * PENDING + activation: Shared game-state store authoritative; KV backup (ADR 0015).
  */
 
 import {
     assertPendingVersionUnchanged,
     bumpPendingLastUpdateAt,
     logger,
+    persistPendingLobbyRecord,
     VersionConflictError,
     withPendingGameSaveLock
 } from '../../shared';
@@ -17,15 +19,17 @@ export type TickRoomPagesOnAfterSave<TRecord extends TickRoomPagesGameRecord> = 
     previousStatus?: TRecord['status']
 ) => void | Promise<void>;
 
-export type TickRoomPagesRemoteStorePort = {
+export type TickRoomPagesRemoteStorePort<TRecord extends TickRoomPagesGameRecord = TickRoomPagesGameRecord> = {
     deleteGame(gameId: string): Promise<void>;
+    saveGame(gameId: string, game: TRecord, expectedLastUpdateAt?: number): Promise<TRecord | void>;
+    loadGame(gameId: string): Promise<TRecord | null>;
 };
 
 export type TickRoomPagesStorageConfig<TRecord extends TickRoomPagesGameRecord> = {
     kv: StorageAdapter;
     keyPrefix: string;
     roomClient: TickRoomPagesClient<TRecord>;
-    remoteStore: TickRoomPagesRemoteStorePort;
+    remoteStore: TickRoomPagesRemoteStorePort<TRecord>;
     /** Appended to the warn log when tryStart returns false. */
     offlineHint: string;
     onAfterSave?: TickRoomPagesOnAfterSave<TRecord>;
@@ -42,6 +46,53 @@ export interface TickRoomPagesStorage<TRecord extends TickRoomPagesGameRecord> {
     saveActiveGameToKv(game: TRecord, expectedLastUpdateAt?: number): Promise<void>;
 }
 
+/** Merge KV + Shared store + Tick Room for authoritative reads (ADR 0015). */
+export function mergeTickRoomLoadRecords<TRecord extends TickRoomPagesGameRecord>(
+    kvRecord: TRecord | null,
+    remoteRecord: TRecord | null,
+    roomRecord: TRecord | null,
+    preferRoom: boolean
+): TRecord | null {
+    if (kvRecord?.status === 'COMPLETED') {
+        return kvRecord;
+    }
+
+    if (roomRecord?.status === 'ACTIVE') {
+        return roomRecord;
+    }
+
+    if (remoteRecord?.status === 'ACTIVE' || remoteRecord?.status === 'COMPLETED') {
+        return remoteRecord;
+    }
+
+    if (kvRecord?.status === 'ACTIVE') {
+        if (preferRoom && roomRecord) {
+            return roomRecord;
+        }
+        return kvRecord;
+    }
+
+    if (kvRecord?.status === 'PENDING' && remoteRecord?.status === 'PENDING') {
+        if (remoteRecord.lastUpdateAt > kvRecord.lastUpdateAt) {
+            return remoteRecord;
+        }
+        if (kvRecord.lastUpdateAt > remoteRecord.lastUpdateAt) {
+            return kvRecord;
+        }
+        return remoteRecord;
+    }
+
+    if (remoteRecord?.status === 'PENDING') {
+        return remoteRecord;
+    }
+
+    if (kvRecord?.status === 'PENDING') {
+        return kvRecord;
+    }
+
+    return roomRecord ?? remoteRecord ?? kvRecord;
+}
+
 export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameRecord>(
     config: TickRoomPagesStorageConfig<TRecord>
 ): TickRoomPagesStorage<TRecord> {
@@ -55,19 +106,74 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
         return kv.get<TRecord>(gameKey(gameId));
     }
 
+    async function loadRemoteSafe(gameId: string): Promise<TRecord | null> {
+        try {
+            return await remoteStore.loadGame(gameId);
+        } catch (error) {
+            logger.warn(`[TickRoomPagesStorage] remote load failed for ${gameId}:`, error);
+            return null;
+        }
+    }
+
+    async function loadRoomSafe(gameId: string): Promise<TRecord | null> {
+        try {
+            return await roomClient.loadGame(gameId);
+        } catch (error) {
+            logger.warn(`[TickRoomPagesStorage] room load failed for ${gameId}:`, error);
+            return null;
+        }
+    }
+
+    async function saveRemoteBestEffort(
+        game: TRecord,
+        expectedLastUpdateAt?: number
+    ): Promise<void> {
+        try {
+            const saved = await remoteStore.saveGame(game.gameId, game, expectedLastUpdateAt);
+            if (saved && typeof saved.lastUpdateAt === 'number') {
+                game.lastUpdateAt = saved.lastUpdateAt;
+            }
+        } catch (error) {
+            if (error instanceof Error && error.name === 'RemoteVersionConflict') {
+                throw new VersionConflictError(
+                    expectedLastUpdateAt ?? 0,
+                    (error as { actualLastUpdateAt?: number }).actualLastUpdateAt ?? game.lastUpdateAt,
+                    'Game was modified by another request. Please retry.'
+                );
+            }
+            logger.warn(
+                `[TickRoomPagesStorage] remote save failed for ${game.gameId}; continuing with KV/room:`,
+                error
+            );
+        }
+    }
+
     async function saveGame(game: TRecord, expectedLastUpdateAt?: number): Promise<void> {
         const key = gameKey(game.gameId);
         const existingKv = await loadFromKv(game.gameId);
 
         if (game.status === 'PENDING') {
             await withPendingGameSaveLock(game.gameId, async () => {
+                const freshRemote = await loadRemoteSafe(game.gameId);
                 const freshKv = await loadFromKv(game.gameId);
                 if (expectedLastUpdateAt !== undefined) {
-                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
+                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshRemote ?? freshKv);
                 }
                 bumpPendingLastUpdateAt(game);
-                await kv.put(key, game);
-                await onAfterSave?.(game, freshKv?.status);
+                await persistPendingLobbyRecord({
+                    game,
+                    expectedLastUpdateAt,
+                    putKv: g => kv.put(key, g),
+                    remote: remoteStore,
+                    bestEffortRemote: true,
+                    onRemoteSaveFailed: error => {
+                        logger.warn(
+                            `[TickRoomPagesStorage] PENDING remote save failed for ${game.gameId}:`,
+                            error
+                        );
+                    }
+                });
+                await onAfterSave?.(game, freshKv?.status ?? freshRemote?.status);
             });
             return;
         }
@@ -95,11 +201,12 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
         }
 
         const saveActiveGame = async () => {
+            await saveRemoteBestEffort(game, isLobbyActivation ? undefined : expectedLastUpdateAt);
             await kv.put(key, game);
             const roomStarted = await roomClient.tryStart(game);
             if (!roomStarted) {
                 logger.warn(
-                    `[TickRoomPagesStorage] Room worker unavailable for ${game.gameId}; game saved to KV. ${offlineHint}`
+                    `[TickRoomPagesStorage] Room worker unavailable for ${game.gameId}; game saved to KV/DO. ${offlineHint}`
                 );
             }
             await onAfterSave?.(game, previousStatus);
@@ -107,9 +214,10 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
 
         if (isLobbyActivation) {
             await withPendingGameSaveLock(game.gameId, async () => {
+                const freshRemote = await loadRemoteSafe(game.gameId);
                 const freshKv = await loadFromKv(game.gameId);
                 if (expectedLastUpdateAt !== undefined) {
-                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshKv);
+                    assertPendingVersionUnchanged(expectedLastUpdateAt, freshRemote ?? freshKv);
                 }
                 await saveActiveGame();
             });
@@ -127,42 +235,53 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
             return loadFromKv(gameId);
         }
 
+        const preferRoom = options?.preferRoom === true;
         const kvRecord = await loadFromKv(gameId);
-        if (!kvRecord) {
+        const remoteRecord = await loadRemoteSafe(gameId);
+
+        const shouldProbeRoom =
+            preferRoom ||
+            kvRecord?.status === 'PENDING' ||
+            remoteRecord?.status === 'PENDING' ||
+            kvRecord?.status === 'ACTIVE' ||
+            remoteRecord?.status === 'ACTIVE' ||
+            (!kvRecord && !remoteRecord);
+
+        const roomRecord = shouldProbeRoom ? await loadRoomSafe(gameId) : null;
+
+        return mergeTickRoomLoadRecords(kvRecord, remoteRecord, roomRecord, preferRoom);
+    }
+
+    async function loadPendingGame(gameId: string): Promise<TRecord | null> {
+        const remoteRecord = await loadRemoteSafe(gameId);
+        if (remoteRecord?.status === 'PENDING') {
+            return remoteRecord;
+        }
+        if (remoteRecord?.status === 'ACTIVE' || remoteRecord?.status === 'COMPLETED') {
             return null;
         }
 
-        if (kvRecord.status === 'PENDING' || kvRecord.status === 'COMPLETED') {
+        const kvRecord = await loadFromKv(gameId);
+        if (kvRecord?.status === 'PENDING') {
             return kvRecord;
         }
-
-        if (!options?.preferRoom) {
-            return kvRecord;
-        }
-
-        const roomRecord = await roomClient.loadGame(gameId);
-        return roomRecord ?? kvRecord;
+        return null;
     }
 
     async function ensureRoomStarted(gameId: string): Promise<boolean> {
-        const kvRecord = await loadFromKv(gameId);
-        if (!kvRecord || kvRecord.status !== 'ACTIVE' || !kvRecord.gameState) {
+        const record = await loadGame(gameId, { preferRoom: true });
+        if (!record || record.status !== 'ACTIVE' || !record.gameState) {
             return false;
         }
 
-        const existing = await roomClient.loadGame(gameId);
+        const existing = await loadRoomSafe(gameId);
         if (existing?.gameState) return true;
 
-        return roomClient.tryStart(kvRecord);
+        return roomClient.tryStart(record);
     }
 
     async function isRoomSimulating(gameId: string): Promise<boolean> {
-        const kvRecord = await loadFromKv(gameId);
-        if (!kvRecord || kvRecord.status !== 'ACTIVE') {
-            return false;
-        }
-
-        const roomRecord = await roomClient.loadGame(gameId);
+        const roomRecord = await loadRoomSafe(gameId);
         return !!roomRecord?.gameState && roomRecord.status === 'ACTIVE';
     }
 
@@ -188,7 +307,7 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
     return {
         saveGame,
         loadGame,
-        loadPendingGame: loadFromKv,
+        loadPendingGame,
         loadGameFromKvForTicks: loadFromKv,
         loadFromKv,
         ensureRoomStarted,

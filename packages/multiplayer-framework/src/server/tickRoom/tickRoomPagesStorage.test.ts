@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { VersionConflictError } from '../../shared';
 import type { StorageAdapter } from '../storage/StorageAdapter';
 import type { TickRoomPagesClient } from './tickRoomPagesClient';
-import { createTickRoomPagesStorage } from './tickRoomPagesStorage';
+import { createTickRoomPagesStorage, mergeTickRoomLoadRecords } from './tickRoomPagesStorage';
 
 type TestRecord = {
     gameId: string;
@@ -36,6 +36,7 @@ function createMemoryKv(): StorageAdapter & { store: Map<string, unknown> } {
 function createFakeRoom(): TickRoomPagesClient<TestRecord> & {
     started: TestRecord[];
     stopped: string[];
+    records: Map<string, TestRecord>;
 } {
     const room = {
         started: [] as TestRecord[],
@@ -60,16 +61,63 @@ function createFakeRoom(): TickRoomPagesClient<TestRecord> & {
     return room;
 }
 
+function createFakeRemote(initial?: Map<string, TestRecord>) {
+    const records = initial ?? new Map<string, TestRecord>();
+    return {
+        records,
+        deleteGame: vi.fn(async (gameId: string) => {
+            records.delete(gameId);
+        }),
+        saveGame: vi.fn(async (gameId: string, game: TestRecord) => {
+            const saved = { ...game, lastUpdateAt: game.lastUpdateAt || Date.now() };
+            records.set(gameId, saved);
+            return saved;
+        }),
+        loadGame: vi.fn(async (gameId: string) => records.get(gameId) ?? null)
+    };
+}
+
+describe('mergeTickRoomLoadRecords', () => {
+    it('prefers room ACTIVE over stale KV PENDING', () => {
+        const kv: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 1 };
+        const room: TestRecord = {
+            gameId: '1',
+            status: 'ACTIVE',
+            lastUpdateAt: 9,
+            gameState: { ok: true }
+        };
+        expect(mergeTickRoomLoadRecords(kv, null, room, false)).toEqual(room);
+    });
+
+    it('prefers remote ACTIVE over stale KV PENDING', () => {
+        const kv: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 1 };
+        const remote: TestRecord = {
+            gameId: '1',
+            status: 'ACTIVE',
+            lastUpdateAt: 5,
+            gameState: { ok: true }
+        };
+        expect(mergeTickRoomLoadRecords(kv, remote, null, false)).toEqual(remote);
+    });
+
+    it('prefers newer PENDING from remote over stale KV', () => {
+        const kv: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 1 };
+        const remote: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 20 };
+        expect(mergeTickRoomLoadRecords(kv, remote, null, false)).toEqual(remote);
+    });
+});
+
 describe('createTickRoomPagesStorage', () => {
-    it('saves PENDING to KV only without starting the room', async () => {
+    it('saves PENDING to remote store and KV without starting the room', async () => {
         const kv = createMemoryKv();
         const room = createFakeRoom();
+        const remote = createFakeRemote();
         const onAfterSave = vi.fn();
         const storage = createTickRoomPagesStorage({
             kv,
             keyPrefix: 'g:',
             roomClient: room,
-            remoteStore: { deleteGame: vi.fn() },
+            remoteStore: remote,
             offlineHint: 'start worker',
             onAfterSave
         });
@@ -78,19 +126,21 @@ describe('createTickRoomPagesStorage', () => {
         await storage.saveGame(game);
 
         expect(kv.store.get('g:1')).toMatchObject({ gameId: '1', status: 'PENDING' });
+        expect(remote.saveGame).toHaveBeenCalled();
         expect(room.tryStart).not.toHaveBeenCalled();
         expect(onAfterSave).toHaveBeenCalledOnce();
     });
 
-    it('saves ACTIVE with tryStart and warns path still calls onAfterSave', async () => {
+    it('saves ACTIVE with remote + tryStart and warns path still calls onAfterSave', async () => {
         const kv = createMemoryKv();
         const room = createFakeRoom();
+        const remote = createFakeRemote();
         const onAfterSave = vi.fn();
         const storage = createTickRoomPagesStorage({
             kv,
             keyPrefix: 'g:',
             roomClient: room,
-            remoteStore: { deleteGame: vi.fn() },
+            remoteStore: remote,
             offlineHint: 'start worker',
             onAfterSave
         });
@@ -103,6 +153,7 @@ describe('createTickRoomPagesStorage', () => {
         };
         await storage.saveGame(game);
 
+        expect(remote.saveGame).toHaveBeenCalled();
         expect(room.tryStart).toHaveBeenCalledWith(game);
         expect(onAfterSave).toHaveBeenCalledWith(game, undefined);
     });
@@ -110,14 +161,14 @@ describe('createTickRoomPagesStorage', () => {
     it('on COMPLETED stops room, clears remote store, and calls onAfterSave', async () => {
         const kv = createMemoryKv();
         const room = createFakeRoom();
-        const deleteGame = vi.fn();
+        const remote = createFakeRemote();
         const onAfterSave = vi.fn();
         await kv.put('g:1', { gameId: '1', status: 'ACTIVE', lastUpdateAt: 1, gameState: { ok: true } });
         const storage = createTickRoomPagesStorage({
             kv,
             keyPrefix: 'g:',
             roomClient: room,
-            remoteStore: { deleteGame },
+            remoteStore: remote,
             offlineHint: 'start worker',
             onAfterSave
         });
@@ -126,13 +177,39 @@ describe('createTickRoomPagesStorage', () => {
         await storage.saveGame(game);
 
         expect(room.stop).toHaveBeenCalledWith('1');
-        expect(deleteGame).toHaveBeenCalledWith('1');
+        expect(remote.deleteGame).toHaveBeenCalledWith('1');
         expect(onAfterSave).toHaveBeenCalledWith(game, 'ACTIVE');
     });
 
-    it('loadGame preferRoom returns room record when present', async () => {
+    it('loadGame returns room ACTIVE when KV is still stale PENDING', async () => {
         const kv = createMemoryKv();
         const room = createFakeRoom();
+        const remote = createFakeRemote();
+        const kvGame: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 1 };
+        const roomGame: TestRecord = {
+            gameId: '1',
+            status: 'ACTIVE',
+            lastUpdateAt: 9,
+            gameState: { ok: true }
+        };
+        await kv.put('g:1', kvGame);
+        room.records.set('1', roomGame);
+        const storage = createTickRoomPagesStorage({
+            kv,
+            keyPrefix: 'g:',
+            roomClient: room,
+            remoteStore: remote,
+            offlineHint: 'start worker'
+        });
+
+        await expect(storage.loadGame('1')).resolves.toEqual(roomGame);
+        await expect(storage.loadGame('1', { preferRoom: true })).resolves.toEqual(roomGame);
+    });
+
+    it('loadGame preferRoom returns room record when KV is ACTIVE', async () => {
+        const kv = createMemoryKv();
+        const room = createFakeRoom();
+        const remote = createFakeRemote();
         const kvGame: TestRecord = { gameId: '1', status: 'ACTIVE', lastUpdateAt: 1, gameState: { ok: true } };
         const roomGame: TestRecord = { gameId: '1', status: 'ACTIVE', lastUpdateAt: 9, gameState: { ok: true } };
         await kv.put('g:1', kvGame);
@@ -141,24 +218,41 @@ describe('createTickRoomPagesStorage', () => {
             kv,
             keyPrefix: 'g:',
             roomClient: room,
-            remoteStore: { deleteGame: vi.fn() },
+            remoteStore: remote,
             offlineHint: 'start worker'
         });
 
-        await expect(storage.loadGame('1')).resolves.toEqual(kvGame);
         await expect(storage.loadGame('1', { preferRoom: true })).resolves.toEqual(roomGame);
+    });
+
+    it('loadPendingGame prefers remote PENDING over KV', async () => {
+        const kv = createMemoryKv();
+        const room = createFakeRoom();
+        const remotePending: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 50 };
+        const remote = createFakeRemote(new Map([['1', remotePending]]));
+        await kv.put('g:1', { gameId: '1', status: 'PENDING', lastUpdateAt: 1 });
+        const storage = createTickRoomPagesStorage({
+            kv,
+            keyPrefix: 'g:',
+            roomClient: room,
+            remoteStore: remote,
+            offlineHint: 'start worker'
+        });
+
+        await expect(storage.loadPendingGame('1')).resolves.toEqual(remotePending);
     });
 
     it('ensureRoomStarted tryStarts when room has no state', async () => {
         const kv = createMemoryKv();
         const room = createFakeRoom();
+        const remote = createFakeRemote();
         const game: TestRecord = { gameId: '1', status: 'ACTIVE', lastUpdateAt: 1, gameState: { ok: true } };
         await kv.put('g:1', game);
         const storage = createTickRoomPagesStorage({
             kv,
             keyPrefix: 'g:',
             roomClient: room,
-            remoteStore: { deleteGame: vi.fn() },
+            remoteStore: remote,
             offlineHint: 'start worker'
         });
 
@@ -169,12 +263,13 @@ describe('createTickRoomPagesStorage', () => {
     it('saveActiveGameToKv throws VersionConflictError on mismatch', async () => {
         const kv = createMemoryKv();
         const room = createFakeRoom();
+        const remote = createFakeRemote();
         await kv.put('g:1', { gameId: '1', status: 'ACTIVE', lastUpdateAt: 5 });
         const storage = createTickRoomPagesStorage({
             kv,
             keyPrefix: 'g:',
             roomClient: room,
-            remoteStore: { deleteGame: vi.fn() },
+            remoteStore: remote,
             offlineHint: 'start worker'
         });
 

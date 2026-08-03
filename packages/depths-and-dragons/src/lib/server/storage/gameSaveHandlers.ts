@@ -36,15 +36,19 @@ export async function savePendingOrPaused(
     expectedLastUpdateAt: number | undefined
 ): Promise<void> {
     const key = `${GAME_PREFIX}${game.gameId}`;
+    try {
+        await remote.saveGame(game.gameId, game, expectedLastUpdateAt);
+    } catch (error) {
+        if (game.status === 'PENDING') {
+            logger.warn(
+                `[GameStorage] PENDING remote save failed for ${game.gameId}; writing KV backup:`,
+                error
+            );
+        }
+        /* PAUSED / unreachable: KV still written below */
+    }
     await kv.put(key, game);
     await openGames.syncForGame(game);
-    if (game.status === 'PAUSED') {
-        try {
-            await remote.saveGame(game.gameId, game, expectedLastUpdateAt);
-        } catch {
-            /* ok */
-        }
-    }
 }
 
 export async function saveCompleted(

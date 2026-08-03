@@ -120,18 +120,17 @@ export function createActionSyncGameWebSocketNotifier<
 
         async notifyLobbyRosterChange(game: TGame, started: boolean): Promise<void> {
             const state = game.gameState;
-            if (!state) {
-                if (started) {
-                    await lobbyNotifier.lobbyGameRemoved(game.gameId);
-                } else {
-                    await lobbyNotifier.lobbyGameUpdated(game);
-                }
+            // ADR 0011 + 0015: always dual-channel on start, even when wire state is absent.
+            const wireState = (state ?? ({ status: 'ACTIVE' } as TState)) as TState;
+
+            if (!state && !started) {
+                await lobbyNotifier.lobbyGameUpdated(game);
                 return;
             }
 
             await notifyLobbyRosterChange({
                 gameId: game.gameId,
-                gameState: state,
+                gameState: wireState,
                 started,
                 gameNotifier: {
                     gameUpdate: (gameId, gameState) => gameNotifier.gameUpdate(gameId, gameState),

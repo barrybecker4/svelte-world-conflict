@@ -233,9 +233,7 @@ export class GameStorage {
                     continue;
                 }
 
-                // For older cached games, validate by loading from KV
-                // PENDING games are stored in KV, so we avoid DO /state calls here
-                // This reduces unnecessary network traffic for completed/deleted games
+                // Open-list prune: KV is enough for list UX; waiting rooms use DO-authoritative loadGame
                 const actualGame = await this.loadGameFromKVOnly(gameInfo.gameId);
 
                 if (!actualGame) {

@@ -1,7 +1,14 @@
 import { KVStorage } from './KVStorage';
 import type { GameRecord, OpenGameInfo, OpenGamesList } from '$lib/game/types';
 import { GameStatsService } from './storage/GameStatsService';
-import { assertPendingVersionUnchanged } from 'multiplayer-framework/shared';
+import {
+    assertPendingVersionUnchanged,
+    createWorkerGameRecordStore,
+    mergeNamedSeatKvAndRemote,
+    persistPendingLobbyRecord,
+    type WorkerGameRecordStore
+} from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 const OPEN_GAMES_KEY = 'csc_open_games';
 const GAME_KEY_PREFIX = 'csc_game:';
@@ -10,10 +17,15 @@ const OPEN_GAME_MAX_AGE_MS = 20 * 60 * 1000;
 export class GameStorage {
     private kv: KVStorage;
     private platform: App.Platform;
+    private remote: WorkerGameRecordStore<GameRecord>;
 
     constructor(kv: KVStorage, platform: App.Platform) {
         this.kv = kv;
         this.platform = platform;
+        this.remote = createWorkerGameRecordStore<GameRecord>({
+            websocketConfig: WEBSOCKET_CONFIG,
+            useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
     }
 
     static create(platform: App.Platform): GameStorage {
@@ -24,12 +36,23 @@ export class GameStorage {
         return this.loadGame(gameId);
     }
 
-    async loadGame(gameId: string): Promise<GameRecord | null> {
+    private async getKvGame(gameId: string): Promise<GameRecord | null> {
         const game = await this.kv.get<GameRecord>(`${GAME_KEY_PREFIX}${gameId}`);
         if (game && game.lastUpdateAt == null) {
             game.lastUpdateAt = game.lastMoveAt ?? game.createdAt;
         }
         return game;
+    }
+
+    async loadGame(gameId: string): Promise<GameRecord | null> {
+        const kvGame = await this.getKvGame(gameId);
+        let remoteGame: GameRecord | null = null;
+        try {
+            remoteGame = await this.remote.loadGame(gameId);
+        } catch {
+            /* fall through */
+        }
+        return mergeNamedSeatKvAndRemote(kvGame, remoteGame);
     }
 
     async saveGame(game: GameRecord, expectedLastUpdateAt?: number): Promise<void> {
@@ -38,22 +61,50 @@ export class GameStorage {
             assertPendingVersionUnchanged(expectedLastUpdateAt, current);
         }
 
-        const previous = await this.loadGame(game.gameId);
+        const previous = await this.getKvGame(game.gameId);
         const statusChanged = !previous || previous.status !== game.status;
-
-        await this.kv.put(`${GAME_KEY_PREFIX}${game.gameId}`, game);
+        const key = `${GAME_KEY_PREFIX}${game.gameId}`;
 
         if (game.status === 'PENDING') {
+            await persistPendingLobbyRecord({
+                game,
+                expectedLastUpdateAt,
+                putKv: g => this.kv.put(key, g),
+                remote: this.remote,
+                bestEffortRemote: true
+            });
             await this.addToOpenGamesList(game);
-        } else if (statusChanged && (game.status === 'ACTIVE' || game.status === 'COMPLETED')) {
-            await this.removeFromOpenGamesList(game.gameId);
+            return;
         }
 
-        if (statusChanged) {
-            const statsService = GameStatsService.create(this.platform);
-            if (game.status === 'ACTIVE') {
+        if (game.status === 'ACTIVE') {
+            try {
+                const saved = await this.remote.saveGame(game.gameId, game, expectedLastUpdateAt);
+                if (typeof saved.lastUpdateAt === 'number') {
+                    game.lastUpdateAt = saved.lastUpdateAt;
+                }
+            } catch {
+                /* KV backup */
+            }
+            await this.kv.put(key, game);
+            if (statusChanged) {
+                await this.removeFromOpenGamesList(game.gameId);
+                const statsService = GameStatsService.create(this.platform);
                 await statsService.recordGameStarted(game);
-            } else if (game.status === 'COMPLETED' && previous?.status !== 'COMPLETED') {
+            }
+            return;
+        }
+
+        await this.kv.put(key, game);
+        try {
+            await this.remote.deleteGame(game.gameId);
+        } catch {
+            /* ignore */
+        }
+        if (statusChanged) {
+            await this.removeFromOpenGamesList(game.gameId);
+            if (previous?.status !== 'COMPLETED') {
+                const statsService = GameStatsService.create(this.platform);
                 await statsService.recordGameCompleted(game);
             }
         }
@@ -74,6 +125,11 @@ export class GameStorage {
         }
         for (const gameId of toPrune) {
             await this.kv.delete(`${GAME_KEY_PREFIX}${gameId}`);
+            try {
+                await this.remote.deleteGame(gameId);
+            } catch {
+                /* ignore */
+            }
             await this.removeFromOpenGamesList(gameId);
         }
         return recent;

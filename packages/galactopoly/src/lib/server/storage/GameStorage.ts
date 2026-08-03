@@ -23,6 +23,14 @@ export class GameStorage {
 
     async getGame(gameId: string): Promise<GameRecord | null> {
         try {
+            try {
+                const remote = await this.stateStoreClient.getGameRecord(gameId);
+                if (remote && (remote.status === 'PENDING' || remote.status === 'ACTIVE')) {
+                    return remote;
+                }
+            } catch {
+                /* fall through to KV */
+            }
             const data = await this.kv.get(`galactopoly_game:${gameId}`);
             if (!data) return null;
             return JSON.parse(data) as GameRecord;
@@ -33,12 +41,9 @@ export class GameStorage {
     }
 
     /**
-     * Strongly-consistent read for ACTIVE games.
-     * Reads from DO only - fail fast on errors (no fallbacks).
-     * For PENDING games, use getGame() instead.
+     * Strongly-consistent read from Shared game-state store (PENDING or ACTIVE).
      */
     async getGameStrong(gameId: string): Promise<GameRecord | null> {
-        // Read from DO only - fail fast on errors
         return await this.stateStoreClient.getGameRecord(gameId);
     }
 
@@ -46,10 +51,14 @@ export class GameStorage {
         try {
             if (game.status === 'PENDING') {
                 try {
-                    await this.stateStoreClient.deleteGameRecord(game.gameId);
+                    const { lastUpdateAt } = await this.stateStoreClient.putGameRecord(
+                        game.gameId,
+                        game
+                    );
+                    game.lastUpdateAt = lastUpdateAt;
                 } catch (error) {
                     logger.warn(
-                        `[GameStorage] Could not clear stale DO record before saving PENDING game ${game.gameId}:`,
+                        `[GameStorage] PENDING remote save failed for ${game.gameId}; writing KV backup:`,
                         error
                     );
                 }

@@ -1,7 +1,7 @@
 /**
  * Game storage service for Into the Singularity
  * Handles persistence of game state with hybrid approach:
- * - PENDING games: KV storage (eventual consistency OK for lobby)
+ * - PENDING games: Shared game-state store + KV backup (ADR 0015)
  * - ACTIVE/COMPLETED games: DO storage (strongly consistent for gameplay)
  */
 
@@ -165,7 +165,7 @@ export class GameStorage {
      * Save a game with optimistic locking
      *
      * Storage strategy:
-     * - PENDING games: Stored in KV only (eventual consistency OK for lobby)
+     * - PENDING games: Shared game-state store + KV backup (ADR 0015)
      * - ACTIVE games: Durable Object (authoritative) + KV mirror of latest save (getGame tries DO first, then KV)
      * - COMPLETED games: Stored in KV only, DO cleared (reduces DO compute/storage; getGame finds via KV)
      *

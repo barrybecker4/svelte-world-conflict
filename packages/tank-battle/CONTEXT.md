@@ -22,9 +22,9 @@ Real-time multiplayer tank arena inspired by classic arcade combat. Up to six pl
 
 ## Realtime architecture
 
-- **PENDING** lobby games: Cloudflare KV only (no shared game-state DO probe on read).
+- **PENDING** lobby games: Shared game-state store + KV backup (ADR 0015); waiting-room reads merge DO / KV / room.
 - **ACTIVE** matches: `TankBattleRoom` DO on the room worker (port 8789) runs 20 Hz authoritative ticks, accepts WebSocket input, and broadcasts `gameUpdate` to connected clients.
-- **COMPLETED** matches: KV only; room worker stopped.
+- **COMPLETED** matches: KV only; room worker stopped; Shared store cleared.
 - **Lobby notifications**: shared multiplayer WebSocket worker (8787) for waiting-room events (`gameStarted`, `playerJoined`, etc.).
 - **In-match transport**: room worker WebSocket (8789) for `gameUpdate` and input during ACTIVE play. One `GET /api/game/:gameId` on mount ensures the room is started. No KV tick polling — if the room worker is unreachable, the client shows an error.
 

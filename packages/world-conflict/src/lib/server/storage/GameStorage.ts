@@ -2,7 +2,13 @@ import { KVStorage } from './KVStorage';
 import { GameStatsService } from './GameStatsService';
 import { cleanupOldGames } from './GameCleanup';
 import type { Player } from '$lib/game/state/GameState';
-import { logger } from 'multiplayer-framework/shared';
+import {
+    logger,
+    createWorkerGameRecordStore,
+    mergeNamedSeatKvAndRemote,
+    type WorkerGameRecordStore
+} from 'multiplayer-framework/shared';
+import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 
@@ -10,13 +16,24 @@ const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
 export type { GameRecord, OpenGamesList, OpenGameInfo, MoveMetadata } from './types';
 import type { GameRecord, OpenGamesList, OpenGameInfo } from './types';
 
+type VersionedGameRecord = GameRecord & { lastUpdateAt: number };
+
+function toVersioned(game: GameRecord): VersionedGameRecord {
+    return { ...game, lastUpdateAt: game.lastMoveAt ?? game.createdAt ?? Date.now() };
+}
+
 export class GameStorage {
     private kv: KVStorage;
     private platform: App.Platform | null = null;
+    private remote: WorkerGameRecordStore<VersionedGameRecord>;
 
     constructor(kv: KVStorage, platform?: App.Platform) {
         this.kv = kv;
         this.platform = platform || null;
+        this.remote = createWorkerGameRecordStore<VersionedGameRecord>({
+            websocketConfig: WEBSOCKET_CONFIG,
+            useLocal: () => !!(import.meta.env.DEV ?? false)
+        });
     }
 
     /**
@@ -38,9 +55,25 @@ export class GameStorage {
         return GameStatsService.create(this.platform);
     }
 
+    private async loadKvGame(gameId: string): Promise<GameRecord | null> {
+        return this.kv.get<GameRecord>(`wc_game:${gameId}`);
+    }
+
     async getGame(gameId: string): Promise<GameRecord | null> {
         try {
-            return await this.kv.get<GameRecord>(`wc_game:${gameId}`);
+            const kvGame = await this.loadKvGame(gameId);
+            let remoteGame: VersionedGameRecord | null = null;
+            try {
+                remoteGame = await this.remote.loadGame(gameId);
+            } catch (error) {
+                logger.warn(`[GameStorage] remote load failed for ${gameId}:`, error);
+            }
+
+            const kvVersioned = kvGame ? toVersioned(kvGame) : null;
+            const merged = mergeNamedSeatKvAndRemote(kvVersioned, remoteGame);
+            if (!merged) return null;
+            const { lastUpdateAt, ...rest } = merged;
+            return { ...rest, lastMoveAt: merged.lastMoveAt || lastUpdateAt };
         } catch (error) {
             logger.error(`Error getting World Conflict game ${gameId}:`, error);
             return null;
@@ -61,13 +94,34 @@ export class GameStorage {
             logger.debug(`Saving game ${game.gameId} with status: ${game.status}`);
 
             // Get previous game state to check if status changed
-            const previousGame = await this.getGame(game.gameId);
+            const previousGame = await this.loadKvGame(game.gameId);
             const statusChanged = !previousGame || previousGame.status !== game.status;
 
             if (game.status === 'COMPLETED') {
                 logger.info(
                     `Saving COMPLETED game ${game.gameId}. statusChanged=${statusChanged}, previousStatus=${previousGame?.status}`
                 );
+            }
+
+            if (game.status === 'PENDING' || game.status === 'ACTIVE') {
+                try {
+                    const versioned = toVersioned(game);
+                    const saved = await this.remote.saveGame(game.gameId, versioned, undefined);
+                    if (typeof saved.lastUpdateAt === 'number') {
+                        game.lastMoveAt = saved.lastUpdateAt;
+                    }
+                } catch (error) {
+                    logger.warn(
+                        `[GameStorage] remote save failed for ${game.gameId}; writing KV backup:`,
+                        error
+                    );
+                }
+            } else if (game.status === 'COMPLETED') {
+                try {
+                    await this.remote.deleteGame(game.gameId);
+                } catch (error) {
+                    logger.warn(`[GameStorage] remote delete failed for completed ${game.gameId}:`, error);
+                }
             }
 
             await this.kv.put(`wc_game:${game.gameId}`, game);
@@ -218,6 +272,11 @@ export class GameStorage {
                 }
             }
 
+            try {
+                await this.remote.deleteGame(gameId);
+            } catch (error) {
+                logger.warn(`[GameStorage] remote delete failed for ${gameId}:`, error);
+            }
             await this.kv.delete(`wc_game:${gameId}`);
             await this.removeFromOpenGamesList(gameId);
         } catch (error) {
