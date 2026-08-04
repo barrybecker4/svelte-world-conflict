@@ -202,8 +202,8 @@ describe('createTickRoomHost', () => {
         expect(startRes.status).toBe(200);
         expect(doStorage.getAlarmAt()).not.toBeNull();
 
-        // Advance past default doStorageThrottleMs (250) so the tick persists to DO storage.
-        advance(250);
+        // Advance past default doStorageThrottleMs (2000) so the tick persists to DO storage.
+        advance(2000);
         await host.alarm();
 
         const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
@@ -222,11 +222,16 @@ describe('createTickRoomHost', () => {
         );
         const putsAfterStart = doStorage.putCount;
 
-        // Five ticks at 50ms — only one DO put expected within the 250ms throttle window after start.
+        // Five ticks at 50ms — no DO put within the 2000ms throttle window after start.
         for (let i = 0; i < 5; i++) {
             advance(50);
             await host.alarm();
         }
+        expect(doStorage.putCount - putsAfterStart).toBe(0);
+
+        // Crossing the throttle window persists once.
+        advance(2000);
+        await host.alarm();
         expect(doStorage.putCount - putsAfterStart).toBe(1);
 
         // Node Response rejects status 101; pair listeners are still wired before the throw.
@@ -240,7 +245,7 @@ describe('createTickRoomHost', () => {
         expect(doStorage.putCount - putsBeforeAction).toBe(1);
 
         const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
-        expect(stored?.gameState?.score).toBe(51); // 5 ticks × 10 + 1 bump
+        expect(stored?.gameState?.score).toBe(61); // 6 ticks × 10 + 1 bump
     });
 
     it('validateResign finishes the game and calls gameEnded', async () => {
