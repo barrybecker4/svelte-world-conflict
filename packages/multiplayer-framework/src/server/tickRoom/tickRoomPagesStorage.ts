@@ -33,6 +33,11 @@ export type TickRoomPagesStorageConfig<TRecord extends TickRoomPagesGameRecord> 
     /** Appended to the warn log when tryStart returns false. */
     offlineHint: string;
     onAfterSave?: TickRoomPagesOnAfterSave<TRecord>;
+    /**
+     * When true, ACTIVE saves are KV-only (no shared-store write, no room tryStart).
+     * Used for browser-authoritative solo / solo+AI matches.
+     */
+    isLocalActive?: (game: TRecord) => boolean;
 };
 
 export interface TickRoomPagesStorage<TRecord extends TickRoomPagesGameRecord> {
@@ -96,10 +101,14 @@ export function mergeTickRoomLoadRecords<TRecord extends TickRoomPagesGameRecord
 export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameRecord>(
     config: TickRoomPagesStorageConfig<TRecord>
 ): TickRoomPagesStorage<TRecord> {
-    const { kv, keyPrefix, roomClient, remoteStore, offlineHint, onAfterSave } = config;
+    const { kv, keyPrefix, roomClient, remoteStore, offlineHint, onAfterSave, isLocalActive } = config;
 
     function gameKey(gameId: string): string {
         return `${keyPrefix}${gameId}`;
+    }
+
+    function isLocal(game: TRecord): boolean {
+        return isLocalActive?.(game) === true;
     }
 
     async function loadFromKv(gameId: string): Promise<TRecord | null> {
@@ -183,24 +192,32 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
 
         if (game.status === 'COMPLETED') {
             await kv.put(key, game);
-            try {
-                await roomClient.stop(game.gameId);
-            } catch (error) {
-                logger.warn(`[TickRoomPagesStorage] Room stop failed for completed game ${game.gameId}:`, error);
-            }
-            try {
-                await remoteStore.deleteGame(game.gameId);
-            } catch (error) {
-                logger.warn(
-                    `[TickRoomPagesStorage] Error deleting from DO for completed game ${game.gameId}:`,
-                    error
-                );
+            if (!isLocal(game)) {
+                try {
+                    await roomClient.stop(game.gameId);
+                } catch (error) {
+                    logger.warn(`[TickRoomPagesStorage] Room stop failed for completed game ${game.gameId}:`, error);
+                }
+                try {
+                    await remoteStore.deleteGame(game.gameId);
+                } catch (error) {
+                    logger.warn(
+                        `[TickRoomPagesStorage] Error deleting from DO for completed game ${game.gameId}:`,
+                        error
+                    );
+                }
             }
             await onAfterSave?.(game, previousStatus);
             return;
         }
 
         const saveActiveGame = async () => {
+            if (isLocal(game)) {
+                await kv.put(key, game);
+                await onAfterSave?.(game, previousStatus);
+                return;
+            }
+
             await saveRemoteBestEffort(game, isLobbyActivation ? undefined : expectedLastUpdateAt);
             await kv.put(key, game);
             const roomStarted = await roomClient.tryStart(game);
@@ -235,8 +252,12 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
             return loadFromKv(gameId);
         }
 
-        const preferRoom = options?.preferRoom === true;
         const kvRecord = await loadFromKv(gameId);
+        if (kvRecord && isLocal(kvRecord)) {
+            return kvRecord;
+        }
+
+        const preferRoom = options?.preferRoom === true;
         const remoteRecord = await loadRemoteSafe(gameId);
 
         const shouldProbeRoom =
@@ -272,6 +293,10 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
         const record = await loadGame(gameId, { preferRoom: true });
         if (!record || record.status !== 'ACTIVE' || !record.gameState) {
             return false;
+        }
+
+        if (isLocal(record)) {
+            return true;
         }
 
         const existing = await loadRoomSafe(gameId);

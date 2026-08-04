@@ -58,6 +58,7 @@ export class GameStorage {
             roomClient: SnakeRoomClient.create(platform),
             remoteStore: this.remoteStore,
             offlineHint: 'Start it with: npm run dev:wrangler -w snake (or npm run dev:full -w snake)',
+            isLocalActive: game => game.playMode === 'local',
             onAfterSave: async (game, previousStatus) => {
                 await recordGameStatsAfterSave(this.platform, game, previousStatus);
                 await this.cacheCoordinator.onGameSaved(game, previousStatus);

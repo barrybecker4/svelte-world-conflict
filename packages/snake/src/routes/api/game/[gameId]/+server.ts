@@ -23,7 +23,7 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             });
         }
 
-        if (gameRecord.status === 'ACTIVE') {
+        if (gameRecord.status === 'ACTIVE' && gameRecord.playMode !== 'local') {
             await gameStorage.ensureRoomStarted(params.gameId);
             const refreshed = await gameStorage.loadGame(params.gameId, { preferRoom: true });
             if (refreshed?.gameState) {
@@ -34,7 +34,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         return json({
             status: gameRecord.status,
             gameId: gameRecord.gameId,
-            gameState: gameRecord.gameState
+            gameState: gameRecord.gameState,
+            playMode: gameRecord.playMode ?? 'room'
         });
     } catch (error) {
         return handleApiError(error, 'loading game');

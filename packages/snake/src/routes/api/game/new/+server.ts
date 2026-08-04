@@ -9,6 +9,7 @@ import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier'
 import { createInitialState } from '$lib/game/state/SnakeStateFactory';
 import { clampGameSettings } from '$lib/game/settings/resolveSettings';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { resolvePlayMode, type SnakePlayMode } from '$lib/game/playMode';
 
 interface CreateGameRequest {
     playerName?: string;
@@ -46,6 +47,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         return json({
             gameId: gameRecord.gameId,
             status: gameRecord.status,
+            playMode: gameRecord.playMode,
             player: creatorPlayer,
             playerSlotIndex: creatorPlayer.slotIndex,
             message: `Game created successfully as ${gameRecord.status}`
@@ -61,7 +63,7 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
     const gameSettings = clampGameSettings(settings);
 
     const players: Player[] = [];
-    const { gameStatus, finalGameType } = determineGameAttributes(
+    const { gameStatus, finalGameType, playMode } = determineGameAttributes(
         gameType,
         playerSlots,
         playerName,
@@ -91,6 +93,7 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         createdAt: Date.now(),
         lastUpdateAt: Date.now(),
         gameType: finalGameType,
+        playMode: gameStatus === 'ACTIVE' ? playMode : undefined,
         pendingConfiguration:
             gameStatus === 'PENDING'
                 ? {
@@ -116,7 +119,7 @@ function determineGameAttributes(
     playerSlots: PlayerSlot[],
     playerName: string,
     players: Player[]
-): { gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI' } {
+): { gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI'; playMode: SnakePlayMode } {
     const resolvedType: 'MULTIPLAYER' | 'AI' = gameType === 'AI' ? 'AI' : 'MULTIPLAYER';
 
     if (playerSlots.length > 0) {
@@ -145,11 +148,15 @@ function determineGameAttributes(
         const hasOpen = playerSlots.some(s => s.type === 'Open');
         const onlyHumansAndAi = !hasOpen;
         if (onlyHumansAndAi && players.length >= SNAKE_CONSTANTS.MIN_PLAYERS) {
-            return { gameStatus: 'ACTIVE', finalGameType: resolvedType };
+            return {
+                gameStatus: 'ACTIVE',
+                finalGameType: resolvedType,
+                playMode: resolvePlayMode(players)
+            };
         }
-        return { gameStatus: 'PENDING', finalGameType: resolvedType };
+        return { gameStatus: 'PENDING', finalGameType: resolvedType, playMode: 'room' };
     }
 
     players.push(createPlayer(playerName, 0, false));
-    return { gameStatus: 'PENDING', finalGameType: resolvedType };
+    return { gameStatus: 'PENDING', finalGameType: resolvedType, playMode: 'room' };
 }

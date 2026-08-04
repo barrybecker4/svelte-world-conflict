@@ -19,6 +19,11 @@
         isPlayerSpectating,
         computeStateUpdateEffects
     } from '$lib/client/gameSession/snakeSession';
+    import {
+        createLocalSnakeSession,
+        type LocalSnakeSession
+    } from '$lib/client/gameSession/localSnakeSession';
+    import type { SnakePlayMode } from '$lib/game/playMode';
     import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
@@ -36,9 +41,10 @@
     interface Props {
         gameId: string;
         initialState: SnakeState;
+        playMode?: SnakePlayMode;
     }
 
-    let { gameId, initialState }: Props = $props();
+    let { gameId, initialState, playMode = 'room' }: Props = $props();
 
     let latestState = $state<SnakeState>(untrack(() => cloneGameState(initialState)));
     let localSlotIndex = $state<number | null>(null);
@@ -57,6 +63,10 @@
     const syncClient = new SnakeSyncClient();
     const inputHandler = new InputHandler();
     let matchSession: TickRoomMatchSession<SnakeAction> | null = null;
+    let localSession: LocalSnakeSession | null = null;
+    let completeInFlight = false;
+
+    const isLocal = $derived(playMode === 'local');
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.snakes));
 
@@ -82,9 +92,13 @@
 
     function submitTurn(direction: -1 | 1) {
         const slot = controlRef.slotIndex;
-        if (slot === null || !controlRef.enabled || !matchSession) return;
-        // Arrows and WASD both call this for the local seat only.
-        matchSession.submit({ type: 'turn', slotIndex: slot, direction });
+        if (slot === null || !controlRef.enabled) return;
+        const action: SnakeAction = { type: 'turn', slotIndex: slot, direction };
+        if (localSession) {
+            localSession.submit(action);
+            return;
+        }
+        matchSession?.submit(action);
     }
 
     function localPlayerWon(state: SnakeState): boolean {
@@ -100,6 +114,16 @@
             playSoundSafe(audioSystem, won ? SOUNDS.VICTORY : SOUNDS.DEFEAT);
             resultDelayTimer = null;
         }, RESULT_OVERLAY_DELAY_MS);
+    }
+
+    async function persistLocalComplete(state: SnakeState) {
+        if (completeInFlight) return;
+        completeInFlight = true;
+        try {
+            await GameApiClient.completeLocalGame(gameId, state);
+        } catch (error) {
+            logger.error('[SnakeGame] Failed to complete local game:', error);
+        }
     }
 
     onMount(async () => {
@@ -119,22 +143,35 @@
         });
         syncClient.reset(initialState);
 
-        matchSession = createTickRoomMatchSession({
-            room: roomClient,
-            sync: syncClient,
-            offlineMessage: OFFLINE_MESSAGE,
-            gapLostMessage: GAP_LOST_MESSAGE,
-            onConnected: connected => {
-                isConnected = connected;
-            },
-            onRoomError: error => {
-                roomError = error;
-                if (error) {
-                    logger.error('[SnakeGame]', error);
+        if (playMode === 'local') {
+            isConnected = true;
+            localSession = createLocalSnakeSession({
+                sync: syncClient,
+                onFinished: state => {
+                    void persistLocalComplete(state);
                 }
+            });
+            if (initialState.phase !== 'finished') {
+                localSession.start();
             }
-        });
-        await matchSession.start(gameId, localSlotIndex);
+        } else {
+            matchSession = createTickRoomMatchSession({
+                room: roomClient,
+                sync: syncClient,
+                offlineMessage: OFFLINE_MESSAGE,
+                gapLostMessage: GAP_LOST_MESSAGE,
+                onConnected: connected => {
+                    isConnected = connected;
+                },
+                onRoomError: error => {
+                    roomError = error;
+                    if (error) {
+                        logger.error('[SnakeGame]', error);
+                    }
+                }
+            });
+            await matchSession.start(gameId, localSlotIndex);
+        }
 
         inputHandler.setUnlockCallback(() => audioSystem.unlockFromUserGesture());
         inputHandler.start(submitTurn);
@@ -143,6 +180,7 @@
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         inputHandler.stop();
+        localSession?.destroy();
         matchSession?.destroy();
     });
 
@@ -194,7 +232,9 @@
 
     function handleNewGame() {
         playSoundSafe(audioSystem, SOUNDS.CLICK);
-        roomClient.disconnect();
+        if (!isLocal) {
+            roomClient.disconnect();
+        }
         goto('/');
     }
 
@@ -209,7 +249,11 @@
             return;
         }
         try {
-            await GameApiClient.resign(gameId, localSlotIndex);
+            if (localSession) {
+                localSession.submit({ type: 'resign', slotIndex: localSlotIndex });
+            } else {
+                await GameApiClient.resign(gameId, localSlotIndex);
+            }
             hasResigned = true;
         } catch (error) {
             logger.error('[SnakeGame] Failed to resign:', error);

@@ -1,4 +1,5 @@
 import type { Player, SnakeState, PendingGameConfiguration } from '$lib/game/entities/gameTypes';
+import type { SnakePlayMode } from '$lib/game/playMode';
 
 export interface GameRecord {
     gameId: string;
@@ -8,5 +9,7 @@ export interface GameRecord {
     createdAt: number;
     lastUpdateAt: number;
     gameType: 'MULTIPLAYER' | 'AI';
+    /** ACTIVE: `local` = browser sim (no SnakeRoom); `room` = Tick Room DO. */
+    playMode?: SnakePlayMode;
     pendingConfiguration?: PendingGameConfiguration;
 }

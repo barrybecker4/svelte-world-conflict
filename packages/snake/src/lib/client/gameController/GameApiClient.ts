@@ -75,4 +75,16 @@ export class GameApiClient {
             'Failed to resign'
         );
     }
+
+    static async completeLocalGame(gameId: string, gameState: unknown): Promise<unknown> {
+        return this.makeApiRequest(
+            `/api/game/${gameId}/complete`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gameState })
+            },
+            'Failed to complete local game'
+        );
+    }
 }

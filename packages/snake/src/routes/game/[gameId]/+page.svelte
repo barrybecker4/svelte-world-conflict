@@ -6,14 +6,21 @@
     import SnakeGame from '$lib/components/SnakeGame.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import type { SnakeState, PendingGameData } from '$lib/game/entities/gameTypes';
+    import type { SnakePlayMode } from '$lib/game/playMode';
 
     type GameApiResponse =
         | PendingGameData
-        | { status: 'ACTIVE' | 'COMPLETED'; gameId: string; gameState: SnakeState }
+        | {
+              status: 'ACTIVE' | 'COMPLETED';
+              gameId: string;
+              gameState: SnakeState;
+              playMode?: SnakePlayMode;
+          }
         | { error: string };
 
     let gameId = $derived($page.params.gameId);
     let gameState = $state<SnakeState | null>(null);
+    let playMode = $state<SnakePlayMode>('room');
     let pendingGame = $state<PendingGameData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
@@ -51,6 +58,7 @@
                 gameState = null;
             } else {
                 gameState = data.gameState;
+                playMode = data.playMode ?? 'room';
                 pendingGame = null;
             }
         } catch (err) {
@@ -82,7 +90,7 @@
         onGameLeft={() => goto('/')}
     />
 {:else if gameState && gameId}
-    <SnakeGame {gameId} initialState={gameState} />
+    <SnakeGame {gameId} initialState={gameState} {playMode} />
 {:else}
     <div class="state-container">
         <p class="error-text">Game not found</p>

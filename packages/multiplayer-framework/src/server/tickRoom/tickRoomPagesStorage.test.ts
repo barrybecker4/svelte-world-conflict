@@ -158,6 +158,40 @@ describe('createTickRoomPagesStorage', () => {
         expect(onAfterSave).toHaveBeenCalledWith(game, undefined);
     });
 
+    it('saves local ACTIVE to KV only without remote or tryStart', async () => {
+        type LocalRecord = TestRecord & { playMode?: 'local' | 'room' };
+        const kv = createMemoryKv();
+        const room = createFakeRoom();
+        const remote = createFakeRemote();
+        const onAfterSave = vi.fn();
+        const storage = createTickRoomPagesStorage<LocalRecord>({
+            kv,
+            keyPrefix: 'g:',
+            roomClient: room as TickRoomPagesClient<LocalRecord>,
+            remoteStore: remote as never,
+            offlineHint: 'start worker',
+            onAfterSave,
+            isLocalActive: game => game.playMode === 'local'
+        });
+
+        const game: LocalRecord = {
+            gameId: '1',
+            status: 'ACTIVE',
+            lastUpdateAt: 2,
+            gameState: { ok: true },
+            playMode: 'local'
+        };
+        await storage.saveGame(game);
+
+        expect(kv.store.get('g:1')).toMatchObject({ playMode: 'local', status: 'ACTIVE' });
+        expect(remote.saveGame).not.toHaveBeenCalled();
+        expect(room.tryStart).not.toHaveBeenCalled();
+        expect(onAfterSave).toHaveBeenCalledWith(game, undefined);
+
+        expect(await storage.ensureRoomStarted('1')).toBe(true);
+        expect(room.tryStart).not.toHaveBeenCalled();
+    });
+
     it('on COMPLETED stops room, clears remote store, and calls onAfterSave', async () => {
         const kv = createMemoryKv();
         const room = createFakeRoom();
