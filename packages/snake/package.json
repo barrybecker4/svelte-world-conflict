@@ -1,7 +1,7 @@
 {
     "name": "snake",
     "private": true,
-    "version": "1.0.2",
+    "version": "1.1.1",
     "type": "module",
     "scripts": {
         "dev": "npm run dev:wrangler",
@@ -26,7 +26,7 @@
         "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
-        "@playwright/test": "^1.49.1",
+        "@playwright/test": "^1.49.1"
         "@sveltejs/adapter-cloudflare": "^7.2.0",
         "@sveltejs/kit": "^2.53.0",
         "@sveltejs/vite-plugin-svelte": "^7.0.0",

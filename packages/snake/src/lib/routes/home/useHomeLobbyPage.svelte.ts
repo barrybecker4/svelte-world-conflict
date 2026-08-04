@@ -1,0 +1,174 @@
+import { onDestroy, onMount } from 'svelte';
+import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
+import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
+import { createAndEnterGame, type CreateGameDetail } from '$lib/routes/home/createGameFlow';
+import { bindOpenGamesManager, type OpenGamesBindings } from '$lib/routes/home/bindOpenGamesManager';
+import type { HomeView } from '$lib/routes/home/homeView';
+import { shouldEnableLobbyWs } from '$lib/routes/home/lobbyEnablement';
+import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
+
+export type { HomeView };
+
+export function useHomeLobbyPage() {
+    let currentView = $state<HomeView>('home');
+    let showInstructionsModal = $state(false);
+    let playerName = $state('');
+    let showNameInput = $state(true);
+    let gamesManager = $state<OpenGamesManager | undefined>(undefined);
+    let games: OpenGame[] = $state([]);
+    let loading = $state(true);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+
+    let bindings: OpenGamesBindings | undefined;
+
+    function destroyGamesManager() {
+        bindings?.destroy();
+        bindings = undefined;
+        gamesManager = undefined;
+    }
+
+    function initializeGamesManager() {
+        destroyGamesManager();
+        bindings = bindOpenGamesManager({
+            onGames: value => {
+                games = value;
+            },
+            onLoading: value => {
+                loading = value;
+            },
+            onError: value => {
+                error = value;
+            },
+            onWsConnected: value => {
+                wsConnected = value;
+            }
+        });
+        gamesManager = bindings.manager;
+    }
+
+    function persistPlayerName(name: string) {
+        playerName = name;
+        savePlayerName(name);
+    }
+
+    onMount(() => {
+        const storedName = loadPlayerName();
+        if (storedName) {
+            playerName = storedName;
+            showNameInput = false;
+            initializeGamesManager();
+        }
+    });
+
+    onDestroy(() => {
+        destroyGamesManager();
+    });
+
+    $effect(() => {
+        if (currentView === 'lobby' && !showNameInput && gamesManager) {
+            gamesManager.loadOpenGames();
+        }
+    });
+
+    function handleNameSubmitFromInput({ name }: { name: string }) {
+        persistPlayerName(name);
+        showNameInput = false;
+        initializeGamesManager();
+    }
+
+    function handleNameSubmit(name: string) {
+        persistPlayerName(name);
+    }
+
+    function handleNameChange(name: string) {
+        persistPlayerName(name);
+    }
+
+    function handleRetry() {
+        gamesManager?.loadOpenGames();
+    }
+
+    function goHome() {
+        currentView = 'home';
+    }
+
+    function goLobby() {
+        currentView = 'lobby';
+    }
+
+    function goConfigure() {
+        currentView = 'configure';
+    }
+
+    function openInstructions() {
+        showInstructionsModal = true;
+    }
+
+    function closeInstructions() {
+        showInstructionsModal = false;
+    }
+
+    async function handleGameCreated(detail: CreateGameDetail) {
+        const outcome = await createAndEnterGame(playerName, detail);
+        if (!outcome.ok) {
+            error = outcome.error;
+            currentView = 'lobby';
+        }
+    }
+
+    function handleLobbyUpdate(message?: LobbyUpdateMessage) {
+        gamesManager?.handleLobbyUpdate(message);
+    }
+
+    function setWsConnected(connected: boolean) {
+        gamesManager?.wsConnected.set(connected);
+    }
+
+    function lobbyWsEnabled(): boolean {
+        return shouldEnableLobbyWs(currentView, showNameInput, !!gamesManager);
+    }
+
+    return {
+        get currentView() {
+            return currentView;
+        },
+        get showInstructionsModal() {
+            return showInstructionsModal;
+        },
+        get playerName() {
+            return playerName;
+        },
+        get showNameInput() {
+            return showNameInput;
+        },
+        get gamesManager() {
+            return gamesManager;
+        },
+        get games() {
+            return games;
+        },
+        get loading() {
+            return loading;
+        },
+        get error() {
+            return error;
+        },
+        get wsConnected() {
+            return wsConnected;
+        },
+        handleNameSubmitFromInput,
+        handleNameSubmit,
+        handleNameChange,
+        handleRetry,
+        goHome,
+        goLobby,
+        goConfigure,
+        openInstructions,
+        closeInstructions,
+        handleGameCreated,
+        handleLobbyUpdate,
+        setWsConnected,
+        shouldEnableLobbyWs: lobbyWsEnabled
+    };
+}

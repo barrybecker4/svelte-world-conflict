@@ -1,9 +1,17 @@
-import type { PendingGameData, SnakeState } from '$lib/game/entities/gameTypes';
+import type { GameSettings, PendingGameData, PlayerSlot, SnakeState } from '$lib/game/entities/gameTypes';
+import type { SnakePlayMode } from '$lib/game/playMode';
+
+export interface CreateGameRequest {
+    playerName: string;
+    gameType?: 'MULTIPLAYER' | 'AI';
+    playerSlots?: PlayerSlot[];
+    settings?: Partial<GameSettings>;
+}
 
 export interface CreateGameResponse {
     gameId: string;
     status: string;
-    playMode?: string;
+    playMode?: SnakePlayMode;
     player: { slotIndex: number; name: string };
     playerSlotIndex?: number;
     message?: string;
@@ -19,6 +27,16 @@ export interface JoinGameResponse {
 export interface OpenGamesResponse {
     games: Record<string, unknown>[];
 }
+
+export type GetGameResponse =
+    | PendingGameData
+    | {
+          status: 'ACTIVE' | 'COMPLETED';
+          gameId: string;
+          gameState?: SnakeState;
+          playMode?: SnakePlayMode;
+      }
+    | { error: string; status?: undefined };
 
 export class GameApiClient {
     private static async request<T>(
@@ -46,11 +64,11 @@ export class GameApiClient {
         );
     }
 
-    static createGame(request: Record<string, unknown>): Promise<CreateGameResponse> {
+    static createGame(request: CreateGameRequest): Promise<CreateGameResponse> {
         return this.postJson('/api/game/new', request, 'Failed to create game');
     }
 
-    static getGame(gameId: string): Promise<{ status: string } & PendingGameData> {
+    static getGame(gameId: string): Promise<GetGameResponse> {
         return this.request(`/api/game/${gameId}`, undefined, 'Failed to get game');
     }
 

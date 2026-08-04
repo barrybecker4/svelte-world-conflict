@@ -1,0 +1,62 @@
+import type { GameStorage } from '$lib/server/storage/GameStorage';
+import type { GameRecord } from '$lib/server/storage/types';
+import type { SnakePlayMode } from '$lib/game/playMode';
+
+export type GetGamePayload =
+    | {
+          status: 'PENDING';
+          gameId: string;
+          players: GameRecord['players'];
+          pendingConfiguration: GameRecord['pendingConfiguration'];
+          createdAt: number;
+      }
+    | {
+          status: GameRecord['status'];
+          gameId: string;
+          gameState: GameRecord['gameState'];
+          playMode: SnakePlayMode;
+      };
+
+export type GetGameResult = { kind: 'not_found' } | { kind: 'ok'; payload: GetGamePayload };
+
+export async function getGamePayload(
+    gameId: string,
+    gameStorage: GameStorage
+): Promise<GetGameResult> {
+    let gameRecord = await gameStorage.loadGame(gameId);
+
+    if (!gameRecord) {
+        return { kind: 'not_found' };
+    }
+
+    if (gameRecord.status === 'PENDING') {
+        return {
+            kind: 'ok',
+            payload: {
+                status: 'PENDING',
+                gameId: gameRecord.gameId,
+                players: gameRecord.players,
+                pendingConfiguration: gameRecord.pendingConfiguration,
+                createdAt: gameRecord.createdAt
+            }
+        };
+    }
+
+    if (gameRecord.status === 'ACTIVE' && gameRecord.playMode !== 'local') {
+        await gameStorage.ensureRoomStarted(gameId);
+        const refreshed = await gameStorage.loadGame(gameId, { preferRoom: true });
+        if (refreshed?.gameState) {
+            gameRecord = refreshed;
+        }
+    }
+
+    return {
+        kind: 'ok',
+        payload: {
+            status: gameRecord.status,
+            gameId: gameRecord.gameId,
+            gameState: gameRecord.gameState,
+            playMode: gameRecord.playMode ?? 'room'
+        }
+    };
+}

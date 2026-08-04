@@ -48,7 +48,8 @@
             savePlayerName
         },
         game: {
-            getGame: gameIdArg => GameApiClient.getGame(gameIdArg),
+            getGame: gameIdArg =>
+                GameApiClient.getGame(gameIdArg) as Promise<{ status: string } & PendingGameData>,
             joinGame: (gameIdArg, name) => GameApiClient.joinGame(gameIdArg, name),
             startGame: async gameIdArg => {
                 const creator = loadGameCreator(gameIdArg);
