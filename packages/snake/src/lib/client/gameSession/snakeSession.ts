@@ -84,6 +84,12 @@ export function computeStateUpdateEffects(
     const snakeCrashes: SnakeCrashSpawn[] = [];
     const thickness = newState.gameplaySettings.snakeThickness;
 
+    // Round reset clears `eliminated`; drop stale ids so later-round deaths still fire SFX.
+    const stillEliminated = new Set(newState.eliminated);
+    for (const id of [...seenEliminated]) {
+        if (!stillEliminated.has(id)) seenEliminated.delete(id);
+    }
+
     for (const id of newState.eliminated) {
         if (seenEliminated.has(id)) continue;
         seenEliminated.add(id);

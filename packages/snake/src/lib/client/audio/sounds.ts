@@ -21,32 +21,30 @@ const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
 
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.EAT]: {
-        type: 'note',
-        frequencies: [
-            { t: 0, p: 520, d: 0.7 },
-            { t: 0.04, p: 780, d: 0.9 }
-        ],
-        volume: EFFECT_VOLUME * 0.85,
-        length: 0.12
+        type: 'crunch',
+        volume: EFFECT_VOLUME * 1.5,
+        length: 0.22
     },
     [SOUNDS.WALL_HIT]: {
-        type: 'sliding',
-        startFreq: 220,
-        endFreq: 55,
-        volume: EFFECT_VOLUME * 1.15,
-        length: 0.16
+        type: 'raspberry',
+        volume: EFFECT_VOLUME * 1.35,
+        length: 0.28,
+        frequency: 165,
+        flutterRate: 26
     },
     [SOUNDS.BODY_HIT]: {
-        type: 'noise',
-        volume: EFFECT_VOLUME * 1.3,
-        length: 0.22,
-        rumble: 0.55
+        type: 'raspberry',
+        volume: EFFECT_VOLUME * 1.45,
+        length: 0.3,
+        frequency: 190,
+        flutterRate: 30
     },
     [SOUNDS.SNAKE_CRASH]: {
-        type: 'noise',
-        volume: EFFECT_VOLUME * 1.7,
-        length: 0.35,
-        rumble: 0.72
+        type: 'raspberry',
+        volume: EFFECT_VOLUME * 1.6,
+        length: 0.34,
+        frequency: 210,
+        flutterRate: 32
     },
     [SOUNDS.COUNTDOWN_TICK]: {
         type: 'note',

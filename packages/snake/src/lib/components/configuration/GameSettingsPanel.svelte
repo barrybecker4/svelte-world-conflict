@@ -208,18 +208,55 @@
         <div class="button-row">
             <button
                 type="button"
-                class="chip"
+                class="chip chip-with-icon"
                 class:active={foodKind === 'apple'}
                 data-testid="food-kind-apple"
-                onclick={() => onFoodKindChange('apple')}>Apples</button
+                onclick={() => onFoodKindChange('apple')}
             >
+                <svg class="food-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="13" r="8" fill="#ef4444" />
+                    <rect x="11" y="2" width="2" height="5" rx="0.5" fill="#22c55e" />
+                    <path
+                        d="M13 5 Q17 3 16 9"
+                        fill="none"
+                        stroke="#166534"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                    />
+                </svg>
+                Apples
+            </button>
             <button
                 type="button"
-                class="chip"
+                class="chip chip-with-icon"
                 class:active={foodKind === 'rat'}
                 data-testid="food-kind-rat"
-                onclick={() => onFoodKindChange('rat')}>Rats</button
+                onclick={() => onFoodKindChange('rat')}
             >
+                <svg class="food-icon" viewBox="0 0 32 24" aria-hidden="true">
+                    <path
+                        d="M10 13 C4 14 2 8 1 11"
+                        fill="none"
+                        stroke="#9a6b4f"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                    />
+                    <ellipse cx="14" cy="13" rx="7" ry="5" fill="#8b6346" />
+                    <ellipse cx="14.5" cy="14.5" rx="4" ry="2.2" fill="#d6b48a" />
+                    <ellipse cx="8.5" cy="16" rx="2.2" ry="1.4" fill="#6b4f3a" />
+                    <ellipse cx="18" cy="16.2" rx="1.6" ry="1.1" fill="#6b4f3a" />
+                    <ellipse cx="20" cy="12" rx="4.2" ry="3.4" fill="#8b6346" />
+                    <ellipse cx="18.5" cy="8.2" rx="1.8" ry="2.1" fill="#8b6346" transform="rotate(-20 18.5 8.2)" />
+                    <ellipse cx="18.5" cy="8.4" rx="1" ry="1.2" fill="#e8a0a0" transform="rotate(-20 18.5 8.4)" />
+                    <ellipse cx="21.2" cy="8.5" rx="1.5" ry="1.8" fill="#8b6346" transform="rotate(12 21.2 8.5)" />
+                    <ellipse cx="21.2" cy="8.7" rx="0.85" ry="1" fill="#e8a0a0" transform="rotate(12 21.2 8.7)" />
+                    <circle cx="21" cy="11.2" r="0.9" fill="#1c1917" />
+                    <circle cx="21.3" cy="10.9" r="0.35" fill="#fafaf9" />
+                    <ellipse cx="24.2" cy="12.8" rx="2.4" ry="1.5" fill="#c4a484" />
+                    <ellipse cx="26" cy="12.5" rx="0.9" ry="0.7" fill="#f472b6" />
+                </svg>
+                Rats
+            </button>
         </div>
     </div>
 
@@ -310,6 +347,16 @@
         text-transform: capitalize;
         cursor: pointer;
         touch-action: manipulation;
+    }
+    .chip-with-icon {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .food-icon {
+        width: 1.35rem;
+        height: 1.35rem;
+        flex-shrink: 0;
     }
     .chip.active {
         background: color-mix(in srgb, var(--game-accent-primary, #4ade80) 25%, transparent);

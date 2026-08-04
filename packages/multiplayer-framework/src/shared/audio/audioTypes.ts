@@ -59,9 +59,37 @@ export interface NoiseSoundConfig {
 }
 
 /**
+ * Configuration for a raspberry / Bronx-cheer style buzz
+ * (square carrier with rapid amplitude flutter).
+ */
+export interface RaspberrySoundConfig {
+    type: 'raspberry';
+    volume: number;
+    length: number;
+    /** Carrier pitch in Hz (default ~180). */
+    frequency?: number;
+    /** Flutter rate in Hz (default ~28). */
+    flutterRate?: number;
+}
+
+/**
+ * Configuration for a short food/impact crunch (layered noise clicks).
+ */
+export interface CrunchSoundConfig {
+    type: 'crunch';
+    volume: number;
+    length: number;
+}
+
+/**
  * Union type for all sound configurations
  */
-export type SoundConfig = NoteSoundConfig | SlidingSoundConfig | NoiseSoundConfig;
+export type SoundConfig =
+    | NoteSoundConfig
+    | SlidingSoundConfig
+    | NoiseSoundConfig
+    | RaspberrySoundConfig
+    | CrunchSoundConfig;
 
 /**
  * Standard volume levels for different sound categories

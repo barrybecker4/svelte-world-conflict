@@ -89,6 +89,38 @@ describe('snakeSession effects', () => {
         expect(effects.snakeCrashes).toHaveLength(0);
     });
 
+    it('re-emits death SFX after round reset clears eliminated', () => {
+        const prev = createInitialState('sn-fx-rereset', players, {
+            boardPreset: 'small',
+            totalRounds: 2
+        });
+        const seen = new Set<number>();
+
+        const death1 = cloneState(prev);
+        death1.snakes[0]!.alive = false;
+        death1.eliminated = [0];
+        death1.deathInfo = { 0: { cause: 'wall', x: 1, y: 50 } };
+        expect(computeStateUpdateEffects(prev, death1, seen).wallDeaths).toBe(1);
+        expect(seen.has(0)).toBe(true);
+
+        // Same id again while still eliminated → no duplicate SFX
+        expect(computeStateUpdateEffects(death1, death1, seen).wallDeaths).toBe(0);
+
+        // New round: eliminated cleared, then same player dies again
+        const reset = cloneState(death1);
+        reset.eliminated = [];
+        reset.deathInfo = {};
+        reset.snakes[0]!.alive = true;
+        expect(computeStateUpdateEffects(death1, reset, seen).wallDeaths).toBe(0);
+        expect(seen.has(0)).toBe(false);
+
+        const death2 = cloneState(reset);
+        death2.snakes[0]!.alive = false;
+        death2.eliminated = [0];
+        death2.deathInfo = { 0: { cause: 'wall', x: 1, y: 50 } };
+        expect(computeStateUpdateEffects(reset, death2, seen).wallDeaths).toBe(1);
+    });
+
     it('detects countdown ticks, go, and round end', () => {
         const prev = createInitialState('sn-fx-phase', players, {
             boardPreset: 'small',

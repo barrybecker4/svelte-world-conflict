@@ -167,6 +167,122 @@ export class BaseAudioSystem {
     }
 
     /**
+     * Creates a raspberry / Bronx-cheer: square buzz with rapid amplitude flutter.
+     */
+    createRaspberryBuffer(
+        volume: number,
+        length: number,
+        frequency = 180,
+        flutterRate = 28
+    ): AudioBuffer | null {
+        if (!this.audioContext) return null;
+
+        const sampleRate = this.audioContext.sampleRate;
+        const samples = Math.floor(sampleRate * length);
+        const buffer = this.audioContext.createBuffer(1, samples, sampleRate);
+        const data = buffer.getChannelData(0);
+
+        const attackTime = 0.012;
+        const releaseTime = Math.max(0.05, length * 0.35);
+        const sustainTime = Math.max(0, length - attackTime - releaseTime);
+        const envelopeParams: EnvelopeParams = {
+            attackTime,
+            decayTime: 0.02,
+            sustainTime,
+            releaseTime,
+            sustainLevel: 0.85
+        };
+
+        let phase = 0;
+        const endFreq = frequency * 0.72;
+
+        for (let i = 0; i < samples; i++) {
+            const time = i / sampleRate;
+            const progress = length > 0 ? time / length : 1;
+            const freq = frequency + (endFreq - frequency) * progress;
+            phase += (2 * Math.PI * freq) / sampleRate;
+
+            // Soft square with a touch of noise for spit/air.
+            const square = Math.sin(phase) > 0 ? 1 : -1;
+            const spit = (Math.random() * 2 - 1) * 0.18;
+            // Duty-ish flutter: deeper troughs so it reads as a raspberry, not a buzz.
+            const flutter = 0.35 + 0.65 * Math.max(0, Math.sin(2 * Math.PI * flutterRate * time));
+            const envelope = calculateEnvelope(time, envelopeParams);
+
+            data[i] = (square * 0.82 + spit) * flutter * envelope * volume * this.volume;
+        }
+
+        return buffer;
+    }
+
+    /**
+     * Creates a dry cereal-style crunch: sharp snaps + cascading crackles.
+     * Pure noise (no tones) so it never reads as a beep.
+     */
+    createCrunchBuffer(volume: number, length: number): AudioBuffer | null {
+        if (!this.audioContext) return null;
+
+        const sampleRate = this.audioContext.sampleRate;
+        const samples = Math.floor(sampleRate * length);
+        const buffer = this.audioContext.createBuffer(1, samples, sampleRate);
+        const data = buffer.getChannelData(0);
+
+        // Discrete snaps at irregular intervals — Captain Crunch “shatter” cascade.
+        const snaps: Array<{ t: number; dur: number; amp: number; bright: number }> = [];
+        // Big first bite
+        snaps.push({ t: 0, dur: 0.014, amp: 1, bright: 0.95 });
+        snaps.push({ t: 0.012, dur: 0.011, amp: 0.85, bright: 0.9 });
+        let t = 0.024;
+        let amp = 0.7;
+        while (t < length * 0.85) {
+            snaps.push({
+                t,
+                dur: 0.008 + Math.random() * 0.018,
+                amp: amp * (0.6 + Math.random() * 0.4),
+                bright: 0.75 + Math.random() * 0.25
+            });
+            t += 0.002 + Math.random() * 0.004;
+            amp *= 0.94 + Math.random() * 0.04;
+        }
+
+        let lp = 0;
+        let hp = 0;
+
+        for (let i = 0; i < samples; i++) {
+            const time = i / sampleRate;
+            const progress = length > 0 ? time / length : 1;
+
+            // Bite envelope: instant attack, dry decay (no soft pad).
+            const master =
+                progress < 0.02 ? progress / 0.02 : Math.exp(-3.4 * ((progress - 0.02) / 0.98));
+
+            const white = Math.random() * 2 - 1;
+            // Split into dull body noise + bright crackle.
+            lp += 0.18 * (white - lp);
+            hp += 0.62 * (white - hp);
+            const dull = lp;
+            const bright = white - hp;
+
+            // Continuous crackle bed (always on for dense texture).
+            const bed = (bright * 1.1 + dull * 0.15) * (0.5 + Math.random() * 0.5) * (0.4 + 0.4 * (1 - progress));
+
+            let snap = 0;
+            for (const s of snaps) {
+                if (time < s.t || time >= s.t + s.dur) continue;
+                const local = (time - s.t) / s.dur;
+                // Needle-sharp impulse: almost clicky at the front, noise tail.
+                const env = Math.exp(-local * 9) * (1 - local * 0.5);
+                const mix = bright * s.bright + dull * (1 - s.bright) * 0.4;
+                snap += mix * env * s.amp * 2.8;
+            }
+
+            data[i] = (snap + bed) * master * volume * this.volume * 1.65;
+        }
+
+        return buffer;
+    }
+
+    /**
      * Play a buffer through the audio context
      */
     playBuffer(buffer: AudioBuffer | null): void {
@@ -194,6 +310,15 @@ export class BaseAudioSystem {
             buffer = this.createSlidingBuffer(config.startFreq, config.endFreq, config.volume, config.length);
         } else if (config.type === 'noise') {
             buffer = this.createNoiseBuffer(config.volume, config.length, config.rumble);
+        } else if (config.type === 'raspberry') {
+            buffer = this.createRaspberryBuffer(
+                config.volume,
+                config.length,
+                config.frequency,
+                config.flutterRate
+            );
+        } else if (config.type === 'crunch') {
+            buffer = this.createCrunchBuffer(config.volume, config.length);
         }
 
         this.playBuffer(buffer);
