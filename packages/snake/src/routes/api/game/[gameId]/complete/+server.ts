@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import type { SnakeState } from '$lib/game/entities/gameTypes';
-import { handleApiError } from '$lib/server/api-utils';
+import { handleApiError } from '$lib/server/api';
 import { requirePlatform } from 'multiplayer-framework/server';
 
 interface CompleteLocalGameRequest {

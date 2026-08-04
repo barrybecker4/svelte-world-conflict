@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { SnakeRoomClient } from '$lib/server/room/SnakeRoomClient';
-import { handleApiError } from '$lib/server/api-utils';
+import { handleApiError } from '$lib/server/api';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
     try {

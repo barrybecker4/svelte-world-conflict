@@ -33,6 +33,17 @@ function createCompletedGame(matchWinnerIds: number[]): GameRecord {
     };
 }
 
+function startedGame(): GameRecord {
+    return {
+        gameId: 'sn-started',
+        status: 'ACTIVE',
+        createdAt: Date.now(),
+        lastUpdateAt: Date.now(),
+        gameType: 'MULTIPLAYER',
+        players: [{ slotIndex: 0, name: 'Alice', color: '#fff', isAI: false }]
+    };
+}
+
 describe('GameStatsService', () => {
     let statsService: GameStatsService;
 
@@ -42,8 +53,8 @@ describe('GameStatsService', () => {
     });
 
     it('records games started', async () => {
-        await statsService.recordGameStarted();
-        await statsService.recordGameStarted();
+        await statsService.recordGameStarted(startedGame());
+        await statsService.recordGameStarted(startedGame());
 
         const today = new Date().toISOString().split('T')[0];
         const stats = await statsService.getDailyStats(today);
@@ -58,6 +69,15 @@ describe('GameStatsService', () => {
         expect(stats?.completedGames).toBe(1);
         expect(stats?.humanWins).toBe(1);
         expect(stats?.uniquePlayerNames).toContain('Alice');
+    });
+
+    it('records AI wins on completed games', async () => {
+        await statsService.recordGameCompleted(createCompletedGame([1]));
+
+        const today = new Date().toISOString().split('T')[0];
+        const stats = await statsService.getDailyStats(today);
+        expect(stats?.aiWins).toBe(1);
+        expect(stats?.humanWins).toBe(0);
     });
 
     it('records draws when there are no winners', async () => {

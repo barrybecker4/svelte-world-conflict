@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
-import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
+import { generateGameId, createPlayer, handleApiError } from '$lib/server/api';
 import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';

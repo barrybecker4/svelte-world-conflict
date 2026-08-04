@@ -1,6 +1,8 @@
 import type { Player, PendingGameConfiguration } from '$lib/game/entities/gameTypes';
 import { createOpenGamesCacheHelpers } from 'multiplayer-framework/shared';
-import type { GameRecord } from './GameStorage';
+import type { GameRecord } from './types';
+import { hasOpenSlots } from './gameSlots';
+import { maxPlayersForGame } from './maxPlayers';
 
 export const OPEN_GAMES_KEY = 'sn_open_games';
 
@@ -18,20 +20,13 @@ export interface OpenGamesList {
     lastUpdated: number;
 }
 
-/**
- * Create game info object for cache
- */
 export function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
-    const enabledSlots = game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled') ?? [];
-    const maxPlayers =
-        enabledSlots.length > 0 ? Math.max(...enabledSlots.map(s => s.slotIndex)) + 1 : game.players.length;
-
     return {
         gameId: game.gameId,
         status: 'PENDING' as const,
         createdAt: game.createdAt,
         playerCount: game.players.length,
-        maxPlayers,
+        maxPlayers: maxPlayersForGame(game),
         gameType: game.gameType,
         players: game.players,
         pendingConfiguration: game.pendingConfiguration
@@ -39,11 +34,7 @@ export function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
 }
 
 function shouldKeepInOpenCache(game: GameRecord): boolean {
-    if (game.status !== 'PENDING' || !game.pendingConfiguration?.playerSlots) return false;
-    return game.pendingConfiguration.playerSlots.some(slot => {
-        if (slot.type !== 'Open') return false;
-        return !game.players.some(p => p.slotIndex === slot.slotIndex);
-    });
+    return game.status === 'PENDING' && hasOpenSlots(game);
 }
 
 const helpers = createOpenGamesCacheHelpers<GameRecord, OpenGamesList['games'][0]>({

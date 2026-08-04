@@ -1,6 +1,7 @@
 import type { GameRecord } from './types';
 import { GameStatsService } from './GameStatsService';
 
+/** Local COMPLETED path; room games record completion via SnakeRoom.onGameCompleted. */
 export async function recordGameStatsAfterSave(
     platform: App.Platform,
     game: GameRecord,
@@ -9,7 +10,7 @@ export async function recordGameStatsAfterSave(
     const statsService = GameStatsService.create(platform);
 
     if (game.status === 'ACTIVE' && previousStatus !== 'ACTIVE') {
-        await statsService.recordGameStarted();
+        await statsService.recordGameStarted(game);
         return;
     }
 

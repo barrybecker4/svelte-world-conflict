@@ -8,6 +8,8 @@ import type { SnakeAction } from '$lib/game/actions/types';
 import { isSnakeQuiescent } from '$lib/game/simulation/quiescence';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { hashSnakeState } from '$lib/game/state/hashSnakeState';
+import { parseClientAction } from './parseClientAction';
+import { validateResign } from './validateResign';
 
 function cloneSnakeState(state: SnakeState): SnakeState {
     return JSON.parse(JSON.stringify(state)) as SnakeState;
@@ -48,23 +50,7 @@ export const SnakeRoom = defineTickRoomDurableObject<
         isActionIdlePhase: state => state.phase === 'playing',
         createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
     },
-    validateResign(record, slotIndex) {
-        if (!record.gameState) {
-            return { ok: false, status: 400, error: 'Game not active' };
-        }
-        const phase = record.gameState.phase;
-        if (phase !== 'playing' && phase !== 'countdown') {
-            return { ok: false, status: 400, error: 'Game not active' };
-        }
-        const snake = record.gameState.snakes[slotIndex];
-        if (!snake) {
-            return { ok: false, status: 400, error: 'Player not found' };
-        }
-        if (!snake.alive) {
-            return { ok: false, status: 400, error: 'Snake already dead' };
-        }
-        return { ok: true, action: { type: 'resign', slotIndex } };
-    },
+    validateResign,
     getKvNamespace: env => env.SNAKE_KV,
     kvKeyPrefix: 'sn_game:',
     getNotifyWorkerUrl: env => env.SHARED_STATE_WORKER_URL,
@@ -72,20 +58,3 @@ export const SnakeRoom = defineTickRoomDurableObject<
         await GameStatsService.createFromKv(env.SNAKE_KV).recordGameCompleted(record);
     }
 });
-
-function parseClientAction(raw: unknown): SnakeAction | null {
-    if (!raw || typeof raw !== 'object') return null;
-    const action = raw as Record<string, unknown>;
-    const type = action.type;
-    const slotIndex = typeof action.slotIndex === 'number' ? action.slotIndex : null;
-
-    if (type === 'turn' && slotIndex !== null) {
-        const direction = action.direction;
-        if (direction === -1 || direction === 1) {
-            // Server stamps atTick; ignore any client-provided value.
-            return { type: 'turn', slotIndex, direction };
-        }
-    }
-
-    return null;
-}
