@@ -17,6 +17,10 @@ function snap(n: number, min: number, max: number, step: number): number {
     return Number((min + steps * step).toFixed(4));
 }
 
+function pickEnum<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+    return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
 const LEGACY_SPEED: Record<SpeedPreset, number> = {
     slow: 2.5,
     normal: 5,
@@ -32,6 +36,14 @@ function resolveSpeed(raw: unknown, fallback: number): number {
         return LEGACY_SPEED[raw];
     }
     return fallback;
+}
+
+function snapSetting(
+    value: number | undefined,
+    fallback: number,
+    range: { min: number; max: number; step: number }
+): number {
+    return snap(value ?? fallback, range.min, range.max, range.step);
 }
 
 export function defaultGameSettings(): GameSettings {
@@ -50,29 +62,17 @@ export function defaultGameSettings(): GameSettings {
     };
 }
 
+const BOARD_PRESETS = ['small', 'medium', 'large', 'custom'] as const satisfies readonly BoardPreset[];
+const HEAD_ON_MODES = ['mutual', 'longerWins'] as const satisfies readonly HeadOnMode[];
+const FOOD_KINDS = ['apple', 'rat'] as const satisfies readonly FoodKind[];
+
 export function clampGameSettings(partial: Partial<GameSettings> = {}): GameSettings {
     const base = defaultGameSettings();
     const s = SNAKE_CONSTANTS.SETTINGS;
     const custom = SNAKE_CONSTANTS.CUSTOM_BOARD;
 
-    const boardPreset = (
-        ['small', 'medium', 'large', 'custom'] as BoardPreset[]
-    ).includes(partial.boardPreset as BoardPreset)
-        ? (partial.boardPreset as BoardPreset)
-        : base.boardPreset;
-
-    const headOnMode = (['mutual', 'longerWins'] as HeadOnMode[]).includes(
-        partial.headOnMode as HeadOnMode
-    )
-        ? (partial.headOnMode as HeadOnMode)
-        : base.headOnMode;
-
-    const foodKind = (['apple', 'rat'] as FoodKind[]).includes(partial.foodKind as FoodKind)
-        ? (partial.foodKind as FoodKind)
-        : base.foodKind;
-
     return {
-        boardPreset,
+        boardPreset: pickEnum(partial.boardPreset, BOARD_PRESETS, base.boardPreset),
         boardWidth: snap(
             partial.boardWidth ?? custom.width.default,
             custom.width.min,
@@ -86,39 +86,18 @@ export function clampGameSettings(partial: Partial<GameSettings> = {}): GameSett
             1
         ),
         speed: resolveSpeed(partial.speed, base.speed),
-        snakeThickness: snap(
-            partial.snakeThickness ?? base.snakeThickness,
-            s.THICKNESS.min,
-            s.THICKNESS.max,
-            s.THICKNESS.step
+        snakeThickness: snapSetting(partial.snakeThickness, base.snakeThickness, s.THICKNESS),
+        growthPerFood: snapSetting(partial.growthPerFood, base.growthPerFood, s.GROWTH_PER_FOOD),
+        turnAngleDegrees: snapSetting(
+            partial.turnAngleDegrees,
+            base.turnAngleDegrees,
+            s.TURN_ANGLE
         ),
-        growthPerFood: snap(
-            partial.growthPerFood ?? base.growthPerFood,
-            s.GROWTH_PER_FOOD.min,
-            s.GROWTH_PER_FOOD.max,
-            s.GROWTH_PER_FOOD.step
-        ),
-        turnAngleDegrees: snap(
-            partial.turnAngleDegrees ?? base.turnAngleDegrees,
-            s.TURN_ANGLE.min,
-            s.TURN_ANGLE.max,
-            s.TURN_ANGLE.step
-        ),
-        foodCount: snap(
-            partial.foodCount ?? base.foodCount,
-            s.FOOD_COUNT.min,
-            s.FOOD_COUNT.max,
-            s.FOOD_COUNT.step
-        ),
-        foodKind,
+        foodCount: snapSetting(partial.foodCount, base.foodCount, s.FOOD_COUNT),
+        foodKind: pickEnum(partial.foodKind, FOOD_KINDS, base.foodKind),
         wrapBoard: typeof partial.wrapBoard === 'boolean' ? partial.wrapBoard : base.wrapBoard,
-        headOnMode,
-        totalRounds: snap(
-            partial.totalRounds ?? base.totalRounds,
-            s.TOTAL_ROUNDS.min,
-            s.TOTAL_ROUNDS.max,
-            s.TOTAL_ROUNDS.step
-        )
+        headOnMode: pickEnum(partial.headOnMode, HEAD_ON_MODES, base.headOnMode),
+        totalRounds: snapSetting(partial.totalRounds, base.totalRounds, s.TOTAL_ROUNDS)
     };
 }
 

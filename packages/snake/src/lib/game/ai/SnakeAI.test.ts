@@ -1,59 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { AiDifficulty, Player, SnakeState } from '$lib/game/entities/gameTypes';
 import { reduceSnake } from '$lib/game/actions/reduce';
+import type { Player } from '$lib/game/entities/gameTypes';
 import { createInitialState } from '$lib/game/state/SnakeStateFactory';
-import { normalizeAngle } from 'multiplayer-framework/shared';
 import { getAiConfig } from './aiDifficultyConfig';
+import { nearestFood } from './scoring';
 import { processSnakeAI } from './SnakeAI';
-
-const humanAndBot = (difficulty: AiDifficulty = 'medium'): Player[] => [
-    { slotIndex: 0, name: 'Human', color: '#f00', isAI: false },
-    { slotIndex: 1, name: 'Bot', color: '#0f0', isAI: true, difficulty }
-];
-
-function playingState(
-    gameId: string,
-    opts: {
-        difficulty?: AiDifficulty;
-        turnAngleDegrees?: number;
-        wrapBoard?: boolean;
-        snakeThickness?: number;
-        boardPreset?: 'small' | 'medium' | 'large';
-        players?: Player[];
-    } = {}
-): SnakeState {
-    const state = createInitialState(gameId, opts.players ?? humanAndBot(opts.difficulty ?? 'hard'), {
-        boardPreset: opts.boardPreset ?? 'small',
-        turnAngleDegrees: opts.turnAngleDegrees ?? 90,
-        snakeThickness: opts.snakeThickness ?? 10,
-        wrapBoard: opts.wrapBoard ?? false,
-        totalRounds: 1,
-        foodCount: 1
-    });
-    state.phase = 'playing';
-    state.countdownTicksRemaining = 0;
-    state.foods = [];
-    return state;
-}
-
-function placeBot(
-    state: SnakeState,
-    slot: number,
-    opts: { x: number; y: number; heading: number; path?: { x: number; y: number }[]; length?: number }
-): void {
-    const snake = state.snakes[slot]!;
-    snake.heading = opts.heading;
-    snake.alive = true;
-    snake.path = opts.path ?? [
-        { x: opts.x, y: opts.y },
-        { x: opts.x - Math.cos(opts.heading) * 40, y: opts.y - Math.sin(opts.heading) * 40 }
-    ];
-    if (opts.length != null) snake.length = opts.length;
-}
-
-function headingDelta(from: number, to: number): number {
-    return normalizeAngle(to - from);
-}
+import { headingDelta, humanAndBot, placeBot, playingState } from './testHelpers';
 
 describe('processSnakeAI', () => {
     describe('existing regressions', () => {
@@ -572,6 +524,25 @@ describe('processSnakeAI', () => {
             const before = snake.heading;
             processSnakeAI(state);
             expect(snake.heading).toBe(before);
+        });
+    });
+
+    describe('wrap-aware food targeting', () => {
+        it('nearestFood prefers toroidal neighbor over far Euclidean food', () => {
+            const state = playingState('sn-wrap-food', {
+                wrapBoard: true,
+                boardPreset: 'small'
+            });
+            const w = state.gameplaySettings.arenaWidth;
+            const h = state.gameplaySettings.arenaHeight;
+            placeBot(state, 1, { x: 10, y: h / 2, heading: 0 });
+            // Far in Euclidean space, near via wrap
+            state.foods = [
+                { id: 1, x: w / 2, y: h / 2, kind: 'apple' },
+                { id: 2, x: w - 5, y: h / 2, kind: 'apple' }
+            ];
+            const nearest = nearestFood(state, state.snakes[1]!.path[0]!);
+            expect(nearest?.id).toBe(2);
         });
     });
 });

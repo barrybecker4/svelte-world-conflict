@@ -123,4 +123,91 @@ describe('snake rounds / collisions', () => {
         expect(a.alive).toBe(true);
         expect(b.alive).toBe(false);
     });
+
+    it('longerWins equal-length head-on kills both', () => {
+        const state = createInitialState('sn-long-eq', players, {
+            boardPreset: 'small',
+            snakeThickness: 10,
+            headOnMode: 'longerWins',
+            totalRounds: 1,
+            wrapBoard: true
+        });
+        state.phase = 'playing';
+        const a = state.snakes[0]!;
+        const b = state.snakes[1]!;
+        a.path = [
+            { x: 100, y: 100 },
+            { x: 80, y: 100 }
+        ];
+        b.path = [
+            { x: 105, y: 100 },
+            { x: 125, y: 100 }
+        ];
+        a.length = 30;
+        b.length = 30;
+
+        resolveCollisions(state);
+
+        expect(a.alive).toBe(false);
+        expect(b.alive).toBe(false);
+    });
+
+    it('kills on self-collision beyond neck grace', () => {
+        const state = createInitialState('sn-self', players, {
+            boardPreset: 'small',
+            snakeThickness: 10,
+            totalRounds: 1,
+            wrapBoard: true
+        });
+        state.phase = 'playing';
+        const a = state.snakes[0]!;
+        // Head into own body well past neck skip (1.5 * thickness = 15)
+        a.path = [
+            { x: 100, y: 100 },
+            { x: 100, y: 120 },
+            { x: 140, y: 120 },
+            { x: 140, y: 100 },
+            { x: 100, y: 100 }
+        ];
+        a.length = 160;
+        // Place head slightly into the far segment
+        a.path[0] = { x: 120, y: 100 };
+
+        resolveCollisions(state);
+
+        expect(a.alive).toBe(false);
+        expect(state.deathInfo[0]?.cause).toBe('self');
+    });
+
+    it('records wrap-aware midpoint for head-on across seam', () => {
+        const state = createInitialState('sn-wrap-mid', players, {
+            boardPreset: 'small',
+            snakeThickness: 10,
+            headOnMode: 'mutual',
+            totalRounds: 1,
+            wrapBoard: true
+        });
+        state.phase = 'playing';
+        const w = state.gameplaySettings.arenaWidth;
+        const a = state.snakes[0]!;
+        const b = state.snakes[1]!;
+        a.path = [
+            { x: 2, y: 100 },
+            { x: 22, y: 100 }
+        ];
+        b.path = [
+            { x: w - 2, y: 100 },
+            { x: w - 22, y: 100 }
+        ];
+        a.length = 20;
+        b.length = 20;
+
+        resolveCollisions(state);
+
+        expect(a.alive).toBe(false);
+        expect(b.alive).toBe(false);
+        // Midpoint of shorter wrap path near x=0 / x=w
+        const midX = state.deathInfo[0]!.x;
+        expect(midX < 10 || midX > w - 10).toBe(true);
+    });
 });

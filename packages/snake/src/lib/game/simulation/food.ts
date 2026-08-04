@@ -3,7 +3,7 @@ import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 import {
     distanceToPolylineSkippingNeck,
     isPathBreak,
-    toroidalDistance,
+    pointDistance,
     type PolylineDistanceOptions
 } from './geometry';
 
@@ -22,6 +22,36 @@ function isClearOfSnakes(
     return true;
 }
 
+function tryPlaceFood(
+    state: SnakeState,
+    living: SnakeEntity[],
+    thickness: number,
+    w: number,
+    h: number,
+    wrapBoard: boolean,
+    wrapOpts: PolylineDistanceOptions | undefined,
+    rng: ReturnType<typeof getStateRng>
+): FoodItem | null {
+    const margin = thickness;
+    for (let attempt = 0; attempt < 80; attempt++) {
+        const x = margin + rng.next() * (w - margin * 2);
+        const y = margin + rng.next() * (h - margin * 2);
+        const point = { x, y };
+        if (!isClearOfSnakes(point, living, thickness, wrapOpts)) continue;
+        const overlapsFood = state.foods.some(
+            f => pointDistance(point, f, wrapBoard, w, h) < thickness * 1.5
+        );
+        if (overlapsFood) continue;
+        return {
+            id: state.nextFoodId++,
+            x,
+            y,
+            kind: state.gameplaySettings.foodKind
+        };
+    }
+    return null;
+}
+
 export function spawnFood(state: SnakeState, count: number): void {
     const rng = getStateRng(state);
     const {
@@ -30,35 +60,12 @@ export function spawnFood(state: SnakeState, count: number): void {
         arenaHeight: h,
         wrapBoard
     } = state.gameplaySettings;
-    const margin = thickness;
     const living = Object.values(state.snakes);
     const wrapOpts = wrapBoard ? { wrapWidth: w, wrapHeight: h } : undefined;
 
     for (let n = 0; n < count; n++) {
-        let placed: FoodItem | null = null;
-        for (let attempt = 0; attempt < 80; attempt++) {
-            const x = margin + rng.next() * (w - margin * 2);
-            const y = margin + rng.next() * (h - margin * 2);
-            const point = { x, y };
-            if (!isClearOfSnakes(point, living, thickness, wrapOpts)) continue;
-            const overlapsFood = state.foods.some(f => {
-                const d = wrapBoard
-                    ? toroidalDistance(point, f, w, h)
-                    : Math.hypot(f.x - x, f.y - y);
-                return d < thickness * 1.5;
-            });
-            if (overlapsFood) continue;
-            placed = {
-                id: state.nextFoodId++,
-                x,
-                y,
-                kind: state.gameplaySettings.foodKind
-            };
-            break;
-        }
-        if (placed) {
-            state.foods.push(placed);
-        }
+        const placed = tryPlaceFood(state, living, thickness, w, h, wrapBoard, wrapOpts, rng);
+        if (placed) state.foods.push(placed);
     }
 
     persistRngState(state, rng);
@@ -77,20 +84,17 @@ export function tryEatFood(state: SnakeState, snake: SnakeEntity): boolean {
 
     for (let i = 0; i < state.foods.length; i++) {
         const food = state.foods[i]!;
-        const d = wrapBoard
-            ? toroidalDistance(head, food, w, h)
-            : Math.hypot(head.x - food.x, head.y - food.y);
-        if (d <= eatR) {
-            state.foods.splice(i, 1);
-            snake.length +=
-                state.gameplaySettings.growthPerFood * state.gameplaySettings.snakeThickness;
-            const peak = state.peakLength[snake.slotIndex] ?? 0;
-            if (snake.length > peak) {
-                state.peakLength[snake.slotIndex] = snake.length;
-            }
-            ensureFoodCount(state);
-            return true;
+        if (pointDistance(head, food, wrapBoard, w, h) > eatR) continue;
+
+        state.foods.splice(i, 1);
+        snake.length +=
+            state.gameplaySettings.growthPerFood * state.gameplaySettings.snakeThickness;
+        const peak = state.peakLength[snake.slotIndex] ?? 0;
+        if (snake.length > peak) {
+            state.peakLength[snake.slotIndex] = snake.length;
         }
+        ensureFoodCount(state);
+        return true;
     }
     return false;
 }

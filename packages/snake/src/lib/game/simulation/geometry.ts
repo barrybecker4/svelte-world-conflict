@@ -139,6 +139,38 @@ export function toroidalDistance(
     return Math.hypot(dx, dy);
 }
 
+/** Euclidean or toroidal distance between two points. */
+export function pointDistance(
+    a: Point,
+    b: Point,
+    wrap: boolean,
+    width: number,
+    height: number
+): number {
+    if (wrap) return toroidalDistance(a, b, width, height);
+    return dist(a, b);
+}
+
+/** Midpoint between heads; wraps the shorter toroidal path when wrap is on. */
+export function pointMidpoint(
+    a: Point,
+    b: Point,
+    wrap: boolean,
+    width: number,
+    height: number
+): Point {
+    if (!wrap) {
+        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
+    let dx = b.x - a.x;
+    let dy = b.y - a.y;
+    if (dx > width / 2) dx -= width;
+    else if (dx < -width / 2) dx += width;
+    if (dy > height / 2) dy -= height;
+    else if (dy < -height / 2) dy += height;
+    return wrapPoint({ x: a.x + dx / 2, y: a.y + dy / 2 }, width, height);
+}
+
 export interface PolylineDistanceOptions {
     wrapWidth?: number;
     wrapHeight?: number;

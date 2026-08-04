@@ -5,17 +5,20 @@ import { tryEatFood } from './food';
 import { trimPolylineToLength } from './geometry';
 import { advanceFromInterstitial, checkRoundEnd } from './rounds';
 
-function moveSnakes(state: SnakeState): void {
+function tickFades(state: SnakeState): void {
+    for (const snake of Object.values(state.snakes)) {
+        if (!snake.alive && snake.fadeTicksRemaining > 0) {
+            snake.fadeTicksRemaining -= 1;
+        }
+    }
+}
+
+function moveLivingSnakes(state: SnakeState): void {
     const dt = SNAKE_CONSTANTS.TICK_MS / 1000;
     const step = state.gameplaySettings.speedUnitsPerSec * dt;
 
     for (const snake of Object.values(state.snakes)) {
-        if (!snake.alive) {
-            if (snake.fadeTicksRemaining > 0) {
-                snake.fadeTicksRemaining -= 1;
-            }
-            continue;
-        }
+        if (!snake.alive) continue;
 
         const head = snake.path[0]!;
         const nx = head.x + Math.cos(snake.heading) * step;
@@ -27,29 +30,32 @@ function moveSnakes(state: SnakeState): void {
     }
 }
 
+function tickCountdown(state: SnakeState): void {
+    state.countdownTicksRemaining -= 1;
+    if (state.countdownTicksRemaining <= 0) {
+        state.phase = 'playing';
+        state.countdownTicksRemaining = 0;
+    }
+}
+
+function tickInterstitial(state: SnakeState): void {
+    state.interstitialTicksRemaining -= 1;
+    tickFades(state);
+    if (state.interstitialTicksRemaining <= 0) {
+        advanceFromInterstitial(state);
+    }
+}
+
 export function simulateTick(state: SnakeState): void {
     state.tick += 1;
 
     if (state.phase === 'countdown') {
-        state.countdownTicksRemaining -= 1;
-        if (state.countdownTicksRemaining <= 0) {
-            state.phase = 'playing';
-            state.countdownTicksRemaining = 0;
-        }
+        tickCountdown(state);
         return;
     }
 
     if (state.phase === 'interstitial') {
-        state.interstitialTicksRemaining -= 1;
-        // Still tick fades during interstitial
-        for (const snake of Object.values(state.snakes)) {
-            if (!snake.alive && snake.fadeTicksRemaining > 0) {
-                snake.fadeTicksRemaining -= 1;
-            }
-        }
-        if (state.interstitialTicksRemaining <= 0) {
-            advanceFromInterstitial(state);
-        }
+        tickInterstitial(state);
         return;
     }
 
@@ -57,8 +63,8 @@ export function simulateTick(state: SnakeState): void {
         return;
     }
 
-    // playing
-    moveSnakes(state);
+    moveLivingSnakes(state);
+    tickFades(state);
     resolveCollisions(state);
     checkRoundEnd(state);
 }

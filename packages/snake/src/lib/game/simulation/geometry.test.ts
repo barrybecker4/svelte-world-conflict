@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
     createPathBreak,
     dist,
+    distanceToPolylineSkippingNeck,
     isPathBreak,
+    pointDistance,
+    pointMidpoint,
     polylineLength,
     trimPolylineToLength,
-    wrapPoint,
-    distanceToPolylineSkippingNeck
+    wrapPoint
 } from './geometry';
 
 describe('geometry', () => {
@@ -87,5 +89,16 @@ describe('geometry', () => {
         const restored = JSON.parse(JSON.stringify(path)) as typeof path;
         expect(isPathBreak(restored[1]!)).toBe(true);
         expect(polylineLength(restored)).toBe(0);
+    });
+
+    it('pointDistance uses toroidal metric when wrap is on', () => {
+        expect(pointDistance({ x: 1, y: 0 }, { x: 9, y: 0 }, false, 10, 10)).toBe(8);
+        expect(pointDistance({ x: 1, y: 0 }, { x: 9, y: 0 }, true, 10, 10)).toBe(2);
+    });
+
+    it('pointMidpoint wraps across the seam', () => {
+        const mid = pointMidpoint({ x: 1, y: 5 }, { x: 9, y: 5 }, true, 10, 10);
+        expect(mid.x).toBeCloseTo(0, 5);
+        expect(mid.y).toBeCloseTo(5, 5);
     });
 });
