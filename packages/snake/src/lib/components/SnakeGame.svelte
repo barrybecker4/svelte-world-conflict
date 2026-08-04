@@ -6,7 +6,7 @@
     import { createTickRoomMatchSession, type TickRoomMatchSession } from 'multiplayer-framework/client';
     import type { SnakeState } from '$lib/game/entities/gameTypes';
     import type { SnakeAction } from '$lib/game/actions/types';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { GameApiClient } from '$lib/client/api/GameApiClient';
     import { SnakeRoomWebSocketClient } from '$lib/client/websocket/SnakeRoomWebSocketClient';
     import { SnakeSyncClient, cloneGameState } from '$lib/client/sync/SnakeSyncClient';
     import { InputHandler } from '$lib/client/input/InputHandler';

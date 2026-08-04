@@ -7,23 +7,29 @@ export function getNextSlotIndex(slots: PlayerSlot[]): number {
     for (let i = 0; i < SNAKE_CONSTANTS.MAX_PLAYERS; i++) {
         if (!used.has(i)) return i;
     }
-    return SNAKE_CONSTANTS.MAX_PLAYERS - 1;
+    throw new Error('No free player slot');
 }
 
 export function createDefaultSlots(playerName: string): PlayerSlot[] {
     return [{ slotIndex: 0, type: 'Set', name: playerName }];
 }
 
-export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
+function tryAppend(slots: PlayerSlot[], create: (slotIndex: number) => PlayerSlot): PlayerSlot[] | null {
     if (slots.length >= SNAKE_CONSTANTS.MAX_PLAYERS) return null;
-    const idx = getNextSlotIndex(slots);
-    return [...slots, { slotIndex: idx, type: 'Open' }];
+    return [...slots, create(getNextSlotIndex(slots))];
+}
+
+export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
+    return tryAppend(slots, slotIndex => ({ slotIndex, type: 'Open' }));
 }
 
 export function addAISlot(slots: PlayerSlot[]): PlayerSlot[] | null {
-    if (slots.length >= SNAKE_CONSTANTS.MAX_PLAYERS) return null;
-    const idx = getNextSlotIndex(slots);
-    return [...slots, { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'easy' }];
+    return tryAppend(slots, slotIndex => ({
+        slotIndex,
+        type: 'AI',
+        name: getPlayerDefaultName(slotIndex),
+        difficulty: 'easy'
+    }));
 }
 
 export function removeSlot(slots: PlayerSlot[], slotIndex: number): PlayerSlot[] | null {
@@ -31,10 +37,16 @@ export function removeSlot(slots: PlayerSlot[], slotIndex: number): PlayerSlot[]
     return slots.filter(s => s.slotIndex !== slotIndex);
 }
 
-export function setSlotDifficulty(slots: PlayerSlot[], slotIndex: number, difficulty: AiDifficulty): PlayerSlot[] {
+export function setSlotDifficulty(
+    slots: PlayerSlot[],
+    slotIndex: number,
+    difficulty: AiDifficulty
+): PlayerSlot[] {
     return slots.map(s => (s.slotIndex === slotIndex ? { ...s, difficulty } : s));
 }
 
 export function setSlot0Name(slots: PlayerSlot[], name: string): PlayerSlot[] {
-    return slots.map(slot => (slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot));
+    return slots.map(slot =>
+        slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot
+    );
 }

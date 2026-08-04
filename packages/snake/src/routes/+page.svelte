@@ -8,7 +8,7 @@
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { GameApiClient } from '$lib/client/api/GameApiClient';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -118,16 +118,12 @@
         settings: import('$lib/game/entities/gameTypes').GameSettings;
     }) {
         try {
-            const result = (await GameApiClient.createGame({
+            const result = await GameApiClient.createGame({
                 playerName,
                 gameType: 'MULTIPLAYER',
                 playerSlots: detail.playerSlots,
                 settings: detail.settings
-            })) as {
-                gameId: string;
-                player: { slotIndex: number; name: string };
-                status: string;
-            };
+            });
 
             saveGameCreator(result.gameId, {
                 playerId: result.player.slotIndex.toString(),

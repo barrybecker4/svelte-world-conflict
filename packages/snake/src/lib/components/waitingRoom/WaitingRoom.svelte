@@ -1,7 +1,7 @@
 <script lang="ts">
     import { WaitingRoomShell, createPendingSlotInfoBuilder, type WaitingRoomAdapter } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { GameApiClient } from '$lib/client/api/GameApiClient';
     import {
         loadGameCreator,
         clearGameCreator,
@@ -48,12 +48,8 @@
             savePlayerName
         },
         game: {
-            getGame: gameIdArg =>
-                GameApiClient.getGame(gameIdArg) as Promise<{ status: string } & PendingGameData>,
-            joinGame: (gameIdArg, name) =>
-                GameApiClient.joinGame(gameIdArg, name) as ReturnType<
-                    WaitingRoomAdapter<PendingGameData>['game']['joinGame']
-                >,
+            getGame: gameIdArg => GameApiClient.getGame(gameIdArg),
+            joinGame: (gameIdArg, name) => GameApiClient.joinGame(gameIdArg, name),
             startGame: async gameIdArg => {
                 const creator = loadGameCreator(gameIdArg);
                 if (creator == null || typeof creator.playerSlotIndex !== 'number') {

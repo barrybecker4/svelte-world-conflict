@@ -43,13 +43,11 @@ export class InputHandler {
         if (e.repeat) return;
 
         const direction = turnDirectionFromKeyboardEvent(e);
-        if (direction === null && !shouldPreventGameKey(e)) return;
+        const prevent = shouldPreventGameKey(e);
+        if (direction === null && !prevent) return;
 
         this.maybeUnlock();
-        if (shouldPreventGameKey(e)) {
-            e.preventDefault();
-        }
-
+        if (prevent) e.preventDefault();
         if (direction === null || !this.enabled || !this.callback) return;
         this.callback(direction);
     }

@@ -1,0 +1,88 @@
+import type { PendingGameData, SnakeState } from '$lib/game/entities/gameTypes';
+
+export interface CreateGameResponse {
+    gameId: string;
+    status: string;
+    playMode?: string;
+    player: { slotIndex: number; name: string };
+    playerSlotIndex?: number;
+    message?: string;
+}
+
+export interface JoinGameResponse {
+    success: boolean;
+    player?: { slotIndex: number; name: string };
+    gameStarted?: boolean;
+    error?: string;
+}
+
+export interface OpenGamesResponse {
+    games: Record<string, unknown>[];
+}
+
+export class GameApiClient {
+    private static async request<T>(
+        url: string,
+        options?: RequestInit,
+        errorMessage = 'API request failed'
+    ): Promise<T> {
+        const response = await fetch(url, options);
+        if (!response.ok) {
+            const error = (await response.json().catch(() => ({}))) as { error?: string };
+            throw new Error(error.error || errorMessage);
+        }
+        return response.json();
+    }
+
+    private static postJson<T>(url: string, body: unknown, errorMessage: string): Promise<T> {
+        return this.request(
+            url,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            },
+            errorMessage
+        );
+    }
+
+    static createGame(request: Record<string, unknown>): Promise<CreateGameResponse> {
+        return this.postJson('/api/game/new', request, 'Failed to create game');
+    }
+
+    static getGame(gameId: string): Promise<{ status: string } & PendingGameData> {
+        return this.request(`/api/game/${gameId}`, undefined, 'Failed to get game');
+    }
+
+    static joinGame(gameId: string, playerName: string): Promise<JoinGameResponse> {
+        return this.postJson(`/api/game/${gameId}/join`, { playerName }, 'Failed to join game');
+    }
+
+    static startGame(gameId: string, playerSlotIndex: number): Promise<void> {
+        return this.postJson(
+            `/api/game/${gameId}/start`,
+            { playerSlotIndex },
+            'Failed to start game'
+        );
+    }
+
+    static getOpenGames(): Promise<OpenGamesResponse> {
+        return this.request('/api/games/open');
+    }
+
+    static leaveGame(gameId: string, slotIndex: number): Promise<void> {
+        return this.postJson(`/api/game/${gameId}/leave`, { slotIndex }, 'Failed to leave game');
+    }
+
+    static resign(gameId: string, slotIndex: number): Promise<void> {
+        return this.postJson(`/api/game/${gameId}/resign`, { slotIndex }, 'Failed to resign');
+    }
+
+    static completeLocalGame(gameId: string, gameState: SnakeState): Promise<void> {
+        return this.postJson(
+            `/api/game/${gameId}/complete`,
+            { gameState },
+            'Failed to complete local game'
+        );
+    }
+}

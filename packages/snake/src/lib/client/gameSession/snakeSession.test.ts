@@ -17,6 +17,22 @@ describe('snakeSession effects', () => {
         expect(formatCountdownText('countdown', 60)).toBe('3');
         expect(formatCountdownText('countdown', 0)).toBe('GO!');
         expect(formatCountdownText('playing', 0)).toBe('');
+        expect(formatCountdownText('interstitial', 0)).toBe('Next round…');
+    });
+
+    it('throws when eliminated without deathInfo', () => {
+        const prev = createInitialState('sn-fx-missing', players, {
+            boardPreset: 'small',
+            totalRounds: 1
+        });
+        const next = cloneState(prev);
+        next.snakes[0]!.alive = false;
+        next.eliminated = [0];
+        next.deathInfo = {};
+
+        expect(() => computeStateUpdateEffects(prev, next, new Set())).toThrow(
+            /Missing deathInfo for eliminated slot 0/
+        );
     });
 
     it('detects food eaten by removed food ids', () => {

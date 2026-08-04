@@ -6,12 +6,9 @@ import {
     type ActionSyncApplyResult,
     type ActionSyncClient
 } from 'multiplayer-framework/shared';
+import { cloneGameState } from './cloneGameState';
 
-/** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
- *  JSON round-trip: game state is JSON-serializable and this works on Svelte $state/$props proxies. */
-export function cloneGameState(state: SnakeState): SnakeState {
-    return JSON.parse(JSON.stringify(state)) as SnakeState;
-}
+export { cloneGameState } from './cloneGameState';
 
 export interface SnakeSyncState {
     state: SnakeState | null;
@@ -32,7 +29,7 @@ export class SnakeSyncClient {
     }
 
     onStateChange(callback: (state: SnakeState, prev: SnakeState | null) => void): void {
-        this.client.onStateChange((state, prev) => callback(state, prev));
+        this.client.onStateChange(callback);
     }
 
     applySnapshot(gameState: SnakeState, seq: number, lastUpdateAt?: number): void {

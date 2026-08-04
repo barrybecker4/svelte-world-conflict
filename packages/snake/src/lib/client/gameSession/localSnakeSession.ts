@@ -22,37 +22,36 @@ export function createLocalSnakeSession(options: {
     let timer: ReturnType<typeof setInterval> | null = null;
     let finishedReported = false;
 
+    function reportFinishedIfNeeded(): void {
+        const next = options.sync.getSnapshot().state;
+        if (next?.phase !== 'finished' || finishedReported) return;
+        finishedReported = true;
+        options.onFinished(next);
+    }
+
     function apply(action: SnakeAction): void {
         const snap = options.sync.getSnapshot();
         if (!snap.state || snap.state.phase === 'finished') return;
 
         if (action.type === 'tickFrame') {
             options.sync.applyLocalAction(action);
-        } else {
-            const result = options.sync.applyAction(snap.localSeq + 1, action);
-            if (result !== 'ok') return;
+        } else if (options.sync.applyAction(snap.localSeq + 1, action) !== 'ok') {
+            return;
         }
 
-        const next = options.sync.getSnapshot().state;
-        if (next?.phase === 'finished' && !finishedReported) {
-            finishedReported = true;
-            options.onFinished(next);
-        }
+        reportFinishedIfNeeded();
     }
 
     return {
         start() {
             if (timer !== null) return;
-            timer = setInterval(() => {
-                apply({ type: 'tickFrame' });
-            }, tickMs);
+            timer = setInterval(() => apply({ type: 'tickFrame' }), tickMs);
         },
 
         destroy() {
-            if (timer !== null) {
-                clearInterval(timer);
-                timer = null;
-            }
+            if (timer === null) return;
+            clearInterval(timer);
+            timer = null;
         },
 
         submit(action: SnakeAction) {
