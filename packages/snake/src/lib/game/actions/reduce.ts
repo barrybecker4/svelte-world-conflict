@@ -37,7 +37,8 @@ export function reduceSnake(state: SnakeState, action: SnakeAction): SnakeState 
         case 'tickFrame':
             processSnakeAI(state);
             simulateTick(state);
-            break;
+            // Client-driven rooms sequence only non-tick actions; sim progress is `state.tick`.
+            return state;
         case 'resign':
             applyResign(state, action.slotIndex);
             break;

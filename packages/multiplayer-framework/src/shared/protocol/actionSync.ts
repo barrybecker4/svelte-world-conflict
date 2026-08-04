@@ -7,6 +7,10 @@ import type { BaseMessage, GameStateMessage } from './messages';
 export interface GameSnapshotMessage<TState = unknown> extends GameStateMessage<TState> {
     type: 'gameSnapshot';
     seq: number;
+    /** Present when the room uses client-driven ticks (action relay). */
+    tickDrive?: 'server' | 'client';
+    matchStartAt?: number;
+    tickMs?: number;
 }
 
 export interface GameActionMessage<TAction = unknown> extends BaseMessage {

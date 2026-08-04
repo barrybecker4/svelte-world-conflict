@@ -43,6 +43,14 @@ export class SnakeSyncClient {
         return this.client.applyAction(seq, action, lastUpdateAt);
     }
 
+    advanceSeq(seq: number): ActionSyncApplyResult {
+        return this.client.advanceSeq(seq);
+    }
+
+    applyLocalAction(action: SnakeAction): void {
+        this.client.applyLocalAction(action);
+    }
+
     reset(initial: SnakeState, seq?: number): void {
         this.client.reset(initial, seq);
     }

@@ -1,4 +1,12 @@
 import { createGameNotifier } from '../../shared/notify/gameNotifier';
+import {
+    catchUpClientDriveState,
+    rebuildClientDriveLive,
+    stampAtTick,
+    stripAtTick,
+    TICK_ROOM_CLIENT_DRIVE_KEY,
+    type ClientDrivePersisted
+} from './clientDrive';
 import type {
     TickRoomAdapter,
     TickRoomActionBase,
@@ -40,6 +48,11 @@ export function createTickRoomHost<
     const jitterWarnMs = adapter.alarmJitterWarnMs ?? 25;
     const idleCheckMs = 1000;
     const log = adapter.roomName;
+    const isClientDrive = adapter.tickDrive === 'client';
+
+    if (isClientDrive && (!adapter.cloneState || !adapter.getSimTick)) {
+        throw new Error(`[${log}] tickDrive client requires cloneState and getSimTick`);
+    }
 
     let gameRecord: TRecord | null = null;
     let running = false;
@@ -48,9 +61,11 @@ export function createTickRoomHost<
     let lastDoPersistAt = 0;
     let lastHumanActionAt: number | null = null;
     const lastPresenceBySlot = new Map<number, number>();
-    /** Tracks whether we were last in an action-idle phase (for enter-edge clock reset). */
     let actionIdlePhaseActive = false;
     const sessions = new Map<string, RoomSession>();
+
+    let clientDrive: ClientDrivePersisted<TState, TAction> | null = null;
+    let actionCursor = 0;
 
     function json(body: unknown, status = 200): Response {
         return new Response(JSON.stringify(body), {
@@ -94,6 +109,92 @@ export function createTickRoomHost<
         await ports.kv.put(key, JSON.stringify(record));
     }
 
+    function currentAtTick(): number {
+        if (!clientDrive) return 0;
+        return Math.max(0, Math.floor((now() - clientDrive.matchStartAt) / adapter.tickMs));
+    }
+
+    function snapshotExtras(): Record<string, unknown> {
+        if (!isClientDrive || !clientDrive) return {};
+        return {
+            tickDrive: 'client',
+            matchStartAt: clientDrive.matchStartAt,
+            tickMs: adapter.tickMs
+        };
+    }
+
+    async function persistClientDrive(): Promise<void> {
+        if (!clientDrive) return;
+        await storage.put(TICK_ROOM_CLIENT_DRIVE_KEY, clientDrive);
+    }
+
+    async function persistGameRecord(): Promise<void> {
+        if (!gameRecord) return;
+        await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+        lastDoPersistAt = now();
+        if (isClientDrive) {
+            await persistClientDrive();
+        }
+    }
+
+    function catchUpLiveTo(targetTick: number): void {
+        if (!isClientDrive || !clientDrive || !gameRecord?.gameState) return;
+        const live = gameRecord.gameState;
+        const cursor = { value: actionCursor };
+        catchUpClientDriveState({
+            live,
+            actions: clientDrive.actions,
+            actionCursor: cursor,
+            targetTick,
+            getSimTick: adapter.getSimTick!,
+            reduce: adapter.reduce,
+            createTickAction: adapter.createTickAction
+        });
+        actionCursor = cursor.value;
+        syncActionIdlePhaseClock(live);
+    }
+
+    function rebuildLive(targetTick: number): void {
+        if (!isClientDrive || !clientDrive || !gameRecord) return;
+        const rebuilt = rebuildClientDriveLive({
+            baseState: clientDrive.baseState,
+            actions: clientDrive.actions,
+            targetTick,
+            cloneState: adapter.cloneState!,
+            getSimTick: adapter.getSimTick!,
+            reduce: adapter.reduce,
+            createTickAction: adapter.createTickAction
+        });
+        gameRecord.gameState = rebuilt.live;
+        actionCursor = rebuilt.actionCursor;
+        syncActionIdlePhaseClock(rebuilt.live);
+    }
+
+    async function commitClientDriveAction(action: TAction): Promise<void> {
+        if (!clientDrive || !gameRecord?.gameState) return;
+
+        const atTick = currentAtTick();
+        const stamped = stampAtTick(stripAtTick(action), atTick);
+        clientDrive.actions.push({ atTick, action: stamped });
+
+        const liveTick = adapter.getSimTick!(gameRecord.gameState);
+        if (atTick < liveTick) {
+            rebuildLive(currentAtTick());
+        } else {
+            catchUpLiveTo(atTick);
+        }
+
+        const state = gameRecord.gameState!;
+        gameRecord.lastUpdateAt = now();
+        await persistGameRecord();
+        broadcastGameAction(stamped, state.actionSeq);
+
+        if (state.phase === 'finished') {
+            await broadcastSnapshot();
+            await finishGame();
+        }
+    }
+
     async function ensureLoaded(): Promise<void> {
         if (gameRecord) return;
         const stored = await storage.get<TRecord>(TICK_ROOM_STORAGE_KEY);
@@ -101,8 +202,17 @@ export function createTickRoomHost<
             adapter.migrateRecord?.(stored);
             gameRecord = stored;
             running = stored.status === 'ACTIVE' && stored.gameState?.phase !== 'finished';
+            if (isClientDrive) {
+                const drive = await storage.get<ClientDrivePersisted<TState, TAction>>(
+                    TICK_ROOM_CLIENT_DRIVE_KEY
+                );
+                if (drive) {
+                    clientDrive = drive;
+                    rebuildLive(currentAtTick());
+                }
+            }
             if (running && stored.gameState && lastHumanActionAt === null) {
-                seedIdleClocks(stored.gameState);
+                seedIdleClocks(gameRecord.gameState ?? stored.gameState);
             }
             if (running) {
                 await scheduleNextTickIfActive();
@@ -130,11 +240,6 @@ export function createTickRoomHost<
         actionIdlePhaseActive = false;
     }
 
-    /**
-     * Action idle must measure time spent while humans are expected to act.
-     * Interstitial/countdown wall-clock must not count — reset on phase enter so a new
-     * round cannot force-finish immediately after a long previous round of spectating.
-     */
     function syncActionIdlePhaseClock(state: TState): void {
         const policy = adapter.idleTimeout;
         if (!policy?.actionMs) return;
@@ -158,8 +263,6 @@ export function createTickRoomHost<
             .getPlayerSlots(state)
             .filter(slot => policy.isPresenceHuman(state, slot));
 
-        // No presence-tracked humans (e.g. sole human just died): do not vacuous-timeout;
-        // let normal win/round logic finish. All-AI rooms rely on action idle / natural end.
         if (tracked.length === 0) return false;
 
         return tracked.every(slot => {
@@ -188,6 +291,10 @@ export function createTickRoomHost<
         const policy = adapter.idleTimeout;
         if (!policy || !gameRecord?.gameState) return false;
 
+        if (isClientDrive) {
+            catchUpLiveTo(currentAtTick());
+        }
+
         const state = gameRecord.gameState;
         if (state.phase === 'finished') return false;
 
@@ -197,6 +304,11 @@ export function createTickRoomHost<
         if (!isPresenceExpired(state, t) && !isActionExpired(state, t)) return false;
 
         const action = policy.createIdleTimeoutAction();
+        if (isClientDrive) {
+            await commitClientDriveAction(action);
+            return true;
+        }
+
         adapter.reduce(state, action);
         gameRecord.lastUpdateAt = t;
         await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
@@ -216,12 +328,18 @@ export function createTickRoomHost<
         const alarm = await storage.getAlarm();
         if (alarm !== null) return;
 
+        if (isClientDrive) {
+            if (adapter.idleTimeout) {
+                await storage.setAlarm(now() + idleCheckMs);
+            }
+            return;
+        }
+
         if (!adapter.isQuiescent(gameRecord.gameState)) {
             await storage.setAlarm(now() + adapter.tickMs);
             return;
         }
 
-        // Sim paused, but idle policy still needs wall-clock checks.
         if (adapter.idleTimeout) {
             await storage.setAlarm(now() + idleCheckMs);
         }
@@ -234,7 +352,8 @@ export function createTickRoomHost<
             gameId: record.gameId,
             gameState: record.gameState,
             seq: record.gameState.actionSeq,
-            lastUpdateAt: record.lastUpdateAt
+            lastUpdateAt: record.lastUpdateAt,
+            ...snapshotExtras()
         });
     }
 
@@ -246,7 +365,8 @@ export function createTickRoomHost<
             gameId: gameRecord.gameId,
             gameState: gameRecord.gameState,
             seq: gameRecord.gameState.actionSeq,
-            lastUpdateAt: gameRecord.lastUpdateAt
+            lastUpdateAt: gameRecord.lastUpdateAt,
+            ...snapshotExtras()
         };
 
         broadcastToSessions(message);
@@ -286,8 +406,6 @@ export function createTickRoomHost<
 
         broadcastToSessions(message);
 
-        // tickFrame is delivered only via the room WebSocket; skip shared-worker notify
-        // so production ticks are not blocked on cross-worker HTTP.
         if (action.type !== 'tickFrame') {
             notifySharedGameAction(action, seq);
         }
@@ -303,6 +421,7 @@ export function createTickRoomHost<
             await adapter.onGameCompleted({ record: gameRecord, env });
         }
         await storage.delete(TICK_ROOM_STORAGE_KEY);
+        await storage.delete(TICK_ROOM_CLIENT_DRIVE_KEY);
 
         if (gameRecord.gameState) {
             await broadcastSnapshot();
@@ -315,6 +434,8 @@ export function createTickRoomHost<
         }
 
         clearIdleClocks();
+        clientDrive = null;
+        actionCursor = 0;
         gameRecord = null;
     }
 
@@ -388,12 +509,27 @@ export function createTickRoomHost<
 
         gameRecord = incoming;
         seedIdleClocks(incomingState);
-        await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
-        lastDoPersistAt = now();
+
+        if (isClientDrive) {
+            const startAt = now();
+            clientDrive = {
+                matchStartAt: startAt,
+                baseState: adapter.cloneState!(incomingState),
+                actions: []
+            };
+            actionCursor = 0;
+            await persistGameRecord();
+        } else {
+            await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+            lastDoPersistAt = now();
+        }
 
         if (!running) {
             running = true;
-            await storage.setAlarm(now() + adapter.tickMs);
+            const firstAlarmMs = isClientDrive ? idleCheckMs : adapter.tickMs;
+            if (!isClientDrive || adapter.idleTimeout) {
+                await storage.setAlarm(now() + firstAlarmMs);
+            }
         }
 
         return json({ message: 'Room started' });
@@ -408,6 +544,9 @@ export function createTickRoomHost<
         await ensureLoaded();
         if (!gameRecord) {
             return json({ gameRecord: null });
+        }
+        if (isClientDrive) {
+            catchUpLiveTo(currentAtTick());
         }
         return json({ gameRecord });
     }
@@ -425,9 +564,18 @@ export function createTickRoomHost<
             return json({ error: 'Game not active' }, 400);
         }
 
+        if (isClientDrive) {
+            catchUpLiveTo(currentAtTick());
+        }
+
         const validated = adapter.validateResign(gameRecord, slotIndex);
         if (!validated.ok) {
             return json({ error: validated.error }, validated.status);
+        }
+
+        if (isClientDrive) {
+            await commitClientDriveAction(validated.action);
+            return json({ success: true });
         }
 
         const state = gameRecord.gameState;
@@ -486,13 +634,30 @@ export function createTickRoomHost<
             return;
         }
 
-        const state = gameRecord.gameState;
-        adapter.reduce(state, action);
         const t = now();
-        gameRecord.lastUpdateAt = t;
-
         const policy = adapter.idleTimeout;
         const actionSlot = action.slotIndex ?? session.slotIndex;
+
+        if (isClientDrive) {
+            catchUpLiveTo(currentAtTick());
+            if (
+                policy &&
+                actionSlot !== null &&
+                gameRecord.gameState &&
+                policy.getPlayerSlots(gameRecord.gameState).includes(actionSlot) &&
+                policy.isPresenceHuman(gameRecord.gameState, actionSlot)
+            ) {
+                lastHumanActionAt = t;
+                notePresence(actionSlot);
+            }
+            await commitClientDriveAction(action);
+            return;
+        }
+
+        const state = gameRecord.gameState;
+        adapter.reduce(state, action);
+        gameRecord.lastUpdateAt = t;
+
         if (
             policy &&
             actionSlot !== null &&
@@ -509,6 +674,36 @@ export function createTickRoomHost<
         await scheduleNextTickIfActive();
     }
 
+    async function handleReportFinished(
+        sessionId: string,
+        data: Record<string, unknown>
+    ): Promise<void> {
+        if (!isClientDrive) {
+            sendToSession(sessionId, { type: 'error', error: 'reportFinished only for client tick drive' });
+            return;
+        }
+
+        await ensureLoaded();
+        if (!gameRecord?.gameState || gameRecord.status !== 'ACTIVE') return;
+
+        catchUpLiveTo(currentAtTick());
+
+        const clientState = data.gameState as TState | undefined;
+        if (gameRecord.gameState.phase === 'finished') {
+            await broadcastSnapshot();
+            await finishGame();
+            return;
+        }
+
+        // Phase 2: trust client finished state; Phase 3 will verify via replay.
+        if (clientState && clientState.phase === 'finished') {
+            gameRecord.gameState = clientState;
+            gameRecord.lastUpdateAt = now();
+            await broadcastSnapshot();
+            await finishGame();
+        }
+    }
+
     async function handleClientMessage(sessionId: string, data: Record<string, unknown>): Promise<void> {
         const session = sessions.get(sessionId);
         if (!session) return;
@@ -522,6 +717,9 @@ export function createTickRoomHost<
             notePresence(slotIndex);
             sendToSession(sessionId, { type: 'subscribed', gameId: session.gameId });
             await ensureLoaded();
+            if (isClientDrive) {
+                catchUpLiveTo(currentAtTick());
+            }
             if (gameRecord?.gameState) {
                 sendSnapshotToSession(sessionId, gameRecord);
             }
@@ -541,6 +739,11 @@ export function createTickRoomHost<
             return;
         }
 
+        if (type === 'reportFinished') {
+            await handleReportFinished(sessionId, data);
+            return;
+        }
+
         if (type === 'unsubscribe') {
             session.slotIndex = null;
             sendToSession(sessionId, { type: 'unsubscribed', gameId: session.gameId });
@@ -549,6 +752,9 @@ export function createTickRoomHost<
 
         if (type === 'requestSnapshot') {
             await ensureLoaded();
+            if (isClientDrive) {
+                catchUpLiveTo(currentAtTick());
+            }
             if (gameRecord?.gameState) {
                 sendSnapshotToSession(sessionId, gameRecord);
             } else {
@@ -631,9 +837,14 @@ export function createTickRoomHost<
             if (!running) return;
 
             try {
-                const timedOut = await applyIdleTimeoutIfNeeded();
-                if (!timedOut) {
-                    await runTick();
+                if (isClientDrive) {
+                    await ensureLoaded();
+                    await applyIdleTimeoutIfNeeded();
+                } else {
+                    const timedOut = await applyIdleTimeoutIfNeeded();
+                    if (!timedOut) {
+                        await runTick();
+                    }
                 }
             } catch (error) {
                 console.error(`[${log}] Tick error for ${ports.gameId}:`, error);

@@ -185,6 +185,36 @@ export class ActionSyncClient<TState, TAction> {
         return 'ok';
     }
 
+    /**
+     * Accept a contiguous seq without reducing (client-drive: buffer action until atTick).
+     */
+    advanceSeq(seq: number): ActionSyncApplyResult {
+        const gap = detectSeqGap(this.syncState.localSeq, seq);
+        if (gap.kind === 'duplicate') {
+            return this.reportStale && seq < this.syncState.localSeq ? 'stale' : 'duplicate';
+        }
+        if (gap.kind === 'gap') {
+            return 'gap';
+        }
+        if (!this.syncState.state) {
+            return 'no_state';
+        }
+        this.syncState.localSeq = seq;
+        return 'ok';
+    }
+
+    /** Reduce locally without seq checks (ticks / buffered atTick actions). */
+    applyLocalAction(action: TAction): void {
+        if (!this.syncState.state) return;
+        const prev = this.capturePrev(this.syncState.state);
+        const next = this.clone(this.syncState.state);
+        this.reduce(next, action);
+        this.syncState.state = next;
+        this.syncState.localSeq = this.getActionSeq(next);
+        this.syncState.prevState = this.prevMode === 'none' ? null : prev;
+        this.notify(next, prev, action);
+    }
+
     async resyncFromRoom(
         loadGame: (gameId: string) => Promise<{
             gameState?: TState;

@@ -20,7 +20,7 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 | **Match** | 1–10 rounds; most round wins wins; tie-break peak length. |
 | **Seat / AI** | Lobby slots: Set, AI (easy/medium/hard), Open, Disabled. |
 | **playMode** | `local` = browser sim (≤1 human); `room` = Tick Room DO. |
-| **SnakeRoom** | Durable Object that owns `playMode: room` ACTIVE matches at 20 Hz. |
+| **SnakeRoom** | Durable Object action relay for `playMode: room` (`tickDrive: client`). |
 
 ## Rules (v1)
 
@@ -33,7 +33,7 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 
 - **PENDING** lobby: Cloudflare KV; shared WebSocket worker (8787) for lobby notify.
 - **ACTIVE `local`**: browser runs `reduceSnake` at 20 Hz; no SnakeRoom. Finish via `POST /api/game/:id/complete` → KV COMPLETED + stats.
-- **ACTIVE `room`**: `SnakeRoom` DO on room worker (port 8794) — authoritative ticks, room WebSocket input/snapshots.
+- **ACTIVE `room`**: `SnakeRoom` DO is an **action relay** (`tickDrive: client`) — stamps `atTick` on turns/resign/idle, sparse idle alarms only (no 20 Hz `tickFrame` fanout). Clients advance ticks locally and `reportFinished` when the match ends.
 - **COMPLETED**: KV only.
 
 Local: `npm run dev -w snake` (Vite 5187 + Pages/KV + room 8794). Solo / solo+AI do not need the room worker. With lobby notify: `npm run dev:full -w snake`.

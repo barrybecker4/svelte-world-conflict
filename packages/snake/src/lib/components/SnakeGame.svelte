@@ -11,6 +11,7 @@
     import { SnakeSyncClient, cloneGameState } from '$lib/client/sync/SnakeSyncClient';
     import { InputHandler } from '$lib/client/input/InputHandler';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import { audioSystem, playSoundSafe, SOUNDS } from '$lib/client/audio';
@@ -160,6 +161,11 @@
                 sync: syncClient,
                 offlineMessage: OFFLINE_MESSAGE,
                 gapLostMessage: GAP_LOST_MESSAGE,
+                clientDrive: {
+                    getSimTick: state => state.tick,
+                    createTickAction: () => ({ type: 'tickFrame' }),
+                    defaultTickMs: SNAKE_CONSTANTS.TICK_MS
+                },
                 onConnected: connected => {
                     isConnected = connected;
                 },

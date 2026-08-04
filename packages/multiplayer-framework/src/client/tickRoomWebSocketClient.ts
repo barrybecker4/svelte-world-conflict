@@ -11,16 +11,22 @@ export interface TickRoomRequestSnapshotMessage extends BaseMessage {
     type: 'requestSnapshot';
 }
 
-export type TickRoomOutgoingMessage<TAction> =
+export interface TickRoomReportFinishedMessage<TGameState> extends BaseMessage {
+    type: 'reportFinished';
+    gameState: TGameState;
+}
+
+export type TickRoomOutgoingMessage<TAction, TGameState = unknown> =
     | TickRoomSubmitActionMessage<TAction>
     | TickRoomRequestSnapshotMessage
+    | TickRoomReportFinishedMessage<TGameState>
     | BaseMessage;
 
 /**
  * Client shell for a Tick Room Host WebSocket (subscribe, ping/RTT, submitAction, requestSnapshot).
  */
 export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
-    private client: WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction>>;
+    private client: WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction, TGameState>>;
     private gameId: string | null = null;
     private slotIndex: number | null = null;
     private wasDisconnected = false;
@@ -32,7 +38,7 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     private pingIntervalId: ReturnType<typeof setInterval> | null = null;
 
     constructor(config: WebSocketConfig) {
-        this.client = new WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction>>(
+        this.client = new WebSocketClient<TGameState, TickRoomOutgoingMessage<TAction, TGameState>>(
             config,
             undefined,
             false
@@ -99,7 +105,7 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
                 this.client.send({
                     type: 'ping',
                     timestamp: performance.now()
-                } as TickRoomOutgoingMessage<TAction>);
+                } as TickRoomOutgoingMessage<TAction, TGameState>);
             }
         }, intervalMs);
     }
@@ -120,6 +126,15 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
         this.client.send({
             type: 'submitAction',
             action
+        });
+    }
+
+    /** Tell the room the local sim reached finished (client-driven tick rooms). */
+    reportFinished(gameState: TGameState): void {
+        if (!this.isConnected()) return;
+        this.client.send({
+            type: 'reportFinished',
+            gameState
         });
     }
 

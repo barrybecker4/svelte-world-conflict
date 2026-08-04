@@ -26,8 +26,12 @@ export function createLocalSnakeSession(options: {
         const snap = options.sync.getSnapshot();
         if (!snap.state || snap.state.phase === 'finished') return;
 
-        const result = options.sync.applyAction(snap.localSeq + 1, action);
-        if (result !== 'ok') return;
+        if (action.type === 'tickFrame') {
+            options.sync.applyLocalAction(action);
+        } else {
+            const result = options.sync.applyAction(snap.localSeq + 1, action);
+            if (result !== 'ok') return;
+        }
 
         const next = options.sync.getSnapshot().state;
         if (next?.phase === 'finished' && !finishedReported) {

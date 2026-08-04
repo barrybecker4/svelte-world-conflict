@@ -8,6 +8,10 @@ import type { SnakeAction } from '$lib/game/actions/types';
 import { isSnakeQuiescent } from '$lib/game/simulation/quiescence';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 
+function cloneSnakeState(state: SnakeState): SnakeState {
+    return JSON.parse(JSON.stringify(state)) as SnakeState;
+}
+
 export const SnakeRoom = defineTickRoomDurableObject<
     SnakeRoomEnv,
     GameRecord,
@@ -16,6 +20,9 @@ export const SnakeRoom = defineTickRoomDurableObject<
 >({
     roomName: 'SnakeRoom',
     tickMs: SNAKE_CONSTANTS.TICK_MS,
+    tickDrive: 'client',
+    cloneState: cloneSnakeState,
+    getSimTick: state => state.tick,
     reduce: reduceSnake,
     isQuiescent: isSnakeQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
@@ -72,6 +79,7 @@ function parseClientAction(raw: unknown): SnakeAction | null {
     if (type === 'turn' && slotIndex !== null) {
         const direction = action.direction;
         if (direction === -1 || direction === 1) {
+            // Server stamps atTick; ignore any client-provided value.
             return { type: 'turn', slotIndex, direction };
         }
     }

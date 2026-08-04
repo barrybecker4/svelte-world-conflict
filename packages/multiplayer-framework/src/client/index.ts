@@ -4,19 +4,20 @@
 
 export { WebSocketClient } from './WebSocketClient';
 export {
-    TickRoomWebSocketClient,
-    createTickRoomWebSocketClient,
-    type TickRoomOutgoingMessage,
-    type TickRoomSubmitActionMessage
-} from './tickRoomWebSocketClient';
-export {
     createTickRoomMatchSession,
     type TickRoomMatchPhaseState,
     type TickRoomMatchRoomPort,
     type TickRoomMatchSyncPort,
     type TickRoomMatchSession,
-    type TickRoomMatchSessionConfig
+    type TickRoomMatchSessionConfig,
+    type TickRoomClientDriveConfig
 } from './tickRoomMatchSession';
+export {
+    TickRoomWebSocketClient,
+    createTickRoomWebSocketClient,
+    type TickRoomOutgoingMessage,
+    type TickRoomSubmitActionMessage
+} from './tickRoomWebSocketClient';
 export { NetworkDiagnostics, type DiagSnapshot, type UpdateRecord } from './diagnostics/NetworkDiagnostics';
 export {
     advanceRenderSnapshots,

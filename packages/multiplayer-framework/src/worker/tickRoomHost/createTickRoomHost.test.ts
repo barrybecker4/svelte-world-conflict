@@ -525,3 +525,190 @@ describe('createTickRoomHost', () => {
         expect(still?.gameState?.phase).toBe('playing');
     });
 });
+
+describe('createTickRoomHost client tickDrive', () => {
+    function setupClientDrive(opts?: { withWebSocket?: boolean }) {
+        const doStorage = createFakeDoStorage();
+        const notifier: TickRoomNotifyPort<TestState, TestAction> = {
+            gameSnapshot: vi.fn(async () => {}),
+            gameAction: vi.fn(async () => {}),
+            gameEnded: vi.fn(async () => {})
+        };
+        const wsPair = opts?.withWebSocket ? createFakeWebSocketPair() : null;
+        let clock = 10_000;
+
+        type DriveState = TestState & { tick: number };
+        type DriveAction = TestAction | { type: 'bump'; slotIndex: number; atTick?: number };
+
+        const adapter: TickRoomAdapter<{ unused: true }, TickRoomRecord<DriveState>, DriveState, DriveAction> = {
+            roomName: 'ClientDriveRoom',
+            tickMs: 50,
+            tickDrive: 'client',
+            cloneState: s => ({ ...s }),
+            getSimTick: s => s.tick,
+            reduce(state, action) {
+                if (action.type === 'tickFrame') {
+                    state.tick += 1;
+                    return;
+                }
+                state.actionSeq += 1;
+                if (action.type === 'bump') state.score += 1;
+                if (action.type === 'resign') {
+                    state.alive = false;
+                    state.phase = 'finished';
+                }
+                if (action.type === 'idleTimeout') {
+                    state.phase = 'finished';
+                    state.endReason = 'idle_timeout';
+                }
+            },
+            isQuiescent: () => false,
+            createTickAction: () => ({ type: 'tickFrame' }),
+            parseClientAction(raw) {
+                if (!raw || typeof raw !== 'object') return null;
+                const a = raw as { type?: string; slotIndex?: number };
+                if (a.type === 'bump' && typeof a.slotIndex === 'number') {
+                    return { type: 'bump', slotIndex: a.slotIndex };
+                }
+                return null;
+            },
+            validateResign(record, slotIndex) {
+                if (!record.gameState || record.gameState.phase !== 'playing') {
+                    return { ok: false, status: 400, error: 'Game not active' };
+                }
+                return { ok: true, action: { type: 'resign', slotIndex } };
+            },
+            getKvNamespace: () => ({ put: async () => {} }),
+            kvKeyPrefix: 'test_game:',
+            getNotifyWorkerUrl: () => 'http://worker',
+            idleTimeout: {
+                presenceMs: 60_000,
+                actionMs: 60_000,
+                getPlayerSlots: () => [0],
+                isPresenceHuman: () => true,
+                isActionableHuman: () => true,
+                createIdleTimeoutAction: () => ({ type: 'idleTimeout' })
+            }
+        };
+
+        const host = createTickRoomHost(
+            {
+                gameId: 'g1',
+                doStorage,
+                kv: { put: async () => {} },
+                notifier,
+                now: () => clock,
+                createWebSocketPair: wsPair
+                    ? () => ({ client: wsPair.client, server: wsPair.server })
+                    : undefined
+            },
+            adapter,
+            { unused: true }
+        );
+
+        return {
+            host,
+            doStorage,
+            notifier,
+            wsPair,
+            advance: (ms: number) => {
+                clock += ms;
+            }
+        };
+    }
+
+    it('does not broadcast tickFrame on alarm', async () => {
+        const { host, wsPair, advance } = setupClientDrive({ withWebSocket: true });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({
+                    gameRecord: {
+                        gameId: 'g1',
+                        status: 'ACTIVE',
+                        lastUpdateAt: 1000,
+                        gameState: {
+                            actionSeq: 0,
+                            phase: 'playing',
+                            alive: true,
+                            score: 0,
+                            tick: 0
+                        }
+                    }
+                })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+        const afterSubscribe = wsPair!.serverMessages.length;
+
+        advance(200);
+        await host.alarm();
+
+        const tickFrames = wsPair!.serverMessages
+            .slice(afterSubscribe)
+            .filter(
+                (m): m is { type: string; action?: { type: string } } =>
+                    typeof m === 'object' &&
+                    m !== null &&
+                    (m as { type?: string }).type === 'gameAction' &&
+                    (m as { action?: { type: string } }).action?.type === 'tickFrame'
+            );
+        expect(tickFrames).toHaveLength(0);
+    });
+
+    it('stamps atTick on client actions and completes via reportFinished', async () => {
+        const { host, wsPair, advance, notifier } = setupClientDrive({ withWebSocket: true });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({
+                    gameRecord: {
+                        gameId: 'g1',
+                        status: 'ACTIVE',
+                        lastUpdateAt: 1000,
+                        gameState: {
+                            actionSeq: 0,
+                            phase: 'playing',
+                            alive: true,
+                            score: 0,
+                            tick: 0
+                        }
+                    }
+                })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+
+        advance(150); // 3 ticks at 50ms
+        await wsPair!.sendToServer({
+            type: 'submitAction',
+            action: { type: 'bump', slotIndex: 0 }
+        });
+
+        const actionMsg = [...wsPair!.serverMessages]
+            .reverse()
+            .find(
+                (m): m is { type: string; action: { type: string; atTick?: number } } =>
+                    typeof m === 'object' &&
+                    m !== null &&
+                    (m as { type?: string }).type === 'gameAction'
+            );
+        expect(actionMsg?.action.type).toBe('bump');
+        expect(actionMsg?.action.atTick).toBe(3);
+
+        await wsPair!.sendToServer({
+            type: 'reportFinished',
+            gameState: {
+                actionSeq: 1,
+                phase: 'finished',
+                alive: false,
+                score: 1,
+                tick: 3
+            }
+        });
+
+        expect(notifier.gameEnded).toHaveBeenCalled();
+    });
+});

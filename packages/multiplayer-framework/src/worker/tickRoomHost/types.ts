@@ -14,7 +14,7 @@ export interface TickRoomRecord<TState extends TickRoomGameState> {
     lastUpdateAt: number;
 }
 
-export type TickRoomActionBase = { type: string; slotIndex?: number };
+export type TickRoomActionBase = { type: string; slotIndex?: number; atTick?: number };
 
 export type ValidateResignResult<TAction> =
     | { ok: true; action: TAction }
@@ -49,6 +49,11 @@ export interface TickRoomAdapter<
     roomName: string;
     tickMs: number;
     /**
+     * `server` (default): host alarms run tickFrame at tickMs.
+     * `client`: host is an action relay; clients advance ticks locally. Requires cloneState + getSimTick.
+     */
+    tickDrive?: 'server' | 'client';
+    /**
      * Throttle KV put on pure ticks (default 5000ms). Recovery freshness only —
      * live clients follow the WebSocket action stream. Client actions / resign / finish always persist.
      */
@@ -65,6 +70,11 @@ export interface TickRoomAdapter<
     createTickAction(): TAction;
     parseClientAction(raw: unknown): TAction | null;
     validateResign(record: TRecord, slotIndex: number): ValidateResignResult<TAction>;
+
+    /** Required when tickDrive is `client`. */
+    cloneState?(state: TState): TState;
+    /** Sim tick counter on state (e.g. Snake `state.tick`). Required when tickDrive is `client`. */
+    getSimTick?(state: TState): number;
 
     getKvNamespace(env: TEnv): { put(key: string, value: string): Promise<void> };
     kvKeyPrefix: string;
@@ -117,3 +127,4 @@ export interface TickRoomHost {
 }
 
 export const TICK_ROOM_STORAGE_KEY = 'gameRecord';
+export { TICK_ROOM_CLIENT_DRIVE_KEY } from './clientDrive';
