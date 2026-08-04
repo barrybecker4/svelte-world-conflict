@@ -526,10 +526,17 @@ describe('createTickRoomHost', () => {
     });
 });
 
+
 describe('createTickRoomHost client tickDrive', () => {
-    function setupClientDrive(opts?: { withWebSocket?: boolean }) {
+    type DriveState = TestState & { tick: number };
+    type DriveAction = TestAction | { type: 'bump'; slotIndex: number; atTick?: number };
+
+    function setupClientDrive(opts?: {
+        withWebSocket?: boolean;
+        hashState?: (state: DriveState) => string;
+    }) {
         const doStorage = createFakeDoStorage();
-        const notifier: TickRoomNotifyPort<TestState, TestAction> = {
+        const notifier: TickRoomNotifyPort<DriveState, DriveAction> = {
             gameSnapshot: vi.fn(async () => {}),
             gameAction: vi.fn(async () => {}),
             gameEnded: vi.fn(async () => {})
@@ -537,15 +544,18 @@ describe('createTickRoomHost client tickDrive', () => {
         const wsPair = opts?.withWebSocket ? createFakeWebSocketPair() : null;
         let clock = 10_000;
 
-        type DriveState = TestState & { tick: number };
-        type DriveAction = TestAction | { type: 'bump'; slotIndex: number; atTick?: number };
-
-        const adapter: TickRoomAdapter<{ unused: true }, TickRoomRecord<DriveState>, DriveState, DriveAction> = {
+        const adapter: TickRoomAdapter<
+            { unused: true },
+            TickRoomRecord<DriveState>,
+            DriveState,
+            DriveAction
+        > = {
             roomName: 'ClientDriveRoom',
             tickMs: 50,
             tickDrive: 'client',
             cloneState: s => ({ ...s }),
             getSimTick: s => s.tick,
+            hashState: opts?.hashState,
             reduce(state, action) {
                 if (action.type === 'tickFrame') {
                     state.tick += 1;
@@ -608,7 +618,6 @@ describe('createTickRoomHost client tickDrive', () => {
 
         return {
             host,
-            doStorage,
             notifier,
             wsPair,
             advance: (ms: number) => {
@@ -617,8 +626,10 @@ describe('createTickRoomHost client tickDrive', () => {
         };
     }
 
-    it('does not broadcast tickFrame on alarm', async () => {
-        const { host, wsPair, advance } = setupClientDrive({ withWebSocket: true });
+    async function startRoom(
+        host: ReturnType<typeof setupClientDrive>['host'],
+        wsPair: NonNullable<ReturnType<typeof setupClientDrive>['wsPair']>
+    ) {
         await host.fetch(
             new Request('https://room/start', {
                 method: 'POST',
@@ -639,49 +650,32 @@ describe('createTickRoomHost client tickDrive', () => {
             })
         );
         await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
-        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+        await wsPair.sendToServer({ type: 'subscribe', slotIndex: 0 });
+    }
+
+    it('does not broadcast tickFrame on alarm', async () => {
+        const { host, wsPair, advance } = setupClientDrive({ withWebSocket: true });
+        await startRoom(host, wsPair!);
         const afterSubscribe = wsPair!.serverMessages.length;
 
         advance(200);
         await host.alarm();
 
-        const tickFrames = wsPair!.serverMessages
-            .slice(afterSubscribe)
-            .filter(
-                (m): m is { type: string; action?: { type: string } } =>
-                    typeof m === 'object' &&
-                    m !== null &&
-                    (m as { type?: string }).type === 'gameAction' &&
-                    (m as { action?: { type: string } }).action?.type === 'tickFrame'
-            );
+        const tickFrames = wsPair!.serverMessages.slice(afterSubscribe).filter(
+            (m): m is { type: string; action?: { type: string } } =>
+                typeof m === 'object' &&
+                m !== null &&
+                (m as { type?: string }).type === 'gameAction' &&
+                (m as { action?: { type: string } }).action?.type === 'tickFrame'
+        );
         expect(tickFrames).toHaveLength(0);
     });
 
-    it('stamps atTick on client actions and completes via reportFinished', async () => {
+    it('stamps atTick; rejects forged finish; resign completes', async () => {
         const { host, wsPair, advance, notifier } = setupClientDrive({ withWebSocket: true });
-        await host.fetch(
-            new Request('https://room/start', {
-                method: 'POST',
-                body: JSON.stringify({
-                    gameRecord: {
-                        gameId: 'g1',
-                        status: 'ACTIVE',
-                        lastUpdateAt: 1000,
-                        gameState: {
-                            actionSeq: 0,
-                            phase: 'playing',
-                            alive: true,
-                            score: 0,
-                            tick: 0
-                        }
-                    }
-                })
-            })
-        );
-        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
-        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+        await startRoom(host, wsPair!);
 
-        advance(150); // 3 ticks at 50ms
+        advance(150);
         await wsPair!.sendToServer({
             type: 'submitAction',
             action: { type: 'bump', slotIndex: 0 }
@@ -706,9 +700,61 @@ describe('createTickRoomHost client tickDrive', () => {
                 alive: false,
                 score: 1,
                 tick: 3
-            }
+            },
+            hash: 'forged'
+        });
+        expect(notifier.gameEnded).not.toHaveBeenCalled();
+
+        await host.fetch(
+            new Request('https://room/resign', {
+                method: 'POST',
+                body: JSON.stringify({ slotIndex: 0 })
+            })
+        );
+        expect(notifier.gameEnded).toHaveBeenCalled();
+    });
+
+    it('resyncs on checksum mismatch', async () => {
+        const { host, wsPair, advance } = setupClientDrive({
+            withWebSocket: true,
+            hashState: state => `${state.tick}:${state.score}:${state.phase}`
+        });
+        await startRoom(host, wsPair!);
+        advance(100);
+        const before = wsPair!.serverMessages.length;
+
+        await wsPair!.sendToServer({
+            type: 'stateChecksum',
+            simTick: 2,
+            hash: 'wrong-hash'
         });
 
-        expect(notifier.gameEnded).toHaveBeenCalled();
+        const snapshots = wsPair!.serverMessages.slice(before).filter(
+            (m): m is { type: string } =>
+                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
+        );
+        expect(snapshots.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('accepts matching checksum without extra snapshot', async () => {
+        const { host, wsPair, advance } = setupClientDrive({
+            withWebSocket: true,
+            hashState: state => `${state.tick}:${state.score}:${state.phase}`
+        });
+        await startRoom(host, wsPair!);
+        advance(100);
+        const before = wsPair!.serverMessages.length;
+
+        await wsPair!.sendToServer({
+            type: 'stateChecksum',
+            simTick: 2,
+            hash: '2:0:playing'
+        });
+
+        const snapshots = wsPair!.serverMessages.slice(before).filter(
+            (m): m is { type: string } =>
+                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
+        );
+        expect(snapshots).toHaveLength(0);
     });
 });

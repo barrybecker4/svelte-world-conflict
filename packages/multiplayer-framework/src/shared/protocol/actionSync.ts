@@ -11,6 +11,7 @@ export interface GameSnapshotMessage<TState = unknown> extends GameStateMessage<
     tickDrive?: 'server' | 'client';
     matchStartAt?: number;
     tickMs?: number;
+    checksumIntervalTicks?: number;
 }
 
 export interface GameActionMessage<TAction = unknown> extends BaseMessage {

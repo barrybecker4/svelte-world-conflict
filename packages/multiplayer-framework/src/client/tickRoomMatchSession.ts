@@ -19,7 +19,8 @@ export interface TickRoomMatchRoomPort<TState, TAction> {
     startPingInterval(intervalMs?: number): void;
     requestSnapshot(): void;
     submitAction(action: TAction): void;
-    reportFinished?(gameState: TState): void;
+    reportFinished?(gameState: TState, hash?: string): void;
+    reportChecksum?(simTick: number, hash: string): void;
     onGameSnapshot(callback: (msg: GameSnapshotMessage<TState>) => void): void;
     onGameAction(callback: (msg: GameActionMessage<TAction>) => void): void;
     onConnectionChange(callback: (connected: boolean) => void): void;
@@ -37,6 +38,8 @@ export type TickRoomClientDriveConfig<TState extends TickRoomMatchPhaseState, TA
     getSimTick: (state: TState) => number;
     createTickAction: () => TAction;
     defaultTickMs: number;
+    hashState?: (state: TState) => string;
+    defaultChecksumIntervalTicks?: number;
 };
 
 export interface TickRoomMatchSessionConfig<TState extends TickRoomMatchPhaseState, TAction> {
@@ -65,15 +68,19 @@ export interface TickRoomMatchSession<TAction> {
 
 type BufferedAction<TAction> = { atTick: number; action: TAction };
 
-export function createTickRoomMatchSession<TState extends TickRoomMatchPhaseState, TAction extends { type: string; atTick?: number }>(
-    config: TickRoomMatchSessionConfig<TState, TAction>
-): TickRoomMatchSession<TAction> {
-    const { room, sync, offlineMessage, gapLostMessage, onConnected, onRoomError, clientDrive } = config;
+export function createTickRoomMatchSession<
+    TState extends TickRoomMatchPhaseState,
+    TAction extends { type: string; atTick?: number }
+>(config: TickRoomMatchSessionConfig<TState, TAction>): TickRoomMatchSession<TAction> {
+    const { room, sync, offlineMessage, gapLostMessage, onConnected, onRoomError, clientDrive } =
+        config;
 
     let started = false;
     let snapshotResyncInFlight = false;
     let clientDriveActive = false;
     let tickMs = clientDrive?.defaultTickMs ?? 50;
+    let checksumIntervalTicks = clientDrive?.defaultChecksumIntervalTicks ?? 40;
+    let ticksSinceChecksum = 0;
     let tickTimer: ReturnType<typeof setInterval> | null = null;
     const buffered: BufferedAction<TAction>[] = [];
     let finishedReported = false;
@@ -90,7 +97,16 @@ export function createTickRoomMatchSession<TState extends TickRoomMatchPhaseStat
         if (!state || state.phase !== 'finished' || finishedReported) return;
         finishedReported = true;
         stopLocalTicks();
-        room.reportFinished?.(state);
+        const hash = clientDrive?.hashState?.(state);
+        room.reportFinished?.(state, hash);
+    }
+
+    function maybeSendChecksum(state: TState): void {
+        if (!clientDriveActive || !clientDrive?.hashState || !room.reportChecksum) return;
+        ticksSinceChecksum += 1;
+        if (ticksSinceChecksum < checksumIntervalTicks) return;
+        ticksSinceChecksum = 0;
+        room.reportChecksum(clientDrive.getSimTick(state), clientDrive.hashState(state));
     }
 
     function applyBufferedForCurrentTick(): void {
@@ -113,12 +129,17 @@ export function createTickRoomMatchSession<TState extends TickRoomMatchPhaseStat
         }
         applyBufferedForCurrentTick();
         sync.applyLocalAction(clientDrive.createTickAction());
+        const after = sync.getSnapshot().state;
+        if (after && after.phase !== 'finished') {
+            maybeSendChecksum(after);
+        }
         reportFinishedIfNeeded();
     }
 
     function startLocalTicks(ms: number): void {
         stopLocalTicks();
         tickMs = ms;
+        ticksSinceChecksum = 0;
         tickTimer = setInterval(runLocalTick, tickMs);
     }
 
@@ -193,11 +214,23 @@ export function createTickRoomMatchSession<TState extends TickRoomMatchPhaseStat
                 snapshotResyncInFlight = false;
                 buffered.length = 0;
                 finishedReported = msg.gameState.phase === 'finished';
+                ticksSinceChecksum = 0;
                 sync.applySnapshot(msg.gameState, msg.seq, msg.lastUpdateAt);
 
                 if (clientDrive && msg.tickDrive === 'client') {
                     clientDriveActive = true;
-                    const ms = typeof msg.tickMs === 'number' && msg.tickMs > 0 ? msg.tickMs : clientDrive.defaultTickMs;
+                    const ms =
+                        typeof msg.tickMs === 'number' && msg.tickMs > 0
+                            ? msg.tickMs
+                            : clientDrive.defaultTickMs;
+                    if (
+                        typeof msg.checksumIntervalTicks === 'number' &&
+                        msg.checksumIntervalTicks > 0
+                    ) {
+                        checksumIntervalTicks = msg.checksumIntervalTicks;
+                    } else if (clientDrive.defaultChecksumIntervalTicks) {
+                        checksumIntervalTicks = clientDrive.defaultChecksumIntervalTicks;
+                    }
                     if (msg.gameState.phase !== 'finished') {
                         startLocalTicks(ms);
                     } else {

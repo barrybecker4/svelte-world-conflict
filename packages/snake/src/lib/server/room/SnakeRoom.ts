@@ -7,6 +7,7 @@ import { reduceSnake } from '$lib/game/actions/reduce';
 import type { SnakeAction } from '$lib/game/actions/types';
 import { isSnakeQuiescent } from '$lib/game/simulation/quiescence';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import { hashSnakeState } from '$lib/game/state/hashSnakeState';
 
 function cloneSnakeState(state: SnakeState): SnakeState {
     return JSON.parse(JSON.stringify(state)) as SnakeState;
@@ -23,6 +24,8 @@ export const SnakeRoom = defineTickRoomDurableObject<
     tickDrive: 'client',
     cloneState: cloneSnakeState,
     getSimTick: state => state.tick,
+    hashState: hashSnakeState,
+    checksumIntervalTicks: 40,
     reduce: reduceSnake,
     isQuiescent: isSnakeQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),

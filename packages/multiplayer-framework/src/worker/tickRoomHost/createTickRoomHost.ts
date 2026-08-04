@@ -119,7 +119,8 @@ export function createTickRoomHost<
         return {
             tickDrive: 'client',
             matchStartAt: clientDrive.matchStartAt,
-            tickMs: adapter.tickMs
+            tickMs: adapter.tickMs,
+            checksumIntervalTicks: adapter.checksumIntervalTicks ?? 40
         };
     }
 
@@ -684,24 +685,76 @@ export function createTickRoomHost<
         }
 
         await ensureLoaded();
-        if (!gameRecord?.gameState || gameRecord.status !== 'ACTIVE') return;
-
-        catchUpLiveTo(currentAtTick());
+        if (!gameRecord?.gameState || gameRecord.status !== 'ACTIVE' || !clientDrive) return;
 
         const clientState = data.gameState as TState | undefined;
-        if (gameRecord.gameState.phase === 'finished') {
+        const clientHash = typeof data.hash === 'string' ? data.hash : undefined;
+        const clientTick =
+            clientState && adapter.getSimTick ? adapter.getSimTick(clientState) : currentAtTick();
+
+        // Prefer action-log replay over trusting client physics.
+        rebuildLive(Math.max(currentAtTick(), clientTick));
+        let verified = gameRecord.gameState!;
+
+        if (verified.phase !== 'finished' && clientState?.phase === 'finished') {
+            rebuildLive(clientTick);
+            verified = gameRecord.gameState!;
+        }
+
+        if (verified.phase === 'finished') {
+            if (adapter.hashState && clientHash && adapter.hashState(verified) !== clientHash) {
+                console.warn(
+                    `[${log}] finish hash mismatch gameId=${ports.gameId}; using server replay`
+                );
+            }
+            gameRecord.lastUpdateAt = now();
+            await persistGameRecord();
             await broadcastSnapshot();
             await finishGame();
             return;
         }
 
-        // Phase 2: trust client finished state; Phase 3 will verify via replay.
-        if (clientState && clientState.phase === 'finished') {
-            gameRecord.gameState = clientState;
-            gameRecord.lastUpdateAt = now();
-            await broadcastSnapshot();
-            await finishGame();
-        }
+        // Replay not finished — do not accept untrusted client end state; resync.
+        catchUpLiveTo(currentAtTick());
+        sendSnapshotToSession(sessionId, gameRecord);
+        sendToSession(sessionId, {
+            type: 'error',
+            error: 'Finish not confirmed by server replay; resynced'
+        });
+    }
+
+    async function handleStateChecksum(
+        sessionId: string,
+        data: Record<string, unknown>
+    ): Promise<void> {
+        if (!isClientDrive || !adapter.hashState || !adapter.getSimTick || !clientDrive) return;
+
+        await ensureLoaded();
+        if (!gameRecord?.gameState || gameRecord.status !== 'ACTIVE') return;
+
+        const simTick = typeof data.simTick === 'number' ? data.simTick : null;
+        const hash = typeof data.hash === 'string' ? data.hash : null;
+        if (simTick === null || hash === null || simTick < 0) return;
+
+        const rebuilt = rebuildClientDriveLive({
+            baseState: clientDrive.baseState,
+            actions: clientDrive.actions,
+            targetTick: simTick,
+            cloneState: adapter.cloneState!,
+            getSimTick: adapter.getSimTick,
+            reduce: adapter.reduce,
+            createTickAction: adapter.createTickAction
+        });
+        const serverHash = adapter.hashState(rebuilt.live);
+        if (serverHash === hash) return;
+
+        console.warn(
+            `[${log}] checksum mismatch gameId=${ports.gameId} simTick=${simTick} session=${sessionId}`
+        );
+        catchUpLiveTo(currentAtTick());
+        gameRecord.lastUpdateAt = now();
+        await persistGameRecord();
+        sendSnapshotToSession(sessionId, gameRecord);
     }
 
     async function handleClientMessage(sessionId: string, data: Record<string, unknown>): Promise<void> {
@@ -741,6 +794,11 @@ export function createTickRoomHost<
 
         if (type === 'reportFinished') {
             await handleReportFinished(sessionId, data);
+            return;
+        }
+
+        if (type === 'stateChecksum') {
+            await handleStateChecksum(sessionId, data);
             return;
         }
 

@@ -12,6 +12,7 @@
     import { InputHandler } from '$lib/client/input/InputHandler';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { hashSnakeState } from '$lib/game/state/hashSnakeState';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import { audioSystem, playSoundSafe, SOUNDS } from '$lib/client/audio';
@@ -164,7 +165,9 @@
                 clientDrive: {
                     getSimTick: state => state.tick,
                     createTickAction: () => ({ type: 'tickFrame' }),
-                    defaultTickMs: SNAKE_CONSTANTS.TICK_MS
+                    defaultTickMs: SNAKE_CONSTANTS.TICK_MS,
+                    hashState: hashSnakeState,
+                    defaultChecksumIntervalTicks: 40
                 },
                 onConnected: connected => {
                     isConnected = connected;

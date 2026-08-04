@@ -7,7 +7,7 @@ import {
 import type { ActionSyncApplyResult } from '../shared/sync';
 import type { GameActionMessage, GameSnapshotMessage } from '../shared/sync';
 
-type TestState = { phase: string; actionSeq: number };
+type TestState = { phase: string; actionSeq: number; tick?: number };
 type TestAction = { type: 'tickFrame' };
 
 function createFakeRoom(): TickRoomMatchRoomPort<TestState, TestAction> & {
@@ -32,6 +32,8 @@ function createFakeRoom(): TickRoomMatchRoomPort<TestState, TestAction> & {
         startPingInterval: vi.fn(),
         requestSnapshot: vi.fn(),
         submitAction: vi.fn(),
+        reportFinished: vi.fn(),
+        reportChecksum: vi.fn(),
         onGameSnapshot: vi.fn((cb: (msg: GameSnapshotMessage<TestState>) => void) => {
             snapshotCb = cb;
         }),
@@ -66,6 +68,16 @@ function createFakeSync(initial?: TestState): TickRoomMatchSyncPort<TestState, T
             sync.state = gameState;
         }),
         applyAction: vi.fn(() => applyResult),
+        advanceSeq: vi.fn(() => 'ok' as ActionSyncApplyResult),
+        applyLocalAction: vi.fn((action: TestAction) => {
+            if (sync.state && action.type === 'tickFrame') {
+                sync.state = {
+                    ...sync.state,
+                    actionSeq: sync.state.actionSeq,
+                    tick: ((sync.state as TestState & { tick?: number }).tick ?? 0) + 1
+                };
+            }
+        }),
         getSnapshot: vi.fn(() => ({ state: sync.state }))
     };
     return sync;
@@ -283,5 +295,42 @@ describe('createTickRoomMatchSession', () => {
         await session.start('game-1', 0);
 
         await expect(session.start('game-1', 0)).rejects.toThrow(/start called twice/);
+    });
+
+    it('sends periodic checksums in client-drive mode', async () => {
+        vi.useFakeTimers();
+        const room = createFakeRoom();
+        const sync = createFakeSync({ phase: 'playing', actionSeq: 0, tick: 0 });
+        const session = createTickRoomMatchSession({
+            room,
+            sync,
+            offlineMessage,
+            gapLostMessage,
+            onConnected: vi.fn(),
+            onRoomError: vi.fn(),
+            clientDrive: {
+                getSimTick: s => s.tick ?? 0,
+                createTickAction: () => ({ type: 'tickFrame' }),
+                defaultTickMs: 50,
+                hashState: s => `h-${s.tick ?? 0}`,
+                defaultChecksumIntervalTicks: 3
+            }
+        });
+        await session.start('game-1', 0);
+        room.emitSnapshot({
+            type: 'gameSnapshot',
+            gameId: 'game-1',
+            gameState: { phase: 'playing', actionSeq: 0, tick: 0 },
+            seq: 0,
+            tickDrive: 'client',
+            tickMs: 50,
+            checksumIntervalTicks: 3,
+            timestamp: 0
+        });
+
+        vi.advanceTimersByTime(50 * 3);
+        expect(room.reportChecksum).toHaveBeenCalled();
+        session.destroy();
+        vi.useRealTimers();
     });
 });

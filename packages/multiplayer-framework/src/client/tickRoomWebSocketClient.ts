@@ -14,12 +14,20 @@ export interface TickRoomRequestSnapshotMessage extends BaseMessage {
 export interface TickRoomReportFinishedMessage<TGameState> extends BaseMessage {
     type: 'reportFinished';
     gameState: TGameState;
+    hash?: string;
+}
+
+export interface TickRoomStateChecksumMessage extends BaseMessage {
+    type: 'stateChecksum';
+    simTick: number;
+    hash: string;
 }
 
 export type TickRoomOutgoingMessage<TAction, TGameState = unknown> =
     | TickRoomSubmitActionMessage<TAction>
     | TickRoomRequestSnapshotMessage
     | TickRoomReportFinishedMessage<TGameState>
+    | TickRoomStateChecksumMessage
     | BaseMessage;
 
 /**
@@ -130,11 +138,22 @@ export class TickRoomWebSocketClient<TGameState = unknown, TAction = unknown> {
     }
 
     /** Tell the room the local sim reached finished (client-driven tick rooms). */
-    reportFinished(gameState: TGameState): void {
+    reportFinished(gameState: TGameState, hash?: string): void {
         if (!this.isConnected()) return;
         this.client.send({
             type: 'reportFinished',
-            gameState
+            gameState,
+            hash
+        });
+    }
+
+    /** Periodic integrity check for client-driven tick rooms. */
+    reportChecksum(simTick: number, hash: string): void {
+        if (!this.isConnected()) return;
+        this.client.send({
+            type: 'stateChecksum',
+            simTick,
+            hash
         });
     }
 

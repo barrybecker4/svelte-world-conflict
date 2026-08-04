@@ -75,6 +75,13 @@ export interface TickRoomAdapter<
     cloneState?(state: TState): TState;
     /** Sim tick counter on state (e.g. Snake `state.tick`). Required when tickDrive is `client`. */
     getSimTick?(state: TState): number;
+    /**
+     * Compact state fingerprint for checksum / finish verify (client tick drive).
+     * When set, clients should send periodic `stateChecksum` messages.
+     */
+    hashState?(state: TState): string;
+    /** How often clients should checksum (sim ticks). Default 40 (~2s at 20 Hz). */
+    checksumIntervalTicks?: number;
 
     getKvNamespace(env: TEnv): { put(key: string, value: string): Promise<void> };
     kvKeyPrefix: string;
