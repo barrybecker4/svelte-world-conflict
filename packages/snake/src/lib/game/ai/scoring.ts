@@ -3,7 +3,9 @@ import { pointDistance } from '$lib/game/simulation/geometry';
 import type { AiConfig } from './aiDifficultyConfig';
 import { angleDiff, bodyAwayBonus, wallAwayBonus } from './clearance';
 import {
+    advanceGhostHeads,
     createProbeContext,
+    initGhostHeads,
     isLethalClearance,
     probeClearance,
     stepProbe,
@@ -11,13 +13,20 @@ import {
 } from './probe';
 
 /** Clearance-only lethality is separate from preference biases (food can be negative). */
-export type TurnScore = { total: number; clear: number; lethal: boolean };
+export type TurnScore = {
+    total: number;
+    clear: number;
+    /** Min clearance to other snakes (static bodies + projected heads) along the plan. */
+    otherClear: number;
+    lethal: boolean;
+};
 
 export const LETHAL_TOTAL = -1000;
 
 export function maxPlanTurns(config: AiConfig, turnAngleDegrees: number): number {
     const angle = Math.max(1, turnAngleDegrees);
-    return Math.min(9, Math.ceil(config.planHorizonDegrees / angle));
+    // Cap 12 so 10° hard can plan a full ~120° arc (ceil(120/10)=12).
+    return Math.min(12, Math.ceil(config.planHorizonDegrees / angle));
 }
 
 export function emergencyCooldownTicks(config: AiConfig, turnAngleDegrees: number): number {
@@ -63,14 +72,16 @@ function foodBiasScore(
     thickness: number,
     wrap: boolean,
     w: number,
-    h: number
+    h: number,
+    threatScale: number
 ): number {
+    if (threatScale <= 0) return 0;
     const head = snake.path[0]!;
     const toFood = foodAimAngle(head, foodTarget, wrap, w, h);
     const align = Math.cos(angleDiff(heading, toFood));
     const dist = pointDistance(head, foodTarget, wrap, w, h);
     const near = Math.max(0, 1 - dist / (Math.max(w, h) * 0.75));
-    return align * config.foodBias * (8 + 12 * near) * thickness;
+    return align * config.foodBias * (8 + 12 * near) * thickness * threatScale;
 }
 
 function preferenceScore(
@@ -81,19 +92,37 @@ function preferenceScore(
     dir: -1 | 0 | 1,
     turnRad: number,
     minClear: number,
+    minOtherClear: number,
     foodTarget: Point | null,
     config: AiConfig,
     ctx: ProbeContext
 ): number {
     let score = minClear;
     const { thickness, wrap, w, h } = ctx;
+    const clearanceMargin = config.clearanceWidths * thickness;
 
     const centerBias =
         1 - Math.hypot(tipX - w / 2, tipY - h / 2) / (Math.hypot(w, h) * 0.5 + 1);
     score += centerBias * thickness * 0.35;
 
+    // Survival over food: mute food pull when clearance (or other snakes) is tight.
+    let foodScale = 1;
+    if (minClear < clearanceMargin || minOtherClear < thickness * 3) {
+        foodScale = config.bodyAwayScale >= 1.5 ? 0 : 0.15;
+    }
+
     if (foodTarget) {
-        score += foodBiasScore(snake, heading, foodTarget, config, thickness, wrap, w, h);
+        score += foodBiasScore(
+            snake,
+            heading,
+            foodTarget,
+            config,
+            thickness,
+            wrap,
+            w,
+            h,
+            foodScale
+        );
     }
 
     const keep = dir === 0 ? 1 : Math.cos(turnRad);
@@ -112,6 +141,7 @@ function preferenceScore(
 /**
  * Score a committed turn plan: apply ±turnRad every emergencyGap ticks for up to
  * maxPlanTurns, then continue straight. Samples clearance along the polyline.
+ * Opponent heads advance with constant heading each step (ghost projection).
  */
 export function scoreCommittedTurn(
     state: SnakeState,
@@ -128,6 +158,7 @@ export function scoreCommittedTurn(
     const margin = config.clearanceWidths * ctx.thickness;
     const lethalWall = margin * 0.25;
     const lethalBody = ctx.thickness * 0.85;
+    const lethalHead = ctx.thickness;
 
     let x = snake.path[0]!.x;
     let y = snake.path[0]!.y;
@@ -136,8 +167,10 @@ export function scoreCommittedTurn(
     let ticksUntilTurn = 0;
     let traveled = 0;
     let minClear = Infinity;
+    let minOtherClear = Infinity;
     let tipX = x;
     let tipY = y;
+    const ghostHeads = initGhostHeads(ctx.others);
 
     while (traveled < look) {
         if (dir !== 0 && turnsApplied < planTurns && ticksUntilTurn <= 0) {
@@ -153,16 +186,33 @@ export function scoreCommittedTurn(
         ticksUntilTurn -= 1;
         tipX = x;
         tipY = y;
+        advanceGhostHeads(ghostHeads, ctx.others, ctx);
 
-        const { wall, body, clear } = probeClearance({ x, y }, snake, ctx, margin);
-        if (isLethalClearance(wall, body, ctx.wrap, lethalWall, lethalBody)) {
-            return { total: LETHAL_TOTAL, clear: LETHAL_TOTAL, lethal: true };
-        }
+        const { wall, body, head, otherClear, clear } = probeClearance(
+            { x, y },
+            snake,
+            ctx,
+            margin,
+            ghostHeads
+        );
         minClear = Math.min(minClear, clear);
+        minOtherClear = Math.min(minOtherClear, otherClear);
+        if (isLethalClearance(wall, body, head, ctx.wrap, lethalWall, lethalBody, lethalHead)) {
+            // Keep real otherClear so wall-lethal arcs are not mistaken for snake threats.
+            return {
+                total: LETHAL_TOTAL,
+                clear: LETHAL_TOTAL,
+                otherClear: Number.isFinite(minOtherClear) ? minOtherClear : look,
+                lethal: true
+            };
+        }
     }
 
     if (!Number.isFinite(minClear)) {
         minClear = look;
+    }
+    if (!Number.isFinite(minOtherClear)) {
+        minOtherClear = look;
     }
 
     return {
@@ -174,11 +224,13 @@ export function scoreCommittedTurn(
             dir,
             turnRad,
             minClear,
+            minOtherClear,
             foodTarget,
             config,
             ctx
         ),
         clear: minClear,
+        otherClear: minOtherClear,
         lethal: false
     };
 }

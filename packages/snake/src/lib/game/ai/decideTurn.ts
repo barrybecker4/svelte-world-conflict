@@ -1,3 +1,4 @@
+import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { AiDifficulty, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { getAiConfig, type AiConfig } from './aiDifficultyConfig';
@@ -87,15 +88,122 @@ function breakAwayTie(
     return { bestDir, bestScore };
 }
 
+function scoreForDir(dir: Dir, left: TurnScore, right: TurnScore, straight: TurnScore): TurnScore {
+    if (dir === -1) return left;
+    if (dir === 1) return right;
+    return straight;
+}
+
+/**
+ * Sticky commit helps wall escapes, but must yield when another plan is clearly
+ * safer vs other snakes (or substantially higher score).
+ */
 function resolvePivotDir(
     needsPivot: boolean,
     bestDir: Dir,
-    commitDir: -1 | 1 | undefined
+    commitDir: -1 | 1 | undefined,
+    left: TurnScore,
+    right: TurnScore,
+    straight: TurnScore,
+    thickness: number
 ): -1 | 1 | 0 {
     if (!needsPivot) return bestDir;
+
+    if (commitDir != null && bestDir !== 0 && bestDir !== commitDir) {
+        const commitScore = scoreForDir(commitDir, left, right, straight);
+        const bestScore = scoreForDir(bestDir, left, right, straight);
+        // Only break sticky wall/arc commits when the committed arc is actually
+        // snake-threatened (not merely wall-lethal) and the alternate is clearer.
+        const commitThreatened =
+            !commitScore.lethal &&
+            Number.isFinite(commitScore.otherClear) &&
+            commitScore.otherClear < thickness * 4;
+        const saferVsSnakes =
+            commitThreatened &&
+            !bestScore.lethal &&
+            bestScore.otherClear > commitScore.otherClear + thickness * 0.25;
+        if (saferVsSnakes) {
+            return bestDir;
+        }
+        return commitDir;
+    }
+
     if (commitDir != null) return commitDir;
     if (bestDir === -1 || bestDir === 1) return bestDir;
     return 0;
+}
+
+/** Max consecutive same-dir turns before a pause — blocks ~90°+ self curls into the neck. */
+function maxSameDirStepsForAngle(config: AiConfig, turnAngleDegrees: number): number {
+    const byHorizon = maxPlanTurns(config, turnAngleDegrees);
+    const byReverse = Math.max(1, Math.floor(90 / Math.max(1, turnAngleDegrees)));
+    return Math.min(byHorizon, byReverse);
+}
+
+/**
+ * Straight ticks needed before another same-dir turn is safe (neck out of the turn arc).
+ * Without this, cooldown + one idle tick wiped chain memory and L–idle–L curled into the head.
+ */
+function sameDirClearTicks(state: SnakeState, thickness: number, config: AiConfig): number {
+    const step = Math.max(
+        1e-6,
+        state.gameplaySettings.speedUnitsPerSec * (SNAKE_CONSTANTS.TICK_MS / 1000)
+    );
+    const byDistance = Math.ceil((thickness * 4) / step);
+    return Math.max(config.minTicksBetweenTurns + 2, byDistance);
+}
+
+/** Cap on signed net turn (degrees). Blocks spaced same-dir spirals into the neck. */
+const CURL_SOFT_DEG = 100;
+
+function wouldExceedCurl(
+    snake: SnakeEntity,
+    dir: -1 | 1,
+    turnAngleDegrees: number
+): boolean {
+    const next = (snake.aiCurlDegrees ?? 0) + dir * turnAngleDegrees;
+    return Math.abs(next) > CURL_SOFT_DEG;
+}
+
+function decayCurl(snake: SnakeEntity, step: number, thickness: number): void {
+    const curl = snake.aiCurlDegrees ?? 0;
+    if (curl === 0) return;
+    // Unwind ~90° of curl per 12 body-widths of straight travel (slow — blocks spaced spirals).
+    const decay = (step / (thickness * 12)) * CURL_SOFT_DEG;
+    if (curl > 0) snake.aiCurlDegrees = Math.max(0, curl - decay);
+    else snake.aiCurlDegrees = Math.min(0, curl + decay);
+    if (snake.aiCurlDegrees === 0) snake.aiCurlDegrees = undefined;
+}
+
+function noteStraightTick(
+    snake: SnakeEntity,
+    clearAfter: number,
+    step: number,
+    thickness: number
+): void {
+    decayCurl(snake, step, thickness);
+    const n = (snake.aiStraightSinceTurn ?? 0) + 1;
+    snake.aiStraightSinceTurn = n;
+    if (n < clearAfter) return;
+    snake.aiCommitSteps = undefined;
+    snake.aiRecentTurnDir = undefined;
+    snake.aiStraightSinceTurn = undefined;
+}
+
+/**
+ * Reject same-direction turn chains that reverse into the body (esp. 60–80°).
+ * Counts voluntary + emergency turns. `allowExtra` lets wall escapes continue
+ * when straight is already lethal.
+ */
+function wouldExceedSameDirChain(
+    snake: SnakeEntity,
+    dir: -1 | 1,
+    maxSteps: number,
+    allowExtra: boolean
+): boolean {
+    const steps = snake.aiRecentTurnDir === dir ? (snake.aiCommitSteps ?? 0) + 1 : 1;
+    if (steps <= maxSteps) return false;
+    return !allowExtra;
 }
 
 function applyTurn(
@@ -103,11 +211,22 @@ function applyTurn(
     snake: SnakeEntity,
     dir: -1 | 1,
     turnRad: number,
-    cooldown: number
+    turnAngleDegrees: number,
+    cooldown: number,
+    maxSameDirSteps: number,
+    allowExtraSameDir = false
 ): boolean {
+    if (wouldExceedSameDirChain(snake, dir, maxSameDirSteps, allowExtraSameDir)) return false;
+    // Curl budget is hard — wall escapes must reverse or hold, not spiral into the neck.
+    if (wouldExceedCurl(snake, dir, turnAngleDegrees)) return false;
     if (nextTurnIsImmediateSuicide(state, snake, dir, turnRad)) return false;
+    const steps = snake.aiRecentTurnDir === dir ? (snake.aiCommitSteps ?? 0) + 1 : 1;
     snake.heading += dir * turnRad;
     snake.aiTurnCooldown = cooldown;
+    snake.aiRecentTurnDir = dir;
+    snake.aiCommitSteps = steps;
+    snake.aiStraightSinceTurn = 0;
+    snake.aiCurlDegrees = (snake.aiCurlDegrees ?? 0) + dir * turnAngleDegrees;
     return true;
 }
 
@@ -116,13 +235,31 @@ function tryEmergencyPivot(
     snake: SnakeEntity,
     pivotDir: -1 | 1 | 0,
     turnRad: number,
+    turnAngleDegrees: number,
     emergCd: number,
-    lethal: boolean,
-    onCooldown: boolean
+    allowThroughCooldown: boolean,
+    onCooldown: boolean,
+    maxSameDirSteps: number,
+    straightLethal: boolean
 ): boolean {
-    if (!(pivotDir !== 0 && (lethal || !onCooldown))) return false;
-    if (!applyTurn(state, snake, pivotDir, turnRad, emergCd)) {
-        snake.aiCommitDir = undefined;
+    if (pivotDir === 0) return false;
+    if (onCooldown && !allowThroughCooldown) return false;
+    if (
+        !applyTurn(
+            state,
+            snake,
+            pivotDir,
+            turnRad,
+            turnAngleDegrees,
+            emergCd,
+            maxSameDirSteps,
+            straightLethal
+        )
+    ) {
+        // Drop sticky commit only — keep recent-turn chain so the cap still applies.
+        if (snake.aiCommitDir === pivotDir) {
+            snake.aiCommitDir = undefined;
+        }
         return false;
     }
     snake.aiCommitDir = pivotDir;
@@ -142,13 +279,28 @@ function tryVoluntaryOrNoise(
     left: TurnScore,
     right: TurnScore,
     rng: RandomNumberGenerator
-): void {
+): boolean {
     const margin = turnMargin(thickness, turnAngleDegrees);
     const worthTurning = bestDir !== 0 && bestScore > straight.total + margin;
 
+    const maxSameDirSteps = maxSameDirStepsForAngle(config, turnAngleDegrees);
+
     if (worthTurning && (bestDir === -1 || bestDir === 1)) {
-        applyTurn(state, snake, bestDir, turnRad, config.minTicksBetweenTurns);
-        return;
+        if (
+            applyTurn(
+                state,
+                snake,
+                bestDir,
+                turnRad,
+                turnAngleDegrees,
+                config.minTicksBetweenTurns,
+                maxSameDirSteps
+            )
+        ) {
+            snake.aiCommitDir = undefined;
+            return true;
+        }
+        return false;
     }
 
     if (
@@ -156,7 +308,7 @@ function tryVoluntaryOrNoise(
         !rng.chance(config.noiseChance) ||
         Math.max(left.total, right.total) < 0
     ) {
-        return;
+        return false;
     }
 
     const dir: -1 | 1 = left.total >= right.total ? -1 : 1;
@@ -165,9 +317,23 @@ function tryVoluntaryOrNoise(
         exploreScore.lethal ||
         exploreScore.total < straight.total - margin * 0.25
     ) {
-        return;
+        return false;
     }
-    applyTurn(state, snake, dir, turnRad, config.minTicksBetweenTurns);
+    if (
+        applyTurn(
+            state,
+            snake,
+            dir,
+            turnRad,
+            turnAngleDegrees,
+            config.minTicksBetweenTurns,
+            maxSameDirSteps
+        )
+    ) {
+        snake.aiCommitDir = undefined;
+        return true;
+    }
+    return false;
 }
 
 /** Decide and apply one AI turn for a living bot snake. */
@@ -216,15 +382,48 @@ export function decideAiTurn(
 
     const clearanceMargin = config.clearanceWidths * thickness;
     const lethal = straight.lethal;
+    const snakeThreat = straight.otherClear < clearanceMargin;
     const needsPivot =
         straight.clear < clearanceMargin &&
         (bestDir !== 0 || snake.aiCommitDir != null) &&
         Math.max(bestScore, left.total, right.total) > straight.total + thickness * 0.25;
 
-    const pivotDir = resolvePivotDir(needsPivot, bestDir, snake.aiCommitDir);
-    const onCooldown = (snake.aiTurnCooldown ?? 0) > 0;
+    const pivotDir = resolvePivotDir(
+        needsPivot,
+        bestDir,
+        snake.aiCommitDir,
+        left,
+        right,
+        straight,
+        thickness
+    );
 
-    if (needsPivot && tryEmergencyPivot(state, snake, pivotDir, turnRad, emergCd, lethal, onCooldown)) {
+    const onCooldown = (snake.aiTurnCooldown ?? 0) > 0;
+    // Hard: soft emergency vs other snakes can fire through emergCd (walls still gated).
+    const allowThroughCooldown =
+        lethal || (difficulty === 'hard' && snakeThreat);
+    const maxSameDirSteps = maxSameDirStepsForAngle(config, turnAngleDegrees);
+    const clearAfter = sameDirClearTicks(state, thickness, config);
+    const step = Math.max(
+        1e-6,
+        state.gameplaySettings.speedUnitsPerSec * (SNAKE_CONSTANTS.TICK_MS / 1000)
+    );
+
+    if (
+        needsPivot &&
+        tryEmergencyPivot(
+            state,
+            snake,
+            pivotDir,
+            turnRad,
+            turnAngleDegrees,
+            emergCd,
+            allowThroughCooldown,
+            onCooldown,
+            maxSameDirSteps,
+            lethal
+        )
+    ) {
         return;
     }
 
@@ -232,9 +431,12 @@ export function decideAiTurn(
         snake.aiCommitDir = undefined;
     }
 
-    if (onCooldown) return;
+    if (onCooldown) {
+        noteStraightTick(snake, clearAfter, step, thickness);
+        return;
+    }
 
-    tryVoluntaryOrNoise(
+    const turned = tryVoluntaryOrNoise(
         state,
         snake,
         turnRad,
@@ -248,4 +450,9 @@ export function decideAiTurn(
         right,
         rng
     );
+
+    // Keep same-dir memory across brief straight stretches so L–idle–L cannot curl into the neck.
+    if (!turned) {
+        noteStraightTick(snake, clearAfter, step, thickness);
+    }
 }

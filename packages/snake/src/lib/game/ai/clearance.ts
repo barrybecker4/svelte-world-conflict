@@ -5,6 +5,7 @@ import {
     dist,
     distanceToPolylineSkippingNeck,
     isPathBreak,
+    pointDistance,
     type PolylineDistanceOptions
 } from '$lib/game/simulation/geometry';
 
@@ -48,6 +49,47 @@ export function bodyClearance(
         best = Math.min(best, d);
     }
 
+    return best;
+}
+
+/** Min distance to other living snakes' bodies only (no own trail). */
+export function othersBodyClearance(
+    point: Point,
+    own: SnakeEntity,
+    others: SnakeEntity[],
+    thickness: number,
+    wrapOpts?: PolylineDistanceOptions
+): number {
+    let best = Infinity;
+    for (const other of others) {
+        if (!other.alive || other.slotIndex === own.slotIndex) continue;
+        const d = distanceToPolylineSkippingNeck(point, other.path, thickness, wrapOpts);
+        best = Math.min(best, d);
+    }
+    return best;
+}
+
+/**
+ * Min distance to other living heads. Uses `ghostHeads[i]` when provided (parallel to
+ * `others`); otherwise each other's current path head. No tip skip — head-on lethal.
+ */
+export function headClearance(
+    point: Point,
+    own: SnakeEntity,
+    others: SnakeEntity[],
+    wrap: boolean,
+    w: number,
+    h: number,
+    ghostHeads?: Point[]
+): number {
+    let best = Infinity;
+    for (let i = 0; i < others.length; i++) {
+        const other = others[i]!;
+        if (!other.alive || other.slotIndex === own.slotIndex) continue;
+        const head = ghostHeads?.[i] ?? other.path[0];
+        if (!head) continue;
+        best = Math.min(best, pointDistance(point, head, wrap, w, h));
+    }
     return best;
 }
 

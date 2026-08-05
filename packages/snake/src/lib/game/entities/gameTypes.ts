@@ -78,6 +78,20 @@ export interface SnakeEntity {
     aiTurnCooldown?: number;
     /** AI-only: sticky pivot direction while escaping danger. */
     aiCommitDir?: -1 | 1;
+    /** AI-only: consecutive same-direction turns in the current chain (voluntary or emergency). */
+    aiCommitSteps?: number;
+    /** AI-only: direction of the most recent turn (for same-dir chain limits). */
+    aiRecentTurnDir?: -1 | 1;
+    /**
+     * AI-only: straight ticks since the last turn. Same-dir chain memory is kept until
+     * the snake has traveled far enough that another same-dir turn won't hit the neck.
+     */
+    aiStraightSinceTurn?: number;
+    /**
+     * AI-only: signed net turn angle (degrees) recently applied. Decays while straight.
+     * Caps spirals that clear the short chain window but still curl into the neck.
+     */
+    aiCurlDegrees?: number;
 }
 
 export interface FoodItem {

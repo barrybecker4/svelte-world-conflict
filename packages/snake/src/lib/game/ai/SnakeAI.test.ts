@@ -385,6 +385,119 @@ describe('processSnakeAI', () => {
             expect(state.snakes[1]!.heading).not.toBe(before);
         });
 
+        it.each([10, 30, 90] as const)(
+            'hard turns away from a head-on opponent at %d°',
+            angle => {
+                const players: Player[] = [
+                    {
+                        slotIndex: 0,
+                        name: 'BotA',
+                        color: '#f00',
+                        isAI: true,
+                        difficulty: 'hard'
+                    },
+                    {
+                        slotIndex: 1,
+                        name: 'BotB',
+                        color: '#0f0',
+                        isAI: true,
+                        difficulty: 'hard'
+                    }
+                ];
+                const state = playingState(`sn-headon-${angle}`, {
+                    difficulty: 'hard',
+                    turnAngleDegrees: angle,
+                    wrapBoard: false,
+                    players
+                });
+                placeBot(state, 0, { x: 200, y: 200, heading: 0 });
+                placeBot(state, 1, { x: 280, y: 200, heading: Math.PI });
+                state.foods = [];
+
+                const before0 = state.snakes[0]!.heading;
+                const before1 = state.snakes[1]!.heading;
+                const ticks = angle <= 10 ? 8 : 4;
+                for (let t = 0; t < ticks; t++) {
+                    processSnakeAI(state);
+                }
+
+                expect(state.snakes[0]!.heading).not.toBe(before0);
+                expect(state.snakes[1]!.heading).not.toBe(before1);
+            }
+        );
+
+        it('hard turns away when food sits between closing opponents', () => {
+            const players: Player[] = [
+                { slotIndex: 0, name: 'BotA', color: '#f00', isAI: true, difficulty: 'hard' },
+                { slotIndex: 1, name: 'BotB', color: '#0f0', isAI: true, difficulty: 'hard' }
+            ];
+            const state = playingState('sn-food-between', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: false,
+                players
+            });
+            placeBot(state, 0, { x: 200, y: 200, heading: 0 });
+            placeBot(state, 1, { x: 320, y: 200, heading: Math.PI });
+            state.foods = [{ id: 1, x: 260, y: 200, kind: 'apple' }];
+
+            const before0 = state.snakes[0]!.heading;
+            const before1 = state.snakes[1]!.heading;
+            for (let t = 0; t < 5; t++) {
+                processSnakeAI(state);
+            }
+            // Food must not keep both bots locked on a collision course.
+            expect(
+                state.snakes[0]!.heading !== before0 || state.snakes[1]!.heading !== before1
+            ).toBe(true);
+        });
+
+        it.each([30, 90] as const)(
+            'hard AI snake-on-snake death rate stays bounded in the first 5s at %d°',
+            angle => {
+                const botCount = 4;
+                const seeds = 40;
+                const ticks = 100;
+                let snakeDeaths = 0;
+                let samples = 0;
+
+                for (let s = 0; s < seeds; s++) {
+                    const players: Player[] = Array.from({ length: botCount }, (_, i) => ({
+                        slotIndex: i,
+                        name: `Bot${i}`,
+                        color: '#0f0',
+                        isAI: true,
+                        difficulty: 'hard' as const
+                    }));
+                    const state = createInitialState(
+                        `ai-snake-rate-${angle}-${s}`,
+                        players,
+                        {
+                            boardPreset: 'medium',
+                            turnAngleDegrees: angle,
+                            totalRounds: 1,
+                            foodCount: 3
+                        }
+                    );
+                    state.phase = 'playing';
+                    state.countdownTicksRemaining = 0;
+
+                    for (let t = 0; t < ticks; t++) {
+                        reduceSnake(state, { type: 'tickFrame' });
+                        if (state.phase !== 'playing') break;
+                    }
+
+                    for (const p of players) {
+                        samples += 1;
+                        if (state.deathInfo[p.slotIndex]?.cause === 'snake') snakeDeaths += 1;
+                    }
+                }
+
+                expect(snakeDeaths / samples).toBeLessThan(0.35);
+            },
+            20_000
+        );
+
         it('does not emergency-turn for walls when wrap is on', () => {
             const state = playingState('sn-wrap', {
                 difficulty: 'hard',
@@ -555,6 +668,108 @@ describe('processSnakeAI', () => {
             processSnakeAI(state);
             expect(snake.heading).toBe(before);
         });
+
+        it.each([60, 70, 80] as const)(
+            'hard does not chain same-dir turns into a self hit at %d°',
+            angle => {
+                const state = playingState(`sn-no-chain-self-${angle}`, {
+                    difficulty: 'hard',
+                    turnAngleDegrees: angle,
+                    wrapBoard: true
+                });
+                const snake = state.snakes[1]!;
+                // After one same-dir turn at a corner, another would curl into the body.
+                snake.heading = -Math.PI / 2;
+                snake.length = 50;
+                snake.path = [
+                    { x: 200, y: 195 },
+                    { x: 200, y: 200 },
+                    { x: 200 + 35, y: 200 }
+                ];
+                snake.aiRecentTurnDir = 1;
+                snake.aiCommitSteps = 1;
+                snake.aiCommitDir = 1;
+                snake.aiTurnCooldown = 0;
+                state.foods = [{ id: 1, x: 320, y: 195, kind: 'apple' }];
+
+                const before = snake.heading;
+                processSnakeAI(state);
+                // Either hold, or turn the opposite way — never another +angle into the neck.
+                const step = headingDelta(before, snake.heading);
+                expect(step).toBeLessThanOrEqual(1e-9);
+            }
+        );
+
+        it.each([60, 70] as const)(
+            'hard refuses a spaced same-dir turn before traveling clear of the neck at %d°',
+            angle => {
+                const state = playingState(`sn-spaced-same-dir-${angle}`, {
+                    difficulty: 'hard',
+                    turnAngleDegrees: angle,
+                    wrapBoard: true
+                });
+                const snake = state.snakes[1]!;
+                snake.heading = -Math.PI / 2;
+                snake.length = 55;
+                snake.path = [
+                    { x: 200, y: 190 },
+                    { x: 200, y: 200 },
+                    { x: 235, y: 200 }
+                ];
+                // Prior right turn, then a few idle ticks — not enough to forget the chain.
+                snake.aiRecentTurnDir = 1;
+                snake.aiCommitSteps = 1;
+                snake.aiStraightSinceTurn = 2;
+                snake.aiTurnCooldown = 0;
+                state.foods = [{ id: 1, x: 340, y: 185, kind: 'apple' }];
+
+                const before = snake.heading;
+                processSnakeAI(state);
+                expect(headingDelta(before, snake.heading)).toBeLessThanOrEqual(1e-9);
+            }
+        );
+
+        it.each([60, 70] as const)(
+            'hard AI self-death rate stays low in the first 5s at %d°',
+            angle => {
+                const botCount = 4;
+                const seeds = 40;
+                const ticks = 100;
+                let self = 0;
+                let samples = 0;
+
+                for (let s = 0; s < seeds; s++) {
+                    const players: Player[] = Array.from({ length: botCount }, (_, i) => ({
+                        slotIndex: i,
+                        name: `Bot${i}`,
+                        color: '#0f0',
+                        isAI: true,
+                        difficulty: 'hard' as const
+                    }));
+                    const state = createInitialState(`ai-self-rate-${angle}-${s}`, players, {
+                        boardPreset: 'medium',
+                        turnAngleDegrees: angle,
+                        totalRounds: 1,
+                        foodCount: 3
+                    });
+                    state.phase = 'playing';
+                    state.countdownTicksRemaining = 0;
+
+                    for (let t = 0; t < ticks; t++) {
+                        reduceSnake(state, { type: 'tickFrame' });
+                        if (state.phase !== 'playing') break;
+                    }
+
+                    for (const p of players) {
+                        samples += 1;
+                        if (state.deathInfo[p.slotIndex]?.cause === 'self') self += 1;
+                    }
+                }
+
+                expect(self / samples).toBeLessThan(0.05);
+            },
+            20_000
+        );
     });
 
     describe('wrap-aware food targeting', () => {
