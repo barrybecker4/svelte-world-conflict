@@ -354,14 +354,18 @@
 
 <style>
     .room-error-container {
-        width: 100vw;
-        height: 100dvh;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
         background: #0a0a14;
     }
 
     .game-container {
-        width: 100vw;
-        height: 100dvh;
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
         overflow: hidden;
         background: #0a0a14;
         overscroll-behavior: none;
@@ -371,6 +375,7 @@
     .arena-area {
         flex: 1;
         height: 100%;
+        min-height: 0;
         overflow: hidden;
         position: relative;
         display: flex;

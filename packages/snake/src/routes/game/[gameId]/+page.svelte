@@ -48,7 +48,8 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        min-height: 100vh;
+        flex: 1;
+        min-height: 0;
         gap: 1rem;
         padding: 1.5rem;
     }

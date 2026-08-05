@@ -83,7 +83,8 @@
 
 <style>
     .name-entry-screen {
-        min-height: 100vh;
+        flex: 1;
+        min-height: 0;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -92,7 +93,8 @@
     }
 
     .page {
-        min-height: 100vh;
+        flex: 1;
+        min-height: 0;
         padding-bottom: 2rem;
     }
 
