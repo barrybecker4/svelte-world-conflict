@@ -1,7 +1,7 @@
 import type { FoodItem, Point, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
 import { pointDistance } from '$lib/game/simulation/geometry';
 import type { AiConfig } from './aiDifficultyConfig';
-import { angleDiff, wallAwayBonus } from './clearance';
+import { angleDiff, bodyAwayBonus, wallAwayBonus } from './clearance';
 import {
     createProbeContext,
     isLethalClearance,
@@ -101,6 +101,10 @@ function preferenceScore(
 
     const head = snake.path[0]!;
     score += wallAwayBonus(head.x, head.y, heading, w, h, wrap, thickness);
+    const wrapOpts = wrap ? { wrapWidth: w, wrapHeight: h } : undefined;
+    score +=
+        bodyAwayBonus(head, heading, snake, ctx.others, thickness, wrapOpts) *
+        config.bodyAwayScale;
 
     return score;
 }

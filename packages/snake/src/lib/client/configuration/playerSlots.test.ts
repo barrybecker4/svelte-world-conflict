@@ -26,6 +26,19 @@ describe('playerSlots', () => {
         expect(getNextSlotIndex(withAi)).toBe(3);
     });
 
+    it('adds AI seats with the same difficulty as the last AI', () => {
+        let slots = addAISlot(createDefaultSlots('Ada'))!;
+        expect(slots[1]).toMatchObject({ type: 'AI', difficulty: 'easy' });
+
+        slots = setSlotDifficulty(slots, 1, 'hard');
+        slots = addAISlot(slots)!;
+        expect(slots[2]).toMatchObject({ type: 'AI', difficulty: 'hard' });
+
+        slots = setSlotDifficulty(slots, 2, 'medium');
+        slots = addAISlot(slots)!;
+        expect(slots[3]).toMatchObject({ type: 'AI', difficulty: 'medium' });
+    });
+
     it('returns null when the roster is full or host seat cannot be removed', () => {
         let slots = createDefaultSlots('Ada');
         while (slots.length < SNAKE_CONSTANTS.MAX_PLAYERS) {

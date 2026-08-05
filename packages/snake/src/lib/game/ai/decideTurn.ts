@@ -1,7 +1,7 @@
 import type { AiDifficulty, SnakeEntity, SnakeState } from '$lib/game/entities/gameTypes';
 import type { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import { getAiConfig, type AiConfig } from './aiDifficultyConfig';
-import { wallAwayBonus } from './clearance';
+import { bodyAwayBonus, wallAwayBonus } from './clearance';
 import { nextTurnIsImmediateSuicide } from './probe';
 import {
     emergencyCooldownTicks,
@@ -48,13 +48,17 @@ function pickBestDir(
     return { bestDir, bestScore };
 }
 
-/** Prefer the first-step heading that points away from the nearest wall when arcs are close. */
-function breakWallAwayTie(
+/**
+ * Prefer the first-step heading that points away from the nearest wall, then
+ * other snake, when left/right arc scores are close.
+ */
+function breakAwayTie(
     state: SnakeState,
     snake: SnakeEntity,
     head: { x: number; y: number },
     turnRad: number,
     thickness: number,
+    bodyAwayScale: number,
     left: TurnScore,
     right: TurnScore,
     bestDir: Dir,
@@ -64,26 +68,22 @@ function breakWallAwayTie(
     if (Math.abs(left.total - right.total) >= thickness * 3) return { bestDir, bestScore };
 
     const { wrapBoard, arenaWidth: w, arenaHeight: h } = state.gameplaySettings;
-    const leftAway = wallAwayBonus(
-        head.x,
-        head.y,
-        snake.heading - turnRad,
-        w,
-        h,
-        wrapBoard,
-        thickness
-    );
-    const rightAway = wallAwayBonus(
-        head.x,
-        head.y,
-        snake.heading + turnRad,
-        w,
-        h,
-        wrapBoard,
-        thickness
-    );
-    if (leftAway > rightAway + 1e-6) return { bestDir: -1, bestScore: left.total };
-    if (rightAway > leftAway + 1e-6) return { bestDir: 1, bestScore: right.total };
+    const leftHeading = snake.heading - turnRad;
+    const rightHeading = snake.heading + turnRad;
+
+    const leftWall = wallAwayBonus(head.x, head.y, leftHeading, w, h, wrapBoard, thickness);
+    const rightWall = wallAwayBonus(head.x, head.y, rightHeading, w, h, wrapBoard, thickness);
+    if (leftWall > rightWall + 1e-6) return { bestDir: -1, bestScore: left.total };
+    if (rightWall > leftWall + 1e-6) return { bestDir: 1, bestScore: right.total };
+
+    const others = Object.values(state.snakes);
+    const wrapOpts = wrapBoard ? { wrapWidth: w, wrapHeight: h } : undefined;
+    const leftBody =
+        bodyAwayBonus(head, leftHeading, snake, others, thickness, wrapOpts) * bodyAwayScale;
+    const rightBody =
+        bodyAwayBonus(head, rightHeading, snake, others, thickness, wrapOpts) * bodyAwayScale;
+    if (leftBody > rightBody + 1e-6) return { bestDir: -1, bestScore: left.total };
+    if (rightBody > leftBody + 1e-6) return { bestDir: 1, bestScore: right.total };
     return { bestDir, bestScore };
 }
 
@@ -201,12 +201,13 @@ export function decideAiTurn(
 
     let { bestDir, bestScore } = pickBestDir(straight, left, right);
     const thickness = state.gameplaySettings.snakeThickness;
-    ({ bestDir, bestScore } = breakWallAwayTie(
+    ({ bestDir, bestScore } = breakAwayTie(
         state,
         snake,
         head,
         turnRad,
         thickness,
+        config.bodyAwayScale,
         left,
         right,
         bestDir,

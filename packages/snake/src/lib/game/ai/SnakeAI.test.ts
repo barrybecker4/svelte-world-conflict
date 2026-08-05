@@ -357,6 +357,34 @@ describe('processSnakeAI', () => {
             expect(state.snakes[1]!.heading).not.toBe(before);
         });
 
+        it('hard turns away when food lies past another snake body', () => {
+            const players: Player[] = [
+                { slotIndex: 0, name: 'Human', color: '#f00', isAI: false },
+                { slotIndex: 1, name: 'Bot', color: '#0f0', isAI: true, difficulty: 'hard' }
+            ];
+            const state = playingState('sn-food-past-other', {
+                difficulty: 'hard',
+                turnAngleDegrees: 30,
+                wrapBoard: true,
+                players
+            });
+
+            placeBot(state, 1, { x: 200, y: 200, heading: 0 });
+            const other = state.snakes[0]!;
+            other.alive = true;
+            other.path = [
+                { x: 250, y: 120 },
+                { x: 250, y: 280 }
+            ];
+            other.length = 160;
+            // Food beyond the blocking body — foodBias alone must not keep the bot straight.
+            state.foods = [{ id: 1, x: 320, y: 200, kind: 'apple' }];
+
+            const before = state.snakes[1]!.heading;
+            processSnakeAI(state);
+            expect(state.snakes[1]!.heading).not.toBe(before);
+        });
+
         it('does not emergency-turn for walls when wrap is on', () => {
             const state = playingState('sn-wrap', {
                 difficulty: 'hard',

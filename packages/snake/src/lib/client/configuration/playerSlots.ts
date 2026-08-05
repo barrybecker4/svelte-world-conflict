@@ -23,12 +23,21 @@ export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
     return tryAppend(slots, slotIndex => ({ slotIndex, type: 'Open' }));
 }
 
+function lastAiDifficulty(slots: PlayerSlot[]): AiDifficulty {
+    for (let i = slots.length - 1; i >= 0; i--) {
+        const slot = slots[i]!;
+        if (slot.type === 'AI' && slot.difficulty) return slot.difficulty;
+    }
+    return 'easy';
+}
+
 export function addAISlot(slots: PlayerSlot[]): PlayerSlot[] | null {
+    const difficulty = lastAiDifficulty(slots);
     return tryAppend(slots, slotIndex => ({
         slotIndex,
         type: 'AI',
         name: getPlayerDefaultName(slotIndex),
-        difficulty: 'easy'
+        difficulty
     }));
 }
 

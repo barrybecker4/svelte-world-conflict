@@ -25,6 +25,8 @@ describe('getAiConfig', () => {
         expect(hard.clearanceWidths).toBeGreaterThan(medium.clearanceWidths);
         expect(hard.foodBias).toBeGreaterThan(medium.foodBias);
         expect(hard.noiseChance).toBeLessThan(medium.noiseChance);
+        expect(hard.bodyAwayScale).toBeGreaterThan(medium.bodyAwayScale);
+        expect(medium.bodyAwayScale).toBeGreaterThan(easy.bodyAwayScale);
     });
 
     it('exposes the expected hard knobs', () => {
@@ -34,7 +36,8 @@ describe('getAiConfig', () => {
             clearanceWidths: 1.6,
             foodBias: 0.7,
             noiseChance: 0.001,
-            planHorizonDegrees: 120
+            planHorizonDegrees: 120,
+            bodyAwayScale: 1.75
         });
     });
 });
