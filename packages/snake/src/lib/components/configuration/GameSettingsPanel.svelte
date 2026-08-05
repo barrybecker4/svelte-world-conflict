@@ -214,15 +214,18 @@
                 onclick={() => onFoodKindChange('apple')}
             >
                 <svg class="food-icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="13" r="8" fill="#ef4444" />
-                    <rect x="11" y="2" width="2" height="5" rx="0.5" fill="#22c55e" />
                     <path
-                        d="M13 5 Q17 3 16 9"
+                        d="M12 5.5 C15.5 2.8 21 6.2 19.5 12.2 C18.5 16.5 15.2 19.8 12 19.2 C8.8 19.8 5.5 16.5 4.5 12.2 C3 6.2 8.5 2.8 12 5.5 Z"
+                        fill="#e11d48"
+                    />
+                    <path
+                        d="M12 6.2 Q13.2 3.2 12.2 2"
                         fill="none"
-                        stroke="#166534"
-                        stroke-width="1.5"
+                        stroke="#7c2d12"
+                        stroke-width="1.6"
                         stroke-linecap="round"
                     />
+                    <path d="M12.4 5.2 Q17 2.5 17.2 7.2 Q14.2 6.8 12.4 5.2 Z" fill="#16a34a" />
                 </svg>
                 Apples
             </button>
