@@ -302,6 +302,11 @@
             {/snippet}
             {#snippet main()}
                 <div class="arena-area">
+                    <GameHUD
+                        state={latestState}
+                        {localSlotIndex}
+                        bind:showResultOverlay
+                    />
                     <div class="arena-canvas-wrap">
                         <ArenaCanvas
                             gameState={latestState}
@@ -311,11 +316,6 @@
                             onTurn={submitTurn}
                             turnEnabled={canControl}
                             onFirstTouch={() => audioSystem.unlockFromUserGesture()}
-                        />
-                        <GameHUD
-                            state={latestState}
-                            {localSlotIndex}
-                            bind:showResultOverlay
                         />
                     </div>
                     <MobileTurnControls

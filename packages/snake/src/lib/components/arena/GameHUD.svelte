@@ -95,16 +95,15 @@
 
 <style>
     .hud {
-        position: absolute;
-        inset: 0.5rem 0.5rem auto;
+        flex-shrink: 0;
         display: flex;
         justify-content: space-between;
+        align-items: flex-start;
         gap: 0.75rem;
+        margin-bottom: 0.5rem;
         pointer-events: none;
-        z-index: 5;
         font-size: 0.85rem;
         color: #e2e8f0;
-        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
     }
     .hud-right {
         display: flex;
@@ -139,7 +138,6 @@
     }
     @media (max-width: 1024px) {
         .hud {
-            inset: 0.5rem 0.5rem auto;
             /* Clear the fixed CollapsibleSidePanel hamburger (top/left 1rem, ~2.75rem) */
             padding-left: 3.25rem;
             font-size: 0.75rem;
