@@ -22,8 +22,8 @@ const VICTORY_VOLUME = VOLUME_LEVELS.VICTORY;
 export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
     [SOUNDS.EAT]: {
         type: 'crunch',
-        volume: EFFECT_VOLUME * 1.5,
-        length: 0.22
+        volume: EFFECT_VOLUME * 1.35,
+        length: 0.28
     },
     [SOUNDS.WALL_HIT]: {
         type: 'raspberry',

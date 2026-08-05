@@ -73,7 +73,7 @@ export interface RaspberrySoundConfig {
 }
 
 /**
- * Configuration for a short food/impact crunch (layered noise clicks).
+ * Configuration for a short chewing crunch (dense mid-band crush texture).
  */
 export interface CrunchSoundConfig {
     type: 'crunch';

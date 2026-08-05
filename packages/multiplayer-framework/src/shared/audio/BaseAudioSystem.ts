@@ -240,8 +240,8 @@ export class BaseAudioSystem {
     }
 
     /**
-     * Creates a dry cereal-style crunch: sharp snaps + cascading crackles.
-     * Pure noise (no tones) so it never reads as a beep.
+     * Creates a chewing crunch: dense mid-band crush texture with soft grains.
+     * Avoids bright impulsive pops (firecracker / mousetrap). Pure noise, no tones.
      */
     createCrunchBuffer(volume: number, length: number): AudioBuffer | null {
         if (!this.audioContext) return null;
@@ -251,56 +251,66 @@ export class BaseAudioSystem {
         const buffer = this.audioContext.createBuffer(1, samples, sampleRate);
         const data = buffer.getChannelData(0);
 
-        // Discrete snaps at irregular intervals — Captain Crunch “shatter” cascade.
-        const snaps: Array<{ t: number; dur: number; amp: number; bright: number }> = [];
-        // Big first bite
-        snaps.push({ t: 0, dur: 0.014, amp: 1, bright: 0.95 });
-        snaps.push({ t: 0.012, dur: 0.011, amp: 0.85, bright: 0.9 });
-        let t = 0.024;
-        let amp = 0.7;
-        while (t < length * 0.85) {
-            snaps.push({
+        // Overlapping soft crush grains (chewing), not sparse needle snaps.
+        const grains: Array<{ t: number; dur: number; amp: number }> = [];
+        let t = 0.008;
+        while (t < length * 0.9) {
+            grains.push({
                 t,
-                dur: 0.008 + Math.random() * 0.018,
-                amp: amp * (0.6 + Math.random() * 0.4),
-                bright: 0.75 + Math.random() * 0.25
+                dur: 0.035 + Math.random() * 0.045,
+                amp: 0.35 + Math.random() * 0.35
             });
-            t += 0.002 + Math.random() * 0.004;
-            amp *= 0.94 + Math.random() * 0.04;
+            t += 0.012 + Math.random() * 0.018;
         }
 
         let lp = 0;
-        let hp = 0;
+        let bp = 0;
+        let bpPrev = 0;
 
         for (let i = 0; i < samples; i++) {
             const time = i / sampleRate;
             const progress = length > 0 ? time / length : 1;
 
-            // Bite envelope: instant attack, dry decay (no soft pad).
-            const master =
-                progress < 0.02 ? progress / 0.02 : Math.exp(-3.4 * ((progress - 0.02) / 0.98));
-
-            const white = Math.random() * 2 - 1;
-            // Split into dull body noise + bright crackle.
-            lp += 0.18 * (white - lp);
-            hp += 0.62 * (white - hp);
-            const dull = lp;
-            const bright = white - hp;
-
-            // Continuous crackle bed (always on for dense texture).
-            const bed = (bright * 1.1 + dull * 0.15) * (0.5 + Math.random() * 0.5) * (0.4 + 0.4 * (1 - progress));
-
-            let snap = 0;
-            for (const s of snaps) {
-                if (time < s.t || time >= s.t + s.dur) continue;
-                const local = (time - s.t) / s.dur;
-                // Needle-sharp impulse: almost clicky at the front, noise tail.
-                const env = Math.exp(-local * 9) * (1 - local * 0.5);
-                const mix = bright * s.bright + dull * (1 - s.bright) * 0.4;
-                snap += mix * env * s.amp * 2.8;
+            // Soft chew envelope: gentle attack, sustained crush, easy decay.
+            let master: number;
+            if (progress < 0.12) {
+                master = progress / 0.12;
+            } else if (progress < 0.55) {
+                master = 1;
+            } else {
+                master = Math.exp(-3.2 * ((progress - 0.55) / 0.45));
             }
 
-            data[i] = (snap + bed) * master * volume * this.volume * 1.65;
+            const white = Math.random() * 2 - 1;
+            // Heavy low-pass + band emphasis — mid crunch, almost no sparkle.
+            lp += 0.14 * (white - lp);
+            // Simple band-pass around the flesh-crush band.
+            bp += 0.28 * (lp - bp) - 0.12 * bpPrev;
+            bpPrev = bp;
+            const crush = bp * 1.6 + lp * 0.55;
+
+            // Slow irregular chew pulse (mouth pressure), never a click.
+            const chew =
+                0.55 +
+                0.45 * Math.sin(time * Math.PI * 2 * 14) * Math.sin(time * Math.PI * 2 * 9.3);
+
+            let grain = 0;
+            for (const g of grains) {
+                if (time < g.t || time >= g.t + g.dur) continue;
+                const local = (time - g.t) / g.dur;
+                // Raised-cosine grain — soft edges, no transient spike.
+                const env = 0.5 - 0.5 * Math.cos(local * Math.PI * 2);
+                const shaped = env * env;
+                grain += crush * shaped * g.amp;
+            }
+
+            // Continuous crushing bed under the grains.
+            const bed = crush * chew * (0.35 + 0.25 * (1 - progress));
+
+            // Soft clip so peaks never become firecracker pops.
+            let sample = (grain * 0.85 + bed) * master * volume * this.volume * 1.1;
+            sample = Math.tanh(sample * 1.4);
+            data[i] = sample;
         }
 
         return buffer;
