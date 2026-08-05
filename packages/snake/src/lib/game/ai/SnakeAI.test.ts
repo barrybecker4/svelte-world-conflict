@@ -498,7 +498,9 @@ describe('processSnakeAI', () => {
                 }
 
                 expect(self / samples).toBeLessThan(0.08);
-            }
+            },
+            // 40 seeds × 100 ticks is ~1s locally but can exceed vitest's 5s default on CF Pages.
+            20_000
         );
 
         it('does not sticky-commit a second 90° turn into own body while on emergCd', () => {
