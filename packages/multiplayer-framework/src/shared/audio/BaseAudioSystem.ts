@@ -14,6 +14,22 @@ export interface BaseAudioSystemOptions {
     onUserGesture?: () => void;
 }
 
+/**
+ * Route Web Audio to the media/"playback" session on Safari so SFX are not
+ * silenced by the iPhone Ring/Silent switch (default session is ambient).
+ * Must run before constructing AudioContext — routing is fixed at creation.
+ */
+export function ensurePlaybackAudioSession(): void {
+    if (typeof navigator === 'undefined') return;
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (!session) return;
+    try {
+        session.type = 'playback';
+    } catch {
+        /* Safari-only API; ignore if assignment is rejected */
+    }
+}
+
 export class BaseAudioSystem {
     protected audioContext: AudioContext | null = null;
     protected isEnabled: boolean = true;
@@ -28,6 +44,14 @@ export class BaseAudioSystem {
 
     constructor(options?: BaseAudioSystemOptions) {
         this.onUserGesture = options?.onUserGesture;
+    }
+
+    private createAudioContext(): AudioContext {
+        ensurePlaybackAudioSession();
+        return new (
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+        )();
     }
 
     /**
@@ -347,10 +371,7 @@ export class BaseAudioSystem {
                 this.gestureResumePromise = null;
             }
             if (!this.audioContext) {
-                this.audioContext = new (
-                    window.AudioContext ||
-                    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-                )();
+                this.audioContext = this.createAudioContext();
             }
             if (this.audioContext.state === 'suspended') {
                 this.gestureResumePromise = this.audioContext.resume();
@@ -364,13 +385,19 @@ export class BaseAudioSystem {
 
     /**
      * Register a one-time listener so the first tap/click anywhere unlocks audio (iOS/iPad).
+     *
+     * Listen for pointerdown in the capture phase: game canvases often call
+     * preventDefault() on pointerdown, which suppresses the subsequent touchstart/
+     * click compatibility events Safari would otherwise deliver — so touchstart/
+     * click alone never unlocks when the first gesture is an arena tap.
      */
     private addUnlockListener(): void {
         if (this.unlockListenerAdded || typeof document === 'undefined') return;
         this.unlockListenerAdded = true;
         const unlock = () => this.unlockFromUserGesture();
-        document.addEventListener('touchstart', unlock, { once: true, passive: true });
-        document.addEventListener('click', unlock, { once: true, passive: true });
+        document.addEventListener('pointerdown', unlock, { once: true, capture: true });
+        document.addEventListener('touchstart', unlock, { once: true, passive: true, capture: true });
+        document.addEventListener('click', unlock, { once: true, passive: true, capture: true });
     }
 
     /**
@@ -388,10 +415,7 @@ export class BaseAudioSystem {
 
         try {
             if (!this.audioContext) {
-                this.audioContext = new (
-                    window.AudioContext ||
-                    (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-                )();
+                this.audioContext = this.createAudioContext();
             }
 
             this.addUnlockListener();

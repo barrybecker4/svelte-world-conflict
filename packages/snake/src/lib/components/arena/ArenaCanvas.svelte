@@ -19,6 +19,8 @@
         /** When set, non-mouse pointer presses on left/right halves submit turns (hold-to-repeat). */
         onTurn?: (direction: -1 | 1) => void;
         turnEnabled?: boolean;
+        /** First touch/pen press on the arena — unlock Web Audio on iOS. */
+        onFirstTouch?: () => void;
     }
 
     let {
@@ -27,7 +29,8 @@
         impactSpawns = [],
         localSlotIndex = null,
         onTurn,
-        turnEnabled = false
+        turnEnabled = false,
+        onFirstTouch
     }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
@@ -35,6 +38,7 @@
     let activeImpacts = $state<ImpactEffect[]>([]);
     let consumedImpactCount = 0;
     let repeatInterval: ReturnType<typeof setInterval> | null = null;
+    let touched = false;
 
     function clearRepeat() {
         if (repeatInterval) {
@@ -43,9 +47,16 @@
         }
     }
 
+    function unlockAudio() {
+        if (touched) return;
+        touched = true;
+        onFirstTouch?.();
+    }
+
     function handlePointerDown(e: PointerEvent) {
         if (!onTurn || !turnEnabled || e.pointerType === 'mouse' || !wrapperEl) return;
         e.preventDefault();
+        unlockAudio();
         const rect = wrapperEl.getBoundingClientRect();
         if (rect.width <= 0) return;
         const direction: -1 | 1 = e.clientX < rect.left + rect.width / 2 ? -1 : 1;

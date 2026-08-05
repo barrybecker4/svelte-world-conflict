@@ -4,7 +4,11 @@
 
 export * from './audioTypes';
 export * from './envelopeUtils';
-export { BaseAudioSystem, type BaseAudioSystemOptions } from './BaseAudioSystem';
+export {
+    BaseAudioSystem,
+    ensurePlaybackAudioSession,
+    type BaseAudioSystemOptions
+} from './BaseAudioSystem';
 export {
     ConfigDrivenAudioSystem,
     createConfigDrivenAudioSystem,

@@ -310,6 +310,7 @@
                             {localSlotIndex}
                             onTurn={submitTurn}
                             turnEnabled={canControl}
+                            onFirstTouch={() => audioSystem.unlockFromUserGesture()}
                         />
                         <GameHUD
                             state={latestState}
