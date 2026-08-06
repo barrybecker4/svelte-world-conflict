@@ -1,7 +1,7 @@
 {
     "name": "e2e-shared",
     "private": true,
-    "version": "1.0.1",
+    "version": "1.0.2",
     "type": "module",
     "exports": {
         "./fixtures/base-test": "./src/fixtures/base-test.ts",
