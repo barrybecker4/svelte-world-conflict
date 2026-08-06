@@ -13,6 +13,12 @@ export {
     type TickRoomClientDriveConfig
 } from './tickRoomMatchSession';
 export {
+    createLocalTickSession,
+    type LocalTickSession,
+    type LocalTickSessionConfig,
+    type LocalTickSyncPort
+} from './localTickSession';
+export {
     TickRoomWebSocketClient,
     createTickRoomWebSocketClient,
     type TickRoomOutgoingMessage,

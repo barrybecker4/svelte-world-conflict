@@ -6,14 +6,21 @@
     import TankBattleGame from '$lib/components/TankBattleGame.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import type { TankBattleState, PendingGameData } from '$lib/game/entities/gameTypes';
+    import type { TankBattlePlayMode } from '$lib/game/playMode';
 
     type GameApiResponse =
         | PendingGameData
-        | { status: 'ACTIVE' | 'COMPLETED'; gameId: string; gameState: TankBattleState }
+        | {
+              status: 'ACTIVE' | 'COMPLETED';
+              gameId: string;
+              gameState: TankBattleState;
+              playMode?: TankBattlePlayMode;
+          }
         | { error: string };
 
     let gameId = $derived($page.params.gameId);
     let gameState = $state<TankBattleState | null>(null);
+    let playMode = $state<TankBattlePlayMode>('room');
     let pendingGame = $state<PendingGameData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
@@ -49,8 +56,10 @@
             if (data.status === 'PENDING') {
                 pendingGame = data;
                 gameState = null;
+                playMode = 'room';
             } else {
                 gameState = data.gameState;
+                playMode = data.playMode ?? 'room';
                 pendingGame = null;
             }
         } catch (err) {
@@ -82,7 +91,7 @@
         onGameLeft={() => goto('/')}
     />
 {:else if gameState && gameId}
-    <TankBattleGame {gameId} initialState={gameState} />
+    <TankBattleGame {gameId} initialState={gameState} {playMode} />
 {:else}
     <div class="state-container">
         <p class="error-text">Game not found</p>

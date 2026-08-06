@@ -1,3 +1,5 @@
+import type { SpaceWarState } from '$lib/game/entities/gameTypes';
+
 export class GameApiClient {
     private static async makeApiRequest<T>(url: string, options?: RequestInit, errorMessage?: string): Promise<T> {
         const response = await fetch(url, options);
@@ -73,6 +75,18 @@ export class GameApiClient {
                 body: JSON.stringify({ slotIndex })
             },
             'Failed to resign'
+        );
+    }
+
+    static async completeLocalGame(gameId: string, gameState: SpaceWarState): Promise<void> {
+        await this.makeApiRequest(
+            `/api/game/${gameId}/complete`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gameState })
+            },
+            'Failed to complete local game'
         );
     }
 }

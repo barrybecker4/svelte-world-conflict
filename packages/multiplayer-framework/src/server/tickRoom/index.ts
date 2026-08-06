@@ -13,3 +13,12 @@ export {
     type TickRoomPagesStorage,
     type TickRoomPagesStorageConfig
 } from './tickRoomPagesStorage';
+export {
+    applyLocalTickRoomCompletion,
+    completeLocalTickRoomGame,
+    validateCompleteLocalTickRoomBody,
+    type CompleteLocalTickRoomResult,
+    type LocalTickRoomGameRecord,
+    type LocalTickRoomGameState,
+    type LocalTickRoomGameStorage
+} from './completeLocalTickRoomGame';

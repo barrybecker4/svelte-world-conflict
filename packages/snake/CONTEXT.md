@@ -19,7 +19,7 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 | **Round** | Until one snake remains (or solo death). Last alive wins the round. |
 | **Match** | 1–10 rounds; most round wins wins; tie-break peak length. |
 | **Seat / AI** | Lobby slots: Set, AI (easy/medium/hard), Open, Disabled. |
-| **playMode** | `local` = browser sim (≤1 human); `room` = Tick Room DO. |
+| **playMode** | `local` = browser sim (≤1 human); `room` = Tick Room DO. Uses framework `resolveTickRoomPlayMode` / **Local Tick Session**. |
 | **SnakeRoom** | Durable Object action relay for `playMode: room` (`tickDrive: client`). |
 
 ## Rules (v1)
@@ -37,6 +37,12 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 - **COMPLETED**: KV only.
 
 Local: `npm run dev -w snake` (Vite 5187 + Pages/KV + room 8794). Solo / solo+AI do not need the room worker. With lobby notify: `npm run dev:full -w snake`.
+
+### Verify solo skips the room DO
+
+1. Create/GET returns `playMode: 'local'` for ≤1 human.
+2. Room worker stays quiet (no `/start`); finish via `POST …/complete`.
+3. Production: Cloudflare dashboard → `snake-room` → Durable Objects requests (compare solo traffic before/after).
 
 ## Related
 

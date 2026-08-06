@@ -45,6 +45,10 @@ export class SpaceWarSyncClient {
         return this.client.applyAction(seq, action, lastUpdateAt);
     }
 
+    applyLocalAction(action: SpaceWarAction): void {
+        this.client.applyLocalAction(action);
+    }
+
     reset(initial: SpaceWarState, seq?: number): void {
         this.client.reset(initial, seq);
     }

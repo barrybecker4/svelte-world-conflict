@@ -37,6 +37,11 @@
         formatCountdownText,
         isPlayerSpectating
     } from '$lib/client/gameSession/tankBattleSession';
+    import {
+        createLocalTankBattleSession,
+        type LocalTankBattleSession
+    } from '$lib/client/gameSession/localTankBattleSession';
+    import type { TankBattlePlayMode } from '$lib/game/playMode';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -53,9 +58,10 @@
     interface Props {
         gameId: string;
         initialState: TankBattleState;
+        playMode?: TankBattlePlayMode;
     }
 
-    let { gameId, initialState }: Props = $props();
+    let { gameId, initialState, playMode = 'room' }: Props = $props();
 
     /** Latest authoritative server snapshot — used for game-logic checks and HUD. */
     let latestState = $state<TankBattleState>(untrack(() => cloneGameState(initialState)));
@@ -97,6 +103,8 @@
     const syncClient = new TankBattleSyncClient();
     const inputHandler = new InputHandler();
     let matchSession: TickRoomMatchSession<TankBattleAction> | null = null;
+    let localSession: LocalTankBattleSession | null = null;
+    let completeInFlight = false;
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.tanks));
 
@@ -113,23 +121,41 @@
             !hasResigned
     );
 
+    function submitAction(action: TankBattleAction) {
+        if (localSession) {
+            localSession.submit(action);
+            return;
+        }
+        roomClient.submitAction(action);
+    }
+
     function submitSteer(direction: SteerDirection) {
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
         if (direction === lastSentSteer) return;
         lastSentSteer = direction;
-        roomClient.submitAction({ type: 'steer', slotIndex: localSlotIndex, direction });
+        submitAction({ type: 'steer', slotIndex: localSlotIndex, direction });
     }
 
     function submitThrust(direction: ThrustDirection) {
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
         if (direction === lastSentThrust) return;
         lastSentThrust = direction;
-        roomClient.submitAction({ type: 'thrust', slotIndex: localSlotIndex, direction });
+        submitAction({ type: 'thrust', slotIndex: localSlotIndex, direction });
     }
 
     function submitFire() {
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
-        roomClient.submitAction({ type: 'fire', slotIndex: localSlotIndex });
+        submitAction({ type: 'fire', slotIndex: localSlotIndex });
+    }
+
+    async function persistLocalComplete(state: TankBattleState) {
+        if (completeInFlight) return;
+        completeInFlight = true;
+        try {
+            await GameApiClient.completeLocalGame(gameId, state);
+        } catch (error) {
+            logger.error('[TankBattleGame] Failed to complete local game:', error);
+        }
     }
 
     function handleInputChange(change: { control: { steer: SteerDirection; thrust: ThrustDirection }; fire: boolean }) {
@@ -192,28 +218,41 @@
 
         syncClient.reset(initialState);
 
-        roomClient.onRttMeasured(rttMs => {
-            diagnostics.recordRtt(rttMs);
-            console.log(`[TB] rtt=${Math.round(rttMs)}ms`);
-        });
-
-        matchSession = createTickRoomMatchSession({
-            room: roomClient,
-            sync: syncClient,
-            offlineMessage: OFFLINE_MESSAGE,
-            gapLostMessage: GAP_LOST_MESSAGE,
-            onConnected: connected => {
-                isConnected = connected;
-                console.log(connected ? '[TB] ws connected' : '[TB] ws disconnected');
-            },
-            onRoomError: error => {
-                roomError = error;
-                if (error) {
-                    logger.error('[TankBattleGame]', error);
+        if (playMode === 'local') {
+            isConnected = true;
+            localSession = createLocalTankBattleSession({
+                sync: syncClient,
+                onFinished: state => {
+                    void persistLocalComplete(state);
                 }
+            });
+            if (initialState.phase !== 'finished') {
+                localSession.start();
             }
-        });
-        await matchSession.start(gameId, localSlotIndex);
+        } else {
+            roomClient.onRttMeasured(rttMs => {
+                diagnostics.recordRtt(rttMs);
+                console.log(`[TB] rtt=${Math.round(rttMs)}ms`);
+            });
+
+            matchSession = createTickRoomMatchSession({
+                room: roomClient,
+                sync: syncClient,
+                offlineMessage: OFFLINE_MESSAGE,
+                gapLostMessage: GAP_LOST_MESSAGE,
+                onConnected: connected => {
+                    isConnected = connected;
+                    console.log(connected ? '[TB] ws connected' : '[TB] ws disconnected');
+                },
+                onRoomError: error => {
+                    roomError = error;
+                    if (error) {
+                        logger.error('[TankBattleGame]', error);
+                    }
+                }
+            });
+            await matchSession.start(gameId, localSlotIndex);
+        }
 
         countdownTimer = setInterval(() => {
             clockMs = Date.now();
@@ -262,6 +301,7 @@
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);
         inputHandler.stop();
+        localSession?.destroy();
         matchSession?.destroy();
     });
 
@@ -344,7 +384,9 @@
 
     function handleNewGame() {
         audioSystem.playSound(SOUNDS.CLICK);
-        roomClient.disconnect();
+        if (playMode !== 'local') {
+            roomClient.disconnect();
+        }
         goto('/');
     }
 
@@ -359,7 +401,11 @@
             return;
         }
         try {
-            await GameApiClient.resign(gameId, localSlotIndex);
+            if (localSession) {
+                localSession.submit({ type: 'resign', slotIndex: localSlotIndex });
+            } else {
+                await GameApiClient.resign(gameId, localSlotIndex);
+            }
             hasResigned = true;
             lastSentSteer = NEUTRAL_STEER;
             lastSentThrust = NEUTRAL_THRUST;

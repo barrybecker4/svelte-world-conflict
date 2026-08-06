@@ -1,5 +1,6 @@
 import type { GameStorage } from '$lib/server/storage/GameStorage';
 import type { GameRecord } from '$lib/server/storage/types';
+import type { WarfrontPlayMode } from '$lib/game/playMode';
 
 export type GetGamePayload =
     | {
@@ -13,6 +14,7 @@ export type GetGamePayload =
           status: GameRecord['status'];
           gameId: string;
           gameState: GameRecord['gameState'];
+          playMode: WarfrontPlayMode;
       };
 
 export type GetGameResult =
@@ -42,7 +44,7 @@ export async function getGamePayload(
         };
     }
 
-    if (gameRecord.status === 'ACTIVE') {
+    if (gameRecord.status === 'ACTIVE' && gameRecord.playMode !== 'local') {
         await gameStorage.ensureRoomStarted(gameId);
         const refreshed = await gameStorage.loadGame(gameId, { preferRoom: true });
         if (refreshed?.gameState) {
@@ -55,7 +57,8 @@ export async function getGamePayload(
         payload: {
             status: gameRecord.status,
             gameId: gameRecord.gameId,
-            gameState: gameRecord.gameState
+            gameState: gameRecord.gameState,
+            playMode: gameRecord.playMode ?? 'room'
         }
     };
 }

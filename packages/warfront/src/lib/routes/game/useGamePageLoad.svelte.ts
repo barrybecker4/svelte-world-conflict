@@ -1,11 +1,13 @@
 import { untrack } from 'svelte';
 import type { PendingGameData, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { WarfrontPlayMode } from '$lib/game/playMode';
 import { applyLoadGameResult } from '$lib/routes/game/applyLoadGameResult';
 import { loadGamePage } from '$lib/routes/game/loadGamePage';
 
 export function useGamePageLoad(getGameId: () => string | undefined) {
     let gameState = $state<WarfrontState | null>(null);
     let pendingGame = $state<PendingGameData | null>(null);
+    let playMode = $state<WarfrontPlayMode>('room');
     let loading = $state(true);
     let error = $state<string | null>(null);
     let loadGeneration = 0;
@@ -35,6 +37,7 @@ export function useGamePageLoad(getGameId: () => string | undefined) {
         const applied = applyLoadGameResult(result);
         gameState = applied.gameState;
         pendingGame = applied.pendingGame;
+        playMode = applied.playMode;
         error = applied.error;
         loading = false;
     }
@@ -53,6 +56,9 @@ export function useGamePageLoad(getGameId: () => string | undefined) {
         },
         get pendingGame() {
             return pendingGame;
+        },
+        get playMode() {
+            return playMode;
         },
         get loading() {
             return loading;

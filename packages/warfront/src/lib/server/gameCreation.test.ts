@@ -132,6 +132,7 @@ describe('createGameRecord', () => {
             settings: { matchMode: 'teams', arenaId: 'cinderfields' }
         });
         expect(record.status).toBe('ACTIVE');
+        expect(record.playMode).toBe('local');
         expect(record.gameState?.gameplaySettings.matchMode).toBe('teams');
         expect(record.players.map(p => p.teamId)).toEqual([0, 0, 1, 1]);
     });

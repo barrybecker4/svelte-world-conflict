@@ -1,0 +1,22 @@
+import { createLocalTickSession, type LocalTickSession } from 'multiplayer-framework/client';
+import type { WarfrontAction } from '$lib/game/actions/types';
+import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { WarfrontSyncClient } from '$lib/client/net/WarfrontSyncClient';
+
+export type LocalWarfrontSession = LocalTickSession<WarfrontAction>;
+
+/** Browser-authoritative play loop for `playMode: local` (≤1 human). */
+export function createLocalWarfrontSession(options: {
+    sync: WarfrontSyncClient;
+    onFinished: (state: WarfrontState) => void;
+    tickMs?: number;
+}): LocalWarfrontSession {
+    return createLocalTickSession({
+        sync: options.sync,
+        createTickAction: () => ({ type: 'tickFrame' }),
+        isFinished: state => state.phase === 'finished',
+        onFinished: options.onFinished,
+        tickMs: options.tickMs ?? WARFRONT_CONSTANTS.TICK_MS
+    });
+}

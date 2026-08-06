@@ -99,12 +99,20 @@ _Avoid_: per-game reimplementation of subscribe/reconnect/ping for arena room so
 Client module that wires a **Tick Room WebSocket client** to an **Action sync client** for an ACTIVE arena **Game**: connect + ping, apply `gameSnapshot` / `gameAction`, and single-flight room `requestSnapshot` on **seq** gap (ADR 0013). Treats `phase === 'finished'` as terminal (no gap recovery). **Game packages** inject room + sync adapters, `offlineMessage` / `gapLostMessage`, and own presentation (vision, FX, overlays) outside this module.
 _Avoid_: MatchSession (Warfront-local name for the thin shell that wraps this), inlining gap recovery in Svelte, HTTP GET for play-time resync, putting fog/FX/reduce into the framework
 
+**Tick Room Play Mode**:
+`local` | `room` (`resolveTickRoomPlayMode` in `shared/tickRoom/playMode.ts`). ≤1 human (AI seats allowed) → `local` (browser-authoritative, no room DO); otherwise `room`. Set on ACTIVE create/start; **Tick Room Pages Storage** skips room via `isLocalActive`.
+_Avoid_: duplicating ≤1-human resolution per arena package
+
+**Local Tick Session**:
+Browser play loop (`createLocalTickSession` in `multiplayer-framework/client`) for `playMode: local`: `setInterval` `tickFrame` through an **Action sync client**, player `submit`, `onFinished` when phase is finished. Finish persists via `completeLocalTickRoomGame` (server) — trusts client finished state. **Game packages** inject sync port, tick ms, and thin `/complete` routes.
+_Avoid_: room WebSocket for solo; copying per-game interval shells; server finish verification for local mode
+
 **Tick Room Pages Client**:
 Pages-side HTTP client for a **Tick Room Host** worker (`start` / `tryStart` / `loadGame` / `stop` / `resign`): service binding in production, local URL in dev. Used by resign routes and by **Tick Room Pages Storage**. **Game packages** inject internal origin, service-binding env key, local base URL, and error label.
 _Avoid_: copying Tank/Snake/Warfront/Space War `*RoomClient` twins; putting room physics or reduce into the client
 
 **Tick Room Pages Storage**:
-Pages hybrid persistence for arena **Games**: PENDING → **Shared game-state store** + KV backup; ACTIVE → Shared store + KV + room `tryStart`; COMPLETED → KV + room stop + clear Shared store. `loadGame` merges KV / Shared store / room and never trusts a lone stale KV `PENDING` when room or Shared store has `ACTIVE`. Also `loadPendingGame` (Shared-first), `ensureRoomStarted`, `isRoomSimulating`, `saveActiveGameToKv`. Optional `onAfterSave(game, previousStatus)` for stats/completed logging. **Game packages** keep seat ops, open/active lists, stale scan, and `deleteGame` in a thin `GameStorage` shell. ADR: [0015](../../docs/adr/0015-pending-lobby-on-shared-game-state-do.md).
+Pages hybrid persistence for arena **Games**: PENDING → **Shared game-state store** + KV backup; ACTIVE → Shared store + KV + room `tryStart` (skipped when `isLocalActive`); COMPLETED → KV + room stop + clear Shared store. `loadGame` merges KV / Shared store / room and never trusts a lone stale KV `PENDING` when room or Shared store has `ACTIVE`. Also `loadPendingGame` (Shared-first), `ensureRoomStarted`, `isRoomSimulating`, `saveActiveGameToKv`. Optional `onAfterSave(game, previousStatus)` for stats/completed logging. **Game packages** keep seat ops, open/active lists, stale scan, and `deleteGame` in a thin `GameStorage` shell. ADR: [0015](../../docs/adr/0015-pending-lobby-on-shared-game-state-do.md).
 _Avoid_: full GameStorage in the framework; inlining hybrid policy per arena package; stretch to Singularity GameRoom (ADR 0010); KV-only PENDING short-circuit on load
 
 **Named-seat game API helpers**:

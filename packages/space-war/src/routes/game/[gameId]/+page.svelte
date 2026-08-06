@@ -6,14 +6,21 @@
     import SpaceWarGame from '$lib/components/SpaceWarGame.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import type { SpaceWarState, PendingGameData } from '$lib/game/entities/gameTypes';
+    import type { SpaceWarPlayMode } from '$lib/game/playMode';
 
     type GameApiResponse =
         | PendingGameData
-        | { status: 'ACTIVE' | 'COMPLETED'; gameId: string; gameState: SpaceWarState }
+        | {
+              status: 'ACTIVE' | 'COMPLETED';
+              gameId: string;
+              gameState: SpaceWarState;
+              playMode?: SpaceWarPlayMode;
+          }
         | { error: string };
 
     let gameId = $derived($page.params.gameId);
     let gameState = $state<SpaceWarState | null>(null);
+    let playMode = $state<SpaceWarPlayMode>('room');
     let pendingGame = $state<PendingGameData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
@@ -49,8 +56,10 @@
             if (data.status === 'PENDING') {
                 pendingGame = data;
                 gameState = null;
+                playMode = 'room';
             } else {
                 gameState = data.gameState;
+                playMode = data.playMode ?? 'room';
                 pendingGame = null;
             }
         } catch (err) {
@@ -82,7 +91,7 @@
         onGameLeft={() => goto('/')}
     />
 {:else if gameState && gameId}
-    <SpaceWarGame {gameId} initialState={gameState} />
+    <SpaceWarGame {gameId} initialState={gameState} {playMode} />
 {:else}
     <div class="state-container">
         <p class="error-text">Game not found</p>

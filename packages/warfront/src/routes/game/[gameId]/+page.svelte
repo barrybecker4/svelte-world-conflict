@@ -34,7 +34,7 @@
         onGameLeft={() => goto('/')}
     />
 {:else if load.gameState && gameId}
-    <WarfrontGame {gameId} initialState={load.gameState} />
+    <WarfrontGame {gameId} initialState={load.gameState} playMode={load.playMode} />
 {:else}
     <div class="state-container">
         <p class="error-text">Game not found</p>

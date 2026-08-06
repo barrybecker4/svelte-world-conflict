@@ -14,6 +14,7 @@ describe('applyLoadGameResult', () => {
         expect(applyLoadGameResult({ kind: 'error', error: 'boom' })).toEqual({
             gameState: null,
             pendingGame: null,
+            playMode: 'room',
             error: 'boom'
         });
     });
@@ -22,14 +23,16 @@ describe('applyLoadGameResult', () => {
         expect(applyLoadGameResult({ kind: 'pending', pending })).toEqual({
             gameState: null,
             pendingGame: pending,
+            playMode: 'room',
             error: null
         });
     });
 
     it('maps ready', () => {
-        expect(applyLoadGameResult({ kind: 'ready', gameState: state })).toEqual({
+        expect(applyLoadGameResult({ kind: 'ready', gameState: state, playMode: 'local' })).toEqual({
             gameState: state,
             pendingGame: null,
+            playMode: 'local',
             error: null
         });
     });

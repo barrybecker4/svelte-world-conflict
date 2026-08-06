@@ -58,6 +58,7 @@ export class GameStorage {
             roomClient: TankBattleRoomClient.create(platform),
             remoteStore: this.remoteStore,
             offlineHint: 'Start it with: npm run dev:wrangler -w tank-battle (or npm run dev:full -w tank-battle)',
+            isLocalActive: game => game.playMode === 'local',
             onAfterSave: async (game, previousStatus) => {
                 await recordGameStatsAfterSave(this.platform, game, previousStatus);
                 await this.cacheCoordinator.onGameSaved(game, previousStatus);

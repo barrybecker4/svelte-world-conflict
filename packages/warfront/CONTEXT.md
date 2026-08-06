@@ -94,11 +94,23 @@ Mines are scattered randomly inside designated zones each match; spawn positions
 
 ## Technical
 
-- Server tick: **10 Hz** (`TICK_MS = 100`) in `WarfrontRoom` Durable Object
+- **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO (`resolveTickRoomPlayMode` / **Local Tick Session**).
+- **ACTIVE `local`**: browser runs `reduceWarfront` at 10 Hz; no WarfrontRoom. Finish via `POST /api/game/:id/complete`.
+- **ACTIVE `room`**: server tick **10 Hz** (`TICK_MS = 100`) in `WarfrontRoom` Durable Object
 - Sync: action relay + deterministic local reducer (same pattern as Tank Battle)
 - Research Plant lifecycle: `game/research/researchPlant.ts` (see Language)
 - Client render: **PixiJS v8** (WebGPU/WebGL), generated textures, LOD by zoom, fog overlay, canvas minimap
-- Client **MatchSession**: room WebSocket + action sync + fog vision + audio/FX application (Arena HUD stays in Svelte)
+- Client **MatchSession**: room WebSocket (or local tick session) + action sync + fog vision + audio/FX (Arena HUD stays in Svelte)
 - Package: `packages/warfront`
 - Room worker port (local): **8793**
 - Vite port (local): **5186**
+- Solo / solo+AI do not need the room worker.
+
+### Verify solo skips the room DO
+
+1. Create a 1-human + AI match; create/GET should return `playMode: 'local'`.
+2. Room worker stays quiet (no `/start` / no 10 Hz alarms) for the whole match — largest savings vs room mode because the economy never quiesces.
+3. Finish hits `POST …/complete` → COMPLETED in KV.
+4. Control: 2+ humans still use WarfrontRoom at 10 Hz.
+
+Production billing: Cloudflare dashboard → room worker → Durable Objects requests (local `wrangler` is unbilled).

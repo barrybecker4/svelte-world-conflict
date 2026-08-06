@@ -37,6 +37,7 @@ export async function createGameFromRequest(
     return json({
         gameId: gameRecord.gameId,
         status: gameRecord.status,
+        playMode: gameRecord.playMode,
         player: creatorPlayer,
         playerSlotIndex: creatorPlayer.slotIndex,
         message: `Game created successfully as ${gameRecord.status}`

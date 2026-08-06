@@ -8,6 +8,7 @@ import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { createInitialState } from '$lib/game/state/SpaceWarStateFactory';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { resolvePlayMode, type SpaceWarPlayMode } from '$lib/game/playMode';
 
 interface CreateGameRequest {
     playerName?: string;
@@ -45,6 +46,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         return json({
             gameId: gameRecord.gameId,
             status: gameRecord.status,
+            playMode: gameRecord.playMode,
             player: creatorPlayer,
             playerSlotIndex: creatorPlayer.slotIndex,
             message: `Game created successfully as ${gameRecord.status}`
@@ -71,7 +73,12 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
     };
 
     const players: Player[] = [];
-    const { gameStatus, finalGameType } = determineGameAttributes(gameType, playerSlots, playerName, players);
+    const { gameStatus, finalGameType, playMode } = determineGameAttributes(
+        gameType,
+        playerSlots,
+        playerName,
+        players
+    );
 
     for (let i = 0; i < players.length; i++) {
         const duplicate = findDuplicatePlayerName(players[i]!.name, players.slice(0, i) as { name: string }[]);
@@ -93,6 +100,7 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         createdAt: Date.now(),
         lastUpdateAt: Date.now(),
         gameType: finalGameType,
+        playMode: gameStatus === 'ACTIVE' ? playMode : undefined,
         pendingConfiguration:
             gameStatus === 'PENDING'
                 ? {
@@ -125,7 +133,7 @@ function determineGameAttributes(
     playerSlots: PlayerSlot[],
     playerName: string,
     players: Player[]
-): { gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI' } {
+): { gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI'; playMode: SpaceWarPlayMode } {
     let gameStatus: 'PENDING' | 'ACTIVE' = 'ACTIVE';
     let finalGameType: 'MULTIPLAYER' | 'AI' = 'AI';
 
@@ -173,5 +181,8 @@ function determineGameAttributes(
         finalGameType = 'AI';
     }
 
-    return { gameStatus, finalGameType };
+    if (gameStatus === 'ACTIVE') {
+        return { gameStatus, finalGameType, playMode: resolvePlayMode(players) };
+    }
+    return { gameStatus, finalGameType, playMode: 'room' };
 }

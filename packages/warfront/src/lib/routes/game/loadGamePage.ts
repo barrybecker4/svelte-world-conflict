@@ -1,9 +1,10 @@
 import { GameApiClient, type GetGameResponse } from '$lib/client/net/GameApiClient';
 import type { PendingGameData, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { WarfrontPlayMode } from '$lib/game/playMode';
 
 export type LoadGamePageResult =
     | { kind: 'pending'; pending: PendingGameData }
-    | { kind: 'ready'; gameState: WarfrontState }
+    | { kind: 'ready'; gameState: WarfrontState; playMode: WarfrontPlayMode }
     | { kind: 'error'; error: string };
 
 function asPending(data: GetGameResponse, gameId: string): PendingGameData {
@@ -27,7 +28,7 @@ export function parseGetGameResponse(gameId: string, data: GetGameResponse): Loa
         if (!data.gameState) {
             return { kind: 'error', error: `Game ${status.toLowerCase()} but state is missing` };
         }
-        return { kind: 'ready', gameState: data.gameState };
+        return { kind: 'ready', gameState: data.gameState, playMode: data.playMode ?? 'room' };
     }
 
     if (data.error) {

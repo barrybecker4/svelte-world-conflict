@@ -58,6 +58,7 @@ export class GameStorage {
             roomClient: SpaceWarRoomClient.create(platform),
             remoteStore: this.remoteStore,
             offlineHint: 'Start it with: npm run dev:wrangler -w space-war (or npm run dev:full -w space-war)',
+            isLocalActive: game => game.playMode === 'local',
             onAfterSave: async (game, previousStatus) => {
                 await recordGameStatsAfterSave(this.platform, game, previousStatus);
                 await this.cacheCoordinator.onGameSaved(game, previousStatus);

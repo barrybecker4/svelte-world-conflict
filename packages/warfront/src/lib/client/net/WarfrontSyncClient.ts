@@ -46,6 +46,10 @@ export class WarfrontSyncClient {
         return this.client.applyAction(seq, action, lastUpdateAt);
     }
 
+    applyLocalAction(action: WarfrontAction): void {
+        this.client.applyLocalAction(action);
+    }
+
     reset(initial: WarfrontState, seq?: number): void {
         this.client.reset(initial, seq);
     }

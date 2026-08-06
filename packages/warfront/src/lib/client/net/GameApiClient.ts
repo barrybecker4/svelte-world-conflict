@@ -1,8 +1,10 @@
 import type { Player, WarfrontState } from '$lib/game/entities/gameTypes';
+import type { WarfrontPlayMode } from '$lib/game/playMode';
 
 export interface CreateGameResponse {
     gameId: string;
     status: string;
+    playMode?: WarfrontPlayMode;
     player: Player;
     playerSlotIndex: number;
     message?: string;
@@ -20,6 +22,7 @@ export interface GetGameResponse {
     gameId?: string;
     status?: string;
     gameState?: WarfrontState;
+    playMode?: WarfrontPlayMode;
     lastUpdateAt?: number;
     players?: Player[];
     [key: string]: unknown;
@@ -93,5 +96,13 @@ export class GameApiClient {
 
     static resign(gameId: string, slotIndex: number): Promise<void> {
         return this.postSlotAction(gameId, 'resign', slotIndex);
+    }
+
+    static completeLocalGame(gameId: string, gameState: WarfrontState): Promise<void> {
+        return this.postJson(
+            `/api/game/${gameId}/complete`,
+            { gameState },
+            'Failed to complete local game'
+        );
     }
 }

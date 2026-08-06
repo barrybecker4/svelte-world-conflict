@@ -6,6 +6,7 @@ import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { generateShortGameId } from 'shared-ui';
 import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
 import { resolveSlotTeamId } from '$lib/game/teams/teams';
+import { resolvePlayMode } from '$lib/game/playMode';
 
 export function generateGameId(): string {
     return generateShortGameId('wf');
@@ -124,6 +125,7 @@ export async function startGame(
         gameRecord.status = 'ACTIVE';
         gameRecord.gameState = gameState;
         gameRecord.players = gameState.players;
+        gameRecord.playMode = resolvePlayMode(gameState.players);
         delete gameRecord.pendingConfiguration;
 
         await gameStorage.saveGame(gameRecord, expectedLastUpdateAt);

@@ -34,10 +34,11 @@ describe('parseGetGameResponse', () => {
     });
 
     it('parses ACTIVE with state as ready', () => {
-        const data: GetGameResponse = { status: 'ACTIVE', gameState: minimalState };
+        const data: GetGameResponse = { status: 'ACTIVE', gameState: minimalState, playMode: 'local' };
         expect(parseGetGameResponse('wf_1', data)).toEqual({
             kind: 'ready',
-            gameState: minimalState
+            gameState: minimalState,
+            playMode: 'local'
         });
     });
 
@@ -45,7 +46,8 @@ describe('parseGetGameResponse', () => {
         const data: GetGameResponse = { status: 'COMPLETED', gameState: minimalState };
         expect(parseGetGameResponse('wf_1', data)).toEqual({
             kind: 'ready',
-            gameState: minimalState
+            gameState: minimalState,
+            playMode: 'room'
         });
     });
 

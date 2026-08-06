@@ -86,7 +86,8 @@ describe('getGamePayload', () => {
             payload: {
                 status: 'ACTIVE',
                 gameId: 'wf_1',
-                gameState: refreshed.gameState
+                gameState: refreshed.gameState,
+                playMode: 'room'
             }
         });
     });
@@ -116,7 +117,38 @@ describe('getGamePayload', () => {
             payload: {
                 status: 'ACTIVE',
                 gameId: 'wf_1',
-                gameState: state
+                gameState: state,
+                playMode: 'room'
+            }
+        });
+    });
+
+    it('skips room start for ACTIVE local games', async () => {
+        const state = { gameId: 'wf_1', phase: 'playing' } as WarfrontState;
+        const active: GameRecord = {
+            gameId: 'wf_1',
+            status: 'ACTIVE',
+            playMode: 'local',
+            players: [createPlayer('Host', 0, false)],
+            createdAt: 1,
+            lastUpdateAt: 2,
+            gameType: 'AI',
+            gameState: state
+        };
+        const storage = {
+            loadGame: vi.fn(async () => active),
+            ensureRoomStarted: vi.fn()
+        };
+
+        const result = await getGamePayload('wf_1', storage as never);
+        expect(storage.ensureRoomStarted).not.toHaveBeenCalled();
+        expect(result).toEqual({
+            kind: 'ok',
+            payload: {
+                status: 'ACTIVE',
+                gameId: 'wf_1',
+                gameState: state,
+                playMode: 'local'
             }
         });
     });

@@ -4,6 +4,7 @@
     import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal, ToastContainer, toast } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
+    import type { WarfrontPlayMode } from '$lib/game/playMode';
     import type { StructureTypeId } from '$lib/game/constants/structureTypes';
     import type { UnitTypeId } from '$lib/game/constants/unitTypes';
     import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
@@ -40,9 +41,11 @@
     interface Props {
         gameId: string;
         initialState: WarfrontState;
+        playMode?: WarfrontPlayMode;
     }
 
-    let { gameId, initialState }: Props = $props();
+    let { gameId, initialState, playMode = 'room' }: Props = $props();
+    let completeInFlight = false;
 
     let latestState = $state<WarfrontState>(untrack(() => cloneGameState(initialState)));
     let localSlotIndex = $state<number | null>(null);
@@ -106,6 +109,16 @@
 
     function submit(action: Parameters<NonNullable<typeof session>['submit']>[0]): void {
         session?.submit(action);
+    }
+
+    async function persistLocalComplete(state: WarfrontState): Promise<void> {
+        if (completeInFlight) return;
+        completeInFlight = true;
+        try {
+            await GameApiClient.completeLocalGame(gameId, state);
+        } catch (error) {
+            logger.error('[WarfrontGame] Failed to complete local game:', error);
+        }
     }
 
     function scheduleResultOverlay(won: boolean): void {
@@ -173,6 +186,9 @@
                 showResultOverlay = true;
             },
             onScheduleResultOverlay: scheduleResultOverlay,
+            onLocalFinished: state => {
+                void persistLocalComplete(state);
+            },
             effectSinks: {
                 playSound: id => audioSystem.playSound(id),
                 setBuildHum: active => {
@@ -201,7 +217,7 @@
             }
         });
 
-        await session.start(gameId, untrack(() => initialState));
+        await session.start(gameId, untrack(() => initialState), playMode);
 
         minimapInterval = setInterval(() => {
             if (!renderer || !minimap) return;
@@ -289,7 +305,11 @@
             return;
         }
         try {
-            await GameApiClient.resign(gameId, localSlotIndex);
+            if (session?.isLocal) {
+                session.submit({ type: 'resign', slotIndex: localSlotIndex });
+            } else {
+                await GameApiClient.resign(gameId, localSlotIndex);
+            }
             hasResigned = true;
         } catch (error) {
             logger.error('[WarfrontGame] Failed to resign:', error);

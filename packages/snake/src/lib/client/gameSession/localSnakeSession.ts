@@ -1,13 +1,10 @@
+import { createLocalTickSession, type LocalTickSession } from 'multiplayer-framework/client';
 import type { SnakeAction } from '$lib/game/actions/types';
 import type { SnakeState } from '$lib/game/entities/gameTypes';
 import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { SnakeSyncClient } from '$lib/client/sync/SnakeSyncClient';
 
-export interface LocalSnakeSession {
-    start(): void;
-    destroy(): void;
-    submit(action: SnakeAction): void;
-}
+export type LocalSnakeSession = LocalTickSession<SnakeAction>;
 
 /**
  * Browser-authoritative play loop for `playMode: local` (≤1 human).
@@ -18,45 +15,11 @@ export function createLocalSnakeSession(options: {
     onFinished: (state: SnakeState) => void;
     tickMs?: number;
 }): LocalSnakeSession {
-    const tickMs = options.tickMs ?? SNAKE_CONSTANTS.TICK_MS;
-    let timer: ReturnType<typeof setInterval> | null = null;
-    let finishedReported = false;
-
-    function reportFinishedIfNeeded(): void {
-        const next = options.sync.getSnapshot().state;
-        if (next?.phase !== 'finished' || finishedReported) return;
-        finishedReported = true;
-        options.onFinished(next);
-    }
-
-    function apply(action: SnakeAction): void {
-        const snap = options.sync.getSnapshot();
-        if (!snap.state || snap.state.phase === 'finished') return;
-
-        if (action.type === 'tickFrame') {
-            options.sync.applyLocalAction(action);
-        } else if (options.sync.applyAction(snap.localSeq + 1, action) !== 'ok') {
-            return;
-        }
-
-        reportFinishedIfNeeded();
-    }
-
-    return {
-        start() {
-            if (timer !== null) return;
-            timer = setInterval(() => apply({ type: 'tickFrame' }), tickMs);
-        },
-
-        destroy() {
-            if (timer === null) return;
-            clearInterval(timer);
-            timer = null;
-        },
-
-        submit(action: SnakeAction) {
-            if (action.type === 'tickFrame' || action.type === 'idleTimeout') return;
-            apply(action);
-        }
-    };
+    return createLocalTickSession({
+        sync: options.sync,
+        createTickAction: () => ({ type: 'tickFrame' }),
+        isFinished: state => state.phase === 'finished',
+        onFinished: options.onFinished,
+        tickMs: options.tickMs ?? SNAKE_CONSTANTS.TICK_MS
+    });
 }

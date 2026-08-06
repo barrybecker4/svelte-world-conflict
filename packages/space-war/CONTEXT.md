@@ -17,7 +17,17 @@
 
 ## Technical
 
-- Server tick: 20 Hz (`TICK_MS = 50`)
+- **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO (`resolveTickRoomPlayMode` / **Local Tick Session**).
+- **ACTIVE `local`**: browser runs `reduceSpaceWar` at 20 Hz; no SpaceWarRoom. Finish via `POST /api/game/:id/complete`.
+- **ACTIVE `room`**: SpaceWarRoom DO ticks at 20 Hz (`TICK_MS = 50`); room WebSocket for input/sync.
 - Package: `packages/space-war`
 - Room worker port (local): 8792
 - Vite port (local): 5182
+- Solo / solo+AI do not need the room worker (`npm run dev -w space-war` still starts it; leave it unused for local matches).
+
+### Verify solo skips the room DO
+
+1. Create a 1-human + AI match; create/GET should return `playMode: 'local'`.
+2. Room worker stays quiet (no `/start` / no tick alarms).
+3. Finish hits `POST …/complete` → COMPLETED in KV.
+4. Control: 2+ humans still use the room at 20 Hz.

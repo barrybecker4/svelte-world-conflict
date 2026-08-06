@@ -6,6 +6,7 @@ import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { createInitialState } from '$lib/game/state/WarfrontStateFactory';
 import { ARENA_IDS, DEFAULT_ARENA_ID, type ArenaId } from '$lib/game/maps/arenaDefs';
 import { resolveMatchMode, resolveSlotTeamId, validateTeamSetup } from '$lib/game/teams/teams';
+import { resolvePlayMode } from '$lib/game/playMode';
 
 const SCORCHED_EARTH_FADE_OPTIONS: readonly ScorchedEarthFade[] =
     WARFRONT_CONSTANTS.CONFIG.SCORCHED_EARTH_FADE.options;
@@ -196,6 +197,7 @@ export function createGameRecord(body: CreateGameRequest & { playerName: string 
         createdAt: Date.now(),
         lastUpdateAt: Date.now(),
         gameType: finalGameType,
+        playMode: gameStatus === 'ACTIVE' ? resolvePlayMode(players) : undefined,
         pendingConfiguration:
             gameStatus === 'PENDING'
                 ? {

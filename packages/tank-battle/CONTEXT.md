@@ -11,7 +11,8 @@ Real-time multiplayer tank arena inspired by classic arcade combat. Up to six pl
 | **Tank**           | A player's vehicle with HP, classic rotate/thrust controls, and one active bullet.                                                               |
 | **Elimination**    | Dead tanks are out; last alive wins. Eliminated humans spectate.                                                                                 |
 | **Slot**           | Pre-game player position (`Set`, `AI`, `Open`, `Disabled`) — same model as Galactic Conflict.                                                    |
-| **TankBattleRoom** | Durable Object (room worker) that owns ACTIVE match state, runs 20 Hz authoritative ticks, accepts WebSocket input, and broadcasts `gameUpdate`. |
+| **playMode** | `local` = browser sim (≤1 human); `room` = Tick Room DO. Uses framework `resolveTickRoomPlayMode` / **Local Tick Session**. |
+| **TankBattleRoom** | Durable Object (room worker) for `playMode: room` — 20 Hz authoritative ticks, WebSocket input, `gameUpdate`. |
 
 ## Rules (v1)
 
@@ -23,14 +24,23 @@ Real-time multiplayer tank arena inspired by classic arcade combat. Up to six pl
 ## Realtime architecture
 
 - **PENDING** lobby games: Shared game-state store + KV backup (ADR 0015); waiting-room reads merge DO / KV / room.
-- **ACTIVE** matches: `TankBattleRoom` DO on the room worker (port 8789) runs 20 Hz authoritative ticks, accepts WebSocket input, and broadcasts `gameUpdate` to connected clients.
+- **ACTIVE `local`**: browser runs `reduceTankBattle` at 20 Hz; no TankBattleRoom. Finish via `POST /api/game/:id/complete` → KV COMPLETED + stats.
+- **ACTIVE `room`**: `TankBattleRoom` DO on the room worker (port 8789) runs 20 Hz authoritative ticks, accepts WebSocket input, and broadcasts updates to connected clients.
 - **COMPLETED** matches: KV only; room worker stopped; Shared store cleared.
 - **Lobby notifications**: shared multiplayer WebSocket worker (8787) for waiting-room events (`gameStarted`, `playerJoined`, etc.).
-- **In-match transport**: room worker WebSocket (8789) for `gameUpdate` and input during ACTIVE play. One `GET /api/game/:gameId` on mount ensures the room is started. No KV tick polling — if the room worker is unreachable, the client shows an error.
+- **In-match transport (room)**: room worker WebSocket (8789). One `GET /api/game/:gameId` on mount ensures the room is started (skipped for `playMode: local`).
 
-Local dev: run `npm run dev` from `packages/tank-battle` (starts Vite, Pages/KV, and room worker on 8789). For lobby notifications too, use `npm run dev:full -w tank-battle`.
+Local: `npm run dev` from `packages/tank-battle` (Vite + Pages/KV + room 8789). Solo / solo+AI do not need the room worker. With lobby notify: `npm run dev:full -w tank-battle`.
+
+### Verify solo skips the room DO
+
+1. Create a 1-human + AI match; create/GET response should include `playMode: 'local'`.
+2. Room worker should stay quiet (no `/start`, no tick alarms) for the whole match.
+3. On finish, client `POST …/complete`; game is COMPLETED in KV.
+4. Control: a 2-human match still starts the room and ticks at 20 Hz.
 
 ## Related
 
 - [Multiplayer platform](../multiplayer-framework/CONTEXT.md)
 - [Galactic Conflict](../galactic-conflict/CONTEXT.md) — player slot / lobby patterns
+- [Tick Room Host ADR](../../docs/adr/0013-tick-room-host.md)

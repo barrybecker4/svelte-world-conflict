@@ -6,6 +6,7 @@ import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { generateShortGameId } from 'shared-ui';
 import { createInitialState } from '$lib/game/state/TankBattleStateFactory';
+import { resolvePlayMode } from '$lib/game/playMode';
 
 export function generateGameId(): string {
     return generateShortGameId('tb');
@@ -99,6 +100,7 @@ export async function startGame(
         gameRecord.status = 'ACTIVE';
         gameRecord.gameState = gameState;
         gameRecord.players = gameState.players;
+        gameRecord.playMode = resolvePlayMode(gameState.players);
         delete gameRecord.pendingConfiguration;
 
         await gameStorage.saveGame(gameRecord);

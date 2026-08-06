@@ -27,6 +27,11 @@
         isPlayerSpectating
     } from '$lib/client/gameSession/spaceWarSession';
     import {
+        createLocalSpaceWarSession,
+        type LocalSpaceWarSession
+    } from '$lib/client/gameSession/localSpaceWarSession';
+    import type { SpaceWarPlayMode } from '$lib/game/playMode';
+    import {
         collectNewShipExplosionSpawns,
         collectPhotonImpactSpawns,
         collectPhaserFirerVisuals,
@@ -62,9 +67,10 @@
     interface Props {
         gameId: string;
         initialState: SpaceWarState;
+        playMode?: SpaceWarPlayMode;
     }
 
-    let { gameId, initialState }: Props = $props();
+    let { gameId, initialState, playMode = 'room' }: Props = $props();
 
     let latestState = $state<SpaceWarState>(untrack(() => cloneGameState(initialState)));
     const renderPositionsRef = createRenderPositionsRef();
@@ -106,6 +112,8 @@
     const syncClient = new SpaceWarSyncClient();
     const inputHandler = new InputHandler();
     let matchSession: TickRoomMatchSession<SpaceWarAction> | null = null;
+    let localSession: LocalSpaceWarSession | null = null;
+    let completeInFlight = false;
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.ships));
     const countdownText = $derived(formatCountdownText(latestState.phase, latestState.countdownTicksRemaining));
@@ -127,20 +135,38 @@
         return predictedShipAngleAfterRotation(ship, localControl.rotate);
     });
 
+    function submitAction(action: SpaceWarAction) {
+        if (localSession) {
+            localSession.submit(action);
+            return;
+        }
+        roomClient.submitAction(action);
+    }
+
+    async function persistLocalComplete(state: SpaceWarState) {
+        if (completeInFlight) return;
+        completeInFlight = true;
+        try {
+            await GameApiClient.completeLocalGame(gameId, state);
+        } catch (error) {
+            logger.error('[SpaceWarGame] Failed to complete local game:', error);
+        }
+    }
+
     function submitControl(control: ShipControl) {
         localControl = control;
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
         if (control.rotate !== lastSentControl.rotate) {
-            roomClient.submitAction({ type: 'rotate', slotIndex: localSlotIndex, direction: control.rotate });
+            submitAction({ type: 'rotate', slotIndex: localSlotIndex, direction: control.rotate });
         }
         if (control.thrust !== lastSentControl.thrust) {
-            roomClient.submitAction({ type: 'thrust', slotIndex: localSlotIndex, active: control.thrust });
+            submitAction({ type: 'thrust', slotIndex: localSlotIndex, active: control.thrust });
         }
         if (control.cloak !== lastSentControl.cloak) {
-            roomClient.submitAction({ type: 'cloak', slotIndex: localSlotIndex, active: control.cloak });
+            submitAction({ type: 'cloak', slotIndex: localSlotIndex, active: control.cloak });
         }
         if (control.shiftEnergy !== lastSentControl.shiftEnergy) {
-            roomClient.submitAction({
+            submitAction({
                 type: 'shiftEnergy',
                 slotIndex: localSlotIndex,
                 direction: control.shiftEnergy
@@ -160,7 +186,7 @@
 
     function firePhaserWithVisual() {
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
-        roomClient.submitAction({ type: 'firePhaser', slotIndex: localSlotIndex });
+        submitAction({ type: 'firePhaser', slotIndex: localSlotIndex });
         const ship = latestState.ships[localSlotIndex];
         if (!ship) return;
         const angle = predictedShipAngleAfterRotation(ship, localControl.rotate);
@@ -214,10 +240,10 @@
             firePhaserWithVisual();
         }
         if (change.firePhoton) {
-            roomClient.submitAction({ type: 'firePhoton', slotIndex: localSlotIndex });
+            submitAction({ type: 'firePhoton', slotIndex: localSlotIndex });
         }
         if (change.hyperspace) {
-            roomClient.submitAction({ type: 'hyperspace', slotIndex: localSlotIndex });
+            submitAction({ type: 'hyperspace', slotIndex: localSlotIndex });
         }
     }
 
@@ -308,26 +334,39 @@
         });
         syncClient.reset(initialState);
 
-        roomClient.onRttMeasured(rttMs => {
-            diagnostics.recordRtt(rttMs);
-        });
-
-        matchSession = createTickRoomMatchSession({
-            room: roomClient,
-            sync: syncClient,
-            offlineMessage: OFFLINE_MESSAGE,
-            gapLostMessage: GAP_LOST_MESSAGE,
-            onConnected: connected => {
-                isConnected = connected;
-            },
-            onRoomError: error => {
-                roomError = error;
-                if (error) {
-                    logger.error('[SpaceWarGame]', error);
+        if (playMode === 'local') {
+            isConnected = true;
+            localSession = createLocalSpaceWarSession({
+                sync: syncClient,
+                onFinished: state => {
+                    void persistLocalComplete(state);
                 }
+            });
+            if (initialState.phase !== 'finished') {
+                localSession.start();
             }
-        });
-        await matchSession.start(gameId, localSlotIndex);
+        } else {
+            roomClient.onRttMeasured(rttMs => {
+                diagnostics.recordRtt(rttMs);
+            });
+
+            matchSession = createTickRoomMatchSession({
+                room: roomClient,
+                sync: syncClient,
+                offlineMessage: OFFLINE_MESSAGE,
+                gapLostMessage: GAP_LOST_MESSAGE,
+                onConnected: connected => {
+                    isConnected = connected;
+                },
+                onRoomError: error => {
+                    roomError = error;
+                    if (error) {
+                        logger.error('[SpaceWarGame]', error);
+                    }
+                }
+            });
+            await matchSession.start(gameId, localSlotIndex);
+        }
 
         function renderLoop() {
             if (enableRenderInterpolation && positionSnapshotB) {
@@ -389,6 +428,7 @@
         if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
         window.removeEventListener('keydown', onZoomKey);
         inputHandler.stop();
+        localSession?.destroy();
         matchSession?.destroy();
     });
 
@@ -403,7 +443,9 @@
 
     function handleNewGame() {
         audioSystem.playSound(SOUNDS.CLICK);
-        roomClient.disconnect();
+        if (playMode !== 'local') {
+            roomClient.disconnect();
+        }
         goto('/');
     }
 
@@ -413,7 +455,11 @@
             return;
         }
         try {
-            await GameApiClient.resign(gameId, localSlotIndex);
+            if (localSession) {
+                localSession.submit({ type: 'resign', slotIndex: localSlotIndex });
+            } else {
+                await GameApiClient.resign(gameId, localSlotIndex);
+            }
             hasResigned = true;
             lastSentControl = { ...NEUTRAL_SHIP_CONTROL };
         } catch (error) {
@@ -471,10 +517,10 @@
                         onFirePhaser={firePhaserWithVisual}
                         onFirePhoton={() =>
                             localSlotIndex !== null &&
-                            roomClient.submitAction({ type: 'firePhoton', slotIndex: localSlotIndex })}
+                            submitAction({ type: 'firePhoton', slotIndex: localSlotIndex })}
                         onHyperspace={() =>
                             localSlotIndex !== null &&
-                            roomClient.submitAction({ type: 'hyperspace', slotIndex: localSlotIndex })}
+                            submitAction({ type: 'hyperspace', slotIndex: localSlotIndex })}
                     />
                 </div>
             {/snippet}

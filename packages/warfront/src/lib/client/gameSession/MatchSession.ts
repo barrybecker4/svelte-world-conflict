@@ -10,6 +10,11 @@ import {
     type MatchEffectSinks
 } from '$lib/client/gameSession/matchEffects';
 import { isPlayerSpectating } from '$lib/client/gameSession/warfrontSession';
+import {
+    createLocalWarfrontSession,
+    type LocalWarfrontSession
+} from '$lib/client/gameSession/localWarfrontSession';
+import type { WarfrontPlayMode } from '$lib/game/playMode';
 
 const OFFLINE_MESSAGE =
     'Not connected to room worker. Run npm run dev -w warfront from the repo root and confirm the ROOM process is up.';
@@ -26,6 +31,8 @@ export interface MatchSessionHooks {
     onRefreshSelection: () => void;
     onShowResultOverlayImmediate: () => void;
     onScheduleResultOverlay: (won: boolean) => void;
+    /** Called when a local (browser-authoritative) match finishes. */
+    onLocalFinished?: (state: WarfrontState) => void;
     effectSinks: MatchEffectSinks;
 }
 
@@ -40,12 +47,22 @@ export class MatchSession {
     private hooks: MatchSessionHooks;
     private fireThrottle = { lastAt: 0 };
     private core: TickRoomMatchSession<WarfrontAction> | null = null;
+    private localSession: LocalWarfrontSession | null = null;
+    private playMode: WarfrontPlayMode = 'room';
 
     constructor(hooks: MatchSessionHooks) {
         this.hooks = hooks;
     }
 
+    get isLocal(): boolean {
+        return this.playMode === 'local';
+    }
+
     submit(action: WarfrontAction): void {
+        if (this.localSession) {
+            this.localSession.submit(action);
+            return;
+        }
         if (this.core) {
             this.core.submit(action);
             return;
@@ -57,13 +74,30 @@ export class MatchSession {
         return this.syncClient.getSnapshot().state;
     }
 
-    async start(gameId: string, initialState: WarfrontState): Promise<void> {
-        if (this.core) {
+    async start(
+        gameId: string,
+        initialState: WarfrontState,
+        playMode: WarfrontPlayMode = 'room'
+    ): Promise<void> {
+        if (this.core || this.localSession) {
             throw new Error('MatchSession.start called twice');
         }
 
+        this.playMode = playMode;
         this.syncClient.onStateChange((newState, prev) => this.handleAuthoritativeUpdate(newState, prev));
         this.syncClient.reset(cloneGameState(initialState));
+
+        if (playMode === 'local') {
+            this.hooks.onConnected(true);
+            this.localSession = createLocalWarfrontSession({
+                sync: this.syncClient,
+                onFinished: state => this.hooks.onLocalFinished?.(state)
+            });
+            if (initialState.phase !== 'finished') {
+                this.localSession.start();
+            }
+            return;
+        }
 
         this.roomClient.onError(error => {
             this.hooks.effectSinks.toast({
@@ -95,7 +129,10 @@ export class MatchSession {
     }
 
     destroy(): void {
+        this.localSession?.destroy();
+        this.localSession = null;
         this.core?.destroy();
+        this.core = null;
     }
 
     private handleAuthoritativeUpdate(newState: WarfrontState, prev: WarfrontState | null): void {

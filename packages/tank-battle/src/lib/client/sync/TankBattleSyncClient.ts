@@ -43,6 +43,10 @@ export class TankBattleSyncClient {
         return this.client.applyAction(seq, action, lastUpdateAt);
     }
 
+    applyLocalAction(action: TankBattleAction): void {
+        this.client.applyLocalAction(action);
+    }
+
     reset(initial: TankBattleState, seq?: number): void {
         this.client.reset(initial, seq);
     }
