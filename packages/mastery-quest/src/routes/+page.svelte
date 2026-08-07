@@ -2,7 +2,7 @@
     import { goto } from '$app/navigation';
     import { page } from '$app/stores';
     import { onMount } from 'svelte';
-    import { Button, Panel, HostSignInPrompt, BackToGamesLink } from 'shared-ui';
+    import { Button, Panel, HostSignInPrompt, BackToGamesLink, Modal } from 'shared-ui';
     import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
@@ -14,10 +14,17 @@
     let playerName = $state(initialName);
     let nameConfirmed = $state(!!initialName);
     let openGames = $state<MasteryQuestGameRecord[]>([]);
+    let myGames = $state<MasteryQuestGameRecord[]>([]);
     let loadingGames = $state(false);
+    let loadingMine = $state(false);
     let joinError = $state<string | null>(null);
+    let deleteError = $state<string | null>(null);
+    let deleting = $state(false);
     let inviteToken = $state('');
     let pendingJoinGameId = $state<string | null>(null);
+    let deleteTarget = $state<MasteryQuestGameRecord | null>(null);
+
+    const isSignedIn = $derived(!!data.user?.emailVerified);
 
     function loadStoredName(): string {
         try {
@@ -33,6 +40,10 @@
             pendingJoinGameId = joinParam;
             if (nameConfirmed) void joinGame(joinParam);
         }
+        if (nameConfirmed) {
+            void loadOpenGames();
+            if (isSignedIn) void loadMyGames();
+        }
     });
 
     function confirmName() {
@@ -43,6 +54,7 @@
         } catch {}
         nameConfirmed = true;
         void loadOpenGames();
+        if (isSignedIn) void loadMyGames();
         if (pendingJoinGameId) void joinGame(pendingJoinGameId);
     }
 
@@ -58,6 +70,21 @@
             // silently fail
         } finally {
             loadingGames = false;
+        }
+    }
+
+    async function loadMyGames() {
+        loadingMine = true;
+        try {
+            const res = await fetch('/api/games/mine');
+            if (res.ok) {
+                const d = (await res.json()) as { games: MasteryQuestGameRecord[] };
+                myGames = d.games;
+            }
+        } catch {
+            // silently fail
+        } finally {
+            loadingMine = false;
         }
     }
 
@@ -98,7 +125,40 @@
         goto(`/join/${match?.[1] ?? token}`);
     }
 
-    const isSignedIn = $derived(!!data.user?.emailVerified);
+    function openDeleteModal(game: MasteryQuestGameRecord) {
+        deleteError = null;
+        deleteTarget = game;
+    }
+
+    function closeDeleteModal() {
+        if (deleting) return;
+        deleteTarget = null;
+        deleteError = null;
+    }
+
+    async function confirmDelete() {
+        if (!deleteTarget) return;
+        deleting = true;
+        deleteError = null;
+        const gameId = deleteTarget.gameId;
+        try {
+            const res = await fetch(`/api/game/${gameId}`, { method: 'DELETE' });
+            const result = (await res.json()) as { ok?: boolean; error?: string };
+            if (!res.ok) {
+                deleteError = result.error ?? 'Failed to delete classroom';
+                return;
+            }
+            myGames = myGames.filter(g => g.gameId !== gameId);
+            deleteTarget = null;
+            void loadOpenGames();
+        } catch {
+            deleteError = 'Failed to delete classroom';
+        } finally {
+            deleting = false;
+        }
+    }
+
+    const deleteStudentCount = $derived(deleteTarget ? countClaimedStudents(deleteTarget) : 0);
 </script>
 
 <svelte:head>
@@ -157,6 +217,50 @@
             <p class="error-msg">{joinError}</p>
         {/if}
 
+        {#if isSignedIn}
+            <section class="open-games" data-testid="my-classrooms">
+                <h2>My Classrooms</h2>
+                {#if loadingMine}
+                    <p class="loading-hint">Loading…</p>
+                {:else if myGames.length === 0}
+                    <p class="empty-hint">You have not created any classrooms yet.</p>
+                {:else}
+                    <ul class="game-list">
+                        {#each myGames as game (game.gameId)}
+                            <li class="game-row">
+                                <div class="game-info">
+                                    <span class="game-topic">{game.mq.topic}</span>
+                                    <span class="game-meta">
+                                        {game.visibility} · {game.status.toLowerCase()} ·
+                                        {countClaimedStudents(game)}/{game.maxStudents} students
+                                    </span>
+                                </div>
+                                <div class="game-actions">
+                                    <button
+                                        type="button"
+                                        class="join-btn"
+                                        data-testid="open-classroom-button"
+                                        onclick={() => goto(`/game/${game.gameId}`)}
+                                    >
+                                        Open
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="delete-btn"
+                                        data-testid="delete-classroom-button"
+                                        onclick={() => openDeleteModal(game)}
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
+                            </li>
+                        {/each}
+                    </ul>
+                {/if}
+                <button class="refresh-btn" type="button" onclick={loadMyGames}>Refresh</button>
+            </section>
+        {/if}
+
         <section class="open-games">
             <h2>Public Classrooms</h2>
             {#if loadingGames}
@@ -165,7 +269,7 @@
                 <p class="empty-hint">No public classrooms with open seats. Create one or use an invite link.</p>
             {:else}
                 <ul class="game-list">
-                    {#each openGames as game}
+                    {#each openGames as game (game.gameId)}
                         <li class="game-row">
                             <div class="game-info">
                                 <span class="game-topic">{game.mq.topic}</span>
@@ -200,10 +304,40 @@
                     {/each}
                 </ul>
             {/if}
-            <button class="refresh-btn" onclick={loadOpenGames}>Refresh</button>
+            <button class="refresh-btn" type="button" onclick={loadOpenGames}>Refresh</button>
         </section>
     {/if}
 </main>
+
+<Modal
+    isOpen={!!deleteTarget}
+    title="Delete classroom"
+    width="420px"
+    height="auto"
+    onclose={closeDeleteModal}
+>
+    {#if deleteTarget}
+        <p class="delete-confirm-body">
+            Delete <strong>{deleteTarget.mq.topic}</strong>? This classroom has
+            <strong>{deleteStudentCount}</strong>
+            active {deleteStudentCount === 1 ? 'student' : 'students'}. This cannot be undone.
+        </p>
+        {#if deleteError}
+            <p class="error-msg">{deleteError}</p>
+        {/if}
+    {/if}
+    {#snippet footer()}
+        <Button variant="secondary" onclick={closeDeleteModal} disabled={deleting}>Cancel</Button>
+        <Button
+            variant="danger"
+            onclick={confirmDelete}
+            disabled={deleting}
+            data-testid="confirm-delete-classroom"
+        >
+            {deleting ? 'Deleting…' : 'Delete'}
+        </Button>
+    {/snippet}
+</Modal>
 
 <style>
     .home-page {
@@ -312,6 +446,11 @@
         gap: 0.375rem;
         flex-wrap: wrap;
     }
+    .game-actions {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
     .slot {
         padding: 0.25rem 0.5rem;
         border-radius: 0.25rem;
@@ -340,6 +479,19 @@
     .join-btn:hover {
         background: oklch(0.32 0.15 210);
     }
+    .delete-btn {
+        padding: 0.35rem 0.85rem;
+        border-radius: 0.25rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: oklch(0.28 0.08 25);
+        color: oklch(0.85 0.08 25);
+        cursor: pointer;
+        border: 1px solid oklch(0.45 0.12 25);
+    }
+    .delete-btn:hover {
+        background: oklch(0.35 0.1 25);
+    }
     .refresh-btn {
         align-self: flex-end;
         font-size: 0.8rem;
@@ -348,5 +500,11 @@
         color: oklch(0.55 0.02 240);
         cursor: pointer;
         text-decoration: underline;
+    }
+    .delete-confirm-body {
+        margin: 0;
+        font-size: 0.95rem;
+        line-height: 1.45;
+        color: oklch(0.82 0.02 240);
     }
 </style>

@@ -77,15 +77,15 @@ _Avoid_: Spectator
 
 **ACTIVE** — At least one student has joined. Teaching runs per-student concurrently. More students may join until seats are full or the classroom expires. Public classrooms remain listed in the lobby while student seats remain open.
 
-**COMPLETED** — Classroom expired (or otherwise closed). Read-only for a grace period, then purged. Individual student mastery does not complete the classroom.
+**COMPLETED** — Classroom expired (or otherwise closed). Read-only for a grace period, then purged. Individual student mastery does not complete the classroom. The host may also delete a classroom early from the home screen (public or private); that removes it immediately rather than waiting for expiration and grace purge.
 
-**Expiration** — Host-chosen lifetime of 1–90 days (default 7) from creation. At `expiresAt` the classroom becomes COMPLETED (read-only). After a 7-day grace period it is purged.
+**Expiration** — Host-chosen lifetime of 1–90 days (default 7) from creation. At `expiresAt` the classroom becomes COMPLETED (read-only). After a 7-day grace period it is purged (unless the host already deleted it).
 
 ## Multiplayer Infrastructure
 
 **Session Worker** — `mastery-quest-session` Durable Object worker on port 8790. One DO instance per `gameId`. Manages WebSocket connections, per-student `TurnDebounce` queues, and the 3-phase teacher turn pipeline.
 
-**Pages App** — SvelteKit Cloudflare Pages app on port 5178. Serves the lobby, configure page, and classroom UI. Handles REST API routes for classroom creation, joining, and sub-skill generation.
+**Pages App** — SvelteKit Cloudflare Pages app on port 5178. Serves the lobby, configure page, and classroom UI. Handles REST API routes for classroom creation, joining, host listing/deletion, and sub-skill generation.
 
 **Slot Index** — Zero-based integer identifying a player's position in the `players[]` array. Stable for the lifetime of the classroom. Used as the WebSocket routing key.
 
