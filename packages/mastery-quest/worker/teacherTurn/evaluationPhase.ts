@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { TeacherTurnCtx, EvaluationResult } from './types';
 import { buildEvaluationSystem, buildEvaluationUser, EVALUATION_SCHEMA_HINT } from '../prompts/evaluationPrompts';
+import { sanitizeEvaluationResult } from './sanitizeEvaluation';
 import { mqLog, mqWarn } from '../mqLog';
 
 const EvaluationSchema = z.object({
@@ -56,20 +57,33 @@ export async function runEvaluationPhase(ctx: TeacherTurnCtx): Promise<Evaluatio
     );
 
     try {
-        const result = await provider.generateStructured<EvaluationResult>({
+        const raw = await provider.generateStructured<EvaluationResult>({
             system,
             user,
             schemaHint: EVALUATION_SCHEMA_HINT,
             parse: parseEvaluation
         });
 
-        // Clarification-only turns must not change mastery (LLM can still err).
         const onlyClarifications = messageBatch.every(m => m.kind === 'question' || m.kind === 'helpRequest');
-        if (onlyClarifications) {
-            result.correct = false;
-            result.masteryDelta = 0;
-            result.triggerBroadcast = false;
-            result.nextSubSkillId = undefined;
+        const result = sanitizeEvaluationResult(raw, {
+            currentSubSkillId,
+            subSkills: game.mq.subSkills,
+            masteryThreshold: game.mq.masteryThreshold,
+            currentMastery: state?.subSkillMastery[currentSubSkillId] ?? 0,
+            subSkillMastery: state?.subSkillMastery ?? {},
+            onlyClarifications
+        });
+
+        if (result.subSkillId !== raw.subSkillId || result.masteryDelta !== raw.masteryDelta) {
+            mqLog(ctx.gameId, 'eval_phase_sanitized', {
+                slotIndex,
+                rawSubSkillId: raw.subSkillId,
+                rawDelta: raw.masteryDelta,
+                rawCorrect: raw.correct,
+                subSkillId: result.subSkillId,
+                delta: result.masteryDelta,
+                correct: result.correct
+            });
         }
 
         mqLog(ctx.gameId, 'eval_phase_ok', {

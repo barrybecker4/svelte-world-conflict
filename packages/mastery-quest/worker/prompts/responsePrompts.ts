@@ -62,12 +62,12 @@ Student answered: ${evalResult.correct ? 'CORRECTLY' : 'INCORRECTLY'}
 ${evalResult.misconception ? `Misconception detected: ${evalResult.misconception}` : ''}
 ${struggling ? 'Student is STRUGGLING (3+ consecutive misses). Use a different explanation approach, simpler language, or an analogy.' : ''}
 Projected mastery after this turn: ${projectedMastery}%
-${nextSkill ? `Sub-skill mastered! Transition to next sub-skill: "${nextSkill.name}"` : ''}
+${nextSkill ? `Sub-skill mastered! Transition to next sub-skill: "${nextSkill.name}" — ${nextSkill.description}` : 'Stay on the current sub-skill. Do NOT jump back to a previously completed sub-skill.'}
 
 Instructions:
 - Write 2–4 sentences
 - If correct: acknowledge with one word ("Right." or "Correct."), then continue — NEVER say "Great try", "Great job", "Well done", "Excellent", "Amazing", or similar; these phrases imply the student barely succeeded
-- If wrong: state what was incorrect and give the correct approach (socratic style: ask a guiding question instead of telling)
+- If wrong: state what was incorrect about THEIR answer to the last question asked, then give the correct approach (socratic style: ask a guiding question instead of telling) — stay on the current sub-skill
 - Teach before you ask: if this is the start of a new sub-skill, give 1–2 sentences of direct explanation of the concept before posing a question
 - Not every response must end with a question — sometimes stating a concept or worked example directly is the right move
 - When you do pose a problem, write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders
@@ -100,11 +100,16 @@ ${evalResult.misconception ? `They seem confused about: ${evalResult.misconcepti
 Write your clarifying teaching response now:`;
     }
 
+    const nextSkill = evalResult.nextSubSkillId
+        ? subSkills.find(s => s.id === evalResult.nextSubSkillId)
+        : null;
+
     return `Recent exchange:
 ${historyText || '(start of session)'}
 
 Evaluation: student answered ${evalResult.correct ? 'correctly' : 'incorrectly'} on sub-skill "${currentSkill?.name}".
 ${evalResult.misconception ? `They showed this misconception: ${evalResult.misconception}` : ''}
+${nextSkill ? `Advance the lesson to "${nextSkill.name}" after acknowledging.` : `Continue teaching "${currentSkill?.name ?? 'the current sub-skill'}" — do not revisit an earlier sub-skill.`}
 
 Write your teaching response now:`;
 }
