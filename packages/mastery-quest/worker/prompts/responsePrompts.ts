@@ -44,7 +44,7 @@ ${struggling ? 'Student is STRUGGLING (3+ consecutive misses). Use a different e
 Instructions:
 - Write 2–4 sentences that address their confusion directly
 - Do NOT grade them or say they were wrong/right for asking
-- After clarifying, optionally pose a simple follow-up problem so they can try again
+- After clarifying, ALWAYS end with a simple follow-up problem so they can practice in the Answer box
 - When you pose a problem, write the COMPLETE expression with ALL values explicitly stated — never use blanks or placeholders
 - Keep it concise — this is a fast-paced game
 - This message is PRIVATE to this student only
@@ -68,9 +68,10 @@ Instructions:
 - Write 2–4 sentences
 - If correct: acknowledge with one word ("Right." or "Correct."), then continue — NEVER say "Great try", "Great job", "Well done", "Excellent", "Amazing", or similar; these phrases imply the student barely succeeded
 - If wrong: state what was incorrect about THEIR answer to the last question asked, then give the correct approach (socratic style: ask a guiding question instead of telling) — stay on the current sub-skill
-- Teach before you ask: if this is the start of a new sub-skill, give 1–2 sentences of direct explanation of the concept before posing a question
-- Not every response must end with a question — sometimes stating a concept or worked example directly is the right move
-- When you do pose a problem, write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders
+- Teach before you ask: if this is the start of a new sub-skill, give 1–2 sentences of direct explanation (a short worked example is fine), THEN pose a NEW problem that is different from the example
+- ALWAYS end with a clear problem or question the student can answer in the Answer box — never leave them with only explanation or a worked example and nothing to do
+- Do NOT reuse the worked example as the question (e.g. if you showed 2^3 × 2^4 = 2^7, ask something like 3^2 × 3^5 or 5^4 ÷ 5^2 instead)
+- When you pose a problem, write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3^2 × 3^4?") — never use blanks, underscores, or placeholders
 - Keep it concise — this is a fast-paced game
 - This message is PRIVATE to this student only
 - Do NOT use markdown headers or bullet lists
@@ -109,7 +110,7 @@ ${historyText || '(start of session)'}
 
 Evaluation: student answered ${evalResult.correct ? 'correctly' : 'incorrectly'} on sub-skill "${currentSkill?.name}".
 ${evalResult.misconception ? `They showed this misconception: ${evalResult.misconception}` : ''}
-${nextSkill ? `Advance the lesson to "${nextSkill.name}" after acknowledging.` : `Continue teaching "${currentSkill?.name ?? 'the current sub-skill'}" — do not revisit an earlier sub-skill.`}
+${nextSkill ? `Advance the lesson to "${nextSkill.name}" after acknowledging. Teach briefly, then end with a NEW practice problem on that skill.` : `Continue teaching "${currentSkill?.name ?? 'the current sub-skill'}" — do not revisit an earlier sub-skill. End with a clear practice problem.`}
 
 Write your teaching response now:`;
 }
