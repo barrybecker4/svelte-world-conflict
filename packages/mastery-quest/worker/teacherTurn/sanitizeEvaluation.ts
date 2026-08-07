@@ -1,5 +1,6 @@
 import type { SubSkill } from '@mastery-quest/game-core/types';
 import type { EvaluationResult } from './types';
+import { shouldSkipConceptImage } from '../image/conceptImagePolicy';
 
 export type SanitizeEvaluationOpts = {
     currentSubSkillId: string;
@@ -56,6 +57,13 @@ export function sanitizeEvaluationResult(
             next && next !== opts.currentSubSkillId ? next : undefined;
     } else {
         sanitized.nextSubSkillId = undefined;
+    }
+
+    // Flux cannot render readable math; drop unsuitable concept-image requests early
+    // so the response phase does not claim an image was generated.
+    if (shouldSkipConceptImage(sanitized.shouldGenerateImage, sanitized.imagePrompt)) {
+        sanitized.shouldGenerateImage = false;
+        sanitized.imagePrompt = undefined;
     }
 
     return sanitized;

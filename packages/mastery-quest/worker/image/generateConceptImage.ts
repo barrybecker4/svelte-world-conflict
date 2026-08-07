@@ -1,10 +1,16 @@
 import type { MqWorkerEnv } from '../env';
 import { mqLog, mqWarn } from '../mqLog';
+import { shouldSkipConceptImage } from './conceptImagePolicy';
 
 const FLUX_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 
 export async function generateConceptImage(env: MqWorkerEnv, prompt: string, gameId: string): Promise<string | null> {
     if (!env.AI || !env.CONCEPT_IMAGES || !env.SESSION_PUBLIC_URL) return null;
+
+    if (shouldSkipConceptImage(true, prompt)) {
+        mqLog(gameId, 'concept_image_skipped_unsuitable', { prompt: prompt.slice(0, 160) });
+        return null;
+    }
 
     const started = Date.now();
     const fullPrompt = buildConceptImagePrompt(prompt);
@@ -56,5 +62,11 @@ export async function generateConceptImage(env: MqWorkerEnv, prompt: string, gam
 }
 
 function buildConceptImagePrompt(prompt: string): string {
-    return `Educational diagram, clean white background, clear labels, simple illustration: ${prompt}. No text overlays, no people, no photographs. Vector-style diagram suitable for a student learning app.`;
+    return [
+        'Clean educational illustration for a student learning app.',
+        'Flat vector style, soft pastel colors, ample white space, simple shapes.',
+        'CRITICAL: absolutely no text, letters, numbers, words, titles, captions, labels, equations, formulas, fractions, or mathematical symbols anywhere in the image.',
+        'Show only physical objects, icons, or spatial relationships that teach without readable writing.',
+        `Subject: ${prompt}`
+    ].join(' ');
 }

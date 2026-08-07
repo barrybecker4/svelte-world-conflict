@@ -107,6 +107,25 @@ describe('sanitizeEvaluationResult', () => {
         expect(result.nextSubSkillId).toBeUndefined();
         expect(result.subSkillId).toBe('rules');
     });
+
+    it('strips concept images that would require garbled math notation', () => {
+        const result = sanitizeEvaluationResult(
+            baseResult({
+                shouldGenerateImage: true,
+                imagePrompt: 'diagram of fraction exponents showing 4^(1/2) = 2'
+            }),
+            {
+                currentSubSkillId: 'rules',
+                subSkills: skills,
+                masteryThreshold: 80,
+                currentMastery: 20,
+                subSkillMastery: { compare: 80, rules: 20, neg: 0 },
+                onlyClarifications: false
+            }
+        );
+        expect(result.shouldGenerateImage).toBe(false);
+        expect(result.imagePrompt).toBeUndefined();
+    });
 });
 
 describe('extractLastTeacherQuestion', () => {

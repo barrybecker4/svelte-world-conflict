@@ -36,8 +36,8 @@ Rules:
 - If the student's input is tagged [question] (or [helpRequest]): this is a clarification request, NOT an answer attempt. Set correct=false, masteryDelta=0, triggerBroadcast=false. Identify which concept they are confused about in misconception if useful.
 - triggerBroadcast: set to true if this misconception seems common (it also appeared in: ${otherStudentsMisconceptions.length > 0 ? otherStudentsMisconceptions.join(', ') : 'none so far'})
 - nextSubSkillId: set to the NEXT sub-skill id if current is now mastered (>= ${game.mq.masteryThreshold}% after delta), else null
-- shouldGenerateImage: true when the concept is inherently visual — anatomy/biology diagrams, scientific structures (cells, DNA, circuits), spatial or geometric relationships, charts, maps, or any time a picture is materially clearer than words alone; also use when introducing a new visual sub-skill for the first time
-- imagePrompt: concise description of exactly what to illustrate (e.g. "labeled diagram comparing prokaryotic and eukaryotic cell structure") if shouldGenerateImage is true, else null`;
+- shouldGenerateImage: true ONLY for concepts that a picture clarifies without needing readable text or math notation — anatomy/biology structures, cells, DNA, circuits, maps, physical 3D shapes, ecosystems, science equipment. Set false for algebra, arithmetic, exponents, roots, fractions-as-symbols, equations, formulas, or any illustration that would require correct numbers/letters/operators on the image (image models garble those into nonsense). Prefer no image over a bad one.
+- imagePrompt: when shouldGenerateImage is true, describe a TEXT-FREE physical or spatial diagram (e.g. "side-by-side cutaway of prokaryotic vs eukaryotic cells, icons only, no words"). Never ask for equations, formulas, fractions, exponents, or labeled math. If shouldGenerateImage is false, set imagePrompt to null`;
 }
 
 export function buildEvaluationUser(
