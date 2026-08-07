@@ -59,7 +59,8 @@ async function generateIndividualResponse(
     const { game, slotIndex, provider, host } = ctx;
     const state = game.mq.studentStates[String(slotIndex)];
 
-    const system = buildResponseSystem(game, slotIndex, evalResult);
+    const isClarification = ctx.messageBatch.every(m => m.kind === 'question' || m.kind === 'helpRequest');
+    const system = buildResponseSystem(game, slotIndex, evalResult, isClarification);
     const user = buildResponseUser(
         evalResult,
         state ?? {
@@ -70,7 +71,8 @@ async function generateIndividualResponse(
             consecutiveMisses: 0,
             chatHistory: []
         },
-        game.mq.subSkills
+        game.mq.subSkills,
+        isClarification
     );
 
     let content = '';

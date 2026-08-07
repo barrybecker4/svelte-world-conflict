@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { MasteryQuestGameRecord, TeachingMessage } from '@mastery-quest/game-core/types';
+    import type { MasteryQuestGameRecord, StudentMessageKind } from '@mastery-quest/game-core/types';
     import { visibleChatForSlot } from '@mastery-quest/game-core/visibility';
-    import { tick } from 'svelte';
+    import { tick, untrack } from 'svelte';
 
     interface StreamingMsg {
         content: string;
@@ -10,13 +10,18 @@
         complete?: boolean;
     }
 
+    interface PendingMessage {
+        id: string;
+        content: string;
+        studentKind: StudentMessageKind;
+    }
+
     interface Props {
         game: MasteryQuestGameRecord;
         mySlotIndex: number;
         streamingMsg: StreamingMsg | null;
         broadcastStreamingMsg: StreamingMsg | null;
-        onSend: (text: string) => void;
-        onRaiseHand: () => void;
+        onSend: (text: string, kind: StudentMessageKind) => void;
         disabled?: boolean;
     }
 
@@ -26,30 +31,54 @@
         streamingMsg,
         broadcastStreamingMsg,
         onSend,
-        onRaiseHand,
         disabled = false
     }: Props = $props();
 
     let input = $state('');
+    let mode = $state<StudentMessageKind>('answer');
     let chatEl = $state<HTMLElement | null>(null);
+    let pending = $state<PendingMessage[]>([]);
 
     const messages = $derived(visibleChatForSlot(game, mySlotIndex));
+
+    $effect(() => {
+        const confirmed = new Set(
+            messages.filter(m => m.role === 'student').map(m => `${m.studentKind ?? 'answer'}:${m.content}`)
+        );
+        const current = untrack(() => pending);
+        const next = current.filter(p => !confirmed.has(`${p.studentKind}:${p.content}`));
+        if (next.length !== current.length) pending = next;
+    });
 
     function submit() {
         const text = input.trim();
         if (!text || disabled) return;
-        onSend(text);
+        pending = [
+            ...pending,
+            {
+                id: `pending-${Date.now()}`,
+                content: text,
+                studentKind: mode
+            }
+        ];
+        onSend(text, mode);
         input = '';
+        if (mode === 'question') mode = 'answer';
     }
 
     $effect(() => {
         void messages;
+        void pending;
         void streamingMsg;
         void broadcastStreamingMsg;
         tick().then(() => {
             if (chatEl) chatEl.scrollTop = chatEl.scrollHeight;
         });
     });
+
+    function studentLabel(kind: StudentMessageKind | undefined): string {
+        return kind === 'question' ? 'Your question' : 'Your answer';
+    }
 </script>
 
 <section class="teacher-chat">
@@ -59,6 +88,7 @@
                 class="chat-msg"
                 class:teacher={msg.role === 'teacher'}
                 class:student={msg.role === 'student'}
+                class:question={msg.role === 'student' && msg.studentKind === 'question'}
                 class:broadcast={msg.broadcast}
                 class:individual={!msg.broadcast && msg.role === 'teacher'}
             >
@@ -66,11 +96,28 @@
                     <span class="msg-label broadcast-label">To everyone</span>
                 {:else if msg.role === 'teacher'}
                     <span class="msg-label individual-label">To you</span>
+                {:else if msg.role === 'student'}
+                    <span class="msg-label" class:answer-label={msg.studentKind !== 'question'} class:question-label={msg.studentKind === 'question'}>
+                        {studentLabel(msg.studentKind)}
+                    </span>
                 {/if}
                 <p class="msg-content">{msg.content}</p>
                 {#if msg.imageUrl}
                     <img src={msg.imageUrl} alt="Concept diagram" class="concept-image" />
                 {/if}
+            </div>
+        {/each}
+
+        {#each pending as p (p.id)}
+            <div class="chat-msg student pending" class:question={p.studentKind === 'question'}>
+                <span
+                    class="msg-label"
+                    class:answer-label={p.studentKind !== 'question'}
+                    class:question-label={p.studentKind === 'question'}
+                >
+                    {studentLabel(p.studentKind)}
+                </span>
+                <p class="msg-content">{p.content}</p>
             </div>
         {/each}
 
@@ -93,26 +140,43 @@
             </div>
         {/if}
 
-        <div class="chat-input-row">
-            <input
-                bind:value={input}
-                placeholder="Type your answer or question…"
-                class="chat-input"
-                onkeydown={e => e.key === 'Enter' && !e.shiftKey && submit()}
-                {disabled}
-                data-testid="chat-input"
-            />
-            <button class="send-btn" onclick={submit} disabled={disabled || !input.trim()} type="button">
-                Send
-            </button>
-            <button
-                class="hand-btn"
-                onclick={onRaiseHand}
-                {disabled}
-                title="Raise hand — ask for help"
-                type="button"
-                data-testid="raise-hand-btn">✋</button
-            >
+        <div class="composer">
+            <div class="mode-toggle" role="group" aria-label="Message type">
+                <button
+                    type="button"
+                    class="mode-btn"
+                    class:active={mode === 'answer'}
+                    onclick={() => (mode = 'answer')}
+                    {disabled}
+                    data-testid="mode-answer"
+                >
+                    Answer
+                </button>
+                <button
+                    type="button"
+                    class="mode-btn"
+                    class:active={mode === 'question'}
+                    onclick={() => (mode = 'question')}
+                    {disabled}
+                    data-testid="mode-ask"
+                >
+                    Ask
+                </button>
+            </div>
+            <div class="chat-input-row">
+                <input
+                    bind:value={input}
+                    placeholder={mode === 'question' ? "What's confusing? Ask the teacher…" : 'Type your answer…'}
+                    class="chat-input"
+                    class:ask-mode={mode === 'question'}
+                    onkeydown={e => e.key === 'Enter' && !e.shiftKey && submit()}
+                    {disabled}
+                    data-testid="chat-input"
+                />
+                <button class="send-btn" onclick={submit} disabled={disabled || !input.trim()} type="button">
+                    Send
+                </button>
+            </div>
         </div>
     </div>
 </section>
@@ -149,6 +213,13 @@
         border-radius: 0.5rem;
         padding: 0.5rem 0.75rem;
     }
+    .chat-msg.student.question {
+        background: oklch(0.22 0.06 55);
+        border: 1px solid oklch(0.35 0.08 55);
+    }
+    .chat-msg.student.pending {
+        opacity: 0.85;
+    }
     .chat-msg.teacher {
         align-self: flex-start;
     }
@@ -172,6 +243,18 @@
         color: oklch(0.8 0.12 210);
         border-left: 3px solid oklch(0.55 0.18 210);
     }
+    .answer-label {
+        background: oklch(0.25 0.06 210);
+        color: oklch(0.85 0.1 210);
+        border-left: 3px solid oklch(0.55 0.18 210);
+        align-self: flex-end;
+    }
+    .question-label {
+        background: oklch(0.25 0.06 55);
+        color: oklch(0.88 0.12 55);
+        border-left: 3px solid oklch(0.65 0.16 55);
+        align-self: flex-end;
+    }
     .msg-content {
         font-size: 0.875rem;
         color: oklch(0.88 0.02 240);
@@ -181,6 +264,9 @@
     }
     .chat-msg.student .msg-content {
         color: oklch(0.92 0.05 210);
+    }
+    .chat-msg.student.question .msg-content {
+        color: oklch(0.92 0.06 55);
     }
     .concept-image {
         max-width: 280px;
@@ -200,12 +286,47 @@
     .cursor {
         animation: blink 1s infinite;
     }
-    .chat-input-row {
+    .composer {
         display: flex;
+        flex-direction: column;
         gap: 0.375rem;
         width: 100%;
         margin-top: 0.25rem;
         flex-shrink: 0;
+    }
+    .mode-toggle {
+        display: flex;
+        gap: 0;
+        width: fit-content;
+        border: 1px solid oklch(0.3 0.02 240);
+        border-radius: 0.375rem;
+        overflow: hidden;
+    }
+    .mode-btn {
+        padding: 0.3rem 0.75rem;
+        background: oklch(0.16 0.01 240);
+        border: none;
+        color: oklch(0.65 0.02 240);
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .mode-btn.active {
+        background: oklch(0.28 0.06 210);
+        color: oklch(0.92 0.05 210);
+    }
+    .mode-btn.active:nth-child(2) {
+        background: oklch(0.28 0.07 55);
+        color: oklch(0.92 0.08 55);
+    }
+    .mode-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .chat-input-row {
+        display: flex;
+        gap: 0.375rem;
+        width: 100%;
     }
     .chat-input {
         flex: 1;
@@ -215,6 +336,9 @@
         padding: 0.5rem 0.75rem;
         font-size: 0.875rem;
         color: oklch(0.9 0.02 240);
+    }
+    .chat-input.ask-mode {
+        border-color: oklch(0.4 0.08 55);
     }
     .chat-input:disabled {
         opacity: 0.5;
@@ -233,22 +357,6 @@
         background: oklch(0.62 0.2 210);
     }
     .send-btn:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
-    .hand-btn {
-        padding: 0.4rem 0.6rem;
-        background: oklch(0.22 0.06 60);
-        border: 1px solid oklch(0.38 0.1 60);
-        border-radius: 0.375rem;
-        font-size: 1rem;
-        cursor: pointer;
-        line-height: 1;
-    }
-    .hand-btn:hover:not(:disabled) {
-        background: oklch(0.3 0.1 60);
-    }
-    .hand-btn:disabled {
         opacity: 0.4;
         cursor: not-allowed;
     }

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
+    import type { MasteryQuestGameRecord, StudentMessageKind } from '@mastery-quest/game-core/types';
     import TeacherChat from './TeacherChat.svelte';
     import StudentProgressPanel from './StudentProgressPanel.svelte';
     import Leaderboard from './Leaderboard.svelte';
@@ -21,8 +21,7 @@
         celebratingSubSkill: string | null;
         celebratingMastered: boolean;
         latestConceptImageUrl: string | null;
-        onSend: (text: string) => void;
-        onRaiseHand: () => void;
+        onSend: (text: string, kind: StudentMessageKind) => void;
     }
 
     let {
@@ -33,8 +32,7 @@
         celebratingSubSkill,
         celebratingMastered,
         latestConceptImageUrl,
-        onSend,
-        onRaiseHand
+        onSend
     }: Props = $props();
 
     let showSubSkillCelebration = $state(false);
@@ -122,7 +120,6 @@
                 {streamingMsg}
                 {broadcastStreamingMsg}
                 {onSend}
-                {onRaiseHand}
                 disabled={streaming}
             />
         </div>

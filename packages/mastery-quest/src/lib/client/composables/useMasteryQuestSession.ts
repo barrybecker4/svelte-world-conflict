@@ -136,10 +136,6 @@ export class MasteryQuestSessionClient {
         this.send({ type: 'question', text });
     }
 
-    sendHelpRequest(): void {
-        this.send({ type: 'helpRequest', text: 'I need help with this' });
-    }
-
     private send(data: unknown): void {
         if (this.ws?.readyState === WebSocket.OPEN) {
             this.ws.send(JSON.stringify(data));

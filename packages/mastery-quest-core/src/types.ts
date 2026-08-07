@@ -15,6 +15,9 @@ export interface SubSkill {
     order: number;
 }
 
+/** How a student message was submitted — answers are graded; questions are clarifications. */
+export type StudentMessageKind = 'answer' | 'question';
+
 export interface TeachingMessage {
     id: string;
     role: 'teacher' | 'student';
@@ -23,6 +26,8 @@ export interface TeachingMessage {
     broadcast: boolean;
     /** null for broadcasts; slotIndex for individual messages */
     targetSlot: number | null;
+    /** Present on student messages: answer attempt vs clarification question. */
+    studentKind?: StudentMessageKind;
     subSkillId?: string;
     imageUrl?: string;
     timestamp: number;

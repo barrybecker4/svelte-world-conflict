@@ -26,7 +26,8 @@ ${game.mq.subSkills.map(s => `  ${s.order}. [${s.id}] ${s.name}: ${s.description
 Evaluate the student's answer. Respond with JSON only.
 
 Rules:
-- masteryDelta: +10 to +20 for correct, -5 for wrong, 0 for "help request" or off-topic
+- masteryDelta: +10 to +20 for correct answers, -5 for wrong answers, 0 for questions / help requests / off-topic
+- If the student's input is tagged [question] (or [helpRequest]): this is a clarification request, NOT an answer attempt. Set correct=false, masteryDelta=0, triggerBroadcast=false. Identify which concept they are confused about in misconception if useful.
 - triggerBroadcast: set to true if this misconception seems common (it also appeared in: ${otherStudentsMisconceptions.length > 0 ? otherStudentsMisconceptions.join(', ') : 'none so far'})
 - nextSubSkillId: set to the NEXT sub-skill id if current is now mastered (>= ${game.mq.masteryThreshold}% after delta), else null
 - shouldGenerateImage: true when the concept is inherently visual — anatomy/biology diagrams, scientific structures (cells, DNA, circuits), spatial or geometric relationships, charts, maps, or any time a picture is materially clearer than words alone; also use when introducing a new visual sub-skill for the first time

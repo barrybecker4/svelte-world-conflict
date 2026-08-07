@@ -106,10 +106,6 @@ export function createGamePageSession(opts: {
         sessionClient.sendQuestion(text);
     }
 
-    function raiseHand() {
-        sessionClient.sendHelpRequest();
-    }
-
     function destroy() {
         sessionClient.destroy();
     }
@@ -141,7 +137,6 @@ export function createGamePageSession(opts: {
         },
         sendAnswer,
         sendQuestion,
-        raiseHand,
         destroy
     };
 }

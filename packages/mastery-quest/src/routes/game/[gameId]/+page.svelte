@@ -123,8 +123,10 @@
             celebratingSubSkill={session.celebratingSubSkill}
             celebratingMastered={session.celebratingMastered}
             latestConceptImageUrl={session.latestConceptImageUrl}
-            onSend={text => session?.sendAnswer(text)}
-            onRaiseHand={() => session?.raiseHand()}
+            onSend={(text, kind) => {
+                if (kind === 'question') session?.sendQuestion(text);
+                else session?.sendAnswer(text);
+            }}
         />
     {/if}
     {#if session.error}

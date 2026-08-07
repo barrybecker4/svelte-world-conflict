@@ -40,8 +40,9 @@ This is the ubiquitous language for the Mastery Quest AI teaching game. Maintain
 
 **Individual Message** — A teaching message directed to a single student (`broadcast: false`, `targetSlot: slotIndex`). Private to that student and observers.
 
-**Raise Hand** — A student sends a `helpRequest` message to signal they need help. The teacher prioritizes this student on the next turn.
+**Ask** — A student switches the chat composer to Ask mode and sends a `question` message when confused. Clarification turns do not change mastery; the AI Teacher explains, then continues with the lesson.
 
+**Answer** — A student submits a graded attempt via Answer mode (`answer` message). Evaluation applies a mastery delta.
 **Concept Image** — An AI-generated diagram attached to a teaching message when a visual would help clarify a concept. Stored in R2 and served via the session worker.
 
 ## Teacher Styles

@@ -15,7 +15,8 @@ const STYLE_INSTRUCTIONS: Record<TeacherStyle, string> = {
 export function buildResponseSystem(
     game: MasteryQuestGameRecord,
     slotIndex: number,
-    evalResult: EvaluationResult
+    evalResult: EvaluationResult,
+    isClarification = false
 ): string {
     const state = game.mq.studentStates[String(slotIndex)];
     const studentName = game.players[slotIndex]?.name ?? `Student ${slotIndex + 1}`;
@@ -28,6 +29,28 @@ export function buildResponseSystem(
 
     const masteryPct = state?.subSkillMastery[evalResult.subSkillId] ?? 0;
     const projectedMastery = Math.max(0, Math.min(100, masteryPct + evalResult.masteryDelta));
+
+    if (isClarification) {
+        return `You are an AI teacher in a multiplayer learning game called Mastery Quest.
+Topic: "${game.mq.topic}"
+Student name: ${studentName}
+Teaching style: ${style} — ${STYLE_INSTRUCTIONS[style]}
+
+Current sub-skill: ${currentSkill?.name ?? 'unknown'}
+The student asked a CLARIFICATION QUESTION — they are confused, not submitting an answer to grade.
+${evalResult.misconception ? `Likely confusion: ${evalResult.misconception}` : ''}
+${struggling ? 'Student is STRUGGLING (3+ consecutive misses). Use a different explanation approach, simpler language, or an analogy.' : ''}
+
+Instructions:
+- Write 2–4 sentences that address their confusion directly
+- Do NOT grade them or say they were wrong/right for asking
+- After clarifying, optionally pose a simple follow-up problem so they can try again
+- When you pose a problem, write the COMPLETE expression with ALL values explicitly stated — never use blanks or placeholders
+- Keep it concise — this is a fast-paced game
+- This message is PRIVATE to this student only
+- Do NOT use markdown headers or bullet lists
+${game.mq.imageGenerationEnabled && evalResult.shouldGenerateImage ? '- An image has been generated to help illustrate this concept — refer to it directly in your explanation' : ''}`;
+    }
 
     return `You are an AI teacher in a multiplayer learning game called Mastery Quest.
 Topic: "${game.mq.topic}"
@@ -54,13 +77,28 @@ Instructions:
 ${game.mq.imageGenerationEnabled && evalResult.shouldGenerateImage ? '- An image has been generated to help illustrate this concept — refer to it directly in your explanation' : ''}`;
 }
 
-export function buildResponseUser(evalResult: EvaluationResult, state: StudentState, subSkills: SubSkill[]): string {
+export function buildResponseUser(
+    evalResult: EvaluationResult,
+    state: StudentState,
+    subSkills: SubSkill[],
+    isClarification = false
+): string {
     const currentSkill = subSkills.find(s => s.id === evalResult.subSkillId);
     const recentHistory = state.chatHistory.slice(-4);
     const historyText = recentHistory
         .filter(m => !m.broadcast)
         .map(m => `${m.role === 'teacher' ? 'Teacher' : 'Student'}: ${m.content}`)
         .join('\n');
+
+    if (isClarification) {
+        return `Recent exchange:
+${historyText || '(start of session)'}
+
+The student asked a clarification question about "${currentSkill?.name ?? 'the current topic'}".
+${evalResult.misconception ? `They seem confused about: ${evalResult.misconception}` : ''}
+
+Write your clarifying teaching response now:`;
+    }
 
     return `Recent exchange:
 ${historyText || '(start of session)'}

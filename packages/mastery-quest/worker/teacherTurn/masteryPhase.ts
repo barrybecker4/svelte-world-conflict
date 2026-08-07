@@ -29,12 +29,14 @@ export async function runMasteryPhase(
     const now = Date.now();
 
     for (const msg of studentMessages) {
+        const studentKind = msg.kind === 'question' || msg.kind === 'helpRequest' ? 'question' : 'answer';
         const studentMessage: TeachingMessage = {
             id: crypto.randomUUID(),
             role: 'student',
             content: msg.text,
             broadcast: false,
             targetSlot: slotIndex,
+            studentKind,
             subSkillId: evalResult.subSkillId,
             timestamp: msg.timestamp
         };

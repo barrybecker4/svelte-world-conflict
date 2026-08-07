@@ -5,6 +5,7 @@ export type {
     GameStatus,
     Player,
     SubSkill,
+    StudentMessageKind,
     TeachingMessage,
     StudentState,
     MasteryQuestGameState,

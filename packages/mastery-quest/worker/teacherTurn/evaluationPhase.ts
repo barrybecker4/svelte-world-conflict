@@ -62,6 +62,16 @@ export async function runEvaluationPhase(ctx: TeacherTurnCtx): Promise<Evaluatio
             schemaHint: EVALUATION_SCHEMA_HINT,
             parse: parseEvaluation
         });
+
+        // Clarification-only turns must not change mastery (LLM can still err).
+        const onlyClarifications = messageBatch.every(m => m.kind === 'question' || m.kind === 'helpRequest');
+        if (onlyClarifications) {
+            result.correct = false;
+            result.masteryDelta = 0;
+            result.triggerBroadcast = false;
+            result.nextSubSkillId = undefined;
+        }
+
         mqLog(ctx.gameId, 'eval_phase_ok', {
             slotIndex,
             correct: result.correct,

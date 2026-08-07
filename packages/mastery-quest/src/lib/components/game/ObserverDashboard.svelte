@@ -121,11 +121,14 @@
                                 ? msg.broadcast
                                     ? '[Teacher → All]'
                                     : `[Teacher → ${game.players[msg.targetSlot ?? 0]?.name ?? 'Student'}]`
-                                : `[${game.players[msg.targetSlot ?? 0]?.name ?? 'Student'}]`}
+                                : msg.studentKind === 'question'
+                                  ? `[${game.players[msg.targetSlot ?? 0]?.name ?? 'Student'} · question]`
+                                  : `[${game.players[msg.targetSlot ?? 0]?.name ?? 'Student'}]`}
                         <div
                             class="feed-msg"
                             class:teacher={msg.role === 'teacher'}
                             class:student={msg.role === 'student'}
+                            class:question={msg.role === 'student' && msg.studentKind === 'question'}
                             class:broadcast={msg.broadcast}
                         >
                             <span class="feed-sender">{sender}</span>
@@ -356,6 +359,9 @@
     }
     .feed-msg.student .feed-sender {
         color: oklch(0.65 0.12 145);
+    }
+    .feed-msg.question .feed-sender {
+        color: oklch(0.78 0.12 55);
     }
     .feed-content {
         font-size: 0.8rem;
