@@ -3,13 +3,15 @@
     import { Button, Panel } from 'shared-ui';
     import SubSkillPreview from '$lib/components/configure/SubSkillPreview.svelte';
     import { CURATED_TOPICS } from '@mastery-quest/game-core/topics';
-    import type { SubSkill, PlayerRole, TeacherStyle } from '@mastery-quest/game-core/types';
+    import type { ClassroomVisibility, SubSkill, TeacherStyle } from '@mastery-quest/game-core/types';
     import {
         GAME_TITLE,
         MAX_STUDENTS,
         MIN_STUDENTS,
-        MAX_OBSERVERS,
-        DEFAULT_MASTERY_THRESHOLD
+        DEFAULT_MASTERY_THRESHOLD,
+        MIN_EXPIRATION_DAYS,
+        MAX_EXPIRATION_DAYS,
+        DEFAULT_EXPIRATION_DAYS
     } from '$lib/config/gameBranding';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
 
@@ -21,8 +23,9 @@
     let masteryThreshold = $state(DEFAULT_MASTERY_THRESHOLD);
     let showPeerProgress = $state(true);
     let imageGenerationEnabled = $state(true);
-    let numStudents = $state(2);
-    let numObservers = $state(0);
+    let maxStudents = $state(6);
+    let visibility = $state<ClassroomVisibility>('private');
+    let expirationDays = $state(DEFAULT_EXPIRATION_DAYS);
     let hostName = $state(
         (() => {
             try {
@@ -52,7 +55,8 @@
 
     const canGenerate = $derived(!generatingSubSkills && effectiveTopic.length > 0);
 
-    // When a curated topic is selected, clear any custom topic text.
+    const observerSeats = $derived(maxStudents + 1);
+
     $effect(() => {
         if (curatedId) topic = '';
     });
@@ -78,7 +82,6 @@
             }
             subSkills = json.subSkills;
             generatedForTopic = topicToUse;
-            // Materialise the topic text so it travels with the game payload.
             if (!topic.trim() && curatedId) {
                 topic = CURATED_TOPICS.find(t => t.id === curatedId)?.label ?? '';
             }
@@ -98,13 +101,6 @@
                 localStorage.setItem('mq_player_name', name);
             } catch {}
 
-            // Slot 0 is the host (named). All other slots are empty — students/observers join via lobby.
-            const players: Array<{ name: string; role: PlayerRole }> = [
-                { name, role: 'student' },
-                ...Array.from({ length: numStudents - 1 }, () => ({ name: '', role: 'student' as PlayerRole })),
-                ...Array.from({ length: numObservers }, () => ({ name: '', role: 'observer' as PlayerRole }))
-            ];
-
             const claimId = crypto.randomUUID();
             const res = await fetch('/api/game/new', {
                 method: 'POST',
@@ -112,9 +108,10 @@
                 body: JSON.stringify({
                     topic: topic.trim(),
                     subSkills: confirmedSkills,
-                    players,
-                    maxStudents: numStudents,
-                    maxObservers: numObservers,
+                    hostName: name,
+                    maxStudents,
+                    visibility,
+                    expirationDays,
                     teacherStyle,
                     masteryThreshold,
                     showPeerProgress,
@@ -122,15 +119,29 @@
                     claimId
                 })
             });
-            const result = (await res.json()) as { gameId?: string; error?: string };
+            const result = (await res.json()) as {
+                gameId?: string;
+                error?: string;
+                studentInviteUrl?: string;
+                observerInviteUrl?: string;
+            };
             if (!res.ok || !result.gameId) {
-                error = result.error ?? 'Failed to create game';
+                error = result.error ?? 'Failed to create classroom';
                 return;
             }
             localStorage.setItem(`mq_claim_${result.gameId}`, JSON.stringify({ slotIndex: 0, claimId }));
+            if (result.studentInviteUrl && result.observerInviteUrl) {
+                localStorage.setItem(
+                    `mq_invites_${result.gameId}`,
+                    JSON.stringify({
+                        studentInviteUrl: result.studentInviteUrl,
+                        observerInviteUrl: result.observerInviteUrl
+                    })
+                );
+            }
             goto(`/game/${result.gameId}`);
         } catch {
-            error = 'Failed to create game. Please try again.';
+            error = 'Failed to create classroom. Please try again.';
         } finally {
             generating = false;
         }
@@ -149,7 +160,6 @@
     </header>
 
     <form class="configure-form" onsubmit={e => e.preventDefault()}>
-        <!-- Topic -->
         <Panel>
             <h2>Topic</h2>
             <div class="field">
@@ -177,7 +187,6 @@
             </Button>
         </Panel>
 
-        <!-- Sub-skill preview/edit (shown after generation) -->
         {#if subSkillsGenerated && subSkills.length > 0}
             <SubSkillPreview
                 bind:subSkills
@@ -187,11 +196,10 @@
             />
         {/if}
 
-        <!-- Students & Observers -->
         <Panel>
-            <h2>Participants</h2>
+            <h2>Classroom</h2>
             <div class="field">
-                <label for="host-name">Your name</label>
+                <label for="host-name">Your name (you join as Observer)</label>
                 <input
                     id="host-name"
                     bind:value={hostName}
@@ -202,32 +210,44 @@
             </div>
             <div class="field-row">
                 <div class="field">
-                    <label for="num-students">Students (1–{MAX_STUDENTS})</label>
+                    <label for="max-students">Max students (1–{MAX_STUDENTS})</label>
                     <input
-                        id="num-students"
+                        id="max-students"
                         type="number"
-                        bind:value={numStudents}
+                        bind:value={maxStudents}
                         min={MIN_STUDENTS}
                         max={MAX_STUDENTS}
                         class="number-input"
                     />
                 </div>
                 <div class="field">
-                    <label for="num-observers">Observers (0–{MAX_OBSERVERS})</label>
+                    <label for="expiration">Expires after (days)</label>
                     <input
-                        id="num-observers"
+                        id="expiration"
                         type="number"
-                        bind:value={numObservers}
-                        min={0}
-                        max={MAX_OBSERVERS}
+                        bind:value={expirationDays}
+                        min={MIN_EXPIRATION_DAYS}
+                        max={MAX_EXPIRATION_DAYS}
                         class="number-input"
                     />
                 </div>
             </div>
-            <p class="join-hint">Other students and observers join via the lobby using their own names.</p>
+            <p class="join-hint">
+                Observer seats: {observerSeats} (you + one parent/guardian per student). Range {MIN_EXPIRATION_DAYS}–{MAX_EXPIRATION_DAYS} days.
+            </p>
+            <fieldset class="visibility-fieldset">
+                <legend>Visibility</legend>
+                <label class="radio-row">
+                    <input type="radio" name="visibility" value="private" bind:group={visibility} />
+                    Private — join only via invite links (default)
+                </label>
+                <label class="radio-row">
+                    <input type="radio" name="visibility" value="public" bind:group={visibility} />
+                    Public — listed in the open classroom lobby
+                </label>
+            </fieldset>
         </Panel>
 
-        <!-- Teacher Settings -->
         <Panel>
             <h2>Teacher Settings</h2>
             <div class="field">
@@ -271,7 +291,7 @@
         {/if}
 
         {#if !subSkillsGenerated}
-            <p class="generate-hint">Generate sub-skills first to proceed to game creation.</p>
+            <p class="generate-hint">Generate sub-skills first to proceed to classroom creation.</p>
         {/if}
     </form>
 </main>
@@ -376,6 +396,26 @@
         font-size: 0.8rem;
         color: oklch(0.5 0.02 240);
         margin-top: 0.25rem;
+    }
+    .visibility-fieldset {
+        border: 1px solid oklch(0.3 0.02 240);
+        border-radius: 0.375rem;
+        padding: 0.75rem 1rem;
+        margin-top: 0.5rem;
+    }
+    .visibility-fieldset legend {
+        font-size: 0.85rem;
+        font-weight: 500;
+        padding: 0 0.25rem;
+    }
+    .radio-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.35rem 0;
+        cursor: pointer;
+        font-size: 0.875rem;
+        color: oklch(0.85 0.02 240);
     }
     .error-msg {
         color: #f87171;

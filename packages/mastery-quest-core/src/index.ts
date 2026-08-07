@@ -3,6 +3,7 @@ export type {
     TeacherStyle,
     MasteryLevel,
     GameStatus,
+    ClassroomVisibility,
     Player,
     SubSkill,
     StudentMessageKind,
@@ -10,7 +11,8 @@ export type {
     StudentState,
     MasteryQuestGameState,
     MasteryQuestGameRecord,
-    StudentStanding
+    StudentStanding,
+    InviteResolution
 } from './types';
 
 export {
@@ -32,13 +34,42 @@ export {
 } from './mastery';
 
 export {
+    MIN_STUDENTS,
+    MAX_STUDENTS,
+    MIN_EXPIRATION_DAYS,
+    MAX_EXPIRATION_DAYS,
+    DEFAULT_EXPIRATION_DAYS,
+    GRACE_PERIOD_MS,
+    derivedMaxObservers,
+    clampMaxStudents,
+    clampExpirationDays,
+    buildClassroomSeats,
     createNewGameRecord,
     assignSlotClaim,
     getSlotClaim,
     setSlotConnected,
+    claimedSlotKeys,
+    isSlotClaimed,
+    countClaimedStudents,
+    countClaimedObservers,
+    hasOpenStudentSeat,
+    hasOpenObserverSeat,
+    findFirstUnclaimedObserverSlot,
+    isExpired,
+    isPastGrace,
+    applyExpiration,
+    isJoinableStatus,
+    canJoinAsStudent,
+    canJoinAsObserver,
+    isListedInPublicLobby,
+    activateOnFirstStudent,
+    activateGame,
     isLobbyReadyToStart,
-    activateGame
+    resolveInviteToken,
+    stripInviteSecretsForStudent,
+    stripSecretsForObserver
 } from './gameRecord';
+export type { CreateGameOptions } from './gameRecord';
 
 export { visibleChatForSlot, filterGameRecordForSlot, filterGameRecordForObserver } from './visibility';
 

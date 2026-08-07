@@ -3,17 +3,21 @@ import type { RequestHandler } from './$types';
 import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
 import {
     createNewGameRecord,
-    assignSlotClaim,
-    activateGame,
-    isLobbyReadyToStart
+    clampMaxStudents,
+    clampExpirationDays,
+    DEFAULT_EXPIRATION_DAYS,
+    MIN_STUDENTS
 } from '@mastery-quest/game-core/gameRecord';
 import { saveGame } from '$lib/server/storage/GameStorage';
 import { notifySessionWorker } from '$lib/server/notify';
-import type { PlayerRole, SubSkill, TeacherStyle } from '@mastery-quest/game-core/types';
-import { CURATED_TOPICS } from '@mastery-quest/game-core/topics';
-import { MAX_STUDENTS, MIN_STUDENTS, MAX_OBSERVERS, DEFAULT_MASTERY_THRESHOLD } from '$lib/config/gameBranding';
+import type { ClassroomVisibility, SubSkill, TeacherStyle } from '@mastery-quest/game-core/types';
+import { DEFAULT_MASTERY_THRESHOLD } from '$lib/config/gameBranding';
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+function randomInviteToken(): string {
+    return crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+}
+
+export const POST: RequestHandler = async ({ request, platform, url }) => {
     const hostAuth = await requireVerifiedHost(request, platform);
     if (!hostAuth.ok) {
         return json({ error: hostAuth.error }, { status: hostAuth.status });
@@ -22,9 +26,10 @@ export const POST: RequestHandler = async ({ request, platform }) => {
     const body = (await request.json()) as {
         topic?: string;
         subSkills?: SubSkill[];
-        players?: Array<{ name: string; role: PlayerRole }>;
+        hostName?: string;
         maxStudents?: number;
-        maxObservers?: number;
+        visibility?: ClassroomVisibility;
+        expirationDays?: number;
         teacherStyle?: TeacherStyle;
         masteryThreshold?: number;
         showPeerProgress?: boolean;
@@ -40,51 +45,49 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         return json({ error: 'subSkills required' }, { status: 400 });
     }
 
-    const players = body.players ?? [];
-    if (players.length < 1) return json({ error: 'At least one player required' }, { status: 400 });
-
-    const maxStudents = Math.max(MIN_STUDENTS, Math.min(MAX_STUDENTS, body.maxStudents ?? MIN_STUDENTS));
-    const maxObservers = Math.max(0, Math.min(MAX_OBSERVERS, body.maxObservers ?? 0));
+    const hostName = body.hostName?.trim() || 'Host';
+    const maxStudents = clampMaxStudents(body.maxStudents ?? MIN_STUDENTS);
+    const expirationDays = clampExpirationDays(body.expirationDays ?? DEFAULT_EXPIRATION_DAYS);
+    const visibility: ClassroomVisibility = body.visibility === 'public' ? 'public' : 'private';
 
     const gameId = crypto.randomUUID();
     const claimId = body.claimId ?? crypto.randomUUID();
+    const studentInviteToken = randomInviteToken();
+    const observerInviteToken = randomInviteToken();
     const now = Date.now();
 
     const game = createNewGameRecord({
         gameId,
         hostUserId: hostAuth.user.id,
+        hostName,
+        hostClaimId: claimId,
         topic,
         subSkills,
         teacherStyle: body.teacherStyle ?? 'encouraging',
         masteryThreshold: body.masteryThreshold ?? DEFAULT_MASTERY_THRESHOLD,
         showPeerProgress: body.showPeerProgress ?? true,
         imageGenerationEnabled: body.imageGenerationEnabled ?? true,
-        players,
         maxStudents,
-        maxObservers,
+        visibility,
+        expirationDays,
+        studentInviteToken,
+        observerInviteToken,
         now
     });
 
-    assignSlotClaim(game, 0, claimId);
-
-    if (isLobbyReadyToStart(game)) {
-        activateGame(game);
-    }
-
     await saveGame(game, platform);
 
-    if (game.status === 'ACTIVE') {
-        void notifySessionWorker(platform, game.gameId, { type: 'gameStarted', gameState: game });
-    } else {
-        void notifySessionWorker(platform, game.gameId, { type: 'gameUpdate', gameState: game });
-    }
+    void notifySessionWorker(platform, game.gameId, { type: 'gameUpdate', gameState: game });
 
+    const origin = url.origin;
     return json({
         gameId,
         playerSlotIndex: 0,
         claimId,
         player: game.players[0],
         game,
-        message: 'Game created'
+        studentInviteUrl: `${origin}/join/${studentInviteToken}`,
+        observerInviteUrl: `${origin}/join/${observerInviteToken}`,
+        message: 'Classroom created'
     });
 };

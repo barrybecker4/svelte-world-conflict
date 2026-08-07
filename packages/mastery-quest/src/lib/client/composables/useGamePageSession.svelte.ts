@@ -40,8 +40,8 @@ export function createGamePageSession(opts: {
         callbacks: {
             onGameUpdate(g) {
                 game = g;
-                if (g.status === 'ACTIVE') phase = 'playing';
-                else if (g.status === 'PENDING') phase = 'lobby';
+                // PENDING = host waiting for students; no Start-now lobby — show classroom UI.
+                if (g.status === 'ACTIVE' || g.status === 'PENDING') phase = 'playing';
                 else if (g.status === 'COMPLETED') phase = 'completed';
                 const pending = g.mq.pendingImagesBySlot[String(opts.slotIndex)];
                 if (pending?.url) latestConceptImageUrl = pending.url;

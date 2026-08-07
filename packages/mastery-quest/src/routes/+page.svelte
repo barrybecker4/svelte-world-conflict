@@ -1,9 +1,12 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
+    import { page } from '$app/stores';
+    import { onMount } from 'svelte';
     import { Button, Panel, HostSignInPrompt, BackToGamesLink } from 'shared-ui';
     import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
-    import { GAME_TITLE, GAME_IDENTIFIER } from '$lib/config/gameBranding';
+    import { GAME_TITLE } from '$lib/config/gameBranding';
     import { PLAYER_NAME_MAX_LENGTH } from 'multiplayer-framework/shared';
+    import { countClaimedStudents, hasOpenStudentSeat } from '@mastery-quest/game-core/gameRecord';
 
     let { data } = $props();
 
@@ -13,7 +16,8 @@
     let openGames = $state<MasteryQuestGameRecord[]>([]);
     let loadingGames = $state(false);
     let joinError = $state<string | null>(null);
-    let quickJoinId = $state('');
+    let inviteToken = $state('');
+    let pendingJoinGameId = $state<string | null>(null);
 
     function loadStoredName(): string {
         try {
@@ -23,6 +27,14 @@
         }
     }
 
+    onMount(() => {
+        const joinParam = $page.url.searchParams.get('join');
+        if (joinParam) {
+            pendingJoinGameId = joinParam;
+            if (nameConfirmed) void joinGame(joinParam);
+        }
+    });
+
     function confirmName() {
         const name = playerName.trim();
         if (!name) return;
@@ -31,6 +43,7 @@
         } catch {}
         nameConfirmed = true;
         void loadOpenGames();
+        if (pendingJoinGameId) void joinGame(pendingJoinGameId);
     }
 
     async function loadOpenGames() {
@@ -48,19 +61,15 @@
         }
     }
 
-    async function joinGame(gameId: string, slotIndex?: number) {
+    async function joinGame(gameId: string) {
         joinError = null;
         const name = playerName.trim() || 'Student';
         try {
             const claimId = crypto.randomUUID();
-            const payload: Record<string, unknown> = { playerName: name, claimId };
-            if (slotIndex !== undefined) {
-                payload.slotIndex = slotIndex;
-            }
             const res = await fetch(`/api/game/${gameId}/join`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({ playerName: name, claimId })
             });
             const result = (await res.json()) as { playerSlotIndex?: number; claimId?: string; error?: string };
             if (!res.ok || result.playerSlotIndex == null) {
@@ -74,23 +83,19 @@
                     claimId: result.claimId
                 })
             );
+            pendingJoinGameId = null;
             goto(`/game/${gameId}`);
         } catch {
-            joinError = 'Failed to join game';
+            joinError = 'Failed to join classroom';
         }
     }
 
-    async function quickJoin() {
-        const id = quickJoinId.trim();
-        if (!id) return;
-        await joinGame(id);
-    }
-
-    function hasOpenStudentSlot(game: (typeof openGames)[number]): boolean {
-        return game.players.some(player => {
-            if ((game.playerRoles[String(player.slotIndex)] ?? 'student') !== 'student') return false;
-            return !(game.claimedSlots ?? []).includes(String(player.slotIndex));
-        });
+    function goToInvite() {
+        const token = inviteToken.trim();
+        if (!token) return;
+        // Accept full URL or raw token
+        const match = token.match(/\/join\/([A-Za-z0-9]+)/);
+        goto(`/join/${match?.[1] ?? token}`);
     }
 
     const isSignedIn = $derived(!!data.user?.emailVerified);
@@ -106,7 +111,7 @@
     </div>
     <header class="hero">
         <h1>Mastery Quest</h1>
-        <p class="tagline">AI-powered learning races. Be the first to achieve mastery!</p>
+        <p class="tagline">AI-powered classrooms. Learn at your own pace.</p>
     </header>
 
     {#if !nameConfirmed}
@@ -139,12 +144,12 @@
 
             <div class="quick-join">
                 <input
-                    bind:value={quickJoinId}
-                    placeholder="Enter game ID to join"
+                    bind:value={inviteToken}
+                    placeholder="Paste invite link or token"
                     class="text-input"
-                    onkeydown={e => e.key === 'Enter' && quickJoin()}
+                    onkeydown={e => e.key === 'Enter' && goToInvite()}
                 />
-                <Button variant="secondary" onclick={quickJoin}>Join by ID</Button>
+                <Button variant="secondary" onclick={goToInvite}>Join with invite</Button>
             </div>
         </div>
 
@@ -152,13 +157,12 @@
             <p class="error-msg">{joinError}</p>
         {/if}
 
-        <!-- Open games lobby -->
         <section class="open-games">
-            <h2>Open Classrooms</h2>
+            <h2>Public Classrooms</h2>
             {#if loadingGames}
                 <p class="loading-hint">Loading…</p>
             {:else if openGames.length === 0}
-                <p class="empty-hint">No open classrooms right now. Create one above!</p>
+                <p class="empty-hint">No public classrooms with open seats. Create one or use an invite link.</p>
             {:else}
                 <ul class="game-list">
                     {#each openGames as game}
@@ -166,9 +170,8 @@
                             <div class="game-info">
                                 <span class="game-topic">{game.mq.topic}</span>
                                 <span class="game-meta">
-                                    {game.players.filter(
-                                        p => (game.playerRoles[String(p.slotIndex)] ?? 'student') === 'student'
-                                    ).length} students · {game.mq.subSkills.length} sub-skills
+                                    {countClaimedStudents(game)}/{game.maxStudents} students · {game.mq.subSkills
+                                        .length} sub-skills
                                 </span>
                             </div>
                             <div class="game-roster">
@@ -183,14 +186,14 @@
                                     {/if}
                                 {/each}
                             </div>
-                            {#if hasOpenStudentSlot(game)}
+                            {#if hasOpenStudentSeat(game)}
                                 <button
                                     type="button"
                                     class="join-btn"
                                     data-testid="lobby-join-button"
                                     onclick={() => joinGame(game.gameId)}
                                 >
-                                    Join
+                                    Join as student
                                 </button>
                             {/if}
                         </li>

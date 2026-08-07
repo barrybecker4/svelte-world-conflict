@@ -15,9 +15,10 @@ import { TurnDebounce } from './session/TurnDebounce';
 import { routeClientMessage } from './session/clientMessageRouter';
 import type { ClientMessageHost } from './session/clientMessageRouter';
 import { executeTeacherTurn } from './teacherTurn/runTeacherTurn';
-import { runOpeningBroadcast } from './teacherTurn/responsePhase';
+import { runOpeningBroadcast, runStudentOpening } from './teacherTurn/responsePhase';
 import { createLLMProvider } from './llm/index';
 import type { TurnHost } from './teacherTurn/types';
+import { getStudentSlotIndices } from '@mastery-quest/game-core/mastery';
 
 export class MasteryQuestSessionDO {
     private sessions = new Map<string, Session>();
@@ -53,28 +54,73 @@ export class MasteryQuestSessionDO {
     private dispatchNotify(gameId: string, message: unknown): void {
         const msg = message as Record<string, unknown>;
         const state = msg?.gameState as MasteryQuestGameRecord | undefined;
-        if ((msg?.type === 'gameUpdate' || msg?.type === 'gameStarted') && state) {
+        if (
+            (msg?.type === 'gameUpdate' || msg?.type === 'gameStarted' || msg?.type === 'studentJoined') &&
+            state
+        ) {
             void this.gameCache.persistNotifiedGameState(state);
             this.broadcastGameUpdate(gameId, state, msg as Record<string, unknown>);
             if (msg?.type === 'gameStarted') {
-                void this.triggerOpeningBroadcast(gameId, state);
+                const slotIndex = typeof msg.slotIndex === 'number' ? msg.slotIndex : undefined;
+                void this.triggerClassroomOpenings(gameId, state, slotIndex);
+            } else if (msg?.type === 'studentJoined' && typeof msg.slotIndex === 'number') {
+                void this.triggerStudentOpening(gameId, state, msg.slotIndex);
             }
             return;
         }
         this.broadcastToGame(gameId, message);
     }
 
-    private async triggerOpeningBroadcast(gameId: string, game: MasteryQuestGameRecord): Promise<void> {
+    private async triggerClassroomOpenings(
+        gameId: string,
+        game: MasteryQuestGameRecord,
+        firstStudentSlot?: number
+    ): Promise<void> {
         try {
             const provider = createLLMProvider(this.env);
-            const openingMessage = await runOpeningBroadcast(this.turnHost(), gameId, game, provider);
-            game.mq.broadcastMessages.push(openingMessage);
-            await saveGameWithRetry(this.env, game);
-            this.gameCache.rememberGame(game);
-            this.broadcastGameUpdate(gameId, game, { type: 'gameUpdate', gameState: game });
-            mqLog(gameId, 'opening_broadcast_saved', {});
+            const fresh = (await this.gameCache.loadGameForSession(gameId)) ?? game;
+
+            if (!fresh.mq.classIntroStarted) {
+                const openingMessage = await runOpeningBroadcast(this.turnHost(), gameId, fresh, provider);
+                fresh.mq.broadcastMessages.push(openingMessage);
+                fresh.mq.classIntroStarted = true;
+                await saveGameWithRetry(this.env, fresh);
+                this.gameCache.rememberGame(fresh);
+                this.broadcastGameUpdate(gameId, fresh, { type: 'gameUpdate', gameState: fresh });
+                mqLog(gameId, 'opening_broadcast_saved', {});
+            }
+
+            const slot =
+                firstStudentSlot ??
+                getStudentSlotIndices(fresh).find(s => !!fresh.slotClaims?.[String(s)]);
+            if (slot != null) {
+                await this.triggerStudentOpening(gameId, fresh, slot);
+            }
         } catch (e) {
             mqError(gameId, 'opening_broadcast_error', e);
+        }
+    }
+
+    private async triggerStudentOpening(
+        gameId: string,
+        game: MasteryQuestGameRecord,
+        slotIndex: number
+    ): Promise<void> {
+        try {
+            const fresh = (await this.gameCache.loadGameForSession(gameId)) ?? game;
+            const state = fresh.mq.studentStates[String(slotIndex)];
+            if (!state || state.openingStarted) return;
+
+            state.openingStarted = true;
+            const provider = createLLMProvider(this.env);
+            const message = await runStudentOpening(this.turnHost(), gameId, fresh, slotIndex, provider);
+            state.chatHistory.push(message);
+            await saveGameWithRetry(this.env, fresh);
+            this.gameCache.rememberGame(fresh);
+            this.broadcastGameUpdate(gameId, fresh, { type: 'gameUpdate', gameState: fresh });
+            mqLog(gameId, 'student_opening_saved', { slotIndex });
+        } catch (e) {
+            mqError(gameId, 'student_opening_error', e);
         }
     }
 

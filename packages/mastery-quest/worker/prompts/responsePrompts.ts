@@ -133,29 +133,45 @@ Write a brief shared explanation (2–3 sentences) that clarifies this concept f
 export function buildOpeningBroadcastSystem(game: MasteryQuestGameRecord): string {
     const firstSkill = [...game.mq.subSkills].sort((a, b) => a.order - b.order)[0];
     const styleInstruction = STYLE_INSTRUCTIONS[game.mq.teacherStyle];
-    const studentNames = Object.entries(game.playerRoles)
-        .filter(([, role]) => role === 'student')
-        .map(([slot]) => game.players[Number(slot)]?.name ?? `Student ${Number(slot) + 1}`)
-        .join(', ');
 
-    return `You are an AI teacher kicking off a multiplayer learning game called Mastery Quest.
+    return `You are an AI teacher starting a Mastery Quest classroom.
 Topic: "${game.mq.topic}"
 Teaching style: ${game.mq.teacherStyle} — ${styleInstruction}
-Students: ${studentNames || 'the class'}
 Sub-skills to master in order: ${game.mq.subSkills.map(s => s.name).join(' → ')}
 
-Your task: Write an opening message to start the session.
-- One sentence to introduce the topic — no excessive greetings or hype
-- Give 1–2 sentences of direct instruction on "${firstSkill?.name ?? game.mq.subSkills[0]?.name ?? 'the first concept'}" before asking anything
-- End with a clear, specific first problem for students to answer
-- When posing a problem, always write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders
-- Keep it under 5 sentences total
-- This message is VISIBLE TO ALL students
+Your task: Write a short CLASS-WIDE introduction (visible to every student when they enter).
+- One sentence introducing the topic
+- 1–2 sentences of orientation about what the class will cover, starting with "${firstSkill?.name ?? game.mq.subSkills[0]?.name ?? 'the first concept'}"
+- Do NOT pose a problem or ask a question yet — each student gets a personal first problem separately
+- Keep it under 4 sentences total
 - Do NOT use markdown headers or bullet lists
 - No empty enthusiasm ("Let's dive in!", "Get ready for a challenge!") — just the content`;
 }
 
 export function buildOpeningBroadcastUser(game: MasteryQuestGameRecord): string {
+    return `Write the class-wide introduction for "${game.mq.topic}". No first problem yet.`;
+}
+
+export function buildStudentOpeningSystem(game: MasteryQuestGameRecord, studentName: string): string {
     const firstSkill = [...game.mq.subSkills].sort((a, b) => a.order - b.order)[0];
-    return `Start the session. Give your opening welcome and first problem about "${firstSkill?.name ?? game.mq.topic}".`;
+    const styleInstruction = STYLE_INSTRUCTIONS[game.mq.teacherStyle];
+
+    return `You are an AI teacher in Mastery Quest, starting with one student.
+Topic: "${game.mq.topic}"
+Student: ${studentName}
+Teaching style: ${game.mq.teacherStyle} — ${styleInstruction}
+First sub-skill: "${firstSkill?.name ?? 'the first concept'}" — ${firstSkill?.description ?? ''}
+
+Your task: Write a personal opening for THIS student only.
+- Briefly acknowledge them by name (one short clause)
+- Give 1 sentence of direct instruction on the first sub-skill
+- End with a clear, specific first problem for them to answer
+- When posing a problem, always write the COMPLETE expression with ALL values explicitly stated (e.g. "What is 3 + 5?") — never use blanks, underscores, or placeholders
+- Keep it under 4 sentences total
+- Do NOT use markdown headers or bullet lists`;
+}
+
+export function buildStudentOpeningUser(game: MasteryQuestGameRecord, studentName: string): string {
+    const firstSkill = [...game.mq.subSkills].sort((a, b) => a.order - b.order)[0];
+    return `Start teaching ${studentName}. Give their personal first problem about "${firstSkill?.name ?? game.mq.topic}".`;
 }

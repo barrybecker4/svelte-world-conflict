@@ -112,20 +112,7 @@ export async function runMasteryPhase(
             rank
         });
         mqLog(ctx.gameId, 'student_mastered', { slotIndex, rank });
-
-        const studentSlots = Object.entries(game.playerRoles)
-            .filter(([, role]) => role === 'student')
-            .map(([slot]) => slot);
-        const allDone =
-            studentSlots.length > 0 &&
-            studentSlots.every(s => game.mq.studentStates[s]?.masteredAt);
-        if (allDone) {
-            game.status = 'COMPLETED';
-            host.broadcastToGame(ctx.gameId, {
-                type: 'gameCompleted',
-                winnersInOrder: game.mq.winnersInOrder
-            });
-        }
+        // Individual mastery does not complete the classroom (expiration does).
     }
 
     return { subSkillMastered, overallMastered };

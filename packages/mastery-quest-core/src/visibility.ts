@@ -44,9 +44,11 @@ export function filterGameRecordForSlot(game: MasteryQuestGameRecord, slotIndex:
         }
     }
 
-    const { slotClaims, ...rest } = game;
+    const { slotClaims, studentInviteToken: _s, observerInviteToken: _o, ...rest } = game;
     return {
         ...rest,
+        studentInviteToken: '',
+        observerInviteToken: '',
         claimedSlots: Object.keys(slotClaims ?? {}),
         mq: {
             ...game.mq,
@@ -56,7 +58,7 @@ export function filterGameRecordForSlot(game: MasteryQuestGameRecord, slotIndex:
     };
 }
 
-/** Observers see everything unfiltered except claim UUIDs. */
+/** Observers see everything unfiltered except claim UUIDs. Invite tokens kept for host share UI. */
 export function filterGameRecordForObserver(game: MasteryQuestGameRecord): MasteryQuestGameRecord {
     const { slotClaims, ...rest } = game;
     return { ...rest, claimedSlots: Object.keys(slotClaims ?? {}) };

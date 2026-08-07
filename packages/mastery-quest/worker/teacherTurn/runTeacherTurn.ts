@@ -8,8 +8,6 @@ import { runMasteryPhase } from './masteryPhase';
 import { saveGameWithRetry } from '../persistence/saveGame';
 import { generateConceptImage } from '../image/generateConceptImage';
 import { mqLog, mqError } from '../mqLog';
-import { GameStatsService } from '../../src/lib/server/storage/GameStatsService';
-
 export async function executeTeacherTurn(
     host: TurnHost,
     gameId: string,
@@ -60,14 +58,9 @@ export async function executeTeacherTurn(
     }));
     await runMasteryPhase(ctx, evalResult, responseResult, studentMessages);
 
-    const completedThisTurn = game.status === 'COMPLETED';
-
-    // Persist and broadcast updated game state
+    // Persist and broadcast updated game state (classroom completion is expiration-driven)
     try {
         await saveGameWithRetry(host.env, game);
-        if (completedThisTurn) {
-            await GameStatsService.createFromKv(host.env.MQ_KV).recordGameCompleted(game);
-        }
     } catch (e) {
         mqError(gameId, 'teacher_turn_save_failed', e);
     }

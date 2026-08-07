@@ -20,7 +20,11 @@ This file gives coding agents the critical rules they must follow when working i
 
 ## Sub-Skill IDs Are Stable
 
-Sub-skill IDs are set at game creation and stored in `game.mq.subSkills[].id`. Never rename a sub-skill ID mid-game. If sub-skills need adjustment, the host should create a new game.
+Sub-skill IDs are set at classroom creation and stored in `game.mq.subSkills[].id`. Never rename a sub-skill ID mid-classroom. If sub-skills need adjustment, the host should create a new classroom.
+
+## Classroom Join Model
+
+The host is always an Observer (slot 0), never a student. There is no “Start now”; the classroom becomes ACTIVE when the first student joins. Individual mastery does not complete the classroom — expiration does. Students and observers join via role-gated invite tokens (or public lobby for students on public classrooms).
 
 ## Observer Isolation
 

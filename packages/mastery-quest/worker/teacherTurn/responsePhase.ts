@@ -4,7 +4,9 @@ import {
     buildResponseUser,
     buildBroadcastSystem,
     buildOpeningBroadcastSystem,
-    buildOpeningBroadcastUser
+    buildOpeningBroadcastUser,
+    buildStudentOpeningSystem,
+    buildStudentOpeningUser
 } from '../prompts/responsePrompts';
 import { mqLog, mqWarn } from '../mqLog';
 import type { TeachingMessage, MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
@@ -190,8 +192,7 @@ async function generateBroadcast(ctx: TeacherTurnCtx, broadcastTopic: string, no
 }
 
 /**
- * Generates and streams an opening welcome message to all students when the game starts.
- * The returned TeachingMessage should be pushed to game.mq.broadcastMessages and saved by the caller.
+ * Class-wide intro (no first problem). Push to broadcastMessages and save by the caller.
  */
 export async function runOpeningBroadcast(
     host: TurnHost,
@@ -227,7 +228,7 @@ export async function runOpeningBroadcast(
     } catch (e) {
         mqWarn(gameId, 'opening_broadcast_stream_failed', e);
         const firstSkill = game.mq.subSkills[0];
-        content = `Welcome, everyone! Today we're diving into "${game.mq.topic}". Let's start with ${firstSkill?.name ?? 'the basics'} — ${firstSkill?.description ?? 'what do you already know about this topic?'} Go ahead and share your first answer!`;
+        content = `Welcome to "${game.mq.topic}". We'll work through ${firstSkill?.name ?? 'the basics'} and the related skills at your own pace.`;
     }
 
     content = fixTokenSpacing(content);
@@ -240,6 +241,67 @@ export async function runOpeningBroadcast(
         content,
         broadcast: true,
         targetSlot: null,
+        timestamp: now
+    };
+}
+
+/**
+ * Personal opening (first problem) for one student. Caller appends to that student's chatHistory.
+ */
+export async function runStudentOpening(
+    host: TurnHost,
+    gameId: string,
+    game: MasteryQuestGameRecord,
+    slotIndex: number,
+    provider: LLMProvider
+): Promise<TeachingMessage> {
+    const studentName = game.players[slotIndex]?.name ?? `Student ${slotIndex + 1}`;
+    const system = buildStudentOpeningSystem(game, studentName);
+    const user = buildStudentOpeningUser(game, studentName);
+    let content = '';
+    const now = Date.now();
+    const messageId = crypto.randomUUID();
+
+    host.broadcastToSlotAndObservers(
+        gameId,
+        slotIndex,
+        { type: 'teacherStart', slotIndex, broadcast: false, messageId },
+        game
+    );
+
+    try {
+        for await (const chunk of provider.streamResponse({ system, history: [], userMessage: user })) {
+            if (chunk.type === 'text' && chunk.data) {
+                content += chunk.data;
+                host.broadcastToSlotAndObservers(
+                    gameId,
+                    slotIndex,
+                    { type: 'teacherToken', token: chunk.data, slotIndex, broadcast: false },
+                    game
+                );
+            }
+        }
+    } catch (e) {
+        mqWarn(gameId, 'student_opening_stream_failed', e);
+        const firstSkill = game.mq.subSkills[0];
+        content = `${studentName}, let's begin with ${firstSkill?.name ?? 'the first skill'}. ${firstSkill?.description ?? 'What do you already know about this?'} Share your first answer when ready.`;
+    }
+
+    content = fixTokenSpacing(content);
+    host.broadcastToSlotAndObservers(
+        gameId,
+        slotIndex,
+        { type: 'teacherEnd', slotIndex, broadcast: false, messageId },
+        game
+    );
+    mqLog(gameId, 'student_opening_ok', { slotIndex, chars: content.length });
+
+    return {
+        id: messageId,
+        role: 'teacher',
+        content,
+        broadcast: false,
+        targetSlot: slotIndex,
         timestamp: now
     };
 }
