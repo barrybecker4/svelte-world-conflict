@@ -92,26 +92,28 @@
                 {/if}
             </div>
         {/if}
-    </div>
 
-    <div class="chat-input-row">
-        <input
-            bind:value={input}
-            placeholder="Type your answer or question…"
-            class="chat-input"
-            onkeydown={e => e.key === 'Enter' && !e.shiftKey && submit()}
-            {disabled}
-            data-testid="chat-input"
-        />
-        <button class="send-btn" onclick={submit} disabled={disabled || !input.trim()} type="button"> Send </button>
-        <button
-            class="hand-btn"
-            onclick={onRaiseHand}
-            {disabled}
-            title="Raise hand — ask for help"
-            type="button"
-            data-testid="raise-hand-btn">✋</button
-        >
+        <div class="chat-input-row">
+            <input
+                bind:value={input}
+                placeholder="Type your answer or question…"
+                class="chat-input"
+                onkeydown={e => e.key === 'Enter' && !e.shiftKey && submit()}
+                {disabled}
+                data-testid="chat-input"
+            />
+            <button class="send-btn" onclick={submit} disabled={disabled || !input.trim()} type="button">
+                Send
+            </button>
+            <button
+                class="hand-btn"
+                onclick={onRaiseHand}
+                {disabled}
+                title="Raise hand — ask for help"
+                type="button"
+                data-testid="raise-hand-btn">✋</button
+            >
+        </div>
     </div>
 </section>
 
@@ -201,9 +203,9 @@
     .chat-input-row {
         display: flex;
         gap: 0.375rem;
-        padding: 0.5rem;
-        border-top: 1px solid oklch(0.22 0.01 240);
-        background: oklch(0.15 0.01 240);
+        width: 100%;
+        margin-top: 0.25rem;
+        flex-shrink: 0;
     }
     .chat-input {
         flex: 1;
