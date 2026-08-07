@@ -65,13 +65,17 @@ export class MasteryQuestSessionDO {
                 mqError(gameId, 'notify_invalid_game_state', new Error('gameState.players missing'));
                 return;
             }
-            void this.gameCache.persistNotifiedGameState(state);
-            this.broadcastGameUpdate(gameId, state, msg as Record<string, unknown>);
+            // Merge so a late/stale Pages notify cannot wipe openings already in the DO cache.
+            const merged = this.gameCache.persistNotifiedGameState(state);
+            this.broadcastGameUpdate(gameId, merged, {
+                ...(msg as Record<string, unknown>),
+                gameState: merged
+            });
             if (msg?.type === 'gameStarted') {
                 const slotIndex = typeof msg.slotIndex === 'number' ? msg.slotIndex : undefined;
-                void this.triggerClassroomOpenings(gameId, state, slotIndex);
+                void this.triggerClassroomOpenings(gameId, merged, slotIndex);
             } else if (msg?.type === 'studentJoined' && typeof msg.slotIndex === 'number') {
-                void this.triggerStudentOpening(gameId, state, msg.slotIndex);
+                void this.triggerStudentOpening(gameId, merged, msg.slotIndex);
             }
             return;
         }

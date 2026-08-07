@@ -3,8 +3,7 @@ import { assignSlotClaim, getSlotClaim, setSlotConnected } from '@mastery-quest/
 import type { Session, QueuedMessage } from './types';
 import type { SessionGameCache } from './gameCache';
 import type { TurnDebounce } from './TurnDebounce';
-import { sendToSession, broadcastGameUpdate } from './broadcast';
-import { saveGameWithRetry } from '../persistence/saveGame';
+import { sendToSession } from './broadcast';
 import type { MqWorkerEnv } from '../env';
 import { mqLog, mqWarn } from '../mqLog';
 
@@ -83,15 +82,9 @@ async function handleSubscribe(
     host.sendToSession(sessionId, { type: 'subscribed', gameState: game });
 
     if (slotIndex != null && claimId) {
-        void (async () => {
-            try {
-                await saveGameWithRetry(host.env, game);
-                host.gameCache.rememberGame(game);
-            } catch {
-                // best-effort persistence
-            }
-            void host.markPlayerPresent(gameId, slotIndex);
-        })();
+        // Do not save the subscribe-time snapshot — it races with openings and can wipe
+        // broadcastMessages / chatHistory. Presence persists connectedSlots on a fresh load.
+        void host.markPlayerPresent(gameId, slotIndex);
     }
 
     // If Pages cancelled the join notify, openings never ran — start them on subscribe.

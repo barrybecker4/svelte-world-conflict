@@ -51,12 +51,25 @@ export function createGamePageSession(opts: {
                     celebratingMastered = true;
                 }
 
-                // Drop stream overlays once the same message id is in committed history
-                // so the keyed bubble stays in place (no duplicate / remount jump).
-                if (streamingMsg?.id && historyHasMessage(g, opts.slotIndex, streamingMsg.id)) {
+                // Drop stream overlays once committed history has the message.
+                // Also drop *completed* overlays when history already has any message of
+                // that kind — after a race, stream ids can diverge from persisted ids and
+                // orphaned overlays would show as duplicate "To everyone" / "To you" rows.
+                if (
+                    streamingMsg?.id &&
+                    (historyHasMessage(g, opts.slotIndex, streamingMsg.id) ||
+                        (streamingMsg.complete &&
+                            visibleChatForSlot(g, opts.slotIndex).some(
+                                m => m.role === 'teacher' && !m.broadcast
+                            )))
+                ) {
                     streamingMsg = null;
                 }
-                if (broadcastStreamingMsg?.id && historyHasMessage(g, opts.slotIndex, broadcastStreamingMsg.id)) {
+                if (
+                    broadcastStreamingMsg?.id &&
+                    (historyHasMessage(g, opts.slotIndex, broadcastStreamingMsg.id) ||
+                        (broadcastStreamingMsg.complete && g.mq.broadcastMessages.length > 0))
+                ) {
                     broadcastStreamingMsg = null;
                 }
             },

@@ -2,6 +2,7 @@ import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
 import type { MqWorkerEnv } from '../env';
 import { mqLog, mqWarn } from '../mqLog';
 import { gameKvKey, isLocalWorkerDev, sharedStateBase } from './gameKeys';
+import { preferRicherMq } from './mqMerge';
 
 /** Avoid blocking the DO forever when the shared worker accepts TCP but never responds. */
 const SHARED_FETCH_TIMEOUT_MS = 3_000;
@@ -113,7 +114,9 @@ export async function saveGameWithRetry(
             if (!String(e).includes('VERSION_CONFLICT') || attempt === maxAttempts - 1) throw e;
             const fresh = await loadGame(env, game.gameId);
             if (!fresh) throw e;
-            Object.assign(game, { ...fresh, mq: game.mq, lastUpdateAt: fresh.lastUpdateAt });
+            // Never let a stale presence/subscribe snapshot wipe openings or chat.
+            const mq = preferRicherMq(game.mq, fresh.mq);
+            Object.assign(game, { ...fresh, mq, lastUpdateAt: fresh.lastUpdateAt });
             mqWarn(game.gameId, 'saveGame_conflict_retry', { attempt: attempt + 1 });
         }
     }
