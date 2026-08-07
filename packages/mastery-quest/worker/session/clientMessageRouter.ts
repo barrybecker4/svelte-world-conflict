@@ -75,17 +75,24 @@ async function handleSubscribe(
             assignSlotClaim(game, slotIndex, claimId);
         }
         setSlotConnected(game, slotIndex, true);
-        try {
-            await saveGameWithRetry(host.env, game);
-        } catch {
-            // best-effort
-        }
         host.gameCache.rememberGame(game);
-        void host.markPlayerPresent(gameId, slotIndex);
     }
 
     mqLog(gameId, 'subscribe', { slotIndex });
+    // Send subscribed before any shared-worker I/O so a hung :8787 cannot block the UI.
     host.sendToSession(sessionId, { type: 'subscribed', gameState: game });
+
+    if (slotIndex != null && claimId) {
+        void (async () => {
+            try {
+                await saveGameWithRetry(host.env, game);
+                host.gameCache.rememberGame(game);
+            } catch {
+                // best-effort persistence
+            }
+            void host.markPlayerPresent(gameId, slotIndex);
+        })();
+    }
 
     // If Pages cancelled the join notify, openings never ran — start them on subscribe.
     if (slotIndex != null && game.status === 'ACTIVE' && game.playerRoles[String(slotIndex)] === 'student') {

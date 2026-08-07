@@ -58,6 +58,10 @@ export class MasteryQuestSessionDO {
             (msg?.type === 'gameUpdate' || msg?.type === 'gameStarted' || msg?.type === 'studentJoined') &&
             state
         ) {
+            if (!Array.isArray(state.players)) {
+                mqError(gameId, 'notify_invalid_game_state', new Error('gameState.players missing'));
+                return;
+            }
             void this.gameCache.persistNotifiedGameState(state);
             this.broadcastGameUpdate(gameId, state, msg as Record<string, unknown>);
             if (msg?.type === 'gameStarted') {

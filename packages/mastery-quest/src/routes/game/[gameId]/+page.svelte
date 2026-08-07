@@ -69,6 +69,15 @@
 {:else if !session || session.phase === 'loading'}
     <div class="loading-screen">
         <p>Connecting to classroom…</p>
+        {#if session?.error}
+            <p class="hint">{session.error}</p>
+        {/if}
+    </div>
+{:else if session.phase === 'error'}
+    <div class="error-screen">
+        <p>{session.error ?? 'Could not connect to the classroom session.'}</p>
+        <p class="hint">Is the session worker running on port 8790?</p>
+        <a href="/">Home</a>
     </div>
 {:else if session.phase === 'completed' && session.game}
     {#if isObserver}

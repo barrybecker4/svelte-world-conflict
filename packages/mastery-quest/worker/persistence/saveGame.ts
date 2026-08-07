@@ -3,34 +3,42 @@ import type { MqWorkerEnv } from '../env';
 import { mqLog, mqWarn } from '../mqLog';
 import { gameKvKey, isLocalWorkerDev, sharedStateBase } from './gameKeys';
 
+/** Avoid blocking the DO forever when the shared worker accepts TCP but never responds. */
+const SHARED_FETCH_TIMEOUT_MS = 3_000;
+
+async function fetchShared(url: string, init?: RequestInit): Promise<Response | undefined> {
+    try {
+        return await fetch(url, {
+            ...init,
+            signal: AbortSignal.timeout(SHARED_FETCH_TIMEOUT_MS)
+        });
+    } catch {
+        return undefined;
+    }
+}
+
 async function mirrorGameToKv(env: MqWorkerEnv, game: MasteryQuestGameRecord): Promise<void> {
     const ttl = game.status === 'ACTIVE' ? 60 * 60 * 24 : 60 * 60;
     await env.MQ_KV.put(gameKvKey(game.gameId), JSON.stringify(game), { expirationTtl: ttl });
 }
 
 async function tryMirrorGameToShared(env: MqWorkerEnv, game: MasteryQuestGameRecord): Promise<void> {
-    try {
-        await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ gameRecord: game })
-        });
-    } catch {
-        // best-effort mirror
-    }
+    await fetchShared(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gameRecord: game })
+    });
 }
 
 export async function loadGame(env: MqWorkerEnv, gameId: string): Promise<MasteryQuestGameRecord | null> {
     const started = Date.now();
     let shared: MasteryQuestGameRecord | null = null;
-    try {
-        const res = await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(gameId)}`);
-        if (res.ok) {
-            const data = (await res.json()) as { gameRecord?: MasteryQuestGameRecord };
-            shared = data.gameRecord ?? null;
-        }
-    } catch {
+    const res = await fetchShared(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(gameId)}`);
+    if (!res) {
         mqWarn(gameId, 'loadGame_shared_unreachable', { ms: Date.now() - started });
+    } else if (res.ok) {
+        const data = (await res.json()) as { gameRecord?: MasteryQuestGameRecord };
+        shared = data.gameRecord ?? null;
     }
 
     if (shared) {
@@ -56,14 +64,15 @@ export async function saveGame(
     expectedLastUpdateAt?: number
 ): Promise<number> {
     const started = Date.now();
-    let res: Response | undefined;
-    try {
-        res = await fetch(`${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`, {
+    const res = await fetchShared(
+        `${sharedStateBase(env)}/state?gameId=${encodeURIComponent(game.gameId)}`,
+        {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ gameRecord: game, expectedLastUpdateAt })
-        });
-    } catch {
+        }
+    );
+    if (!res) {
         mqWarn(game.gameId, 'saveGame_shared_unreachable', { ms: Date.now() - started });
     }
 

@@ -118,6 +118,7 @@ export function createGamePageSession(opts: {
             },
             onError(message) {
                 error = message;
+                if (phase === 'loading') phase = 'error';
                 setTimeout(() => {
                     error = null;
                 }, 5000);
