@@ -19,11 +19,14 @@ import { runOpeningBroadcast, runStudentOpening } from './teacherTurn/responsePh
 import { createLLMProvider } from './llm/index';
 import type { TurnHost } from './teacherTurn/types';
 import { getStudentSlotIndices } from '@mastery-quest/game-core/mastery';
+import { classIntroLockKey, studentOpeningLockKey, withOpeningLock } from './session/openingLocks';
 
 export class MasteryQuestSessionDO {
     private sessions = new Map<string, Session>();
     private gameCache: SessionGameCache;
     private turnDebounce = new TurnDebounce();
+    /** Prevents duplicate class intro / personal openings when notify and subscribe race. */
+    private openingLocks = new Map<string, Promise<void>>();
 
     constructor(
         private state: DurableObjectState,
@@ -81,10 +84,17 @@ export class MasteryQuestSessionDO {
         firstStudentSlot?: number
     ): Promise<void> {
         try {
-            const provider = createLLMProvider(this.env);
-            const fresh = (await this.gameCache.loadGameForSession(gameId)) ?? game;
+            await withOpeningLock(this.openingLocks, classIntroLockKey(gameId), async () => {
+                const provider = createLLMProvider(this.env);
+                const fresh = (await this.gameCache.loadGameForSession(gameId)) ?? game;
+                if (fresh.mq.classIntroStarted || fresh.mq.broadcastMessages.length > 0) {
+                    if (!fresh.mq.classIntroStarted && fresh.mq.broadcastMessages.length > 0) {
+                        fresh.mq.classIntroStarted = true;
+                        this.gameCache.rememberGame(fresh);
+                    }
+                    return;
+                }
 
-            if (!fresh.mq.classIntroStarted) {
                 const openingMessage = await runOpeningBroadcast(this.turnHost(), gameId, fresh, provider);
                 fresh.mq.broadcastMessages.push(openingMessage);
                 fresh.mq.classIntroStarted = true;
@@ -92,8 +102,9 @@ export class MasteryQuestSessionDO {
                 this.gameCache.rememberGame(fresh);
                 this.broadcastGameUpdate(gameId, fresh, { type: 'gameUpdate', gameState: fresh });
                 mqLog(gameId, 'opening_broadcast_saved', {});
-            }
+            });
 
+            const fresh = (await this.gameCache.loadGameForSession(gameId)) ?? game;
             const slot =
                 firstStudentSlot ??
                 getStudentSlotIndices(fresh).find(s => !!fresh.slotClaims?.[String(s)]);
@@ -111,18 +122,25 @@ export class MasteryQuestSessionDO {
         slotIndex: number
     ): Promise<void> {
         try {
-            const fresh = (await this.gameCache.loadGameForSession(gameId)) ?? game;
-            const state = fresh.mq.studentStates[String(slotIndex)];
-            if (!state || state.openingStarted) return;
+            await withOpeningLock(this.openingLocks, studentOpeningLockKey(gameId, slotIndex), async () => {
+                const fresh = (await this.gameCache.loadGameForSession(gameId)) ?? game;
+                const state = fresh.mq.studentStates[String(slotIndex)];
+                if (!state || state.openingStarted) return;
+                if (state.chatHistory.some(m => m.role === 'teacher' && !m.broadcast)) {
+                    state.openingStarted = true;
+                    this.gameCache.rememberGame(fresh);
+                    return;
+                }
 
-            const provider = createLLMProvider(this.env);
-            const message = await runStudentOpening(this.turnHost(), gameId, fresh, slotIndex, provider);
-            state.chatHistory.push(message);
-            state.openingStarted = true;
-            await saveGameWithRetry(this.env, fresh);
-            this.gameCache.rememberGame(fresh);
-            this.broadcastGameUpdate(gameId, fresh, { type: 'gameUpdate', gameState: fresh });
-            mqLog(gameId, 'student_opening_saved', { slotIndex });
+                const provider = createLLMProvider(this.env);
+                const message = await runStudentOpening(this.turnHost(), gameId, fresh, slotIndex, provider);
+                state.chatHistory.push(message);
+                state.openingStarted = true;
+                await saveGameWithRetry(this.env, fresh);
+                this.gameCache.rememberGame(fresh);
+                this.broadcastGameUpdate(gameId, fresh, { type: 'gameUpdate', gameState: fresh });
+                mqLog(gameId, 'student_opening_saved', { slotIndex });
+            });
         } catch (e) {
             mqError(gameId, 'student_opening_error', e);
         }
@@ -178,12 +196,16 @@ export class MasteryQuestSessionDO {
         if (!game || game.status !== 'ACTIVE') return;
         if (game.playerRoles[String(slotIndex)] !== 'student') return;
 
-        const needsClassIntro = !game.mq.classIntroStarted;
+        const needsClassIntro = !game.mq.classIntroStarted && game.mq.broadcastMessages.length === 0;
         const state = game.mq.studentStates[String(slotIndex)];
-        const needsStudentOpening = !!state && !state.openingStarted;
+        const needsStudentOpening =
+            !!state &&
+            !state.openingStarted &&
+            !state.chatHistory.some(m => m.role === 'teacher' && !m.broadcast);
 
         if (!needsClassIntro && !needsStudentOpening) return;
 
+        // Always go through locked triggers — concurrent join notify may already be in flight.
         mqLog(gameId, 'opening_backfill_on_subscribe', {
             slotIndex,
             needsClassIntro,
@@ -194,9 +216,7 @@ export class MasteryQuestSessionDO {
             await this.triggerClassroomOpenings(gameId, game, slotIndex);
             return;
         }
-        if (needsStudentOpening) {
-            await this.triggerStudentOpening(gameId, game, slotIndex);
-        }
+        await this.triggerStudentOpening(gameId, game, slotIndex);
     }
 
     private turnHost(): TurnHost {
