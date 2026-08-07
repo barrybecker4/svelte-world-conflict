@@ -35,7 +35,7 @@ The `usage-stats` package is a **read-only** Cloudflare Pages app that aggregate
 
 - **Package**: `packages/usage-stats`
 - **Local dev**: `npm run dev:usage-stats` (from monorepo root) or `npm run dev:wrangler -w usage-stats`
-- **Deploy (automatic)**: Connect a Cloudflare Pages project to Git — see [Create Usage Stats Pages Project](#step-1c-create-usage-stats-pages-project). Pushes that touch `packages/usage-stats/**` (or its shared dependencies) trigger a rebuild.
+- **Deploy (automatic)**: Connect a Cloudflare Pages project to Git — see [Create Usage Stats Pages Project](#step-1c-create-usage-stats-pages-project). Pushes that touch `packages/usage-stats/*` (or its shared dependencies) trigger a rebuild.
 - **Deploy (manual)**: `npm run deploy -w usage-stats` — uploads `dist` via Wrangler CLI. Does **not** enable automatic rebuilds on git push. Use only for one-off or emergency deploys when Git integration is unavailable.
 - **KV bindings**: Managed through [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml) (`[env.production]` / `[env.preview]`). Add each game’s binding there; do not configure the same bindings in the Pages dashboard (Cloudflare reports they are managed via Wrangler).
 - **Data source**: Each game writes daily blobs at `{prefix}{YYYY-MM-DD}` (e.g. `wc_stats:2026-06-09`, `babble_stats:2026-07-14`). Usage stats reads these keys across namespaces; no new KV namespace is required beyond each game’s own.
@@ -555,18 +555,20 @@ After the first Git-based deploy, configure [build watch paths](#for-snake-proje
 
 Configure build watch paths so each project only rebuilds when its own code changes.
 
+**Glob syntax:** Cloudflare watch paths use a single `*` (e.g. `packages/snake/*`), not git-style `**`. In Pages/Workers watch paths, `*` already matches across path separators, so `packages/foo/*` covers nested files under that package. See [Build watch paths](https://developers.cloudflare.com/pages/configuration/build-watch-paths/).
+
 #### For World Conflict Project:
 
 1. Go to your **svelte-world-conflict** Pages project
 2. Navigate to **Settings** → **Builds**
 3. Under **Build watch paths**, configure:
    - **Include paths:**
-     - `packages/world-conflict/**`
-     - `packages/multiplayer-framework/**` (shared dependency)
+     - `packages/world-conflict/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
    - **Exclude paths:**
-     - `packages/galactic-conflict/**`
-     - `packages/*/node_modules/**`
-     - `.git/**`
+     - `packages/galactic-conflict/*`
+     - `packages/*/node_modules/*`
+     - `.git/*`
 
 #### For Galactic Conflict Project:
 
@@ -574,12 +576,12 @@ Configure build watch paths so each project only rebuilds when its own code chan
 2. Navigate to **Settings** → **Builds**
 3. Under **Build watch paths**, configure:
    - **Include paths:**
-     - `packages/galactic-conflict/**`
-     - `packages/multiplayer-framework/**` (shared dependency)
+     - `packages/galactic-conflict/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
    - **Exclude paths:**
-     - `packages/world-conflict/**`
-     - `packages/*/node_modules/**`
-     - `.git/**`
+     - `packages/world-conflict/*`
+     - `packages/*/node_modules/*`
+     - `.git/*`
 
 #### For Quantum Tic-Tac-Toe Project:
 
@@ -587,12 +589,12 @@ Configure build watch paths so each project only rebuilds when its own code chan
 2. Navigate to **Settings** → **Builds**
 3. Under **Build watch paths**, configure:
    - **Include paths:**
-     - `packages/quantum-tic-tac-toe/**`
-     - `packages/multiplayer-framework/**` (shared dependency)
-     - `packages/shared-ui/**` (lobby / waiting room components)
+     - `packages/quantum-tic-tac-toe/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
+     - `packages/shared-ui/*` (lobby / waiting room components)
    - **Exclude paths:**
-     - `packages/*/node_modules/**`
-     - `.git/**`
+     - `packages/*/node_modules/*`
+     - `.git/*`
 
 #### For Sudoku Race Project:
 
@@ -600,12 +602,12 @@ Configure build watch paths so each project only rebuilds when its own code chan
 2. Navigate to **Settings** → **Builds**
 3. Under **Build watch paths**, configure:
    - **Include paths:**
-     - `packages/sudoku-race/**`
-     - `packages/multiplayer-framework/**` (shared dependency)
-     - `packages/shared-ui/**` (lobby / waiting room components)
+     - `packages/sudoku-race/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
+     - `packages/shared-ui/*` (lobby / waiting room components)
    - **Exclude paths:**
-     - `packages/*/node_modules/**`
-     - `.git/**`
+     - `packages/*/node_modules/*`
+     - `.git/*`
 
 #### For Matchwise Project:
 
@@ -613,12 +615,12 @@ Configure build watch paths so each project only rebuilds when its own code chan
 2. Navigate to **Settings** → **Builds**
 3. Under **Build watch paths**, configure:
    - **Include paths:**
-     - `packages/matchwise/**`
-     - `packages/multiplayer-framework/**` (shared dependency)
-     - `packages/shared-ui/**` (lobby / waiting room components)
+     - `packages/matchwise/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
+     - `packages/shared-ui/*` (lobby / waiting room components)
    - **Exclude paths:**
-     - `packages/*/node_modules/**`
-     - `.git/**`
+     - `packages/*/node_modules/*`
+     - `.git/*`
 
 #### For Babble Project:
 
@@ -626,13 +628,13 @@ Configure build watch paths so each project only rebuilds when its own code chan
 2. Navigate to **Settings** → **Builds**
 3. Under **Build watch paths**, configure:
    - **Include paths:**
-     - `packages/babble/**`
-     - `packages/multiplayer-framework/**` (shared dependency)
-     - `packages/shared-ui/**` (lobby / waiting room components)
-     - `packages/word-dictionary/**` (shared word list)
+     - `packages/babble/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
+     - `packages/shared-ui/*` (lobby / waiting room components)
+     - `packages/word-dictionary/*` (shared word list)
    - **Exclude paths:**
-     - `packages/*/node_modules/**`
-     - `.git/**`
+     - `packages/*/node_modules/*`
+     - `.git/*`
 
 #### For Warfront Project:
 
@@ -640,12 +642,12 @@ Configure build watch paths so each project only rebuilds when its own code chan
 2. Navigate to **Settings** → **Builds**
 3. Under **Build watch paths**, configure:
    - **Include paths:**
-     - `packages/warfront/**`
-     - `packages/multiplayer-framework/**` (shared dependency)
-     - `packages/shared-ui/**` (lobby / waiting room components)
+     - `packages/warfront/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
+     - `packages/shared-ui/*` (lobby / waiting room components)
    - **Exclude paths:**
-     - `packages/*/node_modules/**`
-     - `.git/**`
+     - `packages/*/node_modules/*`
+     - `.git/*`
 
 #### For Snake Project:
 
@@ -653,15 +655,15 @@ Configure build watch paths so each project only rebuilds when its own code chan
 2. Navigate to **Settings** → **Builds**
 3. Under **Build watch paths**, configure:
    - **Include paths:**
-     - `packages/snake/**`
-     - `packages/multiplayer-framework/**` (shared dependency)
-     - `packages/shared-ui/**` (lobby / waiting room components)
+     - `packages/snake/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
+     - `packages/shared-ui/*` (lobby / waiting room components)
      - `scripts/pages-build.mjs`
      - `package.json`
      - `package-lock.json`
    - **Exclude paths:**
-     - `packages/*/node_modules/**`
-     - `.git/**`
+     - `packages/*/node_modules/*`
+     - `.git/*`
 
 #### For Usage Stats Project:
 
@@ -669,12 +671,12 @@ Configure build watch paths so each project only rebuilds when its own code chan
 2. Navigate to **Settings** → **Builds**
 3. Under **Build watch paths**, configure:
    - **Include paths:**
-     - `packages/usage-stats/**`
-     - `packages/multiplayer-framework/**` (shared dependency; `prebuild`)
-     - `packages/shared-ui/**` (workspace dependency)
+     - `packages/usage-stats/*`
+     - `packages/multiplayer-framework/*` (shared dependency; `prebuild`)
+     - `packages/shared-ui/*` (workspace dependency)
    - **Exclude paths:**
-     - `packages/*/node_modules/**`
-     - `.git/**`
+     - `packages/*/node_modules/*`
+     - `.git/*`
 
 ### Step 3: Configure KV Namespace Bindings
 

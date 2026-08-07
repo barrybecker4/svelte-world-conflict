@@ -40,6 +40,13 @@ npm install
 
 This will automatically install dependencies for all packages in the workspace.
 
+### Upgrading Wrangler
+
+From the repo root:
+```bash
+npm install wrangler@latest -D
+````
+
 ### Development
 
 Each game requires the WebSocket worker to be running. You can start them separately or together:
