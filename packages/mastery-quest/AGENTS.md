@@ -32,7 +32,7 @@ The `TurnDebounce` is keyed by `gameId:slotIndex`. Each student gets an independ
 
 ## Mastery Threshold Crossings
 
-Sub-skill mastery is considered reached when `state.subSkillMastery[subSkillId] >= game.mq.masteryThreshold`. Overall mastery is reached when `state.overallMastery >= game.mq.masteryThreshold`. These comparisons use `>=`, not `>`.
+Sub-skill mastery is considered reached when `state.subSkillMastery[subSkillId] >= game.mq.masteryThreshold`. Overall / topic mastery is reached when **every** sub-skill meets that threshold (`areAllSubSkillsMastered`). The displayed overall % remains the mean of sub-skill scores. These comparisons use `>=`, not `>`.
 
 ## Image Generation Is Optional
 

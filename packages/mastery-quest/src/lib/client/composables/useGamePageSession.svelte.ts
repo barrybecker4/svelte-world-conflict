@@ -46,6 +46,11 @@ export function createGamePageSession(opts: {
                 const pending = g.mq.pendingImagesBySlot[String(opts.slotIndex)];
                 if (pending?.url) latestConceptImageUrl = pending.url;
 
+                const myState = g.mq.studentStates[String(opts.slotIndex)];
+                if (myState?.masteredAt && !celebratingMastered) {
+                    celebratingMastered = true;
+                }
+
                 // Drop stream overlays once the same message id is in committed history
                 // so the keyed bubble stays in place (no duplicate / remount jump).
                 if (streamingMsg?.id && historyHasMessage(g, opts.slotIndex, streamingMsg.id)) {

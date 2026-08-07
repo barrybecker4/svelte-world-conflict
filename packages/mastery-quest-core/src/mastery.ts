@@ -26,8 +26,21 @@ export function isSubSkillMastered(state: StudentState, subSkillId: string, thre
     return (state.subSkillMastery[subSkillId] ?? 0) >= threshold;
 }
 
-export function isOverallMastered(state: StudentState, threshold: number): boolean {
-    return state.overallMastery >= threshold;
+/** True when every sub-skill is at or above the classroom threshold (topic mastered). */
+export function areAllSubSkillsMastered(state: StudentState, subSkills: SubSkill[], threshold: number): boolean {
+    if (subSkills.length === 0) return false;
+    return subSkills.every(sk => isSubSkillMastered(state, sk.id, threshold));
+}
+
+/**
+ * Topic mastery: every sub-skill must meet the threshold.
+ * Overall % (the mean) is still shown on the leaderboard, but winning requires
+ * completing each skill — otherwise early 100%s can inflate the mean while a
+ * later skill is unfinished, or the last skill can cap at 100% with no way to
+ * raise a stuck overall %.
+ */
+export function isOverallMastered(state: StudentState, subSkills: SubSkill[], threshold: number): boolean {
+    return areAllSubSkillsMastered(state, subSkills, threshold);
 }
 
 export function isStruggling(state: StudentState): boolean {

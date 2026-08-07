@@ -48,6 +48,14 @@ export async function runMasteryPhase(
     }
     state.chatHistory.push(responseResult.individualMessage);
 
+    // Already mastered the topic — keep chat history, skip further score changes.
+    if (state.masteredAt) {
+        return { subSkillMastered: false, overallMastered: false };
+    }
+
+    const threshold = game.mq.masteryThreshold;
+    const masteryBefore = state.subSkillMastery[evalResult.subSkillId] ?? 0;
+
     applyMasteryDelta(state, evalResult.subSkillId, evalResult.masteryDelta, game.mq.subSkills);
     mqLog(ctx.gameId, 'mastery_delta_applied', {
         slotIndex,
@@ -57,17 +65,30 @@ export async function runMasteryPhase(
         overall: state.overallMastery
     });
 
-    const threshold = game.mq.masteryThreshold;
+    const masteryAfter = state.subSkillMastery[evalResult.subSkillId] ?? 0;
+    const crossedThreshold = masteryBefore < threshold && masteryAfter >= threshold;
     let subSkillMastered = false;
 
-    if (isSubSkillMastered(state, evalResult.subSkillId, threshold) && evalResult.nextSubSkillId) {
-        subSkillMastered = true;
-        const newCurrent = game.mq.subSkills.find(s => s.id === evalResult.nextSubSkillId);
-        if (newCurrent) {
-            state.currentSubSkillId = newCurrent.id;
+    // Advance to the first unfinished skill when the evaluated skill is done.
+    // Recovers from grinding a capped 100% skill while an earlier one is still short.
+    if (isSubSkillMastered(state, evalResult.subSkillId, threshold)) {
+        const next =
+            (evalResult.nextSubSkillId
+                ? game.mq.subSkills.find(s => s.id === evalResult.nextSubSkillId)
+                : null) ?? nextSubSkillForStudent(state, game.mq.subSkills, threshold);
+
+        if (next && next.id !== state.currentSubSkillId) {
+            state.currentSubSkillId = next.id;
             state.masteryLevel = 'recall';
             state.consecutiveMisses = 0;
         }
+    } else if (!state.currentSubSkillId) {
+        const next = nextSubSkillForStudent(state, game.mq.subSkills, threshold);
+        if (next) state.currentSubSkillId = next.id;
+    }
+
+    if (crossedThreshold) {
+        subSkillMastered = true;
         const skill = game.mq.subSkills.find(s => s.id === evalResult.subSkillId);
         host.broadcastToGame(ctx.gameId, {
             type: 'subSkillMastered',
@@ -77,13 +98,10 @@ export async function runMasteryPhase(
             subSkillName: skill?.name ?? evalResult.subSkillId
         });
         mqLog(ctx.gameId, 'sub_skill_mastered', { slotIndex, subSkillId: evalResult.subSkillId });
-    } else if (!evalResult.nextSubSkillId && !state.currentSubSkillId) {
-        const next = nextSubSkillForStudent(state, game.mq.subSkills, threshold);
-        if (next) state.currentSubSkillId = next.id;
     }
 
     let overallMastered = false;
-    if (isOverallMastered(state, threshold) && !state.masteredAt) {
+    if (isOverallMastered(state, game.mq.subSkills, threshold) && !state.masteredAt) {
         overallMastered = true;
         markStudentMastered(game.mq, slotIndex, now);
         const rank = game.mq.winnersInOrder.length;
@@ -95,8 +113,12 @@ export async function runMasteryPhase(
         });
         mqLog(ctx.gameId, 'student_mastered', { slotIndex, rank });
 
-        const allStudents = Object.keys(game.mq.studentStates);
-        const allDone = allStudents.every(s => game.mq.studentStates[s]?.masteredAt);
+        const studentSlots = Object.entries(game.playerRoles)
+            .filter(([, role]) => role === 'student')
+            .map(([slot]) => slot);
+        const allDone =
+            studentSlots.length > 0 &&
+            studentSlots.every(s => game.mq.studentStates[s]?.masteredAt);
         if (allDone) {
             game.status = 'COMPLETED';
             host.broadcastToGame(ctx.gameId, {

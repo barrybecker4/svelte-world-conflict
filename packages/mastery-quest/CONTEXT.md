@@ -26,7 +26,7 @@ This is the ubiquitous language for the Mastery Quest AI teaching game. Maintain
 
 **Mastery Threshold** — The percentage a student must reach on a sub-skill before advancing to the next one. Default 80%. Configurable per classroom.
 
-**Overall Mastery** — The arithmetic mean of all sub-skill mastery percentages for a student. When this reaches the mastery threshold the student has "mastered" the topic and is added to `winnersInOrder`.
+**Overall Mastery** — The arithmetic mean of all sub-skill mastery percentages for a student (shown on the leaderboard). A student **wins / has mastered the topic** when **every** sub-skill is at or above the mastery threshold — not merely when the mean crosses the threshold. That prevents inflated early scores from counting as a win before later skills are finished, and prevents a capped final skill from blocking progress when every skill is already checked off.
 
 **Mastery Level** — A Bloom's taxonomy-inspired label for a student's depth of understanding of their current sub-skill: `recall → comprehension → application → analysis`. Used by the AI Teacher to calibrate question difficulty.
 

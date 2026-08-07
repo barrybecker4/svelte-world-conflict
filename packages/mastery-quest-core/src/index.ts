@@ -20,6 +20,7 @@ export {
     deriveOverallMastery,
     applyMasteryDelta,
     isSubSkillMastered,
+    areAllSubSkillsMastered,
     isOverallMastered,
     isStruggling,
     getStudentSlotIndices,

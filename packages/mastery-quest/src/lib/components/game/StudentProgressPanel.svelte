@@ -51,8 +51,17 @@
             </ul>
             <div class="overall-row">
                 <span>Overall</span>
-                <strong style="color: {masteryColor(myState.overallMastery)}">{myState.overallMastery}%</strong>
+                {#if myState.masteredAt}
+                    <strong class="mastered-label">Mastered</strong>
+                {:else}
+                    <strong style="color: {masteryColor(myState.overallMastery)}"
+                        >{myState.overallMastery}%</strong
+                    >
+                {/if}
             </div>
+            {#if !myState.masteredAt}
+                <p class="overall-hint">Master each skill (≥{game.mq.masteryThreshold}%) to finish</p>
+            {/if}
         </div>
     {/if}
 
@@ -157,6 +166,16 @@
         border-top: 1px solid oklch(0.22 0.01 240);
         font-size: 0.85rem;
         color: oklch(0.7 0.02 240);
+    }
+    .mastered-label {
+        color: oklch(0.72 0.22 145);
+        font-weight: 700;
+    }
+    .overall-hint {
+        margin: 0.25rem 0 0;
+        font-size: 0.7rem;
+        color: oklch(0.55 0.02 240);
+        line-height: 1.3;
     }
     .concept-image-section {
         display: flex;
