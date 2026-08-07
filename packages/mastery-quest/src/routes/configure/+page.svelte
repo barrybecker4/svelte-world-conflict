@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Button, Panel } from 'shared-ui';
+    import { Accordion, AccordionItem, Button } from 'shared-ui';
     import SubSkillPreview from '$lib/components/configure/SubSkillPreview.svelte';
     import { CURATED_TOPICS } from '@mastery-quest/game-core/topics';
     import type { ClassroomVisibility, SubSkill, TeacherStyle } from '@mastery-quest/game-core/types';
@@ -17,6 +17,7 @@
 
     let { data } = $props();
 
+    let openSection = $state<string | null>('topic');
     let topic = $state('');
     let curatedId = $state('');
     let teacherStyle = $state<TeacherStyle>('encouraging');
@@ -160,137 +161,149 @@
     </header>
 
     <form class="configure-form" onsubmit={e => e.preventDefault()}>
-        <Panel>
-            <h2>Topic</h2>
-            <div class="field">
-                <label for="curated">Choose a preset topic</label>
-                <select id="curated" bind:value={curatedId}>
-                    <option value="">— Custom topic —</option>
-                    {#each curatedTopicOptions as opt (opt.value)}
-                        <option value={opt.value}>{opt.label}</option>
-                    {/each}
-                </select>
-            </div>
-            {#if !curatedId}
+        <Accordion bind:value={openSection}>
+            <AccordionItem id="topic" title="Topic">
                 <div class="field">
-                    <label for="topic">Or enter your own topic</label>
+                    <label for="curated">Choose a preset topic</label>
+                    <select id="curated" bind:value={curatedId}>
+                        <option value="">— Custom topic —</option>
+                        {#each curatedTopicOptions as opt (opt.value)}
+                            <option value={opt.value}>{opt.label}</option>
+                        {/each}
+                    </select>
+                </div>
+                {#if !curatedId}
+                    <div class="field">
+                        <label for="topic">Or enter your own topic</label>
+                        <input
+                            id="topic"
+                            bind:value={topic}
+                            placeholder="e.g. Photosynthesis, JavaScript closures, World War II causes"
+                            class="text-input"
+                        />
+                    </div>
+                {/if}
+                <Button variant="secondary" onclick={generateSubSkills} disabled={!canGenerate}>
+                    {generatingSubSkills ? 'Generating sub-skills…' : 'Generate Sub-Skills'}
+                </Button>
+
+                {#if subSkillsGenerated && subSkills.length > 0}
+                    <div class="sub-skill-slot">
+                        <SubSkillPreview
+                            bind:subSkills
+                            onRegenerate={generateSubSkills}
+                            loading={generatingSubSkills || generating}
+                        />
+                    </div>
+                {/if}
+            </AccordionItem>
+
+            <AccordionItem id="classroom" title="Classroom">
+                <div class="field">
+                    <label for="host-name">Your name (you join as Observer)</label>
                     <input
-                        id="topic"
-                        bind:value={topic}
-                        placeholder="e.g. Photosynthesis, JavaScript closures, World War II causes"
+                        id="host-name"
+                        bind:value={hostName}
+                        placeholder="Your name"
                         class="text-input"
+                        maxlength={PLAYER_NAME_MAX_LENGTH}
                     />
                 </div>
-            {/if}
-            <Button variant="secondary" onclick={generateSubSkills} disabled={!canGenerate}>
-                {generatingSubSkills ? 'Generating sub-skills…' : 'Generate Sub-Skills'}
-            </Button>
-        </Panel>
+                <div class="field-row">
+                    <div class="field">
+                        <label for="max-students">Max students (1–{MAX_STUDENTS})</label>
+                        <input
+                            id="max-students"
+                            type="number"
+                            bind:value={maxStudents}
+                            min={MIN_STUDENTS}
+                            max={MAX_STUDENTS}
+                            class="number-input"
+                        />
+                    </div>
+                    <div class="field">
+                        <label for="expiration">Expires after (days)</label>
+                        <input
+                            id="expiration"
+                            type="number"
+                            bind:value={expirationDays}
+                            min={MIN_EXPIRATION_DAYS}
+                            max={MAX_EXPIRATION_DAYS}
+                            class="number-input"
+                        />
+                    </div>
+                </div>
+                <p class="join-hint">
+                    Observer seats: {observerSeats} (you + one parent/guardian per student). Range
+                    {MIN_EXPIRATION_DAYS}–{MAX_EXPIRATION_DAYS} days.
+                </p>
+                <fieldset class="visibility-fieldset">
+                    <legend>Visibility</legend>
+                    <label class="radio-row">
+                        <input type="radio" name="visibility" value="private" bind:group={visibility} />
+                        Private — join only via invite links (default)
+                    </label>
+                    <label class="radio-row">
+                        <input type="radio" name="visibility" value="public" bind:group={visibility} />
+                        Public — listed in the open classroom lobby
+                    </label>
+                </fieldset>
+            </AccordionItem>
 
-        {#if subSkillsGenerated && subSkills.length > 0}
-            <SubSkillPreview
-                bind:subSkills
-                onConfirm={createGame}
-                onRegenerate={generateSubSkills}
-                loading={generatingSubSkills || generating}
-            />
-        {/if}
-
-        <Panel>
-            <h2>Classroom</h2>
-            <div class="field">
-                <label for="host-name">Your name (you join as Observer)</label>
-                <input
-                    id="host-name"
-                    bind:value={hostName}
-                    placeholder="Your name"
-                    class="text-input"
-                    maxlength={PLAYER_NAME_MAX_LENGTH}
-                />
-            </div>
-            <div class="field-row">
+            <AccordionItem id="teacher" title="Teacher Settings">
                 <div class="field">
-                    <label for="max-students">Max students (1–{MAX_STUDENTS})</label>
-                    <input
-                        id="max-students"
-                        type="number"
-                        bind:value={maxStudents}
-                        min={MIN_STUDENTS}
-                        max={MAX_STUDENTS}
-                        class="number-input"
-                    />
+                    <label for="teacher-style">Teaching style</label>
+                    <select id="teacher-style" bind:value={teacherStyle}>
+                        <option value="encouraging">Encouraging — warm and positive</option>
+                        <option value="neutral">Neutral — clear and direct</option>
+                        <option value="socratic">Socratic — guiding questions</option>
+                        <option value="gameshow">Game-show — energetic and fun</option>
+                    </select>
                 </div>
                 <div class="field">
-                    <label for="expiration">Expires after (days)</label>
+                    <label for="threshold">Mastery threshold ({masteryThreshold}%)</label>
                     <input
-                        id="expiration"
-                        type="number"
-                        bind:value={expirationDays}
-                        min={MIN_EXPIRATION_DAYS}
-                        max={MAX_EXPIRATION_DAYS}
-                        class="number-input"
+                        id="threshold"
+                        type="range"
+                        bind:value={masteryThreshold}
+                        min={60}
+                        max={95}
+                        step={5}
+                        class="range-input"
                     />
+                    <span class="threshold-hint">{masteryThreshold}% correct required per sub-skill</span>
                 </div>
-            </div>
-            <p class="join-hint">
-                Observer seats: {observerSeats} (you + one parent/guardian per student). Range {MIN_EXPIRATION_DAYS}–{MAX_EXPIRATION_DAYS} days.
-            </p>
-            <fieldset class="visibility-fieldset">
-                <legend>Visibility</legend>
-                <label class="radio-row">
-                    <input type="radio" name="visibility" value="private" bind:group={visibility} />
-                    Private — join only via invite links (default)
-                </label>
-                <label class="radio-row">
-                    <input type="radio" name="visibility" value="public" bind:group={visibility} />
-                    Public — listed in the open classroom lobby
-                </label>
-            </fieldset>
-        </Panel>
-
-        <Panel>
-            <h2>Teacher Settings</h2>
-            <div class="field">
-                <label for="teacher-style">Teaching style</label>
-                <select id="teacher-style" bind:value={teacherStyle}>
-                    <option value="encouraging">Encouraging — warm and positive</option>
-                    <option value="neutral">Neutral — clear and direct</option>
-                    <option value="socratic">Socratic — guiding questions</option>
-                    <option value="gameshow">Game-show — energetic and fun</option>
-                </select>
-            </div>
-            <div class="field">
-                <label for="threshold">Mastery threshold ({masteryThreshold}%)</label>
-                <input
-                    id="threshold"
-                    type="range"
-                    bind:value={masteryThreshold}
-                    min={60}
-                    max={95}
-                    step={5}
-                    class="range-input"
-                />
-                <span class="threshold-hint">{masteryThreshold}% correct required per sub-skill</span>
-            </div>
-            <div class="toggle-row">
-                <label>
-                    <input type="checkbox" bind:checked={showPeerProgress} />
-                    Show students each other's overall progress
-                </label>
-            </div>
-            <div class="toggle-row">
-                <label>
-                    <input type="checkbox" bind:checked={imageGenerationEnabled} />
-                    Enable concept image generation (uses AI credits)
-                </label>
-            </div>
-        </Panel>
+                <div class="toggle-row">
+                    <label>
+                        <input type="checkbox" bind:checked={showPeerProgress} />
+                        Show students each other's overall progress
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <label>
+                        <input type="checkbox" bind:checked={imageGenerationEnabled} />
+                        Enable concept image generation (uses AI credits)
+                    </label>
+                </div>
+            </AccordionItem>
+        </Accordion>
 
         {#if error}
             <p class="error-msg">{error}</p>
         {/if}
 
-        {#if !subSkillsGenerated}
+        {#if subSkillsGenerated && subSkills.length > 0}
+            <div class="create-actions">
+                <Button
+                    variant="primary"
+                    onclick={() => createGame(subSkills)}
+                    disabled={generatingSubSkills || generating}
+                    loading={generating}
+                >
+                    Create classroom
+                </Button>
+            </div>
+        {:else}
             <p class="generate-hint">Generate sub-skills first to proceed to classroom creation.</p>
         {/if}
     </form>
@@ -322,11 +335,6 @@
         font-size: 1.5rem;
         font-weight: 700;
     }
-    h2 {
-        font-size: 1rem;
-        font-weight: 600;
-        margin-bottom: 0.75rem;
-    }
     .host-hint {
         font-size: 0.8rem;
         color: oklch(0.55 0.02 240);
@@ -335,6 +343,9 @@
         display: flex;
         flex-direction: column;
         gap: 1rem;
+    }
+    .sub-skill-slot {
+        margin-top: 1rem;
     }
     .field {
         display: flex;
@@ -420,6 +431,10 @@
     .error-msg {
         color: #f87171;
         font-size: 0.9rem;
+    }
+    .create-actions {
+        display: flex;
+        justify-content: flex-end;
     }
     .generate-hint {
         font-size: 0.85rem;

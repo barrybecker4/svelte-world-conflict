@@ -37,7 +37,8 @@ Player colors and board/map palettes are game-specific and stay in each game pac
 
 - **Layout**: `CollapsibleSidePanel` (in-game side nav — desktop fixed panel, mobile off-canvas drawer)
 - **Primitives**: `Button` (variants: primary, secondary, danger, success, ghost; sizes sm/md/lg),
-  `IconButton`, `Panel` (default, dark, glass, error, success), `Section`, `Modal`, `Spinner`,
+  `IconButton`, `Panel` (default, dark, glass, error, success), `Accordion` + `AccordionItem`
+  (single-expand), `Section`, `Modal`, `Spinner`,
   `LoadingState`, `Tooltip`, `MetricTooltip`, `ComparisonValueTooltip`, `StatDisplay`,
   `CurrencyAmount`, `CashAmountSlider`, `NameInput`, `CopyToClipboardButton`, `TurnBanner`,
   `ToastContainer`, `FloatingTextMessage`, `DiceDisplay`, `ConnectionStatus`, `ConnectionError`,

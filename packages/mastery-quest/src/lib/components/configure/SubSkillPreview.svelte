@@ -1,15 +1,13 @@
 <script lang="ts">
     import type { SubSkill } from '@mastery-quest/game-core/types';
-    import { Button } from 'shared-ui';
 
     interface Props {
         subSkills: SubSkill[];
-        onConfirm: (skills: SubSkill[]) => void;
         onRegenerate: () => void;
         loading?: boolean;
     }
 
-    let { subSkills = $bindable(), onConfirm, onRegenerate, loading = false }: Props = $props();
+    let { subSkills = $bindable(), onRegenerate, loading = false }: Props = $props();
 
     let editing = $state<number | null>(null);
     let editName = $state('');
@@ -112,10 +110,6 @@
             </li>
         {/each}
     </ol>
-
-    <div class="confirm-section">
-        <Button variant="primary" onclick={() => onConfirm(subSkills)}>Confirm Sub-Skills & Create Game</Button>
-    </div>
 </div>
 
 <style>
@@ -160,7 +154,7 @@
     .skill-list {
         list-style: none;
         padding: 0;
-        margin: 0 0 1rem;
+        margin: 0;
         display: flex;
         flex-direction: column;
         gap: 0.375rem;
@@ -252,10 +246,5 @@
     .icon-btn.danger:hover:not(:disabled) {
         background: oklch(0.22 0.1 20);
         color: #f87171;
-    }
-    .confirm-section {
-        display: flex;
-        justify-content: flex-end;
-        margin-top: 1rem;
     }
 </style>

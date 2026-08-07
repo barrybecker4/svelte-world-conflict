@@ -12,6 +12,8 @@ export { GAMES_LANDING_URL } from './constants/urls';
 export { default as TruncatedName } from './components/ui/TruncatedName.svelte';
 export { default as Modal } from './components/ui/Modal.svelte';
 export { default as Panel } from './components/ui/Panel.svelte';
+export { default as Accordion } from './components/ui/Accordion.svelte';
+export { default as AccordionItem } from './components/ui/AccordionItem.svelte';
 export { default as Section } from './components/ui/Section.svelte';
 export { default as Spinner } from './components/ui/Spinner.svelte';
 export { default as LoadingState } from './components/ui/LoadingState.svelte';
