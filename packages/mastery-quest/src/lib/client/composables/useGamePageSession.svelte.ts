@@ -1,5 +1,7 @@
-import type { MasteryQuestGameRecord, TeachingMessage } from '@mastery-quest/game-core/types';
+import type { MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
+import { fixTokenSpacing } from '@mastery-quest/game-core';
 import { MasteryQuestSessionClient } from './useMasteryQuestSession';
+import { visibleChatForSlot } from '@mastery-quest/game-core/visibility';
 
 export type GameUiPhase = 'loading' | 'lobby' | 'playing' | 'completed' | 'error';
 
@@ -10,6 +12,12 @@ interface StreamingMessage {
     targetSlot: number | null;
     complete: boolean;
     imageUrl?: string;
+}
+
+function historyHasMessage(game: MasteryQuestGameRecord, slotIndex: number, messageId: string): boolean {
+    if (game.mq.broadcastMessages.some(m => m.id === messageId)) return true;
+    const visible = visibleChatForSlot(game, slotIndex);
+    return visible.some(m => m.id === messageId);
 }
 
 export function createGamePageSession(opts: {
@@ -37,10 +45,19 @@ export function createGamePageSession(opts: {
                 else if (g.status === 'COMPLETED') phase = 'completed';
                 const pending = g.mq.pendingImagesBySlot[String(opts.slotIndex)];
                 if (pending?.url) latestConceptImageUrl = pending.url;
+
+                // Drop stream overlays once the same message id is in committed history
+                // so the keyed bubble stays in place (no duplicate / remount jump).
+                if (streamingMsg?.id && historyHasMessage(g, opts.slotIndex, streamingMsg.id)) {
+                    streamingMsg = null;
+                }
+                if (broadcastStreamingMsg?.id && historyHasMessage(g, opts.slotIndex, broadcastStreamingMsg.id)) {
+                    broadcastStreamingMsg = null;
+                }
             },
-            onTeacherStart(slotIndex, broadcast) {
+            onTeacherStart(slotIndex, broadcast, messageId) {
                 const msg: StreamingMessage = {
-                    id: crypto.randomUUID(),
+                    id: messageId || crypto.randomUUID(),
                     content: '',
                     broadcast,
                     targetSlot: slotIndex,
@@ -49,27 +66,32 @@ export function createGamePageSession(opts: {
                 if (broadcast) broadcastStreamingMsg = msg;
                 else streamingMsg = msg;
             },
-            onTeacherToken(token, slotIndex, broadcast) {
+            onTeacherToken(token, _slotIndex, broadcast) {
                 if (broadcast && broadcastStreamingMsg) {
                     broadcastStreamingMsg = {
                         ...broadcastStreamingMsg,
-                        content: broadcastStreamingMsg.content + token
+                        content: fixTokenSpacing(broadcastStreamingMsg.content + token)
                     };
                 } else if (!broadcast && streamingMsg) {
-                    streamingMsg = { ...streamingMsg, content: streamingMsg.content + token };
+                    streamingMsg = {
+                        ...streamingMsg,
+                        content: fixTokenSpacing(streamingMsg.content + token)
+                    };
                 }
             },
-            onTeacherEnd(_slotIndex, broadcast, _messageId) {
+            onTeacherEnd(_slotIndex, broadcast, messageId) {
                 if (broadcast && broadcastStreamingMsg) {
-                    broadcastStreamingMsg = { ...broadcastStreamingMsg, complete: true };
-                    setTimeout(() => {
-                        broadcastStreamingMsg = null;
-                    }, 500);
+                    broadcastStreamingMsg = {
+                        ...broadcastStreamingMsg,
+                        id: messageId || broadcastStreamingMsg.id,
+                        complete: true
+                    };
                 } else if (!broadcast && streamingMsg) {
-                    streamingMsg = { ...streamingMsg, complete: true };
-                    setTimeout(() => {
-                        streamingMsg = null;
-                    }, 500);
+                    streamingMsg = {
+                        ...streamingMsg,
+                        id: messageId || streamingMsg.id,
+                        complete: true
+                    };
                 }
             },
             onSubSkillMastered(_slotIndex, subSkillId, _name) {

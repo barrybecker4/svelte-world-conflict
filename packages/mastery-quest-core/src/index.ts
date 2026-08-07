@@ -45,3 +45,5 @@ export { getLeaderboardStandings } from './leaderboard';
 
 export { CURATED_TOPICS, findCuratedTopic } from './topics';
 export type { CuratedTopic } from './topics';
+
+export { fixTokenSpacing } from './fixTokenSpacing';

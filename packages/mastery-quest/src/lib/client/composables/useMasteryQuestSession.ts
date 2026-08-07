@@ -5,7 +5,7 @@ export type TeacherPhase = 'idle' | 'queued' | 'streaming' | 'error';
 export interface SessionCallbacks {
     onGameUpdate: (game: MasteryQuestGameRecord) => void;
     onTeacherToken: (token: string, slotIndex: number | null, broadcast: boolean) => void;
-    onTeacherStart: (slotIndex: number | null, broadcast: boolean) => void;
+    onTeacherStart: (slotIndex: number | null, broadcast: boolean, messageId: string) => void;
     onTeacherEnd: (slotIndex: number | null, broadcast: boolean, messageId: string) => void;
     onSubSkillMastered: (slotIndex: number, subSkillId: string, subSkillName: string) => void;
     onStudentMastered: (slotIndex: number, rank: number, studentName: string) => void;
@@ -87,7 +87,8 @@ export class MasteryQuestSessionClient {
             case 'teacherStart':
                 this.callbacks.onTeacherStart(
                     (msg.slotIndex as number | null) ?? null,
-                    (msg.broadcast as boolean) ?? false
+                    (msg.broadcast as boolean) ?? false,
+                    (msg.messageId as string) ?? ''
                 );
                 break;
             case 'teacherToken':

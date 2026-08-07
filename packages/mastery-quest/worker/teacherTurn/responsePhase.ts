@@ -8,6 +8,7 @@ import {
 } from '../prompts/responsePrompts';
 import { mqLog, mqWarn } from '../mqLog';
 import type { TeachingMessage, MasteryQuestGameRecord } from '@mastery-quest/game-core/types';
+import { fixTokenSpacing } from '@mastery-quest/game-core';
 import type { LLMProvider } from '../llm/types';
 
 export interface ResponsePhaseResult {
@@ -76,6 +77,7 @@ async function generateIndividualResponse(
     );
 
     let content = '';
+    const messageId = crypto.randomUUID();
 
     host.broadcastToSlotAndObservers(
         ctx.gameId,
@@ -83,7 +85,8 @@ async function generateIndividualResponse(
         {
             type: 'teacherStart',
             slotIndex,
-            broadcast: false
+            broadcast: false,
+            messageId
         },
         game
     );
@@ -110,7 +113,7 @@ async function generateIndividualResponse(
         content = 'I had trouble generating a response. Please try again.';
     }
 
-    const messageId = crypto.randomUUID();
+    content = fixTokenSpacing(content);
 
     host.broadcastToSlotAndObservers(
         ctx.gameId,
@@ -124,7 +127,6 @@ async function generateIndividualResponse(
         game
     );
 
-    content = fixTokenSpacing(content);
     mqLog(ctx.gameId, 'individual_response_ok', { slotIndex, chars: content.length });
 
     return {
@@ -143,8 +145,14 @@ async function generateBroadcast(ctx: TeacherTurnCtx, broadcastTopic: string, no
 
     const system = buildBroadcastSystem(game, broadcastTopic);
     let content = '';
+    const messageId = crypto.randomUUID();
 
-    host.broadcastToGame(ctx.gameId, { type: 'teacherStart', slotIndex: null, broadcast: true });
+    host.broadcastToGame(ctx.gameId, {
+        type: 'teacherStart',
+        slotIndex: null,
+        broadcast: true,
+        messageId
+    });
 
     try {
         for await (const chunk of provider.streamResponse({
@@ -168,7 +176,6 @@ async function generateBroadcast(ctx: TeacherTurnCtx, broadcastTopic: string, no
     }
 
     content = fixTokenSpacing(content);
-    const messageId = crypto.randomUUID();
     host.broadcastToGame(ctx.gameId, { type: 'teacherEnd', slotIndex: null, broadcast: true, messageId });
     mqLog(ctx.gameId, 'broadcast_ok', { chars: content.length });
 
@@ -196,8 +203,14 @@ export async function runOpeningBroadcast(
     const user = buildOpeningBroadcastUser(game);
     let content = '';
     const now = Date.now();
+    const messageId = crypto.randomUUID();
 
-    host.broadcastToGame(gameId, { type: 'teacherStart', slotIndex: null, broadcast: true });
+    host.broadcastToGame(gameId, {
+        type: 'teacherStart',
+        slotIndex: null,
+        broadcast: true,
+        messageId
+    });
 
     try {
         for await (const chunk of provider.streamResponse({ system, history: [], userMessage: user })) {
@@ -218,7 +231,6 @@ export async function runOpeningBroadcast(
     }
 
     content = fixTokenSpacing(content);
-    const messageId = crypto.randomUUID();
     host.broadcastToGame(gameId, { type: 'teacherEnd', slotIndex: null, broadcast: true, messageId });
     mqLog(gameId, 'opening_broadcast_ok', { chars: content.length });
 
@@ -230,21 +242,4 @@ export async function runOpeningBroadcast(
         targetSlot: null,
         timestamp: now
     };
-}
-
-/**
- * Workers AI sometimes serializes numeric tokens as JSON numbers instead of strings,
- * silently dropping the leading space that is part of the token in Llama's tokenizer
- * (e.g. the token " 4" arrives as {"response":4} → "4" instead of " 4").
- * This repairs the two most common visible artefacts:
- *   "what is4 + 2?"  →  "what is 4 + 2?"
- *   "8 -3?"          →  "8 - 3?"
- */
-function fixTokenSpacing(text: string): string {
-    // Word character immediately followed by a digit: "is4" → "is 4"
-    text = text.replace(/([a-zA-Z])(\d)/g, '$1 $2');
-    // Arithmetic operator immediately followed by a digit, when the operator itself
-    // has a space before it (binary operator, not unary sign): "8 -3" → "8 - 3"
-    text = text.replace(/([ ])([+\-*/])(\d)/g, '$1$2 $3');
-    return text;
 }

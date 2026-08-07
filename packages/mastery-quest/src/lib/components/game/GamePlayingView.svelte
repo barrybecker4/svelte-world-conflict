@@ -7,6 +7,7 @@
     import { GAME_TITLE } from '$lib/config/gameBranding';
 
     interface StreamingMsg {
+        id?: string;
         content: string;
         broadcast: boolean;
         imageUrl?: string;
@@ -52,7 +53,9 @@
     });
 
     const myPlayer = $derived(game.players[mySlotIndex]);
-    const streaming = $derived(!!(streamingMsg?.content || broadcastStreamingMsg?.content));
+    const streaming = $derived(
+        !!(streamingMsg && !streamingMsg.complete) || !!(broadcastStreamingMsg && !broadcastStreamingMsg.complete)
+    );
 
     const PANEL_MIN = 200;
     const PANEL_MAX = 600;

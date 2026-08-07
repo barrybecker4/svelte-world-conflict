@@ -1,9 +1,10 @@
 <script lang="ts">
-    import type { MasteryQuestGameRecord, StudentMessageKind } from '@mastery-quest/game-core/types';
+    import type { MasteryQuestGameRecord, StudentMessageKind, TeachingMessage } from '@mastery-quest/game-core/types';
     import { visibleChatForSlot } from '@mastery-quest/game-core/visibility';
     import { tick, untrack } from 'svelte';
 
     interface StreamingMsg {
+        id?: string;
         content: string;
         broadcast: boolean;
         imageUrl?: string;
@@ -15,6 +16,10 @@
         content: string;
         studentKind: StudentMessageKind;
     }
+
+    type DisplayRow =
+        | { kind: 'message'; msg: TeachingMessage }
+        | { kind: 'pending'; pending: PendingMessage };
 
     interface Props {
         game: MasteryQuestGameRecord;
@@ -37,13 +42,59 @@
     let input = $state('');
     let mode = $state<StudentMessageKind>('answer');
     let chatEl = $state<HTMLElement | null>(null);
+    let inputEl = $state<HTMLInputElement | null>(null);
     let pending = $state<PendingMessage[]>([]);
+    /** Tracks prior disabled so we focus on true→false (incl. first enable). */
+    let prevDisabled = true;
 
-    const messages = $derived(visibleChatForSlot(game, mySlotIndex));
+    const committed = $derived(visibleChatForSlot(game, mySlotIndex));
+
+    /**
+     * Single keyed list: committed history, then optimistic student sends, then
+     * in-flight teacher streams (by stable message id). When the stream commits,
+     * the same id moves from overlay → history without remounting / reformatting.
+     */
+    const rows = $derived.by((): DisplayRow[] => {
+        const list: DisplayRow[] = committed.map(msg => ({ kind: 'message', msg }));
+        const ids = new Set(committed.map(m => m.id));
+
+        for (const p of pending) {
+            list.push({ kind: 'pending', pending: p });
+        }
+
+        const appendStream = (stream: StreamingMsg | null) => {
+            if (!stream?.content || !stream.id || ids.has(stream.id)) return;
+            list.push({
+                kind: 'message',
+                msg: {
+                    id: stream.id,
+                    role: 'teacher',
+                    content: stream.content,
+                    broadcast: stream.broadcast,
+                    targetSlot: stream.broadcast ? null : mySlotIndex,
+                    imageUrl: stream.imageUrl,
+                    timestamp: Date.now()
+                }
+            });
+            ids.add(stream.id);
+        };
+
+        appendStream(broadcastStreamingMsg);
+        appendStream(streamingMsg);
+        return list;
+    });
+
+    const activeStreamIds = $derived(
+        new Set(
+            [broadcastStreamingMsg, streamingMsg]
+                .filter((s): s is StreamingMsg => !!s?.id && !!s.content && !s.complete)
+                .map(s => s.id as string)
+        )
+    );
 
     $effect(() => {
         const confirmed = new Set(
-            messages.filter(m => m.role === 'student').map(m => `${m.studentKind ?? 'answer'}:${m.content}`)
+            committed.filter(m => m.role === 'student').map(m => `${m.studentKind ?? 'answer'}:${m.content}`)
         );
         const current = untrack(() => pending);
         const next = current.filter(p => !confirmed.has(`${p.studentKind}:${p.content}`));
@@ -67,13 +118,21 @@
     }
 
     $effect(() => {
-        void messages;
-        void pending;
+        void rows;
         void streamingMsg;
         void broadcastStreamingMsg;
         tick().then(() => {
             if (chatEl) chatEl.scrollTop = chatEl.scrollHeight;
         });
+    });
+
+    // Refocus the composer whenever the teacher finishes (input re-enables).
+    $effect(() => {
+        const isDisabled = disabled;
+        if (prevDisabled && !isDisabled) {
+            tick().then(() => inputEl?.focus());
+        }
+        prevDisabled = isDisabled;
     });
 
     function studentLabel(kind: StudentMessageKind | undefined): string {
@@ -83,62 +142,52 @@
 
 <section class="teacher-chat">
     <div class="chat-messages" bind:this={chatEl}>
-        {#each messages as msg (msg.id)}
-            <div
-                class="chat-msg"
-                class:teacher={msg.role === 'teacher'}
-                class:student={msg.role === 'student'}
-                class:question={msg.role === 'student' && msg.studentKind === 'question'}
-                class:broadcast={msg.broadcast}
-                class:individual={!msg.broadcast && msg.role === 'teacher'}
-            >
-                {#if msg.broadcast && msg.role === 'teacher'}
-                    <span class="msg-label broadcast-label">To everyone</span>
-                {:else if msg.role === 'teacher'}
-                    <span class="msg-label individual-label">To you</span>
-                {:else if msg.role === 'student'}
-                    <span class="msg-label" class:answer-label={msg.studentKind !== 'question'} class:question-label={msg.studentKind === 'question'}>
-                        {studentLabel(msg.studentKind)}
+        {#each rows as row (row.kind === 'pending' ? row.pending.id : row.msg.id)}
+            {#if row.kind === 'pending'}
+                {@const p = row.pending}
+                <div class="chat-msg student pending" class:question={p.studentKind === 'question'}>
+                    <span
+                        class="msg-label"
+                        class:answer-label={p.studentKind !== 'question'}
+                        class:question-label={p.studentKind === 'question'}
+                    >
+                        {studentLabel(p.studentKind)}
                     </span>
-                {/if}
-                <p class="msg-content">{msg.content}</p>
-                {#if msg.imageUrl}
-                    <img src={msg.imageUrl} alt="Concept diagram" class="concept-image" />
-                {/if}
-            </div>
-        {/each}
-
-        {#each pending as p (p.id)}
-            <div class="chat-msg student pending" class:question={p.studentKind === 'question'}>
-                <span
-                    class="msg-label"
-                    class:answer-label={p.studentKind !== 'question'}
-                    class:question-label={p.studentKind === 'question'}
+                    <p class="msg-content">{p.content}</p>
+                </div>
+            {:else}
+                {@const msg = row.msg}
+                <div
+                    class="chat-msg"
+                    class:teacher={msg.role === 'teacher'}
+                    class:student={msg.role === 'student'}
+                    class:question={msg.role === 'student' && msg.studentKind === 'question'}
+                    class:broadcast={msg.broadcast}
+                    class:individual={!msg.broadcast && msg.role === 'teacher'}
+                    class:streaming={activeStreamIds.has(msg.id)}
                 >
-                    {studentLabel(p.studentKind)}
-                </span>
-                <p class="msg-content">{p.content}</p>
-            </div>
+                    {#if msg.broadcast && msg.role === 'teacher'}
+                        <span class="msg-label broadcast-label">To everyone</span>
+                    {:else if msg.role === 'teacher'}
+                        <span class="msg-label individual-label">To you</span>
+                    {:else if msg.role === 'student'}
+                        <span
+                            class="msg-label"
+                            class:answer-label={msg.studentKind !== 'question'}
+                            class:question-label={msg.studentKind === 'question'}
+                        >
+                            {studentLabel(msg.studentKind)}
+                        </span>
+                    {/if}
+                    <p class="msg-content">
+                        {msg.content}{#if activeStreamIds.has(msg.id)}<span class="cursor">|</span>{/if}
+                    </p>
+                    {#if msg.imageUrl}
+                        <img src={msg.imageUrl} alt="Concept diagram" class="concept-image" />
+                    {/if}
+                </div>
+            {/if}
         {/each}
-
-        <!-- Active broadcast stream -->
-        {#if broadcastStreamingMsg && broadcastStreamingMsg.content}
-            <div class="chat-msg teacher broadcast streaming">
-                <span class="msg-label broadcast-label">To everyone</span>
-                <p class="msg-content">{broadcastStreamingMsg.content}<span class="cursor">|</span></p>
-            </div>
-        {/if}
-
-        <!-- Active individual stream -->
-        {#if streamingMsg && streamingMsg.content}
-            <div class="chat-msg teacher individual streaming">
-                <span class="msg-label individual-label">To you</span>
-                <p class="msg-content">{streamingMsg.content}<span class="cursor">|</span></p>
-                {#if streamingMsg.imageUrl}
-                    <img src={streamingMsg.imageUrl} alt="Concept diagram" class="concept-image" />
-                {/if}
-            </div>
-        {/if}
 
         <div class="composer">
             <div class="mode-toggle" role="group" aria-label="Message type">
@@ -165,6 +214,7 @@
             </div>
             <div class="chat-input-row">
                 <input
+                    bind:this={inputEl}
                     bind:value={input}
                     placeholder={mode === 'question' ? "What's confusing? Ask the teacher…" : 'Type your answer…'}
                     class="chat-input"
