@@ -111,10 +111,10 @@ export class MasteryQuestSessionDO {
             const state = fresh.mq.studentStates[String(slotIndex)];
             if (!state || state.openingStarted) return;
 
-            state.openingStarted = true;
             const provider = createLLMProvider(this.env);
             const message = await runStudentOpening(this.turnHost(), gameId, fresh, slotIndex, provider);
             state.chatHistory.push(message);
+            state.openingStarted = true;
             await saveGameWithRetry(this.env, fresh);
             this.gameCache.rememberGame(fresh);
             this.broadcastGameUpdate(gameId, fresh, { type: 'gameUpdate', gameState: fresh });
@@ -161,8 +161,38 @@ export class MasteryQuestSessionDO {
             sendToSession: (id, msg) => sendToSession(this.sessions, id, msg),
             broadcastGameUpdate: (gameId, game, envelope) => this.broadcastGameUpdate(gameId, game, envelope),
             markPlayerPresent: (gameId, slot) => this.markPlayerPresent(gameId, slot),
-            flushTeacherTurn: (gameId, slotIndex, msgs) => this.flushTeacherTurn(gameId, slotIndex, msgs)
+            flushTeacherTurn: (gameId, slotIndex, msgs) => this.flushTeacherTurn(gameId, slotIndex, msgs),
+            ensureOpeningsForSubscriber: (gameId, slotIndex) => {
+                void this.ensureOpeningsForSubscriber(gameId, slotIndex);
+            }
         };
+    }
+
+    /** Backfill openings when join notify never reached this DO (common on Pages without await). */
+    private async ensureOpeningsForSubscriber(gameId: string, slotIndex: number): Promise<void> {
+        const game = await this.gameCache.loadGameForSession(gameId);
+        if (!game || game.status !== 'ACTIVE') return;
+        if (game.playerRoles[String(slotIndex)] !== 'student') return;
+
+        const needsClassIntro = !game.mq.classIntroStarted;
+        const state = game.mq.studentStates[String(slotIndex)];
+        const needsStudentOpening = !!state && !state.openingStarted;
+
+        if (!needsClassIntro && !needsStudentOpening) return;
+
+        mqLog(gameId, 'opening_backfill_on_subscribe', {
+            slotIndex,
+            needsClassIntro,
+            needsStudentOpening
+        });
+
+        if (needsClassIntro) {
+            await this.triggerClassroomOpenings(gameId, game, slotIndex);
+            return;
+        }
+        if (needsStudentOpening) {
+            await this.triggerStudentOpening(gameId, game, slotIndex);
+        }
     }
 
     private turnHost(): TurnHost {

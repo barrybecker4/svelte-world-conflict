@@ -16,6 +16,8 @@ export interface ClientMessageHost {
     broadcastGameUpdate: (gameId: string, game: MasteryQuestGameRecord, envelope: Record<string, unknown>) => void;
     markPlayerPresent: (gameId: string, slot: number) => Promise<void>;
     flushTeacherTurn: (gameId: string, slotIndex: number, msgs: QueuedMessage[]) => Promise<void>;
+    /** Kick off class intro / personal opening if join notify was missed. */
+    ensureOpeningsForSubscriber: (gameId: string, slotIndex: number) => void;
     sessions: Map<string, Session>;
 }
 
@@ -84,6 +86,11 @@ async function handleSubscribe(
 
     mqLog(gameId, 'subscribe', { slotIndex });
     host.sendToSession(sessionId, { type: 'subscribed', gameState: game });
+
+    // If Pages cancelled the join notify, openings never ran — start them on subscribe.
+    if (slotIndex != null && game.status === 'ACTIVE' && game.playerRoles[String(slotIndex)] === 'student') {
+        host.ensureOpeningsForSubscriber(gameId, slotIndex);
+    }
 }
 
 async function handleStudentMessage(

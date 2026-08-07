@@ -227,11 +227,16 @@ export async function runOpeningBroadcast(
         }
     } catch (e) {
         mqWarn(gameId, 'opening_broadcast_stream_failed', e);
-        const firstSkill = game.mq.subSkills[0];
-        content = `Welcome to "${game.mq.topic}". We'll work through ${firstSkill?.name ?? 'the basics'} and the related skills at your own pace.`;
+        content = '';
     }
 
-    content = fixTokenSpacing(content);
+    content = fixTokenSpacing(content).trim();
+    if (!content) {
+        const firstSkill = game.mq.subSkills[0];
+        content = `Welcome to "${game.mq.topic}". We'll work through ${firstSkill?.name ?? 'the basics'} and the related skills at your own pace.`;
+        mqWarn(gameId, 'opening_broadcast_empty_fallback', { chars: content.length });
+    }
+
     host.broadcastToGame(gameId, { type: 'teacherEnd', slotIndex: null, broadcast: true, messageId });
     mqLog(gameId, 'opening_broadcast_ok', { chars: content.length });
 
@@ -283,11 +288,16 @@ export async function runStudentOpening(
         }
     } catch (e) {
         mqWarn(gameId, 'student_opening_stream_failed', e);
-        const firstSkill = game.mq.subSkills[0];
-        content = `${studentName}, let's begin with ${firstSkill?.name ?? 'the first skill'}. ${firstSkill?.description ?? 'What do you already know about this?'} Share your first answer when ready.`;
+        content = '';
     }
 
-    content = fixTokenSpacing(content);
+    content = fixTokenSpacing(content).trim();
+    if (!content) {
+        const firstSkill = game.mq.subSkills[0];
+        content = `${studentName}, let's begin with ${firstSkill?.name ?? 'the first skill'}. ${firstSkill?.description ?? 'What do you already know about this?'} Share your first answer when ready.`;
+        mqWarn(gameId, 'student_opening_empty_fallback', { slotIndex, chars: content.length });
+    }
+
     host.broadcastToSlotAndObservers(
         gameId,
         slotIndex,

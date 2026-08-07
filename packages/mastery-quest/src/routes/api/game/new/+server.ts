@@ -77,7 +77,7 @@ export const POST: RequestHandler = async ({ request, platform, url }) => {
 
     await saveGame(game, platform);
 
-    void notifySessionWorker(platform, game.gameId, { type: 'gameUpdate', gameState: game });
+    await notifySessionWorker(platform, game.gameId, { type: 'gameUpdate', gameState: game });
 
     const origin = url.origin;
     return json({

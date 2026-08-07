@@ -138,20 +138,22 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
     const { slot, claimId, activated, role, game } = joinOutcome.result;
 
+    // Await notify so Cloudflare Pages does not cancel the fetch when this
+    // handler returns. The DO ACKs immediately; openings run async inside it.
     if (activated) {
-        void notifySessionWorker(platform, game.gameId, {
+        await notifySessionWorker(platform, game.gameId, {
             type: 'gameStarted',
             gameState: game,
             slotIndex: slot
         });
     } else if (role === 'student' && game.status === 'ACTIVE') {
-        void notifySessionWorker(platform, game.gameId, {
+        await notifySessionWorker(platform, game.gameId, {
             type: 'studentJoined',
             gameState: game,
             slotIndex: slot
         });
     } else {
-        void notifySessionWorker(platform, game.gameId, { type: 'gameUpdate', gameState: game });
+        await notifySessionWorker(platform, game.gameId, { type: 'gameUpdate', gameState: game });
     }
 
     return json({
