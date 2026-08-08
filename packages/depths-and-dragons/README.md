@@ -4,6 +4,8 @@ Unofficial async multiplayer fantasy adventures with an AI game master, built on
 
 Workspace package: `depths-and-dragons` (`packages/depths-and-dragons`). Production Workers: `depths-and-dragons` (Pages) and `depths-and-dragons-session`.
 
+The game uses the Anthropi API which costs real money. Check remaining balance at https://platform.claude.com/dashboard.
+
 ## Development
 
 ```bash
