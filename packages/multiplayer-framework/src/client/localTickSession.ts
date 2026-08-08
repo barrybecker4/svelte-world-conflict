@@ -25,12 +25,16 @@ export interface LocalTickSessionConfig<TState, TAction extends { type: string }
 /**
  * Browser-authoritative play loop for `playMode: local` (≤1 human).
  * Drives ticks locally; player actions apply through the same sync client as room play.
+ *
+ * Uses a setTimeout chain (not setInterval) so a slow tick cannot backlog into a
+ * multi-second catch-up storm that freezes the tab.
  */
 export function createLocalTickSession<TState, TAction extends { type: string }>(
     options: LocalTickSessionConfig<TState, TAction>
 ): LocalTickSession<TAction> {
     const ignoreSubmit = new Set(options.ignoreSubmitTypes ?? ['tickFrame', 'idleTimeout']);
-    let timer: ReturnType<typeof setInterval> | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let running = false;
     let finishedReported = false;
 
     function reportFinishedIfNeeded(): void {
@@ -53,15 +57,26 @@ export function createLocalTickSession<TState, TAction extends { type: string }>
         reportFinishedIfNeeded();
     }
 
+    function scheduleNext(): void {
+        if (!running) return;
+        timer = setTimeout(() => {
+            timer = null;
+            apply(options.createTickAction());
+            scheduleNext();
+        }, options.tickMs);
+    }
+
     return {
         start() {
-            if (timer !== null) return;
-            timer = setInterval(() => apply(options.createTickAction()), options.tickMs);
+            if (running) return;
+            running = true;
+            scheduleNext();
         },
 
         destroy() {
+            running = false;
             if (timer === null) return;
-            clearInterval(timer);
+            clearTimeout(timer);
             timer = null;
         },
 

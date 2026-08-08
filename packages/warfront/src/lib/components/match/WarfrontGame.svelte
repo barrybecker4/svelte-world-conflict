@@ -34,11 +34,6 @@
     import { shouldOpenTechTreeForSelection } from '$lib/game/research/researchPlant';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
-    /**
-     * Backup flush for local matches. Unload/pagehide already checkpoints; this covers
-     * crashes and keepalive body-size failures (Chrome ~64KB limit).
-     */
-    const LOCAL_CHECKPOINT_MS = 30_000;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the Warfront room worker, run from the repo root:\nnpm run dev -w warfront\nThen refresh this page.';
     const RENDERER_INIT_ERROR = 'Failed to initialize the battlefield renderer. Refresh the page and try again.';
@@ -52,7 +47,6 @@
     let { gameId, initialState, playMode = 'room' }: Props = $props();
     let completeInFlight = false;
     let checkpointInFlight = false;
-    let lastCheckpointTick = -1;
 
     let latestState = $state<WarfrontState>(untrack(() => cloneGameState(initialState)));
     let localSlotIndex = $state<number | null>(null);
@@ -76,7 +70,6 @@
     let vision: VisionGrid | null = null;
     let session: MatchSession | null = null;
     let minimapInterval: ReturnType<typeof setInterval> | null = null;
-    let checkpointInterval: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState));
@@ -135,25 +128,19 @@
         return state;
     }
 
-    async function persistLocalCheckpoint(options?: {
-        keepalive?: boolean;
-        force?: boolean;
-    }): Promise<void> {
-        if (playMode !== 'local' || completeInFlight) return;
+    /** Flush local progress on leave only — no mid-play timer (avoids main-thread freezes). */
+    async function persistLocalCheckpoint(options?: { keepalive?: boolean }): Promise<void> {
+        if (playMode !== 'local' || completeInFlight || checkpointInFlight) return;
         const state = checkpointState();
         if (!state) return;
-        if (!options?.force && state.tick === lastCheckpointTick) return;
-        if (checkpointInFlight && !options?.keepalive) return;
 
         checkpointInFlight = true;
-        const payload = cloneGameState(state);
         try {
-            await GameApiClient.checkpointLocalGame(gameId, payload, {
+            // Serialize live state once in GameApiClient — do not cloneGameState (parse+normalize).
+            await GameApiClient.checkpointLocalGame(gameId, state, {
                 keepalive: options?.keepalive
             });
-            lastCheckpointTick = payload.tick;
         } catch (error) {
-            // Keepalive flushes during unload often fail silently; periodic checkpoints cover resume.
             if (!options?.keepalive) {
                 logger.warn('[WarfrontGame] Failed to checkpoint local game:', error);
             }
@@ -165,17 +152,11 @@
     function flushLocalCheckpoint(): void {
         // Avoid writing kickoff state if the match session never started (e.g. renderer init failed).
         if (!session || playMode !== 'local') return;
-        void persistLocalCheckpoint({ keepalive: true, force: true });
+        void persistLocalCheckpoint({ keepalive: true });
     }
 
     function onPageHide(): void {
         flushLocalCheckpoint();
-    }
-
-    function onVisibilityChange(): void {
-        if (document.visibilityState === 'hidden') {
-            void persistLocalCheckpoint({ force: true });
-        }
     }
 
     function scheduleResultOverlay(won: boolean): void {
@@ -277,11 +258,7 @@
         await session.start(gameId, untrack(() => initialState), playMode);
 
         if (playMode === 'local' && untrack(() => initialState.phase) !== 'finished') {
-            checkpointInterval = setInterval(() => {
-                void persistLocalCheckpoint();
-            }, LOCAL_CHECKPOINT_MS);
             window.addEventListener('pagehide', onPageHide);
-            document.addEventListener('visibilitychange', onVisibilityChange);
         }
 
         minimapInterval = setInterval(() => {
@@ -294,9 +271,7 @@
     });
 
     onDestroy(() => {
-        if (checkpointInterval) clearInterval(checkpointInterval);
         window.removeEventListener('pagehide', onPageHide);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
         flushLocalCheckpoint();
         if (minimapInterval) clearInterval(minimapInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);

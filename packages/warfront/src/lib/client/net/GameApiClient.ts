@@ -64,6 +64,13 @@ export class GameApiClient {
         );
     }
 
+    /** Wire-format JSON for WarfrontState (drops runtime-only arena grids). */
+    private static serializeWarfrontBody(body: { gameState: WarfrontState }): string {
+        return JSON.stringify(body, (key, value) =>
+            key === 'walkableGrid' || key === 'waterGrid' ? undefined : value
+        );
+    }
+
     private static postSlotAction(
         gameId: string,
         action: 'leave' | 'resign',
@@ -105,24 +112,35 @@ export class GameApiClient {
     }
 
     static completeLocalGame(gameId: string, gameState: WarfrontState): Promise<void> {
-        return this.postJson(
+        return this.makeApiRequest(
             `/api/game/${gameId}/complete`,
-            { gameState },
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: this.serializeWarfrontBody({ gameState })
+            },
             'Failed to complete local game'
         );
     }
 
-    /** Persist mid-match local progress so reload / new-tab reopen can resume. */
+    /**
+     * Persist mid-match local progress for resume after reload / new tab.
+     * Serializes once (no clone/parse) so the main thread stays responsive.
+     */
     static checkpointLocalGame(
         gameId: string,
         gameState: WarfrontState,
         options?: { keepalive?: boolean }
     ): Promise<void> {
-        return this.postJson(
+        return this.makeApiRequest(
             `/api/game/${gameId}/checkpoint`,
-            { gameState },
-            'Failed to checkpoint local game',
-            { keepalive: options?.keepalive }
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: this.serializeWarfrontBody({ gameState }),
+                keepalive: options?.keepalive
+            },
+            'Failed to checkpoint local game'
         );
     }
 }

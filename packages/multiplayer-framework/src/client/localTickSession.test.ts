@@ -104,4 +104,29 @@ describe('createLocalTickSession', () => {
         expect(sync.getSnapshot().state!.tick).toBe(0);
         session.destroy();
     });
+
+    it('does not schedule further ticks after destroy during a slow tick window', () => {
+        vi.useFakeTimers();
+        const sync = createActionSyncClient<TestState, TestAction>({
+            reduce,
+            clone: s => ({ ...s }),
+            getActionSeq: s => s.actionSeq
+        });
+        sync.reset({ phase: 'playing', tick: 0, actionSeq: 0, heading: 0 });
+
+        const session = createLocalTickSession({
+            sync,
+            createTickAction: () => ({ type: 'tickFrame' }),
+            isFinished: s => s.phase === 'finished',
+            onFinished: () => undefined,
+            tickMs: 50
+        });
+        session.start();
+        vi.advanceTimersByTime(50);
+        expect(sync.getSnapshot().state!.tick).toBe(1);
+
+        session.destroy();
+        vi.advanceTimersByTime(500);
+        expect(sync.getSnapshot().state!.tick).toBe(1);
+    });
 });

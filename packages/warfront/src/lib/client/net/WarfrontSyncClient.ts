@@ -1,4 +1,4 @@
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { ArenaState, WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import { reduceWarfront } from '$lib/game/actions/reduce';
 import { normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
@@ -8,11 +8,38 @@ import {
     type ActionSyncClient
 } from 'multiplayer-framework/shared';
 
-/** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
- *  JSON round-trip: packs walkable, drops runtime walkableGrid, then re-normalizes. */
+function attachRuntimeGrid(
+    arena: ArenaState,
+    key: 'walkableGrid' | 'waterGrid',
+    grid: Uint8Array
+): void {
+    Object.defineProperty(arena, key, {
+        value: grid,
+        writable: true,
+        enumerable: false,
+        configurable: true
+    });
+}
+
+/**
+ * Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
+ * JSON round-trip for plain data; runtime arena grids are copied with `slice()` so we
+ * do not re-decode packed walkable/water on every tick (was a major GC/CPU cost).
+ */
 export function cloneGameState(state: WarfrontState): WarfrontState {
-    const json = JSON.stringify(state, (key, value) => (key === 'walkableGrid' ? undefined : value));
-    return normalizeWarfrontState(JSON.parse(json) as WarfrontState);
+    const walkableGrid = state.arena.walkableGrid;
+    const waterGrid = state.arena.waterGrid;
+    const json = JSON.stringify(state, (key, value) =>
+        key === 'walkableGrid' || key === 'waterGrid' ? undefined : value
+    );
+    const next = JSON.parse(json) as WarfrontState;
+    if (walkableGrid) {
+        attachRuntimeGrid(next.arena, 'walkableGrid', walkableGrid.slice());
+    }
+    if (waterGrid) {
+        attachRuntimeGrid(next.arena, 'waterGrid', waterGrid.slice());
+    }
+    return normalizeWarfrontState(next);
 }
 
 export interface WarfrontSyncState {
