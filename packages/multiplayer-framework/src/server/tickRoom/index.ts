@@ -22,3 +22,9 @@ export {
     type LocalTickRoomGameState,
     type LocalTickRoomGameStorage
 } from './completeLocalTickRoomGame';
+export {
+    applyLocalTickRoomCheckpoint,
+    checkpointLocalTickRoomGame,
+    validateCheckpointLocalTickRoomBody,
+    type CheckpointLocalTickRoomResult
+} from './checkpointLocalTickRoomGame';

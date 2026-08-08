@@ -9,12 +9,16 @@ export {
     type PlatformWithEnv
 } from './storage/createKvStorageFromBinding';
 export {
+    applyLocalTickRoomCheckpoint,
     applyLocalTickRoomCompletion,
+    checkpointLocalTickRoomGame,
     completeLocalTickRoomGame,
     createTickRoomPagesClient,
     createTickRoomPagesStorage,
     isRoomWorkerUnreachable,
+    validateCheckpointLocalTickRoomBody,
     validateCompleteLocalTickRoomBody,
+    type CheckpointLocalTickRoomResult,
     type CompleteLocalTickRoomResult,
     type LocalTickRoomGameRecord,
     type LocalTickRoomGameState,

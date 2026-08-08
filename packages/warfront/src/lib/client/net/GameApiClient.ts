@@ -46,13 +46,19 @@ export class GameApiClient {
         return response.json();
     }
 
-    private static postJson<T>(url: string, body: unknown, errorMessage: string): Promise<T> {
+    private static postJson<T>(
+        url: string,
+        body: unknown,
+        errorMessage: string,
+        init?: Pick<RequestInit, 'keepalive'>
+    ): Promise<T> {
         return this.makeApiRequest(
             url,
             {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body)
+                body: JSON.stringify(body),
+                keepalive: init?.keepalive
             },
             errorMessage
         );
@@ -103,6 +109,20 @@ export class GameApiClient {
             `/api/game/${gameId}/complete`,
             { gameState },
             'Failed to complete local game'
+        );
+    }
+
+    /** Persist mid-match local progress so reload / new-tab reopen can resume. */
+    static checkpointLocalGame(
+        gameId: string,
+        gameState: WarfrontState,
+        options?: { keepalive?: boolean }
+    ): Promise<void> {
+        return this.postJson(
+            `/api/game/${gameId}/checkpoint`,
+            { gameState },
+            'Failed to checkpoint local game',
+            { keepalive: options?.keepalive }
         );
     }
 }
