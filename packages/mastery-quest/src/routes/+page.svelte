@@ -23,6 +23,8 @@
     let inviteToken = $state('');
     let pendingJoinGameId = $state<string | null>(null);
     let deleteTarget = $state<MasteryQuestGameRecord | null>(null);
+    /** gameIds with a local seat claim (`mq_claim_*`) — Resume instead of Join */
+    let claimedGameIds = $state<Set<string>>(new Set());
 
     const isSignedIn = $derived(!!data.user?.emailVerified);
 
@@ -34,11 +36,38 @@
         }
     }
 
+    function loadClaimedGameIds(): Set<string> {
+        const ids = new Set<string>();
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key?.startsWith('mq_claim_')) {
+                    ids.add(key.slice('mq_claim_'.length));
+                }
+            }
+        } catch {
+            // localStorage may be unavailable
+        }
+        return ids;
+    }
+
+    function hasLocalClaim(gameId: string): boolean {
+        return claimedGameIds.has(gameId);
+    }
+
     onMount(() => {
+        const claims = loadClaimedGameIds();
+        claimedGameIds = claims;
         const joinParam = $page.url.searchParams.get('join');
         if (joinParam) {
             pendingJoinGameId = joinParam;
-            if (nameConfirmed) void joinGame(joinParam);
+            if (nameConfirmed) {
+                if (claims.has(joinParam)) {
+                    goto(`/game/${joinParam}`);
+                } else {
+                    void joinGame(joinParam);
+                }
+            }
         }
         if (nameConfirmed) {
             void loadOpenGames();
@@ -53,9 +82,24 @@
             localStorage.setItem('mq_player_name', name);
         } catch {}
         nameConfirmed = true;
+        claimedGameIds = loadClaimedGameIds();
         void loadOpenGames();
         if (isSignedIn) void loadMyGames();
-        if (pendingJoinGameId) void joinGame(pendingJoinGameId);
+        if (pendingJoinGameId) {
+            if (hasLocalClaim(pendingJoinGameId)) {
+                goto(`/game/${pendingJoinGameId}`);
+            } else {
+                void joinGame(pendingJoinGameId);
+            }
+        }
+    }
+
+    function enterClassroom(gameId: string) {
+        if (hasLocalClaim(gameId)) {
+            goto(`/game/${gameId}`);
+            return;
+        }
+        void joinGame(gameId);
     }
 
     async function loadOpenGames() {
@@ -110,6 +154,7 @@
                     claimId: result.claimId
                 })
             );
+            claimedGameIds = new Set([...claimedGameIds, gameId]);
             pendingJoinGameId = null;
             goto(`/game/${gameId}`);
         } catch {
@@ -290,14 +335,14 @@
                                     {/if}
                                 {/each}
                             </div>
-                            {#if hasOpenStudentSeat(game)}
+                            {#if hasLocalClaim(game.gameId) || hasOpenStudentSeat(game)}
                                 <button
                                     type="button"
                                     class="join-btn"
                                     data-testid="lobby-join-button"
-                                    onclick={() => joinGame(game.gameId)}
+                                    onclick={() => enterClassroom(game.gameId)}
                                 >
-                                    Join as student
+                                    {hasLocalClaim(game.gameId) ? 'Resume' : 'Join as student'}
                                 </button>
                             {/if}
                         </li>
