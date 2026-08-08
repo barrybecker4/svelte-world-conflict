@@ -76,6 +76,7 @@
 
 <div class="observer-dashboard">
     <header class="obs-header">
+        <a href="/" class="back-link" data-testid="observer-home-link">← Home</a>
         <h1>{GAME_TITLE}: <span class="topic">{game.mq.topic}</span></h1>
         <span class="observer-badge">Observer View</span>
         {#if readOnly}
@@ -322,6 +323,16 @@
         border-bottom: 1px solid oklch(0.22 0.02 240);
         flex-shrink: 0;
         flex-wrap: wrap;
+    }
+    .back-link {
+        flex: 1 0 100%;
+        font-size: 0.85rem;
+        color: oklch(0.55 0.02 240);
+        text-decoration: none;
+        width: fit-content;
+    }
+    .back-link:hover {
+        color: oklch(0.72 0.18 210);
     }
     h1 {
         font-size: 1rem;
