@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
-import { findAttackTarget, manageArmy } from '$lib/game/ai/aiArmy';
+import { findAttackTarget, findDefenseThreat, manageArmy } from '$lib/game/ai/aiArmy';
 import { manageEconomy } from '$lib/game/ai/aiEconomy';
 import { pickUnitType } from '$lib/game/ai/aiProduction';
 import { manageResearch } from '$lib/game/ai/aiResearch';
@@ -107,6 +107,30 @@ describe('findAttackTarget', () => {
     });
 });
 
+describe('findDefenseThreat', () => {
+    it('detects hostile units near the HQ and ignores distant ones', () => {
+        const state = makeTestState(2);
+        const player = state.players[0]!;
+        player.isAI = true;
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        addUnit(state, { owner: 1, type: 'tank', x: hq.x + 200, y: hq.y });
+        addUnit(state, { owner: 1, type: 'tank', x: hq.x + 2000, y: hq.y });
+
+        const view = buildView(state, player, getAiConfig('easy'));
+        expect(findDefenseThreat(state, view)).toEqual({ x: hq.x + 200, y: hq.y });
+    });
+
+    it('returns null when no hostiles are near the HQ', () => {
+        const state = makeTestState(2);
+        const player = state.players[0]!;
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        addUnit(state, { owner: 1, type: 'tank', x: hq.x + 2000, y: hq.y });
+
+        const view = buildView(state, player, getAiConfig('easy'));
+        expect(findDefenseThreat(state, view)).toBeNull();
+    });
+});
+
 describe('manageArmy', () => {
     it('does not launch attack waves before attackDelaySec', () => {
         const state = makeTestState(2);
@@ -158,6 +182,36 @@ describe('manageArmy', () => {
         );
         expect(attackers.length).toBeGreaterThan(0);
         expect(attackers.some(u => u.orders[0]?.x === enemyHq.x && u.orders[0]?.y === enemyHq.y)).toBe(true);
+    });
+
+    it('sends idle combat units to defend when the base is under attack', () => {
+        const state = makeTestState(2);
+        state.phase = 'playing';
+        const player = state.players[0]!;
+        player.isAI = true;
+        player.difficulty = 'easy';
+        const config = getAiConfig('easy');
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        const enemyHq = Object.values(state.structures).find(s => s.owner === 1 && s.type === 'hq')!;
+
+        const raider = addUnit(state, { owner: 1, type: 'tank', x: hq.x + 150, y: hq.y });
+        for (let i = 0; i < 6; i++) {
+            addUnit(state, { owner: 0, type: 'tank', x: hq.x - 200, y: hq.y + i * 20, orders: [] });
+        }
+
+        state.tick = Math.floor((config.attackDelaySec - 1) * WARFRONT_CONSTANTS.TICK_RATE_HZ);
+        const view = buildView(state, player, config);
+        manageArmy(state, view);
+
+        const defenders = Object.values(state.units).filter(u => u.owner === 0 && u.type === 'tank');
+        expect(defenders.length).toBe(6);
+        for (const unit of defenders) {
+            const order = unit.orders[0];
+            expect(order?.kind).toBe('attackMove');
+            // Group move spreads destinations around the threat; stay near the raider, not the enemy HQ.
+            expect(Math.hypot((order?.x ?? 0) - raider.x, (order?.y ?? 0) - raider.y)).toBeLessThan(80);
+            expect(Math.hypot((order?.x ?? 0) - enemyHq.x, (order?.y ?? 0) - enemyHq.y)).toBeGreaterThan(500);
+        }
     });
 });
 
