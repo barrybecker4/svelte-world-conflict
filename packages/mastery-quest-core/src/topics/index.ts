@@ -1,4 +1,4 @@
-import { CURATED_TOPICS, type CuratedTopic } from './topics/catalog';
+import { CURATED_TOPICS, type CuratedTopic } from './catalog';
 
 export type { CuratedTopic };
 export { CURATED_TOPICS };

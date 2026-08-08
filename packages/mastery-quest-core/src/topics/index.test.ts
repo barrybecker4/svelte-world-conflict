@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CURATED_TOPICS, findCuratedTopic } from './topics';
+import { CURATED_TOPICS, findCuratedTopic } from './index';
 
 describe('curated topics', () => {
     it('has unique topic ids', () => {
