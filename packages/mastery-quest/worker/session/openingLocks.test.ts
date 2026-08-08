@@ -96,6 +96,21 @@ function msg(partial: Partial<TeachingMessage> & Pick<TeachingMessage, 'id' | 'c
     };
 }
 
+describe('opening reservation', () => {
+    it('allows reclaim when classIntroStarted was saved but no message committed', () => {
+        const game = baseGame();
+        game.mq.classIntroStarted = true;
+        game.mq.broadcastMessages = [];
+        expect(reserveClassIntro(game)).toBe(true);
+    });
+
+    it('rejects reserve when a broadcast message already exists', () => {
+        const game = baseGame();
+        game.mq.broadcastMessages = [msg({ id: 'b1', content: 'Welcome', broadcast: true })];
+        expect(reserveClassIntro(game)).toBe(false);
+    });
+});
+
 describe('opening reservation + lock', () => {
     it('only generates one class intro when notify and subscribe race', async () => {
         const game = baseGame();

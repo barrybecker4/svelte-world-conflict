@@ -103,6 +103,12 @@ export class MasteryQuestSessionDO {
                     return;
                 }
                 this.gameCache.rememberGame(fresh);
+                // Durable reserve: prod DOs can hibernate mid-LLM; reincarnation must see the claim.
+                try {
+                    await saveGameWithRetry(this.env, fresh);
+                } catch (e) {
+                    mqError(gameId, 'opening_broadcast_reserve_save_error', e);
+                }
 
                 const openingMessage = await runOpeningBroadcast(this.turnHost(), gameId, fresh, provider);
                 commitClassIntro(fresh, openingMessage);
@@ -137,6 +143,11 @@ export class MasteryQuestSessionDO {
                     return;
                 }
                 this.gameCache.rememberGame(fresh);
+                try {
+                    await saveGameWithRetry(this.env, fresh);
+                } catch (e) {
+                    mqError(gameId, 'student_opening_reserve_save_error', e);
+                }
 
                 const provider = createLLMProvider(this.env);
                 const message = await runStudentOpening(this.turnHost(), gameId, fresh, slotIndex, provider);
@@ -201,13 +212,11 @@ export class MasteryQuestSessionDO {
         if (!game || game.status !== 'ACTIVE') return;
         if (game.playerRoles[String(slotIndex)] !== 'student') return;
 
-        // classIntroStarted is set as soon as intro is reserved (before LLM finishes).
-        const needsClassIntro = !game.mq.classIntroStarted && game.mq.broadcastMessages.length === 0;
+        // Message presence is authoritative — flags alone may be a mid-LLM reserve.
+        const needsClassIntro = game.mq.broadcastMessages.length === 0;
         const state = game.mq.studentStates[String(slotIndex)];
         const needsStudentOpening =
-            !!state &&
-            !state.openingStarted &&
-            !state.chatHistory.some(m => m.role === 'teacher' && !m.broadcast);
+            !!state && !state.chatHistory.some(m => m.role === 'teacher' && !m.broadcast);
 
         if (!needsClassIntro && !needsStudentOpening) return;
 
