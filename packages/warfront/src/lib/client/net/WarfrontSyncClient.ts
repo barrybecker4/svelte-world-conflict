@@ -1,7 +1,7 @@
 import type { ArenaState, WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import { reduceWarfront } from '$lib/game/actions/reduce';
-import { normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
+import { normalizeAutoBuild, normalizeWarfrontState } from '$lib/game/maps/normalizeArena';
 import {
     createActionSyncClient,
     type ActionSyncApplyResult,
@@ -23,23 +23,58 @@ function attachRuntimeGrid(
 
 /**
  * Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
- * JSON round-trip for plain data; runtime arena grids are copied with `slice()` so we
- * do not re-decode packed walkable/water on every tick (was a major GC/CPU cost).
+ * Mutable gameplay fields go through JSON; the arena terrain is rebuilt cheaply so we
+ * do not re-stringify packed walkable/water maps every tick (major GC cost).
  */
+let lastCloneMs = 0;
+
+export function getLastCloneMs(): number {
+    return lastCloneMs;
+}
+
 export function cloneGameState(state: WarfrontState): WarfrontState {
-    const walkableGrid = state.arena.walkableGrid;
-    const waterGrid = state.arena.waterGrid;
-    const json = JSON.stringify(state, (key, value) =>
-        key === 'walkableGrid' || key === 'waterGrid' ? undefined : value
-    );
+    const t0 = performance.now();
+    const srcArena = state.arena;
+    const walkableGrid = srcArena.walkableGrid;
+    const waterGrid = srcArena.waterGrid;
+
+    const json = JSON.stringify(state, (key, value) => {
+        if (key === 'arena' || key === 'walkableGrid' || key === 'waterGrid') return undefined;
+        return value;
+    });
     const next = JSON.parse(json) as WarfrontState;
+
+    // Terrain strings/spawns are immutable; mines mutate extractorId; grids are mutated in place on build.
+    next.arena = {
+        arenaId: srcArena.arenaId,
+        width: srcArena.width,
+        height: srcArena.height,
+        cols: srcArena.cols,
+        rows: srcArena.rows,
+        walkable: srcArena.walkable,
+        water: srcArena.water,
+        bridgeSpans: srcArena.bridgeSpans,
+        mines: srcArena.mines.map(m => ({ ...m })),
+        spawns: srcArena.spawns
+    };
     if (walkableGrid) {
         attachRuntimeGrid(next.arena, 'walkableGrid', walkableGrid.slice());
     }
     if (waterGrid) {
         attachRuntimeGrid(next.arena, 'waterGrid', waterGrid.slice());
     }
-    return normalizeWarfrontState(next);
+
+    // Hot path: grids already present — skip unpack. Still normalize structure/research shape.
+    if (walkableGrid && waterGrid) {
+        for (const structure of Object.values(next.structures)) {
+            structure.autoBuild = normalizeAutoBuild(structure.autoBuild);
+        }
+    } else {
+        normalizeWarfrontState(next);
+    }
+
+    lastCloneMs = performance.now() - t0;
+    return next;
 }
 
 export interface WarfrontSyncState {

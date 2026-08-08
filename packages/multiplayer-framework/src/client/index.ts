@@ -16,7 +16,8 @@ export {
     createLocalTickSession,
     type LocalTickSession,
     type LocalTickSessionConfig,
-    type LocalTickSyncPort
+    type LocalTickSyncPort,
+    type LocalTickTimingSample
 } from './localTickSession';
 export {
     TickRoomWebSocketClient,

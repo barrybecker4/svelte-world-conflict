@@ -4,7 +4,7 @@ import type { WarfrontAction } from '$lib/game/actions/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { computeVision, type VisionGrid } from '$lib/game/simulation/map/vision';
 import { WarfrontRoomWebSocketClient } from '$lib/client/net/WarfrontRoomWebSocketClient';
-import { WarfrontSyncClient, cloneGameState } from '$lib/client/net/WarfrontSyncClient';
+import { WarfrontSyncClient, cloneGameState, getLastCloneMs } from '$lib/client/net/WarfrontSyncClient';
 import {
     applyMatchUpdateEffects,
     type MatchEffectSinks
@@ -14,6 +14,10 @@ import {
     createLocalWarfrontSession,
     type LocalWarfrontSession
 } from '$lib/client/gameSession/localWarfrontSession';
+import {
+    startLocalPerfDiagnostics,
+    type LocalPerfDiagnostics
+} from '$lib/client/gameSession/localPerfDiagnostics';
 import type { WarfrontPlayMode } from '$lib/game/playMode';
 
 const OFFLINE_MESSAGE =
@@ -33,6 +37,8 @@ export interface MatchSessionHooks {
     onScheduleResultOverlay: (won: boolean) => void;
     /** Called when a local (browser-authoritative) match finishes. */
     onLocalFinished?: (state: WarfrontState) => void;
+    /** Optional Pixi frame timing for local stall diagnostics. */
+    getLastFrameMs?: () => number;
     effectSinks: MatchEffectSinks;
 }
 
@@ -48,6 +54,7 @@ export class MatchSession {
     private fireThrottle = { lastAt: 0 };
     private core: TickRoomMatchSession<WarfrontAction> | null = null;
     private localSession: LocalWarfrontSession | null = null;
+    private localPerf: LocalPerfDiagnostics | null = null;
     private playMode: WarfrontPlayMode = 'room';
 
     constructor(hooks: MatchSessionHooks) {
@@ -89,9 +96,14 @@ export class MatchSession {
 
         if (playMode === 'local') {
             this.hooks.onConnected(true);
+            this.localPerf = startLocalPerfDiagnostics({
+                getLastCloneMs,
+                getLastFrameMs: () => this.hooks.getLastFrameMs?.() ?? 0
+            });
             this.localSession = createLocalWarfrontSession({
                 sync: this.syncClient,
-                onFinished: state => this.hooks.onLocalFinished?.(state)
+                onFinished: state => this.hooks.onLocalFinished?.(state),
+                onTickTiming: sample => this.localPerf?.noteTick(sample)
             });
             if (initialState.phase !== 'finished') {
                 this.localSession.start();
@@ -131,6 +143,8 @@ export class MatchSession {
     destroy(): void {
         this.localSession?.destroy();
         this.localSession = null;
+        this.localPerf?.stop();
+        this.localPerf = null;
         this.core?.destroy();
         this.core = null;
     }
@@ -138,7 +152,11 @@ export class MatchSession {
     private handleAuthoritativeUpdate(newState: WarfrontState, prev: WarfrontState | null): void {
         const localSlotIndex = this.hooks.getLocalSlotIndex();
         this.hooks.onState(newState);
-        this.hooks.onVision(computeMatchVision(newState, localSlotIndex));
+
+        const visionStart = performance.now();
+        const vision = computeMatchVision(newState, localSlotIndex);
+        this.localPerf?.noteVisionMs(performance.now() - visionStart);
+        this.hooks.onVision(vision);
         this.hooks.onRefreshSelection();
 
         const outcome = applyMatchUpdateEffects(

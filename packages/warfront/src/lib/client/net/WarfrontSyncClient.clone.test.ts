@@ -19,6 +19,20 @@ describe('cloneGameState', () => {
         expect(cloned.arena.waterGrid).toEqual(srcWater);
     });
 
+    it('shares immutable packed terrain strings but clones mines', () => {
+        const state = normalizeWarfrontState(makeTestState(2, { arenaId: 'dustbowl' }));
+        const cloned = cloneGameState(state);
+
+        expect(cloned.arena.walkable).toBe(state.arena.walkable);
+        expect(cloned.arena.water).toBe(state.arena.water);
+        expect(cloned.arena.mines).not.toBe(state.arena.mines);
+        expect(cloned.arena.mines[0]).not.toBe(state.arena.mines[0]);
+        expect(cloned.arena.mines).toEqual(state.arena.mines);
+
+        cloned.arena.mines[0]!.extractorId = 's_clone_only';
+        expect(state.arena.mines[0]!.extractorId).toBeNull();
+    });
+
     it('does not mutate the source when the clone grid is edited', () => {
         const state = normalizeWarfrontState(makeTestState(2, { arenaId: 'dustbowl' }));
         const before = state.arena.walkableGrid![0]!;

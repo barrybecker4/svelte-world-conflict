@@ -12,6 +12,16 @@ export interface LocalTickSession<TAction> {
     submit(action: TAction): void;
 }
 
+export interface LocalTickTimingSample {
+    /** Wall time since the previous tick fired (or session start). */
+    gapMs: number;
+    /** Time spent applying the tickFrame action (clone + reduce + notify). */
+    workMs: number;
+    /** How far past the budgeted tick interval the gap ran. */
+    overdueMs: number;
+    tickMs: number;
+}
+
 export interface LocalTickSessionConfig<TState, TAction extends { type: string }> {
     sync: LocalTickSyncPort<TState, TAction>;
     createTickAction: () => TAction;
@@ -20,6 +30,8 @@ export interface LocalTickSessionConfig<TState, TAction extends { type: string }
     tickMs: number;
     /** Action types ignored by submit (defaults: tickFrame, idleTimeout). */
     ignoreSubmitTypes?: string[];
+    /** Optional per-tick timing sample (local perf diagnostics). */
+    onTickTiming?: (sample: LocalTickTimingSample) => void;
 }
 
 /**
@@ -36,6 +48,7 @@ export function createLocalTickSession<TState, TAction extends { type: string }>
     let timer: ReturnType<typeof setTimeout> | null = null;
     let running = false;
     let finishedReported = false;
+    let lastTickAt = 0;
 
     function reportFinishedIfNeeded(): void {
         const next = options.sync.getSnapshot().state;
@@ -61,7 +74,20 @@ export function createLocalTickSession<TState, TAction extends { type: string }>
         if (!running) return;
         timer = setTimeout(() => {
             timer = null;
+            const now = performance.now();
+            const gapMs = lastTickAt === 0 ? options.tickMs : now - lastTickAt;
+            lastTickAt = now;
+
+            const workStart = performance.now();
             apply(options.createTickAction());
+            const workMs = performance.now() - workStart;
+
+            options.onTickTiming?.({
+                gapMs,
+                workMs,
+                overdueMs: Math.max(0, gapMs - options.tickMs),
+                tickMs: options.tickMs
+            });
             scheduleNext();
         }, options.tickMs);
     }
@@ -70,6 +96,7 @@ export function createLocalTickSession<TState, TAction extends { type: string }>
         start() {
             if (running) return;
             running = true;
+            lastTickAt = 0;
             scheduleNext();
         },
 

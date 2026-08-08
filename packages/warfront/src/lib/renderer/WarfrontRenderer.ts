@@ -151,6 +151,8 @@ export class WarfrontRenderer {
     private vision: VisionGrid | null = null;
 
     private lastTickAt = 0;
+    /** Last Pixi renderFrame duration (ms); sampled by local perf diagnostics. */
+    private lastFrameMs = 0;
     private selectedIds = new Set<string>();
     private colorBySlot = new Map<number, number>();
     private destroyed = false;
@@ -217,6 +219,10 @@ export class WarfrontRenderer {
         const renderer = this.app.renderer;
         if (!renderer) throw new Error('WarfrontRenderer: viewHeight before init');
         return renderer.height / renderer.resolution;
+    }
+
+    getLastFrameMs(): number {
+        return this.lastFrameMs;
     }
 
     private findHomePosition(state: WarfrontState): { x: number; y: number } {
@@ -743,6 +749,7 @@ export class WarfrontRenderer {
     // ------------------------------------------------------------------ frame render
 
     private renderFrame(): void {
+        const frameStart = performance.now();
         const state = this.state;
         if (!state || this.destroyed) return;
 
@@ -806,6 +813,7 @@ export class WarfrontRenderer {
         this.renderFx(state, t, iconMode, fogOn);
         this.updateScorchFade();
         this.updateFog();
+        this.lastFrameMs = performance.now() - frameStart;
     }
 
     private renderGhosts(fogOn: boolean): void {

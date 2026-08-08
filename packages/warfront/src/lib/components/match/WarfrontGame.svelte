@@ -48,7 +48,7 @@
     let completeInFlight = false;
     let checkpointInFlight = false;
 
-    let latestState = $state<WarfrontState>(untrack(() => cloneGameState(initialState)));
+    let latestState = $state.raw<WarfrontState>(untrack(() => cloneGameState(initialState)));
     let localSlotIndex = $state<number | null>(null);
     let selection = $state<Set<string>>(new Set());
     let placingType = $state<StructureTypeId | null>(null);
@@ -206,6 +206,7 @@
 
         session = new MatchSession({
             getLocalSlotIndex: () => localSlotIndex,
+            getLastFrameMs: () => renderer?.getLastFrameMs() ?? 0,
             onState: state => {
                 latestState = state;
                 renderer?.setState(state);
