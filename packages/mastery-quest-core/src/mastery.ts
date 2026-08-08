@@ -1,8 +1,12 @@
 import type { MasteryQuestGameRecord, MasteryQuestGameState, StudentState, SubSkill } from './types';
 
 export const DEFAULT_MASTERY_THRESHOLD = 80;
-export const STRUGGLE_THRESHOLD = 3;
+const STRUGGLE_THRESHOLD = 3;
 export const DEBOUNCE_MS = 1500;
+
+export function orderedSubSkills(subSkills: SubSkill[]): SubSkill[] {
+    return [...subSkills].sort((a, b) => a.order - b.order);
+}
 
 export function deriveOverallMastery(state: StudentState, subSkills: SubSkill[]): number {
     if (subSkills.length === 0) return 0;
@@ -56,8 +60,7 @@ export function getObserverSlotIndices(game: MasteryQuestGameRecord): number[] {
 }
 
 export function nextSubSkillForStudent(state: StudentState, subSkills: SubSkill[], threshold: number): SubSkill | null {
-    const ordered = [...subSkills].sort((a, b) => a.order - b.order);
-    return ordered.find(sk => !isSubSkillMastered(state, sk.id, threshold)) ?? null;
+    return orderedSubSkills(subSkills).find(sk => !isSubSkillMastered(state, sk.id, threshold)) ?? null;
 }
 
 export function createInitialStudentState(subSkills: SubSkill[]): StudentState {
@@ -65,7 +68,7 @@ export function createInitialStudentState(subSkills: SubSkill[]): StudentState {
     for (const sk of subSkills) {
         subSkillMastery[sk.id] = 0;
     }
-    const firstSkill = [...subSkills].sort((a, b) => a.order - b.order)[0];
+    const firstSkill = orderedSubSkills(subSkills)[0];
     return {
         subSkillMastery,
         overallMastery: 0,
@@ -77,10 +80,8 @@ export function createInitialStudentState(subSkills: SubSkill[]): StudentState {
 }
 
 export function getStrugglingSubSkillIds(state: StudentState): string[] {
-    return Object.entries(state.subSkillMastery)
-        .filter(() => isStruggling(state))
-        .map(([id]) => id)
-        .filter(id => id === state.currentSubSkillId);
+    if (!isStruggling(state) || state.currentSubSkillId == null) return [];
+    return [state.currentSubSkillId];
 }
 
 export function markStudentMastered(mq: MasteryQuestGameState, slotIndex: number, now = Date.now()): void {

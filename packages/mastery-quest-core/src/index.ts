@@ -11,14 +11,13 @@ export type {
     StudentState,
     MasteryQuestGameState,
     MasteryQuestGameRecord,
-    StudentStanding,
-    InviteResolution
+    StudentStanding
 } from './types';
 
 export {
     DEFAULT_MASTERY_THRESHOLD,
-    STRUGGLE_THRESHOLD,
     DEBOUNCE_MS,
+    orderedSubSkills,
     deriveOverallMastery,
     applyMasteryDelta,
     isSubSkillMastered,
@@ -51,7 +50,6 @@ export {
     claimedSlotKeys,
     isSlotClaimed,
     countClaimedStudents,
-    countClaimedObservers,
     hasOpenStudentSeat,
     hasOpenObserverSeat,
     findFirstUnclaimedObserverSlot,
@@ -63,11 +61,9 @@ export {
     canJoinAsObserver,
     isListedInPublicLobby,
     activateOnFirstStudent,
-    activateGame,
-    isLobbyReadyToStart,
     resolveInviteToken,
-    stripInviteSecretsForStudent,
-    stripSecretsForObserver
+    claimedSlotsFrom,
+    stripInviteSecretsForStudent
 } from './gameRecord';
 export type { CreateGameOptions } from './gameRecord';
 

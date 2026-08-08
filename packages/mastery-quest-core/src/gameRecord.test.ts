@@ -5,6 +5,8 @@ import {
     assignSlotClaim,
     canJoinAsObserver,
     canJoinAsStudent,
+    clampExpirationDays,
+    clampMaxStudents,
     createNewGameRecord,
     derivedMaxObservers,
     findFirstUnclaimedObserverSlot,
@@ -13,7 +15,10 @@ import {
     isListedInPublicLobby,
     isPastGrace,
     isSlotClaimed,
-    resolveInviteToken
+    MAX_STUDENTS,
+    MIN_STUDENTS,
+    resolveInviteToken,
+    stripInviteSecretsForStudent
 } from './gameRecord';
 import { getStudentSlotIndices } from './mastery';
 import type { MasteryQuestGameRecord, SubSkill } from './types';
@@ -118,9 +123,46 @@ describe('classroom gameRecord', () => {
         const atExpiry = game.expiresAt;
         expect(applyExpiration(game, atExpiry)).toBe(true);
         expect(game.status).toBe('COMPLETED');
-        expect(game.graceEndsAt).toBe(atExpiry + GRACE_PERIOD_MS);
+        expect(game.graceEndsAt).toBe(game.expiresAt + GRACE_PERIOD_MS);
         expect(canJoinAsStudent(game, atExpiry)).toBe(false);
         expect(isPastGrace(game, atExpiry + GRACE_PERIOD_MS - 1)).toBe(false);
         expect(isPastGrace(game, atExpiry + GRACE_PERIOD_MS)).toBe(true);
+    });
+
+    it('backfills graceEndsAt from expiresAt for COMPLETED records', () => {
+        const game = makeGame({ now: 1_000_000, expirationDays: 1 });
+        game.status = 'COMPLETED';
+        delete game.graceEndsAt;
+        const lateNow = game.expiresAt + 60_000;
+        expect(applyExpiration(game, lateNow)).toBe(true);
+        expect(game.graceEndsAt).toBe(game.expiresAt + GRACE_PERIOD_MS);
+        expect(applyExpiration(game, lateNow)).toBe(false);
+    });
+
+    it('treats claimedSlots as claimed when slotClaims are stripped', () => {
+        const game = makeGame();
+        const slot = firstUnclaimedStudent(game);
+        expect(isSlotClaimed(game, slot)).toBe(false);
+        game.slotClaims = undefined;
+        game.claimedSlots = [String(slot)];
+        expect(isSlotClaimed(game, slot)).toBe(true);
+    });
+
+    it('clamps students and expiration days', () => {
+        expect(clampMaxStudents(0)).toBe(MIN_STUDENTS);
+        expect(clampMaxStudents(99)).toBe(MAX_STUDENTS);
+        expect(clampExpirationDays(0)).toBe(1);
+        expect(clampExpirationDays(200)).toBe(90);
+    });
+
+    it('stripInviteSecretsForStudent clears tokens and claim UUIDs', () => {
+        const game = makeGame();
+        const slot = firstUnclaimedStudent(game);
+        assignSlotClaim(game, slot, 'student-claim');
+        const stripped = stripInviteSecretsForStudent(game);
+        expect(stripped.studentInviteToken).toBe('');
+        expect(stripped.observerInviteToken).toBe('');
+        expect(stripped.slotClaims).toBeUndefined();
+        expect(stripped.claimedSlots).toEqual(expect.arrayContaining(['0', String(slot)]));
     });
 });

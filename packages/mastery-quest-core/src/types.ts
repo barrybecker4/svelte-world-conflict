@@ -91,8 +91,3 @@ export interface StudentStanding {
     masteredAt?: number;
     rank: number;
 }
-
-export interface InviteResolution {
-    gameId: string;
-    role: PlayerRole;
-}

@@ -1,27 +1,57 @@
 import type { MasteryQuestGameRecord, StudentState, TeachingMessage } from './types';
+import { claimedSlotsFrom } from './classroom/secrets';
+
+function mergeMessagesById(...groups: TeachingMessage[][]): TeachingMessage[] {
+    const seen = new Set<string>();
+    const combined: TeachingMessage[] = [];
+    for (const group of groups) {
+        for (const msg of group) {
+            if (seen.has(msg.id)) continue;
+            seen.add(msg.id);
+            combined.push(msg);
+        }
+    }
+    return combined;
+}
+
+function sortByTimestamp(messages: TeachingMessage[]): TeachingMessage[] {
+    return messages.sort((a, b) => a.timestamp - b.timestamp);
+}
 
 /** Returns chat history visible to a student slot: their own private messages + broadcasts. */
 export function visibleChatForSlot(game: MasteryQuestGameRecord, slotIndex: number): TeachingMessage[] {
     const state = game.mq.studentStates[String(slotIndex)];
-    if (!state) return [...game.mq.broadcastMessages];
+    const broadcasts = game.mq.broadcastMessages;
+    if (!state) return sortByTimestamp([...broadcasts]);
 
-    const seen = new Set<string>();
-    const combined: TeachingMessage[] = [];
+    const privateMessages = state.chatHistory.filter(msg => !msg.broadcast);
+    return sortByTimestamp(mergeMessagesById(broadcasts, privateMessages));
+}
 
-    for (const msg of game.mq.broadcastMessages) {
-        if (!seen.has(msg.id)) {
-            seen.add(msg.id);
-            combined.push(msg);
-        }
+function redactPeerStudentState(state: StudentState, showPeerProgress: boolean): StudentState {
+    if (showPeerProgress) {
+        return {
+            ...state,
+            chatHistory: []
+        };
     }
-    for (const msg of state.chatHistory) {
-        if (!msg.broadcast && !seen.has(msg.id)) {
-            seen.add(msg.id);
-            combined.push(msg);
-        }
-    }
+    return {
+        subSkillMastery: {},
+        overallMastery: 0,
+        currentSubSkillId: null,
+        masteryLevel: 'recall',
+        consecutiveMisses: 0,
+        chatHistory: []
+    };
+}
 
-    return combined.sort((a, b) => a.timestamp - b.timestamp);
+function pendingImagesForSlot(
+    pending: MasteryQuestGameRecord['mq']['pendingImagesBySlot'],
+    slotIndex: number
+): MasteryQuestGameRecord['mq']['pendingImagesBySlot'] {
+    const key = String(slotIndex);
+    const own = pending[key];
+    return own ? { [key]: own } : {};
 }
 
 /** Filters a game record down to only what a student at slotIndex should see. */
@@ -35,24 +65,20 @@ export function filterGameRecordForSlot(game: MasteryQuestGameRecord, slotIndex:
                 chatHistory: visibleChatForSlot(game, slotIndex).filter(m => !m.broadcast)
             };
         } else {
-            filteredStudentStates[slot] = {
-                ...state,
-                chatHistory: [],
-                subSkillMastery: game.mq.showPeerProgress ? state.subSkillMastery : {},
-                overallMastery: game.mq.showPeerProgress ? state.overallMastery : 0
-            };
+            filteredStudentStates[slot] = redactPeerStudentState(state, game.mq.showPeerProgress);
         }
     }
 
-    const { slotClaims, studentInviteToken: _s, observerInviteToken: _o, ...rest } = game;
+    const { slotClaims: _claims, ...rest } = game;
     return {
         ...rest,
         studentInviteToken: '',
         observerInviteToken: '',
-        claimedSlots: Object.keys(slotClaims ?? {}),
+        claimedSlots: claimedSlotsFrom(game),
         mq: {
             ...game.mq,
             studentStates: filteredStudentStates,
+            pendingImagesBySlot: pendingImagesForSlot(game.mq.pendingImagesBySlot, slotIndex),
             broadcastMessages: game.mq.broadcastMessages
         }
     };
@@ -60,6 +86,6 @@ export function filterGameRecordForSlot(game: MasteryQuestGameRecord, slotIndex:
 
 /** Observers see everything unfiltered except claim UUIDs. Invite tokens kept for host share UI. */
 export function filterGameRecordForObserver(game: MasteryQuestGameRecord): MasteryQuestGameRecord {
-    const { slotClaims, ...rest } = game;
-    return { ...rest, claimedSlots: Object.keys(slotClaims ?? {}) };
+    const { slotClaims: _claims, ...rest } = game;
+    return { ...rest, claimedSlots: claimedSlotsFrom(game) };
 }
