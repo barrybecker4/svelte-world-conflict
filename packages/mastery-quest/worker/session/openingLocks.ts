@@ -1,6 +1,10 @@
 /**
  * Serialize async work by key. Concurrent callers with the same key await the
  * first run instead of starting a duplicate (join notify + subscribe backfill).
+ *
+ * Important: the lock promise is registered *before* `fn` runs. Calling `fn()`
+ * before `locks.set` is unsafe — if `fn` awaits immediately, a second caller can
+ * observe an empty map and start a duplicate opening.
  */
 export async function withOpeningLock(
     locks: Map<string, Promise<void>>,
@@ -12,11 +16,19 @@ export async function withOpeningLock(
         await existing;
         return;
     }
-    const run = fn().finally(() => {
-        locks.delete(key);
+
+    let release!: () => void;
+    const done = new Promise<void>(resolve => {
+        release = resolve;
     });
-    locks.set(key, run);
-    await run;
+    locks.set(key, done);
+
+    try {
+        await fn();
+    } finally {
+        locks.delete(key);
+        release();
+    }
 }
 
 export function classIntroLockKey(gameId: string): string {

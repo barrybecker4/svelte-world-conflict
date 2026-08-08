@@ -74,6 +74,16 @@ export function createGamePageSession(opts: {
                 }
             },
             onTeacherStart(slotIndex, broadcast, messageId) {
+                // Ignore a second opening stream if committed history already has one.
+                if (game) {
+                    if (broadcast && game.mq.broadcastMessages.length > 0) return;
+                    if (
+                        !broadcast &&
+                        visibleChatForSlot(game, opts.slotIndex).some(m => m.role === 'teacher' && !m.broadcast)
+                    ) {
+                        return;
+                    }
+                }
                 const msg: StreamingMessage = {
                     id: messageId || crypto.randomUUID(),
                     content: '',

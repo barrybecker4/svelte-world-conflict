@@ -81,15 +81,15 @@ async function handleSubscribe(
     // Send subscribed before any shared-worker I/O so a hung :8787 cannot block the UI.
     host.sendToSession(sessionId, { type: 'subscribed', gameState: game });
 
-    if (slotIndex != null && claimId) {
-        // Do not save the subscribe-time snapshot — it races with openings and can wipe
-        // broadcastMessages / chatHistory. Presence persists connectedSlots on a fresh load.
-        void host.markPlayerPresent(gameId, slotIndex);
-    }
-
-    // If Pages cancelled the join notify, openings never ran — start them on subscribe.
+    // Start openings before presence so the opening lock is held before any save attempt.
     if (slotIndex != null && game.status === 'ACTIVE' && game.playerRoles[String(slotIndex)] === 'student') {
         host.ensureOpeningsForSubscriber(gameId, slotIndex);
+    }
+
+    if (slotIndex != null && claimId) {
+        // Do not save the subscribe-time snapshot — it races with openings and can wipe
+        // broadcastMessages / chatHistory. Presence skips save while openings are pending.
+        void host.markPlayerPresent(gameId, slotIndex);
     }
 }
 

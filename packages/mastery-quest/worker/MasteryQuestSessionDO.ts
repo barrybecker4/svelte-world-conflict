@@ -20,6 +20,12 @@ import { createLLMProvider } from './llm/index';
 import type { TurnHost } from './teacherTurn/types';
 import { getStudentSlotIndices } from '@mastery-quest/game-core/mastery';
 import { classIntroLockKey, studentOpeningLockKey, withOpeningLock } from './session/openingLocks';
+import {
+    commitClassIntro,
+    commitStudentOpening,
+    reserveClassIntro,
+    reserveStudentOpening
+} from './session/openingOrchestration';
 
 export class MasteryQuestSessionDO {
     private sessions = new Map<string, Session>();
@@ -91,17 +97,15 @@ export class MasteryQuestSessionDO {
             await withOpeningLock(this.openingLocks, classIntroLockKey(gameId), async () => {
                 const provider = createLLMProvider(this.env);
                 const fresh = (await this.gameCache.loadGameForSession(gameId)) ?? game;
-                if (fresh.mq.classIntroStarted || fresh.mq.broadcastMessages.length > 0) {
-                    if (!fresh.mq.classIntroStarted && fresh.mq.broadcastMessages.length > 0) {
-                        fresh.mq.classIntroStarted = true;
-                        this.gameCache.rememberGame(fresh);
-                    }
+                // Reserve before any LLM await so a racing subscriber cannot also start.
+                if (!reserveClassIntro(fresh)) {
+                    this.gameCache.rememberGame(fresh);
                     return;
                 }
+                this.gameCache.rememberGame(fresh);
 
                 const openingMessage = await runOpeningBroadcast(this.turnHost(), gameId, fresh, provider);
-                fresh.mq.broadcastMessages.push(openingMessage);
-                fresh.mq.classIntroStarted = true;
+                commitClassIntro(fresh, openingMessage);
                 await saveGameWithRetry(this.env, fresh);
                 this.gameCache.rememberGame(fresh);
                 this.broadcastGameUpdate(gameId, fresh, { type: 'gameUpdate', gameState: fresh });
@@ -128,18 +132,15 @@ export class MasteryQuestSessionDO {
         try {
             await withOpeningLock(this.openingLocks, studentOpeningLockKey(gameId, slotIndex), async () => {
                 const fresh = (await this.gameCache.loadGameForSession(gameId)) ?? game;
-                const state = fresh.mq.studentStates[String(slotIndex)];
-                if (!state || state.openingStarted) return;
-                if (state.chatHistory.some(m => m.role === 'teacher' && !m.broadcast)) {
-                    state.openingStarted = true;
+                if (!reserveStudentOpening(fresh, slotIndex)) {
                     this.gameCache.rememberGame(fresh);
                     return;
                 }
+                this.gameCache.rememberGame(fresh);
 
                 const provider = createLLMProvider(this.env);
                 const message = await runStudentOpening(this.turnHost(), gameId, fresh, slotIndex, provider);
-                state.chatHistory.push(message);
-                state.openingStarted = true;
+                commitStudentOpening(fresh, slotIndex, message);
                 await saveGameWithRetry(this.env, fresh);
                 this.gameCache.rememberGame(fresh);
                 this.broadcastGameUpdate(gameId, fresh, { type: 'gameUpdate', gameState: fresh });
@@ -200,6 +201,7 @@ export class MasteryQuestSessionDO {
         if (!game || game.status !== 'ACTIVE') return;
         if (game.playerRoles[String(slotIndex)] !== 'student') return;
 
+        // classIntroStarted is set as soon as intro is reserved (before LLM finishes).
         const needsClassIntro = !game.mq.classIntroStarted && game.mq.broadcastMessages.length === 0;
         const state = game.mq.studentStates[String(slotIndex)];
         const needsStudentOpening =
@@ -256,9 +258,20 @@ export class MasteryQuestSessionDO {
         const game = await this.gameCache.loadGameForSession(gameId);
         if (!game || game.status !== 'ACTIVE') return;
         setSlotConnected(game, slot, true);
+        this.gameCache.rememberGame(game);
+
+        // Avoid PUT of a pre-opening snapshot. In-flight / imminent openings save the
+        // same cached object (including connectedSlots) when they finish.
+        if (
+            this.openingLocks.has(classIntroLockKey(gameId)) ||
+            this.openingLocks.has(studentOpeningLockKey(gameId, slot)) ||
+            (!game.mq.classIntroStarted && game.mq.broadcastMessages.length === 0)
+        ) {
+            return;
+        }
+
         try {
             await saveGameWithRetry(this.env, game);
-            this.gameCache.rememberGame(game);
         } catch {
             // presence is best-effort
         }
