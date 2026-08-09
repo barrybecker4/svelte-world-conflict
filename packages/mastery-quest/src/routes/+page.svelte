@@ -210,148 +210,159 @@
     <title>{GAME_TITLE}</title>
 </svelte:head>
 
-<main class="home-page">
-    <div class="home-back">
-        <BackToGamesLink />
-    </div>
-    <header class="hero">
-        <h1>Mastery Quest</h1>
-        <p class="tagline">AI-powered classrooms. Learn at your own pace.</p>
-    </header>
+<main
+    class="home-page"
+    data-testid="home-screen"
+    style="--home-bg-src: url('/images/mastery-quest-home-bg.png')"
+>
+    <div class="home-content">
+        <Panel variant="glass" size="lg" blur={true} customClass="home-panel">
+            <BackToGamesLink variant="overlay" />
+            <header class="hero">
+                <h1>Mastery Quest</h1>
+                <p class="tagline">AI-powered classrooms. Learn at your own pace.</p>
+            </header>
 
-    {#if !nameConfirmed}
-        <Panel customClass="name-panel">
-            <h2>Enter your name to get started</h2>
-            <div class="name-row">
-                <input
-                    bind:value={playerName}
-                    placeholder="Your name"
-                    class="text-input"
-                    maxlength={PLAYER_NAME_MAX_LENGTH}
-                    onkeydown={e => e.key === 'Enter' && confirmName()}
-                    data-testid="player-name-input"
-                />
-                <Button variant="primary" onclick={confirmName}>Continue</Button>
-            </div>
-        </Panel>
-    {:else}
-        <div class="actions">
-            {#if isSignedIn}
-                <Button variant="primary" onclick={() => goto('/configure')} data-testid="new-game-btn">
-                    Create New Classroom
-                </Button>
+            {#if !nameConfirmed}
+                <div class="name-gate">
+                    <h2>Enter your name to get started</h2>
+                    <div class="name-row">
+                        <input
+                            bind:value={playerName}
+                            placeholder="Your name"
+                            class="text-input"
+                            maxlength={PLAYER_NAME_MAX_LENGTH}
+                            onkeydown={e => e.key === 'Enter' && confirmName()}
+                            data-testid="player-name-input"
+                        />
+                        <Button variant="primary" onclick={confirmName}>Continue</Button>
+                    </div>
+                </div>
             {:else}
-                <HostSignInPrompt
-                    message="Sign in with email to host a classroom"
-                    loginPath="/login?next=/configure"
-                />
-            {/if}
+                <div class="actions">
+                    {#if isSignedIn}
+                        <Button variant="primary" onclick={() => goto('/configure')} data-testid="new-game-btn">
+                            Create New Classroom
+                        </Button>
+                    {:else}
+                        <HostSignInPrompt
+                            message="Sign in with email to host a classroom"
+                            loginPath="/login?next=/configure"
+                        />
+                    {/if}
 
-            <div class="quick-join">
-                <input
-                    bind:value={inviteToken}
-                    placeholder="Paste invite link or token"
-                    class="text-input"
-                    onkeydown={e => e.key === 'Enter' && goToInvite()}
-                />
-                <Button variant="secondary" onclick={goToInvite}>Join with invite</Button>
-            </div>
-        </div>
+                    <div class="quick-join">
+                        <input
+                            bind:value={inviteToken}
+                            placeholder="Paste invite link or token"
+                            class="text-input"
+                            onkeydown={e => e.key === 'Enter' && goToInvite()}
+                        />
+                        <Button variant="secondary" onclick={goToInvite}>Join with invite</Button>
+                    </div>
+                </div>
 
-        {#if joinError}
-            <p class="error-msg">{joinError}</p>
-        {/if}
-
-        {#if isSignedIn}
-            <section class="open-games" data-testid="my-classrooms">
-                <h2>My Classrooms</h2>
-                {#if loadingMine}
-                    <p class="loading-hint">Loading…</p>
-                {:else if myGames.length === 0}
-                    <p class="empty-hint">You have not created any classrooms yet.</p>
-                {:else}
-                    <ul class="game-list">
-                        {#each myGames as game (game.gameId)}
-                            <li class="game-row">
-                                <div class="game-info">
-                                    <span class="game-topic">{game.mq.topic}</span>
-                                    <span class="game-meta">
-                                        {game.visibility} · {game.status.toLowerCase()} ·
-                                        {countClaimedStudents(game)}/{game.maxStudents} students
-                                    </span>
-                                </div>
-                                <div class="game-actions">
-                                    <button
-                                        type="button"
-                                        class="join-btn"
-                                        data-testid="open-classroom-button"
-                                        onclick={() => goto(`/game/${game.gameId}`)}
-                                    >
-                                        Open
-                                    </button>
-                                    <button
-                                        type="button"
-                                        class="delete-btn"
-                                        data-testid="delete-classroom-button"
-                                        onclick={() => openDeleteModal(game)}
-                                    >
-                                        Delete
-                                    </button>
-                                </div>
-                            </li>
-                        {/each}
-                    </ul>
+                {#if joinError}
+                    <p class="error-msg">{joinError}</p>
                 {/if}
-                <button class="refresh-btn" type="button" onclick={loadMyGames}>Refresh</button>
-            </section>
-        {/if}
 
-        <section class="open-games">
-            <h2>Public Classrooms</h2>
-            {#if loadingGames}
-                <p class="loading-hint">Loading…</p>
-            {:else if openGames.length === 0}
-                <p class="empty-hint">No public classrooms with open seats. Create one or use an invite link.</p>
-            {:else}
-                <ul class="game-list">
-                    {#each openGames as game (game.gameId)}
-                        <li class="game-row">
-                            <div class="game-info">
-                                <span class="game-topic">{game.mq.topic}</span>
-                                <span class="game-meta">
-                                    {countClaimedStudents(game)}/{game.maxStudents} students · {game.mq.subSkills
-                                        .length} sub-skills
-                                </span>
-                            </div>
-                            <div class="game-roster">
-                                {#each game.players as player}
-                                    {#if (game.playerRoles[String(player.slotIndex)] ?? 'student') === 'student'}
-                                        {@const claimed = (game.claimedSlots ?? []).includes(String(player.slotIndex))}
-                                        <span class="slot {claimed ? 'taken' : 'empty'}" title={player.name}>
-                                            {claimed
-                                                ? player.name.slice(0, 12) || `Student ${player.slotIndex + 1}`
-                                                : 'Empty'}
-                                        </span>
-                                    {/if}
+                {#if isSignedIn}
+                    <section class="open-games" data-testid="my-classrooms">
+                        <h2>My Classrooms</h2>
+                        {#if loadingMine}
+                            <p class="loading-hint">Loading…</p>
+                        {:else if myGames.length === 0}
+                            <p class="empty-hint">You have not created any classrooms yet.</p>
+                        {:else}
+                            <ul class="game-list">
+                                {#each myGames as game (game.gameId)}
+                                    <li class="game-row">
+                                        <div class="game-info">
+                                            <span class="game-topic">{game.mq.topic}</span>
+                                            <span class="game-meta">
+                                                {game.visibility} · {game.status.toLowerCase()} ·
+                                                {countClaimedStudents(game)}/{game.maxStudents} students
+                                            </span>
+                                        </div>
+                                        <div class="game-actions">
+                                            <button
+                                                type="button"
+                                                class="join-btn"
+                                                data-testid="open-classroom-button"
+                                                onclick={() => goto(`/game/${game.gameId}`)}
+                                            >
+                                                Open
+                                            </button>
+                                            <button
+                                                type="button"
+                                                class="delete-btn"
+                                                data-testid="delete-classroom-button"
+                                                onclick={() => openDeleteModal(game)}
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </li>
                                 {/each}
-                            </div>
-                            {#if hasLocalClaim(game.gameId) || hasOpenStudentSeat(game)}
-                                <button
-                                    type="button"
-                                    class="join-btn"
-                                    data-testid="lobby-join-button"
-                                    onclick={() => enterClassroom(game.gameId)}
-                                >
-                                    {hasLocalClaim(game.gameId) ? 'Resume' : 'Join as student'}
-                                </button>
-                            {/if}
-                        </li>
-                    {/each}
-                </ul>
+                            </ul>
+                        {/if}
+                        <button class="refresh-btn" type="button" onclick={loadMyGames}>Refresh</button>
+                    </section>
+                {/if}
+
+                <section class="open-games">
+                    <h2>Public Classrooms</h2>
+                    {#if loadingGames}
+                        <p class="loading-hint">Loading…</p>
+                    {:else if openGames.length === 0}
+                        <p class="empty-hint">
+                            No public classrooms with open seats. Create one or use an invite link.
+                        </p>
+                    {:else}
+                        <ul class="game-list">
+                            {#each openGames as game (game.gameId)}
+                                <li class="game-row">
+                                    <div class="game-info">
+                                        <span class="game-topic">{game.mq.topic}</span>
+                                        <span class="game-meta">
+                                            {countClaimedStudents(game)}/{game.maxStudents} students ·
+                                            {game.mq.subSkills.length} sub-skills
+                                        </span>
+                                    </div>
+                                    <div class="game-roster">
+                                        {#each game.players as player}
+                                            {#if (game.playerRoles[String(player.slotIndex)] ?? 'student') === 'student'}
+                                                {@const claimed = (game.claimedSlots ?? []).includes(
+                                                    String(player.slotIndex)
+                                                )}
+                                                <span class="slot {claimed ? 'taken' : 'empty'}" title={player.name}>
+                                                    {claimed
+                                                        ? player.name.slice(0, 12) ||
+                                                          `Student ${player.slotIndex + 1}`
+                                                        : 'Empty'}
+                                                </span>
+                                            {/if}
+                                        {/each}
+                                    </div>
+                                    {#if hasLocalClaim(game.gameId) || hasOpenStudentSeat(game)}
+                                        <button
+                                            type="button"
+                                            class="join-btn"
+                                            data-testid="lobby-join-button"
+                                            onclick={() => enterClassroom(game.gameId)}
+                                        >
+                                            {hasLocalClaim(game.gameId) ? 'Resume' : 'Join as student'}
+                                        </button>
+                                    {/if}
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
+                    <button class="refresh-btn" type="button" onclick={loadOpenGames}>Refresh</button>
+                </section>
             {/if}
-            <button class="refresh-btn" type="button" onclick={loadOpenGames}>Refresh</button>
-        </section>
-    {/if}
+        </Panel>
+    </div>
 </main>
 
 <Modal
@@ -386,16 +397,29 @@
 
 <style>
     .home-page {
+        min-height: 100vh;
+        width: 100%;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 2.5rem 1rem;
+        background-image:
+            linear-gradient(145deg, rgba(9, 9, 11, 0.48), rgba(15, 23, 42, 0.32)),
+            var(--home-bg-src);
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+    .home-content {
+        width: min(640px, 100%);
         position: relative;
-        max-width: 640px;
-        margin: 0 auto;
-        padding: 2rem 1rem;
+    }
+    :global(.home-panel) {
         display: flex;
         flex-direction: column;
         gap: 1.5rem;
-    }
-    .home-back {
-        align-self: flex-start;
+        position: relative;
+        padding-top: 2.75rem !important;
     }
     .hero {
         text-align: center;
@@ -403,17 +427,25 @@
     h1 {
         font-size: 2.5rem;
         font-weight: 800;
-        color: oklch(0.72 0.18 210);
+        background: linear-gradient(120deg, oklch(0.78 0.16 210), oklch(0.72 0.2 270));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
     }
     .tagline {
         font-size: 1rem;
-        color: oklch(0.6 0.03 240);
+        color: oklch(0.78 0.03 240);
         margin-top: 0.25rem;
     }
     h2 {
         font-size: 1.1rem;
         font-weight: 600;
         margin-bottom: 0.75rem;
+    }
+    .name-gate {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
     }
     .name-row {
         display: flex;
@@ -466,8 +498,8 @@
         justify-content: space-between;
         align-items: center;
         gap: 0.75rem;
-        background: oklch(0.15 0.01 240);
-        border: 1px solid oklch(0.25 0.02 240);
+        background: rgba(15, 23, 42, 0.45);
+        border: 1px solid oklch(0.32 0.03 240);
         border-radius: 0.5rem;
         padding: 0.75rem 1rem;
         flex-wrap: wrap;
