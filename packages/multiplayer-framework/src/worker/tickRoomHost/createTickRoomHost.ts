@@ -44,7 +44,7 @@ export function createTickRoomHost<
     const storage = ports.doStorage;
     const now = ports.now ?? Date.now;
     const kvThrottleMs = adapter.kvThrottleMs ?? 5000;
-    const doStorageThrottleMs = adapter.doStorageThrottleMs ?? 2000;
+    const doStorageThrottleMs = adapter.doStorageThrottleMs ?? 30_000;
     const jitterWarnMs = adapter.alarmJitterWarnMs ?? 25;
     const idleCheckMs = 1000;
     const log = adapter.roomName;

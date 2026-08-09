@@ -59,7 +59,7 @@ export interface TickRoomAdapter<
      */
     kvThrottleMs?: number;
     /**
-     * Throttle DO storage.put on pure ticks (default 2000ms). Recovery freshness only —
+     * Throttle DO storage.put on pure ticks (default 30000ms). Recovery freshness only —
      * live clients follow the WebSocket action stream. Client actions / resign / finish always persist.
      */
     doStorageThrottleMs?: number;
