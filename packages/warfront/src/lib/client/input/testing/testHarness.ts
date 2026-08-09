@@ -28,6 +28,8 @@ class FakePointerEvent extends Event {
     shiftKey: boolean;
     metaKey: boolean;
     altKey: boolean;
+    pointerId: number;
+    pointerType: string;
 
     constructor(type: string, init: Record<string, unknown> = {}) {
         super(type, { bubbles: true, cancelable: true });
@@ -39,6 +41,8 @@ class FakePointerEvent extends Event {
         this.shiftKey = (init.shiftKey as boolean) ?? false;
         this.metaKey = (init.metaKey as boolean) ?? false;
         this.altKey = (init.altKey as boolean) ?? false;
+        this.pointerId = (init.pointerId as number) ?? 1;
+        this.pointerType = (init.pointerType as string) ?? 'mouse';
     }
 }
 

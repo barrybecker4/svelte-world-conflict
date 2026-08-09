@@ -60,6 +60,8 @@
     let selection = $state<Set<string>>(new Set());
     let placingType = $state<StructureTypeId | null>(null);
     let attackMoveActive = $state(false);
+    let queueOrders = $state(false);
+    let chainPlace = $state(false);
     let showResultOverlay = $state(false);
     let showResignConfirmModal = $state(false);
     let showInstructionsModal = $state(false);
@@ -282,6 +284,10 @@
             onToggleTechTree: () => {
                 if (techTreeOpen) techTreeOpen = false;
                 else if (canCommand()) techTreeOpen = true;
+            },
+            onTouchModifiersChange: (queue, chain) => {
+                queueOrders = queue;
+                chainPlace = chain;
             }
         });
 
@@ -436,6 +442,8 @@
                             {placingType}
                             attackMoveActive={attackMoveActive}
                             commandsEnabled={canCommand()}
+                            {queueOrders}
+                            {chainPlace}
                             onPlaceStructure={handlePlaceStructure}
                             onQueueUnit={handleQueueUnit}
                             onClearQueue={handleClearQueue}
@@ -444,6 +452,9 @@
                             onSetHoldFire={handleSetHoldFire}
                             onStop={() => controller?.stopSelected()}
                             onAttackMove={() => controller?.setAttackMoveMode()}
+                            onToggleQueueOrders={() => controller?.toggleQueueOrders()}
+                            onToggleChainPlace={() => controller?.toggleChainPlace()}
+                            onCancelPlacement={() => controller?.cancelMode()}
                         />
                     {/snippet}
                 </GameInfoPanel>

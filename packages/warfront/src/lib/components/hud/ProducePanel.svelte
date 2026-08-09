@@ -3,6 +3,7 @@
     import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
     import type { StructureState } from '$lib/game/entities/gameTypes';
     import type { StructureIncomeLine } from '$lib/game/ui/commandPanelModel';
+    import { LONG_PRESS_MS } from '$lib/client/input/pointer/touchGestures';
 
     interface Props {
         structure: StructureState;
@@ -28,6 +29,52 @@
 
     const def = $derived(STRUCTURE_TYPES[s.type]);
     const autoBuild = $derived(s.autoBuild ?? []);
+
+    let pressTimer: ReturnType<typeof setTimeout> | null = null;
+    let longPressFired = false;
+    let pressType: UnitTypeId | null = null;
+
+    function clearPress(): void {
+        if (pressTimer !== null) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+        }
+    }
+
+    function onProducePointerDown(type: UnitTypeId, e: PointerEvent): void {
+        if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+        longPressFired = false;
+        pressType = type;
+        clearPress();
+        pressTimer = setTimeout(() => {
+            if (pressType !== type) return;
+            longPressFired = true;
+            onSetAutoBuild(s.id, type);
+        }, LONG_PRESS_MS);
+    }
+
+    function onProducePointerUp(type: UnitTypeId, e: PointerEvent): void {
+        clearPress();
+        if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
+        // Click handler still runs for short taps; suppress queue if long-press fired.
+        if (longPressFired && pressType === type) {
+            e.preventDefault();
+        }
+        pressType = null;
+    }
+
+    function onProducePointerLeave(): void {
+        clearPress();
+        pressType = null;
+    }
+
+    function onProduceClick(type: UnitTypeId): void {
+        if (longPressFired) {
+            longPressFired = false;
+            return;
+        }
+        onQueueUnit(s.id, type);
+    }
 </script>
 
 <div class="selection-info">
@@ -60,8 +107,12 @@
             <button
                 class="build-btn"
                 class:active={autoBuild.includes(type)}
-                title="{unitDef.name} — {unitDef.massCost} mass, {unitDef.energyCost} energy. Click to queue, right-click to toggle auto-build."
-                onclick={() => onQueueUnit(s.id, type)}
+                title="{unitDef.name} — {unitDef.massCost} mass, {unitDef.energyCost} energy. Tap to queue, long-press or right-click to toggle auto-build."
+                onclick={() => onProduceClick(type)}
+                onpointerdown={e => onProducePointerDown(type, e)}
+                onpointerup={e => onProducePointerUp(type, e)}
+                onpointerleave={onProducePointerLeave}
+                onpointercancel={onProducePointerLeave}
                 oncontextmenu={e => {
                     e.preventDefault();
                     onSetAutoBuild(s.id, type);
@@ -87,7 +138,10 @@
             <button class="cmd-btn small" onclick={() => onClearQueue(s.id)}>Clear</button>
         </div>
     {/if}
-    <div class="hint">Right-click a unit to toggle auto-build. Click or right-click the map to set the rally point (double-click empty to deselect).</div>
+    <div class="hint">
+        Tap a unit to queue one. Long-press or right-click to toggle auto-build. Tap or long-press the map to set the
+        rally point.
+    </div>
 {/if}
 
 <style>
@@ -106,7 +160,7 @@
         font-size: 0.72rem;
         font-variant-numeric: tabular-nums;
         color: #94a3b8;
-        display: inline-flex;
+        display: flex;
         align-items: center;
         gap: 0.35rem;
     }
@@ -178,6 +232,7 @@
         color: #e2e8f0;
         cursor: pointer;
         text-align: left;
+        touch-action: manipulation;
     }
     .build-btn:hover:not(:disabled) {
         background: #1c2947;

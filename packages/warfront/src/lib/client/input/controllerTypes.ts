@@ -18,4 +18,6 @@ export interface ControllerHooks {
     /** Fired whenever controller mode changes (placement / attack-move / normal). */
     onModeChange?: (mode: ControllerMode) => void;
     onToggleTechTree?: () => void;
+    /** Sticky Queue / Chain toggles for touch HUD sync. */
+    onTouchModifiersChange?: (queueOrders: boolean, chainPlace: boolean) => void;
 }

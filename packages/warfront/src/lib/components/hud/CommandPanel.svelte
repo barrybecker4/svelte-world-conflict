@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
     import { type UnitTypeId } from '$lib/game/constants/unitTypes';
@@ -19,6 +20,8 @@
         placingType: StructureTypeId | null;
         attackMoveActive?: boolean;
         commandsEnabled?: boolean;
+        queueOrders?: boolean;
+        chainPlace?: boolean;
         onPlaceStructure: (type: StructureTypeId) => void;
         onQueueUnit: (structureId: string, type: UnitTypeId) => void;
         onClearQueue: (structureId: string) => void;
@@ -27,6 +30,9 @@
         onSetHoldFire: (structureIds: string[], holdFire: boolean) => void;
         onStop: () => void;
         onAttackMove: () => void;
+        onToggleQueueOrders?: () => void;
+        onToggleChainPlace?: () => void;
+        onCancelPlacement?: () => void;
     }
 
     let {
@@ -36,6 +42,8 @@
         placingType,
         attackMoveActive = false,
         commandsEnabled = true,
+        queueOrders = false,
+        chainPlace = false,
         onPlaceStructure,
         onQueueUnit,
         onClearQueue,
@@ -43,8 +51,24 @@
         onCancelStructure,
         onSetHoldFire,
         onStop,
-        onAttackMove
+        onAttackMove,
+        onToggleQueueOrders,
+        onToggleChainPlace,
+        onCancelPlacement
     }: Props = $props();
+
+    let coarsePointer = $state(false);
+
+    onMount(() => {
+        if (typeof window === 'undefined' || !window.matchMedia) return;
+        const mq = window.matchMedia('(pointer: coarse)');
+        const sync = () => {
+            coarsePointer = mq.matches;
+        };
+        sync();
+        mq.addEventListener('change', sync);
+        return () => mq.removeEventListener('change', sync);
+    });
 
     const summary = $derived(summarizeSelection(gameState, selection));
     const research = $derived(localSlotIndex !== null ? gameState.research[localSlotIndex] : undefined);
@@ -57,6 +81,8 @@
         !artilleryFire &&
             shouldHideCommandPanelForResearchPlant(summary.structure, summary.unitIds.length, localSlotIndex)
     );
+    const showTouchModifiers = $derived(coarsePointer);
+    const showCancelPlacement = $derived(placingType !== null && !!onCancelPlacement);
 </script>
 
 {#if selection.size > 0 && !hideForResearchPlant}
@@ -79,6 +105,42 @@
                     </button>
                     <button class="cmd-btn" onclick={onStop} title="Stop (S): halt and hold fire until attack or attack-move">Stop</button>
                 </div>
+                {#if showTouchModifiers}
+                    <div class="action-row" data-testid="touch-modifiers">
+                        <button
+                            class="cmd-btn"
+                            class:active={queueOrders}
+                            onclick={() => onToggleQueueOrders?.()}
+                            title="Queue: append the next move/attack order"
+                            data-testid="queue-orders-toggle"
+                        >
+                            Queue
+                        </button>
+                        {#if summary.engineerIds.length > 0}
+                            <button
+                                class="cmd-btn"
+                                class:active={chainPlace}
+                                onclick={() => onToggleChainPlace?.()}
+                                title="Chain: keep placing blueprints after each tap"
+                                data-testid="chain-place-toggle"
+                            >
+                                Chain
+                            </button>
+                        {/if}
+                    </div>
+                {/if}
+                {#if showCancelPlacement}
+                    <div class="action-row">
+                        <button
+                            class="cmd-btn danger"
+                            onclick={() => onCancelPlacement?.()}
+                            title="Cancel structure placement"
+                            data-testid="cancel-placement"
+                        >
+                            Cancel place
+                        </button>
+                    </div>
+                {/if}
                 {#if summary.engineerIds.length > 0}
                     <BuildPalette {unlocked} {placingType} {onPlaceStructure} />
                 {/if}
@@ -176,6 +238,10 @@
         border-color: #38bdf8;
         background: #0c4a6e;
         color: #e0f2fe;
+    }
+    .cmd-btn.danger {
+        border-color: #7f1d1d;
+        color: #fca5a5;
     }
     .cmd-btn:focus-visible {
         outline: 2px solid var(--game-accent, #38bdf8);

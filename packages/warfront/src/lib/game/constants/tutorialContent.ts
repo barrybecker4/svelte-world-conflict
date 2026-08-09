@@ -2,17 +2,18 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Command Your Army',
         content: [
-            'Left-click to select a unit; drag to lasso a group. Double-click selects all of the same type on screen. Ctrl/Cmd+A selects all mobile units.',
-            'With units selected, click or right-click ground to move. Press A then click to attack-move. Right-click an enemy to attack. Hold Shift to queue. Stop (S) halts and holds fire until the next attack order.',
-            'Press Escape (or double-click empty ground) to clear selection.'
+            'Tap or left-click to select a unit; drag to lasso a group. Double-tap/double-click selects all of the same type on screen. Ctrl/Cmd+A selects all mobile units.',
+            'With units selected, tap or click ground to move. Use Attack Move (A or the Move button) then tap the ground to advance while engaging. Long-press or right-click an enemy to attack; long-press or right-click a friendly to assist/repair.',
+            'On touch, turn on Queue in the command panel to append orders. On desktop, hold Shift with right-click to queue. Stop (S) halts and holds fire until the next attack order.',
+            'Press Escape (or double-click empty ground on desktop) to clear selection.'
         ]
     },
     {
         title: 'Camera',
         content: [
-            'Two-finger drag, right-drag, or middle-drag / arrow keys to pan. Pinch or mouse-wheel to zoom.',
+            'Two-finger drag to pan on touch; pinch to zoom. On desktop: right-drag, middle-drag, trackpad scroll, or arrow keys to pan; pinch/Ctrl-wheel or =/- to zoom.',
             'Space or O toggles the full-map overview. F jumps to your HQ.',
-            'Click or drag on the minimap to move the camera.'
+            'Tap/drag on the minimap to move the camera.'
         ]
     },
     {
@@ -26,11 +27,11 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Building',
         content: [
-            'Select an engineer to open the build palette, then click a spot on the map to place the blueprint.',
-            'Hold Shift while placing to chain blueprints; the final click without Shift still adds to the queue.',
-            'Press E or use Select idle engineer in the side panel to cycle idle engineers.',
-            'Engineers construct over time; add more engineers to build faster.',
-            'Factories produce units. Right-click a unit button to toggle auto-build; click or right-click the map to set the rally point (double-click empty to deselect).'
+            'Select an engineer to open the build palette, then place a blueprint on the map.',
+            'On touch: drag to aim (ghost sits above your finger), release to place. Long-press to place and keep placing; use Chain for longer runs. Cancel via Cancel place, the active palette button, or a two-finger tap.',
+            'On desktop: click to place; hold Shift to chain blueprints (the final click without Shift still adds to the queue). Right-click cancels placement.',
+            'Press E or use Select idle engineer in the side panel to cycle idle engineers. Multiple engineers build faster.',
+            'Factories produce units. Tap to queue one; long-press or right-click a unit button to toggle auto-build. Tap or right-click the map to set the rally point.'
         ]
     },
     {

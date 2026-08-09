@@ -135,6 +135,27 @@ export class CameraInput {
         this.panDrag = null;
     }
 
+    /** Pan by screen-pixel delta (two-finger drag). */
+    panByScreenDelta(dx: number, dy: number): void {
+        const camera = this.renderer.camera;
+        camera.x -= dx / camera.zoom;
+        camera.y -= dy / camera.zoom;
+    }
+
+    /** Pinch zoom keeping the world point under a screen position stationary. */
+    pinchZoomAt(factor: number, clientX: number, clientY: number, canvas: HTMLCanvasElement): void {
+        if (Math.abs(factor - 1) < 0.001) return;
+        const rect = canvas.getBoundingClientRect();
+        zoomAt(
+            this.renderer.camera,
+            factor,
+            clientX - rect.left,
+            clientY - rect.top,
+            this.renderer.viewWidth,
+            this.renderer.viewHeight
+        );
+    }
+
     private updateKeyPan(dtSec: number): void {
         const camera = this.renderer.camera;
         const { dx, dy } = panDeltaFromKeys(this.keys, dtSec, camera.zoom);

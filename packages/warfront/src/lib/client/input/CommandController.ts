@@ -35,6 +35,10 @@ export type { ControllerHooks, ControllerMode } from '$lib/client/input/controll
 export class CommandController {
     selection = new Set<string>();
     mode: ControllerMode = { kind: 'normal' };
+    /** Sticky Queue (touch HUD): append orders instead of replacing. */
+    queueOrders = false;
+    /** Sticky Chain (touch HUD): keep placing after each blueprint. */
+    chainPlace = false;
 
     private renderer: WarfrontRenderer;
     private hooks: ControllerHooks;
@@ -135,6 +139,24 @@ export class CommandController {
         this.camera.moveTo(x, y);
     }
 
+    setQueueOrders(on: boolean): void {
+        this.queueOrders = on;
+        this.hooks.onTouchModifiersChange?.(this.queueOrders, this.chainPlace);
+    }
+
+    setChainPlace(on: boolean): void {
+        this.chainPlace = on;
+        this.hooks.onTouchModifiersChange?.(this.queueOrders, this.chainPlace);
+    }
+
+    toggleQueueOrders(): void {
+        this.setQueueOrders(!this.queueOrders);
+    }
+
+    toggleChainPlace(): void {
+        this.setChainPlace(!this.chainPlace);
+    }
+
     private makeHost(): MapPointerHost {
         const self = this;
         return {
@@ -143,6 +165,12 @@ export class CommandController {
             },
             get selection() {
                 return self.selection;
+            },
+            get queueOrders() {
+                return self.queueOrders;
+            },
+            get chainPlace() {
+                return self.chainPlace;
             },
             renderer: this.renderer,
             getState: () => this.hooks.getState(),

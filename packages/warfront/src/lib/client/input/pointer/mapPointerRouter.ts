@@ -3,25 +3,46 @@ import type { ControllerMode } from '$lib/client/input/controllerTypes';
 import { clientToWorld, lassoScreenRect } from '$lib/client/input/pointer/clientToWorld';
 import { isHudTarget, isMapSecondary, isOverCanvas } from '$lib/client/input/pointer/mapHitTest';
 import {
+    applyMultiTouchDown,
+    applyMultiTouchMove,
+    applyMultiTouchUp,
+    clearMultiTouch,
+    createMultiTouchSession,
+    TOUCH_SLOP_PX,
+    type MultiTouchSession
+} from '$lib/client/input/pointer/multiTouchCamera';
+import {
     applyClickSelect,
     applyLassoSelect,
+    DOUBLE_CLICK_MS,
     emptyGroundIntent,
     type ClickSelectMemory
 } from '$lib/client/input/pointer/pointerSelection';
 import { SecondaryGesture } from '$lib/client/input/pointer/secondaryGesture';
+import {
+    cancelLongPress,
+    createLongPressTracker,
+    noteLongPressMove,
+    touchAimClientPoint,
+    type LongPressTracker
+} from '$lib/client/input/pointer/touchGestures';
 import { hasAnySelection, pickAt, splitSelection } from '$lib/client/input/selection';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { VisionGrid } from '$lib/game/simulation/map/vision';
 import { areAllied, isHostile } from '$lib/game/teams/teams';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
-const LASSO_THRESHOLD = 5;
+const LASSO_THRESHOLD = TOUCH_SLOP_PX;
 
 /** Selection / mode / command surface the pointer router drives. */
 export interface MapPointerHost {
     mode: ControllerMode;
     selection: Set<string>;
     renderer: WarfrontRenderer;
+    /** Sticky Queue toggle (touch HUD); OR'd with Shift for context. */
+    queueOrders: boolean;
+    /** Sticky Chain toggle while placing (touch HUD). */
+    chainPlace: boolean;
     getState: () => WarfrontState;
     getVision: () => VisionGrid | null;
     getLocalSlot: () => number | null;
@@ -46,7 +67,13 @@ export class MapPointerRouter {
     private canvas: HTMLCanvasElement;
     private camera: CameraInput;
     private secondary = new SecondaryGesture();
-    private pointerDown: { x: number; y: number; button: number } | null = null;
+    private pointerDown: {
+        x: number;
+        y: number;
+        button: number;
+        pointerId: number;
+        pointerType: string;
+    } | null = null;
     private lassoActive = false;
     private clickMemory: ClickSelectMemory = {
         lastClickAt: Number.NEGATIVE_INFINITY,
@@ -54,9 +81,22 @@ export class MapPointerRouter {
         lastClickUnitType: null
     };
     private cursor = { x: 0, y: 0 };
-    private pendingEmpty: { clientX: number; clientY: number; shiftKey: boolean } | null = null;
+    private pendingEmpty: {
+        clientX: number;
+        clientY: number;
+        shiftKey: boolean;
+        pointerType: string;
+    } | null = null;
     private lastEmptyMoveAt = Number.NEGATIVE_INFINITY;
     private rightPanActive = false;
+    private multi: MultiTouchSession = createMultiTouchSession();
+    /** One-finger gesture suppressed after second finger joins. */
+    private oneFingerAborted = false;
+    private longPress: LongPressTracker | null = null;
+    /** Touch placement already committed by long-press; skip place-on-release. */
+    private touchPlaceCommitted = false;
+    /** Touch double-tap empty/enemy issued context; suppress follow-up primary. */
+    private contextFromTouchDouble = false;
     private detachFns: Array<() => void> = [];
 
     constructor(host: MapPointerHost, camera: CameraInput) {
@@ -65,7 +105,7 @@ export class MapPointerRouter {
         this.canvas = host.renderer.app.canvas;
     }
 
-    /** Cursor used for placement confirm (follows last pointermove). */
+    /** Cursor used for placement confirm (follows last pointermove / touch aim). */
     getCursor(): { x: number; y: number } {
         return this.cursor;
     }
@@ -93,6 +133,7 @@ export class MapPointerRouter {
         on(this.canvas, 'pointerdown', e => this.onPointerDown(e as PointerEvent));
         on(window, 'pointermove', e => this.onPointerMove(e as PointerEvent));
         on(window, 'pointerup', e => this.onPointerUp(e as PointerEvent));
+        on(window, 'pointercancel', e => this.onPointerUp(e as PointerEvent));
         on(this.canvas, 'wheel', e => this.camera.onWheel(e as WheelEvent, this.canvas), {
             passive: false
         });
@@ -101,6 +142,9 @@ export class MapPointerRouter {
     destroy(): void {
         this.pendingEmpty = null;
         this.rightPanActive = false;
+        cancelLongPress(this.longPress);
+        this.longPress = null;
+        clearMultiTouch(this.multi);
         for (const detach of this.detachFns) detach();
         this.detachFns = [];
     }
@@ -113,6 +157,10 @@ export class MapPointerRouter {
         return splitSelection(this.host.getState(), this.host.selection).unitIds.length > 0;
     }
 
+    private effectiveQueue(shiftKey: boolean): boolean {
+        return shiftKey || this.host.queueOrders;
+    }
+
     private onMouseDown(e: MouseEvent): void {
         if (e.button !== 2 || !isMapSecondary(this.canvas, e, e.clientX, e.clientY)) return;
         this.secondary.armSecondary();
@@ -121,17 +169,23 @@ export class MapPointerRouter {
     private onMouseUp(e: MouseEvent): void {
         if (e.button !== 2 || !isMapSecondary(this.canvas, e, e.clientX, e.clientY)) return;
         if (this.rightPanActive) return;
-        this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
+        this.handleSecondary(e.clientX, e.clientY, this.effectiveQueue(e.shiftKey));
     }
 
     private onAuxClick(e: MouseEvent): void {
         if (e.button !== 2 || !isMapSecondary(this.canvas, e, e.clientX, e.clientY)) return;
         if (this.rightPanActive) return;
         e.preventDefault();
-        this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
+        this.handleSecondary(e.clientX, e.clientY, this.effectiveQueue(e.shiftKey));
     }
 
     private onContextMenu(e: MouseEvent): void {
+        // Touch long-press must not open the browser menu or double-fire secondary.
+        if ((e as PointerEvent).pointerType === 'touch' || this.isTouchContextMenu(e)) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
         if (
             !isMapSecondary(this.canvas, e, e.clientX, e.clientY) &&
             !hasAnySelection(this.host.getState(), this.host.selection)
@@ -146,7 +200,12 @@ export class MapPointerRouter {
         }
         e.preventDefault();
         e.stopPropagation();
-        this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
+        this.handleSecondary(e.clientX, e.clientY, this.effectiveQueue(e.shiftKey));
+    }
+
+    private isTouchContextMenu(e: MouseEvent): boolean {
+        // iOS often omits pointerType on contextmenu; suppress when a touch long-press is armed.
+        return this.longPress?.pointerType === 'touch' || this.multi.multiActive;
     }
 
     private onClick(e: MouseEvent): void {
@@ -158,8 +217,14 @@ export class MapPointerRouter {
             return;
         }
 
+        if (this.contextFromTouchDouble) {
+            this.contextFromTouchDouble = false;
+            this.pendingEmpty = null;
+            return;
+        }
+
         if (e.button === 2) {
-            this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
+            this.handleSecondary(e.clientX, e.clientY, this.effectiveQueue(e.shiftKey));
             return;
         }
 
@@ -169,13 +234,31 @@ export class MapPointerRouter {
         this.handleEmptyGroundClick(pending);
     }
 
-    /** Shift+empty clears; shift queues only on the secondary/context path. */
+    /** Shift+empty clears on mouse; sticky Queue queues primary moves. */
     private handleEmptyGroundClick(pending: {
         clientX: number;
         clientY: number;
         shiftKey: boolean;
+        pointerType: string;
     }): void {
         const now = performance.now();
+
+        // Touch double-tap empty → context move (not desktop clear-selection).
+        if (
+            pending.pointerType === 'touch' &&
+            this.hasSelectedUnits() &&
+            now - this.lastEmptyMoveAt < DOUBLE_CLICK_MS
+        ) {
+            this.host.contextCommandAt(
+                pending.clientX,
+                pending.clientY,
+                this.effectiveQueue(pending.shiftKey)
+            );
+            this.contextFromTouchDouble = true;
+            this.lastEmptyMoveAt = now;
+            return;
+        }
+
         const intent = emptyGroundIntent(
             this.host.getState(),
             this.host.selection,
@@ -189,7 +272,7 @@ export class MapPointerRouter {
         }
         if (intent.kind === 'move') {
             const world = this.toWorld(pending.clientX, pending.clientY);
-            this.host.issueGroundCommand(world.x, world.y, false);
+            this.host.issueGroundCommand(world.x, world.y, this.host.queueOrders);
             this.lastEmptyMoveAt = now;
             return;
         }
@@ -227,23 +310,115 @@ export class MapPointerRouter {
         this.host.contextCommandAt(x, y, queue);
     }
 
+    private abortOneFingerGesture(): void {
+        this.oneFingerAborted = true;
+        cancelLongPress(this.longPress);
+        this.longPress = null;
+        this.lassoActive = false;
+        this.pointerDown = null;
+        this.touchPlaceCommitted = false;
+        this.host.renderer.setLasso(null);
+        this.pendingEmpty = null;
+    }
+
     private onPointerDown(e: PointerEvent): void {
         this.canvas.focus?.();
         this.secondary.noteCanvasPoint(e.clientX, e.clientY);
         this.pendingEmpty = null;
         this.secondary.onPointerDown(e.button === 2 || (e.buttons & 2) !== 0);
 
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+            const { abortOneFinger } = applyMultiTouchDown(
+                this.multi,
+                e.pointerId,
+                e.clientX,
+                e.clientY,
+                performance.now()
+            );
+            if (abortOneFinger) {
+                this.abortOneFingerGesture();
+                e.preventDefault();
+                return;
+            }
+        }
+
+        if (this.multi.multiActive) {
+            e.preventDefault();
+            return;
+        }
+
         if (e.button === 1) {
             e.preventDefault();
             this.camera.beginPanDrag(e.clientX, e.clientY);
             return;
         }
-        this.pointerDown = { x: e.clientX, y: e.clientY, button: e.button };
+
+        this.oneFingerAborted = false;
+        this.touchPlaceCommitted = false;
+        this.pointerDown = {
+            x: e.clientX,
+            y: e.clientY,
+            button: e.button,
+            pointerId: e.pointerId,
+            pointerType: e.pointerType || 'mouse'
+        };
         this.lassoActive = false;
+
+        const aim = touchAimClientPoint(e.clientX, e.clientY, this.pointerDown.pointerType);
+        this.cursor = aim;
+        if (this.host.mode.kind === 'placing') {
+            this.host.refreshPlacementPreview(aim.x, aim.y);
+        }
+
+        if (e.button === 0 && (e.pointerType === 'touch' || e.pointerType === 'pen')) {
+            this.armLongPress(e);
+        }
+    }
+
+    private armLongPress(e: PointerEvent): void {
+        cancelLongPress(this.longPress);
+        const pointerId = e.pointerId;
+        const clientX = e.clientX;
+        const clientY = e.clientY;
+        this.longPress = createLongPressTracker(pointerId, clientX, clientY, e.pointerType, () => {
+            if (this.oneFingerAborted || this.multi.multiActive) return;
+            if (this.host.mode.kind === 'placing') {
+                const aim = touchAimClientPoint(clientX, clientY, 'touch');
+                this.cursor = aim;
+                this.host.refreshPlacementPreview(aim.x, aim.y);
+                this.host.confirmPlacement(true);
+                this.touchPlaceCommitted = true;
+                return;
+            }
+            // Context command (RMB). Arm secondary consume path is mouse-only; call directly.
+            this.host.contextCommandAt(clientX, clientY, this.host.queueOrders);
+            this.secondary.tryConsume();
+            this.pendingEmpty = null;
+        });
     }
 
     private onPointerMove(e: PointerEvent): void {
-        this.cursor = { x: e.clientX, y: e.clientY };
+        if (
+            (e.pointerType === 'touch' || e.pointerType === 'pen') &&
+            this.multi.pointers.has(e.pointerId)
+        ) {
+            const result = applyMultiTouchMove(this.multi, e.pointerId, e.clientX, e.clientY);
+            if (result.kind === 'panZoom') {
+                this.camera.panByScreenDelta(result.panDx, result.panDy);
+                this.camera.pinchZoomAt(result.zoomFactor, result.screenX, result.screenY, this.canvas);
+                e.preventDefault();
+                return;
+            }
+        }
+
+        const pointerType = this.pointerDown?.pointerType || e.pointerType || 'mouse';
+        const aim = touchAimClientPoint(
+            e.clientX,
+            e.clientY,
+            this.host.mode.kind === 'placing' ? pointerType : 'mouse'
+        );
+        this.cursor = this.host.mode.kind === 'placing' ? aim : { x: e.clientX, y: e.clientY };
+
         if (isOverCanvas(this.canvas, e.clientX, e.clientY)) {
             this.secondary.noteCanvasPoint(e.clientX, e.clientY);
         }
@@ -252,6 +427,12 @@ export class MapPointerRouter {
 
         this.maybeStartRightPan(e.clientX, e.clientY);
         if (this.rightPanActive) return;
+
+        if (this.oneFingerAborted || this.multi.multiActive) return;
+
+        if (this.longPress && e.pointerId === this.longPress.pointerId) {
+            noteLongPressMove(this.longPress, e.clientX, e.clientY);
+        }
 
         if (this.host.mode.kind === 'placing') {
             this.host.refreshPlacementPreview(this.cursor.x, this.cursor.y);
@@ -269,10 +450,32 @@ export class MapPointerRouter {
         const dy = clientY - down.y;
         if (!this.lassoActive && Math.hypot(dx, dy) <= LASSO_THRESHOLD) return;
         this.lassoActive = true;
+        cancelLongPress(this.longPress);
+        this.longPress = null;
         this.host.renderer.setLasso(lassoScreenRect(this.canvas, down.x, down.y, clientX, clientY));
     }
 
     private onPointerUp(e: PointerEvent): void {
+        if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+            const upResult = applyMultiTouchUp(this.multi, e.pointerId, performance.now());
+            if (upResult.kind === 'twoFingerTap') {
+                if (this.host.mode.kind === 'placing') {
+                    this.host.cancelMode();
+                }
+                this.abortOneFingerGesture();
+                return;
+            }
+            if (upResult.kind === 'continue' || this.multi.multiActive) {
+                return;
+            }
+            if (this.oneFingerAborted) {
+                this.oneFingerAborted = false;
+                cancelLongPress(this.longPress);
+                this.longPress = null;
+                return;
+            }
+        }
+
         if (e.button === 1) {
             this.camera.endPanDrag();
             return;
@@ -281,9 +484,19 @@ export class MapPointerRouter {
         if (this.finishRightPan(e.button)) return;
 
         const down = this.pointerDown;
+        const longFired = this.longPress?.fired === true;
+        cancelLongPress(this.longPress);
+        this.longPress = null;
+
         this.pointerDown = null;
         this.host.renderer.setLasso(null);
         if (!down) return;
+        if (
+            (down.pointerType === 'touch' || down.pointerType === 'pen') &&
+            down.pointerId !== e.pointerId
+        ) {
+            return;
+        }
 
         const rect = this.canvas.getBoundingClientRect();
         if (down.x < rect.left || down.x > rect.right || down.y < rect.top || down.y > rect.bottom) {
@@ -294,13 +507,18 @@ export class MapPointerRouter {
             down.button === 2 || e.button === 2 || this.secondary.secondaryArmed;
 
         if (this.host.mode.kind === 'placing') {
-            this.handlePlacingPointerUp(isSecondary, down.button, e.shiftKey);
+            this.handlePlacingPointerUp(isSecondary, down, e.shiftKey, longFired);
+            return;
+        }
+
+        if (longFired) {
+            // Context already issued at threshold.
             return;
         }
 
         if (isSecondary) {
             if (!this.secondary.suppressNextClick) {
-                this.handleSecondary(e.clientX, e.clientY, e.shiftKey);
+                this.handleSecondary(e.clientX, e.clientY, this.effectiveQueue(e.shiftKey));
             }
             return;
         }
@@ -317,7 +535,7 @@ export class MapPointerRouter {
             return;
         }
 
-        this.handlePrimaryPointerUp(e);
+        this.handlePrimaryPointerUp(e, down.pointerType);
     }
 
     private finishRightPan(button: number): boolean {
@@ -332,15 +550,28 @@ export class MapPointerRouter {
 
     private handlePlacingPointerUp(
         isSecondary: boolean,
-        button: number,
-        shiftKey: boolean
+        down: { button: number; pointerType: string },
+        shiftKey: boolean,
+        longFired: boolean
     ): void {
         if (isSecondary) {
             this.secondary.tryConsume();
             this.host.cancelMode();
-        } else if (button === 0) {
-            this.host.confirmPlacement(shiftKey);
+            return;
         }
+        if (down.button !== 0) return;
+
+        if (down.pointerType === 'touch' || down.pointerType === 'pen') {
+            if (this.touchPlaceCommitted || longFired) {
+                this.touchPlaceCommitted = false;
+                return;
+            }
+            // Place on release; Chain / Shift keep placing.
+            this.host.confirmPlacement(shiftKey || this.host.chainPlace);
+            return;
+        }
+
+        this.host.confirmPlacement(shiftKey || this.host.chainPlace);
     }
 
     private handleAttackMovePointerUp(e: PointerEvent): void {
@@ -357,26 +588,45 @@ export class MapPointerRouter {
             this.host.setMode({ kind: 'normal' });
             return;
         }
-        this.host.issueAttackMoveCommand(world.x, world.y, false);
+        this.host.issueAttackMoveCommand(world.x, world.y, this.host.queueOrders);
         this.host.setMode({ kind: 'normal' });
     }
 
-    private handlePrimaryPointerUp(e: PointerEvent): void {
+    private handlePrimaryPointerUp(e: PointerEvent, pointerType: string): void {
         const world = this.toWorld(e.clientX, e.clientY);
         const slot = this.host.getLocalSlot();
         const state = this.host.getState();
         const picked = pickAt(state, world.x, world.y, slot, this.host.getVision());
         if (picked) {
             if (this.hasSelectedUnits() && slot !== null && isHostile(state, picked.owner, slot)) {
-                this.host.contextCommandAt(e.clientX, e.clientY, e.shiftKey);
-                // Consume so a following trackpad contextmenu cannot double-issue.
+                // Touch double-tap hostile → context (same as primary attack, but queues via sticky).
+                if (
+                    pointerType === 'touch' &&
+                    performance.now() - this.clickMemory.lastClickAt < DOUBLE_CLICK_MS &&
+                    this.clickMemory.lastClickId === picked.id
+                ) {
+                    this.host.contextCommandAt(
+                        e.clientX,
+                        e.clientY,
+                        this.effectiveQueue(e.shiftKey)
+                    );
+                    this.contextFromTouchDouble = true;
+                    this.secondary.tryConsume();
+                    return;
+                }
+                this.host.contextCommandAt(e.clientX, e.clientY, this.effectiveQueue(e.shiftKey));
                 this.secondary.tryConsume();
                 return;
             }
             this.clickSelectAt(e.clientX, e.clientY, e.shiftKey);
             return;
         }
-        this.pendingEmpty = { clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey };
+        this.pendingEmpty = {
+            clientX: e.clientX,
+            clientY: e.clientY,
+            shiftKey: e.shiftKey,
+            pointerType
+        };
     }
 
     private finishLasso(
