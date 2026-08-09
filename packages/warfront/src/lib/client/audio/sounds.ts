@@ -49,17 +49,18 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         volume: EFFECT_VOLUME * 0.8,
         length: 0.25
     },
+    /** Fallback single-shot; AudioSystem layers crack + boom + thump instead. */
     [SOUNDS.EXPLOSION]: {
         type: 'noise',
         volume: VICTORY_VOLUME * 1.35,
-        length: 0.55,
-        rumble: 0.7
+        length: 0.8,
+        rumble: 0.9
     },
     [SOUNDS.EXPLOSION_LARGE]: {
         type: 'noise',
         volume: VICTORY_VOLUME * 1.55,
-        length: 0.9,
-        rumble: 0.82
+        length: 1.15,
+        rumble: 0.94
     },
     [SOUNDS.PLACE]: {
         type: 'sliding',

@@ -116,7 +116,7 @@ describe('projectileFlightPose', () => {
 
 describe('explosionVisual', () => {
     it('shrinks fade as ticks drain', () => {
-        const birth = explosionVisual('medium', 6);
+        const birth = explosionVisual('medium', 10);
         expect(birth.life).toBeCloseTo(0);
         expect(birth.fade).toBeCloseTo(1);
 
@@ -126,9 +126,9 @@ describe('explosionVisual', () => {
     });
 
     it('gives large blasts a longer lifetime', () => {
-        expect(explosionVisual('large', 18).totalTicks).toBe(18);
-        expect(explosionVisual('small', 6).totalTicks).toBe(6);
-        expect(explosionVisual('large', 18).maxRadius).toBeGreaterThan(explosionVisual('small', 6).maxRadius);
+        expect(explosionVisual('large', 30).totalTicks).toBe(30);
+        expect(explosionVisual('small', 10).totalTicks).toBe(10);
+        expect(explosionVisual('large', 30).maxRadius).toBeGreaterThan(explosionVisual('small', 10).maxRadius);
     });
 });
 

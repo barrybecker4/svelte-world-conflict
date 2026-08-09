@@ -186,10 +186,11 @@ export function generateGlowTexture(): Texture {
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d')!;
-    const gradient = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2);
+    const gradient = ctx.createRadialGradient(size / 2, size / 2, 0.5, size / 2, size / 2, size / 2);
     gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    gradient.addColorStop(0.3, 'rgba(255, 255, 255, 0.6)');
-    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    gradient.addColorStop(0.18, 'rgba(255, 245, 200, 0.95)');
+    gradient.addColorStop(0.45, 'rgba(255, 170, 60, 0.55)');
+    gradient.addColorStop(1, 'rgba(255, 80, 20, 0)');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, size, size);
     return Texture.from(canvas);

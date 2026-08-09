@@ -201,9 +201,11 @@ export class ExplosionGlowPool {
                 this.glows.set(explosion.id, glow);
             }
             glow.position.set(explosion.x, explosion.y);
-            glow.scale.set((radius * 2.4) / 32);
-            glow.tint = life < 0.2 ? 0xffffff : life < 0.55 ? 0xffc14d : 0xff6a2a;
-            glow.alpha = fade * (life < 0.25 ? 0.95 : 0.55);
+            // Flash hard at birth, then settle into a wider warm bloom.
+            const flash = life < 0.18 ? 1.35 : life < 0.45 ? 1.05 : 0.85;
+            glow.scale.set((radius * 2.8 * flash) / 32);
+            glow.tint = life < 0.15 ? 0xffffff : life < 0.4 ? 0xffe08a : life < 0.7 ? 0xff8c3b : 0xff4a1a;
+            glow.alpha = fade * (life < 0.2 ? 1 : life < 0.5 ? 0.75 : 0.4);
         }
         for (const [id, glow] of this.glows) {
             if (live.has(id)) continue;
@@ -222,12 +224,57 @@ export class ExplosionGlowPool {
 export function drawExplosionRings(g: Graphics, explosions: readonly ExplosionEvent[]): void {
     for (const explosion of explosions) {
         const { life, radius, fade } = explosionVisual(explosion.size, explosion.ticksRemaining);
-        g.circle(explosion.x, explosion.y, radius).fill({ color: 0xff8c3b, alpha: 0.45 * fade });
-        g.circle(explosion.x, explosion.y, radius * 0.5).fill({ color: 0xffe08a, alpha: 0.75 * fade });
-        g.circle(explosion.x, explosion.y, radius * (0.7 + life * 0.5)).stroke({
-            width: 2.2 * fade,
-            color: 0xffb347,
-            alpha: 0.55 * fade
+        const seed = hashString(explosion.id);
+
+        // Expanding shockwave ahead of the fireball.
+        const shockR = radius * (1.15 + life * 0.55);
+        g.circle(explosion.x, explosion.y, shockR).stroke({
+            width: (2.8 + (1 - life) * 2) * fade,
+            color: 0xffd27a,
+            alpha: 0.5 * fade * (1 - life * 0.35)
         });
+
+        // Outer fire + bright core.
+        g.circle(explosion.x, explosion.y, radius).fill({ color: 0xff6a2a, alpha: 0.5 * fade });
+        g.circle(explosion.x, explosion.y, radius * 0.55).fill({ color: 0xffc14d, alpha: 0.7 * fade });
+        g.circle(explosion.x, explosion.y, radius * 0.22).fill({
+            color: 0xfff6c8,
+            alpha: Math.min(1, fade * (life < 0.25 ? 1.15 : 0.85))
+        });
+
+        // Debris spikes — strongest early, then taper.
+        const spikeFade = fade * Math.max(0, 1 - life * 1.15);
+        if (spikeFade > 0.05) {
+            const spikeCount = explosion.size === 'large' ? 10 : explosion.size === 'medium' ? 8 : 7;
+            const spin = ((seed % 360) * Math.PI) / 180;
+            for (let i = 0; i < spikeCount; i++) {
+                const a = spin + (i / spikeCount) * Math.PI * 2;
+                const len = radius * (i % 2 === 0 ? 1.35 : 0.95) * (0.85 + life * 0.4);
+                const inner = radius * 0.2;
+                g.moveTo(explosion.x + Math.cos(a) * inner, explosion.y + Math.sin(a) * inner)
+                    .lineTo(explosion.x + Math.cos(a) * len, explosion.y + Math.sin(a) * len)
+                    .stroke({
+                        width: explosion.size === 'large' ? 2.6 : 2,
+                        color: i % 2 === 0 ? 0xffb347 : 0xffe08a,
+                        alpha: spikeFade * (i % 2 === 0 ? 0.85 : 0.55)
+                    });
+            }
+        }
+
+        // Soft smoke puffs drifting outward after the flash.
+        if (life > 0.2) {
+            const smokeFade = fade * Math.min(1, (life - 0.2) / 0.5) * 0.55;
+            const puffCount = explosion.size === 'large' ? 5 : 4;
+            for (let i = 0; i < puffCount; i++) {
+                const a = (((seed + i * 97) % 360) * Math.PI) / 180;
+                const dist = radius * (0.55 + ((seed + i * 41) % 40) / 100 + life * 0.35);
+                const pr = radius * (0.22 + ((seed + i * 13) % 20) / 100);
+                g.circle(
+                    explosion.x + Math.cos(a) * dist,
+                    explosion.y + Math.sin(a) * dist,
+                    pr
+                ).fill({ color: 0x3a2e24, alpha: smokeFade });
+            }
+        }
     }
 }

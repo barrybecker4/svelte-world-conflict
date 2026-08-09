@@ -591,7 +591,8 @@ export class WarfrontRenderer {
             if (this.seenExplosions.has(explosion.id)) continue;
             this.seenExplosions.add(explosion.id);
             const scale =
-                (explosion.size === 'large' ? 2.2 : explosion.size === 'medium' ? 1.2 : 0.75) * DECAL_RESOLUTION;
+                (explosion.size === 'large' ? 2.6 : explosion.size === 'medium' ? 1.45 : 1.05) *
+                DECAL_RESOLUTION;
             const rotation = (hashString(explosion.id) % 628) / 100;
             if (fadeMs === null) {
                 this.renderScorchStamp(explosion.x, explosion.y, scale, rotation, 1, false);

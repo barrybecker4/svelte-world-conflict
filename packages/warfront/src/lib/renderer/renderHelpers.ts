@@ -77,10 +77,10 @@ export function explosionVisual(
     size: 'small' | 'medium' | 'large',
     ticksRemaining: number
 ): ExplosionVisual {
-    const maxRadius = size === 'large' ? 64 : size === 'medium' ? 34 : 22;
-    const totalTicks = size === 'large' ? 18 : 6;
+    const maxRadius = size === 'large' ? 80 : size === 'medium' ? 48 : 34;
+    const totalTicks = size === 'large' ? 30 : 10;
     const life = 1 - ticksRemaining / totalTicks;
-    const radius = maxRadius * (0.35 + life * 0.65);
+    const radius = maxRadius * (0.28 + life * 0.72);
     const fade = Math.max(0, 1 - life);
     return { life, radius, fade, maxRadius, totalTicks };
 }

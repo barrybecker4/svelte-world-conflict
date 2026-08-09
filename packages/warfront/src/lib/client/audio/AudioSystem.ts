@@ -25,7 +25,11 @@ export class AudioSystem extends ConfigDrivenAudioSystem<SoundType> {
     override async playSound(soundType: SoundType | string): Promise<void> {
         if (!this.getIsEnabled()) return;
 
-        if (soundType === SOUNDS.LIGHTNING) {
+        if (
+            soundType === SOUNDS.LIGHTNING ||
+            soundType === SOUNDS.EXPLOSION ||
+            soundType === SOUNDS.EXPLOSION_LARGE
+        ) {
             await this.initializeAudio();
             if (this.audioContext?.state === 'suspended') {
                 try {
@@ -34,7 +38,9 @@ export class AudioSystem extends ConfigDrivenAudioSystem<SoundType> {
                     return;
                 }
             }
-            this.playLightningStrike();
+            if (soundType === SOUNDS.LIGHTNING) this.playLightningStrike();
+            else if (soundType === SOUNDS.EXPLOSION_LARGE) this.playExplosionBurst(true);
+            else this.playExplosionBurst(false);
             return;
         }
 
@@ -64,6 +70,34 @@ export class AudioSystem extends ConfigDrivenAudioSystem<SoundType> {
             volume: VOLUME_LEVELS.VICTORY * 1.05,
             length: 0.55,
             rumble: 0.72
+        });
+    }
+
+    /**
+     * Layered blast: brief crack + dark boom body + sub thump.
+     * A lone mid-rumble noise burst reads thin / tinny on speakers.
+     */
+    private playExplosionBurst(large: boolean): void {
+        const victory = VOLUME_LEVELS.VICTORY;
+        const effect = VOLUME_LEVELS.EFFECT;
+        this.playSoundConfig({
+            type: 'noise',
+            volume: victory * (large ? 0.7 : 0.5),
+            length: large ? 0.1 : 0.07,
+            rumble: 0.12
+        });
+        this.playSoundConfig({
+            type: 'noise',
+            volume: victory * (large ? 1.55 : 1.35),
+            length: large ? 1.15 : 0.8,
+            rumble: large ? 0.94 : 0.9
+        });
+        this.playSoundConfig({
+            type: 'sliding',
+            startFreq: large ? 95 : 130,
+            endFreq: large ? 28 : 38,
+            volume: effect * (large ? 2.4 : 1.9),
+            length: large ? 0.5 : 0.38
         });
     }
 

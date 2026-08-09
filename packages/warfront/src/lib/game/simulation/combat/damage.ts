@@ -11,7 +11,8 @@ import { unblockCells } from '$lib/game/simulation/map/placement';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
 import { areAllied, isHostile } from '$lib/game/teams/teams';
 
-const EXPLOSION_TICKS = 6;
+/** Live blast duration (~10Hz). Large lasts 3× for HQ / big shells. */
+const EXPLOSION_TICKS = 10;
 /** Ticks of no absorption before shield pool starts regenerating (~2s at 10Hz). */
 export const SHIELD_QUIET_TICKS_BEFORE_REGEN = 20;
 /** Fraction of max pool restored per second while regenerating. */
