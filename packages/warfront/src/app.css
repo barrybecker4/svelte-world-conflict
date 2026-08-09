@@ -12,10 +12,13 @@
 
 html {
     height: 100%;
+    /* Block macOS trackpad swipe-to-navigate while playing (two-finger pan). */
+    overscroll-behavior: none;
 }
 
 body {
     min-height: 100%;
     background: var(--bg-page);
     color: var(--text-primary);
+    overscroll-behavior: none;
 }
