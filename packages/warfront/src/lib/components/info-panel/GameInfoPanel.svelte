@@ -1,9 +1,9 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
+    import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { listIdleEngineers, listIdleFactories } from '$lib/client/input/selection';
     import { playerCanCommand } from '$lib/game/ui/matchCommand';
-    import { matchStatusLabel } from '$lib/game/ui/matchStatus';
     import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { VERSION } from '$lib/version';
@@ -15,13 +15,13 @@
         isSpectating: boolean;
         hasResigned?: boolean;
         isConnected?: boolean;
-        countdownText?: string;
         onResign?: () => void;
         onLeave?: () => void;
         onShowInstructions?: () => void;
         onSelectFreeEngineer?: () => void;
         onSelectIdleFactory?: () => void;
         onToggleTechTree?: () => void;
+        onGameSpeedChange?: (speed: number) => void;
         techTreeOpen?: boolean;
         /** Rendered directly under the players list (e.g. build/command palette). */
         afterPlayers?: Snippet;
@@ -33,24 +33,24 @@
         isSpectating,
         hasResigned = false,
         isConnected = false,
-        countdownText = '',
         onResign = undefined,
         onLeave = undefined,
         onShowInstructions = undefined,
         onSelectFreeEngineer = undefined,
         onSelectIdleFactory = undefined,
         onToggleTechTree = undefined,
+        onGameSpeedChange = undefined,
         techTreeOpen = false,
         afterPlayers
     }: Props = $props();
 
     let showFeedbackDialog = $state(false);
 
+    const speedCfg = WARFRONT_CONSTANTS.CONFIG.GAME_SPEED;
     const localPlayer = $derived(
         localSlotIndex !== null ? gameState.players.find(p => p.slotIndex === localSlotIndex) : null
     );
     const isFinished = $derived(gameState.phase === 'finished');
-    const statusLabel = $derived(matchStatusLabel(gameState, countdownText));
     const hasFreeEngineer = $derived(listIdleEngineers(gameState, localSlotIndex).length > 0);
     const canSelectFreeEngineer = $derived(
         !!onSelectFreeEngineer && !isSpectating && localSlotIndex !== null && hasFreeEngineer && !isFinished
@@ -63,27 +63,26 @@
         playerCanCommand(gameState.phase, localSlotIndex, hasResigned, isSpectating)
     );
     const showTechTreeButton = $derived(!!onToggleTechTree && (canCommand || techTreeOpen));
+    const showQuickActions = $derived(
+        (!!onSelectFreeEngineer && !isSpectating) ||
+            (!!onSelectIdleFactory && !isSpectating) ||
+            showTechTreeButton
+    );
+    const showGameSpeed = $derived(
+        !!onGameSpeedChange &&
+            !isFinished &&
+            gameState.players.filter(p => !p.isAI).length === 1
+    );
+    const gameSpeed = $derived(gameState.gameplaySettings.gameSpeed);
 </script>
 
 <div class="panel">
-    <div class="status-section">
-        <span class="status-label">MATCH STATUS</span>
-        <span class="status-value">{statusLabel}</span>
-        {#if isSpectating && !isFinished}
-            <span class="spectate-banner">Eliminated — spectating</span>
-        {/if}
-    </div>
+    {#if isSpectating && !isFinished}
+        <span class="spectate-banner">Eliminated — spectating</span>
+    {/if}
 
-    {#if localPlayer}
-        <div class="my-stats">
-            <h3>Your Force</h3>
-            <div class="my-stats-row">
-                <span class="player-dot" style="background: {localPlayer.color}"></span>
-                <span class="my-name">{localPlayer.name}</span>
-            </div>
-            <span class="my-hp-text">
-                Built: {localPlayer.unitsBuilt} · Killed: {localPlayer.unitsKilled} · Lost: {localPlayer.unitsLost}
-            </span>
+    {#if showQuickActions}
+        <div class="quick-actions">
             {#if onSelectFreeEngineer && !isSpectating}
                 <Button
                     variant="secondary"
@@ -122,6 +121,23 @@
                     Tech Tree
                 </Button>
             {/if}
+        </div>
+    {/if}
+
+    {#if showGameSpeed}
+        <div class="speed-row">
+            <label for="in-game-speed">Game speed</label>
+            <input
+                id="in-game-speed"
+                type="range"
+                min={speedCfg.min}
+                max={speedCfg.max}
+                step={speedCfg.step}
+                value={gameSpeed}
+                oninput={e => onGameSpeedChange?.(Number((e.target as HTMLInputElement).value))}
+                data-testid="in-game-speed-slider"
+            />
+            <span class="speed-value">{gameSpeed}x</span>
         </div>
     {/if}
 
@@ -180,46 +196,31 @@
         min-width: 14rem;
         min-height: 100%;
     }
-    .status-section {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-    .status-label {
-        font-size: 0.65rem;
-        color: var(--text-secondary);
-        letter-spacing: 0.05em;
-    }
-    .status-value {
-        font-size: 0.9rem;
-        color: var(--game-accent);
-    }
     .spectate-banner {
         font-size: 0.8rem;
         color: #fbbf24;
     }
-    .my-stats h3 {
-        font-size: 0.75rem;
-        color: var(--text-secondary);
-        margin: 0 0 0.35rem;
-    }
-    .my-stats-row {
+    .quick-actions {
         display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .speed-row {
+        display: grid;
+        grid-template-columns: 5.5rem 1fr 2.5rem;
         align-items: center;
         gap: 0.5rem;
-        margin-bottom: 0.25rem;
-    }
-    .player-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-    }
-    .my-name {
-        font-weight: 600;
-    }
-    .my-hp-text {
-        font-size: 0.8rem;
+        font-size: 0.85rem;
         color: var(--text-secondary);
+    }
+    .speed-row input[type='range'] {
+        accent-color: var(--game-accent);
+        min-width: 0;
+    }
+    .speed-value {
+        text-align: right;
+        color: var(--game-accent);
+        font-variant-numeric: tabular-nums;
     }
     .after-players {
         display: flex;
@@ -228,7 +229,7 @@
     }
     :global(.select-idle-btn) {
         width: 100%;
-        margin-top: 0.5rem;
+        margin-top: 0;
     }
     .action-section {
         padding-top: 0.75rem;

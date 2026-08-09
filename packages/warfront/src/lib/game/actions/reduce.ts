@@ -1,4 +1,5 @@
 import { isStationaryArtillery, STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import {
@@ -99,6 +100,16 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
                     if (action.holdFire) structure.targetId = null;
                 }
             }
+            break;
+        }
+        case 'setGameSpeed': {
+            const humans = state.players.filter(p => !p.isAI).length;
+            if (humans !== 1) break;
+            const speedCfg = WARFRONT_CONSTANTS.CONFIG.GAME_SPEED;
+            state.gameplaySettings.gameSpeed = Math.min(
+                speedCfg.max,
+                Math.max(speedCfg.min, action.gameSpeed)
+            );
             break;
         }
         case 'tickFrame':

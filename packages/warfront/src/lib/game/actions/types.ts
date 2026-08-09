@@ -30,6 +30,7 @@ export type WarfrontAction =
     | { type: 'setRally'; slotIndex: number; structureId: string; x: number; y: number }
     | { type: 'setResearchProject'; slotIndex: number; projectId: ResearchProjectId; active: boolean }
     | { type: 'setHoldFire'; slotIndex: number; structureIds: string[]; holdFire: boolean }
+    | { type: 'setGameSpeed'; gameSpeed: number }
     | { type: 'tickFrame' }
     | { type: 'resign'; slotIndex: number }
     | { type: 'idleTimeout' };

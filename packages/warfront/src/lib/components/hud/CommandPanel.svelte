@@ -75,7 +75,7 @@
                         onclick={onAttackMove}
                         title="Attack-move (A): then click the ground. Empty ground clicks move without engaging."
                     >
-                        Attack Move
+                        Move
                     </button>
                     <button class="cmd-btn" onclick={onStop} title="Stop (S): halt and hold fire until attack or attack-move">Stop</button>
                 </div>

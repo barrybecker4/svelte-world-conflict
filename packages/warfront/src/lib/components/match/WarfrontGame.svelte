@@ -381,7 +381,6 @@
                     {isSpectating}
                     {hasResigned}
                     {isConnected}
-                    {countdownText}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
                     onLeave={handleLeave}
                     onShowInstructions={() => {
@@ -391,6 +390,7 @@
                     onSelectFreeEngineer={() => controller?.selectNextIdleEngineer()}
                     onSelectIdleFactory={() => controller?.selectNextIdleFactory()}
                     onToggleTechTree={toggleTechTree}
+                    onGameSpeedChange={speed => submit({ type: 'setGameSpeed', gameSpeed: speed })}
                     {techTreeOpen}
                 >
                     {#snippet afterPlayers()}

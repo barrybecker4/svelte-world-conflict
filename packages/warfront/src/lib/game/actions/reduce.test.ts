@@ -374,4 +374,28 @@ describe('reduceWarfront', () => {
 
         expect(state.research[0]!.active).toContain('landHealth1');
     });
+
+    it('setGameSpeed updates and clamps for exactly one human', () => {
+        const state = makePlayingState(2);
+        state.players[1]!.isAI = true;
+        const speedCfg = WARFRONT_CONSTANTS.CONFIG.GAME_SPEED;
+
+        reduceWarfront(state, { type: 'setGameSpeed', gameSpeed: 1.5 });
+        expect(state.gameplaySettings.gameSpeed).toBe(1.5);
+
+        reduceWarfront(state, { type: 'setGameSpeed', gameSpeed: 99 });
+        expect(state.gameplaySettings.gameSpeed).toBe(speedCfg.max);
+
+        reduceWarfront(state, { type: 'setGameSpeed', gameSpeed: 0.01 });
+        expect(state.gameplaySettings.gameSpeed).toBe(speedCfg.min);
+    });
+
+    it('setGameSpeed is ignored when more than one human is present', () => {
+        const state = makePlayingState(2);
+        const before = state.gameplaySettings.gameSpeed;
+
+        reduceWarfront(state, { type: 'setGameSpeed', gameSpeed: 2 });
+
+        expect(state.gameplaySettings.gameSpeed).toBe(before);
+    });
 });
