@@ -4,12 +4,27 @@ Supreme Commander–inspired land RTS for 1–8 players (humans or AI). Build ba
 
 ## Development
 
+Usual setup — **two terminals**:
+
 ```bash
-# From repo root (requires shared WebSocket worker on 8787)
+# Terminal 1 (repo root) — shared WebSocket worker for lobby notify
+npm run dev:websocket
+
+# Terminal 2 — warfront app (Vite + Pages/KV + room worker)
+cd packages/warfront && npm run dev
+# or from repo root: npm run dev -w warfront
+```
+
+App: http://localhost:5186 · Room worker: http://127.0.0.1:8793
+
+Optional shortcuts:
+
+```bash
+# One terminal instead of two (starts websocket + warfront together)
 npm run dev:full -w warfront
 
-# Or warfront stack only (Vite 5186 + Pages KV + room worker 8793)
-npm run dev -w warfront
+# Solo / AI-only: skip the room worker (sim runs in the browser)
+npm run dev:local -w warfront
 ```
 
 ## Architecture
