@@ -8,7 +8,12 @@ export interface RenderOverrides {
     localMallet?: { slotIndex: number; x: number; y: number };
     /** Speculative puck after local hit. */
     speculativePuck?: { x: number; y: number; vx: number; vy: number };
+    /** Client-side flash for the goal that just scored (matches score SFX). */
+    goalFlash?: { slotIndex: number; startedAt: number; durationMs: number };
 }
+
+/** Goal flash duration aligned with the score chime (~0.45s). */
+export const GOAL_FLASH_MS = 550;
 
 function computeViewScale(
     canvasW: number,
@@ -58,8 +63,19 @@ export function drawArenaFrame(
     }
 
     // Goal end-zone tints + mouth markers (readable at top/bottom)
+    const flash = overrides.goalFlash;
+    let flashIntensity = 0;
+    if (flash) {
+        const elapsed = performance.now() - flash.startedAt;
+        if (elapsed >= 0 && elapsed < flash.durationMs) {
+            const t = elapsed / flash.durationMs;
+            // Two bright pulses then fade — readable even on a fast puck
+            flashIntensity = (1 - t) * (0.55 + 0.45 * Math.abs(Math.sin(t * Math.PI * 4)));
+        }
+    }
     for (const g of table.goals) {
-        drawGoalZone(ctx, g, gameState, scale);
+        const pulse = flash?.slotIndex === g.slotIndex ? flashIntensity : 0;
+        drawGoalZone(ctx, g, gameState, scale, pulse);
     }
 
     // Walls
@@ -112,13 +128,15 @@ function drawGoalZone(
     ctx: CanvasRenderingContext2D,
     g: GoalDef,
     gameState: WebHockeyState,
-    scale: number
+    scale: number,
+    flashIntensity = 0
 ): void {
     const player = gameState.players.find(p => p.slotIndex === g.slotIndex);
     const color = g.sealed ? '#64748b' : (player?.color ?? '#e2e8f0');
+    const flash = Math.max(0, Math.min(1, flashIntensity));
 
-    // Soft crease toward center
-    const depth = 48;
+    // Soft crease toward center (brightens on score)
+    const depth = 48 + flash * 18;
     const ix = -g.outwardX * depth;
     const iy = -g.outwardY * depth;
     ctx.beginPath();
@@ -127,21 +145,43 @@ function drawGoalZone(
     ctx.lineTo(g.bx + ix, g.by + iy);
     ctx.lineTo(g.ax + ix, g.ay + iy);
     ctx.closePath();
-    ctx.fillStyle = g.sealed ? 'rgba(100,116,139,0.25)' : hexToRgba(color, 0.22);
+    const baseAlpha = g.sealed ? 0.25 : 0.22;
+    ctx.fillStyle = g.sealed
+        ? `rgba(100,116,139,${baseAlpha + flash * 0.35})`
+        : hexToRgba(color, baseAlpha + flash * 0.55);
     ctx.fill();
 
-    // Goal mouth
+    // Goal mouth (+ glow when scored into)
     ctx.beginPath();
     ctx.moveTo(g.ax, g.ay);
     ctx.lineTo(g.bx, g.by);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 14 / scale;
+    if (flash > 0.02) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = (28 + flash * 40) / scale;
+        ctx.strokeStyle = hexToRgba('#ffffff', 0.35 + flash * 0.65);
+        ctx.lineWidth = (14 + flash * 16) / scale;
+    } else {
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 14 / scale;
+    }
     ctx.lineCap = 'butt';
     ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Colored mouth on top of white flash so player identity stays clear
+    if (flash > 0.02) {
+        ctx.beginPath();
+        ctx.moveTo(g.ax, g.ay);
+        ctx.lineTo(g.bx, g.by);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = (10 + flash * 8) / scale;
+        ctx.stroke();
+    }
 
     // Outer posts
     ctx.fillStyle = color;
-    const pr = 5;
+    const pr = 5 + flash * 4;
     ctx.beginPath();
     ctx.arc(g.ax, g.ay, pr, 0, Math.PI * 2);
     ctx.arc(g.bx, g.by, pr, 0, Math.PI * 2);

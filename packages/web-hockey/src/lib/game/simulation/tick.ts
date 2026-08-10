@@ -25,7 +25,7 @@ function intensityFromSpeed(speed: number): number {
 
 function handleScore(state: WebHockeyState, goalSlot: number): boolean {
     const ended = applyGoalScoring(state, goalSlot, state.lastTouchSlot);
-    state.sfxEvents.push({ kind: 'goal' });
+    state.sfxEvents.push({ kind: 'goal', slotIndex: goalSlot });
     if (!ended) {
         beginFaceoff(state);
     }

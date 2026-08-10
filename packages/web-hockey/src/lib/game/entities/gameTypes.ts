@@ -107,7 +107,7 @@ export interface WebHockeyState {
     sfxEvents: SfxEvent[];
     eliminated: number[];
     winnerId?: number;
-    endReason?: 'idle_timeout';
+    endReason?: 'idle_timeout' | 'no_humans';
     tick: number;
     rngSeed: string;
     rngState: unknown;
@@ -118,7 +118,8 @@ export interface WebHockeyState {
 export type SfxEvent =
     | { kind: 'wall'; intensity: number }
     | { kind: 'mallet'; intensity: number }
-    | { kind: 'goal' };
+    /** `slotIndex` is the goal that was scored into. */
+    | { kind: 'goal'; slotIndex: number };
 
 export interface PendingGameData {
     status: 'PENDING';

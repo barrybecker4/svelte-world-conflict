@@ -108,5 +108,23 @@ describe('reduce', () => {
         expect(state.mallets[1]?.active).toBe(false);
         expect(state.table.goals.find(g => g.slotIndex === 1)?.sealed).toBe(true);
         expect(state.eliminated).toContain(1);
+        expect(state.phase).toBe('playing');
+    });
+
+    it('ends the match when the last human resigns', () => {
+        const state = createInitialState(
+            'g5',
+            [
+                { slotIndex: 0, name: 'A', color: '#f00', isAI: false },
+                { slotIndex: 1, name: 'B', color: '#0f0', isAI: true },
+                { slotIndex: 2, name: 'C', color: '#00f', isAI: true }
+            ],
+            { tableSize: 3, scoreTo: 7 }
+        );
+        state.phase = 'playing';
+        reduceWebHockey(state, { type: 'resign', slotIndex: 0 });
+        expect(state.phase).toBe('finished');
+        expect(state.endReason).toBe('no_humans');
+        expect(state.winnerId).toBeUndefined();
     });
 });

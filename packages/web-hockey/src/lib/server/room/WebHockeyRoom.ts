@@ -20,6 +20,7 @@ export const WebHockeyRoom = defineTickRoomDurableObject<
     isQuiescent: isWebHockeyQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
     parseClientAction,
+    resignOnDisconnect: true,
     idleTimeout: {
         presenceMs: WEB_HOCKEY_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
         actionMs: WEB_HOCKEY_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,

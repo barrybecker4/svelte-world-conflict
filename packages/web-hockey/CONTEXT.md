@@ -14,6 +14,7 @@
 - **2 players:** classic last-touch scoring (own goal credits opponent).
 - **3+ players:** last-touch into own goal → every other active player +1; into another's goal → scorer +1, victim −1 (negatives allowed).
 - Resign / disconnect eliminates the seat and **seals** that goal as a wall.
+- When the **last human** leaves (resign or disconnect), the match ends immediately — AI does not keep playing alone.
 - Idle: **10s** with no human mallet movement ends the match (AI/puck motion do not reset).
 
 ## Technical

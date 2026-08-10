@@ -32,6 +32,7 @@
         applyMalletImpulse,
         findWinningMalletHit
     } from '$lib/game/physics/puckPhysics';
+    import { GOAL_FLASH_MS } from '$lib/game/rendering/arenaFrame';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -61,6 +62,7 @@
     let roomError = $state<string | null>(null);
     let localMallet = $state<{ x: number; y: number } | null>(null);
     let speculativePuck = $state<{ x: number; y: number; vx: number; vy: number } | null>(null);
+    let goalFlash = $state<{ slotIndex: number; startedAt: number; durationMs: number } | null>(null);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let sampleThrottle = 0;
 
@@ -86,7 +88,8 @@
             localMallet && localSlotIndex !== null
                 ? { slotIndex: localSlotIndex, x: localMallet.x, y: localMallet.y }
                 : undefined,
-        speculativePuck: speculativePuck ?? undefined
+        speculativePuck: speculativePuck ?? undefined,
+        goalFlash: goalFlash ?? undefined
     });
 
     function submitAction(action: WebHockeyAction) {
@@ -165,6 +168,11 @@
                 audioSystem.playScaled(SOUNDS.MALLET_HIT, ev.intensity);
             } else if (ev.kind === 'goal') {
                 void audioSystem.playSound(SOUNDS.SCORE);
+                goalFlash = {
+                    slotIndex: ev.slotIndex,
+                    startedAt: performance.now(),
+                    durationMs: GOAL_FLASH_MS
+                };
             }
         }
     }
@@ -306,6 +314,8 @@
             <div class="result-card">
                 {#if latestState.endReason === 'idle_timeout'}
                     <h2>Match ended (idle)</h2>
+                {:else if latestState.endReason === 'no_humans'}
+                    <h2>Match ended (no players left)</h2>
                 {:else if winnerName}
                     <h2>{winnerName} wins!</h2>
                 {:else}
