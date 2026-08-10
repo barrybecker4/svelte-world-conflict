@@ -34,6 +34,17 @@ Seq gaps during ACTIVE play recover via a client `requestSnapshot` message on th
 
 Client wire-up (connect + ping, apply `gameSnapshot` / `gameAction`, single-flight gap recovery) lives in `createTickRoomMatchSession` (`multiplayer-framework/client`). **Game packages** inject room + sync adapters and error copy; presentation (vision, FX, overlays) stays outside. See platform CONTEXT — **Tick Room Match Session**.
 
+## Amendment — client-driven tick sync (2026-08)
+
+For `tickDrive: 'client'`, the host is an action relay that stamps `atTick` and fans out actions; clients run local ticks. Sync rules in the match session:
+
+1. Buffer actions with `atTick > simTick`; apply when local sim reaches that tick (before `tickFrame`).
+2. Apply immediately when `atTick === simTick`.
+3. If `atTick < simTick`, **do not** late-apply into current state — single-flight `requestSnapshot` so the client adopts host action-log rebuild (same authority as checksum mismatch).
+4. When behind host wall clock (`matchStartAt` + `tickMs`), burst local catch-up ticks (capped) rather than leaving inputs visually stale.
+
+Match completion remains host-verified via action-log replay on `reportFinished`.
+
 ## Amendment — Tick Room Pages Client + Storage (2026-07)
 
 Pages-side room HTTP (`createTickRoomPagesClient`) and hybrid PENDING/ACTIVE/COMPLETED persistence (`createTickRoomPagesStorage`) live in `multiplayer-framework/server`. **Game packages** keep thin `*RoomClient` adapters, seat ops, open/active lists, stale scan, and `deleteGame`. Optional `onAfterSave` covers cache/stats/completed logging. See platform CONTEXT — **Tick Room Pages Client** / **Tick Room Pages Storage**.

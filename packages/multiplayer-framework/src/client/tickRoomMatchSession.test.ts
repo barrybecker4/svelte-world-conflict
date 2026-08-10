@@ -7,8 +7,10 @@ import {
 import type { ActionSyncApplyResult } from '../shared/sync';
 import type { GameActionMessage, GameSnapshotMessage } from '../shared/sync';
 
-type TestState = { phase: string; actionSeq: number; tick?: number };
-type TestAction = { type: 'tickFrame' };
+type TestState = { phase: string; actionSeq: number; tick?: number; score?: number };
+type TestAction =
+    | { type: 'tickFrame' }
+    | { type: 'bump'; atTick?: number; scoreDelta?: number };
 
 function createFakeRoom(): TickRoomMatchRoomPort<TestState, TestAction> & {
     emitSnapshot: (msg: GameSnapshotMessage<TestState>) => void;
@@ -70,11 +72,19 @@ function createFakeSync(initial?: TestState): TickRoomMatchSyncPort<TestState, T
         applyAction: vi.fn(() => applyResult),
         advanceSeq: vi.fn(() => 'ok' as ActionSyncApplyResult),
         applyLocalAction: vi.fn((action: TestAction) => {
-            if (sync.state && action.type === 'tickFrame') {
+            if (!sync.state) return;
+            if (action.type === 'tickFrame') {
                 sync.state = {
                     ...sync.state,
-                    actionSeq: sync.state.actionSeq,
-                    tick: ((sync.state as TestState & { tick?: number }).tick ?? 0) + 1
+                    tick: (sync.state.tick ?? 0) + 1
+                };
+                return;
+            }
+            if (action.type === 'bump') {
+                sync.state = {
+                    ...sync.state,
+                    actionSeq: sync.state.actionSeq + 1,
+                    score: (sync.state.score ?? 0) + (action.scoreDelta ?? 1)
                 };
             }
         }),
@@ -83,9 +93,68 @@ function createFakeSync(initial?: TestState): TickRoomMatchSyncPort<TestState, T
     return sync;
 }
 
+function clientDriveConfig(overrides?: {
+    defaultChecksumIntervalTicks?: number;
+    maxCatchUpTicks?: number;
+}) {
+    return {
+        getSimTick: (s: TestState) => s.tick ?? 0,
+        createTickAction: (): TestAction => ({ type: 'tickFrame' }),
+        defaultTickMs: 50,
+        hashState: (s: TestState) => `h-${s.tick ?? 0}-${s.score ?? 0}`,
+        defaultChecksumIntervalTicks: overrides?.defaultChecksumIntervalTicks ?? 40,
+        maxCatchUpTicks: overrides?.maxCatchUpTicks
+    };
+}
+
 describe('createTickRoomMatchSession', () => {
     const offlineMessage = 'offline';
     const gapLostMessage = 'gap lost';
+
+    async function startClientDriveSession(opts?: {
+        tick?: number;
+        matchStartAt?: number;
+        now?: number;
+        maxCatchUpTicks?: number;
+    }) {
+        const room = createFakeRoom();
+        const sync = createFakeSync({
+            phase: 'playing',
+            actionSeq: 0,
+            tick: opts?.tick ?? 0,
+            score: 0
+        });
+        const session = createTickRoomMatchSession({
+            room,
+            sync,
+            offlineMessage,
+            gapLostMessage,
+            onConnected: vi.fn(),
+            onRoomError: vi.fn(),
+            clientDrive: clientDriveConfig({ maxCatchUpTicks: opts?.maxCatchUpTicks })
+        });
+        await session.start('game-1', 0);
+        const matchStartAt = opts?.matchStartAt ?? 1_000_000;
+        if (opts?.now != null) {
+            vi.setSystemTime(opts.now);
+        }
+        room.emitSnapshot({
+            type: 'gameSnapshot',
+            gameId: 'game-1',
+            gameState: {
+                phase: 'playing',
+                actionSeq: 0,
+                tick: opts?.tick ?? 0,
+                score: 0
+            },
+            seq: 0,
+            tickDrive: 'client',
+            tickMs: 50,
+            matchStartAt,
+            timestamp: 0
+        });
+        return { room, sync, session, matchStartAt };
+    }
 
     it('connects, starts ping, and reports connection', async () => {
         const room = createFakeRoom();
@@ -308,13 +377,7 @@ describe('createTickRoomMatchSession', () => {
             gapLostMessage,
             onConnected: vi.fn(),
             onRoomError: vi.fn(),
-            clientDrive: {
-                getSimTick: s => s.tick ?? 0,
-                createTickAction: () => ({ type: 'tickFrame' }),
-                defaultTickMs: 50,
-                hashState: s => `h-${s.tick ?? 0}`,
-                defaultChecksumIntervalTicks: 3
-            }
+            clientDrive: clientDriveConfig({ defaultChecksumIntervalTicks: 3 })
         });
         await session.start('game-1', 0);
         room.emitSnapshot({
@@ -325,6 +388,7 @@ describe('createTickRoomMatchSession', () => {
             tickDrive: 'client',
             tickMs: 50,
             checksumIntervalTicks: 3,
+            matchStartAt: Date.now(),
             timestamp: 0
         });
 
@@ -332,5 +396,153 @@ describe('createTickRoomMatchSession', () => {
         expect(room.reportChecksum).toHaveBeenCalled();
         session.destroy();
         vi.useRealTimers();
+    });
+
+    describe('client-drive atTick buffering and sync', () => {
+        it('applies immediately when atTick equals simTick', async () => {
+            vi.useFakeTimers();
+            vi.setSystemTime(1_000_000);
+            const { room, sync, session } = await startClientDriveSession({
+                tick: 3,
+                matchStartAt: 1_000_000,
+                now: 1_000_000 + 3 * 50
+            });
+            vi.mocked(sync.applyLocalAction).mockClear();
+
+            room.emitAction({
+                type: 'gameAction',
+                gameId: 'game-1',
+                seq: 1,
+                action: { type: 'bump', atTick: 3 },
+                timestamp: 0
+            });
+
+            expect(sync.advanceSeq).toHaveBeenCalledWith(1);
+            expect(sync.applyLocalAction).toHaveBeenCalledWith({ type: 'bump', atTick: 3 });
+            expect(room.requestSnapshot).not.toHaveBeenCalled();
+            expect(sync.state?.score).toBe(1);
+            session.destroy();
+            vi.useRealTimers();
+        });
+
+        it('buffers future atTick actions and applies them before tickFrame', async () => {
+            vi.useFakeTimers();
+            // Start aligned at wall tick 0; advanceTimersByTime also advances Date.now().
+            const { room, sync, session } = await startClientDriveSession({
+                tick: 0,
+                matchStartAt: 1_000_000,
+                now: 1_000_000
+            });
+            vi.mocked(sync.applyLocalAction).mockClear();
+
+            room.emitAction({
+                type: 'gameAction',
+                gameId: 'game-1',
+                seq: 1,
+                action: { type: 'bump', atTick: 3 },
+                timestamp: 0
+            });
+
+            expect(sync.applyLocalAction).not.toHaveBeenCalled();
+            expect(sync.state?.score ?? 0).toBe(0);
+
+            vi.advanceTimersByTime(50);
+            expect(sync.state?.tick).toBe(1);
+            expect(sync.state?.score ?? 0).toBe(0);
+
+            vi.advanceTimersByTime(50);
+            expect(sync.state?.tick).toBe(2);
+            expect(sync.state?.score ?? 0).toBe(0);
+
+            vi.advanceTimersByTime(50);
+            // Catch-up to wall tick 3 applies the buffered bump at simTick 3.
+            expect(sync.state?.score).toBe(1);
+            expect(sync.state?.tick).toBe(3);
+            expect(sync.applyLocalAction).toHaveBeenCalledWith({ type: 'bump', atTick: 3 });
+
+            session.destroy();
+            vi.useRealTimers();
+        });
+
+        it('requests host snapshot instead of late-applying when atTick is past simTick', async () => {
+            vi.useFakeTimers();
+            const { room, sync, session } = await startClientDriveSession({
+                tick: 5,
+                matchStartAt: 1_000_000,
+                now: 1_000_000 + 5 * 50
+            });
+            vi.mocked(sync.applyLocalAction).mockClear();
+
+            room.emitAction({
+                type: 'gameAction',
+                gameId: 'game-1',
+                seq: 1,
+                action: { type: 'bump', atTick: 2 },
+                timestamp: 0
+            });
+
+            expect(sync.advanceSeq).toHaveBeenCalledWith(1);
+            expect(sync.applyLocalAction).not.toHaveBeenCalled();
+            expect(room.requestSnapshot).toHaveBeenCalledOnce();
+            expect(sync.state?.score ?? 0).toBe(0);
+
+            // Single-flight: another late action does not re-request while in flight.
+            room.emitAction({
+                type: 'gameAction',
+                gameId: 'game-1',
+                seq: 2,
+                action: { type: 'bump', atTick: 1 },
+                timestamp: 0
+            });
+            expect(room.requestSnapshot).toHaveBeenCalledOnce();
+
+            session.destroy();
+            vi.useRealTimers();
+        });
+
+        it('bursts catch-up ticks when matchStartAt wall clock is ahead of simTick', async () => {
+            vi.useFakeTimers();
+            const matchStartAt = 1_000_000;
+            // Snapshot at tick 0 while wall clock is already at tick 10.
+            const { sync, session } = await startClientDriveSession({
+                tick: 0,
+                matchStartAt,
+                now: matchStartAt + 10 * 50,
+                maxCatchUpTicks: 100
+            });
+
+            expect(sync.state?.tick).toBe(10);
+            session.destroy();
+            vi.useRealTimers();
+        });
+
+        it('catch-up applies buffered actions at their atTick while bursting', async () => {
+            vi.useFakeTimers();
+            const matchStartAt = 1_000_000;
+            // Start aligned, then receive a future action and jump wall clock ahead.
+            const { room, sync, session } = await startClientDriveSession({
+                tick: 0,
+                matchStartAt,
+                now: matchStartAt,
+                maxCatchUpTicks: 100
+            });
+            expect(sync.state?.tick).toBe(0);
+
+            vi.setSystemTime(matchStartAt + 4 * 50);
+            room.emitAction({
+                type: 'gameAction',
+                gameId: 'game-1',
+                seq: 1,
+                action: { type: 'bump', atTick: 2 },
+                timestamp: 0
+            });
+
+            // Catch-up to wall tick 4 should apply bump when sim was at 2, then continue.
+            expect(sync.state?.tick).toBe(4);
+            expect(sync.state?.score).toBe(1);
+
+            session.destroy();
+            vi.useRealTimers();
+        });
     });
 });

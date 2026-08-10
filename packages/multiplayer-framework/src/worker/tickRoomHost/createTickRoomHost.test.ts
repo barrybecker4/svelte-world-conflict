@@ -534,6 +534,8 @@ describe('createTickRoomHost client tickDrive', () => {
     function setupClientDrive(opts?: {
         withWebSocket?: boolean;
         hashState?: (state: DriveState) => string;
+        /** When set, tickFrame marks finished at this sim tick (for reportFinished tests). */
+        finishAtTick?: number;
     }) {
         const doStorage = createFakeDoStorage();
         const notifier: TickRoomNotifyPort<DriveState, DriveAction> = {
@@ -559,6 +561,9 @@ describe('createTickRoomHost client tickDrive', () => {
             reduce(state, action) {
                 if (action.type === 'tickFrame') {
                     state.tick += 1;
+                    if (opts?.finishAtTick != null && state.tick >= opts.finishAtTick) {
+                        state.phase = 'finished';
+                    }
                     return;
                 }
                 state.actionSeq += 1;
@@ -756,5 +761,29 @@ describe('createTickRoomHost client tickDrive', () => {
                 typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameSnapshot'
         );
         expect(snapshots).toHaveLength(0);
+    });
+
+    it('accepts reportFinished when action-log replay reaches finished', async () => {
+        const { host, wsPair, advance, notifier } = setupClientDrive({
+            withWebSocket: true,
+            finishAtTick: 3,
+            hashState: state => `${state.tick}:${state.phase}`
+        });
+        await startRoom(host, wsPair!);
+        advance(200); // wall tick 4 — replay through tickFrames will finish at 3
+
+        await wsPair!.sendToServer({
+            type: 'reportFinished',
+            gameState: {
+                actionSeq: 0,
+                phase: 'finished',
+                alive: true,
+                score: 0,
+                tick: 3
+            },
+            hash: '3:finished'
+        });
+
+        expect(notifier.gameEnded).toHaveBeenCalled();
     });
 });

@@ -33,7 +33,7 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 
 - **PENDING** lobby: Cloudflare KV; shared WebSocket worker (8787) for lobby notify.
 - **ACTIVE `local`**: browser runs `reduceSnake` at 20 Hz; no SnakeRoom. Finish via `POST /api/game/:id/complete` → KV COMPLETED + stats.
-- **ACTIVE `room`**: `SnakeRoom` DO is an **action relay** (`tickDrive: client`) — stamps `atTick` on turns/resign/idle, sparse idle alarms only (no 20 Hz `tickFrame` fanout). Clients advance ticks locally, send periodic `stateChecksum`s, and `reportFinished` when the match ends; the host **replays the action log** before COMPLETED (rejects forged finishes).
+- **ACTIVE `room`**: `SnakeRoom` DO is an **action relay** for ticks (`tickDrive: client`) — stamps `atTick` on turns/resign/idle, sparse idle alarms only (no 20 Hz `tickFrame` fanout). Clients advance ticks locally (catching up to host wall clock via `matchStartAt` when behind), apply actions at their stamped `atTick` (buffer if ahead; **request host snapshot** if already past — never late-apply into current state), send periodic `stateChecksum`s, and `reportFinished` when the match ends. **Match completion is not client-trusted:** the host **replays the action log** before COMPLETED (rejects forged finishes). Checksum mismatch also pushes `gameSnapshot`.
 - **COMPLETED**: KV only.
 
 Local: `npm run dev -w snake` (Vite 5187 + Pages/KV + room 8794). Solo / solo+AI do not need the room worker. With lobby notify: `npm run dev:full -w snake`.

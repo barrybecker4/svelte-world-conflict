@@ -3,6 +3,8 @@
  * and owns single-flight seq gap recovery (ADR 0013).
  *
  * When `tickDrive: client`, also runs a local tick loop and buffers atTick actions.
+ * Late actions (atTick < simTick) trigger host snapshot resync rather than mutating
+ * current state. When behind wall clock (`matchStartAt`), bursts catch-up ticks.
  */
 
 import { logger } from '../shared';
@@ -40,6 +42,8 @@ export type TickRoomClientDriveConfig<TState extends TickRoomMatchPhaseState, TA
     defaultTickMs: number;
     hashState?: (state: TState) => string;
     defaultChecksumIntervalTicks?: number;
+    /** Max tickFrames per catch-up burst (default 120). */
+    maxCatchUpTicks?: number;
 };
 
 export interface TickRoomMatchSessionConfig<TState extends TickRoomMatchPhaseState, TAction> {
@@ -59,6 +63,8 @@ export interface TickRoomMatchSessionConfig<TState extends TickRoomMatchPhaseSta
  * - `start` once; then this module owns room snapshot/action/connection listeners.
  * - `phase === 'finished'` skips gap recovery.
  * - Play-time resync is room `requestSnapshot` only (no HTTP).
+ * - Client-drive: apply at `atTick === simTick` or buffer when ahead; if behind stamped
+ *   tick, request host snapshot (do not late-apply into current state).
  */
 export interface TickRoomMatchSession<TAction> {
     start(gameId: string, localSlotIndex: number | null): Promise<void>;
@@ -67,6 +73,8 @@ export interface TickRoomMatchSession<TAction> {
 }
 
 type BufferedAction<TAction> = { atTick: number; action: TAction };
+
+const DEFAULT_MAX_CATCH_UP_TICKS = 120;
 
 export function createTickRoomMatchSession<
     TState extends TickRoomMatchPhaseState,
@@ -79,11 +87,13 @@ export function createTickRoomMatchSession<
     let snapshotResyncInFlight = false;
     let clientDriveActive = false;
     let tickMs = clientDrive?.defaultTickMs ?? 50;
+    let matchStartAt: number | null = null;
     let checksumIntervalTicks = clientDrive?.defaultChecksumIntervalTicks ?? 40;
     let ticksSinceChecksum = 0;
     let tickTimer: ReturnType<typeof setInterval> | null = null;
     const buffered: BufferedAction<TAction>[] = [];
     let finishedReported = false;
+    const maxCatchUpTicks = clientDrive?.maxCatchUpTicks ?? DEFAULT_MAX_CATCH_UP_TICKS;
 
     function stopLocalTicks(): void {
         if (tickTimer !== null) {
@@ -120,11 +130,65 @@ export function createTickRoomMatchSession<
         }
     }
 
+    function currentWallTick(): number | null {
+        if (matchStartAt == null || tickMs <= 0) return null;
+        return Math.max(0, Math.floor((Date.now() - matchStartAt) / tickMs));
+    }
+
+    /** Burst local ticks toward host wall clock so buffered actions are not left stale. */
+    function catchUpTowardWallClock(): void {
+        if (!clientDriveActive || !clientDrive || !sync.applyLocalAction) return;
+        const wall = currentWallTick();
+        if (wall == null) return;
+
+        let steps = 0;
+        while (steps < maxCatchUpTicks) {
+            const state = sync.getSnapshot().state;
+            if (!state || state.phase === 'finished') {
+                reportFinishedIfNeeded();
+                return;
+            }
+            const simTick = clientDrive.getSimTick(state);
+            if (simTick >= wall) break;
+
+            applyBufferedForCurrentTick();
+            sync.applyLocalAction(clientDrive.createTickAction());
+            steps += 1;
+
+            const after = sync.getSnapshot().state;
+            if (after && after.phase !== 'finished') {
+                maybeSendChecksum(after);
+            }
+        }
+        applyBufferedForCurrentTick();
+        reportFinishedIfNeeded();
+    }
+
+    function requestHostSnapshot(reason: string): void {
+        if (snapshotResyncInFlight) return;
+        const state = sync.getSnapshot().state;
+        if (state?.phase === 'finished') return;
+        if (!room.isConnected()) {
+            onRoomError(gapLostMessage);
+            return;
+        }
+        snapshotResyncInFlight = true;
+        logger.warn(`[TickRoomMatchSession] ${reason}; requesting room snapshot`);
+        room.requestSnapshot();
+    }
+
     function runLocalTick(): void {
         if (!clientDrive || !sync.applyLocalAction) return;
         const state = sync.getSnapshot().state;
         if (!state || state.phase === 'finished') {
             reportFinishedIfNeeded();
+            return;
+        }
+        // Prefer wall-clock catch-up over a single interval step when behind.
+        const wall = currentWallTick();
+        const simTick = clientDrive.getSimTick(state);
+        if (wall != null && simTick < wall) {
+            catchUpTowardWallClock();
             return;
         }
         applyBufferedForCurrentTick();
@@ -151,16 +215,26 @@ export function createTickRoomMatchSession<
             sync.applyLocalAction &&
             typeof action.atTick === 'number';
 
+        if (useClientBuffer && snapshotResyncInFlight) {
+            return;
+        }
+
         if (useClientBuffer) {
             const seqResult = sync.advanceSeq!(seq);
             if (seqResult === 'ok') {
                 const state = sync.getSnapshot().state;
                 const simTick = state ? clientDrive!.getSimTick(state) : 0;
-                if (action.atTick! <= simTick) {
+                if (action.atTick! < simTick) {
+                    // Past the stamped tick — host action-log replay is authoritative.
+                    requestHostSnapshot(`Late action atTick=${action.atTick} simTick=${simTick}`);
+                    return;
+                }
+                if (action.atTick! === simTick) {
                     sync.applyLocalAction!(action);
                     reportFinishedIfNeeded();
                 } else {
                     buffered.push({ atTick: action.atTick!, action });
+                    catchUpTowardWallClock();
                 }
                 return;
             }
@@ -184,23 +258,7 @@ export function createTickRoomMatchSession<
             }
         }
 
-        const state = sync.getSnapshot().state;
-        if (state?.phase === 'finished') {
-            return;
-        }
-
-        if (snapshotResyncInFlight) {
-            return;
-        }
-
-        if (!room.isConnected()) {
-            onRoomError(gapLostMessage);
-            return;
-        }
-
-        snapshotResyncInFlight = true;
-        logger.warn(`[TickRoomMatchSession] Seq gap; requesting room snapshot (localSeq gap at ${seq})`);
-        room.requestSnapshot();
+        requestHostSnapshot(`Seq gap at ${seq}`);
     }
 
     return {
@@ -223,6 +281,11 @@ export function createTickRoomMatchSession<
                         typeof msg.tickMs === 'number' && msg.tickMs > 0
                             ? msg.tickMs
                             : clientDrive.defaultTickMs;
+                    tickMs = ms;
+                    matchStartAt =
+                        typeof msg.matchStartAt === 'number' && msg.matchStartAt > 0
+                            ? msg.matchStartAt
+                            : null;
                     if (
                         typeof msg.checksumIntervalTicks === 'number' &&
                         msg.checksumIntervalTicks > 0
@@ -233,11 +296,13 @@ export function createTickRoomMatchSession<
                     }
                     if (msg.gameState.phase !== 'finished') {
                         startLocalTicks(ms);
+                        catchUpTowardWallClock();
                     } else {
                         stopLocalTicks();
                     }
                 } else {
                     clientDriveActive = false;
+                    matchStartAt = null;
                     stopLocalTicks();
                 }
             });
