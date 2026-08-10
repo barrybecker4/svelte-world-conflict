@@ -2,7 +2,7 @@
     import type { WebHockeyState } from '$lib/game/entities/gameTypes';
     import { canvasToWorld, drawArenaFrame, type RenderOverrides } from '$lib/game/rendering/arenaFrame';
     import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { clampToVoronoiZone } from '$lib/game/table/geometry';
+    import { clampToVoronoiZone, viewFitSize } from '$lib/game/table/geometry';
 
     interface Props {
         gameState: WebHockeyState;
@@ -28,6 +28,11 @@
     let wrapperEl: HTMLDivElement | undefined = $state();
     let dragging = false;
     let lastPos: { x: number; y: number; t: number } | null = null;
+
+    const aspect = $derived.by(() => {
+        const fit = viewFitSize(gameState.table, viewSlot);
+        return fit.width / fit.height;
+    });
 
     const live: {
         gameState: WebHockeyState | null;
@@ -154,7 +159,7 @@
     }
 </script>
 
-<div class="arena-wrapper" bind:this={wrapperEl}>
+<div class="arena-wrapper" bind:this={wrapperEl} style="--arena-aspect: {aspect}">
     <canvas
         bind:this={canvasEl}
         class="arena-canvas"
@@ -168,14 +173,16 @@
 </div>
 
 <style>
+    /*
+     * Contain-fit inside the size container (.arena-area): grow until one pair of
+     * opposite edges hits the available box, preserving table aspect ratio.
+     */
     .arena-wrapper {
-        /* Portrait rink for classic 2p; still fine for polygons. */
-        width: min(100%, calc((100vh - 7rem) * 10 / 16), 28rem);
+        aspect-ratio: var(--arena-aspect, 0.625);
+        width: min(100cqw, calc(100cqh * var(--arena-aspect, 0.625)));
+        height: min(100cqh, calc(100cqw / var(--arena-aspect, 0.625)));
         max-width: 100%;
-        aspect-ratio: 10 / 16;
-        height: auto;
-        max-height: calc(100vh - 7rem);
-        min-height: 18rem;
+        max-height: 100%;
         display: flex;
         touch-action: none;
         user-select: none;

@@ -338,7 +338,8 @@
 
 <style>
     .game-shell {
-        min-height: 100vh;
+        height: 100dvh;
+        max-height: 100dvh;
         display: flex;
         flex-direction: column;
         background: radial-gradient(ellipse at top, #134e4a 0%, #0f172a 55%);
@@ -346,6 +347,7 @@
         padding: 0.75rem;
         gap: 0.75rem;
         box-sizing: border-box;
+        overflow: hidden;
     }
     .top-bar {
         display: flex;
@@ -353,6 +355,7 @@
         gap: 0.75rem;
         align-items: flex-start;
         flex-wrap: wrap;
+        flex: 0 0 auto;
     }
     .top-actions {
         display: flex;
@@ -377,13 +380,12 @@
     }
     .arena-area {
         flex: 1 1 auto;
-        min-height: 18rem;
+        min-height: 0;
         width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        container-type: size;
+        display: grid;
+        place-items: center;
         position: relative;
-        padding: 0.25rem 0 1rem;
     }
     .connecting {
         position: absolute;
