@@ -1,6 +1,6 @@
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { WebHockeyState, MalletState } from '$lib/game/entities/gameTypes';
+import type { WebHockeyState, MalletState, SfxEvent } from '$lib/game/entities/gameTypes';
 
 export function isPlayerSpectating(localSlotIndex: number | null, mallets: Record<number, MalletState>): boolean {
     if (localSlotIndex === null) return false;
@@ -33,6 +33,7 @@ export function isStaleStateUpdate(latestTick: number, newTick: number): boolean
 
 export interface StateUpdateEffects {
     justFinished: boolean;
+    sfxEvents: SfxEvent[];
 }
 
 export function computeStateUpdateEffects(
@@ -40,6 +41,7 @@ export function computeStateUpdateEffects(
     newState: WebHockeyState
 ): StateUpdateEffects {
     return {
-        justFinished: didPhaseJustFinish(prevState.phase, newState.phase)
+        justFinished: didPhaseJustFinish(prevState.phase, newState.phase),
+        sfxEvents: newState.sfxEvents?.length ? [...newState.sfxEvents] : []
     };
 }

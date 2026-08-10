@@ -152,9 +152,21 @@
         showResultOverlay = false;
         resultDelayTimer = setTimeout(() => {
             showResultOverlay = true;
-            audioSystem.playSound(SOUNDS.VICTORY);
+            void audioSystem.playSound(SOUNDS.VICTORY);
             resultDelayTimer = null;
         }, RESULT_OVERLAY_DELAY_MS);
+    }
+
+    function playSfxEvents(events: import('$lib/game/entities/gameTypes').SfxEvent[]) {
+        for (const ev of events) {
+            if (ev.kind === 'wall') {
+                audioSystem.playScaled(SOUNDS.WALL_HIT, ev.intensity);
+            } else if (ev.kind === 'mallet') {
+                audioSystem.playScaled(SOUNDS.MALLET_HIT, ev.intensity);
+            } else if (ev.kind === 'goal') {
+                void audioSystem.playSound(SOUNDS.SCORE);
+            }
+        }
     }
 
     function onState(state: WebHockeyState, prev: WebHockeyState | null) {
@@ -163,6 +175,7 @@
         }
         if (prev) {
             const effects = computeStateUpdateEffects(prev, state);
+            playSfxEvents(effects.sfxEvents);
             if (effects.justFinished) scheduleResultOverlay();
         }
         latestState = state;
@@ -277,7 +290,10 @@
             interactive={canControl}
             {countdownText}
             overrides={renderOverrides}
-            onMalletSample={handleMalletSample}
+            onMalletSample={sample => {
+                audioSystem.unlockFromUserGesture();
+                handleMalletSample(sample);
+            }}
             onLocalMallet={pos => (localMallet = pos)}
         />
         {#if !isConnected && playMode === 'room'}

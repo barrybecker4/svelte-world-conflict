@@ -14,10 +14,17 @@ describe('table geometry', () => {
     });
 
     it('builds hexagon for 3 and 6', () => {
-        expect(buildTable(3).goals).toHaveLength(3);
-        expect(buildTable(6).goals).toHaveLength(6);
-        expect(buildTable(3).vertices).toHaveLength(3);
-        expect(buildTable(6).vertices).toHaveLength(6);
+        const three = buildTable(3);
+        const six = buildTable(6);
+        expect(three.goals).toHaveLength(3);
+        expect(six.goals).toHaveLength(6);
+        expect(three.vertices).toHaveLength(6);
+        expect(six.vertices).toHaveLength(6);
+        // 3p: every other edge is a solid wall (no goal aperture)
+        expect(three.walls.some(w => {
+            // solid walls are full edges — longer than a goal stub
+            return Math.hypot(w.bx - w.ax, w.by - w.ay) > WEB_HOCKEY_CONSTANTS.TABLE_RADIUS * 0.8;
+        })).toBe(true);
     });
 
     it('clamps points into voronoi half', () => {

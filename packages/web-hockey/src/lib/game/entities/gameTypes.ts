@@ -103,6 +103,8 @@ export interface WebHockeyState {
     scores: Record<number, number>;
     /** Slot that last touched the puck, or null after face-off. */
     lastTouchSlot: number | null;
+    /** One-tick SFX cues for clients (replaced each simulateTick). */
+    sfxEvents: SfxEvent[];
     eliminated: number[];
     winnerId?: number;
     endReason?: 'idle_timeout';
@@ -111,6 +113,12 @@ export interface WebHockeyState {
     rngState: unknown;
     actionSeq: number;
 }
+
+/** Transient audio cues attached to authoritative state for one tick. */
+export type SfxEvent =
+    | { kind: 'wall'; intensity: number }
+    | { kind: 'mallet'; intensity: number }
+    | { kind: 'goal' };
 
 export interface PendingGameData {
     status: 'PENDING';

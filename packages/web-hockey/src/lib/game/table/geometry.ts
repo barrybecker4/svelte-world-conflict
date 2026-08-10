@@ -116,17 +116,22 @@ export function buildTable(seatCount: number): TableGeometry {
         width = w;
         height = h;
     } else if (seatCount === 4) {
-        verts = regularPolygonVertices(4, r * Math.SQRT1_2 * 2 * 0.85, cx, cy);
-        // Actually for square use rectangle
         const s = r * 1.6;
         verts = rectangleVertices(s, s, cx, cy);
         goalEdges = [0, 1, 2, 3];
         width = s;
         height = s;
+    } else if (seatCount === 3 || seatCount === 6) {
+        // Both 3p and 6p use a hexagon; 3p places goals on every other edge.
+        verts = regularPolygonVertices(6, r, cx, cy);
+        goalEdges = seatCount === 6 ? [0, 1, 2, 3, 4, 5] : [0, 2, 4];
+        const pad = r * 2.2;
+        width = pad;
+        height = pad;
     } else {
-        const sides = seatCount; // 3, 5, or 6
-        verts = regularPolygonVertices(sides, r, cx, cy);
-        goalEdges = Array.from({ length: sides }, (_, i) => i);
+        // 5 → pentagon
+        verts = regularPolygonVertices(5, r, cx, cy);
+        goalEdges = [0, 1, 2, 3, 4];
         const pad = r * 2.2;
         width = pad;
         height = pad;

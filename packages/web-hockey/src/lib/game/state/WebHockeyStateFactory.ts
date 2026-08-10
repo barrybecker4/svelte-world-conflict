@@ -57,6 +57,7 @@ export function createInitialState(
         },
         scores,
         lastTouchSlot: null,
+        sfxEvents: [],
         eliminated: [],
         tick: 0,
         rngSeed: rngSaved.seed,
