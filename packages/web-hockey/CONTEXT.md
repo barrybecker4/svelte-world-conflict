@@ -1,0 +1,25 @@
+# Web Hockey — CONTEXT
+
+## Player-facing terms
+
+- **Mallet**: the player's circular striker; press-drag to move; clamped to your half of the table.
+- **Puck**: the shared disc; coasts with light friction; bounces off walls.
+- **Goal**: aperture on your edge (~30% of edge). Your view always places your goal at the bottom.
+- **Face-off**: after countdown and after each goal — puck at center with slow random drift; short freeze.
+- **Table**: shape depends on seat count — 2 portrait rectangle, 3/6 hexagon, 4 square, 5 pentagon.
+
+## Match rules
+
+- Host picks 2–6 seats and score-to (3/5/7/9/11, default 7). All seats must be Human or AI before start.
+- **2 players:** classic last-touch scoring (own goal credits opponent).
+- **3+ players:** last-touch into own goal → every other active player +1; into another's goal → scorer +1, victim −1 (negatives allowed).
+- Resign / disconnect eliminates the seat and **seals** that goal as a wall.
+- Idle: **10s** with no human mallet movement ends the match (AI/puck motion do not reset).
+
+## Technical
+
+- **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO at **30 Hz**.
+- Speculative client prediction on **own** mallet hits; DO is authoritative for puck/walls/goals.
+- Package: `packages/web-hockey`
+- Room worker port (local): **8795**
+- Vite port (local): **5188**

@@ -29,6 +29,7 @@ npm run dev -w depths-and-dragons
 npm run dev -w tank-battle
 npm run dev -w warfront                              # SupCom-style land RTS (Vite 5186 + room worker 8793)
 npm run dev -w snake                                 # Multiplayer Snake (Vite 5187 + room worker 8794)
+npm run dev -w web-hockey                            # Web Hockey puck arena (Vite 5188 + room worker 8795)
 npm run dev -w mastery-quest                         # Mastery Quest AI teaching game (port 5178)
 npm run dev -w capablanca-shogi                      # Capablanca Shogi Chess (port 5179)
 
@@ -69,6 +70,7 @@ npm run deploy -w babble
 npm run deploy -w tank-battle
 npm run deploy -w warfront
 npm run deploy -w snake
+npm run deploy -w web-hockey
 ```
 
 For **fermi-showdown** production, create a Cloudflare KV namespace and set its id in [packages/fermi-showdown/wrangler.toml](packages/fermi-showdown/wrangler.toml) under `[env.production]` for `FERMI_SHOWDOWN_KV` (the repo uses a placeholder id until you replace it).
@@ -150,6 +152,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **tank-battle/**: Real-time neon tank arena combat (up to 6 players, human or AI) inspired by classic arcade tank games
 - **warfront/**: Supreme Commander–inspired land RTS (1–6 FFA, streaming mass/energy, PixiJS camera, HQ elimination)
 - **snake/**: Multiplayer continuous-heading Snake (1–6, AI seats, configurable arena, last-alive rounds)
+- **web-hockey/**: Fast multiplayer puck table (2–6 players, rectangle/square/polygon boards, AI seats, DO-authoritative 30 Hz)
 - **capablanca-shogi/**: Capablanca Shogi Chess — hybrid game combining Shogi drops/capture-king rules with Capablanca pieces (Archbishop, Chancellor) on a 10×8 board; random back row (king between rooks, bishops opposite colors); client-side minimax AI (easy/medium/hard)
 - **mastery-quest/**: Mastery Quest — AI teaching game where students race to mastery on configurable topics (LLM session worker + per-student adaptive instruction). **State updates are LLM-only:** see [packages/mastery-quest/AGENTS.md](packages/mastery-quest/AGENTS.md) — do not infer mastery from narrative text; update prompts instead.
 - **mastery-quest-core/**: Pure types, mastery logic, curated topics, and visibility filters for Mastery Quest

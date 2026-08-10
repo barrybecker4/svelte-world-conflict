@@ -20,6 +20,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - [Into the Singularity](./packages/into-the-singularity/CONTEXT.md) — grand-strategy economic simulation
 - [Tank Battle](./packages/tank-battle/CONTEXT.md) — real-time neon tank arena combat
 - [Snake](./packages/snake/CONTEXT.md) — multiplayer continuous-heading Snake (1–6)
+- [Web Hockey](./packages/web-hockey/CONTEXT.md) — fast multiplayer puck table (2–6, polygon boards)
 - [Warfront](./packages/warfront/CONTEXT.md) — Supreme Commander–inspired land RTS (streaming economy, HQ elimination)
 
 ## Relationships

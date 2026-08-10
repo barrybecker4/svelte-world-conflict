@@ -1,0 +1,42 @@
+export const WEB_HOCKEY_CONSTANTS = {
+    MAX_PLAYERS: 6,
+    MIN_PLAYERS: 2,
+
+    TICK_RATE_HZ: 30,
+    TICK_MS: 1000 / 30,
+    /** Client mallet sample interval while dragging. */
+    INPUT_SEND_INTERVAL_MS: 1000 / 30,
+    PHYSICS_SUBSTEPS: 4,
+
+    TABLE_RADIUS: 360,
+    /** 2p table: portrait rectangle (goals on short top/bottom ends). */
+    RECT_WIDTH: 400,
+    RECT_HEIGHT: 720,
+
+    PUCK_RADIUS: 14,
+    MALLET_RADIUS: 28,
+    GOAL_FRACTION: 0.3,
+
+    PUCK_FRICTION: 0.995,
+    WALL_RESTITUTION: 0.92,
+    MAX_PUCK_SPEED: 900,
+    FACEOFF_DRIFT_SPEED: 40,
+    FACEOFF_FREEZE_SECONDS: 1,
+    COUNTDOWN_SECONDS: 3,
+
+    SCORE_TO_OPTIONS: [3, 5, 7, 9, 11] as const,
+    DEFAULT_SCORE_TO: 7,
+
+    /** Presence: humans must keep room WS alive. */
+    IDLE_PRESENCE_TIMEOUT_MS: 15_000,
+    /** No human mallet movement for 10s → end match. */
+    IDLE_ACTION_TIMEOUT_MS: 10_000,
+
+    STALE_GAME_TIMEOUT_MS: 30 * 60 * 1000,
+    ERROR_MESSAGE_TIMEOUT_MS: 3000,
+    WAITING_ROOM_POLL_INTERVAL_MS: 2000
+} as const;
+
+export type ScoreToOption = (typeof WEB_HOCKEY_CONSTANTS.SCORE_TO_OPTIONS)[number];
+
+export type GamePhase = 'countdown' | 'faceoff' | 'playing' | 'finished';

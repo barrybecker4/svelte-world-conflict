@@ -1,0 +1,121 @@
+import type { GamePhase, ScoreToOption } from '$lib/game/constants/gameConstants';
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+    difficulty?: AiDifficulty;
+}
+
+export interface PlayerSlot {
+    slotIndex: number;
+    type: 'Set' | 'AI' | 'Open' | 'Disabled';
+    name?: string;
+    difficulty?: AiDifficulty;
+}
+
+export interface GameSettings {
+    /** Seat count / table shape (2–6). */
+    tableSize: number;
+    scoreTo: ScoreToOption;
+}
+
+export interface GameplaySettings {
+    scoreTo: ScoreToOption;
+}
+
+export interface PendingGameConfiguration {
+    playerSlots: PlayerSlot[];
+    settings: GameSettings;
+}
+
+export interface Vec2 {
+    x: number;
+    y: number;
+}
+
+export interface WallSegment {
+    /** Segment endpoints (world). */
+    ax: number;
+    ay: number;
+    bx: number;
+    by: number;
+}
+
+export interface GoalDef {
+    slotIndex: number;
+    /** Goal mouth endpoints along the table edge. */
+    ax: number;
+    ay: number;
+    bx: number;
+    by: number;
+    /** Midpoint of the goal (Voronoi site + home mallet). */
+    midX: number;
+    midY: number;
+    /** Outward normal from table center through goal mid (unit). */
+    outwardX: number;
+    outwardY: number;
+    sealed: boolean;
+}
+
+export interface TableGeometry {
+    vertices: Vec2[];
+    walls: WallSegment[];
+    goals: GoalDef[];
+    centerX: number;
+    centerY: number;
+    /** Bounding box for canvas fit. */
+    width: number;
+    height: number;
+}
+
+export interface MalletState {
+    slotIndex: number;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    /** False when resigned / eliminated. */
+    active: boolean;
+}
+
+export interface PuckState {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+}
+
+export interface WebHockeyState {
+    gameId: string;
+    phase: GamePhase;
+    gameplaySettings: GameplaySettings;
+    tableSize: number;
+    countdownTicksRemaining: number;
+    faceoffTicksRemaining: number;
+    table: TableGeometry;
+    players: Player[];
+    mallets: Record<number, MalletState>;
+    puck: PuckState;
+    scores: Record<number, number>;
+    /** Slot that last touched the puck, or null after face-off. */
+    lastTouchSlot: number | null;
+    eliminated: number[];
+    winnerId?: number;
+    endReason?: 'idle_timeout';
+    tick: number;
+    rngSeed: string;
+    rngState: unknown;
+    actionSeq: number;
+}
+
+export interface PendingGameData {
+    status: 'PENDING';
+    gameId: string;
+    players: Array<{ slotIndex: number; name: string }>;
+    pendingConfiguration?: PendingGameConfiguration;
+    createdAt?: number;
+}

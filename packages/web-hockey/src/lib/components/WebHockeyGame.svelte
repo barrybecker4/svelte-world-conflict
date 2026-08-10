@@ -1,0 +1,434 @@
+<script lang="ts">
+    import { onMount, onDestroy, untrack } from 'svelte';
+    import { goto } from '$app/navigation';
+    import { ConfirmationModal, ConnectionError, GameInstructionsModal } from 'shared-ui';
+    import { logger } from 'multiplayer-framework/shared';
+    import {
+        createTickRoomMatchSession,
+        type TickRoomMatchSession
+    } from 'multiplayer-framework/client';
+    import type { WebHockeyState } from '$lib/game/entities/gameTypes';
+    import type { WebHockeyAction } from '$lib/game/actions/types';
+    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { WebHockeyRoomWebSocketClient } from '$lib/client/websocket/WebHockeyRoomWebSocketClient';
+    import { WebHockeySyncClient, cloneGameState } from '$lib/client/sync/WebHockeySyncClient';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import {
+        computeStateUpdateEffects,
+        formatCountdownText,
+        isPlayerSpectating,
+        isStaleStateUpdate
+    } from '$lib/client/gameSession/webHockeySession';
+    import {
+        createLocalWebHockeySession,
+        type LocalWebHockeySession
+    } from '$lib/client/gameSession/localWebHockeySession';
+    import type { WebHockeyPlayMode } from '$lib/game/playMode';
+    import {
+        applyMalletImpulse,
+        findWinningMalletHit
+    } from '$lib/game/physics/puckPhysics';
+    import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
+    import GameHUD from '$lib/components/arena/GameHUD.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+
+    const RESULT_OVERLAY_DELAY_MS = 1500;
+    const ROOM_WORKER_INSTRUCTIONS =
+        'To start the Web Hockey room worker, run from the repo root:\nnpm run dev -w web-hockey\nThen refresh this page.';
+    const OFFLINE_MESSAGE =
+        'Not connected to room worker (localhost:8795). Run npm run dev -w web-hockey and confirm the ROOM process is up.';
+
+    interface Props {
+        gameId: string;
+        initialState: WebHockeyState;
+        playMode?: WebHockeyPlayMode;
+    }
+
+    let { gameId, initialState, playMode = 'room' }: Props = $props();
+
+    let latestState = $state<WebHockeyState>(untrack(() => cloneGameState(initialState)));
+    let localSlotIndex = $state<number | null>(null);
+    let showResultOverlay = $state(false);
+    let showInstructionsModal = $state(false);
+    let showResignConfirmModal = $state(false);
+    let hasResigned = $state(false);
+    let sidePanelOpen = $state(false);
+    let isConnected = $state(false);
+    let roomError = $state<string | null>(null);
+    let localMallet = $state<{ x: number; y: number } | null>(null);
+    let speculativePuck = $state<{ x: number; y: number; vx: number; vy: number } | null>(null);
+    let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    let sampleThrottle = 0;
+
+    const roomClient = new WebHockeyRoomWebSocketClient();
+    const syncClient = new WebHockeySyncClient();
+    let matchSession: TickRoomMatchSession<WebHockeyAction> | null = null;
+    let localSession: LocalWebHockeySession | null = null;
+    let completeInFlight = false;
+
+    const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.mallets));
+    const countdownText = $derived(
+        formatCountdownText(latestState.phase, latestState.countdownTicksRemaining, latestState.faceoffTicksRemaining)
+    );
+    const canControl = $derived(
+        (latestState.phase === 'playing' || latestState.phase === 'faceoff' || latestState.phase === 'countdown') &&
+            localSlotIndex !== null &&
+            latestState.mallets[localSlotIndex]?.active &&
+            !hasResigned
+    );
+    const viewSlot = $derived(localSlotIndex ?? latestState.players[0]?.slotIndex ?? 0);
+    const renderOverrides = $derived({
+        localMallet:
+            localMallet && localSlotIndex !== null
+                ? { slotIndex: localSlotIndex, x: localMallet.x, y: localMallet.y }
+                : undefined,
+        speculativePuck: speculativePuck ?? undefined
+    });
+
+    function submitAction(action: WebHockeyAction) {
+        if (localSession) {
+            localSession.submit(action);
+            return;
+        }
+        roomClient.submitAction(action);
+    }
+
+    function applySpeculativeHit(x: number, y: number, vx: number, vy: number) {
+        if (localSlotIndex === null || latestState.phase !== 'playing') return;
+        const mallet = {
+            slotIndex: localSlotIndex,
+            x,
+            y,
+            vx,
+            vy,
+            active: true
+        };
+        const puck = speculativePuck
+            ? { ...speculativePuck }
+            : { ...latestState.puck };
+        const hit = findWinningMalletHit(
+            puck,
+            [mallet],
+            WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
+            WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
+        );
+        if (!hit || hit.closingSpeed < -20) return;
+        applyMalletImpulse(puck, hit, WEB_HOCKEY_CONSTANTS.PUCK_RADIUS, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
+        speculativePuck = puck;
+    }
+
+    function handleMalletSample(sample: { x: number; y: number; vx: number; vy: number }) {
+        if (localSlotIndex === null || !canControl) return;
+        applySpeculativeHit(sample.x, sample.y, sample.vx, sample.vy);
+        const now = performance.now();
+        if (now - sampleThrottle < WEB_HOCKEY_CONSTANTS.INPUT_SEND_INTERVAL_MS * 0.85) return;
+        sampleThrottle = now;
+        submitAction({
+            type: 'malletSample',
+            slotIndex: localSlotIndex,
+            x: sample.x,
+            y: sample.y,
+            vx: sample.vx,
+            vy: sample.vy
+        });
+    }
+
+    async function persistLocalComplete(state: WebHockeyState) {
+        if (completeInFlight) return;
+        completeInFlight = true;
+        try {
+            await GameApiClient.completeLocalGame(gameId, state);
+        } catch (error) {
+            logger.error('[WebHockeyGame] Failed to complete local game:', error);
+        }
+    }
+
+    function scheduleResultOverlay() {
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        showResultOverlay = false;
+        resultDelayTimer = setTimeout(() => {
+            showResultOverlay = true;
+            audioSystem.playSound(SOUNDS.VICTORY);
+            resultDelayTimer = null;
+        }, RESULT_OVERLAY_DELAY_MS);
+    }
+
+    function onState(state: WebHockeyState, prev: WebHockeyState | null) {
+        if (prev && isStaleStateUpdate(latestState.tick, state.tick) && state.phase !== 'finished') {
+            return;
+        }
+        if (prev) {
+            const effects = computeStateUpdateEffects(prev, state);
+            if (effects.justFinished) scheduleResultOverlay();
+        }
+        latestState = state;
+        // Reconcile speculative puck
+        if (speculativePuck) {
+            const dx = speculativePuck.x - state.puck.x;
+            const dy = speculativePuck.y - state.puck.y;
+            if (Math.hypot(dx, dy) > 40 || Math.hypot(speculativePuck.vx - state.puck.vx, speculativePuck.vy - state.puck.vy) > 200) {
+                speculativePuck = null;
+            } else if (state.phase !== 'playing') {
+                speculativePuck = null;
+            }
+        }
+    }
+
+    onMount(async () => {
+        const creator = loadGameCreator(gameId);
+        if (creator) {
+            localSlotIndex = creator.playerSlotIndex;
+        } else {
+            const human = initialState.players.find(p => !p.isAI);
+            localSlotIndex = human?.slotIndex ?? initialState.players[0]?.slotIndex ?? 0;
+        }
+
+        await audioSystem.enable();
+        if (initialState.phase === 'finished') showResultOverlay = true;
+
+        syncClient.onStateChange(onState);
+        syncClient.reset(cloneGameState(initialState), initialState.actionSeq);
+
+        if (playMode === 'local') {
+            isConnected = true;
+            localSession = createLocalWebHockeySession({
+                sync: syncClient,
+                onFinished: state => {
+                    void persistLocalComplete(state);
+                    scheduleResultOverlay();
+                }
+            });
+            localSession.start();
+            return;
+        }
+
+        matchSession = createTickRoomMatchSession({
+            room: roomClient,
+            sync: syncClient,
+            offlineMessage: OFFLINE_MESSAGE,
+            gapLostMessage: OFFLINE_MESSAGE,
+            onConnected: connected => {
+                isConnected = connected;
+                if (connected) roomError = null;
+            },
+            onRoomError: error => {
+                roomError = error;
+            }
+        });
+        await matchSession.start(gameId, localSlotIndex);
+    });
+
+    onDestroy(() => {
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        localSession?.destroy();
+        matchSession?.destroy();
+        roomClient.disconnect();
+    });
+
+    async function confirmResign() {
+        showResignConfirmModal = false;
+        if (localSlotIndex === null || hasResigned) return;
+        hasResigned = true;
+        try {
+            if (localSession) {
+                localSession.submit({ type: 'resign', slotIndex: localSlotIndex });
+            } else {
+                await GameApiClient.resign(gameId, localSlotIndex);
+            }
+        } catch (e) {
+            logger.error('Resign failed', e);
+            hasResigned = false;
+        }
+    }
+
+    const winnerName = $derived(
+        latestState.winnerId !== undefined
+            ? latestState.players.find(p => p.slotIndex === latestState.winnerId)?.name
+            : undefined
+    );
+</script>
+
+<div class="game-shell" data-testid="web-hockey-game">
+    <div class="top-bar">
+        <GameHUD state={latestState} {localSlotIndex} />
+        <div class="top-actions">
+            <button type="button" class="btn" onclick={() => (showInstructionsModal = true)}>Help</button>
+            {#if canControl && !isSpectating}
+                <button type="button" class="btn danger" data-testid="resign-button" onclick={() => (showResignConfirmModal = true)}
+                    >Resign</button
+                >
+            {/if}
+            <button type="button" class="btn" onclick={() => (sidePanelOpen = !sidePanelOpen)}>Info</button>
+        </div>
+    </div>
+
+    {#if roomError && playMode === 'room'}
+        <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
+    {/if}
+
+    <div class="arena-area">
+        <ArenaCanvas
+            gameState={latestState}
+            {viewSlot}
+            interactive={canControl}
+            {countdownText}
+            overrides={renderOverrides}
+            onMalletSample={handleMalletSample}
+            onLocalMallet={pos => (localMallet = pos)}
+        />
+        {#if !isConnected && playMode === 'room'}
+            <div class="connecting">Connecting to room…</div>
+        {/if}
+    </div>
+
+    {#if showResultOverlay}
+        <div class="result-overlay" data-testid="result-overlay">
+            <div class="result-card">
+                {#if latestState.endReason === 'idle_timeout'}
+                    <h2>Match ended (idle)</h2>
+                {:else if winnerName}
+                    <h2>{winnerName} wins!</h2>
+                {:else}
+                    <h2>Match over</h2>
+                {/if}
+                <ul class="scores">
+                    {#each latestState.players as p (p.slotIndex)}
+                        <li style="color: {p.color}">
+                            {p.name}: {latestState.scores[p.slotIndex] ?? 0}
+                        </li>
+                    {/each}
+                </ul>
+                <button type="button" class="btn primary" data-testid="back-home" onclick={() => goto('/')}>Home</button>
+            </div>
+        </div>
+    {/if}
+</div>
+
+{#if sidePanelOpen}
+    <aside class="side-info" data-testid="side-info">
+        <button type="button" class="btn" onclick={() => (sidePanelOpen = false)}>Close</button>
+        <GameInfoPanel state={latestState} {localSlotIndex} version={VERSION ?? '0.0.0'} />
+    </aside>
+{/if}
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Web Hockey"
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    />
+{/if}
+
+<ConfirmationModal
+    isOpen={showResignConfirmModal}
+    title="Resign?"
+    message="Your goal will be sealed and you are eliminated."
+    confirmText="Resign"
+    cancelText="Cancel"
+    variant="danger"
+    onconfirm={confirmResign}
+    oncancel={() => (showResignConfirmModal = false)}
+/>
+
+<style>
+    .game-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: radial-gradient(ellipse at top, #134e4a 0%, #0f172a 55%);
+        color: #e2e8f0;
+        padding: 0.75rem;
+        gap: 0.75rem;
+        box-sizing: border-box;
+    }
+    .top-bar {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+    .top-actions {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+    }
+    .btn {
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: rgba(15, 23, 42, 0.7);
+        color: #e2e8f0;
+        border-radius: 0.375rem;
+        padding: 0.4rem 0.75rem;
+        cursor: pointer;
+    }
+    .btn.danger {
+        border-color: #f87171;
+        color: #fecaca;
+    }
+    .btn.primary {
+        background: #0d9488;
+        border-color: #2dd4bf;
+    }
+    .arena-area {
+        flex: 1 1 auto;
+        min-height: 18rem;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        padding: 0.25rem 0 1rem;
+    }
+    .connecting {
+        position: absolute;
+        inset: auto;
+        bottom: 1rem;
+        padding: 0.5rem 0.75rem;
+        background: rgba(15, 23, 42, 0.8);
+        border-radius: 0.375rem;
+        font-size: 0.85rem;
+    }
+    .result-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.72);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 40;
+    }
+    .result-card {
+        background: #0f172a;
+        border: 1px solid rgba(45, 212, 191, 0.4);
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        min-width: min(20rem, 90vw);
+        text-align: center;
+    }
+    .scores {
+        list-style: none;
+        padding: 0;
+        margin: 1rem 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+    }
+    .side-info {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(20rem, 90vw);
+        background: rgba(15, 23, 42, 0.95);
+        border-left: 1px solid rgba(45, 212, 191, 0.35);
+        padding: 1rem;
+        z-index: 30;
+        overflow: auto;
+    }
+</style>

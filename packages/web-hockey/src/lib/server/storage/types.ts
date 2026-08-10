@@ -1,0 +1,15 @@
+import type { Player, WebHockeyState, PendingGameConfiguration } from '$lib/game/entities/gameTypes';
+import type { WebHockeyPlayMode } from '$lib/game/playMode';
+
+export interface GameRecord {
+    gameId: string;
+    status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
+    players: Player[];
+    gameState?: WebHockeyState;
+    createdAt: number;
+    lastUpdateAt: number;
+    gameType: 'MULTIPLAYER' | 'AI';
+    /** Set on ACTIVE: local = browser sim (≤1 human); room = Tick Room DO. */
+    playMode?: WebHockeyPlayMode;
+    pendingConfiguration?: PendingGameConfiguration;
+}
