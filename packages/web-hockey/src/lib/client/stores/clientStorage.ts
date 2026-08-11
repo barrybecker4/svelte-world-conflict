@@ -1,5 +1,5 @@
 import type { PlayerSlot } from '$lib/game/entities/gameTypes';
-import type { ScoreToOption } from '$lib/game/constants/gameConstants';
+import type { FrictionOption, ScoreToOption } from '$lib/game/constants/gameConstants';
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 
@@ -13,6 +13,7 @@ export interface GameCreatorInfo {
 export interface WebHockeyGameConfiguration {
     tableSize: number;
     scoreTo: ScoreToOption;
+    puckFriction?: FrictionOption;
     playerSlots?: PlayerSlot[];
 }
 

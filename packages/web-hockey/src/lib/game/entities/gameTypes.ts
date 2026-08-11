@@ -1,4 +1,4 @@
-import type { GamePhase, ScoreToOption } from '$lib/game/constants/gameConstants';
+import type { GamePhase, ScoreToOption, FrictionOption } from '$lib/game/constants/gameConstants';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -21,10 +21,14 @@ export interface GameSettings {
     /** Seat count / table shape (2–6). */
     tableSize: number;
     scoreTo: ScoreToOption;
+    /** Puck coast drag preset. */
+    puckFriction: FrictionOption;
 }
 
 export interface GameplaySettings {
     scoreTo: ScoreToOption;
+    /** Absent on older persisted matches — treated as Normal. */
+    puckFriction?: FrictionOption;
 }
 
 export interface PendingGameConfiguration {

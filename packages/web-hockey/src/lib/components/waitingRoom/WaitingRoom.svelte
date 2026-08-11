@@ -58,9 +58,13 @@
             const s = game?.pendingConfiguration?.settings;
             const n = s?.tableSize ?? game?.pendingConfiguration?.playerSlots?.length ?? 2;
             const scoreTo = s?.scoreTo ?? WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO;
+            const frictionId = s?.puckFriction ?? WEB_HOCKEY_CONSTANTS.DEFAULT_FRICTION;
+            const frictionLabel =
+                WEB_HOCKEY_CONSTANTS.FRICTION_OPTIONS.find(o => o.id === frictionId)?.label ??
+                'Normal';
             return {
                 prefix: 'Table',
-                text: `${n} players · first to ${scoreTo}`
+                text: `${n} players · first to ${scoreTo} · friction ${frictionLabel}`
             };
         },
         copy: {

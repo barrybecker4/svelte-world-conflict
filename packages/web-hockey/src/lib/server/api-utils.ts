@@ -101,7 +101,8 @@ export async function startGame(
         const players = buildPlayersForStart(gameRecord);
         const gameState = createInitialState(gameId, players, {
             tableSize: settings.tableSize ?? players.length,
-            scoreTo: settings.scoreTo
+            scoreTo: settings.scoreTo,
+            puckFriction: settings.puckFriction
         });
 
         gameRecord.status = 'ACTIVE';

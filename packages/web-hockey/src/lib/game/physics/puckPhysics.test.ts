@@ -3,10 +3,12 @@ import { buildTable } from '$lib/game/table/geometry';
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import {
     containPuckOrScore,
+    integratePuck,
     pointInPolygon,
     sweepMalletMove
 } from '$lib/game/physics/puckPhysics';
 import type { MalletState } from '$lib/game/entities/gameTypes';
+import { frictionValue } from '$lib/game/constants/gameConstants';
 
 describe('puck containment', () => {
     it('keeps a puck that escaped a hex corner inside the table', () => {
@@ -62,5 +64,26 @@ describe('sweepMalletMove', () => {
         expect(Math.hypot(puck.vx, puck.vy)).toBeGreaterThan(100);
         // Puck should have been driven to the right.
         expect(puck.x).toBeGreaterThan(0);
+    });
+});
+
+describe('puck friction presets', () => {
+    it('none keeps speed; high decays faster than normal', () => {
+        const dt = WEB_HOCKEY_CONSTANTS.TICK_MS / 1000;
+        const ticks = 90;
+
+        function coast(friction: number): number {
+            const puck = { x: 0, y: 0, vx: 200, vy: 0 };
+            for (let i = 0; i < ticks; i++) integratePuck(puck, dt, friction);
+            return Math.hypot(puck.vx, puck.vy);
+        }
+
+        const noneSpeed = coast(frictionValue('none'));
+        const normalSpeed = coast(frictionValue('normal'));
+        const highSpeed = coast(frictionValue('high'));
+
+        expect(noneSpeed).toBeCloseTo(200, 5);
+        expect(normalSpeed).toBeLessThan(noneSpeed * 0.9);
+        expect(highSpeed).toBeLessThan(normalSpeed * 0.5);
     });
 });

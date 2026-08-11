@@ -3,7 +3,12 @@
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
-    import { WEB_HOCKEY_CONSTANTS, type ScoreToOption } from '$lib/game/constants/gameConstants';
+    import {
+        WEB_HOCKEY_CONSTANTS,
+        isFrictionOption,
+        type FrictionOption,
+        type ScoreToOption
+    } from '$lib/game/constants/gameConstants';
     import {
         allSeatsFilled,
         createDefaultSlots,
@@ -20,7 +25,7 @@
         onBackHome?: () => void;
         onGameCreated?: (detail: {
             playerSlots: PlayerSlot[];
-            settings: { tableSize: number; scoreTo: ScoreToOption };
+            settings: { tableSize: number; scoreTo: ScoreToOption; puckFriction: FrictionOption };
         }) => void;
     }
 
@@ -28,6 +33,7 @@
 
     let tableSize = $state(2);
     let scoreTo = $state<ScoreToOption>(WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO);
+    let puckFriction = $state<FrictionOption>(WEB_HOCKEY_CONSTANTS.DEFAULT_FRICTION);
     let playerSlots: PlayerSlot[] = $state([]);
     let isInitialLoad = $state(true);
     let playerName = $state('');
@@ -41,6 +47,9 @@
         if (saved) {
             tableSize = saved.tableSize ?? 2;
             scoreTo = saved.scoreTo ?? WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO;
+            puckFriction = isFrictionOption(saved.puckFriction)
+                ? saved.puckFriction
+                : WEB_HOCKEY_CONSTANTS.DEFAULT_FRICTION;
             if (saved.playerSlots?.length) {
                 playerSlots = resizeSlots(saved.playerSlots, tableSize, playerName);
             }
@@ -55,7 +64,7 @@
 
     $effect(() => {
         if (isInitialLoad) return;
-        saveGameConfiguration({ tableSize, scoreTo, playerSlots });
+        saveGameConfiguration({ tableSize, scoreTo, puckFriction, playerSlots });
     });
 
     function handleTableSizeChange(n: number) {
@@ -79,7 +88,7 @@
 
     function createGame() {
         if (!canCreate) return;
-        onGameCreated?.({ playerSlots, settings: { tableSize, scoreTo } });
+        onGameCreated?.({ playerSlots, settings: { tableSize, scoreTo, puckFriction } });
     }
 </script>
 
@@ -96,8 +105,10 @@
             <GameSettingsPanel
                 {tableSize}
                 {scoreTo}
+                {puckFriction}
                 onTableSizeChange={handleTableSizeChange}
                 onScoreToChange={v => (scoreTo = v)}
+                onPuckFrictionChange={v => (puckFriction = v)}
             />
         </Section>
 

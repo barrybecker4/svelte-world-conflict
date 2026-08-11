@@ -1,4 +1,4 @@
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { WEB_HOCKEY_CONSTANTS, frictionValue } from '$lib/game/constants/gameConstants';
 import type { WebHockeyState } from '$lib/game/entities/gameTypes';
 import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 import { malletHomePosition } from '$lib/game/table/geometry';
@@ -91,6 +91,7 @@ export function simulateTick(state: WebHockeyState): void {
     const mallets = Object.values(state.mallets);
     const pr = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS;
     const mr = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS;
+    const puckFriction = frictionValue(state.gameplaySettings.puckFriction);
 
     let maxWallImpact = 0;
     let maxMalletImpact = 0;
@@ -98,7 +99,7 @@ export function simulateTick(state: WebHockeyState): void {
     for (let step = 0; step < WEB_HOCKEY_CONSTANTS.PHYSICS_SUBSTEPS; step++) {
         const prevX = state.puck.x;
         const prevY = state.puck.y;
-        integratePuck(state.puck, dt);
+        integratePuck(state.puck, dt, puckFriction);
         maxWallImpact = Math.max(maxWallImpact, bouncePuckOffWalls(state.puck, walls, pr));
         maxWallImpact = Math.max(
             maxWallImpact,

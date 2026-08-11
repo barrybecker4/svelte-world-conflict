@@ -115,7 +115,7 @@
 
     async function handleGameCreated(detail: {
         playerSlots: unknown[];
-        settings: { tableSize: number; scoreTo: number };
+        settings: { tableSize: number; scoreTo: number; puckFriction?: string };
     }) {
         try {
             const result = (await GameApiClient.createGame({

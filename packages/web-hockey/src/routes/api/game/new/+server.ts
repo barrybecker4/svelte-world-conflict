@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
 import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { WEB_HOCKEY_CONSTANTS, isFrictionOption } from '$lib/game/constants/gameConstants';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
@@ -67,7 +67,10 @@ function normalizeSettings(settings: Partial<GameSettings>, seatCount: number): 
     )
         ? (settings.scoreTo as ScoreToOption)
         : WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO;
-    return { tableSize, scoreTo };
+    const puckFriction = isFrictionOption(settings.puckFriction)
+        ? settings.puckFriction
+        : WEB_HOCKEY_CONSTANTS.DEFAULT_FRICTION;
+    return { tableSize, scoreTo, puckFriction };
 }
 
 function createGameRecord(body: CreateGameRequest & { playerName: string }): GameRecord {

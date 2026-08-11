@@ -1,9 +1,13 @@
-import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+import {
+    WEB_HOCKEY_CONSTANTS,
+    isFrictionOption,
+    type FrictionOption,
+    type ScoreToOption
+} from '$lib/game/constants/gameConstants';
 import { getPlayerColor } from '$lib/game/constants/playerConfigs';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameSettings, Player, WebHockeyState, MalletState } from '$lib/game/entities/gameTypes';
 import { buildTable, malletHomePosition } from '$lib/game/table/geometry';
-import type { ScoreToOption } from '$lib/game/constants/gameConstants';
 
 export function createInitialState(
     gameId: string,
@@ -15,6 +19,9 @@ export function createInitialState(
         Math.max(WEB_HOCKEY_CONSTANTS.MIN_PLAYERS, settings?.tableSize ?? players.length)
     );
     const scoreTo = (settings?.scoreTo ?? WEB_HOCKEY_CONSTANTS.DEFAULT_SCORE_TO) as ScoreToOption;
+    const puckFriction: FrictionOption = isFrictionOption(settings?.puckFriction)
+        ? settings.puckFriction
+        : WEB_HOCKEY_CONSTANTS.DEFAULT_FRICTION;
     const table = buildTable(tableSize);
     const mallets: Record<number, MalletState> = {};
     const scores: Record<number, number> = {};
@@ -42,9 +49,10 @@ export function createInitialState(
     return {
         gameId,
         phase: 'countdown',
-        gameplaySettings: { scoreTo },
+        gameplaySettings: { scoreTo, puckFriction },
         tableSize,
-        countdownTicksRemaining: WEB_HOCKEY_CONSTANTS.COUNTDOWN_SECONDS * WEB_HOCKEY_CONSTANTS.TICK_RATE_HZ,
+        countdownTicksRemaining:
+            WEB_HOCKEY_CONSTANTS.COUNTDOWN_SECONDS * WEB_HOCKEY_CONSTANTS.TICK_RATE_HZ,
         faceoffTicksRemaining: 0,
         table,
         players,

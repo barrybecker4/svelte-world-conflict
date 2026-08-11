@@ -230,10 +230,14 @@ export function effectiveWalls(table: TableGeometry): WallSegment[] {
     return walls;
 }
 
-export function integratePuck(puck: PuckState, dt: number): void {
+export function integratePuck(
+    puck: PuckState,
+    dt: number,
+    friction: number = WEB_HOCKEY_CONSTANTS.PUCK_FRICTION
+): void {
     puck.x += puck.vx * dt;
     puck.y += puck.vy * dt;
-    const f = Math.pow(WEB_HOCKEY_CONSTANTS.PUCK_FRICTION, dt * 60);
+    const f = Math.pow(friction, dt * 60);
     puck.vx *= f;
     puck.vy *= f;
     const clamped = clampSpeed(puck.vx, puck.vy, WEB_HOCKEY_CONSTANTS.MAX_PUCK_SPEED);

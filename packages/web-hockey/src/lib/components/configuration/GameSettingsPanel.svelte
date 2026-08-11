@@ -1,14 +1,27 @@
 <script lang="ts">
-    import { WEB_HOCKEY_CONSTANTS, type ScoreToOption } from '$lib/game/constants/gameConstants';
+    import {
+        WEB_HOCKEY_CONSTANTS,
+        type FrictionOption,
+        type ScoreToOption
+    } from '$lib/game/constants/gameConstants';
 
     interface Props {
         tableSize: number;
         scoreTo: ScoreToOption;
+        puckFriction: FrictionOption;
         onTableSizeChange: (v: number) => void;
         onScoreToChange: (v: ScoreToOption) => void;
+        onPuckFrictionChange: (v: FrictionOption) => void;
     }
 
-    let { tableSize, scoreTo, onTableSizeChange, onScoreToChange }: Props = $props();
+    let {
+        tableSize,
+        scoreTo,
+        puckFriction,
+        onTableSizeChange,
+        onScoreToChange,
+        onPuckFrictionChange
+    }: Props = $props();
 
     const shapeLabel = $derived(
         tableSize === 2
@@ -53,6 +66,23 @@
                     onclick={() => onScoreToChange(n)}
                 >
                     {n}
+                </button>
+            {/each}
+        </div>
+    </div>
+
+    <div class="setting-row">
+        <span class="setting-label">Puck friction</span>
+        <div class="score-options" role="group" aria-label="Puck friction">
+            {#each WEB_HOCKEY_CONSTANTS.FRICTION_OPTIONS as opt (opt.id)}
+                <button
+                    type="button"
+                    class="score-btn"
+                    class:active={puckFriction === opt.id}
+                    data-testid="puck-friction-{opt.id}"
+                    onclick={() => onPuckFrictionChange(opt.id)}
+                >
+                    {opt.label}
                 </button>
             {/each}
         </div>

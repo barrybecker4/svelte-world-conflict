@@ -18,6 +18,14 @@ export const WEB_HOCKEY_CONSTANTS = {
     GOAL_FRACTION: 0.3,
 
     PUCK_FRICTION: 0.995,
+    /** Per-frame coast factor options (closer to 1 = less drag). Applied as pow(f, dt*60). */
+    FRICTION_OPTIONS: [
+        { id: 'none', label: 'None', value: 1 },
+        { id: 'low', label: 'Low', value: 0.998 },
+        { id: 'normal', label: 'Normal', value: 0.995 },
+        { id: 'high', label: 'High', value: 0.985 }
+    ] as const,
+    DEFAULT_FRICTION: 'normal' as const,
     WALL_RESTITUTION: 0.92,
     MAX_PUCK_SPEED: 900,
     FACEOFF_DRIFT_SPEED: 40,
@@ -39,4 +47,16 @@ export const WEB_HOCKEY_CONSTANTS = {
 
 export type ScoreToOption = (typeof WEB_HOCKEY_CONSTANTS.SCORE_TO_OPTIONS)[number];
 
+export type FrictionOption = (typeof WEB_HOCKEY_CONSTANTS.FRICTION_OPTIONS)[number]['id'];
+
 export type GamePhase = 'countdown' | 'faceoff' | 'playing' | 'finished';
+
+export function frictionValue(option: FrictionOption | undefined | null): number {
+    if (!option) return WEB_HOCKEY_CONSTANTS.PUCK_FRICTION;
+    const found = WEB_HOCKEY_CONSTANTS.FRICTION_OPTIONS.find(o => o.id === option);
+    return found?.value ?? WEB_HOCKEY_CONSTANTS.PUCK_FRICTION;
+}
+
+export function isFrictionOption(value: unknown): value is FrictionOption {
+    return WEB_HOCKEY_CONSTANTS.FRICTION_OPTIONS.some(o => o.id === value);
+}
