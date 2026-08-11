@@ -1,5 +1,12 @@
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { GoalDef, PuckState, TableGeometry, Vec2, WallSegment } from '$lib/game/entities/gameTypes';
+import type {
+    GoalDef,
+    MalletState,
+    PuckState,
+    TableGeometry,
+    Vec2,
+    WallSegment
+} from '$lib/game/entities/gameTypes';
 
 function clampSpeed(vx: number, vy: number, max: number): { vx: number; vy: number } {
     const s = Math.hypot(vx, vy);
@@ -246,7 +253,7 @@ export interface MalletHit {
 /** Find mallet–puck overlaps; pick highest closing speed. */
 export function findWinningMalletHit(
     puck: PuckState,
-    mallets: import('$lib/game/entities/gameTypes').MalletState[],
+    mallets: MalletState[],
     puckRadius: number,
     malletRadius: number
 ): MalletHit | null {
@@ -299,4 +306,78 @@ export function applyMalletImpulse(
     const clamped = clampSpeed(puck.vx, puck.vy, WEB_HOCKEY_CONSTANTS.MAX_PUCK_SPEED);
     puck.vx = clamped.vx;
     puck.vy = clamped.vy;
+}
+
+/**
+ * If the mallet overlaps the puck with enough closing speed, apply impulse and
+ * separate. Returns the closing speed when a hit was applied, else null.
+ */
+export function resolveMalletPuckContact(
+    puck: PuckState,
+    mallet: MalletState,
+    table: TableGeometry,
+    puckRadius = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
+    malletRadius = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
+): number | null {
+    const hit = findWinningMalletHit(puck, [mallet], puckRadius, malletRadius);
+    if (!hit || hit.closingSpeed < -20) return null;
+
+    applyMalletImpulse(puck, hit, puckRadius, malletRadius);
+
+    const dx = puck.x - mallet.x;
+    const dy = puck.y - mallet.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const need = puckRadius + malletRadius;
+    if (d < need) {
+        let sepX = dx / d;
+        let sepY = dy / d;
+        const trialX = mallet.x + sepX * need;
+        const trialY = mallet.y + sepY * need;
+        if (!pointInPolygon(trialX, trialY, table.vertices)) {
+            const toCx = table.centerX - puck.x;
+            const toCy = table.centerY - puck.y;
+            const clen = Math.hypot(toCx, toCy) || 1;
+            sepX = toCx / clen;
+            sepY = toCy / clen;
+        }
+        puck.x = mallet.x + sepX * need;
+        puck.y = mallet.y + sepY * need;
+    }
+    return hit.closingSpeed;
+}
+
+/**
+ * Move a kinematic mallet from its current pose to (toX, toY), sweeping so a
+ * fast flick cannot tunnel through the puck between discrete samples.
+ * Returns the strongest closing speed from any contact along the path.
+ */
+export function sweepMalletMove(
+    puck: PuckState,
+    mallet: MalletState,
+    toX: number,
+    toY: number,
+    table: TableGeometry,
+    puckRadius = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
+    malletRadius = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
+): number {
+    const fromX = mallet.x;
+    const fromY = mallet.y;
+    const dist = Math.hypot(toX - fromX, toY - fromY);
+    const stepLen = (puckRadius + malletRadius) * 0.4;
+    const steps = Math.max(1, Math.ceil(dist / stepLen));
+
+    let maxClosing = 0;
+    for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        mallet.x = fromX + (toX - fromX) * t;
+        mallet.y = fromY + (toY - fromY) * t;
+        const closing = resolveMalletPuckContact(puck, mallet, table, puckRadius, malletRadius);
+        if (closing !== null) maxClosing = Math.max(maxClosing, closing);
+    }
+
+    mallet.x = toX;
+    mallet.y = toY;
+    const closing = resolveMalletPuckContact(puck, mallet, table, puckRadius, malletRadius);
+    if (closing !== null) maxClosing = Math.max(maxClosing, closing);
+    return maxClosing;
 }

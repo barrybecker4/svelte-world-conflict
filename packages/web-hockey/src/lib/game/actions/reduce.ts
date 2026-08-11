@@ -4,6 +4,7 @@ import { simulateTick, beginFaceoff } from '$lib/game/simulation/tick';
 import { checkMatchEndByElimination } from '$lib/game/physics/scoring';
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { clampToVoronoiZone } from '$lib/game/table/geometry';
+import { sweepMalletMove } from '$lib/game/physics/puckPhysics';
 import type { WebHockeyAction } from './types';
 
 function canAcceptMallet(state: WebHockeyState, slotIndex: number): boolean {
@@ -47,8 +48,23 @@ export function reduceWebHockey(state: WebHockeyState, action: WebHockeyAction):
             const dt = WEB_HOCKEY_CONSTANTS.TICK_MS / 1000;
             m.vx = Number.isFinite(action.vx) ? action.vx : (clamped.x - m.x) / dt;
             m.vy = Number.isFinite(action.vy) ? action.vy : (clamped.y - m.y) / dt;
-            m.x = clamped.x;
-            m.y = clamped.y;
+
+            if (state.phase !== 'playing') {
+                // Countdown / faceoff: track pose only — don't strike the puck yet.
+                m.x = clamped.x;
+                m.y = clamped.y;
+                break;
+            }
+
+            const closing = sweepMalletMove(state.puck, m, clamped.x, clamped.y, state.table);
+            if (closing > 0) {
+                state.lastTouchSlot = action.slotIndex;
+                if (closing > 40) {
+                    state.sfxEvents = [
+                        { kind: 'mallet', intensity: Math.min(1, closing / 520) }
+                    ];
+                }
+            }
             break;
         }
         case 'tickFrame':

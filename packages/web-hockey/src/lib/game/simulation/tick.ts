@@ -11,7 +11,7 @@ import {
     effectiveWalls,
     findWinningMalletHit,
     integratePuck,
-    pointInPolygon
+    resolveMalletPuckContact
 } from '$lib/game/physics/puckPhysics';
 import { applyGoalScoring } from '$lib/game/physics/scoring';
 
@@ -110,32 +110,13 @@ export function simulateTick(state: WebHockeyState): void {
             if (hit.closingSpeed > MALLET_SFX_MIN_CLOSING) {
                 maxMalletImpact = Math.max(maxMalletImpact, hit.closingSpeed);
             }
-            applyMalletImpulse(state.puck, hit, pr, mr);
-            state.lastTouchSlot = hit.slotIndex;
             const m = state.mallets[hit.slotIndex];
             if (m) {
-                const dx = state.puck.x - m.x;
-                const dy = state.puck.y - m.y;
-                const d = Math.hypot(dx, dy) || 1;
-                const need = pr + mr;
-                if (d < need) {
-                    let sepX = dx / d;
-                    let sepY = dy / d;
-                    // Don't separate the puck further into a wall / outside the table —
-                    // that wedges corner pins. Prefer the inward (toward center) direction.
-                    const trialX = m.x + sepX * need;
-                    const trialY = m.y + sepY * need;
-                    const inside = pointInPolygon(trialX, trialY, state.table.vertices);
-                    if (!inside) {
-                        const toCx = state.table.centerX - state.puck.x;
-                        const toCy = state.table.centerY - state.puck.y;
-                        const clen = Math.hypot(toCx, toCy) || 1;
-                        sepX = toCx / clen;
-                        sepY = toCy / clen;
-                    }
-                    state.puck.x = m.x + sepX * need;
-                    state.puck.y = m.y + sepY * need;
-                }
+                resolveMalletPuckContact(state.puck, m, state.table, pr, mr);
+                state.lastTouchSlot = hit.slotIndex;
+            } else {
+                applyMalletImpulse(state.puck, hit, pr, mr);
+                state.lastTouchSlot = hit.slotIndex;
             }
         }
 
