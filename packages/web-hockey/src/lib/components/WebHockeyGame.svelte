@@ -21,7 +21,8 @@
         computeStateUpdateEffects,
         formatCountdownText,
         isPlayerSpectating,
-        isStaleStateUpdate
+        isStaleStateUpdate,
+        reconcileSpeculativePuck
     } from '$lib/client/gameSession/webHockeySession';
     import {
         createLocalWebHockeySession,
@@ -62,6 +63,7 @@
     let roomError = $state<string | null>(null);
     let localMallet = $state<{ x: number; y: number } | null>(null);
     let speculativePuck = $state<{ x: number; y: number; vx: number; vy: number } | null>(null);
+    let speculativeSetAtMs = 0;
     let goalFlash = $state<{ slotIndex: number; startedAt: number; durationMs: number } | null>(null);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let sampleThrottle = 0;
@@ -122,6 +124,7 @@
         if (!hit || hit.closingSpeed < -20) return;
         applyMalletImpulse(puck, hit, WEB_HOCKEY_CONSTANTS.PUCK_RADIUS, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
         speculativePuck = puck;
+        speculativeSetAtMs = performance.now();
     }
 
     function handleMalletSample(sample: { x: number; y: number; vx: number; vy: number }) {
@@ -187,16 +190,13 @@
             if (effects.justFinished) scheduleResultOverlay();
         }
         latestState = state;
-        // Reconcile speculative puck
-        if (speculativePuck) {
-            const dx = speculativePuck.x - state.puck.x;
-            const dy = speculativePuck.y - state.puck.y;
-            if (Math.hypot(dx, dy) > 40 || Math.hypot(speculativePuck.vx - state.puck.vx, speculativePuck.vy - state.puck.vy) > 200) {
-                speculativePuck = null;
-            } else if (state.phase !== 'playing') {
-                speculativePuck = null;
-            }
-        }
+        speculativePuck = reconcileSpeculativePuck(
+            speculativePuck,
+            state.puck,
+            state.phase,
+            speculativeSetAtMs,
+            performance.now()
+        );
     }
 
     onMount(async () => {
