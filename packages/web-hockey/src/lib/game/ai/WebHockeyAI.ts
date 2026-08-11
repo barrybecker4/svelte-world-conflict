@@ -1,6 +1,6 @@
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { AiDifficulty, WebHockeyState } from '$lib/game/entities/gameTypes';
-import { clampToVoronoiZone } from '$lib/game/table/geometry';
+import { clampToVoronoiZone, malletHomePosition } from '$lib/game/table/geometry';
 import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 
 interface AiConfig {
@@ -15,6 +15,19 @@ const DIFFICULTY: Record<AiDifficulty, AiConfig> = {
     medium: { maxSpeed: 380, reactionLag: 0.15, noise: 18, offensive: false },
     hard: { maxSpeed: 520, reactionLag: 0.05, noise: 6, offensive: true }
 };
+
+/** Fully chase/hit inside this distance to the puck. */
+const ENGAGE_NEAR = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS * 4;
+/** Fully calm (ready stance, no noise) beyond this distance. */
+const ENGAGE_FAR = WEB_HOCKEY_CONSTANTS.TABLE_RADIUS * 0.55;
+/** Ignore micro-corrections once settled on the ready target. */
+const SETTLE_EPSILON = 2;
+
+function engagementFactor(distToPuck: number): number {
+    if (distToPuck <= ENGAGE_NEAR) return 1;
+    if (distToPuck >= ENGAGE_FAR) return 0;
+    return 1 - (distToPuck - ENGAGE_NEAR) / (ENGAGE_FAR - ENGAGE_NEAR);
+}
 
 export function processWebHockeyAI(state: WebHockeyState): void {
     if (state.phase !== 'playing') return;
@@ -60,8 +73,27 @@ export function processWebHockeyAI(state: WebHockeyState): void {
             }
         }
 
-        tx += (rng.next() - 0.5) * cfg.noise;
-        ty += (rng.next() - 0.5) * cfg.noise;
+        const home = malletHomePosition(
+            state.table,
+            player.slotIndex,
+            WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
+        );
+        // Mild lateral tracking toward the puck while holding a defensive ready stance.
+        const lateralX = state.puck.x - home.x;
+        const lateralY = state.puck.y - home.y;
+        const alongOut = lateralX * goal.outwardX + lateralY * goal.outwardY;
+        const readyX = home.x + (lateralX - alongOut * goal.outwardX) * 0.2;
+        const readyY = home.y + (lateralY - alongOut * goal.outwardY) * 0.2;
+
+        const distToPuck = Math.hypot(state.puck.x - mallet.x, state.puck.y - mallet.y);
+        const engage = engagementFactor(distToPuck);
+
+        // High-frequency target noise only while actively engaging the puck.
+        tx += (rng.next() - 0.5) * cfg.noise * engage;
+        ty += (rng.next() - 0.5) * cfg.noise * engage;
+
+        tx = readyX + (tx - readyX) * engage;
+        ty = readyY + (ty - readyY) * engage;
 
         const clamped = clampToVoronoiZone(
             tx,
@@ -74,7 +106,15 @@ export function processWebHockeyAI(state: WebHockeyState): void {
         let dx = clamped.x - mallet.x;
         let dy = clamped.y - mallet.y;
         const distLen = Math.hypot(dx, dy);
-        const maxStep = cfg.maxSpeed * dt;
+        if (engage < 0.15 && distLen < SETTLE_EPSILON) {
+            mallet.vx = 0;
+            mallet.vy = 0;
+            continue;
+        }
+
+        // Glide into ready stance; full speed only when engaging.
+        const speedScale = 0.3 + 0.7 * engage;
+        const maxStep = cfg.maxSpeed * dt * speedScale;
         if (distLen > maxStep && distLen > 1e-6) {
             dx = (dx / distLen) * maxStep;
             dy = (dy / distLen) * maxStep;
