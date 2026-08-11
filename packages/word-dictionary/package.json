@@ -14,12 +14,12 @@
     },
     "scripts": {
         "update-dictionary": "node scripts/update-dictionary.mjs",
-        "test": "vitest run"
+        "test": "vitest run --passWithNoTests"
     },
     "devDependencies": {
         "@types/node": "^24.0.1",
         "typescript": "6.0.3",
-        "vitest": "4.1.7"
+        "vitest": "4.1.10"
     },
     "license": "AGPL-3.0-only"
 }

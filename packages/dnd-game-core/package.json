@@ -96,7 +96,7 @@
     },
     "devDependencies": {
         "@types/node": "^24.0.1",
-        "vitest": "4.1.7"
+        "vitest": "4.1.10"
     },
     "license": "AGPL-3.0-only"
 }

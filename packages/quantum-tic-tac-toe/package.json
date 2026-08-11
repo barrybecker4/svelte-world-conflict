@@ -20,25 +20,25 @@
         "build:ci": "VERIFY_BUILD=1 npm run build"
     },
     "devDependencies": {
-        "@sveltejs/adapter-cloudflare": "^7.2.0",
-        "@sveltejs/kit": "^2.53.0",
-        "@sveltejs/vite-plugin-svelte": "^7.0.0",
-        "@tailwindcss/vite": "^4.2.2",
+        "@sveltejs/adapter-cloudflare": "^7.2.9",
+        "@sveltejs/kit": "^2.70.2",
+        "@sveltejs/vite-plugin-svelte": "^7.3.0",
+        "@tailwindcss/vite": "^4.3.3",
         "@types/node": "^24.0.1",
-        "svelte": "^5.55.10",
-        "svelte-check": "^4.4.8",
-        "tailwindcss": "^4.2.2",
+        "svelte": "^5.56.8",
+        "svelte-check": "^4.7.5",
+        "tailwindcss": "^4.3.3",
         "typescript": "6.0.3",
-        "vite": "8.0.5",
-        "vitest": "4.1.7",
+        "vite": "8.2.1",
+        "vitest": "4.1.10",
         "@playwright/test": "^1.49.1",
         "e2e-shared": "*"
     },
     "dependencies": {
-        "@cloudflare/workers-types": "^4.20250614.0",
+        "@cloudflare/workers-types": "^4.20260702.1",
         "multiplayer-framework": "*",
         "shared-ui": "*",
-        "wrangler": "^4.20.0"
+        "wrangler": "^4.120.1"
     },
     "license": "AGPL-3.0-only"
 }
