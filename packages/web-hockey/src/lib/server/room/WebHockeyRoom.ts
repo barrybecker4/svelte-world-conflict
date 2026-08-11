@@ -20,7 +20,9 @@ export const WebHockeyRoom = defineTickRoomDurableObject<
     isQuiescent: isWebHockeyQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
     parseClientAction,
-    resignOnDisconnect: true,
+    // Refresh closes the room WS briefly; don't treat that as resign. Idle presence
+    // still ends abandoned seats after IDLE_PRESENCE_TIMEOUT_MS.
+    resignOnDisconnect: false,
     idleTimeout: {
         presenceMs: WEB_HOCKEY_CONSTANTS.IDLE_PRESENCE_TIMEOUT_MS,
         actionMs: WEB_HOCKEY_CONSTANTS.IDLE_ACTION_TIMEOUT_MS,

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
 import { expectWaitingRoomOrGameInterface } from 'e2e-shared/helpers/concurrentJoin';
 
-const CREATOR_KEY = 'tb_creator';
+const CREATOR_KEY = 'wh_creator';
 
 function buildMultiplayerSlots(hostName: string, openSlotCount: number) {
     return [

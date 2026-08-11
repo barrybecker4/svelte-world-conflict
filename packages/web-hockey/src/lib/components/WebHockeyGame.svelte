@@ -12,7 +12,12 @@
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { WebHockeyRoomWebSocketClient } from '$lib/client/websocket/WebHockeyRoomWebSocketClient';
     import { WebHockeySyncClient, cloneGameState } from '$lib/client/sync/WebHockeySyncClient';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import {
+        resolveLocalSlotIndex,
+        saveLocalGameCheckpoint,
+        loadLocalGameCheckpoint,
+        clearLocalGameCheckpoint
+    } from '$lib/client/stores/clientStorage';
     import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
@@ -190,6 +195,9 @@
             if (effects.justFinished) scheduleResultOverlay();
         }
         latestState = state;
+        if (localSession && state.tick % 12 === 0) {
+            saveLocalGameCheckpoint(gameId, state);
+        }
         speculativePuck = reconcileSpeculativePuck(
             speculativePuck,
             state.puck,
@@ -200,25 +208,35 @@
     }
 
     onMount(async () => {
-        const creator = loadGameCreator(gameId);
-        if (creator) {
-            localSlotIndex = creator.playerSlotIndex;
-        } else {
-            const human = initialState.players.find(p => !p.isAI);
-            localSlotIndex = human?.slotIndex ?? initialState.players[0]?.slotIndex ?? 0;
-        }
+        localSlotIndex = resolveLocalSlotIndex(gameId, initialState.players);
 
         await audioSystem.enable();
-        if (initialState.phase === 'finished') showResultOverlay = true;
+
+        let bootState = initialState;
+        if (playMode === 'local') {
+            const checkpoint = loadLocalGameCheckpoint(gameId);
+            if (
+                checkpoint &&
+                checkpoint.gameId === gameId &&
+                (checkpoint.tick > initialState.tick ||
+                    (checkpoint.phase !== 'countdown' && initialState.phase === 'countdown'))
+            ) {
+                bootState = checkpoint;
+            }
+        }
+
+        if (bootState.phase === 'finished') showResultOverlay = true;
 
         syncClient.onStateChange(onState);
-        syncClient.reset(cloneGameState(initialState), initialState.actionSeq);
+        syncClient.reset(cloneGameState(bootState), bootState.actionSeq);
+        latestState = cloneGameState(bootState);
 
         if (playMode === 'local') {
             isConnected = true;
             localSession = createLocalWebHockeySession({
                 sync: syncClient,
                 onFinished: state => {
+                    clearLocalGameCheckpoint();
                     void persistLocalComplete(state);
                     scheduleResultOverlay();
                 }
@@ -257,6 +275,7 @@
         try {
             if (localSession) {
                 localSession.submit({ type: 'resign', slotIndex: localSlotIndex });
+                clearLocalGameCheckpoint();
             } else {
                 await GameApiClient.resign(gameId, localSlotIndex);
             }
