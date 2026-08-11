@@ -21,6 +21,8 @@
 
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO at **30 Hz**.
 - Speculative client prediction on **own** mallet hits; DO is authoritative for puck/walls/goals.
+- **Goal attribution**: a Goal crossing only Face-offs and awards points when `lastTouchSlot` is set and not eliminated. Unattributed crossings are ignored (Puck contained; no Goal SFX / Face-off).
+- Human and AI Mallet motion share `moveMallet` (clamp → sweep → contact) so fast moves cannot tunnel the Puck.
 - Package: `packages/web-hockey`
 - Room worker port (local): **8795**
 - Vite port (local): **5188**

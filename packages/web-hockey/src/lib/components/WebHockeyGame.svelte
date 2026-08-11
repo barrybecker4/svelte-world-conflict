@@ -37,7 +37,7 @@
     import {
         applyMalletImpulse,
         findWinningMalletHit
-    } from '$lib/game/physics/puckPhysics';
+    } from '$lib/game/physics/malletContact';
     import { GOAL_FLASH_MS } from '$lib/game/rendering/arenaFrame';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
@@ -126,8 +126,8 @@
             WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
             WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
         );
-        if (!hit || hit.closingSpeed < -20) return;
-        applyMalletImpulse(puck, hit, WEB_HOCKEY_CONSTANTS.PUCK_RADIUS, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
+        if (!hit || hit.closingSpeed < WEB_HOCKEY_CONSTANTS.MALLET_CONTACT_CLOSING_TOLERANCE) return;
+        applyMalletImpulse(puck, hit);
         speculativePuck = puck;
         speculativeSetAtMs = performance.now();
     }

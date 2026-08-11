@@ -28,6 +28,14 @@ export const WEB_HOCKEY_CONSTANTS = {
     DEFAULT_FRICTION: 'normal' as const,
     WALL_RESTITUTION: 0.92,
     MAX_PUCK_SPEED: 900,
+    /** Mild separating contacts still register as Mallet hits. */
+    MALLET_CONTACT_CLOSING_TOLERANCE: -20,
+    /** Closing speed below this skips Mallet SFX. */
+    MALLET_SFX_MIN_CLOSING: 40,
+    /** Wall impact below this skips wall SFX. */
+    WALL_SFX_MIN: 35,
+    /** Impact speed that maps to full SFX volume. */
+    SFX_FULL_IMPACT_SPEED: 520,
     FACEOFF_DRIFT_SPEED: 40,
     FACEOFF_FREEZE_SECONDS: 1,
     COUNTDOWN_SECONDS: 3,

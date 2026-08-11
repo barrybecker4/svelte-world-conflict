@@ -2,6 +2,7 @@ import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { AiDifficulty, GoalDef, WebHockeyState } from '$lib/game/entities/gameTypes';
 import { clampToVoronoiZone, malletHomePosition } from '$lib/game/table/geometry';
 import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
+import { moveMallet } from '$lib/game/physics/malletContact';
 
 interface AiConfig {
     maxSpeed: number;
@@ -54,7 +55,8 @@ export function isPuckInOwnZone(
     return true;
 }
 
-function pickShotTarget(
+/** Offensive: lowest-score unsealed opponent Goal; else clear away from own Goal. */
+export function pickShotTarget(
     state: WebHockeyState,
     ownSlot: number,
     ownGoal: GoalDef,
@@ -65,6 +67,8 @@ function pickShotTarget(
         let bestScore = Infinity;
         for (const p of state.players) {
             if (p.slotIndex === ownSlot || state.eliminated.includes(p.slotIndex)) continue;
+            const og = state.table.goals.find(g => g.slotIndex === p.slotIndex);
+            if (!og || og.sealed) continue;
             const sc = state.scores[p.slotIndex] ?? 0;
             if (sc < bestScore) {
                 bestScore = sc;
@@ -286,10 +290,10 @@ export function processWebHockeyAI(state: WebHockeyState): void {
             dx = (dx / distLen) * maxStep;
             dy = (dy / distLen) * maxStep;
         }
-        mallet.vx = dx / dt;
-        mallet.vy = dy / dt;
-        mallet.x += dx;
-        mallet.y += dy;
+        moveMallet(state, player.slotIndex, mallet.x + dx, mallet.y + dy, {
+            vx: dx / dt,
+            vy: dy / dt
+        });
     }
 
     persistRngState(state, rng);

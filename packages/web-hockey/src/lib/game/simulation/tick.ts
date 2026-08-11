@@ -3,34 +3,33 @@ import type { WebHockeyState } from '$lib/game/entities/gameTypes';
 import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 import { malletHomePosition } from '$lib/game/table/geometry';
 import {
-    applyMalletImpulse,
     bouncePuckOffPostsAndVertices,
     bouncePuckOffWalls,
-    checkGoalScore,
-    containPuckOrScore,
+    containPuck,
     effectiveWalls,
-    findWinningMalletHit,
-    integratePuck,
-    resolveMalletPuckContact
+    integratePuck
 } from '$lib/game/physics/puckPhysics';
+import {
+    applyMalletImpulse,
+    findWinningMalletHit,
+    resolveMalletPuckContact
+} from '$lib/game/physics/malletContact';
+import { detectGoalScore } from '$lib/game/physics/goalCrossing';
 import { applyGoalScoring } from '$lib/game/physics/scoring';
 
-/** Speed (px/s) that maps to full SFX volume. */
-const SFX_FULL_IMPACT_SPEED = 520;
-const WALL_SFX_MIN = 35;
-const MALLET_SFX_MIN_CLOSING = 40;
-
 function intensityFromSpeed(speed: number): number {
-    return Math.max(0.08, Math.min(1, speed / SFX_FULL_IMPACT_SPEED));
+    return Math.max(0.08, Math.min(1, speed / WEB_HOCKEY_CONSTANTS.SFX_FULL_IMPACT_SPEED));
 }
 
+/** Apply Goal scoring; Face-off + Goal SFX only when attributed. Returns matchEnded. */
 function handleScore(state: WebHockeyState, goalSlot: number): boolean {
-    const ended = applyGoalScoring(state, goalSlot, state.lastTouchSlot);
+    const result = applyGoalScoring(state, goalSlot, state.lastTouchSlot);
+    if (result.kind === 'ignored') return false;
     state.sfxEvents.push({ kind: 'goal', slotIndex: goalSlot });
-    if (!ended) {
+    if (!result.matchEnded) {
         beginFaceoff(state);
     }
-    return ended;
+    return result.matchEnded;
 }
 
 export function beginFaceoff(state: WebHockeyState): void {
@@ -107,8 +106,8 @@ export function simulateTick(state: WebHockeyState): void {
         );
 
         const hit = findWinningMalletHit(state.puck, mallets, pr, mr);
-        if (hit && hit.closingSpeed >= -20) {
-            if (hit.closingSpeed > MALLET_SFX_MIN_CLOSING) {
+        if (hit && hit.closingSpeed >= WEB_HOCKEY_CONSTANTS.MALLET_CONTACT_CLOSING_TOLERANCE) {
+            if (hit.closingSpeed > WEB_HOCKEY_CONSTANTS.MALLET_SFX_MIN_CLOSING) {
                 maxMalletImpact = Math.max(maxMalletImpact, hit.closingSpeed);
             }
             const m = state.mallets[hit.slotIndex];
@@ -116,28 +115,27 @@ export function simulateTick(state: WebHockeyState): void {
                 resolveMalletPuckContact(state.puck, m, state.table, pr, mr);
                 state.lastTouchSlot = hit.slotIndex;
             } else {
-                applyMalletImpulse(state.puck, hit, pr, mr);
+                applyMalletImpulse(state.puck, hit);
                 state.lastTouchSlot = hit.slotIndex;
             }
         }
 
-        let scored = checkGoalScore(state.puck, prevX, prevY, state.table.goals, pr);
-        if (scored === null) {
-            const contained = containPuckOrScore(state.puck, state.table, pr);
-            maxWallImpact = Math.max(maxWallImpact, contained.wallImpact);
-            scored = contained.scored;
+        const goalSlot = detectGoalScore(state.puck, prevX, prevY, state.table.goals, pr);
+        if (goalSlot !== null) {
+            const matchEnded = handleScore(state, goalSlot);
+            if (matchEnded || state.phase !== 'playing') break;
+            // Ignored attribution: keep Puck in play via containment.
+            maxWallImpact = Math.max(maxWallImpact, containPuck(state.puck, state.table, pr));
+            continue;
         }
 
-        if (scored !== null) {
-            handleScore(state, scored);
-            break;
-        }
+        maxWallImpact = Math.max(maxWallImpact, containPuck(state.puck, state.table, pr));
     }
 
-    if (maxWallImpact >= WALL_SFX_MIN) {
+    if (maxWallImpact >= WEB_HOCKEY_CONSTANTS.WALL_SFX_MIN) {
         state.sfxEvents.push({ kind: 'wall', intensity: intensityFromSpeed(maxWallImpact) });
     }
-    if (maxMalletImpact >= MALLET_SFX_MIN_CLOSING) {
+    if (maxMalletImpact >= WEB_HOCKEY_CONSTANTS.MALLET_SFX_MIN_CLOSING) {
         state.sfxEvents.push({ kind: 'mallet', intensity: intensityFromSpeed(maxMalletImpact) });
     }
 

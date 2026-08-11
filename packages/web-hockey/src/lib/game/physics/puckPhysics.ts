@@ -1,12 +1,5 @@
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type {
-    GoalDef,
-    MalletState,
-    PuckState,
-    TableGeometry,
-    Vec2,
-    WallSegment
-} from '$lib/game/entities/gameTypes';
+import type { PuckState, TableGeometry, Vec2, WallSegment } from '$lib/game/entities/gameTypes';
 
 function clampSpeed(vx: number, vy: number, max: number): { vx: number; vy: number } {
     const s = Math.hypot(vx, vy);
@@ -88,7 +81,6 @@ export function bouncePuckOffWalls(puck: PuckState, walls: WallSegment[], radius
         const d = Math.hypot(nx, ny) || 1;
         nx /= d;
         ny /= d;
-        // Prefer inward normal (toward table center) when nearly colinear
         puck.x = hit.x + nx * radius;
         puck.y = hit.y + ny * radius;
         maxImpact = Math.max(maxImpact, reflect(puck, nx, ny));
@@ -115,67 +107,14 @@ export function bouncePuckOffPostsAndVertices(
 }
 
 /**
- * If puck center crossed a goal mouth outward, return that goal's slotIndex.
+ * If the puck is outside the table polygon, push it back inside and bounce.
+ * Never scores — Goal detection is detectGoalScore.
  */
-export function checkGoalScore(
-    puck: PuckState,
-    prevX: number,
-    prevY: number,
-    goals: GoalDef[],
-    radius: number
-): number | null {
-    for (const g of goals) {
-        if (g.sealed) continue;
-        const abx = g.bx - g.ax;
-        const aby = g.by - g.ay;
-        const elen = Math.hypot(abx, aby) || 1;
-        const ux = abx / elen;
-        const uy = aby / elen;
-        const hit = closestOnSegment(puck.x, puck.y, g.ax, g.ay, g.bx, g.by);
-        const lat = (puck.x - g.midX) * ux + (puck.y - g.midY) * uy;
-        const half = elen / 2 + radius;
-        if (Math.abs(lat) > half) continue;
-
-        const prevAlong = (prevX - g.midX) * g.outwardX + (prevY - g.midY) * g.outwardY;
-        const nowAlong = (puck.x - g.midX) * g.outwardX + (puck.y - g.midY) * g.outwardY;
-
-        if (nowAlong > 0 && prevAlong <= radius) return g.slotIndex;
-        if (nowAlong > radius * 0.25 && hit.t > 0.02 && hit.t < 0.98) return g.slotIndex;
-        // Escaped through mouth and already outside
-        if (nowAlong > radius && Math.abs(lat) <= elen / 2 + radius * 0.5) return g.slotIndex;
-    }
-    return null;
-}
-
-/**
- * If the puck is outside the table polygon: score if it left through a goal mouth,
- * otherwise push it back inside and bounce. Returns score slot or wall impact.
- */
-export function containPuckOrScore(
-    puck: PuckState,
-    table: TableGeometry,
-    radius: number
-): { scored: number | null; wallImpact: number } {
+export function containPuck(puck: PuckState, table: TableGeometry, radius: number): number {
     if (pointInPolygon(puck.x, puck.y, table.vertices)) {
-        return { scored: null, wallImpact: 0 };
+        return 0;
     }
 
-    // Outside — did we leave through a goal?
-    for (const g of table.goals) {
-        if (g.sealed) continue;
-        const abx = g.bx - g.ax;
-        const aby = g.by - g.ay;
-        const elen = Math.hypot(abx, aby) || 1;
-        const ux = abx / elen;
-        const uy = aby / elen;
-        const along = (puck.x - g.midX) * g.outwardX + (puck.y - g.midY) * g.outwardY;
-        const lat = (puck.x - g.midX) * ux + (puck.y - g.midY) * uy;
-        if (along > 0 && Math.abs(lat) <= elen / 2 + radius) {
-            return { scored: g.slotIndex, wallImpact: 0 };
-        }
-    }
-
-    // Escaped through a corner / solid side — project to nearest wall and push inward
     let bestDist = Infinity;
     let bx = table.centerX;
     let by = table.centerY;
@@ -189,7 +128,6 @@ export function containPuckOrScore(
             bestDist = hit.dist;
             bx = hit.x;
             by = hit.y;
-            // Inward normal: from boundary toward center
             nx = table.centerX - hit.x;
             ny = table.centerY - hit.y;
         }
@@ -206,7 +144,6 @@ export function containPuckOrScore(
 
     puck.x = bx + nx * (radius + 0.5);
     puck.y = by + ny * (radius + 0.5);
-    // If still outside (odd geometry), yank toward center
     if (!pointInPolygon(puck.x, puck.y, table.vertices)) {
         puck.x = table.centerX * 0.15 + puck.x * 0.85;
         puck.y = table.centerY * 0.15 + puck.y * 0.85;
@@ -215,8 +152,7 @@ export function containPuckOrScore(
         ny = (table.centerY - puck.y) / toC;
     }
 
-    const impact = reflect(puck, nx, ny);
-    return { scored: null, wallImpact: impact };
+    return reflect(puck, nx, ny);
 }
 
 /** Wall list including sealed goal mouths as solid segments. */
@@ -243,145 +179,4 @@ export function integratePuck(
     const clamped = clampSpeed(puck.vx, puck.vy, WEB_HOCKEY_CONSTANTS.MAX_PUCK_SPEED);
     puck.vx = clamped.vx;
     puck.vy = clamped.vy;
-}
-
-export interface MalletHit {
-    slotIndex: number;
-    closingSpeed: number;
-    nx: number;
-    ny: number;
-    malletVx: number;
-    malletVy: number;
-}
-
-/** Find mallet–puck overlaps; pick highest closing speed. */
-export function findWinningMalletHit(
-    puck: PuckState,
-    mallets: MalletState[],
-    puckRadius: number,
-    malletRadius: number
-): MalletHit | null {
-    const sumR = puckRadius + malletRadius;
-    let best: MalletHit | null = null;
-
-    for (const m of mallets) {
-        if (!m.active) continue;
-        const dx = puck.x - m.x;
-        const dy = puck.y - m.y;
-        const d = Math.hypot(dx, dy);
-        if (d >= sumR || d < 1e-9) continue;
-        const nx = dx / d;
-        const ny = dy / d;
-        const relVx = puck.vx - m.vx;
-        const relVy = puck.vy - m.vy;
-        const closing = -(relVx * nx + relVy * ny);
-        if (!best || closing > best.closingSpeed) {
-            best = {
-                slotIndex: m.slotIndex,
-                closingSpeed: closing,
-                nx,
-                ny,
-                malletVx: m.vx,
-                malletVy: m.vy
-            };
-        }
-    }
-    return best;
-}
-
-export function applyMalletImpulse(
-    puck: PuckState,
-    hit: MalletHit,
-    puckRadius: number,
-    malletRadius: number
-): void {
-    const sumR = puckRadius + malletRadius;
-    puck.x += hit.nx * 0.5;
-    puck.y += hit.ny * 0.5;
-
-    const vn = puck.vx * hit.nx + puck.vy * hit.ny;
-    const mn = hit.malletVx * hit.nx + hit.malletVy * hit.ny;
-    const boost = Math.max(mn, mn * 0.5 - vn);
-    const newVn = Math.max(boost, mn + Math.abs(mn - vn) * 0.35);
-    puck.vx += (newVn - vn) * hit.nx;
-    puck.vy += (newVn - vn) * hit.ny;
-
-    void sumR;
-    const clamped = clampSpeed(puck.vx, puck.vy, WEB_HOCKEY_CONSTANTS.MAX_PUCK_SPEED);
-    puck.vx = clamped.vx;
-    puck.vy = clamped.vy;
-}
-
-/**
- * If the mallet overlaps the puck with enough closing speed, apply impulse and
- * separate. Returns the closing speed when a hit was applied, else null.
- */
-export function resolveMalletPuckContact(
-    puck: PuckState,
-    mallet: MalletState,
-    table: TableGeometry,
-    puckRadius = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
-    malletRadius = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
-): number | null {
-    const hit = findWinningMalletHit(puck, [mallet], puckRadius, malletRadius);
-    if (!hit || hit.closingSpeed < -20) return null;
-
-    applyMalletImpulse(puck, hit, puckRadius, malletRadius);
-
-    const dx = puck.x - mallet.x;
-    const dy = puck.y - mallet.y;
-    const d = Math.hypot(dx, dy) || 1;
-    const need = puckRadius + malletRadius;
-    if (d < need) {
-        let sepX = dx / d;
-        let sepY = dy / d;
-        const trialX = mallet.x + sepX * need;
-        const trialY = mallet.y + sepY * need;
-        if (!pointInPolygon(trialX, trialY, table.vertices)) {
-            const toCx = table.centerX - puck.x;
-            const toCy = table.centerY - puck.y;
-            const clen = Math.hypot(toCx, toCy) || 1;
-            sepX = toCx / clen;
-            sepY = toCy / clen;
-        }
-        puck.x = mallet.x + sepX * need;
-        puck.y = mallet.y + sepY * need;
-    }
-    return hit.closingSpeed;
-}
-
-/**
- * Move a kinematic mallet from its current pose to (toX, toY), sweeping so a
- * fast flick cannot tunnel through the puck between discrete samples.
- * Returns the strongest closing speed from any contact along the path.
- */
-export function sweepMalletMove(
-    puck: PuckState,
-    mallet: MalletState,
-    toX: number,
-    toY: number,
-    table: TableGeometry,
-    puckRadius = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
-    malletRadius = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
-): number {
-    const fromX = mallet.x;
-    const fromY = mallet.y;
-    const dist = Math.hypot(toX - fromX, toY - fromY);
-    const stepLen = (puckRadius + malletRadius) * 0.4;
-    const steps = Math.max(1, Math.ceil(dist / stepLen));
-
-    let maxClosing = 0;
-    for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-        mallet.x = fromX + (toX - fromX) * t;
-        mallet.y = fromY + (toY - fromY) * t;
-        const closing = resolveMalletPuckContact(puck, mallet, table, puckRadius, malletRadius);
-        if (closing !== null) maxClosing = Math.max(maxClosing, closing);
-    }
-
-    mallet.x = toX;
-    mallet.y = toY;
-    const closing = resolveMalletPuckContact(puck, mallet, table, puckRadius, malletRadius);
-    if (closing !== null) maxClosing = Math.max(maxClosing, closing);
-    return maxClosing;
 }

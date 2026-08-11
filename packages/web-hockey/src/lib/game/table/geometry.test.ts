@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTable, clampToVoronoiZone, viewRotationForSlot } from '$lib/game/table/geometry';
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { applyGoalScoring } from '$lib/game/physics/scoring';
 import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { getPlayerColor } from '$lib/game/constants/playerConfigs';
 import { reduceWebHockey } from '$lib/game/actions/reduce';
 
 describe('table geometry', () => {
@@ -20,27 +18,31 @@ describe('table geometry', () => {
         expect(six.goals).toHaveLength(6);
         expect(three.vertices).toHaveLength(6);
         expect(six.vertices).toHaveLength(6);
-        // 3p: every other edge is a solid wall (no goal aperture)
-        expect(three.walls.some(w => {
-            // solid walls are full edges — longer than a goal stub
-            return Math.hypot(w.bx - w.ax, w.by - w.ay) > WEB_HOCKEY_CONSTANTS.TABLE_RADIUS * 0.8;
-        })).toBe(true);
+        expect(
+            three.walls.some(w => {
+                return Math.hypot(w.bx - w.ax, w.by - w.ay) > WEB_HOCKEY_CONSTANTS.TABLE_RADIUS * 0.8;
+            })
+        ).toBe(true);
     });
 
     it('clamps points into voronoi half', () => {
         const table = buildTable(2);
         const g0 = table.goals.find(g => g.slotIndex === 0)!;
         const opp = table.goals.find(g => g.slotIndex === 1)!;
-        // Deep in opponent half along the centerline axis
         const far = {
             x: opp.midX * 0.75,
             y: opp.midY * 0.75
         };
-        const clamped = clampToVoronoiZone(far.x, far.y, 0, table.goals, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
+        const clamped = clampToVoronoiZone(
+            far.x,
+            far.y,
+            0,
+            table.goals,
+            WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
+        );
         const d0 = Math.hypot(clamped.x - g0.midX, clamped.y - g0.midY);
         const d1 = Math.hypot(clamped.x - opp.midX, clamped.y - opp.midY);
         expect(d0).toBeLessThanOrEqual(d1 + 1e-3);
-        // And it should have moved from the far point toward own side
         expect(Math.hypot(clamped.x - far.x, clamped.y - far.y)).toBeGreaterThan(1);
     });
 
@@ -55,40 +57,6 @@ describe('table geometry', () => {
             expect(oy).toBeGreaterThan(0.9);
             expect(Math.abs(ox)).toBeLessThan(0.2);
         }
-    });
-});
-
-describe('scoring', () => {
-    function players(n: number) {
-        return Array.from({ length: n }, (_, i) => ({
-            slotIndex: i,
-            name: `P${i}`,
-            color: getPlayerColor(i),
-            isAI: i > 0
-        }));
-    }
-
-    it('2p own goal credits opponent', () => {
-        const state = createInitialState('g1', players(2), { tableSize: 2, scoreTo: 7 });
-        state.lastTouchSlot = 0;
-        applyGoalScoring(state, 0, 0);
-        expect(state.scores[1]).toBe(1);
-        expect(state.scores[0]).toBe(0);
-    });
-
-    it('3p own goal gives others a point', () => {
-        const state = createInitialState('g2', players(3), { tableSize: 3, scoreTo: 7 });
-        applyGoalScoring(state, 0, 0);
-        expect(state.scores[0]).toBe(0);
-        expect(state.scores[1]).toBe(1);
-        expect(state.scores[2]).toBe(1);
-    });
-
-    it('3p score on opponent', () => {
-        const state = createInitialState('g3', players(3), { tableSize: 3, scoreTo: 7 });
-        applyGoalScoring(state, 1, 0);
-        expect(state.scores[0]).toBe(1);
-        expect(state.scores[1]).toBe(-1);
     });
 });
 

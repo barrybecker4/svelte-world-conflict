@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { buildTable } from '$lib/game/table/geometry';
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import {
-    containPuckOrScore,
+    containPuck,
     integratePuck,
-    pointInPolygon,
-    sweepMalletMove
+    pointInPolygon
 } from '$lib/game/physics/puckPhysics';
+import { sweepMalletMove } from '$lib/game/physics/malletContact';
 import type { MalletState } from '$lib/game/entities/gameTypes';
 import { frictionValue } from '$lib/game/constants/gameConstants';
 
@@ -22,12 +22,12 @@ describe('puck containment', () => {
         };
         expect(pointInPolygon(puck.x, puck.y, table.vertices)).toBe(false);
 
-        const result = containPuckOrScore(puck, table, WEB_HOCKEY_CONSTANTS.PUCK_RADIUS);
-        expect(result.scored).toBeNull();
+        const wallImpact = containPuck(puck, table, WEB_HOCKEY_CONSTANTS.PUCK_RADIUS);
+        expect(wallImpact).toBeGreaterThanOrEqual(0);
         expect(pointInPolygon(puck.x, puck.y, table.vertices)).toBe(true);
     });
 
-    it('scores when puck leaves through a goal mouth', () => {
+    it('does not score when puck is outside through a goal mouth', () => {
         const table = buildTable(3);
         const goal = table.goals[0]!;
         const puck = {
@@ -36,8 +36,8 @@ describe('puck containment', () => {
             vx: goal.outwardX * 200,
             vy: goal.outwardY * 200
         };
-        const result = containPuckOrScore(puck, table, WEB_HOCKEY_CONSTANTS.PUCK_RADIUS);
-        expect(result.scored).toBe(goal.slotIndex);
+        containPuck(puck, table, WEB_HOCKEY_CONSTANTS.PUCK_RADIUS);
+        expect(pointInPolygon(puck.x, puck.y, table.vertices)).toBe(true);
     });
 });
 
@@ -54,15 +54,12 @@ describe('sweepMalletMove', () => {
             active: true
         };
 
-        // Without sweeping, a teleport from x=-80 to x=+80 never overlaps at the
-        // endpoints (sum radii = 42). Sweep must catch the mid-path contact.
         const closing = sweepMalletMove(puck, mallet, 80, 0, table);
 
         expect(closing).toBeGreaterThan(0);
         expect(mallet.x).toBe(80);
         expect(mallet.y).toBe(0);
         expect(Math.hypot(puck.vx, puck.vy)).toBeGreaterThan(100);
-        // Puck should have been driven to the right.
         expect(puck.x).toBeGreaterThan(0);
     });
 });

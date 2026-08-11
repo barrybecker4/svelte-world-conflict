@@ -1,20 +1,25 @@
 import type { WebHockeyState } from '$lib/game/entities/gameTypes';
 
+/** Outcome of applying Goal attribution to match scores. */
+export type GoalScoringResult =
+    | { kind: 'ignored' }
+    | { kind: 'scored'; matchEnded: boolean };
+
 /**
- * Apply score for a goal scored into `goalSlot` with `lastTouchSlot` attribution.
- * Mutates scores. Returns whether match should end (someone reached scoreTo).
+ * Apply score for a Goal into `goalSlot` with `lastTouchSlot` attribution.
+ * Mutates scores when attributed. Ignored when last-touch is missing or eliminated.
  */
 export function applyGoalScoring(
     state: WebHockeyState,
     goalSlot: number,
     lastTouchSlot: number | null
-): boolean {
+): GoalScoringResult {
     const activeSlots = state.players
         .map(p => p.slotIndex)
         .filter(s => !state.eliminated.includes(s));
 
     if (lastTouchSlot === null || state.eliminated.includes(lastTouchSlot)) {
-        return false;
+        return { kind: 'ignored' };
     }
 
     const n = activeSlots.length;
@@ -54,9 +59,9 @@ export function applyGoalScoring(
     if (bestSlot !== undefined && bestScore >= target) {
         state.phase = 'finished';
         state.winnerId = bestSlot;
-        return true;
+        return { kind: 'scored', matchEnded: true };
     }
-    return false;
+    return { kind: 'scored', matchEnded: false };
 }
 
 export function checkMatchEndByElimination(state: WebHockeyState): void {

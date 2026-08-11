@@ -194,10 +194,14 @@ describe('WebHockeyAI corner pin escape', () => {
         bot.vy = 0;
 
         const startDist = Math.hypot(state.puck.x - bot.x, state.puck.y - bot.y);
-        for (let i = 0; i < 40; i++) processWebHockeyAI(state);
+        let minDist = startDist;
+        for (let i = 0; i < 40; i++) {
+            processWebHockeyAI(state);
+            minDist = Math.min(minDist, Math.hypot(state.puck.x - bot.x, state.puck.y - bot.y));
+        }
 
-        const endDist = Math.hypot(state.puck.x - bot.x, state.puck.y - bot.y);
-        expect(endDist).toBeLessThan(startDist * 0.75);
+        // Sweep contact can knock the puck free — require a close approach, not a final pose.
+        expect(minDist).toBeLessThan(startDist * 0.75);
     });
 
     it('clears a corner pin when AI and physics run together', () => {
