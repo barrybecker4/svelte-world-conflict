@@ -11,6 +11,18 @@ npm run dev -w web-hockey
 
 Solo / 1-human+AI uses `playMode: local` (browser sim). Two or more humans use the Tick Room DO at 30 Hz.
 
+## Deploy
+
+```bash
+# Room worker first (required before Pages service binding works)
+npm run deploy:web-hockey-room
+
+# Or full CLI deploy (room + Pages upload):
+npm run deploy -w web-hockey
+```
+
+For automatic deploys, connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](../../DEPLOYMENT.md) Step 1j.
+
 ## Configure
 
 - Table size 2–6 (rectangle / hex / square / pentagon / hex)

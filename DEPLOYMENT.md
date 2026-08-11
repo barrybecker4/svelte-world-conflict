@@ -21,6 +21,7 @@ The deployment consists of:
    - Tank Battle: `https://tank-battle.barrybecker4.org/` (room worker `tank-battle-room`)
    - Warfront: `https://warfront.barrybecker4.org/` (room worker `warfront-room`)
    - Snake: `https://snake.barrybecker4.org/` (room worker `snake-room`)
+   - Web Hockey: `https://web-hockey.barrybecker4.org/` (room worker `web-hockey-room`)
    - Space War: `https://space-war.barrybecker4.org/`
    - Capablanca Shogi: `https://capablanca-shogi.barrybecker4.org/`
    - Fermi Showdown: `https://fermi-showdown.barrybecker4.org/`
@@ -192,6 +193,7 @@ Adding a custom domain does **not** redirect `*.pages.dev` by itself. Use accoun
 | `https://matchwise-arr.pages.dev/` | `https://matchwise.barrybecker4.org/` |
 | `https://quantum-tic-tac-toe.pages.dev/` | `https://quantum-tic-tac-toe.barrybecker4.org/` |
 | `https://snake-5zb.pages.dev/` | `https://snake.barrybecker4.org/` |
+| `https://web-hockey.pages.dev/` | `https://web-hockey.barrybecker4.org/` (update source hostname after first Pages deploy if Cloudflare assigns a GUID suffix) |
 | `https://space-war-8ty.pages.dev/` | `https://space-war.barrybecker4.org/` |
 | `https://sudoku-race.pages.dev/` | `https://sudoku-race.barrybecker4.org/` |
 | `https://tank-battle-1p8.pages.dev/` | `https://tank-battle.barrybecker4.org/` |
@@ -423,6 +425,14 @@ For every **game** Pages project:
 - Production KV binding `SNAKE_KV` is set in `packages/snake/wrangler.toml`
 - **Room worker required first:** deploy `snake-room` before the first Pages build (`npm run deploy:snake-room`), or the Pages service binding fails with `Script … not found`
 
+**web-hockey**
+
+- Root directory: `packages/web-hockey`
+- Build command: `cd ../.. && npm install && cd packages/web-hockey && npm run build:ci`
+- Build output directory: `dist`
+- Production KV binding `WEB_HOCKEY_KV` is set in `packages/web-hockey/wrangler.toml`
+- **Room worker required first:** deploy `web-hockey-room` before the first Pages build (`npm run deploy:web-hockey-room`), or the Pages service binding fails with `Script … not found`
+
 **space-war**
 
 - Root directory: `packages/space-war`
@@ -551,6 +561,33 @@ Then create the Pages project:
 
 After the first Git-based deploy, configure [build watch paths](#for-snake-project), [KV + service bindings](#for-snake), and the `ROOM_WORKER_URL` variable below, then retry the deployment.
 
+### Step 1j: Create Web Hockey Pages Project
+
+Web Hockey needs two Cloudflare deployments:
+
+1. **Room worker** (`web-hockey-room`) — Durable Object that runs the authoritative 30 Hz simulation
+2. **Pages app** (`web-hockey`) — SvelteKit UI and API routes
+
+Deploy the room worker from the repository root before connecting Pages to Git:
+
+```bash
+npx wrangler login
+npm run deploy:web-hockey-room
+```
+
+From `packages/web-hockey`, use `npm run deploy:room` instead.
+
+Then create the Pages project:
+
+1. Go to [Cloudflare Dashboard](https://dash.cloudflare.com) → **Workers & Pages**
+2. Click **Create application** → **Pages** → **Import an existing Git repository** (Connect to Git)
+3. Select the same monorepo repository
+4. Set project name to `web-hockey` and production branch to `master`
+5. Configure using the [web-hockey settings](#cloudflare-build-settings-copy-paste)
+6. Click **Save and Deploy**
+
+After the first Git-based deploy, configure [build watch paths](#for-web-hockey-project), [KV + service bindings](#for-web-hockey), and the `ROOM_WORKER_URL` variable below, then retry the deployment.
+
 ### Step 2: Configure Build Watch Paths
 
 Configure build watch paths so each project only rebuilds when its own code changes.
@@ -656,6 +693,22 @@ Configure build watch paths so each project only rebuilds when its own code chan
 3. Under **Build watch paths**, configure:
    - **Include paths:**
      - `packages/snake/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
+     - `packages/shared-ui/*` (lobby / waiting room components)
+     - `scripts/pages-build.mjs`
+     - `package.json`
+     - `package-lock.json`
+   - **Exclude paths:**
+     - `packages/*/node_modules/*`
+     - `.git/*`
+
+#### For Web Hockey Project:
+
+1. Go to your **web-hockey** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/web-hockey/*`
      - `packages/multiplayer-framework/*` (shared dependency)
      - `packages/shared-ui/*` (lobby / waiting room components)
      - `scripts/pages-build.mjs`
@@ -802,6 +855,28 @@ Each Pages project needs its KV namespace bound in the dashboard.
 3. Redeploy the Pages project so the bindings take effect.
 4. **Client WebSocket URLs** are already set in [`packages/snake/src/lib/room-config.ts`](packages/snake/src/lib/room-config.ts) (shared lobby worker + `snake-room`).
 
+#### For Web Hockey:
+
+1. Deploy the room worker if it is not already live:
+   ```bash
+   # From the repository root
+   npx wrangler login
+   npm run deploy:web-hockey-room
+   ```
+   From `packages/web-hockey`, use `npm run deploy:room` instead.
+2. In the **web-hockey** Pages project → **Settings** → **Bindings** (or **Functions** → bindings), configure both Production and Preview:
+   - **KV namespace binding**
+     - Variable name: `WEB_HOCKEY_KV`
+     - Namespace: `WEB_HOCKEY_KV` (Production); `WEB_HOCKEY_KV_preview` (Preview)
+   - **Service binding**
+     - Variable name: `WEB_HOCKEY_ROOM_SERVICE`
+     - Service: `web-hockey-room`
+   - **Environment variable**
+     - Name: `ROOM_WORKER_URL`
+     - Value: `https://web-hockey-room.barrybecker4.workers.dev`
+3. Redeploy the Pages project so the bindings take effect.
+4. **Client WebSocket URLs** are already set in [`packages/web-hockey/src/lib/room-config.ts`](packages/web-hockey/src/lib/room-config.ts) (shared lobby worker + `web-hockey-room`).
+
 #### For Usage Stats:
 
 Usage stats reads from **each game's** production KV namespace. Bindings are declared in [`packages/usage-stats/wrangler.toml`](packages/usage-stats/wrangler.toml) under `[env.production]` and `[env.preview]` (the Pages UI will say they are managed through Wrangler — do not also add them in the dashboard). When adding a game, append its binding + production/preview namespace IDs there:
@@ -821,6 +896,8 @@ Usage stats reads from **each game's** production KV namespace. Bindings are dec
 - `CAPABLANCA_SHOGI_KV` — Capablanca Shogi Chess daily stats
 - `SUDOKU_RACE_KV` — Sudoku Race daily stats
 - `WARFRONT_KV` — Warfront daily stats
+- `SNAKE_KV` — Snake daily stats
+- `WEB_HOCKEY_KV` — Web Hockey daily stats
 
 Use each game’s production KV namespace id (same id as that game’s own `wrangler.toml` `[env.production]` entry). Preview deployments use the preview ids in `[env.preview]`.
 
@@ -906,6 +983,11 @@ npm run deploy -w snake
 # Room worker only:
 npm run deploy:snake-room
 
+# Web Hockey (Pages + room worker; deploy room worker first)
+npm run deploy -w web-hockey
+# Room worker only:
+npm run deploy:web-hockey-room
+
 # Galactopoly
 npm run deploy -w galactopoly
 
@@ -913,7 +995,7 @@ npm run deploy -w galactopoly
 npm run deploy -w usage-stats
 ```
 
-Each workspace `deploy` script runs `npm run build:ci && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). `build:ci` runs Vitest plus Playwright smoke/waiting-room (when present) before Vite. **Into the Singularity**, **Tank Battle**, **Space War**, **Warfront**, and **Snake** also deploy a separate room worker first (`deploy:room`); Git-connected Pages builds will fail with `Script … not found` until that worker exists in your Cloudflare account. With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
+Each workspace `deploy` script runs `npm run build:ci && wrangler pages deploy dist` from that package (after `prebuild` builds `multiplayer-framework` where applicable). `build:ci` runs Vitest plus Playwright smoke/waiting-room (when present) before Vite. **Into the Singularity**, **Tank Battle**, **Space War**, **Warfront**, **Snake**, and **Web Hockey** also deploy a separate room worker first (`deploy:room`); Git-connected Pages builds will fail with `Script … not found` until that worker exists in your Cloudflare account. With Git-connected Pages projects (including **usage-stats**), prefer pushing to the repository instead of manual deploys.
 
 ## 🚨 Troubleshooting
 

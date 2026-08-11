@@ -24,7 +24,7 @@ service = "web-hockey-room"
 
 [[env.preview.kv_namespaces]]
 binding = "WEB_HOCKEY_KV"
-id = "ede927ec9824480a826da32f105f4715"
+id = "59df2f82beae42aabbe81991238f16b8"
 
 [env.production]
 vars = { ROOM_WORKER_URL = "https://web-hockey-room.barrybecker4.workers.dev" }
@@ -35,4 +35,4 @@ service = "web-hockey-room"
 
 [[env.production.kv_namespaces]]
 binding = "WEB_HOCKEY_KV"
-id = "ede927ec9824480a826da32f105f4715"
+id = "ba7b13c82c2e4dd09719cf00cf44b1f8"

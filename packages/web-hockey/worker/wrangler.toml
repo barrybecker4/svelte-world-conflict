@@ -29,7 +29,7 @@ vars = { SHARED_STATE_WORKER_URL = "https://multiplayer-games-websocket.barrybec
 
 [[env.production.kv_namespaces]]
 binding = "WEB_HOCKEY_KV"
-id = "ede927ec9824480a826da32f105f4715"
+id = "ba7b13c82c2e4dd09719cf00cf44b1f8"
 
 [[env.production.durable_objects.bindings]]
 name = "WEB_HOCKEY_ROOM"

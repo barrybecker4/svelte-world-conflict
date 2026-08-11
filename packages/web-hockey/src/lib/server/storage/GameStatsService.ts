@@ -2,7 +2,7 @@ import { KVStorage } from './KVStorage';
 import type { GameRecord } from './types';
 import { logger } from 'multiplayer-framework/shared';
 
-const STATS_KEY_PREFIX = 'tb_stats:';
+const STATS_KEY_PREFIX = 'wh_stats:';
 
 export interface DailyGameStats {
     date: string;

@@ -84,6 +84,11 @@ id = "local-dev-storage"
 preview_id = "local-dev-storage"
 
 [[kv_namespaces]]
+binding = "WEB_HOCKEY_KV"
+id = "local-dev-storage"
+preview_id = "local-dev-storage"
+
+[[kv_namespaces]]
 binding = "MQ_KV"
 id = "local-dev-mq-kv"
 preview_id = "local-dev-mq-kv"
@@ -106,6 +111,7 @@ kv_namespaces = [
     { binding = "SUDOKU_RACE_KV", id = "local-dev-sudoku-race-kv" },
     { binding = "WARFRONT_KV", id = "c0496e6f284943ada8051d4beb2d5189" },
     { binding = "SNAKE_KV", id = "e23cf91af0e244fc8acf4d60672d444e" },
+    { binding = "WEB_HOCKEY_KV", id = "59df2f82beae42aabbe81991238f16b8" },
     { binding = "MQ_KV", id = "9f2702ff3ce84c2b8b666582bc7f3bae" }
 ]
 
@@ -127,5 +133,6 @@ kv_namespaces = [
     { binding = "SUDOKU_RACE_KV", id = "5e5995a80c4546f5896b880f9dcddfe0" },
     { binding = "WARFRONT_KV", id = "dcb4d3a79f30455daed828c5d46d3874" },
     { binding = "SNAKE_KV", id = "85557616a98c4fc08b50d5aa99cfad66" },
+    { binding = "WEB_HOCKEY_KV", id = "ba7b13c82c2e4dd09719cf00cf44b1f8" },
     { binding = "MQ_KV", id = "d4e755dfdc8441f4afbbf91b1674b886" }
 ]

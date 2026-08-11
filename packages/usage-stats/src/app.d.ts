@@ -19,6 +19,7 @@ declare global {
                 SUDOKU_RACE_KV: import('@cloudflare/workers-types').KVNamespace;
                 WARFRONT_KV: import('@cloudflare/workers-types').KVNamespace;
                 SNAKE_KV: import('@cloudflare/workers-types').KVNamespace;
+                WEB_HOCKEY_KV: import('@cloudflare/workers-types').KVNamespace;
                 MQ_KV: import('@cloudflare/workers-types').KVNamespace;
             };
         }

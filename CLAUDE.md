@@ -83,6 +83,8 @@ For **babble** production, create `BABBLE_KV` and set its id in [packages/babble
 
 For **warfront** production, create `WARFRONT_KV` and set its id in [packages/warfront/wrangler.toml](packages/warfront/wrangler.toml) under `[env.production]`. Deploy the room worker first (`npm run deploy:warfront-room`), then connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
+For **web-hockey** production, create `WEB_HOCKEY_KV` and set its id in [packages/web-hockey/wrangler.toml](packages/web-hockey/wrangler.toml) under `[env.production]`. Deploy the room worker first (`npm run deploy:web-hockey-room`), then connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ### Code Quality
 ```bash
 npm run format                                      # Format code with Prettier
