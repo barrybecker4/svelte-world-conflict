@@ -14,7 +14,7 @@
     import { WebHockeySyncClient, cloneGameState } from '$lib/client/sync/WebHockeySyncClient';
     import {
         resolveLocalSlotIndex,
-        saveLocalGameCheckpoint,
+        scheduleLocalGameCheckpoint,
         loadLocalGameCheckpoint,
         clearLocalGameCheckpoint
     } from '$lib/client/stores/clientStorage';
@@ -195,8 +195,9 @@
             if (effects.justFinished) scheduleResultOverlay();
         }
         latestState = state;
-        if (localSession && state.tick % 12 === 0) {
-            saveLocalGameCheckpoint(gameId, state);
+        // ~2s at 30 Hz; idle-scheduled so stringify does not hitch the tick path.
+        if (localSession && state.tick % 60 === 0) {
+            scheduleLocalGameCheckpoint(gameId, state);
         }
         speculativePuck = reconcileSpeculativePuck(
             speculativePuck,

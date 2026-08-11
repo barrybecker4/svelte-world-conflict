@@ -6,6 +6,7 @@ import {
     resolveLocalSlotIndex,
     saveGameCreator,
     saveLocalGameCheckpoint,
+    scheduleLocalGameCheckpoint,
     savePlayerName
 } from '$lib/client/stores/clientStorage';
 import type { WebHockeyState } from '$lib/game/entities/gameTypes';
@@ -92,5 +93,18 @@ describe('local game checkpoint', () => {
         saveLocalGameCheckpoint('local-1', state);
         expect(loadLocalGameCheckpoint('local-1')?.tick).toBe(42);
         expect(loadLocalGameCheckpoint('other')).toBeNull();
+    });
+
+    it('scheduleLocalGameCheckpoint eventually writes', async () => {
+        const state = {
+            gameId: 'local-2',
+            tick: 7,
+            phase: 'playing'
+        } as WebHockeyState;
+        scheduleLocalGameCheckpoint('local-2', state);
+        expect(loadLocalGameCheckpoint('local-2')).toBeNull();
+        await vi.waitFor(() => {
+            expect(loadLocalGameCheckpoint('local-2')?.tick).toBe(7);
+        });
     });
 });

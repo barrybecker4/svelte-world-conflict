@@ -104,6 +104,32 @@ export function saveLocalGameCheckpoint(gameId: string, state: WebHockeyState): 
     }
 }
 
+let checkpointIdleHandle: number | null = null;
+let pendingCheckpoint: { gameId: string; state: WebHockeyState } | null = null;
+
+/**
+ * Coalesce checkpoint writes off the tick/render path (JSON.stringify + sessionStorage
+ * on every few ticks can hitch the main thread).
+ */
+export function scheduleLocalGameCheckpoint(gameId: string, state: WebHockeyState): void {
+    pendingCheckpoint = { gameId, state };
+    if (checkpointIdleHandle !== null) return;
+
+    const flush = () => {
+        checkpointIdleHandle = null;
+        const pending = pendingCheckpoint;
+        pendingCheckpoint = null;
+        if (!pending) return;
+        saveLocalGameCheckpoint(pending.gameId, pending.state);
+    };
+
+    if (typeof requestIdleCallback === 'function') {
+        checkpointIdleHandle = requestIdleCallback(flush, { timeout: 2000 }) as unknown as number;
+    } else {
+        checkpointIdleHandle = setTimeout(flush, 0) as unknown as number;
+    }
+}
+
 export function loadLocalGameCheckpoint(gameId: string): WebHockeyState | null {
     try {
         const raw = sessionStorage.getItem(LOCAL_CHECKPOINT_KEY);

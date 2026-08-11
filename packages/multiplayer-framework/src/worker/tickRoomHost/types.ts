@@ -60,7 +60,8 @@ export interface TickRoomAdapter<
     kvThrottleMs?: number;
     /**
      * Throttle DO storage.put on pure ticks (default 30000ms). Recovery freshness only —
-     * live clients follow the WebSocket action stream. Client actions / resign / finish always persist.
+     * live clients follow the WebSocket action stream. Must not block tick broadcast
+     * (fire-and-forget on the alarm path). Client actions / resign / finish always persist.
      */
     doStorageThrottleMs?: number;
     alarmJitterWarnMs?: number;

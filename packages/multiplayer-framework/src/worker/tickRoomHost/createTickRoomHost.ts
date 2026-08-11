@@ -476,16 +476,21 @@ export function createTickRoomHost<
         syncActionIdlePhaseClock(state);
 
         gameRecord.lastUpdateAt = t;
+
+        // Broadcast before durable persist — await storage.put on this path caused a
+        // visible hitch every doStorageThrottleMs (~30s) because clients wait on the tick.
+        broadcastGameAction(action, state.actionSeq);
+
         if (lastDoPersistAt === 0 || t - lastDoPersistAt >= doStorageThrottleMs) {
             lastDoPersistAt = t;
-            await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+            void storage.put(TICK_ROOM_STORAGE_KEY, gameRecord).catch(error => {
+                console.error(`[${log}] DO persist failed gameId=${ports.gameId}`, error);
+            });
         }
         if (t - lastKvPersistAt >= kvThrottleMs) {
             lastKvPersistAt = t;
             void persistToKv(gameRecord);
         }
-
-        broadcastGameAction(action, state.actionSeq);
 
         if (gameRecord.gameState.phase === 'finished') {
             await broadcastSnapshot();
