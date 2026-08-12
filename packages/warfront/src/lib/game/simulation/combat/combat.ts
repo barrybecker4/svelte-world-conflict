@@ -2,7 +2,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import {
-    muzzleLengthWorld,
+    muzzleWorldPosition,
     projectileStyleFor,
     tracerStyleFor
 } from '$lib/game/simulation/combat/combatVisuals';
@@ -117,16 +117,14 @@ export function fireAt(
     cooldownRef.fireCooldown = weapon.fireIntervalSec;
 
     if (weapon.weapon === 'direct') {
-        const muzzleLen = muzzleLengthWorld(shooter.type);
-        const fromX = shooter.x + Math.cos(shooter.heading) * muzzleLen;
-        const fromY = shooter.y + Math.sin(shooter.heading) * muzzleLen;
+        const muzzle = muzzleWorldPosition(shooter.x, shooter.y, shooter.heading, shooter.type);
         const style = tracerStyleFor(shooter.type);
         const ticks =
             style === 'lightning' ? LIGHTNING_TRACER_TICKS : style === 'laser' ? LASER_TRACER_TICKS : TRACER_TICKS;
         state.tracers.push({
             id: nextEntityId(state, 't'),
-            fromX,
-            fromY,
+            fromX: muzzle.x,
+            fromY: muzzle.y,
             toX: target.x,
             toY: target.y,
             ticksRemaining: ticks,
@@ -140,7 +138,8 @@ export function fireAt(
     // Arc: lead moving units by their current heading and speed.
     let aimX = target.x;
     let aimY = target.y;
-    const flightDist = dist(shooter.x, shooter.y, target.x, target.y);
+    const muzzle = muzzleWorldPosition(shooter.x, shooter.y, shooter.heading, shooter.type);
+    const flightDist = dist(muzzle.x, muzzle.y, target.x, target.y);
     const flightSec = flightDist / weapon.projectileSpeed;
     if (isUnit(target) && target.path && target.path.length > 0) {
         const speed = effectiveUnitStats(target.type, unlockedFor(state, target.owner)).speed;
@@ -152,10 +151,10 @@ export function fireAt(
     state.projectiles.push({
         id: nextEntityId(state, 'p'),
         owner: shooter.owner,
-        x: shooter.x,
-        y: shooter.y,
-        startX: shooter.x,
-        startY: shooter.y,
+        x: muzzle.x,
+        y: muzzle.y,
+        startX: muzzle.x,
+        startY: muzzle.y,
         targetX: aimX,
         targetY: aimY,
         ticksTotal,
