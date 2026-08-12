@@ -100,6 +100,14 @@ export function projectileTrailUrl(): string {
     return artUrl('fx/projectile-trail.png');
 }
 
+export function legRopeUrl(): string {
+    return artUrl('fx/leg-rope.png');
+}
+
+export function plasmaRailRopeUrl(): string {
+    return artUrl('fx/plasma-rail-rope.png');
+}
+
 /** Every PNG the battlefield renderer needs at init. */
 export function collectArtUrls(): string[] {
     const urls: string[] = [];
@@ -127,6 +135,6 @@ export function collectArtUrls(): string[] {
     for (const size of EXPLOSION_SIZES) {
         urls.push(explosionSheetUrl(size));
     }
-    urls.push(structureGlowUrl(), projectileTrailUrl());
+    urls.push(structureGlowUrl(), projectileTrailUrl(), legRopeUrl(), plasmaRailRopeUrl());
     return urls;
 }

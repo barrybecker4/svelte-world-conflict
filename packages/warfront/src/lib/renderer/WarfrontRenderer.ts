@@ -25,7 +25,7 @@ import {
     ExplosionGlowPool,
     ExplosionSpritePool
 } from '$lib/renderer/combatFx';
-import { updateExperimentalBodyFx } from '$lib/renderer/experimentalBodyFx';
+import { updateExperimentalBodyFx, createExperimentalFx, type ExperimentalFxBundle } from '$lib/renderer/experimentalBodyFx';
 import { updateStructureOverlay, updateUnitOverlay } from '$lib/renderer/entityOverlays';
 import { ProjectileLayer } from '$lib/renderer/projectileLayer';
 import { blockedCellRuns, hashString, lerpAngle, terrainObstacleWalkable, waterCellRuns } from '$lib/renderer/renderHelpers';
@@ -91,6 +91,8 @@ interface EntityVisual {
     extras: Graphics;
     /** Soft bloom for experimental unit cores; null for other entities. */
     bodyGlow: Sprite | null;
+    /** MeshRope / muzzle texture FX for experimentals; null otherwise. */
+    experimentalFx: ExperimentalFxBundle | null;
     /** Idle pulse for glowing structures; null otherwise. */
     structureGlow: Sprite | null;
     kind: 'unit' | 'structure';
@@ -604,11 +606,19 @@ export class WarfrontRenderer {
         const extras = new Graphics();
 
         let bodyGlow: Sprite | null = null;
+        let experimentalFx: ExperimentalFxBundle | null = null;
         if (kind === 'unit' && EXPERIMENTAL_UNIT_TYPES.has(type)) {
             bodyGlow = new Sprite(this.glowTexture);
             bodyGlow.anchor.set(0.5);
             bodyGlow.blendMode = 'add';
             bodyGlow.visible = false;
+            experimentalFx = createExperimentalFx(type, this.glowTexture);
+            if (experimentalFx) {
+                // Legs / rail sit under the hull art, still rotate with detail.
+                body.detail.addChildAt(experimentalFx.root, 0);
+            }
+            // Core glow above hull plating.
+            body.detail.addChild(bodyGlow);
         }
 
         let structureGlow: Sprite | null = null;
@@ -626,7 +636,6 @@ export class WarfrontRenderer {
         root.addChild(selection);
         root.addChild(underlay);
         root.addChild(body.detail);
-        if (bodyGlow) root.addChild(bodyGlow);
         root.addChild(body.icon);
         root.addChild(extras);
         root.addChild(hpBar);
@@ -648,6 +657,7 @@ export class WarfrontRenderer {
             selection,
             extras,
             bodyGlow,
+            experimentalFx,
             structureGlow,
             kind,
             type,

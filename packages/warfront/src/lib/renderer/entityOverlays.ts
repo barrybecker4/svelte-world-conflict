@@ -45,7 +45,8 @@ function applyDamageOverlay(visual: OverlayVisual, hpRatio: number, underConstru
     }
     visual.damage.visible = true;
     visual.damage.texture = tier === 'mid' ? visual.damageMid : visual.damageHeavy;
-    visual.damage.alpha = tier === 'mid' ? 0.85 : 1;
+    // Keep base/accent readable — overlays are scars, not a dark tint.
+    visual.damage.alpha = tier === 'mid' ? 0.95 : 1;
 }
 
 export function updateUnitOverlay(
