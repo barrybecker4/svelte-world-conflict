@@ -287,14 +287,11 @@ export function drawStructure(type: StructureTypeId, teamColor: number, economyU
             break;
         }
         case 'powerPlant': {
-            if (economyUpgraded) {
-                g.circle(0, 0, r * 1.12 * s).fill({ color: ENERGY_CORE, alpha: 0.22 });
-            }
             g.circle(0, 0, r * s).fill(HULL);
             g.circle(0, 0, r * 0.8 * s).fill(HULL_DARK);
             // Reactor ring segments (denser when Efficient Power is unlocked)
             const segments = economyUpgraded ? 8 : 6;
-            const ringWidth = economyUpgraded ? 3.2 * s : 2.4 * s;
+            const ringWidth = economyUpgraded ? 2.8 * s : 2.4 * s;
             for (let i = 0; i < segments; i++) {
                 const a0 = (i / segments) * Math.PI * 2;
                 const span = (Math.PI * 2) / segments / (economyUpgraded ? 1.35 : 2);
@@ -303,32 +300,29 @@ export function drawStructure(type: StructureTypeId, teamColor: number, economyU
                     .stroke({ width: ringWidth, color: team });
             }
             const coreColor = economyUpgraded ? ENERGY_CORE_HOT : ENERGY_CORE;
-            const coreR = economyUpgraded ? r * 0.42 : r * 0.34;
+            const coreR = economyUpgraded ? r * 0.38 : r * 0.34;
             g.circle(0, 0, coreR * s).fill(coreColor).stroke({ width: s, color: teamDark });
             if (economyUpgraded) {
-                g.circle(0, 0, r * 0.18 * s).fill(ENERGY_CORE);
+                g.circle(0, 0, r * 0.14 * s).fill({ color: ENERGY_CORE, alpha: 0.85 });
             }
             break;
         }
         case 'extractor': {
-            if (economyUpgraded) {
-                g.regularPoly(0, 0, r * 1.18 * s, 6, 0).stroke({ width: 1.6 * s, color: MASS_GLOW, alpha: 0.85 });
-            }
             g.regularPoly(0, 0, r * s, 6, 0).fill(HULL);
             g.regularPoly(0, 0, r * 0.72 * s, 6, 0).fill(teamDark);
             // Drill head
             g.circle(0, 0, r * 0.4 * s).fill(HULL_LIGHT).stroke({ width: s, color: PANEL_LINE });
-            g.circle(0, 0, (economyUpgraded ? r * 0.26 : r * 0.18) * s).fill(economyUpgraded ? MASS_GLOW : team);
+            g.circle(0, 0, (economyUpgraded ? r * 0.22 : r * 0.18) * s).fill(economyUpgraded ? MASS_GLOW : team);
             if (economyUpgraded) {
-                // Crystal feeder pipes at hex vertices
+                // Crystal feeder pipes at hex vertices (inside footprint)
                 for (let i = 0; i < 6; i++) {
                     const angle = (Math.PI / 3) * i;
-                    const ix = Math.cos(angle) * r * 0.55 * s;
-                    const iy = Math.sin(angle) * r * 0.55 * s;
-                    const ox = Math.cos(angle) * r * 0.92 * s;
-                    const oy = Math.sin(angle) * r * 0.92 * s;
-                    g.moveTo(ix, iy).lineTo(ox, oy).stroke({ width: 1.4 * s, color: MASS_GLOW });
-                    g.circle(ox, oy, 1.6 * s).fill(MASS_GLOW);
+                    const ix = Math.cos(angle) * r * 0.5 * s;
+                    const iy = Math.sin(angle) * r * 0.5 * s;
+                    const ox = Math.cos(angle) * r * 0.82 * s;
+                    const oy = Math.sin(angle) * r * 0.82 * s;
+                    g.moveTo(ix, iy).lineTo(ox, oy).stroke({ width: 1.2 * s, color: MASS_GLOW, alpha: 0.75 });
+                    g.circle(ox, oy, 1.3 * s).fill({ color: MASS_GLOW, alpha: 0.8 });
                 }
             }
             break;

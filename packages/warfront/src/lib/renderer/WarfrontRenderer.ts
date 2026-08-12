@@ -25,6 +25,13 @@ import {
     ExplosionGlowPool,
     ExplosionSpritePool
 } from '$lib/renderer/combatFx';
+import {
+    createEconomyUpgradeFx,
+    economyStructureGlowStyle,
+    syncEconomyUpgradeFx,
+    updateEconomyUpgradeFx,
+    type EconomyUpgradeFxBundle
+} from '$lib/renderer/economyUpgradeFx';
 import { updateExperimentalBodyFx, createExperimentalFx, type ExperimentalFxBundle } from '$lib/renderer/experimentalBodyFx';
 import { updateStructureOverlay, updateUnitOverlay } from '$lib/renderer/entityOverlays';
 import { ProjectileLayer } from '$lib/renderer/projectileLayer';
@@ -95,6 +102,8 @@ interface EntityVisual {
     experimentalFx: ExperimentalFxBundle | null;
     /** Idle pulse for glowing structures; null otherwise. */
     structureGlow: Sprite | null;
+    /** Glowing parts for Improved Extraction / Efficient Power; null otherwise. */
+    economyUpgradeFx: EconomyUpgradeFxBundle | null;
     kind: 'unit' | 'structure';
     type: string;
     owner: number;
@@ -547,13 +556,7 @@ export class WarfrontRenderer {
             if (!visual) {
                 visual = this.createVisual(id, 'structure', s.type, s.owner, s.x, s.y, s.heading, economyUpgraded);
             } else if (visual.economyUpgraded !== economyUpgraded) {
-                visual.economyUpgraded = economyUpgraded;
-                // Economy-upgraded extractors/plants share base art; bump glow slightly.
-                if (visual.structureGlow) {
-                    visual.structureGlow.scale.set(
-                        (visual.radius * (economyUpgraded ? 3.4 : 2.8)) / 64
-                    );
-                }
+                syncEconomyUpgradeFx(visual, economyUpgraded, this.structureGlowTex);
             }
             if (tickAdvanced) {
                 visual.prevX = visual.curX;
@@ -623,14 +626,24 @@ export class WarfrontRenderer {
 
         let structureGlow: Sprite | null = null;
         if (kind === 'structure' && STRUCTURE_GLOW_TYPES.has(type as StructureTypeId)) {
+            const glowStyle = economyStructureGlowStyle(type, economyUpgraded);
             structureGlow = new Sprite(this.structureGlowTex);
             structureGlow.anchor.set(0.5);
             structureGlow.blendMode = 'add';
-            structureGlow.tint = type === 'extractor' ? 0x5eead4 : 0x67e8f9;
-            structureGlow.scale.set((body.radius * (economyUpgraded ? 3.4 : 2.8)) / 64);
+            structureGlow.tint = glowStyle.tint;
+            structureGlow.scale.set((body.radius * glowStyle.scaleMul) / 64);
             structureGlow.alpha = 0.35;
             // Above underlay, below hull — never punch holes through the sprite.
             body.detail.addChildAt(structureGlow, 0);
+        }
+
+        let economyUpgradeFx: EconomyUpgradeFxBundle | null = null;
+        if (kind === 'structure' && economyUpgraded) {
+            economyUpgradeFx = createEconomyUpgradeFx(type, body.radius, this.structureGlowTex);
+            if (economyUpgradeFx) {
+                body.detail.addChild(economyUpgradeFx.root);
+                body.icon.addChild(economyUpgradeFx.iconMark);
+            }
         }
 
         root.addChild(selection);
@@ -659,6 +672,7 @@ export class WarfrontRenderer {
             bodyGlow,
             experimentalFx,
             structureGlow,
+            economyUpgradeFx,
             kind,
             type,
             owner,
@@ -925,7 +939,8 @@ export class WarfrontRenderer {
             if (visual.structureGlow && visual.detail.visible) {
                 const phase = ((hashString(id) % 1000) / 1000) * Math.PI * 2;
                 const pulse = 0.28 + 0.22 * (0.5 + 0.5 * Math.sin(nowSec * 2.4 + phase));
-                visual.structureGlow.alpha = pulse * (visual.economyUpgraded ? 1.25 : 1);
+                const style = economyStructureGlowStyle(visual.type, visual.economyUpgraded);
+                visual.structureGlow.alpha = pulse * style.alphaMul;
                 visual.structureGlow.visible = true;
             } else if (visual.structureGlow) {
                 visual.structureGlow.visible = false;
@@ -941,6 +956,10 @@ export class WarfrontRenderer {
                 visual.root.visible = visible;
             } else {
                 visual.root.visible = true;
+            }
+
+            if (visual.economyUpgradeFx) {
+                updateEconomyUpgradeFx(id, visual, nowSec, iconMode);
             }
 
             if (visual.kind === 'unit' && EXPERIMENTAL_UNIT_TYPES.has(visual.type)) {
