@@ -6,10 +6,13 @@ import { areAllied } from '$lib/game/teams/teams';
 
 /** Advance all arcing shells; detonate with area damage on landing. */
 export function stepProjectiles(state: WarfrontState, hash: SpatialHash): void {
+    // ticksTotal is measured in 1× sim ticks; advance by gameSpeed so shells
+    // keep the same game-time flight duration as units/economy at any speed.
+    const tickAdvance = state.gameplaySettings.gameSpeed;
     const landed: number[] = [];
     for (let i = 0; i < state.projectiles.length; i++) {
         const p = state.projectiles[i]!;
-        p.ticksElapsed++;
+        p.ticksElapsed += tickAdvance;
         const t = Math.min(1, p.ticksElapsed / p.ticksTotal);
         p.x = p.startX + (p.targetX - p.startX) * t;
         p.y = p.startY + (p.targetY - p.startY) * t;

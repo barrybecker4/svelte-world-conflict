@@ -64,4 +64,34 @@ describe('stepProjectiles', () => {
         expect(friend.hp).toBe(friendHp);
         expect(state.explosions.length).toBeGreaterThan(0);
     });
+
+    it('advances flight faster at higher game speed', () => {
+        const state = makeTestState(2, { gameSpeed: 2 });
+        state.phase = 'playing';
+
+        state.projectiles.push({
+            id: 'p_fast',
+            owner: 0,
+            x: 0,
+            y: 0,
+            startX: 0,
+            startY: 0,
+            targetX: 100,
+            targetY: 0,
+            ticksTotal: 4,
+            ticksElapsed: 0,
+            damage: 10,
+            aoe: 1,
+            style: 'shell'
+        });
+
+        const hash = new SpatialHash(64);
+        stepProjectiles(state, hash);
+        expect(state.projectiles).toHaveLength(1);
+        expect(state.projectiles[0]!.ticksElapsed).toBe(2);
+        expect(state.projectiles[0]!.x).toBe(50);
+
+        stepProjectiles(state, hash);
+        expect(state.projectiles).toHaveLength(0);
+    });
 });
