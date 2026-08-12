@@ -172,7 +172,7 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         radius: 20,
         visionRange: 260,
         weapon: 'direct',
-        weaponRange: 240,
+        weaponRange: 280,
         weaponDamage: 85,
         fireIntervalSec: 1.8,
         requiresResearch: 'plasmaEngine'
@@ -188,7 +188,7 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         radius: 22,
         visionRange: 200,
         weapon: 'arc',
-        weaponRange: 210,
+        weaponRange: 275,
         weaponDamage: 100,
         fireIntervalSec: 2.6,
         aoe: 50,
@@ -206,7 +206,7 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         radius: 24,
         visionRange: 220,
         weapon: 'direct',
-        weaponRange: 150,
+        weaponRange: 180,
         weaponDamage: 130,
         fireIntervalSec: 2.8,
         requiresResearch: 'stormColossus'
