@@ -369,11 +369,6 @@
         submit({ type: 'setResearchProject', slotIndex: localSlotIndex, projectId, active });
     }
 
-    function handleCancelStructure(structureId: string): void {
-        if (localSlotIndex === null || !canCommand()) return;
-        submit({ type: 'cancelStructure', slotIndex: localSlotIndex, structureId });
-    }
-
     function handleCloseResult(): void {
         audioSystem.playSound(SOUNDS.CLICK);
         showResultOverlay = false;
@@ -448,9 +443,9 @@
                             onQueueUnit={handleQueueUnit}
                             onClearQueue={handleClearQueue}
                             onSetAutoBuild={handleSetAutoBuild}
-                            onCancelStructure={handleCancelStructure}
                             onSetHoldFire={handleSetHoldFire}
                             onStop={() => controller?.stopSelected()}
+                            onDemolish={() => controller?.demolishSelected()}
                             onAttackMove={() => controller?.setAttackMoveMode()}
                             onToggleQueueOrders={() => controller?.toggleQueueOrders()}
                             onToggleChainPlace={() => controller?.toggleChainPlace()}

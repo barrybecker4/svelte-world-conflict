@@ -13,6 +13,7 @@ import {
 import { processWarfrontAI } from '$lib/game/ai/WarfrontAI';
 import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { setResearchActive } from '$lib/game/research/researchPlant';
+import { applyDemolish } from '$lib/game/actions/demolish';
 import { destroyStructure } from '$lib/game/simulation/combat/damage';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import { simulateTick } from '$lib/game/simulation/tick';
@@ -31,6 +32,9 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
                 unit.holdFire = true;
             }
             break;
+        case 'demolish':
+            applyDemolish(state, action.slotIndex, action.unitIds, action.structureIds);
+            break;
         case 'placeStructure':
             applyPlaceStructure(
                 state,
@@ -45,7 +49,7 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
         case 'cancelStructure': {
             const structure = ownedStructure(state, action.slotIndex, action.structureId);
             if (structure && structure.buildProgress < 1 && structure.type !== 'hq') {
-                destroyStructure(state, structure, action.slotIndex);
+                applyDemolish(state, action.slotIndex, [], [structure.id]);
             }
             break;
         }

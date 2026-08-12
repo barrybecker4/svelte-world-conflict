@@ -67,6 +67,15 @@ export function parseClientAction(raw: unknown): WarfrontAction | null {
         return { type: 'stop', slotIndex, unitIds: action.unitIds };
     }
 
+    if (type === 'demolish' && isStringArray(action.unitIds) && isStringArray(action.structureIds)) {
+        return {
+            type: 'demolish',
+            slotIndex,
+            unitIds: action.unitIds,
+            structureIds: action.structureIds
+        };
+    }
+
     if (
         type === 'placeStructure' &&
         isStructureType(action.structureType) &&

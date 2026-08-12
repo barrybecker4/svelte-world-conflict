@@ -14,6 +14,7 @@ export interface CommandOrder {
 export type WarfrontAction =
     | { type: 'command'; slotIndex: number; unitIds: string[]; order: CommandOrder; queue: boolean }
     | { type: 'stop'; slotIndex: number; unitIds: string[] }
+    | { type: 'demolish'; slotIndex: number; unitIds: string[]; structureIds: string[] }
     | {
           type: 'placeStructure';
           slotIndex: number;

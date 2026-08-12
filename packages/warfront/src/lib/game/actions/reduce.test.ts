@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { reduceWarfront } from '$lib/game/actions/reduce';
 import { validatePlacement } from '$lib/game/simulation/map/placement';
@@ -299,6 +300,8 @@ describe('reduceWarfront', () => {
             s => s.owner === 0 && s.type === 'powerPlant' && s.buildProgress < 1
         )!;
         expect(blueprint).toBeDefined();
+        blueprint.buildProgress = 0.5;
+        const massBefore = state.economies[0]!.mass;
 
         reduceWarfront(state, {
             type: 'cancelStructure',
@@ -307,6 +310,9 @@ describe('reduceWarfront', () => {
         });
 
         expect(state.structures[blueprint.id]).toBeUndefined();
+        const expected =
+            STRUCTURE_TYPES.powerPlant.massCost * 0.5 * WARFRONT_CONSTANTS.DEMOLISH_REFUND_RATE;
+        expect(state.economies[0]!.mass).toBeCloseTo(massBefore + expected);
     });
 
     it('clearQueue empties factory queue and production', () => {
@@ -397,5 +403,60 @@ describe('reduceWarfront', () => {
         reduceWarfront(state, { type: 'setGameSpeed', gameSpeed: 2 });
 
         expect(state.gameplaySettings.gameSpeed).toBe(before);
+    });
+
+    it('demolish refunds owned units and structures but not HQ or enemies', () => {
+        const state = makePlayingState();
+        const mine = firstUnitOf(state, 0);
+        const theirs = firstUnitOf(state, 1);
+        const hq = hqOf(state, 0);
+        const plant: StructureState = {
+            id: 's_plant_demo',
+            owner: 0,
+            type: 'powerPlant',
+            x: hq.x + 200,
+            y: hq.y,
+            hp: STRUCTURE_TYPES.powerPlant.maxHp,
+            buildProgress: 1,
+            buildQueue: [],
+            production: null,
+            autoBuild: [],
+            rallyX: null,
+            rallyY: null,
+            mineId: null,
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0,
+            holdFire: false,
+            heading: 0,
+            blockedCells: [],
+            shieldPool: 0,
+            shieldQuietTicks: 0
+        };
+        state.structures[plant.id] = plant;
+
+        const massBefore = state.economies[0]!.mass;
+        const energyBefore = state.economies[0]!.energy;
+        const unitType = state.units[mine]!.type;
+
+        reduceWarfront(state, {
+            type: 'demolish',
+            slotIndex: 0,
+            unitIds: [mine, theirs],
+            structureIds: [plant.id, hq.id]
+        });
+
+        expect(state.units[mine]).toBeUndefined();
+        expect(state.units[theirs]).toBeDefined();
+        expect(state.structures[plant.id]).toBeUndefined();
+        expect(state.structures[hq.id]).toBeDefined();
+
+        const rate = WARFRONT_CONSTANTS.DEMOLISH_REFUND_RATE;
+        const expectedMass =
+            UNIT_TYPES[unitType].massCost * rate + STRUCTURE_TYPES.powerPlant.massCost * rate;
+        const expectedEnergy =
+            UNIT_TYPES[unitType].energyCost * rate + STRUCTURE_TYPES.powerPlant.energyCost * rate;
+        expect(state.economies[0]!.mass).toBeCloseTo(massBefore + expectedMass);
+        expect(state.economies[0]!.energy).toBeCloseTo(energyBefore + expectedEnergy);
     });
 });

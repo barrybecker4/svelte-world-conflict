@@ -96,6 +96,28 @@ export class CommandController {
         }
     }
 
+    demolishSelected(): void {
+        if (!this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        const state = this.hooks.getState();
+        const unitIds: string[] = [];
+        const structureIds: string[] = [];
+        for (const id of this.selection) {
+            const unit = state.units[id];
+            if (unit && unit.owner === slot) {
+                unitIds.push(id);
+                continue;
+            }
+            const structure = state.structures[id];
+            if (structure && structure.owner === slot && structure.type !== 'hq') {
+                structureIds.push(id);
+            }
+        }
+        if (unitIds.length === 0 && structureIds.length === 0) return;
+        this.hooks.submit({ type: 'demolish', slotIndex: slot, unitIds, structureIds });
+    }
+
     /** Prune dead entities from the selection; call after every authoritative update. */
     refreshSelection(): void {
         const state = this.hooks.getState();

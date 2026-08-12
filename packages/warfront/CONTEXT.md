@@ -58,6 +58,9 @@ Stationary Artillery / Heavy Artillery command that stops auto-acquiring and fir
 **Stop**:
 Clears a mobile unit's orders and holds fire (no idle auto-acquire) until the next attack or attack-move order. Click/right-click ground issues a move (no engage); use Attack Move (A) to advance while engaging.
 
+**Demolish**:
+Destroy selected owned units or non-HQ structures and reclaim 75% of their remaining build value (scaled by construction progress / HP). Incomplete blueprints and factory production in progress are included.
+
 **Fog of war** (optional):
 Terrain and mines stay visible; enemy units are hidden outside friendly vision; previously seen enemy buildings appear as ghosts.
 

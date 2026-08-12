@@ -96,7 +96,7 @@ export function applyDamageToStructure(
     destroyStructure(state, structure, attackerOwner);
 }
 
-function destroyUnit(state: WarfrontState, unit: UnitState, attackerOwner: number): void {
+export function destroyUnit(state: WarfrontState, unit: UnitState, attackerOwner: number): void {
     delete state.units[unit.id];
     spawnExplosion(state, unit.x, unit.y, 'small');
     const owner = state.players.find(p => p.slotIndex === unit.owner);

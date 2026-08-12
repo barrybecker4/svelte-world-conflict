@@ -22,6 +22,36 @@ export interface ArtilleryHoldFireSelection {
     counts: Array<{ type: StructureTypeId; name: string; count: number }>;
 }
 
+export interface DemolishSelection {
+    unitIds: string[];
+    structureIds: string[];
+}
+
+/** Owned units and non-HQ structures in the selection that can be demolished. */
+export function demolishSelection(
+    state: WarfrontState,
+    ids: Set<string>,
+    localSlotIndex: number | null
+): DemolishSelection | null {
+    if (localSlotIndex === null || ids.size === 0) return null;
+
+    const unitIds: string[] = [];
+    const structureIds: string[] = [];
+    for (const id of ids) {
+        const unit = state.units[id];
+        if (unit) {
+            if (unit.owner === localSlotIndex) unitIds.push(id);
+            continue;
+        }
+        const structure = state.structures[id];
+        if (structure && structure.owner === localSlotIndex && structure.type !== 'hq') {
+            structureIds.push(id);
+        }
+    }
+    if (unitIds.length === 0 && structureIds.length === 0) return null;
+    return { unitIds, structureIds };
+}
+
 /** Structure-only selection of completed owned stationary artillery, or null. */
 export function artilleryHoldFireSelection(
     state: WarfrontState,

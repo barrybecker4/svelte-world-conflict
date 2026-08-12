@@ -39,4 +39,29 @@ describe('parseClientAction', () => {
             queue: false
         });
     });
+
+    it('accepts demolish with unit and structure id lists', () => {
+        const parsed = parseClientAction({
+            type: 'demolish',
+            slotIndex: 0,
+            unitIds: ['u1'],
+            structureIds: ['s1', 's2']
+        });
+        expect(parsed).toEqual({
+            type: 'demolish',
+            slotIndex: 0,
+            unitIds: ['u1'],
+            structureIds: ['s1', 's2']
+        });
+    });
+
+    it('rejects demolish without structureIds', () => {
+        expect(
+            parseClientAction({
+                type: 'demolish',
+                slotIndex: 0,
+                unitIds: ['u1']
+            })
+        ).toBeNull();
+    });
 });

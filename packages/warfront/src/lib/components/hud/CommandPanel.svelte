@@ -6,6 +6,7 @@
     import { summarizeSelection } from '$lib/game/ui/selectionSummary';
     import {
         artilleryHoldFireSelection,
+        demolishSelection,
         producibleUnitsFor,
         structureIncomeLine
     } from '$lib/game/ui/commandPanelModel';
@@ -26,9 +27,9 @@
         onQueueUnit: (structureId: string, type: UnitTypeId) => void;
         onClearQueue: (structureId: string) => void;
         onSetAutoBuild: (structureId: string, type: UnitTypeId) => void;
-        onCancelStructure: (structureId: string) => void;
         onSetHoldFire: (structureIds: string[], holdFire: boolean) => void;
         onStop: () => void;
+        onDemolish: () => void;
         onAttackMove: () => void;
         onToggleQueueOrders?: () => void;
         onToggleChainPlace?: () => void;
@@ -48,9 +49,9 @@
         onQueueUnit,
         onClearQueue,
         onSetAutoBuild,
-        onCancelStructure,
         onSetHoldFire,
         onStop,
+        onDemolish,
         onAttackMove,
         onToggleQueueOrders,
         onToggleChainPlace,
@@ -76,6 +77,7 @@
     const producibleUnits = $derived(producibleUnitsFor(summary.structure, unlocked));
     const structureIncome = $derived(structureIncomeLine(summary.structure, gameState));
     const artilleryFire = $derived(artilleryHoldFireSelection(gameState, selection, localSlotIndex));
+    const demolishTargets = $derived(demolishSelection(gameState, selection, localSlotIndex));
 
     const hideForResearchPlant = $derived(
         !artilleryFire &&
@@ -85,8 +87,21 @@
     const showCancelPlacement = $derived(placingType !== null && !!onCancelPlacement);
 </script>
 
-{#if selection.size > 0 && !hideForResearchPlant}
+{#if selection.size > 0 && (!hideForResearchPlant || (commandsEnabled && demolishTargets))}
     <div class="command-panel" data-testid="command-panel">
+        {#if commandsEnabled && demolishTargets}
+            <div class="action-row">
+                <button
+                    class="cmd-btn danger"
+                    onclick={onDemolish}
+                    title="Demolish: destroy selected units/structures and reclaim 75% of remaining build value"
+                    data-testid="demolish"
+                >
+                    Demolish
+                </button>
+            </div>
+        {/if}
+        {#if !hideForResearchPlant}
         {#if summary.unitIds.length > 0}
             <div class="selection-info">
                 {#each summary.unitCounts as entry (entry.type)}
@@ -176,13 +191,13 @@
                     {onQueueUnit}
                     {onClearQueue}
                     {onSetAutoBuild}
-                    {onCancelStructure}
                 />
             {:else}
                 <div class="selection-info">
                     <span class="unit-chip">{STRUCTURE_TYPES[summary.structure.type].name}</span>
                 </div>
             {/if}
+        {/if}
         {/if}
     </div>
 {/if}

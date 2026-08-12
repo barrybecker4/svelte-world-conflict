@@ -24,6 +24,9 @@ export const WARFRONT_CONSTANTS = {
     BASE_MASS_STORAGE: 600,
     BASE_ENERGY_STORAGE: 2000,
 
+    /** Fraction of remaining build value returned when demolishing own units/structures. */
+    DEMOLISH_REFUND_RATE: 0.75,
+
     /** Base trickle income from the HQ (per second). */
     HQ_MASS_INCOME: 1.5,
     HQ_ENERGY_INCOME: 12,

@@ -13,7 +13,6 @@
         onQueueUnit: (structureId: string, type: UnitTypeId) => void;
         onClearQueue: (structureId: string) => void;
         onSetAutoBuild: (structureId: string, type: UnitTypeId) => void;
-        onCancelStructure: (structureId: string) => void;
     }
 
     let {
@@ -23,8 +22,7 @@
         structureIncome,
         onQueueUnit,
         onClearQueue,
-        onSetAutoBuild,
-        onCancelStructure
+        onSetAutoBuild
     }: Props = $props();
 
     const def = $derived(STRUCTURE_TYPES[s.type]);
@@ -89,9 +87,6 @@
     {/if}
     {#if s.buildProgress < 1}
         <span class="construction-note">Under construction · {Math.round(s.buildProgress * 100)}%</span>
-        {#if s.owner === localSlotIndex}
-            <button class="cmd-btn danger" onclick={() => onCancelStructure(s.id)}>Cancel</button>
-        {/if}
     {/if}
 </div>
 
