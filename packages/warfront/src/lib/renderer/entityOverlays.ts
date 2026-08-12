@@ -1,12 +1,17 @@
-import type { Graphics, Sprite } from 'pixi.js';
+import type { Container, Graphics, Sprite } from 'pixi.js';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState } from '$lib/game/entities/gameTypes';
 import { effectiveStructureMaxHp, effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
 import { underConstructionAlpha } from '$lib/renderer/renderHelpers';
+import { damageTier, type DamageTier } from '$lib/renderer/spriteAssets';
 
 export interface OverlayVisual {
-    detail: Sprite;
+    /** Body container (base + accent + damage); receives alpha / rotation. */
+    detail: Container;
+    damage: Sprite;
+    damageMid: Sprite['texture'];
+    damageHeavy: Sprite['texture'];
     hpBar: Graphics;
     selection: Graphics;
     extras: Graphics;
@@ -32,6 +37,17 @@ function drawHpBar(g: Graphics, ratio: number, radius: number): void {
     g.rect(-w / 2, -radius - 9, w * clamped, 3.4).fill(color);
 }
 
+function applyDamageOverlay(visual: OverlayVisual, hpRatio: number, underConstruction: boolean): void {
+    const tier: DamageTier = underConstruction ? 'none' : damageTier(hpRatio);
+    if (tier === 'none') {
+        visual.damage.visible = false;
+        return;
+    }
+    visual.damage.visible = true;
+    visual.damage.texture = tier === 'mid' ? visual.damageMid : visual.damageHeavy;
+    visual.damage.alpha = tier === 'mid' ? 0.85 : 1;
+}
+
 export function updateUnitOverlay(
     visual: OverlayVisual,
     unit: UnitState,
@@ -39,10 +55,12 @@ export function updateUnitOverlay(
 ): void {
     const def = UNIT_TYPES[unit.type];
     const maxHp = effectiveUnitMaxHp(unit.type, opts.unlocked);
+    const hpRatio = unit.hp / maxHp;
     const damaged = unit.hp < maxHp;
+    applyDamageOverlay(visual, hpRatio, false);
     visual.hpBar.visible = damaged || opts.selected;
     if (visual.hpBar.visible) {
-        drawHpBar(visual.hpBar, unit.hp / maxHp, def.radius);
+        drawHpBar(visual.hpBar, hpRatio, def.radius);
     }
     visual.selection.visible = opts.selected;
     if (opts.selected) {
@@ -59,8 +77,10 @@ export function updateStructureOverlay(
     const def = STRUCTURE_TYPES[s.type];
     const maxHp = effectiveStructureMaxHp(s.type, opts.unlocked);
     const underConstruction = s.buildProgress < 1;
+    const hpRatio = s.hp / maxHp;
 
     visual.detail.alpha = underConstructionAlpha(s.buildProgress);
+    applyDamageOverlay(visual, hpRatio, underConstruction);
 
     visual.extras.clear();
     const mode = structureOverlayMode(s);
@@ -96,7 +116,7 @@ export function updateStructureOverlay(
     const damaged = s.hp < maxHp && !underConstruction;
     visual.hpBar.visible = damaged || opts.selected;
     if (visual.hpBar.visible) {
-        drawHpBar(visual.hpBar, s.hp / maxHp, def.radius);
+        drawHpBar(visual.hpBar, hpRatio, def.radius);
     }
 
     visual.selection.visible = opts.selected;

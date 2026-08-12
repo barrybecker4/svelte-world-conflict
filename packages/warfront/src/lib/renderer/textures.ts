@@ -34,8 +34,8 @@ export function generateGroundTexture(theme: ThemePalette, seed: number): Textur
             const n = noise(u, v);
             const d = detail(u * 3 % 1, v * 3 % 1);
             let rgb = mix(a, b, n);
-            // Fine-grain shading from the detail octave.
-            const shade = 0.85 + d * 0.3;
+            // Fine-grain shading from the detail octave (keep mild so sprites stay readable).
+            const shade = 0.92 + d * 0.16;
             rgb = [rgb[0] * shade, rgb[1] * shade, rgb[2] * shade];
             const i = (y * TILE + x) * 4;
             image.data[i] = rgb[0];

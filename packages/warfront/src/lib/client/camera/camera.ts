@@ -7,7 +7,8 @@ export interface CameraState {
 }
 
 export const MIN_ZOOM = 0.12;
-export const MAX_ZOOM = 2.5;
+/** High enough to inspect authored unit/structure sprite detail. */
+export const MAX_ZOOM = 4.5;
 
 export function createCamera(x: number, y: number, zoom = 0.8): CameraState {
     return { x, y, zoom };

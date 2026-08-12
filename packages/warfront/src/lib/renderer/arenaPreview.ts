@@ -26,8 +26,12 @@ export function paintArenaPreview(
     const sx = width / arena.width;
     const sy = height / arena.height;
 
-    ctx.fillStyle = cssColor(theme.groundA);
+    ctx.fillStyle = cssColor(theme.groundB);
     ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = cssColor(theme.groundA);
+    ctx.globalAlpha = 0.45;
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalAlpha = 1;
 
     ctx.fillStyle = cssColor(theme.waterB);
     const water = normalizeArenaWater(arena);

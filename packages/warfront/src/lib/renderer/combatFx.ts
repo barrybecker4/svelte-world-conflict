@@ -8,6 +8,7 @@ import {
     hashString,
     lightningBoltPoints
 } from '$lib/renderer/renderHelpers';
+import { explosionFrames } from '$lib/renderer/spriteAssets';
 
 export type ResolvePos = (id: string, x: number, y: number) => { x: number; y: number };
 
@@ -179,7 +180,7 @@ export function drawTracers(g: Graphics, tracers: readonly TracerEvent[], opts: 
     }
 }
 
-/** Soft bloom sprites for live explosions; rings are drawn separately onto fx Graphics. */
+/** Soft bloom sprites for live explosions; sprite frames drawn by ExplosionSpritePool. */
 export class ExplosionGlowPool {
     private readonly glows = new Map<string, Sprite>();
 
@@ -197,6 +198,7 @@ export class ExplosionGlowPool {
             if (!glow) {
                 glow = new Sprite(this.glowTexture);
                 glow.anchor.set(0.5);
+                glow.blendMode = 'add';
                 this.layer.addChild(glow);
                 this.glows.set(explosion.id, glow);
             }
@@ -220,61 +222,43 @@ export class ExplosionGlowPool {
     }
 }
 
-/** Always draw explosions — even when fog would hide the blast that ended the match. */
-export function drawExplosionRings(g: Graphics, explosions: readonly ExplosionEvent[]): void {
-    for (const explosion of explosions) {
-        const { life, radius, fade } = explosionVisual(explosion.size, explosion.ticksRemaining);
-        const seed = hashString(explosion.id);
+/** Asymmetric authored explosion spritesheets, driven by sim life. */
+export class ExplosionSpritePool {
+    private readonly sprites = new Map<string, Sprite>();
 
-        // Expanding shockwave ahead of the fireball.
-        const shockR = radius * (1.15 + life * 0.55);
-        g.circle(explosion.x, explosion.y, shockR).stroke({
-            width: (2.8 + (1 - life) * 2) * fade,
-            color: 0xffd27a,
-            alpha: 0.5 * fade * (1 - life * 0.35)
-        });
+    constructor(private readonly layer: Container) {}
 
-        // Outer fire + bright core.
-        g.circle(explosion.x, explosion.y, radius).fill({ color: 0xff6a2a, alpha: 0.5 * fade });
-        g.circle(explosion.x, explosion.y, radius * 0.55).fill({ color: 0xffc14d, alpha: 0.7 * fade });
-        g.circle(explosion.x, explosion.y, radius * 0.22).fill({
-            color: 0xfff6c8,
-            alpha: Math.min(1, fade * (life < 0.25 ? 1.15 : 0.85))
-        });
-
-        // Debris spikes — strongest early, then taper.
-        const spikeFade = fade * Math.max(0, 1 - life * 1.15);
-        if (spikeFade > 0.05) {
-            const spikeCount = explosion.size === 'large' ? 10 : explosion.size === 'medium' ? 8 : 7;
-            const spin = ((seed % 360) * Math.PI) / 180;
-            for (let i = 0; i < spikeCount; i++) {
-                const a = spin + (i / spikeCount) * Math.PI * 2;
-                const len = radius * (i % 2 === 0 ? 1.35 : 0.95) * (0.85 + life * 0.4);
-                const inner = radius * 0.2;
-                g.moveTo(explosion.x + Math.cos(a) * inner, explosion.y + Math.sin(a) * inner)
-                    .lineTo(explosion.x + Math.cos(a) * len, explosion.y + Math.sin(a) * len)
-                    .stroke({
-                        width: explosion.size === 'large' ? 2.6 : 2,
-                        color: i % 2 === 0 ? 0xffb347 : 0xffe08a,
-                        alpha: spikeFade * (i % 2 === 0 ? 0.85 : 0.55)
-                    });
+    sync(explosions: readonly ExplosionEvent[]): void {
+        const live = new Set<string>();
+        for (const explosion of explosions) {
+            live.add(explosion.id);
+            const { life, radius, fade } = explosionVisual(explosion.size, explosion.ticksRemaining);
+            const frames = explosionFrames(explosion.size);
+            const frameIndex = Math.min(frames.length - 1, Math.floor(life * frames.length));
+            let sprite = this.sprites.get(explosion.id);
+            if (!sprite) {
+                sprite = new Sprite(frames[frameIndex]!);
+                sprite.anchor.set(0.5);
+                sprite.rotation = ((hashString(explosion.id) % 628) / 100) * 0.35;
+                this.layer.addChild(sprite);
+                this.sprites.set(explosion.id, sprite);
+            } else {
+                sprite.texture = frames[frameIndex]!;
             }
+            sprite.position.set(explosion.x, explosion.y);
+            const frameW = frames[0]!.width;
+            sprite.scale.set((radius * 2.6) / frameW);
+            sprite.alpha = Math.min(1, fade * (life < 0.15 ? 1.1 : 0.95));
         }
+        for (const [id, sprite] of this.sprites) {
+            if (live.has(id)) continue;
+            sprite.destroy();
+            this.sprites.delete(id);
+        }
+    }
 
-        // Soft smoke puffs drifting outward after the flash.
-        if (life > 0.2) {
-            const smokeFade = fade * Math.min(1, (life - 0.2) / 0.5) * 0.55;
-            const puffCount = explosion.size === 'large' ? 5 : 4;
-            for (let i = 0; i < puffCount; i++) {
-                const a = (((seed + i * 97) % 360) * Math.PI) / 180;
-                const dist = radius * (0.55 + ((seed + i * 41) % 40) / 100 + life * 0.35);
-                const pr = radius * (0.22 + ((seed + i * 13) % 20) / 100);
-                g.circle(
-                    explosion.x + Math.cos(a) * dist,
-                    explosion.y + Math.sin(a) * dist,
-                    pr
-                ).fill({ color: 0x3a2e24, alpha: smokeFade });
-            }
-        }
+    clear(): void {
+        for (const sprite of this.sprites.values()) sprite.destroy();
+        this.sprites.clear();
     }
 }

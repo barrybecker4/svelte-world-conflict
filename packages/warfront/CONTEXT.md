@@ -99,7 +99,7 @@ Mines are scattered randomly inside designated zones each match; spawn positions
 - **ACTIVE `room`**: server tick **10 Hz** (`TICK_MS = 100`) in `WarfrontRoom` Durable Object
 - Sync: action relay + deterministic local reducer (same pattern as Tank Battle)
 - Research Plant lifecycle: `game/research/researchPlant.ts` (see Language)
-- Client render: **PixiJS v8** (WebGPU/WebGL), generated textures, LOD by zoom, fog overlay, canvas minimap
+- Client render: **PixiJS v8** (WebGPU/WebGL), authored sprites + spritesheets (`static/art/`), LOD by zoom, fog overlay, canvas minimap
 - Client **MatchSession**: room WebSocket (or local tick session) + action sync + fog vision + audio/FX (Arena HUD stays in Svelte)
 - Package: `packages/warfront`
 - Room worker port (local): **8793**

@@ -10,32 +10,25 @@ import {
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { isEconomyUpgradeActive } from '$lib/game/constants/researchEligibility';
 import { STRUCTURE_TYPES, structureHasAimingTurret, type StructureTypeId } from '$lib/game/constants/structureTypes';
-import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { ARENAS } from '$lib/game/maps/arenaDefs';
 import { normalizeArenaWater } from '$lib/game/maps/normalizeArena';
 import { isPointVisible, type VisionGrid } from '$lib/game/simulation/map/vision';
 import { areAllied } from '$lib/game/teams/teams';
 import { clampCamera, createCamera, type CameraState } from '$lib/client/camera/camera';
-import {
-    ART_SCALE,
-    drawMine,
-    drawStructure,
-    drawStructureIcon,
-    drawUnit,
-    drawUnitIcon
-} from '$lib/renderer/art';
+import { ART_SCALE, drawMine } from '$lib/renderer/art';
+import { STRUCTURE_GLOW_TYPES } from '$lib/renderer/assetManifest';
 import {
     drawBuildBeams,
-    drawExplosionRings,
     drawTracers,
-    ExplosionGlowPool
+    ExplosionGlowPool,
+    ExplosionSpritePool
 } from '$lib/renderer/combatFx';
 import { updateExperimentalBodyFx } from '$lib/renderer/experimentalBodyFx';
 import { updateStructureOverlay, updateUnitOverlay } from '$lib/renderer/entityOverlays';
 import { ProjectileLayer } from '$lib/renderer/projectileLayer';
 import { blockedCellRuns, hashString, lerpAngle, terrainObstacleWalkable, waterCellRuns } from '$lib/renderer/renderHelpers';
-import { THEMES, type ThemePalette } from '$lib/renderer/themes';
 import {
     generateBlockedTexture,
     generateBridgeTexture,
@@ -46,6 +39,15 @@ import {
 } from '$lib/renderer/textures';
 import { rallyMarkersForSelection } from '$lib/game/ui/rallyPoints';
 import { mulberry32 } from '$lib/renderer/noise';
+import {
+    loadWarfrontArt,
+    spriteWorldScale,
+    structureGlowTexture,
+    structureTextures,
+    unitTextures,
+    warmExplosionFrames
+} from '$lib/renderer/spriteAssets';
+import { THEMES, type ThemePalette } from '$lib/renderer/themes';
 
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 /** Below this zoom entities switch to strategic icons. */
@@ -72,18 +74,33 @@ function experimentalAttackPulseDurationSec(type: string): number {
 
 interface EntityVisual {
     root: Container;
-    detail: Sprite;
-    icon: Sprite;
+    /** Rotating body: base + accent + damage (+ optional structure glow). */
+    detail: Container;
+    /** Opaque disc under the sprite so terrain never reads through hulls. */
+    underlay: Graphics;
+    base: Sprite;
+    accent: Sprite;
+    damage: Sprite;
+    damageMid: Texture;
+    damageHeavy: Texture;
+    icon: Container;
+    iconBase: Sprite;
+    iconAccent: Sprite;
     hpBar: Graphics;
     selection: Graphics;
     extras: Graphics;
     /** Soft bloom for experimental unit cores; null for other entities. */
     bodyGlow: Sprite | null;
+    /** Idle pulse for glowing structures; null otherwise. */
+    structureGlow: Sprite | null;
     kind: 'unit' | 'structure';
     type: string;
     owner: number;
     /** Extractor / power plant using economy-research art variant. */
     economyUpgraded: boolean;
+    radius: number;
+    detailScale: number;
+    iconBaseScale: number;
     /** Interpolation state. */
     prevX: number;
     prevY: number;
@@ -128,13 +145,14 @@ export class WarfrontRenderer {
     private fogSprite: Sprite | null = null;
     private overlayLayer = new Container();
 
-    private textureCache = new Map<string, Texture>();
     private visuals = new Map<string, EntityVisual>();
     private ghosts = new Map<string, Ghost>();
     private mineSprites = new Map<string, Container>();
     private fxGraphics = new Graphics();
     private explosionGlowLayer = new Container();
+    private explosionSpriteLayer = new Container();
     private explosionGlowPool: ExplosionGlowPool | null = null;
+    private explosionSpritePool: ExplosionSpritePool | null = null;
     private rangePreview = new Graphics();
     private placementGhost: Container | null = null;
     private rallyGraphics = new Graphics();
@@ -142,6 +160,7 @@ export class WarfrontRenderer {
     private decalTexture: RenderTexture | null = null;
     private scorchTexture!: Texture;
     private glowTexture!: Texture;
+    private structureGlowTex!: Texture;
     private seenExplosions = new Set<string>();
     private scorchStamps: ScorchStamp[] = [];
     private lastScorchRebuildAt = 0;
@@ -176,13 +195,22 @@ export class WarfrontRenderer {
         }
         container.appendChild(this.app.canvas);
 
+        await loadWarfrontArt();
+        if (this.destroyed) {
+            this.app.destroy(true);
+            return;
+        }
+        warmExplosionFrames();
+
         for (const player of state.players) {
             this.colorBySlot.set(player.slotIndex, parseInt(player.color.slice(1), 16));
         }
 
         this.scorchTexture = generateScorchTexture();
         this.glowTexture = generateGlowTexture();
+        this.structureGlowTex = structureGlowTexture();
         this.explosionGlowPool = new ExplosionGlowPool(this.explosionGlowLayer, this.glowTexture);
+        this.explosionSpritePool = new ExplosionSpritePool(this.explosionSpriteLayer);
 
         this.buildTerrain(state);
         this.buildMines(state);
@@ -196,6 +224,7 @@ export class WarfrontRenderer {
         this.world.addChild(this.projectileContainer);
         this.world.addChild(this.fxLayer);
         this.fxLayer.addChild(this.explosionGlowLayer);
+        this.fxLayer.addChild(this.explosionSpriteLayer);
         this.fxLayer.addChild(this.fxGraphics);
         this.world.addChild(this.rangePreview);
         this.buildFog(state);
@@ -238,12 +267,17 @@ export class WarfrontRenderer {
     private buildTerrain(state: WarfrontState): void {
         const seedRand = mulberry32(hashString(state.gameId));
         const seed = Math.floor(seedRand() * 1e9);
+        // Procedural FBM ground is inherently seamless (no photo-tile seams).
         const groundTexture = generateGroundTexture(this.theme, seed);
         const blockedTexture = generateBlockedTexture(this.theme, seed + 1);
         const waterTexture = generateWaterTexture(this.theme, seed + 2);
         const bridgeTexture = generateBridgeTexture(this.theme, seed + 3);
 
-        const ground = new TilingSprite({ texture: groundTexture, width: state.arena.width, height: state.arena.height });
+        const ground = new TilingSprite({
+            texture: groundTexture,
+            width: state.arena.width,
+            height: state.arena.height
+        });
         this.terrainLayer.addChild(ground);
 
         // Subtle grid to help judge distances.
@@ -357,36 +391,92 @@ export class WarfrontRenderer {
         this.fogSprite.texture.source.update();
     }
 
-    // ------------------------------------------------------------------ entity textures
+    // ------------------------------------------------------------------ entity sprites
 
-    private getTexture(
-        kind: 'unit' | 'structure',
-        type: string,
-        owner: number,
-        lod: 'detail' | 'icon',
-        economyUpgraded = false
-    ): Texture {
+    private teamColor(owner: number): number {
         const color = this.colorBySlot.get(owner);
         if (color === undefined) {
             throw new Error(`WarfrontRenderer: no team color for slot ${owner}`);
         }
-        const upgradeKey = kind === 'structure' && economyUpgraded ? ':eco' : '';
-        const key = `${kind}:${type}:${color}:${lod}${upgradeKey}`;
-        let texture = this.textureCache.get(key);
-        if (!texture) {
-            const graphics =
-                kind === 'unit'
-                    ? lod === 'detail'
-                        ? drawUnit(type as UnitTypeId, color)
-                        : drawUnitIcon(type as UnitTypeId, color)
-                    : lod === 'detail'
-                      ? drawStructure(type as StructureTypeId, color, economyUpgraded)
-                      : drawStructureIcon(type as StructureTypeId, color, economyUpgraded);
-            texture = this.app.renderer.generateTexture({ target: graphics, resolution: 1 });
-            graphics.destroy();
-            this.textureCache.set(key, texture);
-        }
-        return texture;
+        return color;
+    }
+
+    private entityRadius(kind: 'unit' | 'structure', type: string): number {
+        if (kind === 'unit') return UNIT_TYPES[type as UnitTypeId].radius;
+        return STRUCTURE_TYPES[type as StructureTypeId].radius;
+    }
+
+    private buildBodySprites(
+        kind: 'unit' | 'structure',
+        type: string,
+        teamColor: number
+    ): {
+        detail: Container;
+        base: Sprite;
+        accent: Sprite;
+        damage: Sprite;
+        damageMid: Texture;
+        damageHeavy: Texture;
+        icon: Container;
+        iconBase: Sprite;
+        iconAccent: Sprite;
+        detailScale: number;
+        iconBaseScale: number;
+        radius: number;
+    } {
+        const radius = this.entityRadius(kind, type);
+        const pack =
+            kind === 'unit'
+                ? unitTextures(type as UnitTypeId)
+                : structureTextures(type as StructureTypeId);
+
+        const detailScale = spriteWorldScale(radius, pack.base.width);
+        const iconBaseScale = spriteWorldScale(radius, pack.icon.width, 2.2);
+        const iconAccentScale = spriteWorldScale(radius, pack.accent.width, 2.2);
+
+        const detail = new Container();
+        const base = new Sprite(pack.base);
+        base.anchor.set(0.5);
+        base.scale.set(detailScale);
+        const accent = new Sprite(pack.accent);
+        accent.anchor.set(0.5);
+        accent.scale.set(detailScale);
+        accent.tint = teamColor;
+        const damage = new Sprite(pack.damageMid);
+        damage.anchor.set(0.5);
+        damage.scale.set(detailScale);
+        damage.visible = false;
+        detail.addChild(base);
+        detail.addChild(accent);
+        detail.addChild(damage);
+
+        const icon = new Container();
+        const iconBase = new Sprite(pack.icon);
+        iconBase.anchor.set(0.5);
+        iconBase.scale.set(iconBaseScale);
+        const iconAccent = new Sprite(pack.accent);
+        iconAccent.anchor.set(0.5);
+        iconAccent.scale.set(iconAccentScale);
+        iconAccent.tint = teamColor;
+        iconAccent.alpha = 0.85;
+        icon.addChild(iconBase);
+        icon.addChild(iconAccent);
+        icon.visible = false;
+
+        return {
+            detail,
+            base,
+            accent,
+            damage,
+            damageMid: pack.damageMid,
+            damageHeavy: pack.damageHeavy,
+            icon,
+            iconBase,
+            iconAccent,
+            detailScale,
+            iconBaseScale,
+            radius
+        };
     }
 
     private structureEconomyUpgraded(s: StructureState): boolean {
@@ -455,7 +545,13 @@ export class WarfrontRenderer {
             if (!visual) {
                 visual = this.createVisual(id, 'structure', s.type, s.owner, s.x, s.y, s.heading, economyUpgraded);
             } else if (visual.economyUpgraded !== economyUpgraded) {
-                this.applyStructureTextures(visual, economyUpgraded);
+                visual.economyUpgraded = economyUpgraded;
+                // Economy-upgraded extractors/plants share base art; bump glow slightly.
+                if (visual.structureGlow) {
+                    visual.structureGlow.scale.set(
+                        (visual.radius * (economyUpgraded ? 3.4 : 2.8)) / 64
+                    );
+                }
             }
             if (tickAdvanced) {
                 visual.prevX = visual.curX;
@@ -480,12 +576,6 @@ export class WarfrontRenderer {
         }
     }
 
-    private applyStructureTextures(visual: EntityVisual, economyUpgraded: boolean): void {
-        visual.economyUpgraded = economyUpgraded;
-        visual.detail.texture = this.getTexture('structure', visual.type, visual.owner, 'detail', economyUpgraded);
-        visual.icon.texture = this.getTexture('structure', visual.type, visual.owner, 'icon', economyUpgraded);
-    }
-
     private createVisual(
         id: string,
         kind: 'unit' | 'structure',
@@ -497,13 +587,15 @@ export class WarfrontRenderer {
         economyUpgraded = false
     ): EntityVisual {
         const root = new Container();
-        const detail = new Sprite(this.getTexture(kind, type, owner, 'detail', economyUpgraded));
-        detail.anchor.set(0.5);
-        detail.scale.set(1 / ART_SCALE);
-        const icon = new Sprite(this.getTexture(kind, type, owner, 'icon', economyUpgraded));
-        icon.anchor.set(0.5);
-        icon.scale.set(1 / ART_SCALE);
-        icon.visible = false;
+        const team = this.teamColor(owner);
+        const body = this.buildBodySprites(kind, type, team);
+
+        const underlay = new Graphics();
+        const ur = body.radius * (kind === 'structure' ? 0.95 : 0.85);
+        // Soft flattened contact shadow under the footprint.
+        underlay
+            .ellipse(2, ur * 0.2, ur * 0.95, ur * 0.32)
+            .fill({ color: 0x000000, alpha: 0.22 });
 
         const selection = new Graphics();
         selection.visible = false;
@@ -519,26 +611,51 @@ export class WarfrontRenderer {
             bodyGlow.visible = false;
         }
 
+        let structureGlow: Sprite | null = null;
+        if (kind === 'structure' && STRUCTURE_GLOW_TYPES.has(type as StructureTypeId)) {
+            structureGlow = new Sprite(this.structureGlowTex);
+            structureGlow.anchor.set(0.5);
+            structureGlow.blendMode = 'add';
+            structureGlow.tint = type === 'extractor' ? 0x5eead4 : 0x67e8f9;
+            structureGlow.scale.set((body.radius * (economyUpgraded ? 3.4 : 2.8)) / 64);
+            structureGlow.alpha = 0.35;
+            // Above underlay, below hull — never punch holes through the sprite.
+            body.detail.addChildAt(structureGlow, 0);
+        }
+
         root.addChild(selection);
-        root.addChild(detail);
+        root.addChild(underlay);
+        root.addChild(body.detail);
         if (bodyGlow) root.addChild(bodyGlow);
-        root.addChild(icon);
+        root.addChild(body.icon);
         root.addChild(extras);
         root.addChild(hpBar);
         root.position.set(x, y);
 
         const visual: EntityVisual = {
             root,
-            detail,
-            icon,
+            detail: body.detail,
+            underlay,
+            base: body.base,
+            accent: body.accent,
+            damage: body.damage,
+            damageMid: body.damageMid,
+            damageHeavy: body.damageHeavy,
+            icon: body.icon,
+            iconBase: body.iconBase,
+            iconAccent: body.iconAccent,
             hpBar,
             selection,
             extras,
             bodyGlow,
+            structureGlow,
             kind,
             type,
             owner,
             economyUpgraded,
+            radius: body.radius,
+            detailScale: body.detailScale,
+            iconBaseScale: body.iconBaseScale,
             prevX: x,
             prevY: y,
             prevHeading: heading,
@@ -716,15 +833,14 @@ export class WarfrontRenderer {
 
         const def = STRUCTURE_TYPES[type];
         const ghost = new Container();
-        const upgraded =
-            this.localSlot !== null &&
-            isEconomyUpgradeActive(this.state?.research[this.localSlot]?.unlocked ?? [], type);
-        const sprite = new Sprite(this.getTexture('structure', type, this.localSlot, 'detail', upgraded));
-        sprite.anchor.set(0.5);
-        sprite.scale.set(1 / ART_SCALE);
-        sprite.alpha = 0.6;
-        sprite.tint = valid ? 0xffffff : 0xff6b6b;
-        ghost.addChild(sprite);
+        const body = this.buildBodySprites('structure', type, this.teamColor(this.localSlot));
+        body.icon.destroy({ children: true });
+        body.detail.alpha = 0.6;
+        if (!valid) {
+            body.base.tint = 0xff6b6b;
+            body.accent.tint = 0xff6b6b;
+        }
+        ghost.addChild(body.detail);
         const ring = new Graphics();
         ring.circle(0, 0, def.radius + 4).stroke({ width: 2, color: valid ? 0x4ade80 : 0xef4444, alpha: 0.9 });
         if (def.weaponRange > 0) {
@@ -766,7 +882,6 @@ export class WarfrontRenderer {
             this.viewHeight / 2 - this.camera.y * this.camera.zoom
         );
 
-        const iconScale = Math.max(1, ICON_MIN_SCREEN / (12 * this.camera.zoom)) / ART_SCALE;
         const nowSec = performance.now() * 0.001;
 
         // Scroll water texture so rivers read as flowing.
@@ -783,11 +898,28 @@ export class WarfrontRenderer {
             if (visual.kind === 'unit' || (visual.kind === 'structure' && structureHasAimingTurret(visual.type as StructureTypeId))) {
                 const heading = lerpAngle(visual.prevHeading, visual.curHeading, t);
                 visual.detail.rotation = heading;
+                visual.icon.rotation = heading;
             }
 
             visual.detail.visible = !iconMode;
             visual.icon.visible = iconMode;
-            if (iconMode) visual.icon.scale.set(iconScale);
+            visual.underlay.visible = !iconMode;
+            if (iconMode) {
+                const screenR = visual.radius * this.camera.zoom;
+                const boost = Math.max(1, ICON_MIN_SCREEN / Math.max(1, screenR * 2));
+                visual.icon.scale.set(boost);
+            } else {
+                visual.icon.scale.set(1);
+            }
+
+            if (visual.structureGlow && visual.detail.visible) {
+                const phase = ((hashString(id) % 1000) / 1000) * Math.PI * 2;
+                const pulse = 0.28 + 0.22 * (0.5 + 0.5 * Math.sin(nowSec * 2.4 + phase));
+                visual.structureGlow.alpha = pulse * (visual.economyUpgraded ? 1.25 : 1);
+                visual.structureGlow.visible = true;
+            } else if (visual.structureGlow) {
+                visual.structureGlow.visible = false;
+            }
 
             // Fog: hide hostile entities outside vision (allies share vision).
             if (
@@ -839,14 +971,13 @@ export class WarfrontRenderer {
         if (!this.vision || !isPointVisible(this.vision, s.x, s.y)) return;
         if (this.ghosts.has(s.id)) return;
         const sprite = new Container();
-        const image = new Sprite(
-            this.getTexture('structure', s.type, s.owner, 'detail', this.structureEconomyUpgraded(s))
-        );
-        image.anchor.set(0.5);
-        image.scale.set(1 / ART_SCALE);
-        image.alpha = 0.4;
-        image.tint = 0x8899aa;
-        sprite.addChild(image);
+        const body = this.buildBodySprites('structure', s.type, this.teamColor(s.owner));
+        body.icon.destroy({ children: true });
+        body.detail.alpha = 0.4;
+        body.base.tint = 0x8899aa;
+        body.accent.tint = 0x8899aa;
+        body.damage.visible = false;
+        sprite.addChild(body.detail);
         sprite.position.set(s.x, s.y);
         sprite.visible = false;
         this.structureLayer.addChild(sprite);
@@ -895,12 +1026,13 @@ export class WarfrontRenderer {
         });
         drawTracers(g, state.tracers, { ...fog, iconMode });
         this.explosionGlowPool?.sync(state.explosions);
-        drawExplosionRings(g, state.explosions);
+        this.explosionSpritePool?.sync(state.explosions);
     }
 
     destroy(): void {
         this.destroyed = true;
         this.explosionGlowPool?.clear();
+        this.explosionSpritePool?.clear();
         this.projectiles.destroy();
         if (this.app.renderer) {
             this.app.destroy(true, { children: true, texture: true });

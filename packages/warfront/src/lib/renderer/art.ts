@@ -4,9 +4,8 @@ import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 
 /**
- * All art is procedural vector drawing (original, no external assets).
- * Detailed art is drawn at 4x scale and rendered to a texture once per
- * (type, team color); sprites scale it back down so zooming in stays crisp.
+ * Legacy procedural helpers kept for mines (and as icon fallback reference).
+ * Battlefield units/structures/terrain/FX now use authored sprites under static/art/.
  */
 export const ART_SCALE = 4;
 

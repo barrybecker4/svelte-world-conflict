@@ -30,8 +30,12 @@ export class Minimap {
         const sx = cache.width / state.arena.width;
         const sy = cache.height / state.arena.height;
 
-        ctx.fillStyle = cssColor(theme.groundA);
+        ctx.fillStyle = cssColor(theme.groundB);
         ctx.fillRect(0, 0, cache.width, cache.height);
+        ctx.fillStyle = cssColor(theme.groundA);
+        ctx.globalAlpha = 0.45;
+        ctx.fillRect(0, 0, cache.width, cache.height);
+        ctx.globalAlpha = 1;
 
         ctx.fillStyle = cssColor(theme.waterB);
         const arena = state.arena;
