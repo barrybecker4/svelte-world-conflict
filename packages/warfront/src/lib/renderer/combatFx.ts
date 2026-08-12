@@ -150,15 +150,20 @@ export function drawTracers(g: Graphics, tracers: readonly TracerEvent[], opts: 
         const len = Math.hypot(dx, dy) || 1;
         const ux = dx / len;
         const uy = dy / len;
-        // Bright bolt head sitting on the muzzle, stretched along aim.
-        const boltLen = iconMode ? 14 : 9;
+        // Bright bolt seated on the muzzle (slightly forward), not floating far past the tip.
+        const boltLen = iconMode ? 10 : 6;
+        const boltBack = iconMode ? 2 : 1.2;
         const boltW = iconMode ? 4.2 : 2.8;
-        g.moveTo(tracer.fromX - uy * boltW, tracer.fromY + ux * boltW)
-            .lineTo(tracer.fromX + ux * boltLen - uy * boltW * 0.35, tracer.fromY + uy * boltLen + ux * boltW * 0.35)
-            .lineTo(tracer.fromX + ux * boltLen + uy * boltW * 0.35, tracer.fromY + uy * boltLen - ux * boltW * 0.35)
-            .lineTo(tracer.fromX + uy * boltW, tracer.fromY - ux * boltW)
+        const bx0 = tracer.fromX - ux * boltBack;
+        const by0 = tracer.fromY - uy * boltBack;
+        const bx1 = tracer.fromX + ux * boltLen;
+        const by1 = tracer.fromY + uy * boltLen;
+        g.moveTo(bx0 - uy * boltW, by0 + ux * boltW)
+            .lineTo(bx1 - uy * boltW * 0.35, by1 + ux * boltW * 0.35)
+            .lineTo(bx1 + uy * boltW * 0.35, by1 - ux * boltW * 0.35)
+            .lineTo(bx0 + uy * boltW, by0 - ux * boltW)
             .fill({ color: 0xffc24b, alpha: Math.min(1, fade * 1.4) });
-        g.circle(tracer.fromX + ux * boltLen * 0.85, tracer.fromY + uy * boltLen * 0.85, muzzleR * 0.55).fill({
+        g.circle(tracer.fromX + ux * boltLen * 0.55, tracer.fromY + uy * boltLen * 0.55, muzzleR * 0.55).fill({
             color: 0xfff6c8,
             alpha: Math.min(1, fade * 1.6)
         });

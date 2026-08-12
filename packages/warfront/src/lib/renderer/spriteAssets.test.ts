@@ -31,5 +31,6 @@ describe('collectArtUrls', () => {
         }
         expect(urls.some(u => u.includes('/fx/explosion-large.png'))).toBe(true);
         expect(urls.some(u => u.includes('/terrain/desert-ground.png'))).toBe(true);
+        expect(urls.some(u => u.includes('/terrain/salt-ground.png'))).toBe(true);
     });
 });

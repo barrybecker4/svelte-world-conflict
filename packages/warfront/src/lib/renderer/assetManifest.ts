@@ -34,6 +34,7 @@ export const STRUCTURE_ART_IDS: readonly StructureTypeId[] = [
 
 export const TERRAIN_THEMES: readonly ArenaTheme[] = [
     'desert',
+    'salt',
     'frozen',
     'volcanic',
     'wetland'

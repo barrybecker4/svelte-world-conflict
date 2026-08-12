@@ -1,6 +1,6 @@
 export type ArenaId = 'saltFlats' | 'dustbowl' | 'frostRift' | 'cinderfields' | 'rivergate';
 
-export type ArenaTheme = 'desert' | 'frozen' | 'volcanic' | 'wetland';
+export type ArenaTheme = 'desert' | 'salt' | 'frozen' | 'volcanic' | 'wetland';
 
 export interface BlockedCircle {
     kind: 'circle';
@@ -100,7 +100,7 @@ export const ARENAS: Record<ArenaId, ArenaDef> = {
     saltFlats: {
         id: 'saltFlats',
         name: 'Salt Flats',
-        theme: 'desert',
+        theme: 'salt',
         description: 'Tiny open salt plain. Nowhere to hide. Best for 1v1.',
         cols: 70,
         rows: 52,

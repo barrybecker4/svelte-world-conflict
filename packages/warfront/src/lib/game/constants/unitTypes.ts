@@ -138,7 +138,7 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
         radius: 14,
         visionRange: 210,
         weapon: 'direct',
-        weaponRange: 150,
+        weaponRange: 190,
         weaponDamage: 34,
         fireIntervalSec: 1.4,
         requiresResearch: 'heavyVehicles'

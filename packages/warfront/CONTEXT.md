@@ -79,7 +79,7 @@ Cosmetic explosion scorch marks on the arena. Lobby setting controls how long th
 
 | Id | Name | Theme | Players |
 | --- | --- | --- | --- |
-| `saltFlats` | Salt Flats | Desert | 1–2 |
+| `saltFlats` | Salt Flats | Salt | 1–2 |
 | `dustbowl` | Dustbowl | Desert | 1–4 |
 | `frostRift` | Frost Rift | Frozen | 2–4 |
 | `cinderfields` | Cinderfields | Volcanic | 1–8 |

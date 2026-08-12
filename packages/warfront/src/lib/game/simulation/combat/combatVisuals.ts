@@ -9,49 +9,56 @@ export interface MuzzleOffset {
 }
 
 /**
- * Distance from entity center to barrel tip in body-local space.
+ * Distance from entity center to barrel tip(s) in body-local space.
  * Calibrated to authored sprites (static/art) using spriteWorldScale(radius, texW, 2.55).
+ * Multi-barrel units return one offset per barrel (left/right of the forward axis).
  */
-export function muzzleOffsetLocal(type: UnitTypeId | StructureTypeId): MuzzleOffset {
+export function muzzleOffsetsLocal(type: UnitTypeId | StructureTypeId): MuzzleOffset[] {
     switch (type) {
         case 'tank':
-            return { x: 12.5, y: -0.7 };
+            return [{ x: 12.5, y: -0.7 }];
         case 'heavyTank':
-            return { x: 16.0, y: -2.2 };
+            // Twin parallel barrels on the authored top-down sprite.
+            return [
+                { x: 16.0, y: -5.2 },
+                { x: 16.0, y: 0.8 }
+            ];
         case 'scout':
-            return { x: 8.5, y: 0 };
+            return [{ x: 8.5, y: 0 }];
         case 'plasmaEngine':
-            return { x: 20, y: 0 };
+            return [{ x: 20, y: 0 }];
         case 'infernalHowitzer':
-            return { x: 16, y: -5 };
+            return [{ x: 16, y: -5 }];
         case 'stormColossus':
-            return { x: 12, y: -2 };
+            return [{ x: 12, y: -2 }];
         case 'mobileArtillery':
-            return { x: 14, y: -4 };
+            return [{ x: 14, y: -4 }];
         case 'rocketTruck':
-            return { x: 10, y: 0 };
-        case 'tower': {
-            // Barrel tip ~0.75 of visual half-extent; sit just past the tip.
-            const r = STRUCTURE_TYPES.tower.radius;
-            return { x: r * 0.95, y: r * 0.08 };
-        }
-        case 'heavyTower': {
-            const r = STRUCTURE_TYPES.heavyTower.radius;
-            return { x: r * 1.05, y: r * 0.1 };
-        }
-        case 'artillery': {
-            const r = STRUCTURE_TYPES.artillery.radius;
-            return { x: r * 1.15, y: -r * 0.15 };
-        }
-        case 'heavyArtillery': {
-            const r = STRUCTURE_TYPES.heavyArtillery.radius;
-            return { x: r * 1.2, y: -r * 0.12 };
-        }
+            return [{ x: 10, y: 0 }];
+        case 'tower':
+            // Authored isometric sprite: barrel tip is upper-right of texture center, not +x.
+            return [{ x: 11.7, y: -9.5 }];
+        case 'heavyTower':
+            // Twin parallel barrels (isometric art stacks them in local -y). Separation
+            // is exaggerated slightly vs raw pixels so dual tracers read clearly in-game.
+            return [
+                { x: 18.9, y: -15.8 },
+                { x: 18.2, y: -10.2 }
+            ];
+        case 'artillery':
+            return [{ x: 20.1, y: -19.7 }];
+        case 'heavyArtillery':
+            return [{ x: 21.9, y: -24.0 }];
         case 'hq':
-            return { x: STRUCTURE_TYPES.hq.radius * 0.55, y: 0 };
+            return [{ x: STRUCTURE_TYPES.hq.radius * 0.55, y: 0 }];
         default:
-            return { x: 0, y: 0 };
+            return [{ x: 0, y: 0 }];
     }
+}
+
+/** Primary (first) muzzle offset — convenient for single-barrel helpers. */
+export function muzzleOffsetLocal(type: UnitTypeId | StructureTypeId): MuzzleOffset {
+    return muzzleOffsetsLocal(type)[0]!;
 }
 
 /** @deprecated Prefer muzzleOffsetLocal; kept for tests that assert scalar length. */
@@ -60,21 +67,39 @@ export function muzzleLengthWorld(type: UnitTypeId | StructureTypeId): number {
     return Math.hypot(m.x, m.y);
 }
 
-/** Rotate a body-local muzzle offset into world space. */
+function rotateLocalOffset(
+    x: number,
+    y: number,
+    heading: number,
+    offset: MuzzleOffset
+): { x: number; y: number } {
+    if (offset.x === 0 && offset.y === 0) return { x, y };
+    const c = Math.cos(heading);
+    const s = Math.sin(heading);
+    return {
+        x: x + c * offset.x - s * offset.y,
+        y: y + s * offset.x + c * offset.y
+    };
+}
+
+/** Rotate a body-local muzzle offset into world space (primary barrel). */
 export function muzzleWorldPosition(
     x: number,
     y: number,
     heading: number,
     type: UnitTypeId | StructureTypeId
 ): { x: number; y: number } {
-    const m = muzzleOffsetLocal(type);
-    if (m.x === 0 && m.y === 0) return { x, y };
-    const c = Math.cos(heading);
-    const s = Math.sin(heading);
-    return {
-        x: x + c * m.x - s * m.y,
-        y: y + s * m.x + c * m.y
-    };
+    return rotateLocalOffset(x, y, heading, muzzleOffsetLocal(type));
+}
+
+/** World-space positions for every barrel on this unit/structure. */
+export function muzzleWorldPositions(
+    x: number,
+    y: number,
+    heading: number,
+    type: UnitTypeId | StructureTypeId
+): Array<{ x: number; y: number }> {
+    return muzzleOffsetsLocal(type).map(offset => rotateLocalOffset(x, y, heading, offset));
 }
 
 /** Cosmetic tracer style for direct-fire weapons. */

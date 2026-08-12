@@ -11,10 +11,13 @@
         "forceConsistentCasingInFileNames": true,
         "resolveJsonModule": true,
         "paths": {
-            "$lib/*": ["../src/lib/*"]
+            "$lib/server/*": ["../src/lib/server/*"],
+            "$lib/game/*": ["../src/lib/game/*"],
+            "$lib/websocket-config": ["../src/lib/websocket-config.ts"],
+            "$lib/messages/*": ["../src/lib/messages/*"]
         },
         "baseUrl": "."
     },
-    "include": ["**/*.ts", "../src/lib/server/room/**/*.ts", "../src/lib/game/**/*.ts"],
-    "exclude": ["node_modules"]
+    "include": ["**/*.ts", "../src/lib/server/**/*.ts", "../src/lib/game/**/*.ts", "../src/lib/websocket-config.ts", "../src/lib/messages/**/*.ts"],
+    "exclude": ["node_modules", "../src/lib/components/**", "../src/lib/client/**", "../src/routes/**"]
 }

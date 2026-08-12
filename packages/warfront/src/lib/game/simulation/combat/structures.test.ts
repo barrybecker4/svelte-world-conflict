@@ -94,4 +94,20 @@ describe('stepStructureCombat', () => {
         expect(arty.targetId).toBeNull();
         expect(Object.keys(state.projectiles).length).toBe(projectilesBefore);
     });
+
+    it('heavy tower fires twin tracers from both barrels', () => {
+        const state = makeTestState(2);
+        state.phase = 'playing';
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        const tower = addStructure(state, 0, 'heavyTower', hq.x + 80, hq.y);
+        addEnemyScout(state, 1, tower.x + 80, tower.y);
+
+        const hash = buildSpatialHash(state);
+        const tracersBefore = state.tracers.length;
+        stepStructureCombat(state, tower, hash, 0.1);
+
+        expect(state.tracers.length - tracersBefore).toBe(2);
+        const [a, b] = state.tracers.slice(-2);
+        expect(a!.fromY).not.toBeCloseTo(b!.fromY, 1);
+    });
 });

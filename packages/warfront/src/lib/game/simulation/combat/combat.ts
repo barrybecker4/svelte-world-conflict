@@ -2,7 +2,7 @@ import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import {
-    muzzleWorldPosition,
+    muzzleWorldPositions,
     projectileStyleFor,
     tracerStyleFor
 } from '$lib/game/simulation/combat/combatVisuals';
@@ -117,19 +117,22 @@ export function fireAt(
     cooldownRef.fireCooldown = weapon.fireIntervalSec;
 
     if (weapon.weapon === 'direct') {
-        const muzzle = muzzleWorldPosition(shooter.x, shooter.y, shooter.heading, shooter.type);
+        const muzzles = muzzleWorldPositions(shooter.x, shooter.y, shooter.heading, shooter.type);
         const style = tracerStyleFor(shooter.type);
         const ticks =
             style === 'lightning' ? LIGHTNING_TRACER_TICKS : style === 'laser' ? LASER_TRACER_TICKS : TRACER_TICKS;
-        state.tracers.push({
-            id: nextEntityId(state, 't'),
-            fromX: muzzle.x,
-            fromY: muzzle.y,
-            toX: target.x,
-            toY: target.y,
-            ticksRemaining: ticks,
-            style
-        });
+        for (const muzzle of muzzles) {
+            state.tracers.push({
+                id: nextEntityId(state, 't'),
+                fromX: muzzle.x,
+                fromY: muzzle.y,
+                toX: target.x,
+                toY: target.y,
+                ticksRemaining: ticks,
+                style
+            });
+        }
+        // Total salvo damage stays weapon.damage; multi-barrel is visual + simultaneous hits.
         if (isUnit(target)) applyDamageToUnit(state, target, weapon.damage, shooter.owner);
         else applyDamageToStructure(state, target, weapon.damage, shooter.owner);
         return;
@@ -138,8 +141,9 @@ export function fireAt(
     // Arc: lead moving units by their current heading and speed.
     let aimX = target.x;
     let aimY = target.y;
-    const muzzle = muzzleWorldPosition(shooter.x, shooter.y, shooter.heading, shooter.type);
-    const flightDist = dist(muzzle.x, muzzle.y, target.x, target.y);
+    const muzzles = muzzleWorldPositions(shooter.x, shooter.y, shooter.heading, shooter.type);
+    const primary = muzzles[0]!;
+    const flightDist = dist(primary.x, primary.y, target.x, target.y);
     const flightSec = flightDist / weapon.projectileSpeed;
     if (isUnit(target) && target.path && target.path.length > 0) {
         const speed = effectiveUnitStats(target.type, unlockedFor(state, target.owner)).speed;
@@ -148,19 +152,22 @@ export function fireAt(
     }
 
     const ticksTotal = Math.max(2, Math.round((flightSec * 1000) / WARFRONT_CONSTANTS.TICK_MS));
-    state.projectiles.push({
-        id: nextEntityId(state, 'p'),
-        owner: shooter.owner,
-        x: muzzle.x,
-        y: muzzle.y,
-        startX: muzzle.x,
-        startY: muzzle.y,
-        targetX: aimX,
-        targetY: aimY,
-        ticksTotal,
-        ticksElapsed: 0,
-        damage: weapon.damage,
-        aoe: weapon.aoe,
-        style: projectileStyleFor(shooter.type)
-    });
+    const damageEach = weapon.damage / muzzles.length;
+    for (const muzzle of muzzles) {
+        state.projectiles.push({
+            id: nextEntityId(state, 'p'),
+            owner: shooter.owner,
+            x: muzzle.x,
+            y: muzzle.y,
+            startX: muzzle.x,
+            startY: muzzle.y,
+            targetX: aimX,
+            targetY: aimY,
+            ticksTotal,
+            ticksElapsed: 0,
+            damage: damageEach,
+            aoe: weapon.aoe,
+            style: projectileStyleFor(shooter.type)
+        });
+    }
 }

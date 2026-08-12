@@ -67,9 +67,13 @@ export function handleMapKeyDown(e: KeyboardEvent, actions: MapKeyboardActions):
             return true;
         case '=':
         case '+':
+        case '.':
+        case '>':
             actions.zoomIn();
             return true;
         case '-':
+        case ',':
+        case '<':
             actions.zoomOut();
             return true;
         case 'arrowup':

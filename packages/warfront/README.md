@@ -17,6 +17,8 @@ cd packages/warfront && npm run dev
 
 App: http://localhost:5186 · Room worker: http://127.0.0.1:8793
 
+The room worker auto-restarts if wrangler crashes and persists Durable Object state under `worker/.wrangler/state` so an in-progress match is not wiped. `npm run dev` still clears that state on a fresh start (`dev:clean`). Editing Svelte/UI files can still force a Vite full page reload in the browser — prefer not saving HUD/components mid-match if you want an uninterrupted session.
+
 Optional shortcuts:
 
 ```bash

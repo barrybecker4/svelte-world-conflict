@@ -45,6 +45,25 @@ export const THEMES: Record<ArenaTheme, ThemePalette> = {
         void: 0x14100a,
         gridLine: 0x00000018
     },
+    /** Bleached mineral crust — cooler and whiter than desert, less blue than frozen. */
+    salt: {
+        groundA: 0xd0d4d6,
+        groundB: 0xe6eaec,
+        groundSpeckle: 0xa6aeb2,
+        blockedA: 0x5a6268,
+        blockedB: 0x3a4248,
+        blockedEdge: 0x1a2228,
+        waterA: 0x4ea0a8,
+        waterB: 0x348088,
+        waterHighlight: 0x8ed0d8,
+        bridgeA: 0x8a9094,
+        bridgeB: 0xa8b0b4,
+        bridgeRail: 0x2a3034,
+        mineColor: 0x2cbc9c,
+        mineGlow: 0x9aecd8,
+        void: 0x0e1216,
+        gridLine: 0x1a283018
+    },
     frozen: {
         groundA: 0xb8ced8,
         groundB: 0xd8e8f0,
