@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { IconButton } from 'shared-ui';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
     import { type UnitTypeId } from '$lib/game/constants/unitTypes';
@@ -13,6 +14,9 @@
     import { shouldHideCommandPanelForResearchPlant } from '$lib/game/research/researchPlant';
     import BuildPalette from './BuildPalette.svelte';
     import ProducePanel from './ProducePanel.svelte';
+
+    const DEMOLISH_TITLE =
+        'Demolish: destroy selected units/structures and reclaim 75% of remaining build value';
 
     interface Props {
         gameState: WarfrontState;
@@ -89,21 +93,25 @@
 
 {#if selection.size > 0 && (!hideForResearchPlant || (commandsEnabled && demolishTargets))}
     <div class="command-panel" data-testid="command-panel">
-        {#if commandsEnabled && demolishTargets}
-            <div class="action-row">
-                <button
-                    class="cmd-btn danger"
+        {#snippet demolishButton()}
+            {#if commandsEnabled && demolishTargets}
+                <IconButton
+                    variant="danger"
+                    size="sm"
+                    title={DEMOLISH_TITLE}
+                    aria-label="Demolish"
                     onclick={onDemolish}
-                    title="Demolish: destroy selected units/structures and reclaim 75% of remaining build value"
                     data-testid="demolish"
                 >
-                    Demolish
-                </button>
-            </div>
-        {/if}
+                    🗑️
+                </IconButton>
+            {/if}
+        {/snippet}
+
         {#if !hideForResearchPlant}
         {#if summary.unitIds.length > 0}
             <div class="selection-info">
+                {@render demolishButton()}
                 {#each summary.unitCounts as entry (entry.type)}
                     <span class="unit-chip">{entry.count}× {entry.name}</span>
                 {/each}
@@ -162,6 +170,7 @@
             {/if}
         {:else if artilleryFire}
             <div class="selection-info">
+                {@render demolishButton()}
                 {#each artilleryFire.counts as entry (entry.type)}
                     <span class="unit-chip">{entry.count}× {entry.name}</span>
                 {/each}
@@ -191,13 +200,22 @@
                     {onQueueUnit}
                     {onClearQueue}
                     {onSetAutoBuild}
+                    nameLeading={demolishButton}
                 />
             {:else}
                 <div class="selection-info">
+                    {@render demolishButton()}
                     <span class="unit-chip">{STRUCTURE_TYPES[summary.structure.type].name}</span>
                 </div>
             {/if}
         {/if}
+        {:else if summary.structure}
+            <div class="selection-info">
+                {@render demolishButton()}
+                <span class="structure-name">{STRUCTURE_TYPES[summary.structure.type].name}</span>
+            </div>
+        {:else}
+            {@render demolishButton()}
         {/if}
     </div>
 {/if}
@@ -221,8 +239,11 @@
     .selection-info {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.3rem;
+        gap: 0.35rem;
         align-items: center;
+    }
+    .selection-info :global(.icon-btn) {
+        flex-shrink: 0;
     }
     .unit-chip {
         font-size: 0.72rem;
@@ -230,6 +251,11 @@
         background: #1a2233;
         padding: 2px 7px;
         border-radius: 5px;
+    }
+    .structure-name {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #e2e8f0;
     }
     .action-row {
         display: flex;

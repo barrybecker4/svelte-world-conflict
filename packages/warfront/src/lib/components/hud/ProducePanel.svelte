@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Snippet } from 'svelte';
     import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
     import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
     import type { StructureState } from '$lib/game/entities/gameTypes';
@@ -13,6 +14,8 @@
         onQueueUnit: (structureId: string, type: UnitTypeId) => void;
         onClearQueue: (structureId: string) => void;
         onSetAutoBuild: (structureId: string, type: UnitTypeId) => void;
+        /** Optional control rendered to the left of the structure name (e.g. demolish). */
+        nameLeading?: Snippet;
     }
 
     let {
@@ -22,7 +25,8 @@
         structureIncome,
         onQueueUnit,
         onClearQueue,
-        onSetAutoBuild
+        onSetAutoBuild,
+        nameLeading
     }: Props = $props();
 
     const def = $derived(STRUCTURE_TYPES[s.type]);
@@ -76,6 +80,7 @@
 </script>
 
 <div class="selection-info">
+    {@render nameLeading?.()}
     <span class="structure-name">{def.name}</span>
     {#if structureIncome}
         <span class="income-line" class:upgraded={structureIncome.upgraded} data-testid="structure-income">
@@ -143,8 +148,11 @@
     .selection-info {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.3rem;
+        gap: 0.35rem;
         align-items: center;
+    }
+    .selection-info :global(.icon-btn) {
+        flex-shrink: 0;
     }
     .structure-name {
         font-size: 0.85rem;

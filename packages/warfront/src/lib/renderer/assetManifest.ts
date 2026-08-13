@@ -45,13 +45,11 @@ export type ExplosionArtSize = (typeof EXPLOSION_SIZES)[number];
 
 export const EXPLOSION_FRAME_COUNT = 8;
 
-/** Structures that get an additive idle glow pulse. */
-export const STRUCTURE_GLOW_TYPES = new Set<StructureTypeId>([
-    'powerPlant',
-    'researchPlant',
-    'shieldGenerator',
-    'extractor'
-]);
+/**
+ * Structures that get a soft additive idle bloom.
+ * Extractors / power plants use dedicated idle FX instead (extraction motes / core pulse).
+ */
+export const STRUCTURE_GLOW_TYPES = new Set<StructureTypeId>(['researchPlant', 'shieldGenerator']);
 
 export function unitBaseUrl(type: UnitTypeId): string {
     return artUrl(`units/${type}.png`);

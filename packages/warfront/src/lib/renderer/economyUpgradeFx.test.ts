@@ -36,26 +36,26 @@ describe('createEconomyUpgradeFx', () => {
         expect(createEconomyUpgradeFx('factory', 24, Texture.EMPTY)).toBeNull();
     });
 
-    it('builds extractor crystal hotspots and hex ring', () => {
+    it('builds extractor feeder structure and crystal tip hotspots', () => {
         const fx = createEconomyUpgradeFx('extractor', 16, Texture.EMPTY);
         expect(fx).not.toBeNull();
-        expect(fx!.cores.length).toBeGreaterThanOrEqual(4);
+        expect(fx!.cores.length).toBe(8); // drill + 6 crystal tips
+        expect(fx!.root.children).toContain(fx!.structure);
         expect(fx!.root.children).toContain(fx!.ring);
     });
 
-    it('builds power plant core and tower hotspots', () => {
+    it('builds power plant cage, conduits, and part hotspots', () => {
         const fx = createEconomyUpgradeFx('powerPlant', 20, Texture.EMPTY);
         expect(fx).not.toBeNull();
-        expect(fx!.cores.length).toBeGreaterThanOrEqual(4);
+        expect(fx!.cores.length).toBe(6);
+        expect(fx!.root.children).toContain(fx!.structure);
     });
 });
 
 describe('economyStructureGlowStyle', () => {
-    it('uses distinct upgraded tints and larger scale', () => {
+    it('uses distinct upgraded tints for economy structures', () => {
         const base = economyStructureGlowStyle('extractor', false);
         const up = economyStructureGlowStyle('extractor', true);
-        expect(up.scaleMul).toBeGreaterThan(base.scaleMul);
-        expect(up.alphaMul).toBeGreaterThan(base.alphaMul);
         expect(up.tint).not.toBe(base.tint);
 
         const plantUp = economyStructureGlowStyle('powerPlant', true);

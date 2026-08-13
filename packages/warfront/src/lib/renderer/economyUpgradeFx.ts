@@ -1,15 +1,19 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { hashString } from '$lib/renderer/renderHelpers';
 
-/** Mass / extraction accent — matches legacy procedural upgraded extractor art. */
+/** Mass / extraction accent — matches mine / crystal family. */
 export const MASS_UPGRADE_GLOW = 0x35d0a0;
-/** Hot energy core for Efficient Power. */
+export const MASS_UPGRADE_HOT = 0x8ffce0;
+/** Hot energy accents for Efficient Power (cyan towers + warm core boost). */
 export const ENERGY_UPGRADE_CORE = 0xfff1a8;
 export const ENERGY_UPGRADE_HOT = 0xffffff;
+export const ENERGY_UPGRADE_TOWER = 0x67e8f9;
 
 export interface EconomyUpgradeFxBundle {
     root: Container;
-    /** Footprint ring / reactor arcs redrawn each pulse. */
+    /** Static upgraded hardware drawn once (pipes / cage / conduits). */
+    structure: Graphics;
+    /** Animated ring / arcs redrawn each pulse. */
     ring: Graphics;
     /** Additive hotspot sprites on crystals, core, towers. */
     cores: Sprite[];
@@ -39,7 +43,7 @@ function glowSprite(texture: Texture, tint: number, scale: number, x: number, y:
     return s;
 }
 
-/** Build glowing-part overlays for Improved Extraction / Efficient Power. */
+/** Build upgraded hardware + glowing-part overlays for Improved Extraction / Efficient Power. */
 export function createEconomyUpgradeFx(
     type: string,
     radius: number,
@@ -48,32 +52,48 @@ export function createEconomyUpgradeFx(
     if (type !== 'extractor' && type !== 'powerPlant') return null;
 
     const root = new Container();
+    const structure = new Graphics();
     const ring = new Graphics();
+    root.addChild(structure);
     root.addChild(ring);
 
     const cores: Sprite[] = [];
     const r = radius;
 
     if (type === 'extractor') {
-        // Compact crystal / drill hotspots — stay on the hull, not a ground bloom.
-        const spots: Array<{ x: number; y: number; scale: number; tint: number }> = [
-            { x: 0, y: -r * 0.12, scale: (r * 0.95) / 64, tint: MASS_UPGRADE_GLOW },
-            { x: 0, y: r * 0.18, scale: (r * 1.15) / 64, tint: 0x5eead4 },
-            { x: -r * 0.4, y: r * 0.3, scale: (r * 0.65) / 64, tint: MASS_UPGRADE_GLOW },
-            { x: r * 0.42, y: r * 0.26, scale: (r * 0.65) / 64, tint: MASS_UPGRADE_GLOW }
+        drawExtractorUpgradeStructure(structure, r);
+
+        // Drill well + crystal feeder tips.
+        const spots: Array<{ x: number; y: number; scale: number; tint: number; alpha?: number }> = [
+            { x: 0, y: -r * 0.02, scale: (r * 0.7) / 64, tint: MASS_UPGRADE_HOT, alpha: 0.5 },
+            { x: 0, y: -r * 0.02, scale: (r * 0.38) / 64, tint: MASS_UPGRADE_GLOW, alpha: 0.55 }
         ];
+        for (let i = 0; i < 6; i++) {
+            const angle = (Math.PI / 3) * i + Math.PI / 6;
+            spots.push({
+                x: Math.cos(angle) * r * 0.78,
+                y: Math.sin(angle) * r * 0.55,
+                scale: (r * 0.4) / 64,
+                tint: i % 2 === 0 ? MASS_UPGRADE_GLOW : MASS_UPGRADE_HOT,
+                alpha: 0.48
+            });
+        }
         for (const spot of spots) {
-            const core = glowSprite(glowTexture, spot.tint, spot.scale, spot.x, spot.y, 0.42);
+            const core = glowSprite(glowTexture, spot.tint, spot.scale, spot.x, spot.y, spot.alpha ?? 0.45);
             root.addChild(core);
             cores.push(core);
         }
     } else {
-        // Soft reactor dome + tower tips — no oversized white washout.
+        drawPowerPlantUpgradeStructure(structure, r);
+
+        // Hotter reactor + cooling-tower crowns.
         const spots: Array<{ x: number; y: number; scale: number; tint: number; alpha?: number }> = [
-            { x: 0, y: -r * 0.08, scale: (r * 1.25) / 64, tint: ENERGY_UPGRADE_CORE, alpha: 0.38 },
-            { x: 0, y: -r * 0.08, scale: (r * 0.65) / 64, tint: ENERGY_UPGRADE_HOT, alpha: 0.28 },
-            { x: -r * 0.55, y: -r * 0.55, scale: (r * 0.65) / 64, tint: 0x67e8f9, alpha: 0.4 },
-            { x: r * 0.55, y: -r * 0.55, scale: (r * 0.65) / 64, tint: 0x67e8f9, alpha: 0.4 }
+            { x: 0, y: -r * 0.02, scale: (r * 0.95) / 64, tint: ENERGY_UPGRADE_CORE, alpha: 0.42 },
+            { x: 0, y: -r * 0.02, scale: (r * 0.45) / 64, tint: ENERGY_UPGRADE_HOT, alpha: 0.4 },
+            { x: -r * 0.38, y: -r * 0.72, scale: (r * 0.48) / 64, tint: ENERGY_UPGRADE_TOWER, alpha: 0.55 },
+            { x: r * 0.38, y: -r * 0.72, scale: (r * 0.48) / 64, tint: ENERGY_UPGRADE_TOWER, alpha: 0.55 },
+            { x: -r * 0.62, y: r * 0.12, scale: (r * 0.32) / 64, tint: ENERGY_UPGRADE_TOWER, alpha: 0.4 },
+            { x: r * 0.62, y: r * 0.12, scale: (r * 0.32) / 64, tint: ENERGY_UPGRADE_TOWER, alpha: 0.4 }
         ];
         for (const spot of spots) {
             const core = glowSprite(glowTexture, spot.tint, spot.scale, spot.x, spot.y, spot.alpha ?? 0.4);
@@ -85,26 +105,95 @@ export function createEconomyUpgradeFx(
     const iconMark = new Graphics();
     iconMark.visible = false;
 
-    return { root, ring, cores, iconMark };
+    return { root, structure, ring, cores, iconMark };
 }
 
-/** Idle under-glow tint/scale for economy structures (upgraded vs baseline). */
+/** Crystal feeder pipes + collector nodes bolted onto the extractor footprint. */
+function drawExtractorUpgradeStructure(g: Graphics, r: number): void {
+    g.clear();
+    // Collector ring around the drill well.
+    g.circle(0, -r * 0.02, r * 0.32).stroke({
+        width: 1.6,
+        color: MASS_UPGRADE_GLOW,
+        alpha: 0.7
+    });
+    g.circle(0, -r * 0.02, r * 0.18).fill({
+        color: MASS_UPGRADE_GLOW,
+        alpha: 0.22
+    });
+
+    for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI / 3) * i + Math.PI / 6;
+        const ix = Math.cos(angle) * r * 0.28;
+        const iy = Math.sin(angle) * r * 0.2 - r * 0.02;
+        const ox = Math.cos(angle) * r * 0.78;
+        const oy = Math.sin(angle) * r * 0.55;
+        g.moveTo(ix, iy).lineTo(ox, oy).stroke({
+            width: 1.8,
+            color: MASS_UPGRADE_GLOW,
+            alpha: 0.75
+        });
+        g.circle(ox, oy, 2.1).fill({ color: MASS_UPGRADE_HOT, alpha: 0.85 });
+        g.circle(ox, oy, 3.2).stroke({ width: 1, color: MASS_UPGRADE_GLOW, alpha: 0.55 });
+    }
+}
+
+/** Reactor cage braces + energy conduits out to cooling towers / side banks. */
+function drawPowerPlantUpgradeStructure(g: Graphics, r: number): void {
+    g.clear();
+    // Reinforced cage around the orange core.
+    const cageR = r * 0.42;
+    const segments = 8;
+    for (let i = 0; i < segments; i++) {
+        const a0 = (i / segments) * Math.PI * 2 - Math.PI / 2;
+        const span = (Math.PI * 2) / segments / 1.45;
+        g.moveTo(Math.cos(a0) * cageR, Math.sin(a0) * cageR - r * 0.02)
+            .arc(0, -r * 0.02, cageR, a0, a0 + span)
+            .stroke({ width: 2, color: ENERGY_UPGRADE_CORE, alpha: 0.65 });
+    }
+    g.circle(0, -r * 0.02, r * 0.2).stroke({
+        width: 1.4,
+        color: ENERGY_UPGRADE_HOT,
+        alpha: 0.5
+    });
+
+    // Conduits from core toward cooling towers.
+    const towers: Array<{ x: number; y: number }> = [
+        { x: -r * 0.38, y: -r * 0.72 },
+        { x: r * 0.38, y: -r * 0.72 }
+    ];
+    for (const t of towers) {
+        g.moveTo(0, -r * 0.18).lineTo(t.x * 0.45, -r * 0.4).lineTo(t.x, t.y).stroke({
+            width: 1.7,
+            color: ENERGY_UPGRADE_TOWER,
+            alpha: 0.7
+        });
+        g.circle(t.x, t.y, 2.4).fill({ color: ENERGY_UPGRADE_TOWER, alpha: 0.8 });
+    }
+
+    // Side bank charge nodes.
+    for (const sx of [-r * 0.62, r * 0.62]) {
+        g.roundRect(sx - 2.5, r * 0.02, 5, 8, 1).fill({ color: ENERGY_UPGRADE_TOWER, alpha: 0.35 });
+        g.circle(sx, r * 0.12, 1.8).fill({ color: ENERGY_UPGRADE_TOWER, alpha: 0.75 });
+    }
+}
+
+/** Idle under-glow tint/scale for research / shield structures. */
 export function economyStructureGlowStyle(
     type: string,
     upgraded: boolean
 ): { tint: number; scaleMul: number; alphaMul: number } {
     if (type === 'extractor') {
         return upgraded
-            ? { tint: MASS_UPGRADE_GLOW, scaleMul: 3.15, alphaMul: 1.12 }
-            : { tint: 0x5eead4, scaleMul: 2.8, alphaMul: 1 };
+            ? { tint: MASS_UPGRADE_GLOW, scaleMul: 1.4, alphaMul: 0.35 }
+            : { tint: 0x5eead4, scaleMul: 2.25, alphaMul: 0.42 };
     }
     if (type === 'powerPlant') {
         return upgraded
-            ? { tint: ENERGY_UPGRADE_CORE, scaleMul: 3.1, alphaMul: 1.12 }
-            : { tint: 0x67e8f9, scaleMul: 2.8, alphaMul: 1 };
+            ? { tint: ENERGY_UPGRADE_CORE, scaleMul: 1.4, alphaMul: 0.35 }
+            : { tint: 0x67e8f9, scaleMul: 2.25, alphaMul: 0.42 };
     }
-    // researchPlant / shieldGenerator baseline
-    return { tint: 0x67e8f9, scaleMul: 2.8, alphaMul: 1 };
+    return { tint: 0x67e8f9, scaleMul: 2.25, alphaMul: 0.5 };
 }
 
 /** Attach or tear down upgrade FX when research unlock state flips. */
@@ -134,7 +223,7 @@ export function syncEconomyUpgradeFx(
 
     const fx = createEconomyUpgradeFx(visual.type, visual.radius, glowTexture);
     if (!fx) return;
-    // Above hull so glowing parts read on crystals / reactor, not under plating.
+    // Above hull so upgraded hardware and glows read on the sprite.
     visual.detail.addChild(fx.root);
     visual.icon.addChild(fx.iconMark);
     visual.economyUpgradeFx = fx;
@@ -173,10 +262,10 @@ export function updateEconomyUpgradeFx(
 
     for (let i = 0; i < fx.cores.length; i++) {
         const core = fx.cores[i]!;
-        const lag = i * 0.4;
+        const lag = i * 0.35;
         const local = 0.5 + 0.5 * Math.sin(nowSec * 2.4 + phase + lag);
-        // Keep pulse in a modest band so additive hotspots don't wash out hull detail.
-        core.alpha = 0.2 + 0.28 * local;
+        // Strong enough to read at a glance; still localized to parts.
+        core.alpha = 0.32 + 0.38 * local;
     }
 
     drawUpgradeRing(fx.ring, visual.type, visual.radius, nowSec, phase, beat);
@@ -194,29 +283,28 @@ function drawUpgradeRing(
     const r = radius;
 
     if (type === 'extractor') {
-        // Single tight hex just inside the footprint — no outer halo or feeder stubs.
-        g.regularPoly(0, 0, r * 0.92, 6, nowSec * 0.12 + phase * 0.05).stroke({
-            width: 1.15,
+        g.regularPoly(0, -r * 0.02, r * 0.88, 6, nowSec * 0.15 + phase * 0.05).stroke({
+            width: 1.4,
             color: MASS_UPGRADE_GLOW,
+            alpha: 0.28 + 0.32 * beat
+        });
+        g.regularPoly(0, -r * 0.02, r * 0.55, 6, -nowSec * 0.2 + phase).stroke({
+            width: 1.1,
+            color: MASS_UPGRADE_HOT,
             alpha: 0.18 + 0.22 * beat
         });
         return;
     }
 
-    // Power plant: thin reactor arcs inside the hull, soft core rim (no filled washout).
+    // Sweeping charge arcs around the reactor cage.
     const segments = 6;
     for (let i = 0; i < segments; i++) {
-        const a0 = (i / segments) * Math.PI * 2 + nowSec * 0.7 + phase;
-        const span = (Math.PI * 2) / segments / 1.6;
-        g.moveTo(Math.cos(a0) * r * 0.72, Math.sin(a0) * r * 0.72)
-            .arc(0, 0, r * 0.72, a0, a0 + span)
-            .stroke({ width: 1.35, color: ENERGY_UPGRADE_CORE, alpha: 0.14 + 0.2 * beat });
+        const a0 = (i / segments) * Math.PI * 2 + nowSec * 0.9 + phase;
+        const span = (Math.PI * 2) / segments / 1.8;
+        g.moveTo(Math.cos(a0) * r * 0.5, Math.sin(a0) * r * 0.5 - r * 0.02)
+            .arc(0, -r * 0.02, r * 0.5, a0, a0 + span)
+            .stroke({ width: 1.5, color: ENERGY_UPGRADE_CORE, alpha: 0.22 + 0.28 * beat });
     }
-    g.circle(0, -r * 0.08, r * 0.26).stroke({
-        width: 1.1,
-        color: ENERGY_UPGRADE_CORE,
-        alpha: 0.14 + 0.18 * beat
-    });
 }
 
 function drawIconUpgradeMark(g: Graphics, type: string, radius: number, beat: number): void {
@@ -226,21 +314,21 @@ function drawIconUpgradeMark(g: Graphics, type: string, radius: number, beat: nu
         g.circle(0, 0, size * 0.75).stroke({
             width: 1.2,
             color: MASS_UPGRADE_GLOW,
-            alpha: 0.35 + 0.25 * beat
+            alpha: 0.4 + 0.3 * beat
         });
         g.circle(0, 0, size * 0.28).fill({
             color: MASS_UPGRADE_GLOW,
-            alpha: 0.35 + 0.25 * beat
+            alpha: 0.4 + 0.3 * beat
         });
         return;
     }
     g.circle(0, 0, size * 0.8).stroke({
         width: 1.2,
         color: ENERGY_UPGRADE_CORE,
-        alpha: 0.35 + 0.25 * beat
+        alpha: 0.4 + 0.3 * beat
     });
     g.circle(0, 0, size * 0.26).fill({
         color: ENERGY_UPGRADE_CORE,
-        alpha: 0.35 + 0.25 * beat
+        alpha: 0.4 + 0.3 * beat
     });
 }

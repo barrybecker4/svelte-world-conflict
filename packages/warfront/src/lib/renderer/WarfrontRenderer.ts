@@ -25,6 +25,7 @@ import {
     ExplosionGlowPool,
     ExplosionSpritePool
 } from '$lib/renderer/combatFx';
+import { createEconomyIdleFx, updateEconomyIdleFx, type EconomyIdleFxBundle } from '$lib/renderer/economyIdleFx';
 import {
     createEconomyUpgradeFx,
     economyStructureGlowStyle,
@@ -102,6 +103,8 @@ interface EntityVisual {
     experimentalFx: ExperimentalFxBundle | null;
     /** Idle pulse for glowing structures; null otherwise. */
     structureGlow: Sprite | null;
+    /** Working extraction / reactor-core animation; null otherwise. */
+    economyIdleFx: EconomyIdleFxBundle | null;
     /** Glowing parts for Improved Extraction / Efficient Power; null otherwise. */
     economyUpgradeFx: EconomyUpgradeFxBundle | null;
     kind: 'unit' | 'structure';
@@ -637,6 +640,15 @@ export class WarfrontRenderer {
             body.detail.addChildAt(structureGlow, 0);
         }
 
+        let economyIdleFx: EconomyIdleFxBundle | null = null;
+        if (kind === 'structure') {
+            economyIdleFx = createEconomyIdleFx(type, body.radius, this.structureGlowTex);
+            if (economyIdleFx) {
+                // Above hull so motes / core pulse read on the sprite.
+                body.detail.addChild(economyIdleFx.root);
+            }
+        }
+
         let economyUpgradeFx: EconomyUpgradeFxBundle | null = null;
         if (kind === 'structure' && economyUpgraded) {
             economyUpgradeFx = createEconomyUpgradeFx(type, body.radius, this.structureGlowTex);
@@ -672,6 +684,7 @@ export class WarfrontRenderer {
             bodyGlow,
             experimentalFx,
             structureGlow,
+            economyIdleFx,
             economyUpgradeFx,
             kind,
             type,
@@ -938,7 +951,7 @@ export class WarfrontRenderer {
 
             if (visual.structureGlow && visual.detail.visible) {
                 const phase = ((hashString(id) % 1000) / 1000) * Math.PI * 2;
-                const pulse = 0.28 + 0.22 * (0.5 + 0.5 * Math.sin(nowSec * 2.4 + phase));
+                const pulse = 0.18 + 0.14 * (0.5 + 0.5 * Math.sin(nowSec * 2.4 + phase));
                 const style = economyStructureGlowStyle(visual.type, visual.economyUpgraded);
                 visual.structureGlow.alpha = pulse * style.alphaMul;
                 visual.structureGlow.visible = true;
@@ -956,6 +969,12 @@ export class WarfrontRenderer {
                 visual.root.visible = visible;
             } else {
                 visual.root.visible = true;
+            }
+
+            if (visual.economyIdleFx) {
+                const structure = state.structures[id];
+                const active = !!structure && structure.buildProgress >= 1;
+                updateEconomyIdleFx(id, visual, nowSec, iconMode, active);
             }
 
             if (visual.economyUpgradeFx) {
