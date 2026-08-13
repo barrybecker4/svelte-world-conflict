@@ -124,23 +124,44 @@ export function queueResearchDrain(
         requests.push({
             mass: 0,
             energy: 0,
-            apply: stall => {
-                if (!research.active.includes(projectId)) return;
-                const current = research.progress[projectId] ?? 0;
-                const next = current + ((ratePerProject * dtSec) / project.cost) * stall;
-                if (next >= 1) {
-                    const before = [...research.unlocked];
-                    research.unlocked.push(projectId);
-                    delete research.progress[projectId];
-                    const idx = research.active.indexOf(projectId);
-                    if (idx >= 0) research.active.splice(idx, 1);
-                    applyResearchHpTopUp(state, slot, projectId, before);
-                } else {
-                    research.progress[projectId] = next;
-                }
-            }
+            apply: stall =>
+                advanceResearchProgress(
+                    state,
+                    slot,
+                    research,
+                    projectId,
+                    project.cost,
+                    ratePerProject,
+                    dtSec,
+                    stall
+                )
         });
     }
+}
+
+function advanceResearchProgress(
+    state: WarfrontState,
+    slot: number,
+    research: WarfrontState['research'][number],
+    projectId: ResearchProjectId,
+    cost: number,
+    ratePerProject: number,
+    dtSec: number,
+    stall: number
+): void {
+    if (!research.active.includes(projectId)) return;
+    const current = research.progress[projectId] ?? 0;
+    const next = current + ((ratePerProject * dtSec) / cost) * stall;
+    if (next < 1) {
+        research.progress[projectId] = next;
+        return;
+    }
+    const before = [...research.unlocked];
+    research.unlocked.push(projectId);
+    delete research.progress[projectId];
+    const idx = research.active.indexOf(projectId);
+    if (idx >= 0) research.active.splice(idx, 1);
+    applyResearchHpTopUp(state, slot, projectId, before);
 }
 
 /** After a project unlocks, top up HP on owned entities whose max HP increased. */

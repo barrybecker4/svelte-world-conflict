@@ -24,13 +24,16 @@ export function simulateTick(state: WarfrontState): void {
     }
 
     const dtSec = (WARFRONT_CONSTANTS.TICK_MS / 1000) * state.gameplaySettings.gameSpeed;
-    const hash = buildSpatialHash(state);
+    let hash = buildSpatialHash(state);
 
     // Deterministic order: sorted ids everywhere.
     for (const id of sortedIds(state.units)) {
         const unit = state.units[id];
         if (unit) stepUnit(state, unit, hash, dtSec);
     }
+
+    // Rebuild after movement so structure combat / projectiles see current positions.
+    hash = buildSpatialHash(state);
 
     for (const id of sortedIds(state.structures)) {
         const structure = state.structures[id];

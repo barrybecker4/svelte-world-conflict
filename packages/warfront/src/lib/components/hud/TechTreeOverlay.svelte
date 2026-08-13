@@ -2,12 +2,10 @@
     import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { hasCompletedResearchPlant } from '$lib/game/research/researchPlant';
-    import { techNodeState } from '$lib/game/research/techNodeState';
-    import {
-        calculateTechTreeLayout,
-        techTreeEdges
-    } from '$lib/game/research/techTreeLayout';
-    import { researchTooltipContent } from '$lib/game/research/researchTooltip';
+    import { techNodeState } from '$lib/game/ui/research/techNodeState';
+    import { calculateTechTreeLayout } from '$lib/game/ui/research/techTreeLayout';
+    import { techTreeEdges } from '$lib/game/ui/research/techTreeEdges';
+    import { researchTooltipContent } from '$lib/game/ui/research/researchTooltip';
     import { projectProgressPercent } from '$lib/game/ui/commandPanelModel';
     import TechTreeNode from './TechTreeNode.svelte';
     import TechNodeTooltip from './TechNodeTooltip.svelte';

@@ -29,7 +29,7 @@ export function inBounds(arena: Pick<ArenaState, 'cols' | 'rows'>, col: number, 
 }
 
 /** Hard-block check (rocks/structures). Does not consider water. */
-export function isCellWalkable(arena: ArenaState, col: number, row: number): boolean {
+function isCellWalkable(arena: ArenaState, col: number, row: number): boolean {
     if (!inBounds(arena, col, row)) return false;
     const grid = normalizeArenaWalkable(arena);
     return grid[cellIndex(arena, col, row)] === 1;

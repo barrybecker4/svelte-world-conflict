@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { applyPlaceStructure, applyCommand } from '$lib/game/actions/commands';
+import { applyCommand } from '$lib/game/actions/applyCommand';
+import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
@@ -207,7 +208,12 @@ describe('engineer build approach', () => {
         const blueprint = applyPlaceStructure(state, 0, 'tower', siteX, siteY, [], false);
         expect(blueprint).not.toBeNull();
 
-        const approach = findNearestPassable(state.arena, blueprint!.x, blueprint!.y);
+        const approach = findNearestPassable(
+            state.arena,
+            blueprint!.x,
+            blueprint!.y,
+            UNIT_TYPES.engineer.canCrossWater
+        );
         const dx = approach.x - blueprint!.x;
         const dy = approach.y - blueprint!.y;
         const len = Math.hypot(dx, dy) || 1;

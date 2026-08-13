@@ -24,7 +24,7 @@ export interface PlacementResult {
 }
 
 /** Nearest mass deposit within snap range of (x, y), or null. */
-export function findNearestMine(state: WarfrontState, x: number, y: number): Mine | null {
+function findNearestMine(state: WarfrontState, x: number, y: number): Mine | null {
     let nearest: Mine | null = null;
     let nearestD2 = MINE_SNAP_DIST * MINE_SNAP_DIST;
     for (const mine of state.arena.mines) {

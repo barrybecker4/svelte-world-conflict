@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPlaceStructure } from '$lib/game/actions/commands';
+import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';

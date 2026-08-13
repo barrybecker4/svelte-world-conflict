@@ -70,4 +70,18 @@ describe('checkWinCondition', () => {
         expect(state.winnerId).toBe(1);
         expect(state.winnerTeamId).toBe(1);
     });
+
+    it('finishes as a draw when every player is eliminated', () => {
+        const state = makeTestState(2);
+        state.phase = 'playing';
+        state.players[0]!.eliminated = true;
+        state.players[1]!.eliminated = true;
+
+        checkWinCondition(state);
+
+        expect(state.phase).toBe('finished');
+        expect(state.winnerId).toBeUndefined();
+        expect(state.winnerTeamId).toBeUndefined();
+    });
 });
+

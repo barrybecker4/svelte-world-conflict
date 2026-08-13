@@ -1,6 +1,7 @@
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { Mine, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyCommand, applyPlaceStructure } from '$lib/game/actions/commands';
+import { applyCommand } from '$lib/game/actions/applyCommand';
+import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
 import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 import type { AiView } from '$lib/game/ai/aiView';
 import { nearestIdleEngineer } from '$lib/game/ai/aiView';
@@ -108,7 +109,7 @@ function buildNear(state: WarfrontState, view: AiView, type: StructureTypeId, ba
     return false;
 }
 
-export function nearestFreeMine(state: WarfrontState, x: number, y: number): Mine | null {
+function nearestFreeMine(state: WarfrontState, x: number, y: number): Mine | null {
     let best: Mine | null = null;
     let bestD2 = Infinity;
     for (const mine of state.arena.mines) {

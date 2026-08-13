@@ -31,7 +31,8 @@ function localActive(): GameRecord {
 describe('checkpointLocalGame', () => {
     it('rejects finished gameState', () => {
         expect(
-            validateCheckpointLocalBody({ phase: 'finished', players: [] } as WarfrontState).ok
+            validateCheckpointLocalBody({ phase: 'finished', players: [] } as unknown as WarfrontState)
+                .ok
         ).toBe(false);
     });
 

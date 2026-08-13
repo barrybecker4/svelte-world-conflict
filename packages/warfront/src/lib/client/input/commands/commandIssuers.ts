@@ -1,5 +1,5 @@
 import type { StructureTypeId } from '$lib/game/constants/structureTypes';
-import { resolveBuilders } from '$lib/game/actions/commands';
+import { resolveBuilders } from '$lib/game/actions/placeStructure';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
 import {

@@ -6,6 +6,23 @@ const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 const RIVER_SEGMENTS = 28;
 const ARC_SEGMENTS = 12;
 
+interface SpokePoint {
+    x: number;
+    y: number;
+    tx: number;
+    ty: number;
+}
+
+interface SpokePaintContext {
+    cx: number;
+    cy: number;
+    connectR: number;
+    outerR: number;
+    amp: number;
+    cycles: number;
+    halfW: number;
+}
+
 /**
  * Point on a meandering spoke from `innerR` (near hub) out to `outerR` (past the edge).
  */
@@ -20,7 +37,7 @@ function spokePoint(
     amp: number,
     cycles: number,
     phase: number
-): { x: number; y: number; tx: number; ty: number } {
+): SpokePoint {
     const span = Math.max(1, outerR - innerR);
     const t = Math.max(0, Math.min(1, (r - innerR) / span));
     // Soften meander near the hub so adjacent ends join cleanly.
@@ -45,7 +62,7 @@ function paintBridgeAt(
     waterGrid: Uint8Array,
     cols: number,
     rows: number,
-    at: { x: number; y: number; tx: number; ty: number },
+    at: SpokePoint,
     halfAlong: number,
     halfAcross: number,
     bridges: BridgeSpan[]
@@ -62,11 +79,137 @@ function paintBridgeAt(
 }
 
 /** Shortest signed delta degrees from a to b in (-180, 180]. */
-function shortestDegDelta(from: number, to: number): number {
+function signedDegDelta(from: number, to: number): number {
     let d = to - from;
     while (d > 180) d -= 360;
     while (d <= -180) d += 360;
     return d;
+}
+
+function paintRiverSpoke(
+    waterGrid: Uint8Array,
+    cols: number,
+    rows: number,
+    ctx: SpokePaintContext,
+    ux: number,
+    uy: number,
+    phase: number
+): void {
+    let prev = spokePoint(
+        ctx.cx,
+        ctx.cy,
+        ux,
+        uy,
+        ctx.connectR,
+        ctx.connectR,
+        ctx.outerR,
+        ctx.amp,
+        ctx.cycles,
+        phase
+    );
+    for (let i = 1; i <= RIVER_SEGMENTS; i++) {
+        const r = ctx.connectR + ((ctx.outerR - ctx.connectR) * i) / RIVER_SEGMENTS;
+        const cur = spokePoint(
+            ctx.cx,
+            ctx.cy,
+            ux,
+            uy,
+            r,
+            ctx.connectR,
+            ctx.outerR,
+            ctx.amp,
+            ctx.cycles,
+            phase
+        );
+        paintCapsule(waterGrid, cols, rows, prev.x, prev.y, cur.x, cur.y, ctx.halfW, 1);
+        prev = cur;
+    }
+}
+
+function paintHubArc(
+    waterGrid: Uint8Array,
+    cols: number,
+    rows: number,
+    ctx: SpokePaintContext,
+    degA: number,
+    degB: number,
+    endA: SpokePoint,
+    endB: SpokePoint
+): void {
+    const delta = signedDegDelta(degA, degB);
+    let prevArc: { x: number; y: number } = endA;
+    for (let i = 1; i <= ARC_SEGMENTS; i++) {
+        const t = i / ARC_SEGMENTS;
+        const deg = degA + delta * t;
+        const rad = (deg * Math.PI) / 180;
+        // Outward bulge so the bend sits outside the dry hub.
+        const r = ctx.connectR + ctx.halfW * 1.2 * Math.sin(Math.PI * t);
+        const cur: { x: number; y: number } =
+            i === ARC_SEGMENTS
+                ? endB
+                : { x: ctx.cx + Math.cos(rad) * r, y: ctx.cy + Math.sin(rad) * r };
+        paintCapsule(waterGrid, cols, rows, prevArc.x, prevArc.y, cur.x, cur.y, ctx.halfW, 1);
+        prevArc = cur;
+    }
+}
+
+function paintSpokeBridges(
+    waterGrid: Uint8Array,
+    cols: number,
+    rows: number,
+    ctx: SpokePaintContext,
+    br: number,
+    halfAlong: number,
+    halfAcross: number,
+    bridges: BridgeSpan[],
+    uxA: number,
+    uyA: number,
+    phaseA: number,
+    uxB: number,
+    uyB: number,
+    phaseB: number
+): void {
+    if (!(br > ctx.connectR && br < ctx.outerR)) return;
+    paintBridgeAt(
+        waterGrid,
+        cols,
+        rows,
+        spokePoint(
+            ctx.cx,
+            ctx.cy,
+            uxA,
+            uyA,
+            br,
+            ctx.connectR,
+            ctx.outerR,
+            ctx.amp,
+            ctx.cycles,
+            phaseA
+        ),
+        halfAlong,
+        halfAcross,
+        bridges
+    );
+    paintBridgeAt(
+        waterGrid,
+        cols,
+        rows,
+        spokePoint(
+            ctx.cx,
+            ctx.cy,
+            uxB,
+            uyB,
+            br,
+            ctx.connectR,
+            ctx.outerR,
+            ctx.amp,
+            ctx.cycles,
+            phaseB
+        ),
+        halfAlong,
+        halfAcross,
+        bridges
+    );
 }
 
 export function paintWaterLayout(
@@ -88,6 +231,7 @@ export function paintWaterLayout(
     const halfAcross = Math.max(layout.bridgeHalfWidthFr * width, halfW + CELL);
     const br = layout.bridgeRadiusFr * width;
     const bridges: BridgeSpan[] = [];
+    const ctx: SpokePaintContext = { cx, cy, connectR, outerR, amp, cycles, halfW };
 
     // Pair adjacent spoke angles: (0,1), (2,3), (4,5) → three U-shaped rivers.
     const angles = [...layout.spokeAnglesDeg].sort((a, b) => a - b);
@@ -103,59 +247,50 @@ export function paintWaterLayout(
         const phaseA = degA * 0.17;
         const phaseB = degB * 0.17;
 
-        const paintSpoke = (ux: number, uy: number, phase: number): void => {
-            let prev = spokePoint(cx, cy, ux, uy, connectR, connectR, outerR, amp, cycles, phase);
-            for (let i = 1; i <= RIVER_SEGMENTS; i++) {
-                const r = connectR + ((outerR - connectR) * i) / RIVER_SEGMENTS;
-                const cur = spokePoint(cx, cy, ux, uy, r, connectR, outerR, amp, cycles, phase);
-                paintCapsule(waterGrid, cols, rows, prev.x, prev.y, cur.x, cur.y, halfW, 1);
-                prev = cur;
-            }
-        };
+        paintRiverSpoke(waterGrid, cols, rows, ctx, uxA, uyA, phaseA);
+        paintRiverSpoke(waterGrid, cols, rows, ctx, uxB, uyB, phaseB);
 
-        paintSpoke(uxA, uyA, phaseA);
-        paintSpoke(uxB, uyB, phaseB);
-
-        // Join the two inner ends with an arc that bulges slightly outward (dry hub stays clear).
-        const endA = spokePoint(cx, cy, uxA, uyA, connectR, connectR, outerR, amp, cycles, phaseA);
-        const endB = spokePoint(cx, cy, uxB, uyB, connectR, connectR, outerR, amp, cycles, phaseB);
-        const delta = shortestDegDelta(degA, degB);
-        let prevArc: { x: number; y: number } = endA;
-        for (let i = 1; i <= ARC_SEGMENTS; i++) {
-            const t = i / ARC_SEGMENTS;
-            const deg = degA + delta * t;
-            const rad = (deg * Math.PI) / 180;
-            // Outward bulge so the bend sits outside the dry hub.
-            const r = connectR + halfW * 1.2 * Math.sin(Math.PI * t);
-            const cur: { x: number; y: number } =
-                i === ARC_SEGMENTS
-                    ? endB
-                    : { x: cx + Math.cos(rad) * r, y: cy + Math.sin(rad) * r };
-            paintCapsule(waterGrid, cols, rows, prevArc.x, prevArc.y, cur.x, cur.y, halfW, 1);
-            prevArc = cur;
-        }
-
-        // Bridge on each radial leg.
-        if (br > connectR && br < outerR) {
-            paintBridgeAt(
-                waterGrid,
-                cols,
-                rows,
-                spokePoint(cx, cy, uxA, uyA, br, connectR, outerR, amp, cycles, phaseA),
-                halfAlong,
-                halfAcross,
-                bridges
-            );
-            paintBridgeAt(
-                waterGrid,
-                cols,
-                rows,
-                spokePoint(cx, cy, uxB, uyB, br, connectR, outerR, amp, cycles, phaseB),
-                halfAlong,
-                halfAcross,
-                bridges
-            );
-        }
+        const endA = spokePoint(
+            cx,
+            cy,
+            uxA,
+            uyA,
+            connectR,
+            connectR,
+            outerR,
+            amp,
+            cycles,
+            phaseA
+        );
+        const endB = spokePoint(
+            cx,
+            cy,
+            uxB,
+            uyB,
+            connectR,
+            connectR,
+            outerR,
+            amp,
+            cycles,
+            phaseB
+        );
+        paintHubArc(waterGrid, cols, rows, ctx, degA, degB, endA, endB);
+        paintSpokeBridges(
+            waterGrid,
+            cols,
+            rows,
+            ctx,
+            br,
+            halfAlong,
+            halfAcross,
+            bridges,
+            uxA,
+            uyA,
+            phaseA,
+            uxB,
+            uyB,
+            phaseB
+        );
     }
 
     // Keep the hub dry even if arc painting nicked it.

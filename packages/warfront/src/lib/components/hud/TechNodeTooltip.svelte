@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { TECH_TREE_NODE_HEIGHT } from '$lib/game/research/techTreeLayout';
-    import { clampTooltipPosition } from '$lib/game/research/techNodeTooltipPosition';
-    import type { ResearchTooltipContent } from '$lib/game/research/researchTooltip';
+    import { TECH_TREE_NODE_HEIGHT } from '$lib/game/ui/research/techTreeLayout';
+    import { clampTooltipPosition } from '$lib/game/ui/research/techNodeTooltipPosition';
+    import type { ResearchTooltipContent } from '$lib/game/ui/research/researchTooltip';
 
     interface Props {
         tooltip: ResearchTooltipContent;

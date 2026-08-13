@@ -3,6 +3,7 @@ import {
     type ResearchEffectKind,
     type ResearchProjectId
 } from '$lib/game/constants/researchProjects';
+import { toUnlockedSet } from '$lib/game/constants/researchEligibility';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 
@@ -25,18 +26,12 @@ export const STRUCTURE_COMBAT_TYPES: ReadonlySet<StructureTypeId> = new Set([
     'shieldGenerator'
 ]);
 
-function unlockedSet(
-    unlocked: ReadonlySet<string> | readonly string[]
-): ReadonlySet<string> {
-    return unlocked instanceof Set ? unlocked : new Set(unlocked);
-}
-
 /** Product of multipliers for unlocked projects with the given effect kind. */
 export function researchMultiplier(
     unlocked: ReadonlySet<string> | readonly string[],
     effect: ResearchEffectKind
 ): number {
-    const set = unlockedSet(unlocked);
+    const set = toUnlockedSet(unlocked);
     let product = 1;
     for (const id of set) {
         const project = RESEARCH_PROJECTS[id as ResearchProjectId];

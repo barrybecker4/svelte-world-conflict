@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPlaceStructure, resolveBuilders } from '$lib/game/actions/commands';
+import { applyPlaceStructure, resolveBuilders } from '$lib/game/actions/placeStructure';
 import { reduceWarfront } from '$lib/game/actions/reduce';
 import { simulateTick } from '$lib/game/simulation/tick';
 import { makeTestState } from '$lib/game/state/testStateFactory';

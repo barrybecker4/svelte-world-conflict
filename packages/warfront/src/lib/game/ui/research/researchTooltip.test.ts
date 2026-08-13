@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { researchTooltipContent } from '$lib/game/research/researchTooltip';
+import { researchTooltipContent } from '$lib/game/ui/research/researchTooltip';
 
 describe('researchTooltipContent', () => {
     it('includes cost, description, and prereqs for upgrades', () => {

@@ -2,18 +2,13 @@ import { isStationaryArtillery, STRUCTURE_TYPES } from '$lib/game/constants/stru
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
-import {
-    applyCommand,
-    applyPlaceStructure,
-    canProduce,
-    isPlaying,
-    ownedStructure,
-    ownedUnits
-} from '$lib/game/actions/commands';
+import { applyCommand } from '$lib/game/actions/applyCommand';
+import { applyClearQueue, applyDemolish } from '$lib/game/actions/demolish';
+import { canProduce, isPlaying, ownedStructure, ownedUnits } from '$lib/game/actions/ownership';
+import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
 import { processWarfrontAI } from '$lib/game/ai/WarfrontAI';
 import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { setResearchActive } from '$lib/game/research/researchPlant';
-import { applyDemolish } from '$lib/game/actions/demolish';
 import { destroyStructure } from '$lib/game/simulation/combat/damage';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import { simulateTick } from '$lib/game/simulation/tick';
@@ -60,14 +55,9 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
             }
             break;
         }
-        case 'clearQueue': {
-            const structure = ownedStructure(state, action.slotIndex, action.structureId);
-            if (structure) {
-                structure.buildQueue = [];
-                structure.production = null;
-            }
+        case 'clearQueue':
+            applyClearQueue(state, action.slotIndex, action.structureId);
             break;
-        }
         case 'setAutoBuild': {
             const structure = ownedStructure(state, action.slotIndex, action.structureId);
             if (!structure) break;

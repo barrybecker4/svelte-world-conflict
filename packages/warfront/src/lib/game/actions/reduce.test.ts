@@ -315,16 +315,20 @@ describe('reduceWarfront', () => {
         expect(state.economies[0]!.mass).toBeCloseTo(massBefore + expected);
     });
 
-    it('clearQueue empties factory queue and production', () => {
+    it('clearQueue empties factory queue and refunds in-progress production', () => {
         const state = makePlayingState();
         const hq = hqOf(state, 0);
         hq.buildQueue = ['engineer', 'engineer'];
         hq.production = { unitType: 'engineer', progress: 0.4 };
+        const massBefore = state.economies[0]!.mass;
 
         reduceWarfront(state, { type: 'clearQueue', slotIndex: 0, structureId: hq.id });
 
         expect(hq.buildQueue).toHaveLength(0);
         expect(hq.production).toBeNull();
+        expect(state.economies[0]!.mass).toBeCloseTo(
+            massBefore + UNIT_TYPES.engineer.massCost * 0.4 * WARFRONT_CONSTANTS.DEMOLISH_REFUND_RATE
+        );
     });
 
     it('setRally stores coordinates on factories', () => {

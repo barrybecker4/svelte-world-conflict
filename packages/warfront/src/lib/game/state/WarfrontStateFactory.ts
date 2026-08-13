@@ -7,10 +7,10 @@ import type {
     GameSettings,
     Player,
     ResearchState,
-    StructureState,
     UnitState,
     WarfrontState
 } from '$lib/game/entities/gameTypes';
+import { makeStructureState } from '$lib/game/actions/makeStructureState';
 import { ARENAS, DEFAULT_ARENA_ID } from '$lib/game/maps/arenaDefs';
 import { buildArena } from '$lib/game/maps/arenaFactory';
 import { createInitialEconomy } from '$lib/game/simulation/economy/economy';
@@ -99,29 +99,15 @@ export function createInitialState(gameId: string, players: Player[], settings?:
 
 function spawnHqWithEngineers(state: WarfrontState, owner: number, x: number, y: number): void {
     const hqDef = STRUCTURE_TYPES.hq;
-    const hq: StructureState = {
+    const hq = makeStructureState({
         id: `s_${state.nextEntityId++}`,
         owner,
         type: 'hq',
         x,
         y,
         hp: hqDef.maxHp,
-        buildProgress: 1,
-        buildQueue: [],
-        production: null,
-        autoBuild: [],
-        rallyX: null,
-        rallyY: null,
-        mineId: null,
-        targetId: null,
-        fireCooldown: 0,
-        scanCooldown: 0,
-        holdFire: false,
-        heading: 0,
-        blockedCells: [],
-        shieldPool: 0,
-        shieldQuietTicks: 0
-    };
+        buildProgress: 1
+    });
     hq.blockedCells = blockStructureCells(state, x, y, 'hq');
     state.structures[hq.id] = hq;
 

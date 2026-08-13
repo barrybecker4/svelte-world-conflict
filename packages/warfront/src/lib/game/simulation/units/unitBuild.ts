@@ -66,14 +66,15 @@ function buildOrderDone(state: WarfrontState, unit: UnitState): boolean {
     }
     if (order.kind !== 'assist') return false;
 
-    const unlocked = state.research[unit.owner]?.unlocked ?? [];
     if (structure) {
+        const unlocked = state.research[structure.owner]?.unlocked ?? [];
         const maxHp = effectiveStructureMaxHp(structure.type, unlocked);
         if (structure.hp >= maxHp && !STRUCTURE_TYPES[structure.type].isFactory) {
             advanceOrder(state, unit);
             return true;
         }
     } else if (unitTarget) {
+        const unlocked = state.research[unitTarget.owner]?.unlocked ?? [];
         if (unitTarget.hp >= effectiveUnitMaxHp(unitTarget.type, unlocked)) {
             advanceOrder(state, unit);
             return true;

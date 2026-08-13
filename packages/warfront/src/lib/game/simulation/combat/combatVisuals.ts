@@ -114,14 +114,3 @@ export function projectileStyleFor(type: UnitTypeId | StructureTypeId): Projecti
     if (type === 'infernalHowitzer') return 'fireball';
     return 'shell';
 }
-
-/** Sanity: combat units/structures with weapons should have a non-zero muzzle. */
-export function hasWeaponMuzzle(type: UnitTypeId | StructureTypeId): boolean {
-    if (type in UNIT_TYPES) {
-        return UNIT_TYPES[type as UnitTypeId].weapon !== 'none';
-    }
-    if (type in STRUCTURE_TYPES) {
-        return STRUCTURE_TYPES[type as StructureTypeId].weapon !== 'none';
-    }
-    return false;
-}

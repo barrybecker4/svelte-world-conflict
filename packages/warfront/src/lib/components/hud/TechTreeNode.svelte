@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { ResearchProjectDef, ResearchProjectId } from '$lib/game/constants/researchProjects';
-    import { TECH_TREE_NODE_HEIGHT, TECH_TREE_NODE_WIDTH } from '$lib/game/research/techTreeLayout';
-    import type { TechNodeState } from '$lib/game/research/techNodeState';
+    import { TECH_TREE_NODE_HEIGHT, TECH_TREE_NODE_WIDTH } from '$lib/game/ui/research/techTreeLayout';
+    import type { TechNodeState } from '$lib/game/ui/research/techNodeState';
 
     interface Props {
         project: ResearchProjectDef;

@@ -1,7 +1,7 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { canProduce } from '$lib/game/actions/commands';
+import { canProduce } from '$lib/game/actions/ownership';
 import type { AiView } from '$lib/game/ai/aiView';
 import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';

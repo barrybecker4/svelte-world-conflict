@@ -16,7 +16,11 @@ function mockExtras() {
 function makeVisual(
     type: string,
     opts?: { rootVisible?: boolean; iconModeDetailVisible?: boolean; fx?: ExperimentalFxBundle | null }
-): { visual: ExperimentalBodyFxVisual; extras: ReturnType<typeof mockExtras>; glow: { visible: boolean } } {
+): {
+    visual: ExperimentalBodyFxVisual;
+    extras: ReturnType<typeof mockExtras>;
+    glow: { visible: boolean; position: { set: ReturnType<typeof vi.fn> } };
+} {
     const extras = mockExtras();
     const glow = { visible: true, position: { set: vi.fn() }, tint: 0, alpha: 0, scale: { set: vi.fn() }, parent: null };
     const detail = new Container();

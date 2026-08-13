@@ -3,7 +3,8 @@ import {
     type ResearchProjectId
 } from '$lib/game/constants/researchProjects';
 
-function unlockedSet(
+/** Normalize unlocked research to a Set for O(1) membership checks. */
+export function toUnlockedSet(
     unlocked: ReadonlySet<string> | readonly string[]
 ): ReadonlySet<string> {
     return unlocked instanceof Set ? unlocked : new Set(unlocked);
@@ -17,7 +18,7 @@ export function prereqsMet(
     const project = RESEARCH_PROJECTS[projectId];
     if (!project) return false;
     if (project.requires.length === 0) return true;
-    const set = unlockedSet(unlocked);
+    const set = toUnlockedSet(unlocked);
     return project.requires.some(id => set.has(id));
 }
 
@@ -26,7 +27,7 @@ export function hasResearch(
     unlocked: ReadonlySet<string> | readonly string[],
     projectId: ResearchProjectId
 ): boolean {
-    return unlockedSet(unlocked).has(projectId);
+    return toUnlockedSet(unlocked).has(projectId);
 }
 
 /**
@@ -39,7 +40,7 @@ export function canStartResearch(
 ): boolean {
     const project = RESEARCH_PROJECTS[projectId];
     if (!project) return false;
-    const set = unlockedSet(unlocked);
+    const set = toUnlockedSet(unlocked);
     if (set.has(projectId)) return false;
     return prereqsMet(set, projectId);
 }

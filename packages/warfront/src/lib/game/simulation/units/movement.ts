@@ -23,6 +23,34 @@ export function setUnitDestination(state: WarfrontState, unit: UnitState, x: num
     unit.path = path;
 }
 
+/** Accumulate a separation push away from nearby units inside `radius`. */
+function separationPush(
+    unit: UnitState,
+    hash: SpatialHash,
+    radius: number,
+    stackedNudge: boolean
+): { x: number; y: number } {
+    let sepX = 0;
+    let sepY = 0;
+    hash.forEachInRadius(unit.x, unit.y, radius, (other, d2) => {
+        if (!isUnit(other) || other.id === unit.id) return;
+        if (d2 === 0) {
+            sepX += other.id < unit.id ? 0.5 : -0.5;
+            return;
+        }
+        const d = Math.sqrt(d2);
+        if (stackedNudge) {
+            const push = (radius - d) / radius;
+            sepX += ((unit.x - other.x) / d) * push;
+            sepY += ((unit.y - other.y) / d) * push;
+        } else {
+            sepX += (unit.x - other.x) / d;
+            sepY += (unit.y - other.y) / d;
+        }
+    });
+    return { x: sepX, y: sepY };
+}
+
 /**
  * Advance a moving unit one tick along its path with separation steering.
  * Returns true when the current path is finished.
@@ -55,24 +83,9 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
     let dirX = dToWaypoint > 0 ? (waypoint.x - unit.x) / dToWaypoint : 0;
     let dirY = dToWaypoint > 0 ? (waypoint.y - unit.y) / dToWaypoint : 0;
 
-    // Separation: push away from nearby friendly units so groups spread out.
-    let sepX = 0;
-    let sepY = 0;
-    hash.forEachInRadius(unit.x, unit.y, C.SEPARATION_RADIUS, (other, d2) => {
-        if (!isUnit(other) || other.id === unit.id) return;
-        if (d2 === 0) {
-            // Perfectly stacked: deterministic nudge from id ordering.
-            sepX += other.id < unit.id ? 0.5 : -0.5;
-            return;
-        }
-        const d = Math.sqrt(d2);
-        const push = (C.SEPARATION_RADIUS - d) / C.SEPARATION_RADIUS;
-        sepX += ((unit.x - other.x) / d) * push;
-        sepY += ((unit.y - other.y) / d) * push;
-    });
-
-    dirX += sepX * C.SEPARATION_PUSH * 0.4;
-    dirY += sepY * C.SEPARATION_PUSH * 0.4;
+    const sep = separationPush(unit, hash, C.SEPARATION_RADIUS, true);
+    dirX += sep.x * C.SEPARATION_PUSH * 0.4;
+    dirY += sep.y * C.SEPARATION_PUSH * 0.4;
     const mag = Math.sqrt(dirX * dirX + dirY * dirY);
     if (mag > 0) {
         dirX /= mag;
@@ -110,24 +123,13 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
 /** Idle units drift apart slightly when overlapping (post-production pileups). */
 export function stepIdleSeparation(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
     const canCrossWater = UNIT_TYPES[unit.type].canCrossWater;
-    let sepX = 0;
-    let sepY = 0;
-    hash.forEachInRadius(unit.x, unit.y, C.SEPARATION_RADIUS * 0.8, (other, d2) => {
-        if (!isUnit(other) || other.id === unit.id) return;
-        if (d2 === 0) {
-            sepX += other.id < unit.id ? 0.5 : -0.5;
-            return;
-        }
-        const d = Math.sqrt(d2);
-        sepX += (unit.x - other.x) / d;
-        sepY += (unit.y - other.y) / d;
-    });
-    if (sepX === 0 && sepY === 0) return;
-    const mag = Math.sqrt(sepX * sepX + sepY * sepY);
+    const sep = separationPush(unit, hash, C.SEPARATION_RADIUS * 0.8, false);
+    if (sep.x === 0 && sep.y === 0) return;
+    const mag = Math.sqrt(sep.x * sep.x + sep.y * sep.y);
     const speed =
         effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).speed * dtSec * 0.5;
-    const nx = unit.x + (sepX / mag) * speed;
-    const ny = unit.y + (sepY / mag) * speed;
+    const nx = unit.x + (sep.x / mag) * speed;
+    const ny = unit.y + (sep.y / mag) * speed;
     if (isWorldPassable(state.arena, nx, ny, canCrossWater)) {
         const clamped = clampToArena(state.arena, nx, ny);
         unit.x = clamped.x;

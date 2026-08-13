@@ -41,7 +41,7 @@ One node on the tech tree — an unlock or a permanent upgrade.
 _Avoid_: research points, RP
 
 **Research Plant**:
-Structure that contributes to the player's collective researching ability. Capacity is split equally across all selected research projects; completed projects apply for that player. Lifecycle (plant presence, active selection, timed progress, unlock + HP top-up) lives in `game/research/researchPlant.ts` — shared by reduce, economy tick, AI, and the tech-tree HUD.
+Structure that contributes to the player's collective researching ability. Capacity is split equally across all selected research projects; completed projects apply for that player. Lifecycle (plant presence, active selection, timed progress, unlock + HP top-up) lives in `game/research/researchPlant.ts` — shared by reduce, economy tick, AI, and the tech-tree HUD. Presentation helpers live under `game/ui/research/`.
 
 **Experimental units** (Plasma Siege Engine, Infernal Howitzer, Storm Colossus):
 Late-game assault units unlocked via separate tech-tree projects after Heavy Vehicles. Land combat research upgrades do not affect them. Each trades off range, durability, and splash differently.

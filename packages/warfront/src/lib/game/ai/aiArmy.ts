@@ -1,6 +1,6 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyCommand } from '$lib/game/actions/commands';
+import { applyCommand } from '$lib/game/actions/applyCommand';
 import type { AiView } from '$lib/game/ai/aiView';
 import { dist, distSq, sortedIds } from '$lib/game/simulation/entityHelpers';
 import { isHostile } from '$lib/game/teams/teams';

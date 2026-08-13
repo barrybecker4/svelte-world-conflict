@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { techNodeState } from '$lib/game/research/techNodeState';
+import { techNodeState } from '$lib/game/ui/research/techNodeState';
 
 describe('techNodeState', () => {
     it('returns done when unlocked', () => {

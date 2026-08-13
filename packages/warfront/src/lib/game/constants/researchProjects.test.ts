@@ -20,10 +20,9 @@ import {
 import {
     TECH_TREE_NODE_HEIGHT,
     TECH_TREE_NODE_WIDTH,
-    calculateTechTreeLayout,
-    clipEdgeBetweenNodeBoxes,
-    techTreeEdges
-} from '$lib/game/research/techTreeLayout';
+    calculateTechTreeLayout
+} from '$lib/game/ui/research/techTreeLayout';
+import { clipEdgeBetweenNodeBoxes, techTreeEdges } from '$lib/game/ui/research/techTreeEdges';
 import { reduceWarfront } from '$lib/game/actions/reduce';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
