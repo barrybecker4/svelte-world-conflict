@@ -81,7 +81,8 @@ export function createExperimentalFx(type: string, glowTexture: Texture): Experi
         muzzle.tint = 0xff8c3b;
         muzzle.scale.set(0.45);
         muzzle.alpha = 0.55;
-        muzzle.position.set(14, -6);
+        // Long howitzer barrel faces +x; tip near the right rim of the sprite.
+        muzzle.position.set(18, 0);
         root.addChild(muzzle);
     }
 
@@ -177,8 +178,8 @@ function updateInfernal(
     glow: Sprite | null
 ): void {
     const bob = Math.sin(nowSec * (moving ? 5 : 2.4) + phase) * (moving ? 0.6 : 0.3);
-    const tipX = 14 + throwAmt * 2;
-    const tipY = -6 - bob - throwAmt * 3;
+    const tipX = 18 + throwAmt * 2;
+    const tipY = 0 - bob * 0.35 - throwAmt * 1.5;
     if (fx?.muzzle) {
         fx.muzzle.visible = true;
         fx.muzzle.position.set(tipX, tipY);
