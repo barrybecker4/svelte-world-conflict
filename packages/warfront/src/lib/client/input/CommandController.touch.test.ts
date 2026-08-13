@@ -202,7 +202,7 @@ describe('CommandController touch gestures', () => {
         expect(renderer.camera.x).not.toBe(startX);
     });
 
-    it('issues a context command on map long-press', () => {
+    it('issues a context command on map long-press release without drag', () => {
         vi.useFakeTimers();
         const enemy = Object.values(state.units).find(u => u.owner === 1);
         if (!enemy) return;
@@ -210,7 +210,36 @@ describe('CommandController touch gestures', () => {
         enemy.y = 300;
         touchDown(450, 300);
         vi.advanceTimersByTime(LONG_PRESS_MS + 10);
-        expect(submitted.some(a => a.type === 'command')).toBe(true);
+        expect(submitted.some(a => a.type === 'command')).toBe(false);
         touchUp(450, 300);
+        expect(submitted.some(a => a.type === 'command')).toBe(true);
+    });
+
+    it('pans the camera on long-press then drag without issuing context', () => {
+        vi.useFakeTimers();
+        const renderer = makeRenderer(canvas);
+        controller.destroy();
+        controller = new CommandController(renderer, {
+            getState: () => state,
+            getVision: () => null,
+            getLocalSlot: () => 0,
+            canCommand: () => true,
+            submit: action => submitted.push(action),
+            onSelectionChange: () => {}
+        });
+        controller.selection = new Set([unitId]);
+        const startX = renderer.camera.x;
+        touchDown(200, 200);
+        vi.advanceTimersByTime(LONG_PRESS_MS + 10);
+        dispatch(win, 'pointermove', {
+            button: 0,
+            clientX: 260,
+            clientY: 200,
+            pointerId: 1,
+            pointerType: 'touch'
+        });
+        expect(renderer.camera.x).not.toBe(startX);
+        touchUp(260, 200);
+        expect(submitted.some(a => a.type === 'command')).toBe(false);
     });
 });

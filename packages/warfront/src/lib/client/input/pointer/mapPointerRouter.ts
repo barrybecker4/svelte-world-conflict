@@ -93,6 +93,10 @@ export class MapPointerRouter {
     /** One-finger gesture suppressed after second finger joins. */
     private oneFingerAborted = false;
     private longPress: LongPressTracker | null = null;
+    /** Long-press held still; drag will pan, lift without drag issues context. */
+    private touchPanArmed = false;
+    /** One-finger pan active after long-press + drag. */
+    private touchPanActive = false;
     /** Touch placement already committed by long-press; skip place-on-release. */
     private touchPlaceCommitted = false;
     /** Touch double-tap empty/enemy issued context; suppress follow-up primary. */
@@ -142,11 +146,20 @@ export class MapPointerRouter {
     destroy(): void {
         this.pendingEmpty = null;
         this.rightPanActive = false;
+        this.clearTouchPan();
         cancelLongPress(this.longPress);
         this.longPress = null;
         clearMultiTouch(this.multi);
         for (const detach of this.detachFns) detach();
         this.detachFns = [];
+    }
+
+    private clearTouchPan(): void {
+        if (this.touchPanActive) {
+            this.camera.endPanDrag();
+        }
+        this.touchPanArmed = false;
+        this.touchPanActive = false;
     }
 
     private toWorld(clientX: number, clientY: number): { x: number; y: number } {
@@ -314,6 +327,7 @@ export class MapPointerRouter {
         this.oneFingerAborted = true;
         cancelLongPress(this.longPress);
         this.longPress = null;
+        this.clearTouchPan();
         this.lassoActive = false;
         this.pointerDown = null;
         this.touchPlaceCommitted = false;
@@ -377,6 +391,8 @@ export class MapPointerRouter {
 
     private armLongPress(e: PointerEvent): void {
         cancelLongPress(this.longPress);
+        this.touchPanArmed = false;
+        this.touchPanActive = false;
         const pointerId = e.pointerId;
         const clientX = e.clientX;
         const clientY = e.clientY;
@@ -390,9 +406,8 @@ export class MapPointerRouter {
                 this.touchPlaceCommitted = true;
                 return;
             }
-            // Context command (RMB). Arm secondary consume path is mouse-only; call directly.
-            this.host.contextCommandAt(clientX, clientY, this.host.queueOrders);
-            this.secondary.tryConsume();
+            // Arm one-finger pan; context fires on lift if the finger never dragged.
+            this.touchPanArmed = true;
             this.pendingEmpty = null;
         });
     }
@@ -423,7 +438,10 @@ export class MapPointerRouter {
             this.secondary.noteCanvasPoint(e.clientX, e.clientY);
         }
 
-        if (this.camera.updatePanDrag(e.clientX, e.clientY)) return;
+        if (this.camera.updatePanDrag(e.clientX, e.clientY)) {
+            if (this.touchPanActive) e.preventDefault();
+            return;
+        }
 
         this.maybeStartRightPan(e.clientX, e.clientY);
         if (this.rightPanActive) return;
@@ -434,6 +452,8 @@ export class MapPointerRouter {
             noteLongPressMove(this.longPress, e.clientX, e.clientY);
         }
 
+        if (this.maybeStartTouchPan(e)) return;
+
         if (this.host.mode.kind === 'placing') {
             this.host.refreshPlacementPreview(this.cursor.x, this.cursor.y);
             return;
@@ -442,6 +462,22 @@ export class MapPointerRouter {
         if (this.pointerDown && this.pointerDown.button === 0) {
             this.updateLasso(e.clientX, e.clientY);
         }
+    }
+
+    /** After long-press arm, drag past slop begins one-finger pan. */
+    private maybeStartTouchPan(e: PointerEvent): boolean {
+        if (!this.touchPanArmed || this.touchPanActive || !this.pointerDown) return false;
+        if (e.pointerId !== this.pointerDown.pointerId) return false;
+        const dx = e.clientX - this.pointerDown.x;
+        const dy = e.clientY - this.pointerDown.y;
+        if (Math.hypot(dx, dy) <= TOUCH_SLOP_PX) return false;
+        this.touchPanActive = true;
+        this.lassoActive = false;
+        this.host.renderer.setLasso(null);
+        this.camera.beginPanDrag(this.pointerDown.x, this.pointerDown.y);
+        this.camera.updatePanDrag(e.clientX, e.clientY);
+        e.preventDefault();
+        return true;
     }
 
     private updateLasso(clientX: number, clientY: number): void {
@@ -472,6 +508,7 @@ export class MapPointerRouter {
                 this.oneFingerAborted = false;
                 cancelLongPress(this.longPress);
                 this.longPress = null;
+                this.clearTouchPan();
                 return;
             }
         }
@@ -485,8 +522,11 @@ export class MapPointerRouter {
 
         const down = this.pointerDown;
         const longFired = this.longPress?.fired === true;
+        const touchPanActive = this.touchPanActive;
+        const touchPanArmed = this.touchPanArmed;
         cancelLongPress(this.longPress);
         this.longPress = null;
+        this.clearTouchPan();
 
         this.pointerDown = null;
         this.host.renderer.setLasso(null);
@@ -511,8 +551,15 @@ export class MapPointerRouter {
             return;
         }
 
-        if (longFired) {
-            // Context already issued at threshold.
+        if (touchPanActive) {
+            // Long-press drag pan finished; do not select or issue context.
+            return;
+        }
+
+        if (touchPanArmed && longFired) {
+            // Hold without drag: context command (RMB equivalent).
+            this.host.contextCommandAt(down.x, down.y, this.host.queueOrders);
+            this.secondary.tryConsume();
             return;
         }
 
