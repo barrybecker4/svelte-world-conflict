@@ -18,7 +18,7 @@
     import type { VisionGrid } from '$lib/game/simulation/map/vision';
     import { isAtUnitCap } from '$lib/game/simulation/economy/factorySpawn';
     import { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
-    import { Minimap } from '$lib/renderer/minimap';
+    import { Minimap } from '$lib/renderer/overview/minimap';
     import { CommandController } from '$lib/client/input/CommandController';
     import GameInfoPanel from '$lib/components/info-panel/GameInfoPanel.svelte';
     import ResourceBar from '$lib/components/hud/ResourceBar.svelte';

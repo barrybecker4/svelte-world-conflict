@@ -3,7 +3,7 @@
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
     import { ARENAS, type ArenaId } from '$lib/game/maps/arenaDefs';
     import { teamLabel } from '$lib/game/teams/teams';
-    import { drawArenaPreview } from '$lib/renderer/arenaPreview';
+    import { drawArenaPreview } from '$lib/renderer/overview/arenaPreview';
     import { moveOrSwapSpawn } from '$lib/game/maps/spawnAssignments';
 
     interface Props {
