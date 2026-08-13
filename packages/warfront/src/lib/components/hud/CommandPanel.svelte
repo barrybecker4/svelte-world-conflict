@@ -129,27 +129,37 @@
                     <button class="cmd-btn" onclick={onStop} title="Stop (S): halt and hold fire until attack or attack-move">Stop</button>
                 </div>
                 {#if showTouchModifiers}
-                    <div class="action-row" data-testid="touch-modifiers">
-                        <button
-                            class="cmd-btn"
-                            class:active={queueOrders}
-                            onclick={() => onToggleQueueOrders?.()}
-                            title="Queue: append the next move/attack order"
-                            data-testid="queue-orders-toggle"
-                        >
-                            Queue
-                        </button>
-                        {#if summary.engineerIds.length > 0}
+                    <div class="touch-modifiers" data-testid="touch-modifiers">
+                        <div class="action-row">
                             <button
                                 class="cmd-btn"
-                                class:active={chainPlace}
-                                onclick={() => onToggleChainPlace?.()}
-                                title="Chain: keep placing blueprints after each tap"
-                                data-testid="chain-place-toggle"
+                                class:active={queueOrders}
+                                onclick={() => onToggleQueueOrders?.()}
+                                title="Queue: append the next move or attack onto the unit's order list instead of replacing it"
+                                aria-pressed={queueOrders}
+                                data-testid="queue-orders-toggle"
                             >
-                                Chain
+                                Queue
                             </button>
-                        {/if}
+                            {#if summary.engineerIds.length > 0}
+                                <button
+                                    class="cmd-btn"
+                                    class:active={chainPlace}
+                                    onclick={() => onToggleChainPlace?.()}
+                                    title="Chain: stay in place mode after each blueprint so you can keep placing without reopening the palette"
+                                    aria-pressed={chainPlace}
+                                    data-testid="chain-place-toggle"
+                                >
+                                    Chain
+                                </button>
+                            {/if}
+                        </div>
+                        <p class="hint">
+                            Queue appends move/attack orders.
+                            {#if summary.engineerIds.length > 0}
+                                Chain keeps placing blueprints after each tap.
+                            {/if}
+                        </p>
                     </div>
                 {/if}
                 {#if showCancelPlacement}
@@ -260,6 +270,17 @@
     .action-row {
         display: flex;
         gap: 0.4rem;
+    }
+    .touch-modifiers {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    .hint {
+        margin: 0;
+        font-size: 0.64rem;
+        line-height: 1.35;
+        color: #64748b;
     }
     .cmd-btn {
         flex: 1;
