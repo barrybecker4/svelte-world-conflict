@@ -1,8 +1,7 @@
-import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
 import type { SnakeState } from '$lib/game/entities/gameTypes';
-import { drawFood } from './drawFood';
-import { drawSnake } from './drawSnake';
+import { arenaSize } from '$lib/game/rendering/arena/arenaSize';
+import { drawSnakes } from '$lib/game/rendering/arena/drawSnakes';
+import { drawFood } from '$lib/game/rendering/food/drawFood';
 
 function drawBackground(ctx: CanvasRenderingContext2D, w: number, h: number): void {
     const grad = ctx.createLinearGradient(0, 0, w, h);
@@ -43,29 +42,6 @@ function drawBorder(
     ctx.strokeRect(2, 2, w - 4, h - 4);
 }
 
-function drawSnakes(
-    ctx: CanvasRenderingContext2D,
-    state: SnakeState,
-    thickness: number,
-    localSlotIndex: number | null
-): void {
-    const fadeMax = SNAKE_CONSTANTS.FADE_SECONDS * SNAKE_CONSTANTS.TICK_RATE_HZ;
-    const others = state.players.filter(p => p.slotIndex !== localSlotIndex);
-    const local = state.players.find(p => p.slotIndex === localSlotIndex);
-    for (const player of [...others, ...(local ? [local] : [])]) {
-        const snake = state.snakes[player.slotIndex];
-        if (!snake) continue;
-        if (!snake.alive && snake.fadeTicksRemaining <= 0) continue;
-        const alpha = snake.alive ? 1 : Math.max(0, snake.fadeTicksRemaining / fadeMax);
-        const highlight = localSlotIndex !== null && player.slotIndex === localSlotIndex;
-        drawSnake(ctx, snake.path, thickness, player.color, alpha, {
-            highlight,
-            glow: getPlayerGlow(player.slotIndex),
-            heading: snake.heading
-        });
-    }
-}
-
 function drawOverlay(
     ctx: CanvasRenderingContext2D,
     w: number,
@@ -91,8 +67,7 @@ export function drawArena(
     timeMs: number = 0,
     localSlotIndex: number | null = null
 ): void {
-    const w = state.gameplaySettings.arenaWidth;
-    const h = state.gameplaySettings.arenaHeight;
+    const { width: w, height: h } = arenaSize(state);
     const thickness = state.gameplaySettings.snakeThickness;
 
     ctx.clearRect(0, 0, w, h);

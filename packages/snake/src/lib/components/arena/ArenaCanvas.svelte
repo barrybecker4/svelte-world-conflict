@@ -2,18 +2,21 @@
     import { onDestroy } from 'svelte';
     import type { SnakeState } from '$lib/game/entities/gameTypes';
     import { turnRepeatIntervalMs } from '$lib/client/input/turnRepeat';
-    import { drawArena } from '$lib/game/rendering/drawArena';
     import {
+        arenaSize,
         createImpact,
+        drawArena,
         updateAndDrawImpact,
         type ImpactEffect,
         type ImpactSpawn
-    } from '$lib/game/rendering/drawImpact';
+    } from '$lib/game/rendering';
 
     interface Props {
         gameState: SnakeState;
         overlayText?: string;
         impactSpawns?: ImpactSpawn[];
+        /** Called after pending crash spawns are turned into active FX (parent should clear). */
+        onImpactsConsumed?: () => void;
         /** Local player's slot — highlights their snake; null when spectating. */
         localSlotIndex?: number | null;
         /** When set, non-mouse pointer presses on left/right halves submit turns (hold-to-repeat). */
@@ -27,6 +30,7 @@
         gameState,
         overlayText = '',
         impactSpawns = [],
+        onImpactsConsumed,
         localSlotIndex = null,
         onTurn,
         turnEnabled = false,
@@ -87,6 +91,10 @@
     onDestroy(clearRepeat);
 
     $effect(() => {
+        if (impactSpawns.length === 0) {
+            consumedImpactCount = 0;
+            return;
+        }
         if (impactSpawns.length <= consumedImpactCount) return;
         const now = performance.now();
         const newEffects = impactSpawns
@@ -94,6 +102,7 @@
             .map(spawn => createImpact(spawn.x, spawn.y, spawn.color, spawn.thickness, now));
         consumedImpactCount = impactSpawns.length;
         activeImpacts = [...activeImpacts, ...newEffects];
+        onImpactsConsumed?.();
     });
 
     $effect(() => {
@@ -108,8 +117,7 @@
             const context = canvas.getContext('2d');
             if (!context) return;
             const now = performance.now();
-            const w = gameState.arenaWidth;
-            const h = gameState.arenaHeight;
+            const { width: w, height: h } = arenaSize(gameState);
             if (canvas.width !== w) canvas.width = w;
             if (canvas.height !== h) canvas.height = h;
             drawArena(context, gameState, overlayText, now, localSlotIndex);
@@ -139,7 +147,7 @@
     class="arena-wrapper"
     class:wrap-board={gameState.gameplaySettings.wrapBoard}
     class:interactive={!!onTurn}
-    style="--arena-w: {gameState.arenaWidth}; --arena-h: {gameState.arenaHeight}"
+    style="--arena-w: {arenaSize(gameState).width}; --arena-h: {arenaSize(gameState).height}"
     data-testid="arena-canvas"
 >
     <canvas

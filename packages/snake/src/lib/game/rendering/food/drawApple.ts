@@ -1,8 +1,5 @@
-import type { FoodKind } from '$lib/game/constants/gameConstants';
-import { drawRat } from './drawRat';
-
 /** Classic apple silhouette (cleft top, tapered bottom) — not a tomato-like circle. */
-function drawApple(ctx: CanvasRenderingContext2D, x: number, y: number, thickness: number): void {
+export function drawApple(ctx: CanvasRenderingContext2D, x: number, y: number, thickness: number): void {
     const r = thickness / 2;
     ctx.save();
     ctx.translate(x, y);
@@ -49,23 +46,5 @@ function drawApple(ctx: CanvasRenderingContext2D, x: number, y: number, thicknes
     ctx.ellipse(-r * 0.32, -r * 0.08, r * 0.18, r * 0.32, -0.45, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.restore();
-}
-
-export function drawFood(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    thickness: number,
-    kind: FoodKind,
-    timeMs: number,
-    foodId: number
-): void {
-    ctx.save();
-    if (kind === 'apple') {
-        drawApple(ctx, x, y, thickness);
-    } else {
-        drawRat(ctx, x, y, thickness, timeMs, foodId);
-    }
     ctx.restore();
 }

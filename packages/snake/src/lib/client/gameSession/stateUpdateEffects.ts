@@ -1,19 +1,15 @@
 import type { DeathInfo, SnakeState } from '$lib/game/entities/gameTypes';
+import type { ImpactSpawn } from '$lib/game/rendering';
 import { countdownSecond, didPhaseJustFinish } from './phaseUi';
 
-export interface SnakeCrashSpawn {
-    x: number;
-    y: number;
-    color: string;
-    thickness: number;
-}
+export type SnakeCrashSpawn = ImpactSpawn;
 
 export interface StateUpdateEffects {
     justFinished: boolean;
     foodEaten: number;
     wallDeaths: number;
     selfDeaths: number;
-    snakeCrashes: SnakeCrashSpawn[];
+    snakeCrashes: ImpactSpawn[];
     countdownTick: boolean;
     roundStarted: boolean;
     roundEnded: boolean;
@@ -52,7 +48,7 @@ function collectNewDeathEffects(
 ): Pick<StateUpdateEffects, 'wallDeaths' | 'selfDeaths' | 'snakeCrashes'> {
     let wallDeaths = 0;
     let selfDeaths = 0;
-    const snakeCrashes: SnakeCrashSpawn[] = [];
+    const snakeCrashes: ImpactSpawn[] = [];
     const thickness = state.gameplaySettings.snakeThickness;
 
     for (const id of state.eliminated) {

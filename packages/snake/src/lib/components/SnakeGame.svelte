@@ -26,7 +26,7 @@
         type LocalSnakeSession
     } from '$lib/client/gameSession/localSnakeSession';
     import type { SnakePlayMode } from '$lib/game/playMode';
-    import type { ImpactSpawn } from '$lib/game/rendering/drawImpact';
+    import type { ImpactSpawn } from '$lib/game/rendering';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import MobileTurnControls from '$lib/components/arena/MobileTurnControls.svelte';
@@ -312,6 +312,9 @@
                             gameState={latestState}
                             overlayText={countdownText}
                             {impactSpawns}
+                            onImpactsConsumed={() => {
+                                impactSpawns = [];
+                            }}
                             {localSlotIndex}
                             onTurn={submitTurn}
                             turnEnabled={canControl}
