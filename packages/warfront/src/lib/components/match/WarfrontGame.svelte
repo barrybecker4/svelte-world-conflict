@@ -67,6 +67,8 @@
     let showInstructionsModal = $state(false);
     let hasResigned = $state(false);
     let sidePanelOpen = $state(false);
+    /** Last selection ids used for side-panel auto-open; prune-only updates must not reopen the drawer. */
+    let sidePanelSelectionIds = new Set<string>();
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
     let rendererReady = $state(false);
@@ -208,9 +210,16 @@
         if (mode.kind === 'placing') sidePanelOpen = true;
     }
 
-    /** Keep the left nav open when the selection needs the command/build palette. */
+    /**
+     * Open the left nav when the player selects units/structures that need the command palette.
+     * Only open when selection gains an id — combat prune of dead units must not reopen a closed drawer.
+     */
     function maybeOpenSidePanelForSelection(ids: Set<string>): void {
+        const previous = sidePanelSelectionIds;
+        sidePanelSelectionIds = new Set(ids);
         if (ids.size === 0) return;
+        const gained = [...ids].some(id => !previous.has(id));
+        if (!gained) return;
         const summary = summarizeSelection(latestState, ids);
         if (summary.unitIds.length > 0 || summary.structure) {
             sidePanelOpen = true;
