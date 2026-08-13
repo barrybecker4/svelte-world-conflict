@@ -1,19 +1,13 @@
 <script lang="ts">
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
     import type { MatchMode, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
-    import { ARENAS, type ArenaId } from '$lib/game/maps/arenaDefs';
-    import ArenaPicker from './ArenaPicker.svelte';
 
     interface Props {
-        arenaId: ArenaId;
         fogOfWar: boolean;
         gameSpeed: number;
         unitCap: number;
         scorchedEarthFade: ScorchedEarthFade;
         matchMode: MatchMode;
-        /** Active lobby slots (Set/AI/Open) — used to warn when arena maxPlayers is too low. */
-        playerCount?: number;
-        onArenaChange: (v: ArenaId) => void;
         onFogOfWarChange: (v: boolean) => void;
         onGameSpeedChange: (v: number) => void;
         onUnitCapChange: (v: number) => void;
@@ -22,14 +16,11 @@
     }
 
     let {
-        arenaId,
         fogOfWar,
         gameSpeed,
         unitCap,
         scorchedEarthFade,
         matchMode,
-        playerCount = 2,
-        onArenaChange,
         onFogOfWarChange,
         onGameSpeedChange,
         onUnitCapChange,
@@ -38,8 +29,6 @@
     }: Props = $props();
 
     const cfg = WARFRONT_CONSTANTS.CONFIG;
-    const arena = $derived(ARENAS[arenaId]);
-    const arenaTooSmall = $derived(playerCount > arena.maxPlayers);
 
     const fadeLabels: Record<ScorchedEarthFade, string> = {
         '1m': '1 minute',
@@ -49,17 +38,6 @@
 </script>
 
 <div class="settings-panel">
-    <div class="arena-section">
-        <ArenaPicker {arenaId} {playerCount} {onArenaChange} />
-        <p class="arena-description">{arena.description}</p>
-        {#if arenaTooSmall}
-            <p class="arena-warning" data-testid="arena-capacity-warning">
-                {arena.name} supports up to {arena.maxPlayers} players; you have {playerCount} slots. The match
-                will start on Cinderfields instead — pick a larger arena or remove slots.
-            </p>
-        {/if}
-    </div>
-
     <div class="setting-row">
         <label for="match-mode">Match type</label>
         <select
@@ -123,7 +101,7 @@
             id="scorched-earth-fade"
             class="setting-select"
             value={scorchedEarthFade}
-            onchange={e => onScorchedEarthFadeChange((e.currentTarget.value as ScorchedEarthFade))}
+            onchange={e => onScorchedEarthFadeChange(e.currentTarget.value as ScorchedEarthFade)}
             data-testid="scorched-earth-fade-select"
         >
             {#each cfg.SCORCHED_EARTH_FADE.options as option (option)}
@@ -139,22 +117,6 @@
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-    }
-    .arena-section {
-        display: flex;
-        flex-direction: column;
-        gap: 0.4rem;
-    }
-    .arena-description {
-        margin: 0;
-        font-size: 0.75rem;
-        color: var(--text-secondary);
-        opacity: 0.8;
-    }
-    .arena-warning {
-        margin: 0;
-        font-size: 0.75rem;
-        color: #fbbf24;
     }
     .setting-row {
         display: grid;

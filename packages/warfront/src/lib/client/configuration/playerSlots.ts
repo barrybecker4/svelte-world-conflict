@@ -13,8 +13,15 @@ export function getNextSlotIndex(slots: PlayerSlot[]): number {
 
 export function createDefaultSlots(playerName: string): PlayerSlot[] {
     return [
-        { slotIndex: 0, type: 'Set', name: playerName, teamId: 0 },
-        { slotIndex: 1, type: 'AI', name: getPlayerDefaultName(1), difficulty: 'weak', teamId: 1 }
+        { slotIndex: 0, type: 'Set', name: playerName, teamId: 0, spawnIndex: 0 },
+        {
+            slotIndex: 1,
+            type: 'AI',
+            name: getPlayerDefaultName(1),
+            difficulty: 'weak',
+            teamId: 1,
+            spawnIndex: 1
+        }
     ];
 }
 

@@ -197,6 +197,15 @@ export function drawTracers(g: Graphics, tracers: readonly TracerEvent[], opts: 
     }
 }
 
+/**
+ * Soften concurrent blasts so additive blooms don't white-out the battlefield.
+ * 1–2 explosions stay punchy; dense barrages taper toward ~0.35.
+ */
+export function explosionStackMul(count: number): number {
+    if (count <= 1) return 1;
+    return Math.max(0.35, 1 / Math.sqrt(count * 0.55));
+}
+
 /** Soft bloom sprites for live explosions; sprite frames drawn by ExplosionSpritePool. */
 export class ExplosionGlowPool {
     private readonly glows = new Map<string, Sprite>();
@@ -208,6 +217,7 @@ export class ExplosionGlowPool {
 
     sync(explosions: readonly ExplosionEvent[]): void {
         const live = new Set<string>();
+        const stackMul = explosionStackMul(explosions.length);
         for (const explosion of explosions) {
             live.add(explosion.id);
             const { life, radius, fade } = explosionVisual(explosion.size, explosion.ticksRemaining);
@@ -220,11 +230,12 @@ export class ExplosionGlowPool {
                 this.glows.set(explosion.id, glow);
             }
             glow.position.set(explosion.x, explosion.y);
-            // Flash hard at birth, then settle into a wider warm bloom.
-            const flash = life < 0.18 ? 1.35 : life < 0.45 ? 1.05 : 0.85;
-            glow.scale.set((radius * 2.8 * flash) / 32);
-            glow.tint = life < 0.15 ? 0xffffff : life < 0.4 ? 0xffe08a : life < 0.7 ? 0xff8c3b : 0xff4a1a;
-            glow.alpha = fade * (life < 0.2 ? 1 : life < 0.5 ? 0.75 : 0.4);
+            // Brief birth flash, then a tighter warm bloom (additive stacks harshly).
+            const flash = life < 0.18 ? 1.15 : life < 0.45 ? 0.95 : 0.75;
+            glow.scale.set((radius * 2.15 * flash) / 32);
+            glow.tint = life < 0.15 ? 0xfff1c8 : life < 0.4 ? 0xffe08a : life < 0.7 ? 0xff8c3b : 0xff4a1a;
+            const lifeAlpha = life < 0.2 ? 0.55 : life < 0.5 ? 0.4 : 0.22;
+            glow.alpha = fade * lifeAlpha * stackMul;
         }
         for (const [id, glow] of this.glows) {
             if (live.has(id)) continue;
@@ -247,6 +258,7 @@ export class ExplosionSpritePool {
 
     sync(explosions: readonly ExplosionEvent[]): void {
         const live = new Set<string>();
+        const stackMul = explosionStackMul(explosions.length);
         for (const explosion of explosions) {
             live.add(explosion.id);
             const { life, radius, fade } = explosionVisual(explosion.size, explosion.ticksRemaining);
@@ -264,8 +276,9 @@ export class ExplosionSpritePool {
             }
             sprite.position.set(explosion.x, explosion.y);
             const frameW = frames[0]!.width;
-            sprite.scale.set((radius * 2.6) / frameW);
-            sprite.alpha = Math.min(1, fade * (life < 0.15 ? 1.1 : 0.95));
+            sprite.scale.set((radius * 2.35) / frameW);
+            // Keep sprites translucent so overlapping blasts don't paint over units.
+            sprite.alpha = Math.min(0.72, fade * (life < 0.15 ? 0.85 : 0.7) * stackMul);
         }
         for (const [id, sprite] of this.sprites) {
             if (live.has(id)) continue;

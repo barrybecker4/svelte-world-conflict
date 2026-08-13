@@ -10,7 +10,8 @@ import { paintWaterLayout } from '$lib/game/maps/waterLayout';
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 const SPAWN_CLEAR_RADIUS = 180;
 
-export function buildArena(arenaId: ArenaId, playerCount: number, rng: RandomNumberGenerator): ArenaState {
+/** Builds arena terrain. `_playerCount` kept for call-site compatibility; all spawn pads are included. */
+export function buildArena(arenaId: ArenaId, _playerCount: number, rng: RandomNumberGenerator): ArenaState {
     const def = ARENAS[arenaId];
     const width = def.cols * CELL;
     const height = def.rows * CELL;
@@ -37,7 +38,7 @@ export function buildArena(arenaId: ArenaId, playerCount: number, rng: RandomNum
         }
     }
 
-    const spawns = def.spawns.slice(0, Math.max(playerCount, 1)).map(s => ({ x: s.fx * width, y: s.fy * height }));
+    const spawns = def.spawns.map(s => ({ x: s.fx * width, y: s.fy * height }));
 
     // Ensure spawn areas are dry walkable land even if a feature/river overlaps.
     for (const spawn of spawns) {

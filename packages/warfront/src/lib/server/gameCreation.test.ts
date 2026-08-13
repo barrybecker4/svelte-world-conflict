@@ -136,6 +136,25 @@ describe('createGameRecord', () => {
         expect(record.gameState?.gameplaySettings.matchMode).toBe('teams');
         expect(record.players.map(p => p.teamId)).toEqual([0, 0, 1, 1]);
     });
+
+    it('carries lobby spawnIndex onto players for match start', () => {
+        const record = createGameRecord({
+            playerName: 'Host',
+            playerSlots: [
+                { slotIndex: 0, type: 'Set', name: 'Host', spawnIndex: 2 },
+                { slotIndex: 1, type: 'AI', name: 'Bot', difficulty: 'weak', spawnIndex: 0 }
+            ],
+            settings: { arenaId: 'dustbowl' }
+        });
+        expect(record.status).toBe('ACTIVE');
+        expect(record.players.map(p => p.spawnIndex)).toEqual([2, 0]);
+        const hqs = Object.values(record.gameState!.structures).filter(s => s.type === 'hq');
+        const hostHq = hqs.find(h => h.owner === 0)!;
+        const botHq = hqs.find(h => h.owner === 1)!;
+        const pads = record.gameState!.arena.spawns;
+        expect(hostHq.x).toBeCloseTo(pads[2]!.x, 5);
+        expect(botHq.x).toBeCloseTo(pads[0]!.x, 5);
+    });
 });
 
 describe('createDefaultSlots', () => {

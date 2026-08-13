@@ -1,5 +1,6 @@
 <script lang="ts">
     import { TECH_TREE_NODE_HEIGHT } from '$lib/game/research/techTreeLayout';
+    import { clampTooltipPosition } from '$lib/game/research/techNodeTooltipPosition';
     import type { ResearchTooltipContent } from '$lib/game/research/researchTooltip';
 
     interface Props {
@@ -9,13 +10,45 @@
     }
 
     let { tooltip, x, y }: Props = $props();
+
+    let tipEl = $state<HTMLElement | null>(null);
+    let left = $state(x);
+    let top = $state(y + TECH_TREE_NODE_HEIGHT / 2 + 8);
+
+    $effect(() => {
+        void tooltip;
+        const nextLeft = x;
+        const nextTop = y + TECH_TREE_NODE_HEIGHT / 2 + 8;
+        left = nextLeft;
+        top = nextTop;
+
+        const node = tipEl;
+        if (!node) return;
+
+        const frame = requestAnimationFrame(() => {
+            const tip = node.getBoundingClientRect();
+            const clip = node.closest('[data-tech-tree-viewport]');
+            const bounds = clip?.getBoundingClientRect() ?? {
+                left: 0,
+                right: window.innerWidth,
+                top: 0,
+                bottom: window.innerHeight
+            };
+            const clamped = clampTooltipPosition(nextLeft, nextTop, tip, bounds);
+            left = clamped.leftPx;
+            top = clamped.topPx;
+        });
+
+        return () => cancelAnimationFrame(frame);
+    });
 </script>
 
 <div
+    bind:this={tipEl}
     id="tech-node-tooltip"
     class="node-tooltip"
     role="tooltip"
-    style="left:{x}px;top:{y + TECH_TREE_NODE_HEIGHT / 2 + 8}px"
+    style="left:{left}px;top:{top}px"
     data-testid="tech-node-tooltip"
 >
     <p class="tip-title">{tooltip.title}</p>

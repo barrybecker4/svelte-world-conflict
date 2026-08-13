@@ -95,7 +95,7 @@
                 <p class="sub">Land research — hover a node for details; click to start or pause. Capacity splits across active projects.</p>
                 <button class="close-btn" type="button" onclick={onClose} data-testid="tech-tree-close">Close</button>
             </header>
-            <div class="viewport">
+            <div class="viewport" data-tech-tree-viewport>
                 <svg class="edges" width={width} height={height} aria-hidden="true">
                     <defs>
                         <marker

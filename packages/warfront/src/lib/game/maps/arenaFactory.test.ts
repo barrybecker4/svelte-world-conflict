@@ -37,9 +37,9 @@ describe('buildArena rivergate', () => {
         }
     });
 
-    it('slices spawns for fewer players', () => {
+    it('keeps the full spawn pad list for fewer players', () => {
         const arena = buildArena('rivergate', 3, new RandomNumberGenerator('rivergate-3'));
-        expect(arena.spawns).toHaveLength(3);
+        expect(arena.spawns).toHaveLength(6);
     });
 });
 

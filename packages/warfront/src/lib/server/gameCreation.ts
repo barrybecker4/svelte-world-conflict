@@ -92,7 +92,14 @@ function playerFromSlot(
     matchMode: MatchMode | undefined,
     difficulty?: Player['difficulty']
 ): Player {
-    return createPlayer(name, slot.slotIndex, isAI, difficulty, resolveSlotTeamId(slot, matchMode));
+    return createPlayer(
+        name,
+        slot.slotIndex,
+        isAI,
+        difficulty,
+        resolveSlotTeamId(slot, matchMode),
+        slot.spawnIndex
+    );
 }
 
 function fillPlayersFromSlots(

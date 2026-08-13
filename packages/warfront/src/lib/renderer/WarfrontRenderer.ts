@@ -232,13 +232,14 @@ export class WarfrontRenderer {
         this.world.addChild(this.terrainLayer);
         this.world.addChild(this.decalLayer);
         this.world.addChild(this.mineLayer);
+        // Explosions sit under entities so dense barrages don't hide units/HQs.
+        this.world.addChild(this.explosionGlowLayer);
+        this.world.addChild(this.explosionSpriteLayer);
         this.world.addChild(this.rallyGraphics);
         this.world.addChild(this.structureLayer);
         this.world.addChild(this.unitLayer);
         this.world.addChild(this.projectileContainer);
         this.world.addChild(this.fxLayer);
-        this.fxLayer.addChild(this.explosionGlowLayer);
-        this.fxLayer.addChild(this.explosionSpriteLayer);
         this.fxLayer.addChild(this.fxGraphics);
         this.world.addChild(this.rangePreview);
         this.buildFog(state);

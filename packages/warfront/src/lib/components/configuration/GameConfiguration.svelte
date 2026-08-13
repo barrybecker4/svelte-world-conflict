@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { AudioButton, Button, Panel, Section } from 'shared-ui';
+    import { Accordion, AccordionItem, AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { AiDifficulty, MatchMode, PlayerSlot, ScorchedEarthFade } from '$lib/game/entities/gameTypes';
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -14,11 +14,14 @@
         setSlotDifficulty,
         setSlotTeamId
     } from '$lib/client/configuration/playerSlots';
+    import { ensureSpawnAssignments } from '$lib/game/maps/spawnAssignments';
     import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
-    import { DEFAULT_ARENA_ID, type ArenaId } from '$lib/game/maps/arenaDefs';
+    import { ARENAS, DEFAULT_ARENA_ID, type ArenaId } from '$lib/game/maps/arenaDefs';
     import { validateTeamSetup } from '$lib/game/teams/teams';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
+    import ArenaPicker from './ArenaPicker.svelte';
+    import ArenaSpawnPreview from './ArenaSpawnPreview.svelte';
 
     const cfg = WARFRONT_CONSTANTS.CONFIG;
 
@@ -48,24 +51,37 @@
     let matchMode = $state<MatchMode>('ffa');
     let isInitialLoad = $state(true);
     let teamError = $state<string | null>(null);
+    let openSection = $state<string | null>('players');
+
+    const padCount = $derived(ARENAS[arenaId].spawns.length);
+    const arena = $derived(ARENAS[arenaId]);
+    const arenaTooSmall = $derived(playerSlots.length > arena.maxPlayers);
+
+    function withEnsuredSpawns(slots: PlayerSlot[], pads = padCount): PlayerSlot[] {
+        return ensureSpawnAssignments(slots, pads);
+    }
 
     onMount(() => {
         const currentName = loadPlayerName()?.trim() || '';
         const savedConfig = loadGameConfiguration();
+        let nextArena = DEFAULT_ARENA_ID;
+        let slots: PlayerSlot[] = [];
         if (savedConfig) {
-            if (savedConfig.playerSlots?.length) playerSlots = savedConfig.playerSlots;
-            if (savedConfig.arenaId != null) arenaId = savedConfig.arenaId;
+            if (savedConfig.playerSlots?.length) slots = savedConfig.playerSlots;
+            if (savedConfig.arenaId != null) nextArena = savedConfig.arenaId;
             if (savedConfig.fogOfWar != null) fogOfWar = savedConfig.fogOfWar;
             if (savedConfig.gameSpeed != null) gameSpeed = savedConfig.gameSpeed;
             if (savedConfig.unitCap != null) unitCap = savedConfig.unitCap;
             if (savedConfig.scorchedEarthFade != null) scorchedEarthFade = savedConfig.scorchedEarthFade;
             if (savedConfig.matchMode != null) matchMode = savedConfig.matchMode;
         }
-        if (playerSlots.length === 0) {
-            playerSlots = createDefaultSlots(currentName);
+        arenaId = nextArena;
+        if (slots.length === 0) {
+            slots = createDefaultSlots(currentName);
         } else if (currentName) {
-            playerSlots = setSlot0Name(playerSlots, currentName);
+            slots = setSlot0Name(slots, currentName);
         }
+        playerSlots = withEnsuredSpawns(slots, ARENAS[nextArena].spawns.length);
         isInitialLoad = false;
     });
 
@@ -86,19 +102,24 @@
         teamError = validateTeamSetup(playerSlots, matchMode);
     });
 
+    function handleArenaChange(next: ArenaId) {
+        arenaId = next;
+        playerSlots = withEnsuredSpawns(playerSlots, ARENAS[next].spawns.length);
+    }
+
     function handleAddOpenSlot() {
         const next = addOpenSlot(playerSlots);
-        if (next) playerSlots = next;
+        if (next) playerSlots = withEnsuredSpawns(next);
     }
 
     function handleAddAIPlayer() {
         const next = addAISlot(playerSlots);
-        if (next) playerSlots = next;
+        if (next) playerSlots = withEnsuredSpawns(next);
     }
 
     function handleRemoveSlot(slotIndex: number) {
         const next = removeSlot(playerSlots, slotIndex);
-        if (next) playerSlots = next;
+        if (next) playerSlots = withEnsuredSpawns(next);
     }
 
     function handleDifficultyChange(slotIndex: number, difficulty: AiDifficulty) {
@@ -111,13 +132,13 @@
 
     function handleMatchModeChange(mode: MatchMode) {
         matchMode = mode;
-        playerSlots = applyTeamPreset(playerSlots, mode === 'ffa' ? 'ffa' : 'halves');
+        playerSlots = withEnsuredSpawns(applyTeamPreset(playerSlots, mode === 'ffa' ? 'ffa' : 'halves'));
     }
 
     function createGame() {
         if (teamError) return;
         onGameCreated?.({
-            playerSlots,
+            playerSlots: withEnsuredSpawns(playerSlots),
             settings: { arenaId, fogOfWar, gameSpeed, unitCap, scorchedEarthFade, matchMode }
         });
     }
@@ -132,45 +153,59 @@
 
         <Section title="Configure Warfront" borderBottom={true} padding="8px" />
 
-        <Section title="" borderBottom={true} padding="0">
-            <details class="world-settings-details" open>
-                <summary class="world-settings-summary">Battle Settings</summary>
-                <div class="world-settings-panel">
-                    <GameSettingsPanel
+        <Accordion bind:value={openSection} customClass="config-accordion">
+            <AccordionItem id="arena" title="Arena">
+                <div class="arena-section">
+                    <ArenaPicker {arenaId} playerCount={playerSlots.length} onArenaChange={handleArenaChange} />
+                    <p class="arena-description">{arena.description}</p>
+                    {#if arenaTooSmall}
+                        <p class="arena-warning" data-testid="arena-capacity-warning">
+                            {arena.name} supports up to {arena.maxPlayers} players; you have {playerSlots.length}
+                            slots. The match will start on Cinderfields instead — pick a larger arena or remove
+                            slots.
+                        </p>
+                    {/if}
+                    <ArenaSpawnPreview
                         {arenaId}
-                        {fogOfWar}
-                        {gameSpeed}
-                        {unitCap}
-                        {scorchedEarthFade}
+                        {playerSlots}
                         {matchMode}
-                        playerCount={playerSlots.length}
-                        onArenaChange={v => (arenaId = v)}
-                        onFogOfWarChange={v => (fogOfWar = v)}
-                        onGameSpeedChange={v => (gameSpeed = v)}
-                        onUnitCapChange={v => (unitCap = v)}
-                        onScorchedEarthFadeChange={v => (scorchedEarthFade = v)}
-                        onMatchModeChange={handleMatchModeChange}
+                        onSlotsChange={slots => (playerSlots = slots)}
                     />
                 </div>
-            </details>
-        </Section>
+            </AccordionItem>
 
-        <Section title="Players ({playerSlots.length}/{WARFRONT_CONSTANTS.MAX_PLAYERS})" borderBottom={true}>
-            <PlayerSlotsManager
-                {playerSlots}
-                {matchMode}
-                onRemove={handleRemoveSlot}
-                onDifficultyChange={handleDifficultyChange}
-                onTeamChange={handleTeamChange}
-            />
-            {#if teamError}
-                <p class="team-error" data-testid="team-setup-error">{teamError}</p>
-            {/if}
-            <div class="slot-actions">
-                <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
-                <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Commander</Button>
-            </div>
-        </Section>
+            <AccordionItem id="battle" title="Battle Settings">
+                <GameSettingsPanel
+                    {fogOfWar}
+                    {gameSpeed}
+                    {unitCap}
+                    {scorchedEarthFade}
+                    {matchMode}
+                    onFogOfWarChange={v => (fogOfWar = v)}
+                    onGameSpeedChange={v => (gameSpeed = v)}
+                    onUnitCapChange={v => (unitCap = v)}
+                    onScorchedEarthFadeChange={v => (scorchedEarthFade = v)}
+                    onMatchModeChange={handleMatchModeChange}
+                />
+            </AccordionItem>
+
+            <AccordionItem id="players" title="Players ({playerSlots.length}/{WARFRONT_CONSTANTS.MAX_PLAYERS})">
+                <PlayerSlotsManager
+                    {playerSlots}
+                    {matchMode}
+                    onRemove={handleRemoveSlot}
+                    onDifficultyChange={handleDifficultyChange}
+                    onTeamChange={handleTeamChange}
+                />
+                {#if teamError}
+                    <p class="team-error" data-testid="team-setup-error">{teamError}</p>
+                {/if}
+                <div class="slot-actions">
+                    <Button variant="secondary" size="sm" onclick={handleAddOpenSlot}>+ Open Slot</Button>
+                    <Button variant="secondary" size="sm" onclick={handleAddAIPlayer}>+ AI Commander</Button>
+                </div>
+            </AccordionItem>
+        </Accordion>
 
         <Section title="" borderBottom={false}>
             <Button
@@ -198,15 +233,34 @@
     }
     :global(.config-panel) {
         width: 100%;
-        max-width: 600px;
+        max-width: 720px;
         flex-direction: column;
         display: flex;
+    }
+    :global(.config-accordion) {
+        margin: 0.5rem 0 0.25rem;
     }
     .config-nav {
         display: flex;
         justify-content: space-between;
         align-items: center;
         margin-bottom: var(--space-2, 8px);
+    }
+    .arena-section {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+    }
+    .arena-description {
+        margin: 0;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        opacity: 0.8;
+    }
+    .arena-warning {
+        margin: 0;
+        font-size: 0.75rem;
+        color: #fbbf24;
     }
     .slot-actions {
         display: flex;
@@ -218,38 +272,6 @@
         margin: 0.5rem 0 0;
         font-size: 0.8rem;
         color: #fbbf24;
-    }
-    .world-settings-details {
-        padding: 16px;
-    }
-    .world-settings-summary {
-        list-style: none;
-        cursor: pointer;
-        margin: 0;
-        color: var(--text-primary);
-        font-size: 1.1rem;
-        font-weight: 600;
-        line-height: 1.4;
-        user-select: none;
-    }
-    .world-settings-summary::-webkit-details-marker {
-        display: none;
-    }
-    .world-settings-summary::before {
-        content: '\25b8';
-        display: inline-block;
-        margin-right: 0.35rem;
-        font-size: 0.75em;
-        transition: transform 0.15s ease;
-    }
-    .world-settings-details[open] .world-settings-summary::before {
-        transform: rotate(90deg);
-    }
-    .world-settings-details[open] .world-settings-summary {
-        margin-bottom: 0.5rem;
-    }
-    .world-settings-panel {
-        padding-top: 0.25rem;
     }
     :global(.config-panel .section-base:last-child .section-content) {
         display: flex;

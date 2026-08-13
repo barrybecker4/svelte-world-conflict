@@ -15,6 +15,7 @@ import { ARENAS, DEFAULT_ARENA_ID } from '$lib/game/maps/arenaDefs';
 import { buildArena } from '$lib/game/maps/arenaFactory';
 import { createInitialEconomy } from '$lib/game/simulation/economy/economy';
 import { blockStructureCells } from '$lib/game/simulation/map/placement';
+import { resolveManualSpawns } from '$lib/game/maps/spawnAssignments';
 import { assignTeamSpawns, resolveMatchMode } from '$lib/game/teams/teams';
 
 const STARTING_ENGINEERS = 3;
@@ -66,7 +67,8 @@ export function createInitialState(gameId: string, players: Player[], settings?:
         actionSeq: 0
     };
 
-    const playerSpawns = assignTeamSpawns(players, arena.spawns);
+    const manual = resolveManualSpawns(players, arena.spawns.length);
+    const autoSpawns = manual ? null : assignTeamSpawns(players, arena.spawns);
 
     players.forEach((player, i) => {
         player.eliminated = false;
@@ -80,7 +82,13 @@ export function createInitialState(gameId: string, players: Player[], settings?:
         state.economies[player.slotIndex] = createInitialEconomy() satisfies EconomyState;
         state.research[player.slotIndex] = { unlocked: [], progress: {}, active: [] } satisfies ResearchState;
 
-        const spawn = playerSpawns[i] ?? arena.spawns[0]!;
+        let spawn = arena.spawns[0]!;
+        if (manual) {
+            const pad = manual.get(player.slotIndex);
+            if (pad !== undefined) spawn = arena.spawns[pad]!;
+        } else {
+            spawn = autoSpawns![i] ?? arena.spawns[0]!;
+        }
         spawnHqWithEngineers(state, player.slotIndex, spawn.x, spawn.y);
     });
 

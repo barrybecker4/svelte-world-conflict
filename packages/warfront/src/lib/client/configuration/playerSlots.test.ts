@@ -11,8 +11,8 @@ describe('playerSlots', () => {
     it('creates default human + AI so matches are winnable out of the box', () => {
         const slots = createDefaultSlots('Pilot');
         expect(slots).toHaveLength(2);
-        expect(slots[0]).toMatchObject({ slotIndex: 0, type: 'Set', name: 'Pilot' });
-        expect(slots[1]).toMatchObject({ slotIndex: 1, type: 'AI' });
+        expect(slots[0]).toMatchObject({ slotIndex: 0, type: 'Set', name: 'Pilot', spawnIndex: 0 });
+        expect(slots[1]).toMatchObject({ slotIndex: 1, type: 'AI', spawnIndex: 1 });
     });
 
     it('adds AI as a new slot', () => {

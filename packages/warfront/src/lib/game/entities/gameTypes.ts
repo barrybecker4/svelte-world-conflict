@@ -21,6 +21,8 @@ export interface Player {
     isAI: boolean;
     difficulty?: AiDifficulty;
     eliminated: boolean;
+    /** Index into arena.spawns; used at match start then unused. */
+    spawnIndex?: number;
     /** Stats for the results screen. */
     unitsBuilt: number;
     unitsLost: number;
@@ -37,6 +39,8 @@ export interface PlayerSlot {
     difficulty?: AiDifficulty;
     /** Lobby team assignment; ignored when matchMode is ffa. */
     teamId?: number;
+    /** Index into arena.spawns; omitted/invalid until ensureSpawnAssignments. */
+    spawnIndex?: number;
 }
 
 export interface GameSettings {

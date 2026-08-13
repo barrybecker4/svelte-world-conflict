@@ -17,7 +17,8 @@ export function createPlayer(
     slotIndex: number,
     isAI: boolean,
     difficulty?: AiDifficulty,
-    teamId: number = slotIndex
+    teamId: number = slotIndex,
+    spawnIndex?: number
 ): Player {
     return {
         slotIndex,
@@ -26,6 +27,7 @@ export function createPlayer(
         color: getPlayerColor(slotIndex),
         isAI,
         difficulty,
+        spawnIndex,
         eliminated: false,
         unitsBuilt: 0,
         unitsLost: 0,
@@ -88,16 +90,20 @@ export function buildPlayersForStart(gameRecord: GameRecord): Player[] {
                 slot.slotIndex,
                 true,
                 difficulty,
-                resolveSlotTeamId(slot, matchMode)
+                resolveSlotTeamId(slot, matchMode),
+                slot.spawnIndex
             )
         );
     }
 
-    // Ensure humans already in the lobby pick up slot team assignments.
+    // Ensure humans already in the lobby pick up slot team / spawn assignments.
     for (const player of players) {
         const slot = slots.find(s => s.slotIndex === player.slotIndex);
         if (slot) {
             player.teamId = resolveSlotTeamId(slot, matchMode);
+            if (typeof slot.spawnIndex === 'number') {
+                player.spawnIndex = slot.spawnIndex;
+            }
         } else if (typeof player.teamId !== 'number') {
             player.teamId = player.slotIndex;
         }
