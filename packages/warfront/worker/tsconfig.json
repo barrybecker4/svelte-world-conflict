@@ -13,11 +13,10 @@
         "paths": {
             "$lib/server/*": ["../src/lib/server/*"],
             "$lib/game/*": ["../src/lib/game/*"],
-            "$lib/websocket-config": ["../src/lib/websocket-config.ts"],
-            "$lib/messages/*": ["../src/lib/messages/*"]
+            "$lib/websocket-config": ["../src/lib/websocket-config.ts"]
         },
         "baseUrl": "."
     },
-    "include": ["**/*.ts", "../src/lib/server/**/*.ts", "../src/lib/game/**/*.ts", "../src/lib/websocket-config.ts", "../src/lib/messages/**/*.ts"],
+    "include": ["**/*.ts", "../src/lib/server/**/*.ts", "../src/lib/game/**/*.ts", "../src/lib/websocket-config.ts"],
     "exclude": ["node_modules", "../src/lib/components/**", "../src/lib/client/**", "../src/routes/**"]
 }
