@@ -9,6 +9,8 @@ import {
     viewWorldBounds
 } from '$lib/client/input/pointer/pointerSelection';
 import { SecondaryGesture } from '$lib/client/input/pointer/secondaryGesture';
+import { makeStructureState } from '$lib/game/actions/makeStructureState';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 describe('SecondaryGesture', () => {
@@ -106,7 +108,8 @@ describe('pointerSelection helpers', () => {
         const memory: ClickSelectMemory = {
             lastClickAt: Number.NEGATIVE_INFINITY,
             lastClickId: null,
-            lastClickUnitType: null
+            lastClickUnitType: null,
+            lastClickStructureType: null
         };
         const camera = { x: 100, y: 100, zoom: 1 };
 
@@ -147,6 +150,7 @@ describe('pointerSelection helpers', () => {
         memory.lastClickAt = 2000;
         memory.lastClickId = units[0]!.id;
         memory.lastClickUnitType = 'engineer';
+        memory.lastClickStructureType = null;
         const sameType = applyClickSelect(
             state,
             new Set([units[0]!.id]),
@@ -164,5 +168,90 @@ describe('pointerSelection helpers', () => {
         expect(sameType.size).toBeGreaterThanOrEqual(2);
         expect(sameType.has(units[0]!.id)).toBe(true);
         expect(sameType.has(units[1]!.id)).toBe(true);
+    });
+
+    it('applyClickSelect selects all on-screen structures of the same type on double-click', () => {
+        const state = makeTestState(1);
+        // Keep units far so structure picks are unambiguous.
+        for (const u of Object.values(state.units)) {
+            u.x = 10_000;
+            u.y = 10_000;
+        }
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        const a = makeStructureState({
+            id: 's_arty_a',
+            owner: 0,
+            type: 'artillery',
+            x: 200,
+            y: 200,
+            hp: STRUCTURE_TYPES.artillery.maxHp,
+            buildProgress: 1
+        });
+        const b = makeStructureState({
+            id: 's_arty_b',
+            owner: 0,
+            type: 'artillery',
+            x: 260,
+            y: 210,
+            hp: STRUCTURE_TYPES.artillery.maxHp,
+            buildProgress: 1
+        });
+        const tower = makeStructureState({
+            id: 's_tower',
+            owner: 0,
+            type: 'tower',
+            x: 230,
+            y: 200,
+            hp: STRUCTURE_TYPES.tower.maxHp,
+            buildProgress: 1
+        });
+        state.structures[a.id] = a;
+        state.structures[b.id] = b;
+        state.structures[tower.id] = tower;
+
+        const memory: ClickSelectMemory = {
+            lastClickAt: Number.NEGATIVE_INFINITY,
+            lastClickId: null,
+            lastClickUnitType: null,
+            lastClickStructureType: null
+        };
+        const camera = { x: 230, y: 205, zoom: 1 };
+
+        const first = applyClickSelect(
+            state,
+            new Set(),
+            200,
+            200,
+            0,
+            null,
+            false,
+            3000,
+            memory,
+            camera,
+            800,
+            600
+        );
+        expect([...first]).toEqual([a.id]);
+        expect(memory.lastClickStructureType).toBe('artillery');
+        expect(memory.lastClickUnitType).toBeNull();
+
+        const sameType = applyClickSelect(
+            state,
+            first,
+            260,
+            210,
+            0,
+            null,
+            false,
+            3050,
+            memory,
+            camera,
+            800,
+            600
+        );
+        expect(sameType.has(a.id)).toBe(true);
+        expect(sameType.has(b.id)).toBe(true);
+        expect(sameType.has(tower.id)).toBe(false);
+        expect(sameType.has(hq.id)).toBe(false);
     });
 });

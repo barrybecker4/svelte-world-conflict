@@ -157,5 +157,5 @@ export function chase(state: WarfrontState, unit: UnitState, targetX: number, ta
         const end = unit.path[unit.path.length - 1]!;
         if (dist(end.x, end.y, targetX, targetY) <= CHASE_REPATH_DIST) return;
     }
-    setUnitDestination(state, unit, targetX, targetY);
+    setUnitDestination(state, unit, targetX, targetY, { chase: true });
 }

@@ -78,7 +78,8 @@ export class MapPointerRouter {
     private clickMemory: ClickSelectMemory = {
         lastClickAt: Number.NEGATIVE_INFINITY,
         lastClickId: null,
-        lastClickUnitType: null
+        lastClickUnitType: null,
+        lastClickStructureType: null
     };
     private cursor = { x: 0, y: 0 };
     private pendingEmpty: {

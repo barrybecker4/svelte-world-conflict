@@ -4,7 +4,18 @@ import type { CommandOrder } from '$lib/game/actions/types';
 import { ownedUnits } from '$lib/game/actions/ownership';
 import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 import { setUnitDestination } from '$lib/game/simulation/units/movement';
+import { dist } from '$lib/game/simulation/entityHelpers';
 import { areAllied, isHostile } from '$lib/game/teams/teams';
+
+/** Skip repath when the unit is already executing the same ground order nearby. */
+const SAME_DEST_SLOP = 220;
+
+function hasEquivalentGroundOrder(unit: UnitState, order: CommandOrder): boolean {
+    if (order.kind !== 'move' && order.kind !== 'attackMove') return false;
+    const current = unit.orders[0];
+    if (!current || current.kind !== order.kind) return false;
+    return dist(current.x, current.y, order.x, order.y) <= SAME_DEST_SLOP;
+}
 
 function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queue: boolean): void {
     if (queue && unit.orders.length > 0) {
@@ -116,7 +127,10 @@ function applyMoveOrders(
     queue: boolean
 ): void {
     if (order.kind !== 'move' && order.kind !== 'attackMove') return;
-    for (const dest of spreadMoveDestinations(units, order.x, order.y)) {
+    // Avoid mass A* storms when AI re-issues the same wave every decision interval.
+    const needing = queue ? units : units.filter(u => !hasEquivalentGroundOrder(u, order));
+    if (needing.length === 0) return;
+    for (const dest of spreadMoveDestinations(needing, order.x, order.y)) {
         pushOrder(state, dest.unit, { kind: order.kind, x: dest.x, y: dest.y }, queue);
     }
 }

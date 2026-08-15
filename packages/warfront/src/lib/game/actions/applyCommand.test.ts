@@ -94,4 +94,18 @@ describe('applyCommand', () => {
         );
         expect(eng.orders).toHaveLength(0);
     });
+
+    it('does not repath units already attack-moving to the same objective', () => {
+        const state = makePlayingState();
+        const tank = addUnit(state, { owner: 0, type: 'tank', x: 200, y: 200 });
+
+        applyCommand(state, 0, [tank.id], { kind: 'attackMove', x: 800, y: 600 }, false);
+        const firstPath = tank.path;
+        expect(tank.orders[0]?.kind).toBe('attackMove');
+        expect(firstPath).not.toBeNull();
+
+        applyCommand(state, 0, [tank.id], { kind: 'attackMove', x: 810, y: 590 }, false);
+        expect(tank.path).toBe(firstPath);
+        expect(tank.orders[0]).toEqual({ kind: 'attackMove', x: expect.any(Number), y: expect.any(Number) });
+    });
 });

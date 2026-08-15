@@ -1,5 +1,6 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+import { findNearestClearance } from '$lib/game/maps/grid';
 import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { effectiveUnitMaxHp } from '$lib/game/research/researchEffects';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
@@ -92,13 +93,16 @@ export function spawnUnitFromFactory(
     const rally = resolveRallyPoint(factory);
     const angle = Math.atan2(rally.y - factory.y, rally.x - factory.x);
     const spawnDist = structDef.radius + def.radius + 6;
+    const rawX = factory.x + Math.cos(angle) * spawnDist;
+    const rawY = factory.y + Math.sin(angle) * spawnDist;
+    const spawn = findNearestClearance(state.arena, rawX, rawY, def.radius, def.canCrossWater);
 
     const unit: UnitState = {
         id: nextEntityId(state, 'u'),
         owner: factory.owner,
         type: unitType,
-        x: factory.x + Math.cos(angle) * spawnDist,
-        y: factory.y + Math.sin(angle) * spawnDist,
+        x: spawn.x,
+        y: spawn.y,
         heading: angle,
         hp: effectiveUnitMaxHp(unitType, state.research[factory.owner]?.unlocked ?? []),
         path: null,

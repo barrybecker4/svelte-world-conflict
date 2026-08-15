@@ -1,3 +1,4 @@
+import type { StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import type { VisionGrid } from '$lib/game/simulation/map/vision';
@@ -20,6 +21,7 @@ export interface ClickSelectMemory {
     lastClickAt: number;
     lastClickId: string | null;
     lastClickUnitType: UnitTypeId | null;
+    lastClickStructureType: StructureTypeId | null;
 }
 
 export type EmptyGroundResult =
@@ -78,20 +80,24 @@ export function applyClickSelect(
 ): Set<string> {
     const picked = pickAt(state, worldX, worldY, localSlot, vision);
     const pickedUnit = picked?.kind === 'unit' ? state.units[picked.id] : undefined;
+    const pickedStructure =
+        picked?.kind === 'structure' ? state.structures[picked.id] : undefined;
+    const isOwn = !!picked && picked.owner === localSlot;
     const isDouble =
-        !!picked &&
-        picked.kind === 'unit' &&
-        picked.owner === localSlot &&
+        isOwn &&
         now - memory.lastClickAt < DOUBLE_CLICK_MS &&
         (memory.lastClickId === picked.id ||
-            (memory.lastClickUnitType !== null && pickedUnit?.type === memory.lastClickUnitType));
+            (picked.kind === 'unit' &&
+                memory.lastClickUnitType !== null &&
+                pickedUnit?.type === memory.lastClickUnitType) ||
+            (picked.kind === 'structure' &&
+                memory.lastClickStructureType !== null &&
+                pickedStructure?.type === memory.lastClickStructureType));
 
     memory.lastClickAt = now;
     memory.lastClickId = picked?.id ?? null;
-    memory.lastClickUnitType =
-        picked && picked.kind === 'unit' && picked.owner === localSlot && pickedUnit
-            ? pickedUnit.type
-            : null;
+    memory.lastClickUnitType = isOwn && pickedUnit ? pickedUnit.type : null;
+    memory.lastClickStructureType = isOwn && pickedStructure ? pickedStructure.type : null;
 
     if (!picked) {
         return shiftKey ? selection : new Set();

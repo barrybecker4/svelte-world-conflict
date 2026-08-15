@@ -11,6 +11,10 @@ import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { setResearchActive } from '$lib/game/research/researchPlant';
 import { destroyStructure } from '$lib/game/simulation/combat/damage';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
+import {
+    beginTickPathfindBudget,
+    endTickPathfindBudget
+} from '$lib/game/simulation/map/pathfindBudget';
 import { simulateTick } from '$lib/game/simulation/tick';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
 
@@ -107,8 +111,13 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
             break;
         }
         case 'tickFrame':
-            processWarfrontAI(state);
-            simulateTick(state);
+            beginTickPathfindBudget();
+            try {
+                processWarfrontAI(state);
+                simulateTick(state);
+            } finally {
+                endTickPathfindBudget();
+            }
             break;
         case 'resign':
             applyResign(state, action.slotIndex);

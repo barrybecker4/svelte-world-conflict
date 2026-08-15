@@ -4,22 +4,64 @@ import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import {
     clampToArena,
-    findNearestPassable,
-    isWorldPassable,
+    findNearestClearance,
+    hasWorldClearance,
     isWorldWater
 } from '$lib/game/maps/grid';
 import { findPath } from '$lib/game/simulation/map/pathfinding';
+import {
+    cheapSteerPath,
+    consumePathfindSlot,
+    notePathfindCall
+} from '$lib/game/simulation/map/pathfindBudget';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
 import { dist } from '$lib/game/simulation/entityHelpers';
 
 const C = WARFRONT_CONSTANTS;
+/** Full A* expansion cap for normal moves. */
+const FULL_PATH_EXPANSIONS = 6000;
+/** Cheaper chase repaths when the unit already has a path. */
+const CHASE_PATH_EXPANSIONS = 1800;
+
+function canStand(
+    state: WarfrontState,
+    x: number,
+    y: number,
+    radius: number,
+    canCrossWater: boolean
+): boolean {
+    return hasWorldClearance(state.arena, x, y, radius, canCrossWater);
+}
 
 /** Assign a fresh path toward (x, y), or clear movement when pathing fails. */
-export function setUnitDestination(state: WarfrontState, unit: UnitState, x: number, y: number): void {
+export function setUnitDestination(
+    state: WarfrontState,
+    unit: UnitState,
+    x: number,
+    y: number,
+    opts?: { chase?: boolean }
+): void {
     const target = clampToArena(state.arena, x, y);
     const canCrossWater = UNIT_TYPES[unit.type].canCrossWater;
-    const path = findPath(state.arena, unit.x, unit.y, target.x, target.y, canCrossWater);
+    const t0 = performance.now();
+    if (!consumePathfindSlot()) {
+        // Stay responsive under mass repath storms (AI waves / big battles).
+        unit.path = cheapSteerPath(target.x, target.y);
+        notePathfindCall(performance.now() - t0, false);
+        return;
+    }
+    const expansions = opts?.chase ? CHASE_PATH_EXPANSIONS : FULL_PATH_EXPANSIONS;
+    const path = findPath(
+        state.arena,
+        unit.x,
+        unit.y,
+        target.x,
+        target.y,
+        canCrossWater,
+        expansions
+    );
+    notePathfindCall(performance.now() - t0, true);
     unit.path = path;
 }
 
@@ -95,17 +137,18 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
     const step = Math.min(speed, dToWaypoint);
     let nx = unit.x + dirX * step;
     let ny = unit.y + dirY * step;
+    const radius = def.radius;
 
-    // Never steer into impassable terrain; fall back to axis-projected moves.
-    if (!isWorldPassable(state.arena, nx, ny, canCrossWater)) {
-        if (isWorldPassable(state.arena, unit.x + dirX * step, unit.y, canCrossWater)) {
+    // Keep the unit disk clear of blocked cells; fall back to axis slides, then eject.
+    if (!canStand(state, nx, ny, radius, canCrossWater)) {
+        if (canStand(state, unit.x + dirX * step, unit.y, radius, canCrossWater)) {
             nx = unit.x + dirX * step;
             ny = unit.y;
-        } else if (isWorldPassable(state.arena, unit.x, unit.y + dirY * step, canCrossWater)) {
+        } else if (canStand(state, unit.x, unit.y + dirY * step, radius, canCrossWater)) {
             nx = unit.x;
             ny = unit.y + dirY * step;
         } else {
-            const safe = findNearestPassable(state.arena, unit.x, unit.y, canCrossWater);
+            const safe = findNearestClearance(state.arena, unit.x, unit.y, radius, canCrossWater);
             nx = safe.x;
             ny = safe.y;
         }
@@ -122,7 +165,19 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
 
 /** Idle units drift apart slightly when overlapping (post-production pileups). */
 export function stepIdleSeparation(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
-    const canCrossWater = UNIT_TYPES[unit.type].canCrossWater;
+    const def = UNIT_TYPES[unit.type];
+    const canCrossWater = def.canCrossWater;
+    const radius = def.radius;
+
+    // Eject units that somehow ended up overlapping blocked terrain.
+    if (!canStand(state, unit.x, unit.y, radius, canCrossWater)) {
+        const safe = findNearestClearance(state.arena, unit.x, unit.y, radius, canCrossWater);
+        const clamped = clampToArena(state.arena, safe.x, safe.y);
+        unit.x = clamped.x;
+        unit.y = clamped.y;
+        return;
+    }
+
     const sep = separationPush(unit, hash, C.SEPARATION_RADIUS * 0.8, false);
     if (sep.x === 0 && sep.y === 0) return;
     const mag = Math.sqrt(sep.x * sep.x + sep.y * sep.y);
@@ -130,7 +185,7 @@ export function stepIdleSeparation(state: WarfrontState, unit: UnitState, hash: 
         effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).speed * dtSec * 0.5;
     const nx = unit.x + (sep.x / mag) * speed;
     const ny = unit.y + (sep.y / mag) * speed;
-    if (isWorldPassable(state.arena, nx, ny, canCrossWater)) {
+    if (canStand(state, nx, ny, radius, canCrossWater)) {
         const clamped = clampToArena(state.arena, nx, ny);
         unit.x = clamped.x;
         unit.y = clamped.y;

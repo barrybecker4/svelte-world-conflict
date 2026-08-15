@@ -124,25 +124,50 @@ export function pickInRect(
     return [];
 }
 
-/** All own units of the same type as `unitId` that are inside the current viewport. */
+/**
+ * All own entities of the same type as `entityId` (unit or structure) that are
+ * inside the current viewport. Used by double-click / double-tap select-all.
+ */
 export function pickSameTypeInView(
     state: WarfrontState,
-    unitId: string,
+    entityId: string,
     localSlot: number | null,
     viewMinX: number,
     viewMinY: number,
     viewMaxX: number,
     viewMaxY: number
 ): string[] {
-    const reference = state.units[unitId];
-    if (!reference || localSlot === null || reference.owner !== localSlot) return [unitId];
-    const ids: string[] = [];
-    for (const id of Object.keys(state.units)) {
-        const u = state.units[id]!;
-        if (u.owner !== localSlot || u.type !== reference.type) continue;
-        if (u.x >= viewMinX && u.x <= viewMaxX && u.y >= viewMinY && u.y <= viewMaxY) ids.push(id);
+    if (localSlot === null) return [entityId];
+
+    const unitRef = state.units[entityId];
+    if (unitRef) {
+        if (unitRef.owner !== localSlot) return [entityId];
+        const ids: string[] = [];
+        for (const id of Object.keys(state.units)) {
+            const u = state.units[id]!;
+            if (u.owner !== localSlot || u.type !== unitRef.type) continue;
+            if (u.x >= viewMinX && u.x <= viewMaxX && u.y >= viewMinY && u.y <= viewMaxY) {
+                ids.push(id);
+            }
+        }
+        return ids;
     }
-    return ids;
+
+    const structureRef = state.structures[entityId];
+    if (structureRef) {
+        if (structureRef.owner !== localSlot) return [entityId];
+        const ids: string[] = [];
+        for (const id of Object.keys(state.structures)) {
+            const s = state.structures[id]!;
+            if (s.owner !== localSlot || s.type !== structureRef.type) continue;
+            if (s.x >= viewMinX && s.x <= viewMaxX && s.y >= viewMinY && s.y <= viewMaxY) {
+                ids.push(id);
+            }
+        }
+        return ids;
+    }
+
+    return [entityId];
 }
 
 /** All own battle units (engineers and structures excluded). Ctrl/Cmd+A. */

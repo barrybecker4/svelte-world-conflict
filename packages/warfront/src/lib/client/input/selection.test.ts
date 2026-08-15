@@ -7,7 +7,9 @@ import {
     pickInRect,
     pickSameTypeInView
 } from '$lib/client/input/selection';
+import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { makeStructureState } from '$lib/game/actions/makeStructureState';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 import type { VisionGrid } from '$lib/game/simulation/map/vision';
 
@@ -17,6 +19,26 @@ function firstUnit(state: WarfrontState, owner: number): UnitState {
 
 function firstStructure(state: WarfrontState, owner: number) {
     return Object.values(state.structures).find(s => s.owner === owner)!;
+}
+
+function addTestStructure(
+    state: WarfrontState,
+    owner: number,
+    type: StructureTypeId,
+    x: number,
+    y: number
+): StructureState {
+    const structure = makeStructureState({
+        id: `s_${type}_${state.nextEntityId++}`,
+        owner,
+        type,
+        x,
+        y,
+        hp: STRUCTURE_TYPES[type].maxHp,
+        buildProgress: 1
+    });
+    state.structures[structure.id] = structure;
+    return structure;
 }
 
 function emptyVision(cols: number, rows: number): VisionGrid {
@@ -157,6 +179,30 @@ describe('pickSameTypeInView', () => {
         expect(ids).toContain(engineers[0]!.id);
         expect(ids).toContain(engineers[1]!.id);
         expect(ids).not.toContain(engineers[2]!.id);
+    });
+
+    it('returns all own structures of the same type inside the viewport', () => {
+        const state = makeTestState(1);
+        const hq = firstStructure(state, 0);
+        const nearA = addTestStructure(state, 0, 'tower', hq.x + 80, hq.y);
+        const nearB = addTestStructure(state, 0, 'tower', hq.x + 120, hq.y);
+        const far = addTestStructure(state, 0, 'tower', hq.x + 900, hq.y + 900);
+        const arty = addTestStructure(state, 0, 'artillery', hq.x + 100, hq.y);
+
+        const ids = pickSameTypeInView(
+            state,
+            nearA.id,
+            0,
+            hq.x,
+            hq.y - 50,
+            hq.x + 200,
+            hq.y + 50
+        );
+        expect(ids).toContain(nearA.id);
+        expect(ids).toContain(nearB.id);
+        expect(ids).not.toContain(far.id);
+        expect(ids).not.toContain(arty.id);
+        expect(ids).not.toContain(hq.id);
     });
 });
 

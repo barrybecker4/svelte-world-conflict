@@ -6,6 +6,8 @@ import {
     installControllerTestEnv,
     makeRenderer
 } from '$lib/client/input/testing/testHarness';
+import { makeStructureState } from '$lib/game/actions/makeStructureState';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { WarfrontAction } from '$lib/game/actions/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { validatePlacement } from '$lib/game/simulation/map/placement';
@@ -121,6 +123,52 @@ describe('CommandController selection and orders', () => {
 
         expect(controller.selection.size).toBe(3);
         for (const eng of engineers) expect(controller.selection.has(eng.id)).toBe(true);
+    });
+
+    it('double-click selects all on-screen structures of the same type', () => {
+        for (const u of Object.values(state.units)) {
+            u.x = 10_000;
+            u.y = 10_000;
+        }
+        const a = makeStructureState({
+            id: 's_tower_a',
+            owner: 0,
+            type: 'tower',
+            x: 400,
+            y: 300,
+            hp: STRUCTURE_TYPES.tower.maxHp,
+            buildProgress: 1
+        });
+        const b = makeStructureState({
+            id: 's_tower_b',
+            owner: 0,
+            type: 'tower',
+            x: 450,
+            y: 310,
+            hp: STRUCTURE_TYPES.tower.maxHp,
+            buildProgress: 1
+        });
+        const arty = makeStructureState({
+            id: 's_arty',
+            owner: 0,
+            type: 'artillery',
+            x: 420,
+            y: 300,
+            hp: STRUCTURE_TYPES.artillery.maxHp,
+            buildProgress: 1
+        });
+        state.structures[a.id] = a;
+        state.structures[b.id] = b;
+        state.structures[arty.id] = arty;
+
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 400, clientY: 300 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 400, clientY: 300 });
+        dispatch(canvas, 'pointerdown', { button: 0, clientX: 450, clientY: 310 });
+        dispatch(win, 'pointerup', { button: 0, clientX: 450, clientY: 310 });
+
+        expect(controller.selection.has(a.id)).toBe(true);
+        expect(controller.selection.has(b.id)).toBe(true);
+        expect(controller.selection.has(arty.id)).toBe(false);
     });
 
     it('Ctrl/Cmd+A selects battle units and excludes engineers', () => {
