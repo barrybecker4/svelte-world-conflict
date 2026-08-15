@@ -19,6 +19,25 @@ export interface OverlayVisual {
 
 export type StructureOverlayMode = 'construction' | 'production' | 'shield' | 'none';
 
+interface OverlayDrawCache {
+    hpKey: number;
+    selected: boolean;
+    mode: StructureOverlayMode;
+    progressKey: number;
+    selectionDrawn: boolean;
+}
+
+const overlayCache = new WeakMap<object, OverlayDrawCache>();
+
+function cacheFor(visual: OverlayVisual): OverlayDrawCache {
+    let c = overlayCache.get(visual);
+    if (!c) {
+        c = { hpKey: -1, selected: false, mode: 'none', progressKey: -1, selectionDrawn: false };
+        overlayCache.set(visual, c);
+    }
+    return c;
+}
+
 /** Which structure chrome bar/ring to show (pure; used by overlay drawing + tests). */
 export function structureOverlayMode(s: StructureState): StructureOverlayMode {
     if (s.buildProgress < 1) return 'construction';
@@ -49,6 +68,11 @@ function applyDamageOverlay(visual: OverlayVisual, hpRatio: number, underConstru
     visual.damage.alpha = tier === 'mid' ? 0.95 : 1;
 }
 
+/** Quantize HP so we do not clear/redraw Graphics every tick for tiny float noise. */
+function hpKey(ratio: number): number {
+    return Math.round(Math.max(0, Math.min(1, ratio)) * 40);
+}
+
 export function updateUnitOverlay(
     visual: OverlayVisual,
     unit: UnitState,
@@ -60,14 +84,19 @@ export function updateUnitOverlay(
     const damaged = unit.hp < maxHp;
     applyDamageOverlay(visual, hpRatio, false);
     visual.hpBar.visible = damaged || opts.selected;
-    if (visual.hpBar.visible) {
+    const cache = cacheFor(visual);
+    const key = hpKey(hpRatio);
+    if (visual.hpBar.visible && cache.hpKey !== key) {
         drawHpBar(visual.hpBar, hpRatio, def.radius);
+        cache.hpKey = key;
     }
     visual.selection.visible = opts.selected;
-    if (opts.selected) {
+    if (opts.selected && (!cache.selectionDrawn || !cache.selected)) {
         visual.selection.clear();
         visual.selection.circle(0, 0, def.radius + 4).stroke({ width: 1.5, color: 0x86efac, alpha: 0.9 });
+        cache.selectionDrawn = true;
     }
+    cache.selected = opts.selected;
 }
 
 export function updateStructureOverlay(
@@ -83,46 +112,64 @@ export function updateStructureOverlay(
     visual.detail.alpha = underConstructionAlpha(s.buildProgress);
     applyDamageOverlay(visual, hpRatio, underConstruction);
 
-    visual.extras.clear();
     const mode = structureOverlayMode(s);
-    if (mode === 'construction') {
-        const w = def.radius * 1.6;
-        visual.extras
-            .rect(-w / 2, def.radius + 6, w, 5)
-            .fill(0x1f2937)
-            .rect(-w / 2, def.radius + 6, w * s.buildProgress, 5)
-            .fill(0xfbbf24)
-            .rect(-w / 2, def.radius + 6, w, 5)
-            .stroke({ width: 1, color: 0x0b1220 });
-    } else if (mode === 'production' && s.production) {
-        const w = def.radius * 1.6;
-        visual.extras
-            .rect(-w / 2, def.radius + 6, w, 4)
-            .fill(0x1f2937)
-            .rect(-w / 2, def.radius + 6, w * Math.min(1, s.production.progress), 4)
-            .fill(0x38bdf8);
-    } else if (mode === 'shield') {
-        const poolFrac = Math.max(0, Math.min(1, s.shieldPool / def.shieldPoolMax));
-        visual.extras
-            .circle(0, 0, def.shieldRadius)
-            .stroke({ width: 1.5, color: 0x5eead4, alpha: 0.25 + poolFrac * 0.35 });
-        const w = def.radius * 1.6;
-        visual.extras
-            .rect(-w / 2, def.radius + 6, w, 4)
-            .fill(0x1f2937)
-            .rect(-w / 2, def.radius + 6, w * poolFrac, 4)
-            .fill(0x5eead4);
+    const progressKey =
+        mode === 'construction'
+            ? Math.round(s.buildProgress * 40)
+            : mode === 'production' && s.production
+              ? Math.round(Math.min(1, s.production.progress) * 40)
+              : mode === 'shield'
+                ? Math.round(Math.max(0, Math.min(1, s.shieldPool / def.shieldPoolMax)) * 40)
+                : 0;
+
+    const cache = cacheFor(visual);
+    if (cache.mode !== mode || cache.progressKey !== progressKey) {
+        visual.extras.clear();
+        if (mode === 'construction') {
+            const w = def.radius * 1.6;
+            visual.extras
+                .rect(-w / 2, def.radius + 6, w, 5)
+                .fill(0x1f2937)
+                .rect(-w / 2, def.radius + 6, w * s.buildProgress, 5)
+                .fill(0xfbbf24)
+                .rect(-w / 2, def.radius + 6, w, 5)
+                .stroke({ width: 1, color: 0x0b1220 });
+        } else if (mode === 'production' && s.production) {
+            const w = def.radius * 1.6;
+            visual.extras
+                .rect(-w / 2, def.radius + 6, w, 4)
+                .fill(0x1f2937)
+                .rect(-w / 2, def.radius + 6, w * Math.min(1, s.production.progress), 4)
+                .fill(0x38bdf8);
+        } else if (mode === 'shield') {
+            const poolFrac = Math.max(0, Math.min(1, s.shieldPool / def.shieldPoolMax));
+            visual.extras
+                .circle(0, 0, def.shieldRadius)
+                .stroke({ width: 1.5, color: 0x5eead4, alpha: 0.25 + poolFrac * 0.35 });
+            const w = def.radius * 1.6;
+            visual.extras
+                .rect(-w / 2, def.radius + 6, w, 4)
+                .fill(0x1f2937)
+                .rect(-w / 2, def.radius + 6, w * poolFrac, 4)
+                .fill(0x5eead4);
+        }
+        cache.mode = mode;
+        cache.progressKey = progressKey;
     }
 
     const damaged = s.hp < maxHp && !underConstruction;
     visual.hpBar.visible = damaged || opts.selected;
-    if (visual.hpBar.visible) {
+    const key = hpKey(hpRatio);
+    if (visual.hpBar.visible && cache.hpKey !== key) {
         drawHpBar(visual.hpBar, hpRatio, def.radius);
+        cache.hpKey = key;
     }
 
     visual.selection.visible = opts.selected;
-    if (opts.selected) {
+    if (opts.selected && (!cache.selectionDrawn || !cache.selected)) {
         visual.selection.clear();
         visual.selection.circle(0, 0, def.radius + 6).stroke({ width: 2, color: 0x86efac, alpha: 0.9 });
+        cache.selectionDrawn = true;
     }
+    cache.selected = opts.selected;
 }

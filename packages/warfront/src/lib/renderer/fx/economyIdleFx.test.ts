@@ -22,11 +22,12 @@ describe('createEconomyIdleFx', () => {
         expect(createEconomyIdleFx('factory', 24, Texture.EMPTY)).toBeNull();
     });
 
-    it('builds extractor suction ring and mass motes', () => {
+    it('builds extractor suction rings and mass motes', () => {
         const fx = createEconomyIdleFx('extractor', 16, Texture.EMPTY);
         expect(fx).not.toBeNull();
         expect(fx!.sprites.length).toBe(7); // 6 motes + tip
-        expect(fx!.root.children).toContain(fx!.ring);
+        expect(fx!.rings.length).toBe(4);
+        expect(fx!.root.children).toContain(fx!.rings[0]!);
     });
 
     it('builds power plant orange core glow sprites', () => {

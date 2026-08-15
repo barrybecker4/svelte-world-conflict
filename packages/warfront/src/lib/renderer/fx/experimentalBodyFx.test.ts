@@ -43,24 +43,24 @@ function makeVisual(
 }
 
 describe('updateExperimentalBodyFx', () => {
-    it('clears chrome extras and hides glow in icon mode', () => {
+    it('hides glow in icon mode without clearing extras Graphics', () => {
         const { visual, extras, glow } = makeVisual('stormColossus');
         updateExperimentalBodyFx('e1', visual, 1, true, 0.5);
-        expect(extras.clear).toHaveBeenCalledOnce();
+        expect(extras.clear).not.toHaveBeenCalled();
         expect(glow.visible).toBe(false);
     });
 
     it('hides glow when root is not visible', () => {
         const { visual, extras, glow } = makeVisual('plasmaEngine', { rootVisible: false });
         updateExperimentalBodyFx('e2', visual, 1, false, 0);
-        expect(extras.clear).toHaveBeenCalledOnce();
+        expect(extras.clear).not.toHaveBeenCalled();
         expect(glow.visible).toBe(false);
     });
 
     it('hides glow when detail is hidden', () => {
         const { visual, extras, glow } = makeVisual('infernalHowitzer', { iconModeDetailVisible: false });
         updateExperimentalBodyFx('e3', visual, 1, false, 0);
-        expect(extras.clear).toHaveBeenCalledOnce();
+        expect(extras.clear).not.toHaveBeenCalled();
         expect(glow.visible).toBe(false);
     });
 

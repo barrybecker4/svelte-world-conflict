@@ -101,14 +101,12 @@ export function updateExperimentalBodyFx(
     const glow = visual.bodyGlow;
     const fx = visual.experimentalFx;
     if (iconMode || !visual.root.visible || !visual.detail.visible) {
-        visual.extras.clear();
         if (glow) glow.visible = false;
         if (fx) fx.root.visible = false;
         return;
     }
     if (fx) fx.root.visible = true;
-    visual.extras.clear();
-
+    // Do not clear/redraw extras Graphics each frame (Pixi v8 GPU buffer leak).
     const moving = Math.hypot(visual.curX - visual.prevX, visual.curY - visual.prevY) > 0.12;
     const phase = phaseOffset(id);
     const rate = moving ? 7 : 3.2;

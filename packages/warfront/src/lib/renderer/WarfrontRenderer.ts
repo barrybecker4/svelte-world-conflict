@@ -66,11 +66,15 @@ import { buildWorldTerrain } from '$lib/renderer/terrain/buildWorldTerrain';
 const CELL = WARFRONT_CONSTANTS.CELL_SIZE;
 /** Below this zoom entities switch to strategic icons. */
 const ICON_ZOOM = 0.32;
+/** Rebuild fading scorch texture at most this often. */
+const SCORCH_REBUILD_MS = 250;
+/** Cap live fading stamps so rebuild cost and GPU work stay bounded. */
+const MAX_SCORCH_STAMPS = 96;
+/** Recreate shared FX Graphics this often so Pixi clear/redraw cannot unbounded-grow buffers. */
+const FX_GRAPHICS_RECYCLE_MS = 2_000;
 /** Icons keep at least this many screen pixels of size. */
 const ICON_MIN_SCREEN = 10;
 const DECAL_RESOLUTION = 0.25;
-/** How often fading scorch marks are rebuilt onto the decal texture. */
-const SCORCH_REBUILD_MS = 250;
 
 interface Ghost {
     id: string;
@@ -121,6 +125,11 @@ export class WarfrontRenderer {
     private seenExplosions = new Set<string>();
     private scorchStamps: ScorchStamp[] = [];
     private lastScorchRebuildAt = 0;
+    private lastFxGraphicsRecycleAt = 0;
+    /** Empty container reused when clearing the fading scorch render-texture. */
+    private readonly emptyScorchClear = new Container();
+    /** Batch container for fading scorch stamps (single GPU render per rebuild). */
+    private readonly scorchBatch = new Container();
 
     private fogCanvas: HTMLCanvasElement | null = null;
     private fogDirty = true;
@@ -441,6 +450,10 @@ export class WarfrontRenderer {
                 addedFading = true;
             }
         }
+        if (this.scorchStamps.length > MAX_SCORCH_STAMPS) {
+            this.scorchStamps.splice(0, this.scorchStamps.length - MAX_SCORCH_STAMPS);
+            addedFading = true;
+        }
         if (addedFading && fadeMs !== null) this.rebuildScorchDecals(fadeMs);
         pruneSeenExplosions(this.seenExplosions, state.explosions);
     }
@@ -466,21 +479,35 @@ export class WarfrontRenderer {
         if (!this.decalTexture) return;
         const now = performance.now();
         this.scorchStamps = filterLiveScorchStamps(this.scorchStamps, now, fadeMs);
+        if (this.scorchStamps.length > MAX_SCORCH_STAMPS) {
+            this.scorchStamps.splice(0, this.scorchStamps.length - MAX_SCORCH_STAMPS);
+        }
         if (this.scorchStamps.length === 0) {
             this.app.renderer.render({
-                container: new Container(),
+                container: this.emptyScorchClear,
                 target: this.decalTexture,
                 clear: true
             });
             this.lastScorchRebuildAt = now;
             return;
         }
-        let clear = true;
+        // Single batched render — avoid N× renderer.render (was causing 100–250ms frames).
+        this.scorchBatch.removeChildren().forEach(c => c.destroy());
         for (const stamp of this.scorchStamps) {
-            const alpha = scorchFadeAlpha(stamp.stampedAt, now, fadeMs);
-            this.renderScorchStamp(stamp.x, stamp.y, stamp.scale, stamp.rotation, alpha, clear);
-            clear = false;
+            const sprite = new Sprite(this.scorchTexture);
+            sprite.anchor.set(0.5);
+            sprite.position.set(stamp.x * DECAL_RESOLUTION, stamp.y * DECAL_RESOLUTION);
+            sprite.scale.set(stamp.scale);
+            sprite.rotation = stamp.rotation;
+            sprite.alpha = scorchFadeAlpha(stamp.stampedAt, now, fadeMs);
+            this.scorchBatch.addChild(sprite);
         }
+        this.app.renderer.render({
+            container: this.scorchBatch,
+            target: this.decalTexture,
+            clear: true
+        });
+        this.scorchBatch.removeChildren().forEach(c => c.destroy());
         this.lastScorchRebuildAt = now;
     }
 
@@ -730,13 +757,21 @@ export class WarfrontRenderer {
     }
 
     private renderFx(state: WarfrontState, t: number, iconMode: boolean, fogOn: boolean): void {
+        const now = performance.now();
+        if (now - this.lastFxGraphicsRecycleAt >= FX_GRAPHICS_RECYCLE_MS) {
+            this.fxLayer.removeChild(this.fxGraphics);
+            this.fxGraphics.destroy();
+            this.fxGraphics = new Graphics();
+            this.fxLayer.addChild(this.fxGraphics);
+            this.lastFxGraphicsRecycleAt = now;
+        }
         const g = this.fxGraphics;
         g.clear();
         const fog = { fogOn, vision: this.vision, localSlot: this.localSlot };
         drawBuildBeams(g, state, {
             ...fog,
             iconMode,
-            nowSec: performance.now() * 0.001,
+            nowSec: now * 0.001,
             resolvePos: (id, x, y) => interpolatedPos(this.visuals.get(id), x, y, t)
         });
         drawTracers(g, state.tracers, { ...fog, iconMode });

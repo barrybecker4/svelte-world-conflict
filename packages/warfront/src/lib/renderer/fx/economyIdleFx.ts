@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
 import { glowSprite } from '$lib/renderer/fx/glowSprite';
 import { phaseOffset } from '$lib/renderer/fx/phaseOffset';
 
@@ -9,10 +9,12 @@ export const POWER_CORE_ORANGE = 0xff9a3c;
 export const POWER_CORE_HOT = 0xffe08a;
 
 const EXTRACTOR_MOTE_COUNT = 6;
+const EXTRACTOR_RING_COUNT = 4;
 
 export interface EconomyIdleFxBundle {
     root: Container;
-    ring: Graphics;
+    /** Expanding suction rings (sprites — never clear/redraw Graphics). */
+    rings: Sprite[];
     sprites: Sprite[];
 }
 
@@ -34,13 +36,17 @@ export function createEconomyIdleFx(
     if (type !== 'extractor' && type !== 'powerPlant') return null;
 
     const root = new Container();
-    const ring = new Graphics();
-    root.addChild(ring);
-
+    const rings: Sprite[] = [];
     const sprites: Sprite[] = [];
     const r = radius;
 
     if (type === 'extractor') {
+        // Pre-built ring sprites: animate scale/alpha only (avoids Pixi Graphics clear leaks).
+        for (let i = 0; i < EXTRACTOR_RING_COUNT; i++) {
+            const ring = glowSprite(glowTexture, MASS_IDLE_TINT, (r * 0.5) / 64, 0, r * 0.08, 0);
+            root.addChild(ring);
+            rings.push(ring);
+        }
         for (let i = 0; i < EXTRACTOR_MOTE_COUNT; i++) {
             const mote = glowSprite(glowTexture, MASS_IDLE_TINT, (r * 0.28) / 64, 0, 0, 0);
             root.addChild(mote);
@@ -57,7 +63,7 @@ export function createEconomyIdleFx(
         sprites.push(halo, core);
     }
 
-    return { root, ring, sprites };
+    return { root, rings, sprites };
 }
 
 /** Animate extraction suction / reactor pulse while the structure is visible at detail LOD. */
@@ -98,18 +104,21 @@ function updateExtractorIdle(
     const speed = boosted ? 1.25 : 1;
     const beat = 0.5 + 0.5 * Math.sin(nowSec * 2.1 * speed + phase);
     const alphaMul = boosted ? 1.35 : 1;
+    const ringCount = boosted ? EXTRACTOR_RING_COUNT : EXTRACTOR_RING_COUNT - 1;
 
-    fx.ring.clear();
-    const ringCount = boosted ? 4 : 3;
-    for (let i = 0; i < ringCount; i++) {
+    for (let i = 0; i < fx.rings.length; i++) {
+        const ring = fx.rings[i]!;
+        if (i >= ringCount) {
+            ring.visible = false;
+            continue;
+        }
+        ring.visible = true;
         const cycle = (nowSec * 0.85 * speed + phase * 0.15 + i / ringCount) % 1;
         const t = 1 - cycle;
         const rr = r * (0.35 + 0.7 * t);
-        fx.ring.circle(0, r * 0.08, rr).stroke({
-            width: boosted ? 1.35 : 1.1,
-            color: MASS_IDLE_TINT,
-            alpha: (0.08 + 0.14 * beat) * (1 - cycle) * (0.55 + 0.45 * t) * alphaMul
-        });
+        // glowTexture is 64px; map world radius to sprite scale.
+        ring.scale.set((rr * 2) / 64);
+        ring.alpha = (0.08 + 0.14 * beat) * (1 - cycle) * (0.55 + 0.45 * t) * alphaMul;
     }
 
     const tip = fx.sprites[fx.sprites.length - 1];
@@ -142,7 +151,6 @@ function updatePowerPlantIdle(
     phase: number,
     boosted: boolean
 ): void {
-    fx.ring.clear();
     const speed = boosted ? 1.35 : 1;
     const pulse = 0.5 + 0.5 * Math.sin(nowSec * 2.6 * speed + phase);
     const r = radius;

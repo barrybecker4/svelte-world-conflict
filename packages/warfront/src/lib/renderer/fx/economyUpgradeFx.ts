@@ -1,7 +1,12 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { drawExtractorUpgradeStructure } from '$lib/renderer/fx/economy/drawExtractorUpgrade';
 import { drawPowerPlantUpgradeStructure } from '$lib/renderer/fx/economy/drawPowerPlantUpgrade';
-import { drawIconUpgradeMark, drawUpgradeRing } from '$lib/renderer/fx/economy/drawUpgradeRing';
+import {
+    animateIconUpgradeMark,
+    animateUpgradeRing,
+    buildIconUpgradeMark,
+    buildUpgradeRing
+} from '$lib/renderer/fx/economy/drawUpgradeRing';
 import {
     ENERGY_UPGRADE_CORE,
     ENERGY_UPGRADE_HOT,
@@ -58,6 +63,7 @@ export function createEconomyUpgradeFx(
 
     if (type === 'extractor') {
         drawExtractorUpgradeStructure(structure, r);
+        buildUpgradeRing(ring, type, r);
         const spots: Array<{ x: number; y: number; scale: number; tint: number; alpha?: number }> = [
             { x: 0, y: -r * 0.02, scale: (r * 0.7) / 64, tint: MASS_UPGRADE_HOT, alpha: 0.5 },
             { x: 0, y: -r * 0.02, scale: (r * 0.38) / 64, tint: MASS_UPGRADE_GLOW, alpha: 0.55 }
@@ -79,6 +85,7 @@ export function createEconomyUpgradeFx(
         }
     } else {
         drawPowerPlantUpgradeStructure(structure, r);
+        buildUpgradeRing(ring, type, r);
         const spots: Array<{ x: number; y: number; scale: number; tint: number; alpha?: number }> = [
             { x: 0, y: -r * 0.02, scale: (r * 0.95) / 64, tint: ENERGY_UPGRADE_CORE, alpha: 0.42 },
             { x: 0, y: -r * 0.02, scale: (r * 0.45) / 64, tint: ENERGY_UPGRADE_HOT, alpha: 0.4 },
@@ -95,6 +102,7 @@ export function createEconomyUpgradeFx(
     }
 
     const iconMark = new Graphics();
+    buildIconUpgradeMark(iconMark, type, r);
     iconMark.visible = false;
 
     return { root, structure, ring, cores, iconMark };
@@ -173,12 +181,11 @@ export function updateEconomyUpgradeFx(
     if (iconMode) {
         fx.root.visible = false;
         fx.iconMark.visible = true;
-        drawIconUpgradeMark(fx.iconMark, visual.type, visual.radius, beat);
+        animateIconUpgradeMark(fx.iconMark, beat);
         return;
     }
 
     fx.iconMark.visible = false;
-    fx.iconMark.clear();
     fx.root.visible = true;
 
     for (let i = 0; i < fx.cores.length; i++) {
@@ -188,5 +195,5 @@ export function updateEconomyUpgradeFx(
         core.alpha = 0.32 + 0.38 * local;
     }
 
-    drawUpgradeRing(fx.ring, visual.type, visual.radius, nowSec, phase, beat);
+    animateUpgradeRing(fx.ring, visual.type, nowSec, phase, beat);
 }
