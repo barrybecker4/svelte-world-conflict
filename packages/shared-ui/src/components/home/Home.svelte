@@ -97,6 +97,7 @@
                 <Button
                     variant={hasOpenGames ? 'ghost' : 'primary'}
                     size="lg"
+                    data-testid="configure-new-game-btn"
                     onclick={() => onConfigureNewGame?.()}
                 >
                     Configure new game

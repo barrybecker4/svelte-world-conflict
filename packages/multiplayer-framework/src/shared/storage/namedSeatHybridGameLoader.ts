@@ -18,8 +18,25 @@ export type NamedSeatHybridGameLoaderConfig<TGame extends NamedSeatHybridGameRec
     onRemoteLoadFailed?: (gameId: string, error: unknown) => void;
 };
 
+function hasPlayerRoster(game: NamedSeatHybridGameRecord | null | undefined): boolean {
+    return Array.isArray((game as { players?: unknown } | null | undefined)?.players);
+}
+
+/** Prefer a PENDING record that still has seats when the newer/DO copy is incomplete. */
+function preferPendingWithRoster<TGame extends NamedSeatHybridGameRecord>(
+    preferred: TGame,
+    fallback: TGame | null
+): TGame {
+    if (hasPlayerRoster(preferred) || !fallback || !hasPlayerRoster(fallback)) {
+        return preferred;
+    }
+    return fallback;
+}
+
 /**
  * Prefer newer PENDING by lastUpdateAt; Shared store wins on tie.
+ * If the winner lacks `players` but the other PENDING has them, keep the rostered copy
+ * (avoids join crashes on incomplete DO reads).
  */
 export function pickNewerPending<TGame extends NamedSeatHybridGameRecord>(
     kvGame: TGame | null,
@@ -29,9 +46,13 @@ export function pickNewerPending<TGame extends NamedSeatHybridGameRecord>(
     const remotePending = remoteGame?.status === 'PENDING' ? remoteGame : null;
     if (!kvPending) return remotePending;
     if (!remotePending) return kvPending;
-    if (remotePending.lastUpdateAt > kvPending.lastUpdateAt) return remotePending;
-    if (kvPending.lastUpdateAt > remotePending.lastUpdateAt) return kvPending;
-    return remotePending;
+    if (remotePending.lastUpdateAt > kvPending.lastUpdateAt) {
+        return preferPendingWithRoster(remotePending, kvPending);
+    }
+    if (kvPending.lastUpdateAt > remotePending.lastUpdateAt) {
+        return preferPendingWithRoster(kvPending, remotePending);
+    }
+    return preferPendingWithRoster(remotePending, kvPending);
 }
 
 /**

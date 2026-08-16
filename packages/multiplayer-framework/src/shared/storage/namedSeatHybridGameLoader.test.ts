@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     createNamedSeatHybridGameLoader,
     mergeNamedSeatKvAndRemote,
+    pickNewerPending,
     resolveNamedSeatLobbyGame,
     type NamedSeatHybridGameRecord
 } from './namedSeatHybridGameLoader';
@@ -62,9 +63,33 @@ describe('mergeNamedSeatKvAndRemote', () => {
         expect(mergeNamedSeatKvAndRemote(kv, remote)).toBe(remote);
     });
 
+    it('prefers KV PENDING when newer DO PENDING has no players roster', () => {
+        const kv = game('PENDING', 10) as TestGame & { players: { slotIndex: number; name: string }[] };
+        kv.players = [{ slotIndex: 0, name: 'Host' }];
+        const remote = game('PENDING', 100);
+        expect(mergeNamedSeatKvAndRemote(kv, remote)).toBe(kv);
+    });
+
     it('falls back to DO when KV is missing', () => {
         const remote = game('ACTIVE', 100);
         expect(mergeNamedSeatKvAndRemote(null, remote)).toBe(remote);
+    });
+});
+
+describe('pickNewerPending', () => {
+    it('keeps rostered PENDING when the newer copy lacks players', () => {
+        const kv = game('PENDING', 10) as TestGame & { players: { slotIndex: number }[] };
+        kv.players = [{ slotIndex: 0 }];
+        const remote = game('PENDING', 99);
+        expect(pickNewerPending(kv, remote)).toBe(kv);
+    });
+
+    it('still prefers newer PENDING when both have players', () => {
+        const kv = game('PENDING', 10) as TestGame & { players: { slotIndex: number }[] };
+        kv.players = [{ slotIndex: 0 }];
+        const remote = game('PENDING', 99) as TestGame & { players: { slotIndex: number }[] };
+        remote.players = [{ slotIndex: 0 }, { slotIndex: 1 }];
+        expect(pickNewerPending(kv, remote)).toBe(remote);
     });
 });
 

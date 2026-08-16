@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
     import type { Snippet } from 'svelte';
     import Button from '../ui/Button.svelte';
     import BackToGamesLink from '../ui/BackToGamesLink.svelte';
@@ -24,20 +25,47 @@
         onsubmit,
         footer
     }: Props = $props();
+
+    let formEl = $state<HTMLFormElement | null>(null);
+    let hydrated = $state(false);
+
+    onMount(() => {
+        hydrated = true;
+    });
+
+    function readName(): string {
+        // Prefer DOM value so Playwright fill / lagged $bindable still submit.
+        const input = formEl?.elements.namedItem('name');
+        const raw =
+            input && typeof input === 'object' && 'value' in input
+                ? String((input as HTMLInputElement).value)
+                : playerName;
+        return raw.trim();
+    }
+
+    function submitName() {
+        const trimmed = readName();
+        if (trimmed) onsubmit(trimmed);
+    }
 </script>
 
-<div class="name-gate" data-testid="name-gate-screen">
+<div class="name-gate" data-testid="name-gate-screen" data-hydrated={hydrated ? 'true' : 'false'}>
     <div class="name-gate-back">
         <BackToGamesLink />
     </div>
     <h1>{gameTitle}</h1>
     <p>{prompt}</p>
+    <!--
+      Use type="button" (not submit) so a pre-hydration Playwright click cannot
+      native-GET navigate to /?name=... and wipe the SPA state.
+    -->
     <form
         class="name-form"
+        bind:this={formEl}
+        action="#"
         onsubmit={e => {
             e.preventDefault();
-            const trimmed = playerName.trim();
-            if (trimmed) onsubmit(trimmed);
+            submitName();
         }}
     >
         <input
@@ -48,7 +76,14 @@
             {maxlength}
             data-testid="player-name-input"
         />
-        <Button variant="primary" type="submit" data-testid="player-name-submit">Continue</Button>
+        <Button
+            variant="primary"
+            type="button"
+            data-testid="player-name-submit"
+            onclick={() => submitName()}
+        >
+            Continue
+        </Button>
     </form>
     {#if footer}
         {@render footer()}

@@ -51,7 +51,12 @@ export function createPlaywrightConfig(options: PlaywrightGameConfig = {}): Play
             timeout: devServerTimeout,
             stdout: 'pipe',
             stderr: 'pipe',
-            env: options.devServerEnv
+            env: {
+                ...options.devServerEnv,
+                // Games that read PW_E2E can disable Vite HMR so mid-test reloads
+                // (playwright-report / shared-ui watch) do not wipe client state.
+                PW_E2E: '1'
+            }
         },
         {
             command: 'npx wrangler dev',

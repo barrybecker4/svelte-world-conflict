@@ -59,19 +59,27 @@ export async function createTttGame(
 export async function joinTttGame(page: Page, gameId: string, playerName: string): Promise<void> {
     await page.goto('/');
 
-    const joinRes = await page.request.post(`/api/game/${gameId}/join`, {
-        data: { playerName },
-        timeout: 10000
-    });
-
-    const joinJson = (await joinRes.json()) as {
+    let joinRes: Awaited<ReturnType<Page['request']['post']>> | undefined;
+    let joinJson: {
         player?: { slotIndex: number; name: string };
         gameStarted?: boolean;
         game?: { status: string };
         error?: string;
-    };
+    } = {};
 
-    if (!joinRes.ok() || !joinJson.player) {
+    // Retry briefly when hybrid storage returns an incomplete roster (503).
+    for (let attempt = 0; attempt < 5; attempt++) {
+        joinRes = await page.request.post(`/api/game/${gameId}/join`, {
+            data: { playerName },
+            timeout: 10000
+        });
+        joinJson = (await joinRes.json()) as typeof joinJson;
+        if (joinRes.ok() && joinJson.player) break;
+        if (joinRes.status() !== 503) break;
+        await page.waitForTimeout(200 * (attempt + 1));
+    }
+
+    if (!joinRes?.ok() || !joinJson.player) {
         throw new Error(`Tic-tac-toe join failed: ${JSON.stringify(joinJson)}`);
     }
 

@@ -13,6 +13,23 @@ export default defineConfig({
     define: {
         __APP_VERSION__: JSON.stringify(pkg.version)
     },
+    server: {
+        // E2E: disable file watching/HMR entirely — otherwise artifact writes or
+        // shared-ui edits full-reload the page and wipe name-gate state mid-test.
+        ...(process.env.PW_E2E === '1'
+            ? { hmr: false, watch: null }
+            : {
+                  watch: {
+                      ignored: [
+                          '**/playwright-report/**',
+                          '**/test-results/**',
+                          '**/.wrangler/**',
+                          '**/blob-report/**',
+                          '**/tests/**'
+                      ]
+                  }
+              })
+    },
     resolve: {
         alias: {
             'multiplayer-framework/shared': resolve(__dirname, '../multiplayer-framework/dist/shared/index.js'),

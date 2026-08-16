@@ -98,6 +98,15 @@ export function createNamedSeatJoinHandler<TPlatform, TGame extends PendingNamed
                         };
                     }
 
+                    // Hybrid KV/DO reads can briefly return a record without roster (incomplete remote).
+                    if (!Array.isArray(game.players)) {
+                        return {
+                            outcome: 'fail',
+                            error: 'Game roster unavailable',
+                            statusCode: 503
+                        };
+                    }
+
                     const validation = validatePlayerNameNotDuplicate(
                         playerName,
                         game.players.filter(p => p.name) as PlayerLike[]
