@@ -157,10 +157,17 @@ test.describe('Multi-Human Player Tests', () => {
             await waitForTurnStart(player2Page, TEST_PLAYERS.PLAYER2);
             await endTurn(player2Page);
 
-            // AI should take turns now - wait for turn to come back to a human
-            // Use polling instead of fixed wait
-            const turnIndicator = player1Page.getByTestId('current-turn-player');
-            await expect(turnIndicator).toContainText(/TestPlayer/, { timeout: 10000 });
+            // AI fills remaining open slots (Amber, Lavender). endTurn returns once the
+            // indicator leaves P2 (often mid-AI replay), so wait for the full AI cycle
+            // to finish and return to Player 1 on both clients.
+            await Promise.all(
+                [player1Page, player2Page].map(page =>
+                    expect(page.getByTestId('current-turn-player')).toContainText(
+                        TEST_PLAYERS.PLAYER1,
+                        { timeout: TIMEOUTS.AI_TURN }
+                    )
+                )
+            );
         } finally {
             await context1.close();
             await context2.close();
