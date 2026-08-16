@@ -59,7 +59,7 @@
         "vitest": "4.1.10"
     },
     "dependencies": {
-        "@cloudflare/workers-types": "^4.20260702.1",
+        "@cloudflare/workers-types": "^5.20260816.1",
         "@dnd/game-core": "*",
         "marked": "^18.0.5",
         "multiplayer-framework": "*",

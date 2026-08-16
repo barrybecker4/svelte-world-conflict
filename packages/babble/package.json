@@ -40,7 +40,7 @@
         "vitest": "4.1.10"
     },
     "dependencies": {
-        "@cloudflare/workers-types": "^4.20260702.1",
+        "@cloudflare/workers-types": "^5.20260816.1",
         "multiplayer-framework": "*",
         "shared-ui": "*",
         "word-dictionary": "*",

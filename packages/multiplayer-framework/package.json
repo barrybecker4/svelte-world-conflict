@@ -30,7 +30,7 @@
         "seedrandom": "^3.0.5"
     },
     "devDependencies": {
-        "@cloudflare/workers-types": "^4.20260702.1",
+        "@cloudflare/workers-types": "^5.20260816.1",
         "@types/seedrandom": "^3.0.8",
         "typescript": "6.0.3",
         "vitest": "4.1.10",
