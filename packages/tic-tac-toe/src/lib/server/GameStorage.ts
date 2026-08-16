@@ -126,13 +126,14 @@ export class GameStorage {
             games: [],
             lastUpdated: Date.now()
         };
+        const players = Array.isArray(game.players) ? game.players : [];
         const info: OpenGameInfo = {
             gameId: game.gameId,
             status: game.status,
             createdAt: game.createdAt,
-            playerCount: game.players.filter(p => p.name).length,
-            maxPlayers: game.players.length,
-            players: game.players
+            playerCount: players.filter(p => p.name).length,
+            maxPlayers: players.length,
+            players
         };
         const idx = current.games.findIndex(g => g.gameId === game.gameId);
         if (idx >= 0) current.games[idx] = info;
@@ -143,7 +144,7 @@ export class GameStorage {
 
     private async removeFromOpenGamesList(gameId: string): Promise<void> {
         const current = await this.kv.get<OpenGamesList>(OPEN_GAMES_KEY);
-        if (!current) return;
+        if (!current || !Array.isArray(current.games)) return;
         current.games = current.games.filter(g => g.gameId !== gameId);
         current.lastUpdated = Date.now();
         await this.kv.put(OPEN_GAMES_KEY, current);

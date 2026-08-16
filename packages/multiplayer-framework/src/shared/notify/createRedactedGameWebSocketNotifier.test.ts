@@ -62,7 +62,7 @@ describe('createRedactedGameWebSocketNotifier', () => {
         await notifier.notifyLobbyRosterChange(game, false);
 
         expect(gameUpdate).toHaveBeenCalledWith('g1', { id: 'g1' });
-        expect(lobbyGameUpdated).toHaveBeenCalledWith({ id: 'g1' });
+        expect(lobbyGameUpdated).toHaveBeenCalledWith(game);
         expect(gameStarted).not.toHaveBeenCalled();
         expect(lobbyGameRemoved).not.toHaveBeenCalled();
     });

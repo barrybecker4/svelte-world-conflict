@@ -2,7 +2,7 @@
 
 Smoke tests use three local servers (started automatically by Playwright):
 
-1. **Pages app** — `dev:wrangler:e2e` on port **5177** (Vite on 5176 + wrangler proxy; global setup runs `npm run build:server` so functions match). Cloudflare Pages deploy builds skip Playwright (`CF_PAGES=1`); use this stack for local `build:ci` / GitHub Actions.
+1. **Pages app** — `dev:wrangler:e2e` on port **5177** (dist-only wrangler; global setup runs `npm run build:server` so `dist/` exists before Playwright waits on `/`). Cloudflare Pages deploy builds skip Playwright (`CF_PAGES=1`); use this stack for local `build:ci` / GitHub Actions.
 2. **Multiplayer worker** — port **8787**
 3. **Session worker** — `dev:depths-session:e2e` on port **8788** (stub LLM via wrangler `--var`, not `.dev.vars`)
 

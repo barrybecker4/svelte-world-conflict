@@ -67,7 +67,11 @@ export function createRedactedGameWebSocketNotifier<TGame extends { gameId: stri
                             options.wrapStartedPayload ? startedPayload(gameState) : gameState
                         )
                 },
-                lobbyNotifier
+                lobbyNotifier: {
+                    // Prefer full GameRecord for lobby summary (not wire state alone).
+                    lobbyGameUpdated: async () => lobbyNotifier.lobbyGameUpdated(game),
+                    lobbyGameRemoved: id => lobbyNotifier.lobbyGameRemoved(id)
+                }
             });
         },
 
