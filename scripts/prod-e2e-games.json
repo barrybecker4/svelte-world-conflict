@@ -1,0 +1,69 @@
+{
+  "description": "Catalog games for production smoke e2e (excludes depths-and-dragons and mastery-quest).",
+  "games": [
+    {
+      "package": "world-conflict",
+      "baseURL": "https://world-conflict.barrybecker4.org"
+    },
+    {
+      "package": "galactic-conflict",
+      "baseURL": "https://galactic-conflict.barrybecker4.org"
+    },
+    {
+      "package": "warfront",
+      "baseURL": "https://warfront.barrybecker4.org"
+    },
+    {
+      "package": "into-the-singularity",
+      "baseURL": "https://into-the-singularity.barrybecker4.org"
+    },
+    {
+      "package": "galactopoly",
+      "baseURL": "https://galactopoly.barrybecker4.org"
+    },
+    {
+      "package": "quantum-tic-tac-toe",
+      "baseURL": "https://quantum-tic-tac-toe.barrybecker4.org"
+    },
+    {
+      "package": "capablanca-shogi",
+      "baseURL": "https://capablanca-shogi.barrybecker4.org"
+    },
+    {
+      "package": "babble",
+      "baseURL": "https://babble.barrybecker4.org"
+    },
+    {
+      "package": "fermi-showdown",
+      "baseURL": "https://fermi-showdown.barrybecker4.org"
+    },
+    {
+      "package": "boggle",
+      "baseURL": "https://word-shake.barrybecker4.org"
+    },
+    {
+      "package": "sudoku-race",
+      "baseURL": "https://sudoku-race.barrybecker4.org"
+    },
+    {
+      "package": "matchwise",
+      "baseURL": "https://matchwise.barrybecker4.org"
+    },
+    {
+      "package": "tank-battle",
+      "baseURL": "https://tank-battle.barrybecker4.org"
+    },
+    {
+      "package": "space-war",
+      "baseURL": "https://space-war.barrybecker4.org"
+    },
+    {
+      "package": "snake",
+      "baseURL": "https://snake.barrybecker4.org"
+    },
+    {
+      "package": "web-hockey",
+      "baseURL": "https://web-hockey.barrybecker4.org"
+    }
+  ]
+}

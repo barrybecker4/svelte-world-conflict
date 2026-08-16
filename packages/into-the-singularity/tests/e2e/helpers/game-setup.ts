@@ -9,6 +9,7 @@ import {
 import { navigateToGame, startGameFromWaitingRoom } from 'e2e-shared/helpers/navigation';
 import { expect } from 'playwright/test';
 import { MINIMAL_GAME_CONFIG, MINIMAL_PLAYER_SETUP, TIMEOUTS } from '../fixtures/test-data';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 export async function createSingularityGame(
     page: Page,
@@ -57,6 +58,8 @@ export async function createSingularityGame(
     if (!response.ok() || !json.gameId || json.playerId === undefined) {
         throw new Error(`Singularity game creation failed: ${JSON.stringify(json)}`);
     }
+
+    trackCreatedGame(json.gameId);
 
     await page.goto('/');
     await page.evaluate(

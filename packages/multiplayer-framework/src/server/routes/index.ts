@@ -1,4 +1,5 @@
 export * from './adminStats';
+export * from './e2eCleanup';
 export * from './openGames';
 export * from './gameStateGet';
 export * from './feedbackRoute';

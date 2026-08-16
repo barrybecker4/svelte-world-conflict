@@ -277,34 +277,34 @@ curl -X POST https://multiplayer-games-websocket.barrybecker4.workers.dev/notify
 
 ### 3. Test Game Deployment (Automated E2E Tests)
 
-**Local / CI smoke tests** (lobby → play for all seven games): see [docs/E2E.md](docs/E2E.md). CI runs `npm run test:e2e:smoke` when shared code changes.
+**Local / CI smoke tests** (lobby → play): see [docs/E2E.md](docs/E2E.md). CI runs `npm run test:e2e:smoke` when shared code changes.
 
-**Production smoke** (world-conflict and galactopoly have production configs):
+**Production smoke** (all catalog games on `*.barrybecker4.org`):
 
 ```bash
-cd packages/world-conflict
-npx playwright test smoke --config=playwright.config.production.ts
+export E2E_CLEANUP_SECRET='your-long-secret'   # same secret as each Pages project
+npm run test:e2e:prod:smoke
+# or one game:
+npm run test:e2e:prod:smoke:one -- world-conflict
 ```
 
-Full production suites:
+Set `E2E_CLEANUP_SECRET` on each catalog Cloudflare Pages project so tests can `DELETE /api/e2e/cleanup` after themselves. Allowlist: [`scripts/prod-e2e-games.json`](scripts/prod-e2e-games.json). Details: [docs/E2E.md](docs/E2E.md#production-smoke-catalog-games).
+
+Per-package full production suite (where configured):
 
 ```bash
-cd packages/world-conflict
-npx playwright test --config=playwright.config.production.ts
+npm run test:e2e:prod -w world-conflict
 ```
 
 This will:
 - Run e2e tests against the deployed app
 - Test multiplayer functionality with real WebSocket connections
-- Verify game logic, turn order, AI players, and more
-- Create real game data in your production KV storage
+- Create real game data in production KV/DO storage (cleaned up when `E2E_CLEANUP_SECRET` is set)
 
 **Tips:**
-- Use `--headed` flag to watch tests execute
-- Use `--ui` flag for interactive debugging
-- Run smoke only: `npx playwright test smoke --config=playwright.config.production.ts`
-- Run specific test files: `npx playwright test tests/e2e/single-human-ai.spec.ts --config=playwright.config.production.ts`
-- See `packages/world-conflict/tests/e2e/README.md` and `docs/E2E.md` for more options
+- Use `--headed` via `npx playwright test smoke --config=playwright.config.production.ts --headed` inside a package
+- Override URL: `BASE_URL=https://… npm run test:e2e:prod:smoke -w <package>`
+- See `docs/E2E.md` for the full matrix and report paths
 
 ### 4. Check Logs
 

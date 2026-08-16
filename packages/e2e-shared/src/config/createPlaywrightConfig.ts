@@ -114,6 +114,25 @@ export function createProductionPlaywrightConfig(
 
     const packageRoot = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 
+    const reportDir = process.env.PROD_E2E_REPORT_DIR;
+    const prodMatrix = process.env.PROD_E2E === '1';
+
+    let reporter: PlaywrightTestConfig['reporter'];
+    if (prodMatrix) {
+        reporter = [['list'], ['html', { open: 'never', outputFolder: reportDir || 'playwright-report' }]];
+        if (reportDir) {
+            reporter = [
+                ['list'],
+                ['html', { open: 'never', outputFolder: reportDir }],
+                ['json', { outputFile: `${reportDir}/results.json` }]
+            ];
+        }
+    } else if (process.env.CI) {
+        reporter = [['github'], ['html', { open: 'never' }]];
+    } else {
+        reporter = [['html', { open: 'always' }]];
+    }
+
     return defineConfig({
         testDir,
         globalTeardown: path.join(packageRoot, 'src/global-teardown.ts'),
@@ -121,7 +140,7 @@ export function createProductionPlaywrightConfig(
         forbidOnly: !!process.env.CI,
         retries: process.env.CI ? 2 : 0,
         workers: 1,
-        reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['html', { open: 'always' }]],
+        reporter,
         use: {
             baseURL,
             trace: 'on-first-retry',

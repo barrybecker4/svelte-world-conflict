@@ -1,6 +1,7 @@
 import { expect } from 'playwright/test';
 import type { Page } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 const CREATOR_STORAGE_KEY = 'galactopoly_creator';
 
@@ -63,6 +64,8 @@ export async function createGameWithSeed(
     if (!response.gameId || !response.player) {
         throw new Error(`Game creation failed: ${JSON.stringify(response)}`);
     }
+
+    trackCreatedGame(response.gameId);
 
     await page.evaluate(
         ({ storageKey, gameId, player, pName }) => {

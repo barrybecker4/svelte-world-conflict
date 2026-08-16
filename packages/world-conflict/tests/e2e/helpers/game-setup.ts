@@ -1,6 +1,7 @@
 import { expect } from 'playwright/test';
 import type { Page } from '@playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 export { navigateToGame } from 'e2e-shared/helpers/navigation';
 
@@ -571,6 +572,8 @@ export async function createGameWithSeed(
             `API response missing gameState. Keys: ${response._debug_keys?.join(', ')}, hasGameState: ${response._debug_hasGameState}, apiVersion: ${response._apiVersion || 'NOT SET (old API)'}`
         );
     }
+
+    trackCreatedGame(response.gameId);
 
     // saveGameCreator() uses the single wc_creator key (see clientStorage.ts)
     await saveWorldConflictCreator(page, response.gameId, response.player, true);

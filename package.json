@@ -42,6 +42,8 @@
     "test:e2e:concurrent": "node scripts/run-workspace-script-sequentially.mjs test:e2e:concurrent",
     "test:e2e:waiting-room": "node scripts/run-workspace-script-sequentially.mjs test:e2e:waiting-room",
     "test:e2e:shared": "npm run test:e2e:smoke --workspaces --if-present",
+    "test:e2e:prod:smoke": "node scripts/run-prod-e2e.mjs",
+    "test:e2e:prod:smoke:one": "node scripts/run-prod-e2e.mjs",
     "format": "prettier --write packages",
     "lint": "prettier --check packages && eslint .",
     "check": "npm run check --workspaces --if-present"

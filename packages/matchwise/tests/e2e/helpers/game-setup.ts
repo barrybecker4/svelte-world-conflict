@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { navigateToGame } from 'e2e-shared/helpers/navigation';
 import { expect } from 'playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 const GAME_PREFIX = 'matchwise_';
 
@@ -28,6 +29,8 @@ export async function createMatchwiseGame(
     if (!response.ok() || !json.gameId) {
         throw new Error(`Matchwise game creation failed: ${JSON.stringify(json)}`);
     }
+
+    trackCreatedGame(json.gameId);
 
     const slotIndex = json.playerSlotIndex ?? json.player?.slotIndex ?? 0;
     await page.goto('/');

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
 import { expectWaitingRoomOrGameInterface } from 'e2e-shared/helpers/concurrentJoin';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 const CREATOR_KEY = 'sw_creator';
 
@@ -60,6 +61,8 @@ export async function createSpaceWarGameViaApi(
     if (!response.ok() || !json.gameId || !json.player) {
         throw new Error(`Space War game creation failed: ${JSON.stringify(json)}`);
     }
+
+    trackCreatedGame(json.gameId);
 
     await page.goto('/');
     await setSpaceWarCreatorStorage(page, json.gameId, json.player, true);

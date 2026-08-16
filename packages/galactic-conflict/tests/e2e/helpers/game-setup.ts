@@ -7,6 +7,7 @@ import {
     waitForAllGamesToLoad,
     getGameIdFromUrl
 } from 'e2e-shared/helpers/navigation';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 export { waitForWaitingRoomOrGameInterface, startGameFromWaitingRoom, waitForAllGamesToLoad, getGameIdFromUrl };
 
@@ -75,6 +76,7 @@ export async function createGameWithSeed(
         throw new Error(`Game creation failed: ${JSON.stringify(response)}`);
     }
 
+    trackCreatedGame(response.gameId);
     console.log(`Game created: ${response.gameId}, status: ${response.status}`);
 
     await page.goto('/');

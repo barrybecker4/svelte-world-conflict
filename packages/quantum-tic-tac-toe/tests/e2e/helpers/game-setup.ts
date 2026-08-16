@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { navigateToGame } from 'e2e-shared/helpers/navigation';
 import { expect } from 'playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 const GAME_PREFIX = 'qttt_game_';
 
@@ -29,6 +30,8 @@ export async function createQuantumGame(
     if (!response.ok() || !json.gameId || !json.player) {
         throw new Error(`Quantum game creation failed: ${JSON.stringify(json)}`);
     }
+
+    trackCreatedGame(json.gameId);
 
     await page.goto('/');
     await page.evaluate(

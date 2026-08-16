@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 export async function createSnakeGame(page: Page, playerName: string): Promise<{ gameId: string }> {
     await page.goto('/');
@@ -57,6 +58,8 @@ export async function createSnakeSoloViaApi(
     if (!response.ok() || !json.gameId || !json.player) {
         throw new Error(`Snake game creation failed: ${JSON.stringify(json)}`);
     }
+
+    trackCreatedGame(json.gameId);
 
     await page.goto('/');
     await page.evaluate(

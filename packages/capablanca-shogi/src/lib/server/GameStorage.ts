@@ -124,15 +124,19 @@ export class GameStorage {
             }
         }
         for (const gameId of toPrune) {
-            await this.kv.delete(`${GAME_KEY_PREFIX}${gameId}`);
-            try {
-                await this.remote.deleteGame(gameId);
-            } catch {
-                /* ignore */
-            }
-            await this.removeFromOpenGamesList(gameId);
+            await this.deleteGame(gameId);
         }
         return recent;
+    }
+
+    async deleteGame(gameId: string): Promise<void> {
+        await this.kv.delete(`${GAME_KEY_PREFIX}${gameId}`);
+        try {
+            await this.remote.deleteGame(gameId);
+        } catch {
+            /* ignore */
+        }
+        await this.removeFromOpenGamesList(gameId);
     }
 
     private async addToOpenGamesList(game: GameRecord): Promise<void> {

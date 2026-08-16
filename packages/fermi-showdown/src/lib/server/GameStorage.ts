@@ -234,6 +234,10 @@ export class GameStorage {
         return recent;
     }
 
+    async deleteGame(gameId: string): Promise<void> {
+        await this.pruneStaleGame(gameId);
+    }
+
     private async pruneStaleGame(gameId: string): Promise<void> {
         await this.removeFromOpenGamesList(gameId);
         await this.kv.delete(`${GAME_PREFIX}${gameId}`);

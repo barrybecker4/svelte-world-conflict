@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { skipInstructions } from 'e2e-shared/helpers/instructions';
 import { expectWaitingRoomOrGameInterface } from 'e2e-shared/helpers/concurrentJoin';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 const CREATOR_KEY = 'tb_creator';
 
@@ -61,6 +62,8 @@ export async function createTankBattleGameViaApi(
         throw new Error(`Tank Battle game creation failed: ${JSON.stringify(json)}`);
     }
 
+    trackCreatedGame(json.gameId);
+
     await page.goto('/');
     await setTankBattleCreatorStorage(page, json.gameId, json.player, true);
 
@@ -105,6 +108,9 @@ export async function createTankBattleGame(page: Page, playerName: string): Prom
 
     await page.waitForURL(/\/game\/.+/);
     const gameId = page.url().split('/game/')[1] ?? '';
+    if (gameId) {
+        trackCreatedGame(gameId);
+    }
     return { gameId };
 }
 

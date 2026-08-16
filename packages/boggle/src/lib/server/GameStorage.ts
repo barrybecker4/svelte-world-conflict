@@ -303,6 +303,10 @@ export class GameStorage {
         };
     }
 
+    async deleteGame(gameId: string): Promise<void> {
+        await this.pruneStaleGame(gameId);
+    }
+
     private async pruneStaleGame(gameId: string): Promise<void> {
         await this.removeFromOpenGamesList(gameId);
         await this.kv.delete(this.gameKey(gameId));

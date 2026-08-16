@@ -144,6 +144,10 @@ export class GameStorage {
         return recent;
     }
 
+    async deleteGame(gameId: string): Promise<void> {
+        await this.pruneStaleGame(gameId);
+    }
+
     private async pruneStaleGame(gameId: string): Promise<void> {
         const game = await this.loadGame(gameId);
         await this.removeFromOpenGamesList(gameId);

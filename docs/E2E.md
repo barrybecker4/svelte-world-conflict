@@ -8,21 +8,24 @@ Smoke E2E tests guard shared multiplayer code and per-game lobby → play flows 
 |---------|----------------|-------|
 | world-conflict | 5173 | Deep multi-human suites: `npm run test:e2e:deep -w world-conflict` |
 | galactic-conflict | 5173 | |
-| galactopoly | 5174 (Playwright/E2E via `dev:wrangler`) | Production smoke: `npm run test:e2e:prod -w galactopoly` |
+| galactopoly | 5174 (Playwright/E2E via `dev:wrangler`) | |
 | into-the-singularity | 5173 | |
 | fermi-showdown | 5173 | |
 | quantum-tic-tac-toe | 5175 | |
-| boggle | 5181 | |
+| boggle | 5181 | Word Shake in production (`word-shake.barrybecker4.org`) |
 | babble | 5185 | Scrabble-inspired word placement |
 | sudoku-race | 5183 | |
 | matchwise | 5184 | Pattern-matching card race |
-| depths-and-dragons | 5177 | Requires session worker + auth; see package README |
+| depths-and-dragons | 5177 | Requires session worker + auth; see package README. **Not** in production smoke matrix. |
 | tank-battle | 5178 | |
 | capablanca-shogi | 5179 | Requires `dev:wrangler` (KV) |
 | tic-tac-toe | 5174 | Requires `dev:wrangler` (KV) |
 | space-war | 5182 | |
+| snake | 5187 | |
+| warfront | 5186 | |
+| web-hockey | 5188 | |
 
-Excluded from smoke coverage: none (tic-tac-toe now has smoke + waiting-room suites). **mastery-quest** has smoke tests but no waiting-room suite (session-worker architecture).
+Excluded from smoke coverage: none for local smoke (tic-tac-toe included). **mastery-quest** and **depths-and-dragons** are omitted from the **production** smoke matrix (LLM cost / open-ended).
 
 Games with **concurrent lobby join** E2E (`test:e2e:concurrent`): boggle, fermi-showdown, tank-battle, space-war, galactic-conflict, into-the-singularity, depths-and-dragons. These use server-side auto-assign + retry when several players join at once.
 
@@ -90,6 +93,42 @@ npm run test:e2e:concurrent -w boggle
 # Full E2E suite for a game (smoke + deep tests)
 npm run test:e2e -w world-conflict
 ```
+
+## Production smoke (catalog games)
+
+Runs existing `@smoke` suites against live `*.barrybecker4.org` hosts listed in [`scripts/prod-e2e-games.json`](../scripts/prod-e2e-games.json) (16 catalog games; excludes Depths & Dragons and Mastery Quest).
+
+### Prerequisites
+
+1. Deploy builds that include `DELETE /api/e2e/cleanup` (Phase 1).
+2. Set the **same** `E2E_CLEANUP_SECRET` on each catalog Pages project (Production), and export it locally.
+3. Chromium: `npx playwright install chromium`
+
+Without the secret, smoke still runs but created games are left in KV/DO storage.
+
+### Commands
+
+```bash
+export E2E_CLEANUP_SECRET='your-long-secret'
+
+# All catalog games (sequential)
+npm run test:e2e:prod:smoke
+
+# Limited parallel (2 packages at a time)
+PRODE2E_CONCURRENCY=2 npm run test:e2e:prod:smoke
+
+# Single game
+npm run test:e2e:prod:smoke:one -- fermi-showdown
+# or
+npm run test:e2e:prod:smoke -w fermi-showdown
+
+# Override URL (e.g. preview deploy)
+BASE_URL=https://<preview>.pages.dev npm run test:e2e:prod:smoke -w warfront
+```
+
+Reports write to `reports/prod-e2e/<timestamp>/summary.md` (and per-package Playwright HTML/JSON under that folder).
+
+Cleanup uses `DELETE /api/e2e/cleanup` with header `x-e2e-cleanup-secret`. The route returns 404 when the secret is unset on the server.
 
 ### Local prerequisites
 

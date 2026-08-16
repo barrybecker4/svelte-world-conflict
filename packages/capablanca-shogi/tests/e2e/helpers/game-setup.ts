@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { navigateToGame } from 'e2e-shared/helpers/navigation';
 import { expect } from 'playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
+import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
 const GAME_PREFIX = 'csc_game_';
 
@@ -54,6 +55,8 @@ export async function createCapablancaGame(
     if (!response.ok() || !json.gameId || !json.player) {
         throw new Error(`Capablanca game creation failed: ${JSON.stringify(json)}`);
     }
+
+    trackCreatedGame(json.gameId);
 
     await page.goto('/');
     await setCapablancaPlayerStorage(page, json.gameId, json.player.slotIndex, json.player.name);

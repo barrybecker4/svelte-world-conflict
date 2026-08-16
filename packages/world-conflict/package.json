@@ -24,7 +24,8 @@
         "test:e2e:prod:headed": "playwright test --config=playwright.config.production.ts --headed",
         "test:e2e:prod:ui": "playwright test --config=playwright.config.production.ts --ui",
         "deploy": "npm run build:ci && wrangler pages deploy dist",
-        "build:ci": "VERIFY_BUILD=1 npm run build"
+        "build:ci": "VERIFY_BUILD=1 npm run build",
+        "test:e2e:prod:smoke": "playwright test smoke --config=playwright.config.production.ts --workers=1"
     },
     "devDependencies": {
         "@eslint/compat": "^1.2.5",

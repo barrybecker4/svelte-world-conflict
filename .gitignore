@@ -101,6 +101,7 @@ Thumbs.db
 wrangler.toml.bak
 
 packages/into-the-singularity/reports/
+reports/prod-e2e/
 test-results/
 playwright-report/
 playwright/.cache/

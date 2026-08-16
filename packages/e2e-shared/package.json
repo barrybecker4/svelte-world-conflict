@@ -10,6 +10,7 @@
         "./helpers/instructions": "./src/helpers/instructions.ts",
         "./helpers/navigation": "./src/helpers/navigation.ts",
         "./helpers/api": "./src/helpers/api.ts",
+        "./helpers/cleanup": "./src/helpers/cleanup.ts",
         "./helpers/concurrentJoin": "./src/helpers/concurrentJoin.ts",
         "./helpers/lobbyNavigation": "./src/helpers/lobbyNavigation.ts",
         "./helpers/waitingRoomSync": "./src/helpers/waitingRoomSync.ts",

@@ -17,7 +17,9 @@
         "test:e2e:waiting-room": "playwright test waiting-room-sync --workers=1",
         "test:e2e:headed": "playwright test --headed",
         "deploy": "npm run build:ci && wrangler pages deploy dist",
-        "build:ci": "VERIFY_BUILD=1 npm run build"
+        "build:ci": "VERIFY_BUILD=1 npm run build",
+        "test:e2e:prod:smoke": "playwright test smoke --config=playwright.config.production.ts --workers=1",
+        "test:e2e:prod": "playwright test --config=playwright.config.production.ts"
     },
     "devDependencies": {
         "@playwright/test": "^1.49.1",

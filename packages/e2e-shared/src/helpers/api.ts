@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { navigateToGame } from './navigation.js';
 import { TIMEOUTS } from '../constants/test-players.js';
 import { expect } from '@playwright/test';
+import { trackCreatedGame } from './cleanup.js';
 
 export type CreatorStoragePayload = {
     gameId: string;
@@ -51,6 +52,8 @@ export async function createGameViaApi(
     if (!response.ok() || !json.gameId || !json.player) {
         throw new Error(`Game creation failed: ${JSON.stringify(json)}`);
     }
+
+    trackCreatedGame(json.gameId);
 
     await setPlayerStorage(page, storageKey, {
         gameId: json.gameId,
