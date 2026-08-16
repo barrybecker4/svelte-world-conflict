@@ -11,7 +11,8 @@ function parseSceneImageGuidance(env: DndWorkerEnv): number {
 }
 
 export function createImageProvider(env: DndWorkerEnv): ImageProvider {
-    if (!env.SCENE_IMAGES) {
+    // Stub LLM e2e runs wrangler with --local (no remote AI proxy / API token).
+    if (env.E2E_STUB_LLM === 'true' || !env.SCENE_IMAGES) {
         return new StubImageProvider();
     }
     const kleinModel = env.WORKERS_AI_SCENE_IMAGE_MODEL?.trim() || '@cf/black-forest-labs/flux-2-klein-4b';

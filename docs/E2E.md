@@ -48,7 +48,7 @@ Per-game files: `packages/<game>/tests/e2e/waiting-room-sync.spec.ts`.
 - [`packages/e2e-shared`](packages/e2e-shared) — Playwright config factory, fixtures, navigation/API helpers
 - Each game starts **Vite** + **multiplayer WebSocket worker** (8787) via `createPlaywrightConfig`
 - Games using KV locally use `dev:wrangler` in Playwright config (galactopoly, capablanca-shogi, tic-tac-toe, etc.)
-- Depths also starts the **session worker** (8788) with stub LLM
+- Depths also starts the **session worker** (8788) with stub LLM and `wrangler dev --local` (no Cloudflare API token; AI binding is unused in stub mode)
 
 ## Commands
 

@@ -4,7 +4,7 @@ Smoke tests use three local servers (started automatically by Playwright):
 
 1. **Pages app** — `dev:wrangler:e2e` on port **5177** (prepares `.dev.vars`, builds `dist/`, then `wrangler pages dev dist`). Playwright starts `webServer` **before** `globalSetup`, so the build must live in this command — not global setup alone.
 2. **Multiplayer worker** — port **8787**
-3. **Session worker** — `dev:depths-session:e2e` on port **8788** (stub LLM via wrangler `--var`, not `.dev.vars`)
+3. **Session worker** — `dev:depths-session:e2e` on port **8788** (`--local` so CI needs no `CLOUDFLARE_API_TOKEN` for the AI binding; stub LLM via wrangler `--var`, not `.dev.vars`)
 
 Auth seeding uses `POST /api/e2e/setup-auth` on **5177** (same wrangler `AUTH_KV` as game APIs). `E2E_TEST_MODE=true` is merged into `.dev.vars` by `e2e:prepare`.
 
