@@ -17,6 +17,13 @@ binding = "AUTH_KV"
 id = "local-dev-auth-kv"
 preview_id = "local-dev-auth-kv"
 
+[env.preview]
+kv_namespaces = [
+    { binding = "MQ_KV", id = "9f2702ff3ce84c2b8b666582bc7f3bae" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
+]
+vars = { SESSION_WORKER_URL = "https://mastery-quest-session.barrybecker4.workers.dev", MULTIPLAYER_WORKER_URL = "https://multiplayer-games-websocket.barrybecker4.workers.dev" }
+
 [env.production]
 kv_namespaces = [
     { binding = "MQ_KV", id = "d4e755dfdc8441f4afbbf91b1674b886" },

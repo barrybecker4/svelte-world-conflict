@@ -9,8 +9,9 @@ id = "local-dev-storage"
 preview_id = "local-dev-storage"
 
 [env.preview]
+# No separate preview namespace — reuse production for Pages PR/preview deploys.
 kv_namespaces = [
-    { binding = "TIC_TAC_TOE_KV", id = "local-dev-storage" }
+    { binding = "TIC_TAC_TOE_KV", id = "a79b25fa5fa5459d8fe183657508c185" }
 ]
 
 [env.production]

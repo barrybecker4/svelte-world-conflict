@@ -21,8 +21,9 @@ binding = "GAME_ROOM_SERVICE"
 service = "into-the-singularity-game-room"
 
 [env.preview]
+# No separate preview namespace — reuse production for Pages PR/preview deploys.
 kv_namespaces = [
-    { binding = "INTO_THE_SINGULARITY_KV", id = "local-dev-storage" }
+    { binding = "INTO_THE_SINGULARITY_KV", id = "b59c3d4904ba473fbc4e4e781f8ecc78" }
 ]
 
 [[env.preview.services]]
