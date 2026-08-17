@@ -126,32 +126,30 @@ export class GameStorage {
 
             await this.kv.put(`wc_game:${game.gameId}`, game);
 
-            // Update open games list ONLY if game status changed
-            if (statusChanged) {
-                if (game.status === 'ACTIVE' || game.status === 'COMPLETED') {
-                    await this.removeFromOpenGamesList(game.gameId);
-                } else if (game.status === 'PENDING') {
-                    await this.addToOpenGamesList(game);
+            // Refresh open-games cache on every PENDING save (roster/slot changes stay PENDING).
+            // Status-only gating left lobby HTTP polls stale when WebSocket lobbyUpdate was missed.
+            if (game.status === 'PENDING') {
+                await this.addToOpenGamesList(game);
+            } else if (statusChanged && (game.status === 'ACTIVE' || game.status === 'COMPLETED')) {
+                await this.removeFromOpenGamesList(game.gameId);
+            }
+
+            if (statusChanged && game.status === 'COMPLETED') {
+                logger.info(
+                    `Game ${game.gameId} completed - recording stats. endResult: ${JSON.stringify(game.worldConflictState.endResult)}`
+                );
+                const statsService = this.getStatsService();
+                if (statsService) {
+                    await statsService.recordGameCompleted(game);
+                } else {
+                    logger.warn(`No stats service available for game ${game.gameId}`);
                 }
 
-                // Record game completion statistics and run cleanup
-                if (game.status === 'COMPLETED') {
-                    logger.info(
-                        `Game ${game.gameId} completed - recording stats. endResult: ${JSON.stringify(game.worldConflictState.endResult)}`
-                    );
-                    const statsService = this.getStatsService();
-                    if (statsService) {
-                        await statsService.recordGameCompleted(game);
-                    } else {
-                        logger.warn(`No stats service available for game ${game.gameId}`);
-                    }
-
-                    // Fire-and-forget cleanup of old games (14+ days old)
-                    if (this.platform) {
-                        cleanupOldGames(this.platform, FOURTEEN_DAYS_MS, false).catch(error => {
-                            logger.error('Background cleanup failed:', error);
-                        });
-                    }
+                // Fire-and-forget cleanup of old games (14+ days old)
+                if (this.platform) {
+                    cleanupOldGames(this.platform, FOURTEEN_DAYS_MS, false).catch(error => {
+                        logger.error('Background cleanup failed:', error);
+                    });
                 }
             }
         } catch (error) {
