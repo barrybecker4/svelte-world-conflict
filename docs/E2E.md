@@ -130,7 +130,36 @@ Reports write to `reports/prod-e2e/<timestamp>/summary.md` (and per-package Play
 
 Cleanup uses `DELETE /api/e2e/cleanup` with header `x-e2e-cleanup-secret`. The route returns 404 when the secret is unset on the server.
 
-### Local prerequisites
+## Production playthrough (short finishes)
+
+Short human+AI / solo playthroughs to a real end-state (winner, results, game-over). Same allowlist and cleanup as production smoke. Packages without a playthrough script (warfront, into-the-singularity, babble) are skipped by the runner.
+
+| Tier | Games | How it finishes |
+|------|-------|-----------------|
+| A | fermi-showdown, matchwise, boggle, quantum-tic-tac-toe, snake, tank-battle, space-war, web-hockey | Solo / human+AI, short settings |
+| B | galactic-conflict, sudoku-race, capablanca-shogi | 1-minute timer, 4×4 grid, or resign |
+| C | world-conflict, galactopoly | 3-turn limit, or bankruptcy |
+| D | warfront, into-the-singularity, babble | Smoke-only this phase |
+
+```bash
+export E2E_CLEANUP_SECRET='your-long-secret'
+
+# All playthroughs (Tier D skipped)
+npm run test:e2e:prod:playthrough
+
+# Limited parallel
+PRODE2E_CONCURRENCY=2 npm run test:e2e:prod:playthrough
+
+# Single game
+npm run test:e2e:prod:playthrough:one -- matchwise
+# or
+npm run test:e2e:prod:playthrough -w fermi-showdown
+
+# Smoke then playthrough for one package
+npm run test:e2e:prod:smoke -w tank-battle && npm run test:e2e:prod:playthrough -w tank-battle
+```
+
+## Local prerequisites
 
 1. **WebSocket worker** — Playwright starts it automatically on port 8787. If you run games manually, use `npm run dev:websocket` from the repo root.
 2. **KV-backed games** — Playwright uses each package's `dev:wrangler` script (no separate terminal needed unless `E2E_REUSE_SERVERS=true`).

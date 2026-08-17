@@ -288,6 +288,15 @@ npm run test:e2e:prod:smoke
 npm run test:e2e:prod:smoke:one -- world-conflict
 ```
 
+**Production playthrough** (short finishes to a real end-state; warfront / into-the-singularity / babble stay smoke-only):
+
+```bash
+export E2E_CLEANUP_SECRET='your-long-secret'
+npm run test:e2e:prod:playthrough
+npm run test:e2e:prod:playthrough:one -- matchwise
+npm run test:e2e:prod:smoke -w tank-battle && npm run test:e2e:prod:playthrough -w tank-battle
+```
+
 Set `E2E_CLEANUP_SECRET` on each catalog Cloudflare Pages project so tests can `DELETE /api/e2e/cleanup` after themselves. Allowlist: [`scripts/prod-e2e-games.json`](scripts/prod-e2e-games.json). Details: [docs/E2E.md](docs/E2E.md#production-smoke-catalog-games).
 
 Per-package full production suite (where configured):

@@ -114,7 +114,11 @@ export async function createWebHockeyGame(page: Page, playerName: string): Promi
     return { gameId };
 }
 
-export async function createWebHockeySoloViaApi(page: Page, playerName: string): Promise<{ gameId: string }> {
+export async function createWebHockeySoloViaApi(
+    page: Page,
+    playerName: string,
+    settings: Record<string, unknown> = {}
+): Promise<{ gameId: string }> {
     const response = await page.request.post('/api/game/new', {
         data: {
             playerName,
@@ -122,7 +126,8 @@ export async function createWebHockeySoloViaApi(page: Page, playerName: string):
             playerSlots: [
                 { slotIndex: 0, type: 'Set', name: playerName },
                 { slotIndex: 1, type: 'AI', name: 'AI Player', difficulty: 'easy' }
-            ]
+            ],
+            settings
         },
         timeout: 10000
     });

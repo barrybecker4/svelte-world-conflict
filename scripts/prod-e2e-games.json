@@ -1,5 +1,5 @@
 {
-  "description": "Catalog games for production smoke e2e (excludes depths-and-dragons and mastery-quest).",
+  "description": "Catalog games for production e2e (smoke + playthrough). Excludes depths-and-dragons and mastery-quest. Playthrough skips packages without test:e2e:prod:playthrough.",
   "games": [
     {
       "package": "world-conflict",

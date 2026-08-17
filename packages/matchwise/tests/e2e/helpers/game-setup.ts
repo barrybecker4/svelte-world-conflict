@@ -4,17 +4,25 @@ import { expect } from 'playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
-const GAME_PREFIX = 'matchwise_';
+const GAME_PREFIX = 'matchwise_game_';
 
 export async function createMatchwiseGame(
     page: Page,
     playerName: string,
-    settings: { maxPlayers: number }
+    settings: {
+        maxPlayers: number;
+        endCondition?: 'classic' | 'timed' | 'firstToN';
+        firstToN?: 3 | 5 | 7 | 10;
+        hintLevel?: 'off' | 'pulse' | 'nudge' | 'partial' | 'reveal';
+    }
 ): Promise<{ gameId: string; playerSlotIndex: number }> {
     const response = await page.request.post('/api/game/new', {
         data: {
             playerName,
-            maxPlayers: settings.maxPlayers
+            maxPlayers: settings.maxPlayers,
+            endCondition: settings.endCondition,
+            firstToN: settings.firstToN,
+            hintLevel: settings.hintLevel
         },
         timeout: 10000
     });

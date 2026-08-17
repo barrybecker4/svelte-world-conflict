@@ -50,10 +50,7 @@ export async function getTimeRemaining(page: Page): Promise<number> {
 export async function waitForGameCompletion(page: Page, maxWaitMs?: number) {
     const timeout = maxWaitMs || TIMEOUTS.GAME_COMPLETION;
 
-    // Wait for game over indicator
-    const gameOverIndicator = page.locator('[data-testid="game-result"], text=/game over|winner|victory/i');
-
-    await expect(gameOverIndicator.first()).toBeVisible({ timeout });
+    await expect(page.getByTestId('game-result')).toBeVisible({ timeout });
 }
 
 /**
@@ -193,6 +190,21 @@ export async function verifyAllConnected(pages: Page[]): Promise<void> {
     );
 
     console.log('All players connected');
+}
+
+/**
+ * Dismiss in-game tutorial tooltips ("Got it" — not the home "Got it!" modal).
+ */
+export async function dismissTutorialTooltips(page: Page): Promise<void> {
+    const gotIt = page.getByRole('button', { name: 'Got it', exact: true });
+    for (let i = 0; i < 4; i++) {
+        if (await gotIt.isVisible({ timeout: 2000 }).catch(() => false)) {
+            await gotIt.click();
+            await page.waitForTimeout(250);
+        } else {
+            break;
+        }
+    }
 }
 
 /**

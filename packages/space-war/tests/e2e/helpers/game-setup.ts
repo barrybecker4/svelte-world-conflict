@@ -111,6 +111,40 @@ export async function createSpaceWarGame(page: Page, playerName: string): Promis
     return { gameId };
 }
 
+export async function createSpaceWarSoloViaApi(
+    page: Page,
+    playerName: string,
+    settings: Record<string, unknown> = {}
+): Promise<{ gameId: string }> {
+    const response = await page.request.post('/api/game/new', {
+        data: {
+            playerName,
+            gameType: 'AI',
+            playerSlots: [
+                { slotIndex: 0, type: 'Set', name: playerName },
+                { slotIndex: 1, type: 'AI', name: 'AI Player', difficulty: 'easy' }
+            ],
+            settings
+        },
+        timeout: 10000
+    });
+
+    const json = (await response.json()) as {
+        gameId?: string;
+        player?: { slotIndex: number; name: string };
+        error?: string;
+    };
+
+    if (!response.ok() || !json.gameId || !json.player) {
+        throw new Error(`Space War solo create failed: ${JSON.stringify(json)}`);
+    }
+
+    trackCreatedGame(json.gameId);
+    await page.goto('/');
+    await setSpaceWarCreatorStorage(page, json.gameId, json.player, true);
+    return { gameId: json.gameId };
+}
+
 export async function navigateToGame(page: Page, gameId: string): Promise<void> {
     await page.goto(`/game/${gameId}`);
 }

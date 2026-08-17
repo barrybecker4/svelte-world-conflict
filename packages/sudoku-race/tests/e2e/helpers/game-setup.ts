@@ -13,6 +13,8 @@ export async function createSudokuGame(
         maxPlayers: number;
         allowCellNotes?: boolean;
         allowPencilMarks?: boolean;
+        gridSize?: 4 | 9 | 16;
+        mistakeLimit?: 0 | 5 | 10 | 20;
     }
 ): Promise<{ gameId: string; playerSlotIndex: number }> {
     const response = await page.request.post('/api/game/new', {
@@ -21,7 +23,8 @@ export async function createSudokuGame(
             maxPlayers: settings.maxPlayers,
             playMode: 'competitive',
             difficulty: 'easy',
-            gridSize: 9,
+            gridSize: settings.gridSize ?? 9,
+            mistakeLimit: settings.mistakeLimit,
             allowValidation: true,
             showValidationReasons: false,
             allowPencilMarks: settings.allowPencilMarks ?? false,

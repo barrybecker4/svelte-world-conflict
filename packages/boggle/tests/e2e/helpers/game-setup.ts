@@ -4,7 +4,7 @@ import { expect } from 'playwright/test';
 import { TIMEOUTS } from '../fixtures/test-data';
 import { trackCreatedGame } from 'e2e-shared/helpers/cleanup';
 
-const GAME_PREFIX = 'boggle_';
+const GAME_PREFIX = 'boggle_game_';
 
 export async function createBoggleGame(
     page: Page,
