@@ -33,11 +33,9 @@ test.describe('Smoke @smoke', () => {
             await navigateToGame(page1, gameId);
             await joinSingularityGame(page2, gameId, TEST_PLAYERS.PLAYER2);
 
-            await ensureSingularityGameStarted(page1);
-            await ensureSingularityGameStarted(page2);
-
-            await expect(page1.getByTestId('game-interface')).toBeVisible({ timeout: 60000 });
-            await expect(page2.getByTestId('game-interface')).toBeVisible({ timeout: 60000 });
+            // Last-seat join auto-starts; wait both shells together so 60s+60s
+            // sequential expects cannot eat the whole 180s production budget.
+            await Promise.all([ensureSingularityGameStarted(page1), ensureSingularityGameStarted(page2)]);
         } finally {
             await context1.close();
             await context2.close();

@@ -155,23 +155,22 @@ export async function joinSingularityGameViaLobby(page: Page, gameId: string, pl
     });
 }
 
-export async function ensureSingularityGameStarted(page: Page): Promise<void> {
-    if (
-        await page
-            .getByTestId('game-interface')
-            .isVisible()
-            .catch(() => false)
-    ) {
+/**
+ * Last-seat joins auto-start and hide `start-game-btn` (it is "Start Anyway" only
+ * while open seats remain). Wait for the shell instead of requiring a click.
+ */
+export async function ensureSingularityGameStarted(page: Page, timeoutMs = 60000): Promise<void> {
+    const gameInterface = page.getByTestId('game-interface');
+    if (await gameInterface.isVisible().catch(() => false)) {
         return;
     }
-    if (
-        await page
-            .getByTestId('waiting-room')
-            .isVisible()
-            .catch(() => false)
-    ) {
-        await startGameFromWaitingRoom(page);
+
+    const startButton = page.getByTestId('start-game-btn');
+    if (await startButton.isVisible().catch(() => false)) {
+        await startButton.click();
     }
+
+    await expect(gameInterface).toBeVisible({ timeout: timeoutMs });
 }
 
 export { navigateToGame, startGameFromWaitingRoom };
