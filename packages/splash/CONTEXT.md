@@ -1,0 +1,39 @@
+# Splash — CONTEXT
+
+## Player-facing terms
+
+- **Soup**: the packed particle fluid rendered on the arena (colored drops falling from spigots).
+- **Occupancy**: white fixed structures players paint; water flows around them with slip.
+- **Spigot**: top-of-grid emitter for each player's color.
+- **Hole**: bottom drain mouth for each player; opponent-color fluid through your hole scores.
+- **Steal volume**: opponent fluid drained through your hole (primary score).
+- **Own drained**: your own color drained through your hole (tiebreak — less is better).
+- **Power**: recharge meter spent to build or destroy cells.
+- **Paint mode**: `build` (add occupancy) or `destroy` (erase occupancy).
+
+## Match rules
+
+- 1–4 players (human or AI); 1–5 minute match (`settings.matchMinutes`).
+- Most **steal volume** wins; fewer **own drained** breaks ties; multiple winners → draw banner.
+- Gutters (top/sides) and hole mouths cannot be painted.
+- Build costs less power per cell than destroy; painting stops when power is empty.
+
+## Technical
+
+- **SplashState**: `players` (stealVolume/ownDrained), `seats` (power/paintMode), `fluid` `{soupB64, occupancyB64, particleCount}`, phase `countdown|playing|finished`, `winnerSlotIndices`.
+- **Actions**: `paint`, `setPaintMode`, `tickFrame` (optional soup snapshot), `resign`, `idleTimeout`.
+- **Grid**: `GRID_N=80`, `TICK_MS=100` (10 Hz), `MAX_PLAYERS=4`.
+- **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO.
+- **ACTIVE `local`**: browser runs `reduceSplash` at 10 Hz; no SplashRoom. Finish via `POST /api/game/:id/complete`.
+- **ACTIVE `room`**: SplashRoom DO ticks at 10 Hz; room WebSocket for input/sync.
+- Package: `packages/splash`
+- Room worker port (local): 8796
+- Vite port (local): 5189
+- Solo / solo+AI do not need the room worker (`npm run dev -w splash` still starts it; leave it unused for local matches).
+
+### Verify solo skips the room DO
+
+1. Create a 1-human + AI match; create/GET should return `playMode: 'local'`.
+2. Room worker stays quiet (no `/start` / no tick alarms).
+3. Finish hits `POST …/complete` → COMPLETED in KV.
+4. Control: 2+ humans still use the room at 10 Hz.

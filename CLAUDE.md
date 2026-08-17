@@ -30,6 +30,7 @@ npm run dev -w tank-battle
 npm run dev -w warfront                              # SupCom-style land RTS (Vite 5186 + room worker 8793)
 npm run dev -w snake                                 # Multiplayer Snake (Vite 5187 + room worker 8794)
 npm run dev -w web-hockey                            # Web Hockey puck arena (Vite 5188 + room worker 8795)
+npm run dev -w splash                                # MLS-MPM fluid arena (Vite 5189 + room worker 8796)
 npm run dev -w mastery-quest                         # Mastery Quest AI teaching game (port 5178)
 npm run dev -w capablanca-shogi                      # Capablanca Shogi Chess (port 5179)
 
@@ -71,6 +72,8 @@ npm run deploy -w tank-battle
 npm run deploy -w warfront
 npm run deploy -w snake
 npm run deploy -w web-hockey
+npm run deploy -w splash
+npm run deploy:splash-room
 ```
 
 For **fermi-showdown** production, create a Cloudflare KV namespace and set its id in [packages/fermi-showdown/wrangler.toml](packages/fermi-showdown/wrangler.toml) under `[env.production]` for `FERMI_SHOWDOWN_KV` (the repo uses a placeholder id until you replace it).
@@ -84,6 +87,8 @@ For **babble** production, create `BABBLE_KV` and set its id in [packages/babble
 For **warfront** production, create `WARFRONT_KV` and set its id in [packages/warfront/wrangler.toml](packages/warfront/wrangler.toml) under `[env.production]`. Deploy the room worker first (`npm run deploy:warfront-room`), then connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 For **web-hockey** production, create `WEB_HOCKEY_KV` and set its id in [packages/web-hockey/wrangler.toml](packages/web-hockey/wrangler.toml) under `[env.production]`. Deploy the room worker first (`npm run deploy:web-hockey-room`), then connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+For **splash** production, create `SPLASH_KV` and set its id in [packages/splash/wrangler.toml](packages/splash/wrangler.toml) under `[env.production]`. Deploy the room worker first (`npm run deploy:splash-room`), then connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ### Code Quality
 ```bash
@@ -155,6 +160,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **warfront/**: Supreme Commander–inspired land RTS (1–6 FFA, streaming mass/energy, PixiJS camera, HQ elimination)
 - **snake/**: Multiplayer continuous-heading Snake (1–6, AI seats, configurable arena, last-alive rounds)
 - **web-hockey/**: Fast multiplayer puck table (2–6 players, rectangle/square/polygon boards, AI seats, DO-authoritative 30 Hz)
+- **splash/**: MLS-MPM fluid arena (2–4 players, occupancy walls, steal-volume scoring, DO-authoritative 10 Hz)
 - **capablanca-shogi/**: Capablanca Shogi Chess — hybrid game combining Shogi drops/capture-king rules with Capablanca pieces (Archbishop, Chancellor) on a 10×8 board; random back row (king between rooks, bishops opposite colors); client-side minimax AI (easy/medium/hard)
 - **mastery-quest/**: Mastery Quest — AI teaching game where students race to mastery on configurable topics (LLM session worker + per-student adaptive instruction). **State updates are LLM-only:** see [packages/mastery-quest/AGENTS.md](packages/mastery-quest/AGENTS.md) — do not infer mastery from narrative text; update prompts instead.
 - **mastery-quest-core/**: Pure types, mastery logic, curated topics, and visibility filters for Mastery Quest

@@ -1,0 +1,15 @@
+import type { Player, SplashState, PendingGameConfiguration } from '$lib/game/entities/gameTypes';
+import type { SplashPlayMode } from '$lib/game/playMode';
+
+export interface GameRecord {
+    gameId: string;
+    status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
+    players: Player[];
+    gameState?: SplashState;
+    createdAt: number;
+    lastUpdateAt: number;
+    gameType: 'MULTIPLAYER' | 'AI';
+    /** Set on ACTIVE: local = browser sim (≤1 human); room = Tick Room DO. */
+    playMode?: SplashPlayMode;
+    pendingConfiguration?: PendingGameConfiguration;
+}

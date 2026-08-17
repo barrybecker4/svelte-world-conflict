@@ -22,6 +22,8 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - [Snake](./packages/snake/CONTEXT.md) — multiplayer continuous-heading Snake (1–6)
 - [Web Hockey](./packages/web-hockey/CONTEXT.md) — fast multiplayer puck table (2–6, polygon boards)
 - [Warfront](./packages/warfront/CONTEXT.md) — Supreme Commander–inspired land RTS (streaming economy, HQ elimination)
+- [Space War](./packages/space-war/CONTEXT.md) — real-time space combat arena (energy, phasers, photons)
+- [Splash](./packages/splash/CONTEXT.md) — MLS-MPM fluid arena (spigots, occupancy walls, steal-volume scoring)
 
 ## Relationships
 

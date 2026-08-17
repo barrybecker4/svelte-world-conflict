@@ -1,0 +1,75 @@
+import type { GamePhase, PaintMode } from '$lib/game/constants/gameConstants';
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+    difficulty?: AiDifficulty;
+    /** Opponent fluid drained through this player's hole. */
+    stealVolume: number;
+    /** Own-color fluid drained through this player's hole (tiebreak). */
+    ownDrained: number;
+}
+
+export interface PlayerSlot {
+    slotIndex: number;
+    type: 'Set' | 'AI' | 'Open' | 'Disabled';
+    name?: string;
+    difficulty?: AiDifficulty;
+}
+
+export interface GameSettings {
+    matchMinutes?: number;
+}
+
+export interface GameplaySettings {
+    matchMinutes: number;
+}
+
+export interface PendingGameConfiguration {
+    playerSlots: PlayerSlot[];
+    settings: GameSettings;
+}
+
+/** Lobby / waiting-room payload before the match becomes ACTIVE. */
+export interface PendingGameData {
+    gameId: string;
+    status: 'PENDING';
+    players: Player[];
+    pendingConfiguration?: PendingGameConfiguration;
+    createdAt: number;
+}
+
+export interface SeatRuntime {
+    slotIndex: number;
+    power: number;
+    paintMode: PaintMode;
+}
+
+/** Wire-facing fluid render state (packed). Full MPM lives off-state on the host. */
+export interface FluidRenderState {
+    soupB64: string;
+    occupancyB64: string;
+    particleCount: number;
+}
+
+export interface SplashState {
+    actionSeq: number;
+    phase: GamePhase;
+    tick: number;
+    players: Player[];
+    seats: SeatRuntime[];
+    settings: GameplaySettings;
+    matchStartedAt: number | null;
+    matchEndsAt: number | null;
+    countdownEndsAt: number | null;
+    winnerSlotIndices: number[];
+    fluid: FluidRenderState;
+    rngSeed: number;
+    rngState: number;
+    /** Opaque host-only MPM blob for KV/DO persist (base64 JSON of sim snapshot extras). */
+    simPersist?: string;
+}

@@ -473,13 +473,17 @@ export function createTickRoomHost<
 
         const action = adapter.createTickAction();
         adapter.reduce(state, action);
+        const outbound =
+            adapter.decorateTickAction !== undefined
+                ? adapter.decorateTickAction(state, action)
+                : action;
         syncActionIdlePhaseClock(state);
 
         gameRecord.lastUpdateAt = t;
 
         // Broadcast before durable persist — await storage.put on this path caused a
         // visible hitch every doStorageThrottleMs (~30s) because clients wait on the tick.
-        broadcastGameAction(action, state.actionSeq);
+        broadcastGameAction(outbound, state.actionSeq);
 
         if (lastDoPersistAt === 0 || t - lastDoPersistAt >= doStorageThrottleMs) {
             lastDoPersistAt = t;

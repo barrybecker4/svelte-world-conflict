@@ -69,6 +69,12 @@ export interface TickRoomAdapter<
     reduce(state: TState, action: TAction): void;
     isQuiescent(state: TState): boolean;
     createTickAction(): TAction;
+    /**
+     * Optional: after reduce on a host-produced tickFrame, replace the action
+     * that is broadcast (e.g. attach a packed fluid snapshot). Clients that
+     * receive a decorated tick must adopt the snapshot instead of re-simulating.
+     */
+    decorateTickAction?(state: TState, action: TAction): TAction;
     parseClientAction(raw: unknown): TAction | null;
     validateResign(record: TRecord, slotIndex: number): ValidateResignResult<TAction>;
 

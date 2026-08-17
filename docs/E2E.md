@@ -21,6 +21,7 @@ Smoke E2E tests guard shared multiplayer code and per-game lobby → play flows 
 | capablanca-shogi | 5179 | Requires `dev:wrangler` (KV) |
 | tic-tac-toe | 5174 | Requires `dev:wrangler` (KV) |
 | space-war | 5182 | |
+| splash | 5189 | MLS-MPM fluid arena (room 8796) |
 | snake | 5187 | |
 | warfront | 5186 | |
 | web-hockey | 5188 | |
@@ -29,7 +30,7 @@ Excluded from smoke coverage: none for local smoke (tic-tac-toe included). **mas
 
 Games with **concurrent lobby join** E2E (`test:e2e:concurrent`): boggle, fermi-showdown, tank-battle, space-war, galactic-conflict, into-the-singularity, depths-and-dragons. These use server-side auto-assign + retry when several players join at once.
 
-Games with **waiting room sync** E2E (`test:e2e:waiting-room`): babble, boggle, capablanca-shogi, depths-and-dragons, fermi-showdown, galactic-conflict, galactopoly, into-the-singularity, matchwise, quantum-tic-tac-toe, space-war, sudoku-race, tank-battle, tic-tac-toe, world-conflict. Shared scenarios live in [`e2e-shared/helpers/waitingRoomSync.ts`](../packages/e2e-shared/src/helpers/waitingRoomSync.ts) (tag `@waiting-room`).
+Games with **waiting room sync** E2E (`test:e2e:waiting-room`): babble, boggle, capablanca-shogi, depths-and-dragons, fermi-showdown, galactic-conflict, galactopoly, into-the-singularity, matchwise, quantum-tic-tac-toe, space-war, splash, sudoku-race, tank-battle, tic-tac-toe, world-conflict. Shared scenarios live in [`e2e-shared/helpers/waitingRoomSync.ts`](../packages/e2e-shared/src/helpers/waitingRoomSync.ts) (tag `@waiting-room`).
 
 ### Waiting room sync scenarios (all games using `defineWaitingRoomSyncTests`)
 

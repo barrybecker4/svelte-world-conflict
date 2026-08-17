@@ -1,0 +1,67 @@
+import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import type { SplashState } from '$lib/game/entities/gameTypes';
+import { processSplashAI } from '$lib/game/ai/SplashAI';
+import {
+    applyPaintToSim,
+    ensureHostSim,
+    syncScoresFromSim
+} from '$lib/game/simulation/simHost';
+import { resolveWinners } from '$lib/game/simulation/winCondition';
+
+export function isSplashQuiescent(state: SplashState): boolean {
+    return state.phase === 'finished';
+}
+
+export function simulateHostTick(state: SplashState, nowMs: number): void {
+    if (state.phase === 'countdown') {
+        if (state.countdownEndsAt != null && nowMs >= state.countdownEndsAt) {
+            state.phase = 'playing';
+            state.matchStartedAt = nowMs;
+            state.matchEndsAt = nowMs + state.settings.matchMinutes * 60_000;
+        }
+        return;
+    }
+
+    if (state.phase !== 'playing') return;
+
+    // Power recharge
+    const dt = SPLASH_CONSTANTS.TICK_MS / 1000;
+    for (const seat of state.seats) {
+        seat.power = Math.min(
+            SPLASH_CONSTANTS.POWER_MAX,
+            seat.power + SPLASH_CONSTANTS.POWER_RECHARGE_PER_SEC * dt
+        );
+    }
+
+    const sim = ensureHostSim(state);
+    processSplashAI(state, sim);
+    sim.stepTick(dt);
+    syncScoresFromSim(state, sim);
+
+    const packed = sim.packRenderSnapshot();
+    state.fluid = {
+        soupB64: packed.soupB64,
+        occupancyB64: packed.occupancyB64,
+        particleCount: packed.particleCount
+    };
+
+    state.tick += 1;
+
+    if (state.matchEndsAt != null && nowMs >= state.matchEndsAt) {
+        state.phase = 'finished';
+        state.winnerSlotIndices = resolveWinners(state);
+    }
+}
+
+export function paintOnHost(
+    state: SplashState,
+    slotIndex: number,
+    mode: 'build' | 'destroy',
+    cells: number[]
+): void {
+    if (state.phase !== 'playing') return;
+    const sim = ensureHostSim(state);
+    applyPaintToSim(state, sim, slotIndex, mode, cells);
+    const packed = sim.packRenderSnapshot();
+    state.fluid.occupancyB64 = packed.occupancyB64;
+}

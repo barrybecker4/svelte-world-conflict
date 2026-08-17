@@ -1,0 +1,711 @@
+/**
+ * Typed-array MLS-MPM water sim for Splash.
+ * Core loop ported from mls-mpm.js (MIT — see LICENSE.notice.ts).
+ * Extensions: occupancy slip walls, multi-spigot emit, hole drains, particle cap.
+ */
+
+import { clampJ, taitPressure, taitWaveSpeed } from './math';
+import {
+    cellIndex,
+    createEmptyOccupancy,
+    packOccupancyBase64,
+    unpackOccupancyBase64
+} from './occupancy';
+import { packSoupBase64, unpackSoupBase64 } from './pack';
+
+export interface SplashSimParams {
+    n: number;
+    maxParticles: number;
+    particleMass: number;
+    vol: number;
+    gravity: number;
+    dt: number;
+    fixedSubsteps: number;
+    cfl: number;
+    boundary: number;
+    density0: number;
+    bulkModulus: number;
+    dynamicViscosity: number;
+    gamma: number;
+    minJ: number;
+    maxJ: number;
+    gutterCells: number;
+    holeRadiusCells: number;
+    /** Half-width of spigot mouth in grid cells (full width ≈ 2*w+1). */
+    spigotHalfWidthCells: number;
+    /** Downward spawn speed (unit-square / sim-second). */
+    spawnSpeed: number;
+    /** Cap |Tait pressure| so floor pile-up cannot explode the stream. */
+    maxPressure: number;
+    emitPerColorPerSec: number;
+    drainPerColorPerSec: number;
+}
+
+export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
+    n: 80,
+    maxParticles: 3500,
+    particleMass: 1,
+    vol: 1,
+    gravity: -120,
+    /** Small dt keeps MLS-MPM stable; substeps set wall-clock fall rate. */
+    dt: 1.5e-4,
+    fixedSubsteps: 48,
+    cfl: 0.35,
+    boundary: 0.05,
+    density0: 1000,
+    /** Soft EOS — high bulk modulus + floor compression was blowing particles apart. */
+    bulkModulus: 80,
+    dynamicViscosity: 0.35,
+    gamma: 7,
+    minJ: 0.7,
+    maxJ: 1.3,
+    gutterCells: 2,
+    holeRadiusCells: 4,
+    spigotHalfWidthCells: 2,
+    spawnSpeed: 8,
+    maxPressure: 400,
+    emitPerColorPerSec: 70,
+    drainPerColorPerSec: 70
+};
+
+export interface DrainEvent {
+    holeColor: number;
+    particleColor: number;
+}
+
+export interface SplashSimSnapshot {
+    occupancyB64: string;
+    soupB64: string;
+    particleCount: number;
+    stealByColor: number[];
+    ownDrainedByColor: number[];
+    emitAcc: number[];
+    drainAcc: number[];
+    rngState: number;
+    tick: number;
+}
+
+export class SplashSim {
+    readonly params: SplashSimParams;
+    readonly occupancy: Uint8Array;
+
+    count = 0;
+    tick = 0;
+    rngState: number;
+
+    posX: Float32Array;
+    posY: Float32Array;
+    velX: Float32Array;
+    velY: Float32Array;
+    /** Volume ratio Jp (water tracks isotropic F via Jp). */
+    Jp: Float32Array;
+    C00: Float32Array;
+    C01: Float32Array;
+    C10: Float32Array;
+    C11: Float32Array;
+    color: Uint8Array;
+    age: Uint32Array;
+
+    /** Grid SoA: vx, vy, mass per node. Length (n+1)^2 */
+    gridVx: Float32Array;
+    gridVy: Float32Array;
+    gridMass: Float32Array;
+
+    holeCenters: number[];
+    colorCount: number;
+
+    stealByColor: number[];
+    ownDrainedByColor: number[];
+    emitAcc: number[];
+    drainAcc: number[];
+
+    private lastDrains: DrainEvent[] = [];
+
+    constructor(opts: {
+        colorCount: number;
+        seed?: number;
+        params?: Partial<SplashSimParams>;
+    }) {
+        this.params = { ...DEFAULT_SPLASH_SIM_PARAMS, ...opts.params };
+        const { n, maxParticles } = this.params;
+        this.colorCount = opts.colorCount;
+        this.rngState = opts.seed ?? 1;
+        this.occupancy = createEmptyOccupancy(n);
+
+        this.posX = new Float32Array(maxParticles);
+        this.posY = new Float32Array(maxParticles);
+        this.velX = new Float32Array(maxParticles);
+        this.velY = new Float32Array(maxParticles);
+        this.Jp = new Float32Array(maxParticles);
+        this.C00 = new Float32Array(maxParticles);
+        this.C01 = new Float32Array(maxParticles);
+        this.C10 = new Float32Array(maxParticles);
+        this.C11 = new Float32Array(maxParticles);
+        this.color = new Uint8Array(maxParticles);
+        this.age = new Uint32Array(maxParticles);
+
+        const nodes = (n + 1) * (n + 1);
+        this.gridVx = new Float32Array(nodes);
+        this.gridVy = new Float32Array(nodes);
+        this.gridMass = new Float32Array(nodes);
+
+        this.holeCenters = [];
+        this.stealByColor = Array.from({ length: opts.colorCount }, () => 0);
+        this.ownDrainedByColor = Array.from({ length: opts.colorCount }, () => 0);
+        this.emitAcc = Array.from({ length: opts.colorCount }, () => 0);
+        this.drainAcc = Array.from({ length: opts.colorCount }, () => 0);
+        this.layoutSpigotsAndHoles();
+    }
+
+    layoutSpigotsAndHoles(): void {
+        const { n, gutterCells } = this.params;
+        const usable = n - 2 * gutterCells;
+        this.holeCenters = [];
+        for (let c = 0; c < this.colorCount; c++) {
+            const t = (c + 0.5) / this.colorCount;
+            const i = Math.round(gutterCells + t * usable);
+            this.holeCenters.push(Math.max(gutterCells, Math.min(n - 1 - gutterCells, i)));
+        }
+    }
+
+    /** Mulberry32 */
+    nextRandom(): number {
+        let t = (this.rngState += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+
+    stampCell(i: number, j: number, value: 0 | 1): void {
+        const { n } = this.params;
+        if (i < 0 || j < 0 || i >= n || j >= n) return;
+        this.occupancy[cellIndex(i, j, n)] = value;
+    }
+
+    isOccupied(i: number, j: number): boolean {
+        const { n } = this.params;
+        if (i < 0 || j < 0 || i >= n || j >= n) return false;
+        return this.occupancy[cellIndex(i, j, n)] === 1;
+    }
+
+    /**
+     * Advance one game tick of `tickSeconds` wall time with a fixed number of MPM substeps.
+     * Returns drain events this tick.
+     */
+    stepTick(tickSeconds: number): DrainEvent[] {
+        this.lastDrains = [];
+        const sub = this.params.fixedSubsteps;
+        const subDt = this.params.dt;
+        const slice = tickSeconds / sub;
+        for (let s = 0; s < sub; s++) {
+            this.advanceSubstep(subDt, true, slice);
+        }
+        this.tick++;
+        return this.lastDrains;
+    }
+
+    private advanceSubstep(dt: number, emitAndDrain: boolean, emitSliceSec: number): void {
+        this.resetGrid();
+        this.particlesToGrid(dt);
+        this.updateGridVelocities(dt);
+        this.gridToParticles(dt);
+        if (emitAndDrain) {
+            this.emitFromSpigots(emitSliceSec);
+            this.drainHoles(emitSliceSec);
+            this.enforceParticleCap();
+        }
+    }
+
+    private resetGrid(): void {
+        this.gridVx.fill(0);
+        this.gridVy.fill(0);
+        this.gridMass.fill(0);
+    }
+
+    private gridIndex(i: number, j: number): number {
+        const n = this.params.n;
+        return i + (n + 1) * j;
+    }
+
+    private particlesToGrid(dt: number): void {
+        const {
+            n,
+            particleMass: mass,
+            vol,
+            invDx,
+            dx,
+            bulkModulus,
+            gamma,
+            minJ,
+            maxJ,
+            dynamicViscosity
+        } = this.material();
+        const invDx2 = invDx * invDx;
+        const k1 = -4 * invDx2 * dt * vol;
+        const maxP = this.params.maxPressure;
+
+        for (let p = 0; p < this.count; p++) {
+            let px = this.posX[p]!;
+            let py = this.posY[p]!;
+            if (!Number.isFinite(px) || !Number.isFinite(py)) {
+                this.resetParticleKinematics(p);
+                px = this.posX[p]!;
+                py = this.posY[p]!;
+            }
+
+            const invx = px * invDx;
+            const invy = py * invDx;
+            const bx = Math.floor(invx - 0.5);
+            const by = Math.floor(invy - 0.5);
+            const fx = invx - bx;
+            const fy = invy - by;
+            const w = kernelWeights(fx, fy);
+
+            let Jp = this.Jp[p]!;
+            if (!Number.isFinite(Jp) || Jp <= 0) Jp = 1;
+            const J = clampJ(Jp, minJ, maxJ);
+            this.Jp[p] = J;
+            let pressure = taitPressure(J, bulkModulus, gamma);
+            if (!Number.isFinite(pressure)) pressure = 0;
+            pressure = Math.max(-maxP, Math.min(maxP, pressure));
+
+            let c0 = this.C00[p]!;
+            let c1 = this.C01[p]!;
+            let c2 = this.C10[p]!;
+            let c3 = this.C11[p]!;
+            if (!Number.isFinite(c0)) c0 = 0;
+            if (!Number.isFinite(c1)) c1 = 0;
+            if (!Number.isFinite(c2)) c2 = 0;
+            if (!Number.isFinite(c3)) c3 = 0;
+
+            // Water: mu=0, stress = -p I (+ viscosity from C)
+            let s0 = -pressure;
+            let s1 = 0;
+            let s2 = 0;
+            let s3 = -pressure;
+            if (dynamicViscosity !== 0) {
+                s0 += dynamicViscosity * (c0 + c0);
+                s1 += dynamicViscosity * (c1 + c2);
+                s2 += dynamicViscosity * (c2 + c1);
+                s3 += dynamicViscosity * (c3 + c3);
+            }
+            const a0 = s0 * k1 + c0 * mass;
+            const a1 = s1 * k1 + c1 * mass;
+            const a2 = s2 * k1 + c2 * mass;
+            const a3 = s3 * k1 + c3 * mass;
+            let vx = this.velX[p]!;
+            let vy = this.velY[p]!;
+            if (!Number.isFinite(vx)) vx = 0;
+            if (!Number.isFinite(vy)) vy = 0;
+            const mvx = vx * mass;
+            const mvy = vy * mass;
+
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    const gi = bx + i;
+                    const gj = by + j;
+                    if (gi < 0 || gj < 0 || gi > n || gj > n) continue;
+                    const idx = this.gridIndex(gi, gj);
+                    const weight = w[i]![0]! * w[j]![1]!;
+                    const dposx = (i - fx) * dx;
+                    const dposy = (j - fy) * dx;
+                    this.gridVx[idx]! += weight * (mvx + a0 * dposx + a1 * dposy);
+                    this.gridVy[idx]! += weight * (mvy + a2 * dposx + a3 * dposy);
+                    this.gridMass[idx]! += weight * mass;
+                }
+            }
+        }
+    }
+
+    private resetParticleKinematics(p: number): void {
+        const { n, gutterCells, spawnSpeed } = this.params;
+        const c = this.color[p] ?? 0;
+        const cx = this.holeCenters[c] ?? n / 2;
+        this.posX[p] = (cx + 0.5) / n;
+        this.posY[p] = 1 - (gutterCells + 0.5) / n;
+        this.velX[p] = 0;
+        this.velY[p] = -spawnSpeed;
+        this.Jp[p] = 1;
+        this.C00[p] = 0;
+        this.C01[p] = 0;
+        this.C10[p] = 0;
+        this.C11[p] = 0;
+    }
+
+    private material() {
+        const p = this.params;
+        return {
+            n: p.n,
+            particleMass: p.particleMass,
+            vol: p.vol,
+            dx: 1 / p.n,
+            invDx: p.n,
+            bulkModulus: p.bulkModulus,
+            gamma: p.gamma,
+            minJ: p.minJ,
+            maxJ: p.maxJ,
+            dynamicViscosity: p.dynamicViscosity,
+            gravity: p.gravity,
+            boundary: p.boundary,
+            cfl: p.cfl
+        };
+    }
+
+    private updateGridVelocities(dt: number): void {
+        const { n, gravity, boundary } = this.material();
+        for (let i = 0; i <= n; i++) {
+            for (let j = 0; j <= n; j++) {
+                const idx = this.gridIndex(i, j);
+                const mass = this.gridMass[idx]!;
+                if (mass <= 0) continue;
+                let vx = this.gridVx[idx]! / mass;
+                let vy = this.gridVy[idx]! / mass + gravity * dt;
+
+                const x = i / n;
+                const y = j / n;
+                // Slip outer box (separate)
+                if (x < boundary) vx = Math.max(0, vx);
+                if (x > 1 - boundary) vx = Math.min(0, vx);
+                if (y < boundary) vy = Math.max(0, vy);
+                if (y > 1 - boundary) vy = Math.min(0, vy);
+
+                const ci = Math.min(n - 1, Math.max(0, i));
+                const cj = Math.min(n - 1, Math.max(0, j));
+                if (this.isOccupied(ci, cj)) {
+                    vx = 0;
+                    vy = 0;
+                } else {
+                    if (ci > 0 && this.isOccupied(ci - 1, cj)) vx = Math.max(0, vx);
+                    if (ci < n - 1 && this.isOccupied(ci + 1, cj)) vx = Math.min(0, vx);
+                    if (cj > 0 && this.isOccupied(ci, cj - 1)) vy = Math.max(0, vy);
+                    if (cj < n - 1 && this.isOccupied(ci, cj + 1)) vy = Math.min(0, vy);
+                }
+
+                this.gridVx[idx] = vx;
+                this.gridVy[idx] = vy;
+                this.gridMass[idx] = 1;
+            }
+        }
+    }
+
+    private gridToParticles(dt: number): void {
+        const { n, invDx, dx, cfl, minJ, maxJ } = this.material();
+        const scale = 4 * invDx;
+        const maxSpeed = (cfl * dx) / Math.max(dt, 1e-12);
+        const maxC = 50;
+
+        for (let p = 0; p < this.count; p++) {
+            const px = this.posX[p]!;
+            const py = this.posY[p]!;
+            const invx = px * invDx;
+            const invy = py * invDx;
+            const bx = Math.floor(invx - 0.5);
+            const by = Math.floor(invy - 0.5);
+            const fx = invx - bx;
+            const fy = invy - by;
+            const w = kernelWeights(fx, fy);
+
+            let vx = 0;
+            let vy = 0;
+            let c00 = 0;
+            let c01 = 0;
+            let c10 = 0;
+            let c11 = 0;
+
+            for (let i = 0; i < 3; i++) {
+                for (let j = 0; j < 3; j++) {
+                    const gi = bx + i;
+                    const gj = by + j;
+                    if (gi < 0 || gj < 0 || gi > n || gj > n) continue;
+                    const idx = this.gridIndex(gi, gj);
+                    const weight = w[i]![0]! * w[j]![1]!;
+                    const gvx = this.gridVx[idx]! * weight;
+                    const gvy = this.gridVy[idx]! * weight;
+                    vx += gvx;
+                    vy += gvy;
+                    const dposx = i - fx;
+                    const dposy = j - fy;
+                    c00 += gvx * dposx * scale;
+                    c01 += gvx * dposy * scale;
+                    c10 += gvy * dposx * scale;
+                    c11 += gvy * dposy * scale;
+                }
+            }
+
+            // Floor pile-up: kill sideways spray that starts the explosion cascade
+            if (py < this.params.boundary + 0.08) {
+                vx *= 0.55;
+            }
+
+            const speed = Math.hypot(vx, vy);
+            if (speed > maxSpeed) {
+                const s = maxSpeed / speed;
+                vx *= s;
+                vy *= s;
+            }
+
+            c00 = clampMag(c00, maxC);
+            c01 = clampMag(c01, maxC);
+            c10 = clampMag(c10, maxC);
+            c11 = clampMag(c11, maxC);
+
+            this.velX[p] = vx;
+            this.velY[p] = vy;
+            this.C00[p] = c00;
+            this.C01[p] = c01;
+            this.C10[p] = c10;
+            this.C11[p] = c11;
+
+            let nx = px + vx * dt;
+            let ny = py + vy * dt;
+            nx = Math.max(0.02, Math.min(0.98, nx));
+            ny = Math.max(0.02, Math.min(0.98, ny));
+
+            const ci = Math.min(n - 1, Math.max(0, Math.floor(nx * n)));
+            const cj = Math.min(n - 1, Math.max(0, Math.floor(ny * n)));
+            if (this.isOccupied(ci, cj)) {
+                // Slide along wall instead of freezing (keeps streams coherent)
+                if (!this.isOccupied(Math.floor(px * n), cj)) {
+                    nx = px;
+                } else if (!this.isOccupied(ci, Math.floor(py * n))) {
+                    ny = py;
+                } else {
+                    nx = px;
+                    ny = py;
+                    this.velX[p] = 0;
+                    this.velY[p] = 0;
+                }
+            }
+            this.posX[p] = nx;
+            this.posY[p] = ny;
+
+            // Fluids only track volume; discard shear so F does not accumulate elastic memory.
+            const divV = c00 + c11;
+            let J = this.Jp[p]! * (1 + divV * dt);
+            if (!Number.isFinite(J) || J <= 0) {
+                this.Jp[p] = 1;
+                this.C00[p] = 0;
+                this.C01[p] = 0;
+                this.C10[p] = 0;
+                this.C11[p] = 0;
+            } else {
+                this.Jp[p] = clampJ(J, minJ, maxJ);
+            }
+            this.age[p]!++;
+        }
+    }
+
+    private emitFromSpigots(sliceSec: number): void {
+        const { emitPerColorPerSec, maxParticles } = this.params;
+        const share = Math.floor(maxParticles / Math.max(1, this.colorCount));
+        const counts = this.countByColor();
+
+        for (let c = 0; c < this.colorCount; c++) {
+            const overShare = counts[c]! >= share;
+            const nearCap = this.count >= maxParticles - this.colorCount;
+            const rate = overShare || nearCap ? emitPerColorPerSec * 0.2 : emitPerColorPerSec;
+            this.emitAcc[c]! += rate * sliceSec;
+            while (this.emitAcc[c]! >= 1 && this.count < maxParticles) {
+                this.emitAcc[c]! -= 1;
+                if (overShare && counts[c]! >= share && this.nextRandom() > 0.25) continue;
+                this.spawnParticle(c);
+                counts[c]!++;
+            }
+        }
+    }
+
+    private spawnParticle(colorIdx: number): void {
+        const { n, gutterCells, spigotHalfWidthCells, spawnSpeed } = this.params;
+        const cx = this.holeCenters[colorIdx]!;
+        const half = spigotHalfWidthCells;
+        const xOffset = (this.nextRandom() * 2 - 1) * ((half + 0.45) / n);
+        const x = (cx + 0.5) / n + xOffset;
+        const top = 1 - (gutterCells + 0.35) / n;
+        const y = top - this.nextRandom() * (0.8 / n);
+        const p = this.count++;
+        this.posX[p] = Math.max(0.02, Math.min(0.98, x));
+        this.posY[p] = Math.max(0.02, Math.min(0.98, y));
+        this.velX[p] = (this.nextRandom() - 0.5) * 0.4;
+        this.velY[p] = -spawnSpeed - this.nextRandom() * 1.5;
+        this.Jp[p] = 1;
+        this.C00[p] = 0;
+        this.C01[p] = 0;
+        this.C10[p] = 0;
+        this.C11[p] = 0;
+        this.color[p] = colorIdx;
+        this.age[p] = 0;
+    }
+
+    private drainHoles(sliceSec: number): void {
+        const { n, holeRadiusCells, drainPerColorPerSec, boundary } = this.params;
+        for (let c = 0; c < this.colorCount; c++) {
+            this.drainAcc[c]! += drainPerColorPerSec * sliceSec;
+        }
+
+        const holeYMax = Math.max(boundary + 0.04, (holeRadiusCells + 1.5) / n);
+
+        for (let p = this.count - 1; p >= 0; p--) {
+            const px = this.posX[p]!;
+            const py = this.posY[p]!;
+            if (py > holeYMax) continue;
+
+            const ci = Math.min(n - 1, Math.max(0, Math.floor(px * n)));
+            let hole = -1;
+            for (let h = 0; h < this.holeCenters.length; h++) {
+                const di = ci - this.holeCenters[h]!;
+                if (di * di <= holeRadiusCells * holeRadiusCells) {
+                    hole = h;
+                    break;
+                }
+            }
+            if (hole < 0) continue;
+            if (this.drainAcc[hole]! < 1) continue;
+            this.drainAcc[hole]! -= 1;
+
+            const pc = this.color[p]!;
+            if (pc === hole) {
+                this.ownDrainedByColor[hole]!++;
+            } else {
+                this.stealByColor[hole]!++;
+            }
+            this.lastDrains.push({ holeColor: hole, particleColor: pc });
+            this.swapRemove(p);
+        }
+    }
+
+    private enforceParticleCap(): void {
+        const { maxParticles } = this.params;
+        if (this.count <= maxParticles) return;
+        const share = Math.floor(maxParticles / Math.max(1, this.colorCount));
+        const counts = this.countByColor();
+        while (this.count > maxParticles) {
+            let victimColor = 0;
+            let maxOver = -1;
+            for (let c = 0; c < this.colorCount; c++) {
+                const over = counts[c]! - share;
+                if (over > maxOver) {
+                    maxOver = over;
+                    victimColor = c;
+                }
+            }
+            let oldest = -1;
+            let oldestAge = -1;
+            for (let p = 0; p < this.count; p++) {
+                if (this.color[p] !== victimColor) continue;
+                if (this.age[p]! > oldestAge) {
+                    oldestAge = this.age[p]!;
+                    oldest = p;
+                }
+            }
+            if (oldest < 0) {
+                this.swapRemove(this.count - 1);
+            } else {
+                this.swapRemove(oldest);
+                counts[victimColor]!--;
+            }
+        }
+    }
+
+    private countByColor(): number[] {
+        const counts = Array.from({ length: this.colorCount }, () => 0);
+        for (let p = 0; p < this.count; p++) counts[this.color[p]!]!++;
+        return counts;
+    }
+
+    private swapRemove(p: number): void {
+        const last = this.count - 1;
+        if (p !== last) {
+            this.posX[p] = this.posX[last]!;
+            this.posY[p] = this.posY[last]!;
+            this.velX[p] = this.velX[last]!;
+            this.velY[p] = this.velY[last]!;
+            this.Jp[p] = this.Jp[last]!;
+            this.C00[p] = this.C00[last]!;
+            this.C01[p] = this.C01[last]!;
+            this.C10[p] = this.C10[last]!;
+            this.C11[p] = this.C11[last]!;
+            this.color[p] = this.color[last]!;
+            this.age[p] = this.age[last]!;
+        }
+        this.count = last;
+    }
+
+    packRenderSnapshot(): { soupB64: string; occupancyB64: string; particleCount: number } {
+        return {
+            soupB64: packSoupBase64(this.count, this.posX, this.posY, this.color),
+            occupancyB64: packOccupancyBase64(this.occupancy),
+            particleCount: this.count
+        };
+    }
+
+    toPersistSnapshot(): SplashSimSnapshot {
+        const packed = this.packRenderSnapshot();
+        return {
+            occupancyB64: packed.occupancyB64,
+            soupB64: packed.soupB64,
+            particleCount: this.count,
+            stealByColor: [...this.stealByColor],
+            ownDrainedByColor: [...this.ownDrainedByColor],
+            emitAcc: [...this.emitAcc],
+            drainAcc: [...this.drainAcc],
+            rngState: this.rngState,
+            tick: this.tick
+        };
+    }
+
+    adoptRenderSnapshot(snap: {
+        soupB64: string;
+        occupancyB64: string;
+        stealByColor?: number[];
+        ownDrainedByColor?: number[];
+    }): void {
+        const occ = unpackOccupancyBase64(snap.occupancyB64, this.params.n);
+        this.occupancy.set(occ);
+        if (snap.stealByColor) {
+            for (let i = 0; i < this.stealByColor.length; i++) {
+                this.stealByColor[i] = snap.stealByColor[i] ?? 0;
+            }
+        }
+        if (snap.ownDrainedByColor) {
+            for (let i = 0; i < this.ownDrainedByColor.length; i++) {
+                this.ownDrainedByColor[i] = snap.ownDrainedByColor[i] ?? 0;
+            }
+        }
+        const soup = unpackSoupBase64(snap.soupB64);
+        this.count = Math.min(soup.count, this.params.maxParticles);
+        for (let i = 0; i < this.count; i++) {
+            this.posX[i] = soup.x[i]!;
+            this.posY[i] = soup.y[i]!;
+            this.color[i] = soup.color[i]!;
+            this.velX[i] = 0;
+            this.velY[i] = 0;
+            this.Jp[i] = 1;
+        }
+    }
+
+    waveSpeed(): number {
+        const density = this.params.particleMass / Math.max(this.params.vol, 1e-6);
+        return taitWaveSpeed(this.params.bulkModulus, this.params.gamma, density);
+    }
+}
+
+function clampMag(v: number, max: number): number {
+    if (!Number.isFinite(v)) return 0;
+    if (v > max) return max;
+    if (v < -max) return -max;
+    return v;
+}
+
+function kernelWeights(fx: number, fy: number): number[][] {
+    const a0 = 1.5 - fx;
+    const a1 = 1.5 - fy;
+    const b0 = fx - 1.0;
+    const b1 = fy - 1.0;
+    const c0 = fx - 0.5;
+    const c1 = fy - 0.5;
+    return [
+        [0.5 * a0 * a0, 0.5 * a1 * a1],
+        [0.75 - b0 * b0, 0.75 - b1 * b1],
+        [0.5 * c0 * c0, 0.5 * c1 * c1]
+    ];
+}

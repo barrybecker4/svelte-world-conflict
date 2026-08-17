@@ -1,0 +1,416 @@
+<script lang="ts">
+    import { onMount, onDestroy, untrack } from 'svelte';
+    import { goto } from '$app/navigation';
+    import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
+    import { logger } from 'multiplayer-framework/shared';
+    import {
+        createTickRoomMatchSession,
+        NetworkDiagnostics,
+        type DiagSnapshot,
+        type TickRoomMatchSession
+    } from 'multiplayer-framework/client';
+    import type { SplashState } from '$lib/game/entities/gameTypes';
+    import type { SplashAction } from '$lib/game/actions/types';
+    import type { PaintMode } from '$lib/game/constants/gameConstants';
+    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { SplashRoomWebSocketClient } from '$lib/client/websocket/SplashRoomWebSocketClient';
+    import { SplashSyncClient, cloneGameState } from '$lib/client/sync/SplashSyncClient';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { VERSION } from '$lib/version';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import {
+        computeStateUpdateEffects,
+        formatCountdownText,
+        isPlayerSpectating
+    } from '$lib/client/gameSession/splashSession';
+    import {
+        createLocalSplashSession,
+        type LocalSplashSession
+    } from '$lib/client/gameSession/localSplashSession';
+    import type { SplashPlayMode } from '$lib/game/playMode';
+    import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
+    import { SPLASH_COPY } from '$lib/messages/splashMessages';
+    import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
+    import GameHUD from '$lib/components/arena/GameHUD.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
+
+    const RESULT_OVERLAY_DELAY_MS = 1500;
+    const ROOM_WORKER_INSTRUCTIONS =
+        'To start the splash room worker, run from the repo root:\nnpm run dev -w splash\nThen refresh this page.';
+    const OFFLINE_MESSAGE =
+        'Not connected to room worker (localhost:8796). Run npm run dev from packages/splash and confirm the ROOM process is up.';
+    const GAP_LOST_MESSAGE =
+        'Lost room WebSocket during play. Reconnect or restart the splash room worker.';
+
+    interface Props {
+        gameId: string;
+        initialState: SplashState;
+        playMode?: SplashPlayMode;
+    }
+
+    let { gameId, initialState, playMode = 'room' }: Props = $props();
+
+    let latestState = $state<SplashState>(untrack(() => cloneGameState(initialState)));
+    let localSlotIndex = $state<number | null>(null);
+    let showResultOverlay = $state(false);
+    let showResignConfirmModal = $state(false);
+    let showInstructionsModal = $state(false);
+    let hasResigned = $state(false);
+    let sidePanelOpen = $state(false);
+    let isConnected = $state(false);
+    let roomError = $state<string | null>(null);
+    let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
+    let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
+    let handleDiagKey: ((e: KeyboardEvent) => void) | null = null;
+    let lastPaintSentAt = 0;
+
+    const diagnostics = new NetworkDiagnostics();
+    let diagEnabled = $state(false);
+    let diagSnapshot = $state<DiagSnapshot | null>(null);
+
+    const roomClient = new SplashRoomWebSocketClient();
+    const syncClient = new SplashSyncClient();
+    let matchSession: TickRoomMatchSession<SplashAction> | null = null;
+    let localSession: LocalSplashSession | null = null;
+    let completeInFlight = false;
+
+    const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.phase));
+    const countdownText = $derived(
+        formatCountdownText(latestState.phase, latestState.countdownEndsAt)
+    );
+    const canPaint = $derived(
+        latestState.phase === 'playing' && localSlotIndex !== null && !hasResigned
+    );
+    const myPlayerName = $derived(
+        localSlotIndex !== null
+            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
+            : undefined
+    );
+    const localPaintMode = $derived.by(() => {
+        if (localSlotIndex === null) return 'build' as PaintMode;
+        return latestState.seats.find(s => s.slotIndex === localSlotIndex)?.paintMode ?? 'build';
+    });
+
+    function submitAction(action: SplashAction) {
+        if (localSession) {
+            localSession.submit(action);
+            return;
+        }
+        roomClient.submitAction(action);
+    }
+
+    async function persistLocalComplete(state: SplashState) {
+        if (completeInFlight) return;
+        completeInFlight = true;
+        try {
+            await GameApiClient.completeLocalGame(gameId, state);
+        } catch (error) {
+            logger.error('[SplashGame] Failed to complete local game:', error);
+        }
+    }
+
+    function handlePaintCells(cells: number[]) {
+        if (!canPaint || localSlotIndex === null || cells.length === 0) return;
+        const now = performance.now();
+        if (
+            now - lastPaintSentAt < SPLASH_CONSTANTS.INPUT_SEND_INTERVAL_MS &&
+            cells.length === 1
+        ) {
+            return;
+        }
+        lastPaintSentAt = now;
+        submitAction({
+            type: 'paint',
+            slotIndex: localSlotIndex,
+            mode: localPaintMode,
+            cells
+        });
+    }
+
+    function handleSetPaintMode(mode: PaintMode) {
+        if (localSlotIndex === null || latestState.phase === 'finished') return;
+        submitAction({ type: 'setPaintMode', slotIndex: localSlotIndex, mode });
+    }
+
+    function scheduleResultOverlay() {
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        showResultOverlay = false;
+        resultDelayTimer = setTimeout(() => {
+            showResultOverlay = true;
+            audioSystem.playSound(SOUNDS.VICTORY);
+            resultDelayTimer = null;
+        }, RESULT_OVERLAY_DELAY_MS);
+    }
+
+    function handleAuthoritativeUpdate(newState: SplashState, prev: SplashState | null) {
+        latestState = newState;
+        if (!prev) {
+            if (newState.phase === 'finished') {
+                scheduleResultOverlay();
+            }
+            return;
+        }
+        const effects = computeStateUpdateEffects(prev, newState);
+        if (effects.justFinished) {
+            scheduleResultOverlay();
+        }
+    }
+
+    onMount(async () => {
+        const creator = loadGameCreator(gameId);
+        if (creator) localSlotIndex = creator.playerSlotIndex;
+
+        diagEnabled = new URLSearchParams(location.search).has('diag');
+        if (diagEnabled) {
+            diagUpdateInterval = setInterval(() => {
+                diagSnapshot = diagnostics.snapshot();
+            }, 1000);
+        }
+
+        await audioSystem.enable();
+
+        if (initialState.phase === 'finished') {
+            showResultOverlay = true;
+        }
+
+        syncClient.onStateChange((newState, prev) => {
+            handleAuthoritativeUpdate(newState, prev);
+        });
+        syncClient.reset(initialState);
+
+        if (playMode === 'local') {
+            isConnected = true;
+            localSession = createLocalSplashSession({
+                sync: syncClient,
+                onFinished: state => {
+                    void persistLocalComplete(state);
+                }
+            });
+            if (initialState.phase !== 'finished') {
+                localSession.start();
+            }
+        } else {
+            roomClient.onRttMeasured(rttMs => {
+                diagnostics.recordRtt(rttMs);
+            });
+
+            matchSession = createTickRoomMatchSession({
+                room: roomClient,
+                sync: syncClient,
+                offlineMessage: OFFLINE_MESSAGE,
+                gapLostMessage: GAP_LOST_MESSAGE,
+                onConnected: connected => {
+                    isConnected = connected;
+                },
+                onRoomError: error => {
+                    roomError = error;
+                    if (error) {
+                        logger.error('[SplashGame]', error);
+                    }
+                }
+            });
+            await matchSession.start(gameId, localSlotIndex);
+        }
+
+        handleDiagKey = (e: KeyboardEvent) => {
+            if (e.key === 'd' || e.key === 'D') {
+                const json = diagnostics.dumpJson();
+                console.log('[SP] diagnostics dump', json);
+                diagSnapshot = diagnostics.snapshot();
+                if (!diagEnabled) {
+                    diagEnabled = true;
+                }
+                if (!diagUpdateInterval) {
+                    diagUpdateInterval = setInterval(() => {
+                        diagSnapshot = diagnostics.snapshot();
+                    }, 1000);
+                }
+            }
+        };
+        document.addEventListener('keydown', handleDiagKey);
+    });
+
+    onDestroy(() => {
+        if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (diagUpdateInterval) clearInterval(diagUpdateInterval);
+        if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
+        localSession?.destroy();
+        matchSession?.destroy();
+    });
+
+    function handleNewGame() {
+        audioSystem.playSound(SOUNDS.CLICK);
+        if (playMode !== 'local') {
+            roomClient.disconnect();
+        }
+        goto('/');
+    }
+
+    async function handleConfirmResign() {
+        if (localSlotIndex === null) {
+            showResignConfirmModal = false;
+            return;
+        }
+        try {
+            if (localSession) {
+                localSession.submit({ type: 'resign', slotIndex: localSlotIndex });
+            } else {
+                await GameApiClient.resign(gameId, localSlotIndex);
+            }
+            hasResigned = true;
+        } catch (error) {
+            logger.error('[SplashGame] Failed to resign:', error);
+        } finally {
+            showResignConfirmModal = false;
+        }
+    }
+</script>
+
+{#if roomError}
+    <div class="room-error-container" data-testid="room-error">
+        <ConnectionError errorMessage={roomError} instructions={ROOM_WORKER_INSTRUCTIONS} />
+    </div>
+{:else}
+    <div class="game-container" data-testid="game-interface">
+        <CollapsibleSidePanel bind:open={sidePanelOpen}>
+            {#snippet panel()}
+                <GameInfoPanel
+                    gameState={latestState}
+                    {localSlotIndex}
+                    {isSpectating}
+                    {hasResigned}
+                    {isConnected}
+                    {countdownText}
+                    onNewGame={handleNewGame}
+                    onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
+                    onLeave={handleNewGame}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
+                    onSetPaintMode={canPaint ? handleSetPaintMode : undefined}
+                />
+            {/snippet}
+            {#snippet main()}
+                <div class="arena-area">
+                    <ArenaCanvas
+                        gameState={latestState}
+                        {localSlotIndex}
+                        paintEnabled={canPaint}
+                        onPaintCells={handlePaintCells}
+                    />
+                    <GameHUD gameState={latestState} {localSlotIndex} {countdownText} bind:showResultOverlay />
+                </div>
+            {/snippet}
+        </CollapsibleSidePanel>
+    </div>
+{/if}
+
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle={SPLASH_COPY.gameTitle}
+        userName={myPlayerName}
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    />
+{/if}
+
+<ConfirmationModal
+    isOpen={showResignConfirmModal}
+    title="Resign from match?"
+    message="You will forfeit this match."
+    confirmText="Resign"
+    onconfirm={handleConfirmResign}
+    oncancel={() => (showResignConfirmModal = false)}
+/>
+
+{#if diagEnabled && diagSnapshot}
+    {@const s = diagSnapshot}
+    <div class="diag-overlay" role="status" aria-label="Network diagnostics">
+        <div class="diag-title">DIAGNOSTICS <span class="diag-hint">[D] dump JSON</span></div>
+        <div class="diag-row">
+            <span class="diag-label">RTT</span>
+            <span class="diag-val">
+                {s.rttLatestMs !== null ? `${Math.round(s.rttLatestMs)}ms` : '—'}
+                {#if s.rttAvgMs !== null}
+                    avg {Math.round(s.rttAvgMs)}ms [{Math.round(s.rttMinMs ?? 0)}–{Math.round(s.rttMaxMs ?? 0)}]
+                {/if}
+            </span>
+        </div>
+        <div class="diag-row">
+            <span class="diag-label">Samples</span>
+            <span class="diag-val">{s.sampleCount}</span>
+        </div>
+    </div>
+{/if}
+
+<div class="version">v{VERSION}</div>
+
+<style>
+    .game-container {
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+    }
+    .arena-area {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .room-error-container {
+        padding: 2rem;
+        max-width: 40rem;
+        margin: 0 auto;
+    }
+    .version {
+        position: fixed;
+        bottom: 0.25rem;
+        right: 0.5rem;
+        font-size: 0.65rem;
+        color: var(--text-secondary);
+        opacity: 0.5;
+    }
+    .diag-overlay {
+        position: fixed;
+        bottom: 1rem;
+        right: 1rem;
+        z-index: 2000;
+        background: rgba(0, 0, 0, 0.82);
+        border: 1px solid #374151;
+        border-radius: 8px;
+        padding: 0.6rem 0.85rem;
+        font-family: monospace;
+        font-size: 0.72rem;
+        color: #94a3b8;
+        min-width: 280px;
+        pointer-events: none;
+    }
+    .diag-title {
+        color: #38bdf8;
+        font-weight: bold;
+        margin-bottom: 0.35rem;
+        letter-spacing: 0.05em;
+    }
+    .diag-row {
+        display: flex;
+        gap: 0.5rem;
+        line-height: 1.6;
+    }
+    .diag-label {
+        color: #64748b;
+        width: 100px;
+        flex-shrink: 0;
+    }
+    .diag-val {
+        color: #e2e8f0;
+    }
+    .diag-hint {
+        color: #475569;
+        font-size: 0.65rem;
+    }
+</style>
