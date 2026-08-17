@@ -32,6 +32,9 @@ concurrency:
 jobs:
     e2e-smoke:
         name: smoke (${{ matrix.game }})
+        # Private-repo Actions minutes: Dependabot PRs were burning the monthly free quota
+        # (full 12-game matrix × every rebase). Human PRs still run the full suite.
+        if: github.actor != 'dependabot[bot]'
         runs-on: ubuntu-latest
         timeout-minutes: 30
         strategy:

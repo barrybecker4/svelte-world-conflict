@@ -29,7 +29,18 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 8
+    open-pull-requests-limit: 1
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+    groups:
+      github-actions-patches:
+        patterns:
+          - "*"
+        update-types:
+          - patch
     labels:
       - dependencies
     commit-message:

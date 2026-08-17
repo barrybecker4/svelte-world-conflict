@@ -35,6 +35,9 @@ concurrency:
 jobs:
     e2e-waiting-room:
         name: waiting-room (${{ matrix.game }})
+        # Private-repo Actions minutes: Dependabot PRs were burning the monthly free quota
+        # (full 15-game matrix × every rebase). Human PRs still run the full suite.
+        if: github.actor != 'dependabot[bot]'
         runs-on: ubuntu-latest
         timeout-minutes: 35
         strategy:

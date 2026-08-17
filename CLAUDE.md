@@ -219,7 +219,7 @@ VITE_ADSENSE_ENABLED=true                          # Enable/disable ads
 
 ## Important Notes
 
-- **Dependabot**: Weekly patch-only npm and GitHub Actions updates (see [`.github/dependabot.yml`](.github/dependabot.yml)). Minor/major upgrades are manual.
+- **Dependabot**: Weekly patch-only npm and GitHub Actions updates (see [`.github/dependabot.yml`](.github/dependabot.yml)). Minor/major upgrades are manual. E2E smoke/waiting-room jobs skip Dependabot PRs so a private repo stays within the free Actions minutes; run e2e on human PRs or `workflow_dispatch`.
 - **Workspace Commands**: Use `-w <package-name>` flag for package-specific operations
 - **Worker Dependency**: Games won't function without the WebSocket worker running
 - **Worker restart**: `wrangler dev` often hangs on Ctrl-C and may not exit. From another terminal run `npm run dev:websocket:restart` to kill the stuck worker and start a new one.
