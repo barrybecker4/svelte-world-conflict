@@ -28,25 +28,82 @@ export function pointerToCell(
     return { i, j, cell: cellIndex(i, j, gridN) };
 }
 
-/** Collect unique cell indices along a line between two cells (inclusive). */
+/** Collect unique cell indices along a 4-connected line (inclusive). */
 export function cellsAlongLine(
     from: CanvasCellHit,
     to: CanvasCellHit,
     gridN = SPLASH_CONSTANTS.GRID_N
 ): number[] {
     const cells: number[] = [];
+    const seen = new Set<number>();
+    const add = (i: number, j: number) => {
+        if (!isInBounds(i, j, gridN)) return;
+        const cell = cellIndex(i, j, gridN);
+        if (seen.has(cell)) return;
+        seen.add(cell);
+        cells.push(cell);
+    };
+
     const dx = to.i - from.i;
     const dy = to.j - from.j;
     const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
-    for (let s = 0; s <= steps; s++) {
-        const t = s / steps;
-        const i = Math.round(from.i + dx * t);
-        const j = Math.round(from.j + dy * t);
-        if (!isInBounds(i, j, gridN)) continue;
-        cells.push(cellIndex(i, j, gridN));
+    let prevI = from.i;
+    let prevJ = from.j;
+    add(prevI, prevJ);
+    for (let s = 1; s <= steps; s++) {
+        const i = Math.round(from.i + (dx * s) / steps);
+        const j = Math.round(from.j + (dy * s) / steps);
+        // Diagonal-only steps leave a corner gap that soup leaks through.
+        if (i !== prevI && j !== prevJ) add(i, prevJ);
+        add(i, j);
+        prevI = i;
+        prevJ = j;
     }
     return cells;
 }
+
+/**
+ * Coalesces high-frequency 1-cell paints without dropping cells.
+ * Flush on pointer-up so the last cell of a stroke is not lost.
+ */
+export function createPaintSendBuffer(intervalMs: number, now: () => number = () => performance.now()) {
+    let lastSentAt = Number.NEGATIVE_INFINITY;
+    const pending: number[] = [];
+    const queued = new Set<number>();
+
+    const takePending = (): number[] | null => {
+        if (pending.length === 0) return null;
+        lastSentAt = now();
+        const batch = pending.splice(0);
+        queued.clear();
+        return batch;
+    };
+
+    return {
+        enqueue(cells: number[]): number[] | null {
+            for (const cell of cells) {
+                if (queued.has(cell)) continue;
+                queued.add(cell);
+                pending.push(cell);
+            }
+            if (pending.length === 0) return null;
+            if (now() - lastSentAt < intervalMs && pending.length === 1) return null;
+            return takePending();
+        },
+
+        flush(): number[] | null {
+            return takePending();
+        },
+
+        reset(): void {
+            pending.length = 0;
+            queued.clear();
+            lastSentAt = Number.NEGATIVE_INFINITY;
+        }
+    };
+}
+
+export type PaintSendBuffer = ReturnType<typeof createPaintSendBuffer>;
 
 /** Tracks cells already painted in the current drag so we only emit new ones. */
 export function createPaintStrokeTracker() {

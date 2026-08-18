@@ -17,6 +17,7 @@
     import { SplashSyncClient, cloneGameState } from '$lib/client/sync/SplashSyncClient';
     import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { createPaintSendBuffer } from '$lib/client/input/paintInput';
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import {
@@ -63,7 +64,7 @@
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
     let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
     let handleDiagKey: ((e: KeyboardEvent) => void) | null = null;
-    let lastPaintSentAt = 0;
+    const paintSendBuffer = createPaintSendBuffer(SPLASH_CONSTANTS.INPUT_SEND_INTERVAL_MS);
 
     const diagnostics = new NetworkDiagnostics();
     let diagEnabled = $state(false);
@@ -110,22 +111,27 @@
         }
     }
 
-    function handlePaintCells(cells: number[]) {
-        if (!canPaint || localSlotIndex === null || cells.length === 0) return;
-        const now = performance.now();
-        if (
-            now - lastPaintSentAt < SPLASH_CONSTANTS.INPUT_SEND_INTERVAL_MS &&
-            cells.length === 1
-        ) {
-            return;
-        }
-        lastPaintSentAt = now;
+    function submitPaintCells(cells: number[]) {
+        if (localSlotIndex === null || cells.length === 0) return;
         submitAction({
             type: 'paint',
             slotIndex: localSlotIndex,
             mode: localPaintMode,
             cells
         });
+    }
+
+    function handlePaintCells(cells: number[]) {
+        if (!canPaint || localSlotIndex === null || cells.length === 0) return;
+        const batch = paintSendBuffer.enqueue(cells);
+        if (batch) submitPaintCells(batch);
+    }
+
+    function handlePaintStrokeEnd() {
+        const batch = paintSendBuffer.flush();
+        paintSendBuffer.reset();
+        if (!canPaint || !batch) return;
+        submitPaintCells(batch);
     }
 
     function handleSetPaintMode(mode: PaintMode) {
@@ -299,6 +305,7 @@
                         {localSlotIndex}
                         paintEnabled={canPaint}
                         onPaintCells={handlePaintCells}
+                        onPaintStrokeEnd={handlePaintStrokeEnd}
                     />
                     <GameHUD gameState={latestState} {localSlotIndex} {countdownText} bind:showResultOverlay />
                 </div>

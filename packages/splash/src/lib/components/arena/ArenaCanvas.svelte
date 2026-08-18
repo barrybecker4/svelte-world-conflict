@@ -18,13 +18,15 @@
         localSlotIndex: number | null;
         paintEnabled?: boolean;
         onPaintCells?: (cells: number[]) => void;
+        onPaintStrokeEnd?: () => void;
     }
 
     let {
         gameState,
         localSlotIndex,
         paintEnabled = false,
-        onPaintCells = undefined
+        onPaintCells = undefined,
+        onPaintStrokeEnd = undefined
     }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
@@ -63,13 +65,22 @@
         emitCells(strokeTracker.move(hit));
     }
 
-    function handlePointerUp(e: PointerEvent) {
+    function endStroke(e: PointerEvent) {
         if (!canvasEl) return;
         if (canvasEl.hasPointerCapture(e.pointerId)) {
             canvasEl.releasePointerCapture(e.pointerId);
         }
+        if (!stroking) return;
         stroking = false;
         strokeTracker.end();
+        onPaintStrokeEnd?.();
+    }
+
+    function handlePointerLeave(e: PointerEvent) {
+        if (!canvasEl) return;
+        // Captured drags keep moving even off-canvas; ending here would punch holes.
+        if (canvasEl.hasPointerCapture(e.pointerId)) return;
+        endStroke(e);
     }
 
     function drawFrame(ctx: CanvasRenderingContext2D, state: SplashState, w: number, h: number) {
@@ -205,9 +216,9 @@
     aria-label="Splash fluid arena"
     onpointerdown={handlePointerDown}
     onpointermove={handlePointerMove}
-    onpointerup={handlePointerUp}
-    onpointercancel={handlePointerUp}
-    onpointerleave={handlePointerUp}
+    onpointerup={endStroke}
+    onpointercancel={endStroke}
+    onpointerleave={handlePointerLeave}
 ></canvas>
 
 <style>
