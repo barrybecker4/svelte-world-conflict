@@ -3,13 +3,23 @@
  * (https://github.com/barrybecker4/mls-mpm.js/blob/master/js/demos/particle-renderers.js).
  */
 
-import type { RenderMethod } from '$lib/game/constants/gameConstants';
+import { SPLASH_CONSTANTS, type RenderMethod } from '$lib/game/constants/gameConstants';
 
 const PARTICLE_SIZE = 4;
 const DEFAULT_WATER_COLOR = { r: 81, g: 184, b: 255 };
-const SPLAT_RADIUS = 7;
-export const SPLAT_THRESHOLD = 0.55;
+/**
+ * Kernel radius in grid cells. Rest spacing is ~0.45 cells, so a kernel larger
+ * than one cell lets neighboring particles overlap into a sheet.
+ */
+const SPLAT_RADIUS_CELLS = 1.6;
+/** Density cutoff. Lower fills more of each kernel (continuous liquid, not dots). */
+export const SPLAT_THRESHOLD = 0.25;
 const ARENA_BG = { r: 10, g: 22, b: 40 };
+
+export function splatRadiusForCanvas(width: number, height: number): number {
+    const cell = Math.max(width, height) / SPLASH_CONSTANTS.GRID_N;
+    return Math.max(10, SPLAT_RADIUS_CELLS * cell);
+}
 
 export interface SoupView {
     count: number;
@@ -85,7 +95,7 @@ export function depositColoredKernels(
     palette: readonly Rgb[],
     width: number,
     height: number,
-    radius: number = SPLAT_RADIUS
+    radius: number
 ): void {
     density.fill(0);
     colorR.fill(0);
@@ -202,7 +212,7 @@ function renderSplatThreshold(
         palette,
         width,
         height,
-        SPLAT_RADIUS
+        splatRadiusForCanvas(width, height)
     );
 
     if (!next.imageData || next.imageData.width !== width || next.imageData.height !== height) {

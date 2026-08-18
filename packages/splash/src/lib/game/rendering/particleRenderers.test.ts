@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { DEFAULT_SPLASH_SIM_PARAMS } from '$lib/mpm/SplashSim';
 import {
     createRenderBuffers,
     depositColoredKernels,
     fillSplatImageData,
     parseCssColor,
+    splatRadiusForCanvas,
     SPLAT_THRESHOLD
 } from './particleRenderers';
 
@@ -52,5 +55,37 @@ describe('particleRenderers', () => {
         expect(data[0]).toBe(1);
         expect(data[1]).toBe(2);
         expect(data[2]).toBe(3);
+    });
+
+    it('fills the gap between rest-spaced particles on a large canvas', () => {
+        const width = 800;
+        const height = 800;
+        const radius = splatRadiusForCanvas(width, height);
+        expect(radius).toBeGreaterThan(12);
+
+        const rest = DEFAULT_SPLASH_SIM_PARAMS.contactRestCells / SPLASH_CONSTANTS.GRID_N;
+        const buf = createRenderBuffers(width, height);
+        depositColoredKernels(
+            buf.density,
+            buf.colorR,
+            buf.colorG,
+            buf.colorB,
+            { count: 2, x: [0.5, 0.5 + rest], y: [0.5, 0.5], color: [0, 0] },
+            [BLUE],
+            width,
+            height,
+            radius
+        );
+
+        const midX = Math.round((0.5 + rest / 2) * width);
+        const midY = Math.round(0.5 * height);
+        const mid = buf.density[midY * width + midX]!;
+        expect(mid).toBeGreaterThan(SPLAT_THRESHOLD);
+
+        const data = new Uint8ClampedArray(width * height * 4);
+        fillSplatImageData(data, buf.density, buf.colorR, buf.colorG, buf.colorB);
+        const o = (midY * width + midX) * 4;
+        expect(data[o]).toBe(BLUE.r);
+        expect(data[o + 3]).toBe(255);
     });
 });
