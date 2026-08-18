@@ -12,6 +12,10 @@
         renderFluid,
         type RenderBuffers
     } from '$lib/game/rendering/particleRenderers';
+    import {
+        soupPaletteFromPlayers,
+        spigotColorFromPlayer
+    } from '$lib/game/rendering/playerVisuals';
 
     interface Props {
         gameState: SplashState;
@@ -100,7 +104,7 @@
             renderBuffers = renderFluid(
                 ctx,
                 soup,
-                SPLASH_CONSTANTS.PLAYER_COLORS,
+                soupPaletteFromPlayers(state.players),
                 w,
                 h,
                 method,
@@ -137,7 +141,7 @@
 
             // Spigot sits in the top of the reserved gutter; 2 cells below stay empty for overflow.
             const spigotLeft = cx - spigotHalf;
-            ctx.fillStyle = color;
+            ctx.fillStyle = spigotColorFromPlayer(color);
             ctx.fillRect(spigotLeft * cellW, 0, spigotW * cellW, spigotDepth * cellH);
             ctx.strokeStyle = 'rgba(255,255,255,0.55)';
             ctx.lineWidth = 1;

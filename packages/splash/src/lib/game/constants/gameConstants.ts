@@ -64,7 +64,7 @@ export const SPLASH_CONSTANTS = {
     WAITING_ROOM_POLL_INTERVAL_MS: 2000,
     INPUT_SEND_INTERVAL_MS: 50,
 
-    /** Slot colors for fluid (hex). */
+    /** Per-slot identity colors (hex). Soup uses each active player's color in compact order. */
     PLAYER_COLORS: ['#51B8FF', '#FF6B6B', '#7CFF6B', '#FFD56B'] as const
 } as const;
 

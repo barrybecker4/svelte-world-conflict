@@ -1,0 +1,31 @@
+import { parseCssColor, type Rgb } from '$lib/game/rendering/splatKernels';
+
+/** Compact emit-index palette: soup color i matches `players[i]`, not slotIndex. */
+export function soupPaletteFromPlayers(players: readonly { color: string }[]): string[] {
+    return players.map(p => p.color);
+}
+
+/**
+ * Spigot fill: same hue as the player, a bit darker and less saturated so the
+ * stream reads as the brighter liquid.
+ */
+export function spigotColorFromPlayer(playerColor: string): string {
+    const rgb = parseCssColor(playerColor);
+    const gray = 0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b;
+    const desat = 0.38;
+    const darken = 0.68;
+    return rgbToHex({
+        r: channel((rgb.r * (1 - desat) + gray * desat) * darken),
+        g: channel((rgb.g * (1 - desat) + gray * desat) * darken),
+        b: channel((rgb.b * (1 - desat) + gray * desat) * darken)
+    });
+}
+
+function channel(n: number): number {
+    return Math.max(0, Math.min(255, Math.round(n)));
+}
+
+function rgbToHex(rgb: Rgb): string {
+    const hex = (n: number) => n.toString(16).padStart(2, '0');
+    return `#${hex(rgb.r)}${hex(rgb.g)}${hex(rgb.b)}`;
+}
