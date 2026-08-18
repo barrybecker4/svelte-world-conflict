@@ -64,7 +64,8 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         matchMinutes: settings.matchMinutes ?? SPLASH_CONSTANTS.CONFIG.MATCH_MINUTES.default,
         renderMethod: isRenderMethod(settings.renderMethod)
             ? settings.renderMethod
-            : SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default
+            : SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default,
+        spawnSpeed: settings.spawnSpeed ?? SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED.default
     };
 
     const players: Player[] = [];

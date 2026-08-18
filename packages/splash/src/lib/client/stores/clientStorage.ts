@@ -14,6 +14,7 @@ export interface SplashGameConfiguration {
     playerSlots?: PlayerSlot[];
     matchMinutes?: number;
     renderMethod?: RenderMethod;
+    spawnSpeed?: number;
 }
 
 const CREATOR_KEY = 'sp_creator';

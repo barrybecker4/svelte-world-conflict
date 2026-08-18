@@ -17,7 +17,14 @@ export function resolveGameplaySettings(settings: GameSettings = {}): GameplaySe
     const renderMethod = isRenderMethod(settings.renderMethod)
         ? settings.renderMethod
         : SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default;
-    return { matchMinutes, renderMethod };
+    const speedCfg = SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED;
+    const rawSpeed = settings.spawnSpeed;
+    const spawnSpeed = clamp(
+        typeof rawSpeed === 'number' && Number.isFinite(rawSpeed) ? rawSpeed : speedCfg.default,
+        speedCfg.min,
+        speedCfg.max
+    );
+    return { matchMinutes, renderMethod, spawnSpeed };
 }
 
 /** Build PendingGameConfiguration from concrete players, then create countdown state. */

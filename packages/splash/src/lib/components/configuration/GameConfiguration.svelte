@@ -23,7 +23,7 @@
         onBackHome?: () => void;
         onGameCreated?: (detail: {
             playerSlots: PlayerSlot[];
-            settings: { matchMinutes: number; renderMethod: RenderMethod };
+            settings: { matchMinutes: number; renderMethod: RenderMethod; spawnSpeed: number };
         }) => void;
     }
 
@@ -32,6 +32,7 @@
     let playerSlots: PlayerSlot[] = $state([]);
     let matchMinutes = $state<number>(cfg.MATCH_MINUTES.default);
     let renderMethod = $state<RenderMethod>(cfg.RENDER_METHOD.default);
+    let spawnSpeed = $state<number>(cfg.SPAWN_SPEED.default);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -41,6 +42,12 @@
             if (savedConfig.playerSlots?.length) playerSlots = savedConfig.playerSlots;
             if (savedConfig.matchMinutes != null) matchMinutes = savedConfig.matchMinutes;
             if (isRenderMethod(savedConfig.renderMethod)) renderMethod = savedConfig.renderMethod;
+            if (
+                typeof savedConfig.spawnSpeed === 'number' &&
+                Number.isFinite(savedConfig.spawnSpeed)
+            ) {
+                spawnSpeed = savedConfig.spawnSpeed;
+            }
         }
         if (playerSlots.length === 0) {
             playerSlots = createDefaultSlots(currentName);
@@ -58,7 +65,8 @@
         saveGameConfiguration({
             playerSlots,
             matchMinutes,
-            renderMethod
+            renderMethod,
+            spawnSpeed
         });
     });
 
@@ -84,7 +92,7 @@
     function createGame() {
         onGameCreated?.({
             playerSlots,
-            settings: { matchMinutes, renderMethod }
+            settings: { matchMinutes, renderMethod, spawnSpeed }
         });
     }
 </script>
@@ -105,8 +113,10 @@
                     <GameSettingsPanel
                         {matchMinutes}
                         {renderMethod}
+                        {spawnSpeed}
                         onMatchMinutesChange={v => (matchMinutes = v)}
                         onRenderMethodChange={v => (renderMethod = v)}
+                        onSpawnSpeedChange={v => (spawnSpeed = v)}
                     />
                 </div>
             </details>

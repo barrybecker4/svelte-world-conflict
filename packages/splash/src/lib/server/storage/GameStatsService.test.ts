@@ -49,7 +49,7 @@ function createCompletedGame(winnerSlot: number, winnerIsAi: boolean): GameRecor
             seats: [],
             actionSeq: 1,
             tick: 0,
-            settings: { matchMinutes: 2, renderMethod: 'particle' },
+            settings: { matchMinutes: 2, renderMethod: 'particle', spawnSpeed: 3 },
             matchStartedAt: null,
             matchEndsAt: null,
             countdownEndsAt: null,

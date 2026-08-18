@@ -65,7 +65,7 @@ export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
     topGutterCells: 4,
     holeRadiusCells: 4,
     spigotHalfWidthCells: 2,
-    spawnSpeed: 8,
+    spawnSpeed: 3,
     maxPressure: 400,
     emitPerColorPerSec: 70,
     drainPerColorPerSec: 70
@@ -668,18 +668,19 @@ export class SplashSim {
     }
 
     private spawnParticle(colorIdx: number): void {
-        const { n, topGutterCells, spigotHalfWidthCells, spawnSpeed } = this.params;
+        const { n, spawnSpeed } = this.params;
         const cx = this.holeCenters[colorIdx]!;
-        const half = spigotHalfWidthCells;
-        const xOffset = (this.nextRandom() * 2 - 1) * ((half + 0.45) / n);
+        // Compact jet inside the visual spigot band (SPIGOT_DEPTH_CELLS = 2), not the overflow channel.
+        const spigotDepth = 2;
+        const xOffset = (this.nextRandom() * 2 - 1) * (0.5 / n);
         const x = (cx + 0.5) / n + xOffset;
-        const top = 1 - 0.35 / n;
-        const y = top - this.nextRandom() * ((topGutterCells - 0.7) / n);
+        const exitY = 1 - (spigotDepth - 0.3) / n;
+        const y = exitY - this.nextRandom() * (0.4 / n);
         const p = this.count++;
         this.posX[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, x));
         this.posY[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, y));
         this.velX[p] = (this.nextRandom() - 0.5) * 0.4;
-        this.velY[p] = -spawnSpeed - this.nextRandom() * 1.5;
+        this.velY[p] = -spawnSpeed - this.nextRandom() * (0.15 * spawnSpeed);
         this.Jp[p] = 1;
         this.C00[p] = 0;
         this.C01[p] = 0;

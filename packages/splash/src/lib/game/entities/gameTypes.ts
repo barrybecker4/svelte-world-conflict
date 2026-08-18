@@ -24,11 +24,14 @@ export interface PlayerSlot {
 export interface GameSettings {
     matchMinutes?: number;
     renderMethod?: RenderMethod;
+    /** Downward spawn speed (unit-square / sim-second). Lower = denser stream. */
+    spawnSpeed?: number;
 }
 
 export interface GameplaySettings {
     matchMinutes: number;
     renderMethod: RenderMethod;
+    spawnSpeed: number;
 }
 
 export interface PendingGameConfiguration {

@@ -52,7 +52,9 @@ export const SPLASH_CONSTANTS = {
 
     CONFIG: {
         MATCH_MINUTES: { min: 1, max: 5, step: 1, default: 2 },
-        RENDER_METHOD: { default: 'particle' as RenderMethod }
+        RENDER_METHOD: { default: 'particle' as RenderMethod },
+        /** Downward spawn speed (unit-square / sim-second). Lower = denser stream. */
+        SPAWN_SPEED: { min: 2, max: 8, step: 1, default: 3 }
     },
 
     IDLE_PRESENCE_TIMEOUT_MS: 30_000,

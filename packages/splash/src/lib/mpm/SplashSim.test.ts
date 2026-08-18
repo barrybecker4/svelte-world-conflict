@@ -93,6 +93,49 @@ describe('SplashSim', () => {
         );
     });
 
+    it('spawns inside the visual spigot band, not the overflow channel', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 5,
+            params: { maxParticles: 200, emitPerColorPerSec: 80, drainPerColorPerSec: 0 }
+        });
+        sim.stepTick(0.1);
+        expect(sim.count).toBeGreaterThan(0);
+        const n = sim.params.n;
+        // Spigot band is the top SPIGOT_DEPTH_CELLS; allow one cell for exit jitter / short fall.
+        const minJ = n - SPLASH_CONSTANTS.SPIGOT_DEPTH_CELLS - 1;
+        let young = 0;
+        for (let p = 0; p < sim.count; p++) {
+            if (sim.age[p]! > 8) continue;
+            young++;
+            const j = Math.floor(sim.posY[p]! * n);
+            expect(j).toBeGreaterThanOrEqual(minJ);
+        }
+        expect(young).toBeGreaterThan(0);
+    });
+
+    it('keeps young particles in a tight column under the spigot', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 13,
+            params: { maxParticles: 400, emitPerColorPerSec: 80, drainPerColorPerSec: 0 }
+        });
+        sim.stepTick(0.1);
+        sim.stepTick(0.1);
+        expect(sim.count).toBeGreaterThan(5);
+        const n = sim.params.n;
+        const cx = (sim.holeCenters[0]! + 0.5) / n;
+        let sum = 0;
+        let young = 0;
+        for (let p = 0; p < sim.count; p++) {
+            if (sim.age[p]! > 48) continue;
+            sum += Math.abs(sim.posX[p]! - cx);
+            young++;
+        }
+        expect(young).toBeGreaterThan(5);
+        expect(sum / young).toBeLessThan(0.02);
+    });
+
     it('cannot freeze the stream by painting every legal cell around the spigot', () => {
         const sim = new SplashSim({
             colorCount: 1,
@@ -138,7 +181,12 @@ describe('SplashSim', () => {
         const sim = new SplashSim({
             colorCount: 1,
             seed: 1,
-            params: { maxParticles: 800, emitPerColorPerSec: 70, drainPerColorPerSec: 0 }
+            params: {
+                maxParticles: 800,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 0,
+                spawnSpeed: 8
+            }
         });
         const n = sim.params.n;
         const top = sim.params.topGutterCells;
@@ -153,7 +201,8 @@ describe('SplashSim', () => {
         }
         for (let i = left; i <= right; i++) sim.stampCell(i, floor, 1);
 
-        for (let t = 0; t < 80; t++) sim.stepTick(0.1);
+        // Compact jets fill slower than the old wide spray; allow extra settle time.
+        for (let t = 0; t < 160; t++) sim.stepTick(0.1);
 
         let outside = 0;
         let pastLeft = 0;
@@ -176,20 +225,27 @@ describe('SplashSim', () => {
         const sim = new SplashSim({
             colorCount: 1,
             seed: 2,
-            params: { maxParticles: 800, emitPerColorPerSec: 70, drainPerColorPerSec: 0 }
+            params: {
+                maxParticles: 800,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 0,
+                spawnSpeed: 8
+            }
         });
         const n = sim.params.n;
         const side = sim.params.gutterCells;
         const top = sim.params.topGutterCells;
-        const wallI = side;
+        const cx = sim.holeCenters[0]!;
+        // Wall just right of the jet so the compact stream is forced left into the gutter.
+        const wallI = cx + 1;
         const floor = 55;
         const wallTop = n - top - 1;
         for (let j = floor; j <= wallTop; j++) {
             sim.stampCell(wallI, j, 1);
         }
-        for (let i = wallI; i <= Math.min(n - side - 1, wallI + 45); i++) sim.stampCell(i, floor, 1);
+        for (let i = side; i <= wallI; i++) sim.stampCell(i, floor, 1);
 
-        for (let t = 0; t < 120; t++) sim.stepTick(0.1);
+        for (let t = 0; t < 150; t++) sim.stepTick(0.1);
 
         let inLeftGutterLow = 0;
         for (let p = 0; p < sim.count; p++) {

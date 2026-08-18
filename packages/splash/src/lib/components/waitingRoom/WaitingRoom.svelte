@@ -63,9 +63,14 @@
             }
             const minutes = s.matchMinutes ?? cfg.MATCH_MINUTES.default;
             const method = isRenderMethod(s.renderMethod) ? s.renderMethod : cfg.RENDER_METHOD.default;
+            const speedCfg = cfg.SPAWN_SPEED;
+            const speed =
+                typeof s.spawnSpeed === 'number' && Number.isFinite(s.spawnSpeed)
+                    ? Math.max(speedCfg.min, Math.min(speedCfg.max, s.spawnSpeed))
+                    : speedCfg.default;
             return {
                 prefix: 'Match',
-                text: `${minutes} min · ${renderMethodLabel(method)}`
+                text: `${minutes} min · ${renderMethodLabel(method)} · Speed ${speed}`
             };
         },
         copy: {

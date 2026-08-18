@@ -8,13 +8,23 @@
     interface Props {
         matchMinutes: number;
         renderMethod: RenderMethod;
+        spawnSpeed: number;
         onMatchMinutesChange: (v: number) => void;
         onRenderMethodChange: (v: RenderMethod) => void;
+        onSpawnSpeedChange: (v: number) => void;
     }
 
-    let { matchMinutes, renderMethod, onMatchMinutesChange, onRenderMethodChange }: Props = $props();
+    let {
+        matchMinutes,
+        renderMethod,
+        spawnSpeed,
+        onMatchMinutesChange,
+        onRenderMethodChange,
+        onSpawnSpeedChange
+    }: Props = $props();
 
     const cfg = SPLASH_CONSTANTS.CONFIG.MATCH_MINUTES;
+    const speedCfg = SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED;
 </script>
 
 <div class="settings-panel">
@@ -46,6 +56,20 @@
             {/each}
         </select>
         <span></span>
+    </div>
+    <div class="setting-row">
+        <label for="stream-speed">Stream speed</label>
+        <input
+            id="stream-speed"
+            type="range"
+            min={speedCfg.min}
+            max={speedCfg.max}
+            step={speedCfg.step}
+            value={spawnSpeed}
+            oninput={e => onSpawnSpeedChange(Number((e.target as HTMLInputElement).value))}
+            data-testid="stream-speed-slider"
+        />
+        <span>{spawnSpeed}</span>
     </div>
 </div>
 
