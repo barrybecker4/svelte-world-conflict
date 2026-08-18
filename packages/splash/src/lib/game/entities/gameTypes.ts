@@ -1,4 +1,4 @@
-import type { GamePhase, PaintMode } from '$lib/game/constants/gameConstants';
+import type { GamePhase, PaintMode, RenderMethod } from '$lib/game/constants/gameConstants';
 
 export type AiDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -23,10 +23,12 @@ export interface PlayerSlot {
 
 export interface GameSettings {
     matchMinutes?: number;
+    renderMethod?: RenderMethod;
 }
 
 export interface GameplaySettings {
     matchMinutes: number;
+    renderMethod: RenderMethod;
 }
 
 export interface PendingGameConfiguration {

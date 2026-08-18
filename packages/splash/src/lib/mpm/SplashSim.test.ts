@@ -62,13 +62,114 @@ describe('SplashSim', () => {
 
     it('rejects paint in gutters and allows interior', () => {
         const n = SPLASH_CONSTANTS.GRID_N;
-        const gutter = SPLASH_CONSTANTS.GUTTER_CELLS;
+        const side = SPLASH_CONSTANTS.GUTTER_CELLS;
+        const top = SPLASH_CONSTANTS.TOP_GUTTER_CELLS;
         const holes = [20, 60];
         const holeR = SPLASH_CONSTANTS.HOLE_RADIUS_CELLS;
-        expect(isInGutter(0, 40, n, gutter)).toBe(true);
-        expect(isInGutter(40, n - 1, n, gutter)).toBe(true);
-        expect(canPaintCell(40, 40, n, gutter, holes, holeR)).toBe(true);
-        expect(canPaintCell(20, 0, n, gutter, holes, holeR)).toBe(false);
+        expect(isInGutter(0, 40, n, side, top)).toBe(true);
+        expect(isInGutter(40, n - 1, n, side, top)).toBe(true);
+        expect(canPaintCell(40, 40, n, side, holes, holeR, 2, top)).toBe(true);
+        expect(canPaintCell(20, 0, n, side, holes, holeR, 2, top)).toBe(false);
+    });
+
+    it('emits into the top gutter rather than the first paintable row', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 5,
+            params: { maxParticles: 200, emitPerColorPerSec: 80, drainPerColorPerSec: 0 }
+        });
+        sim.stepTick(0.1);
+        expect(sim.count).toBeGreaterThan(0);
+        let minAge = Infinity;
+        let yAtMin = 0;
+        for (let p = 0; p < sim.count; p++) {
+            if (sim.age[p]! <= minAge) {
+                minAge = sim.age[p]!;
+                yAtMin = sim.posY[p]!;
+            }
+        }
+        expect(Math.floor(yAtMin * sim.params.n)).toBeGreaterThanOrEqual(
+            sim.params.n - sim.params.topGutterCells
+        );
+    });
+
+    it('cannot freeze the stream by painting every legal cell around the spigot', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 9,
+            params: {
+                maxParticles: 400,
+                emitPerColorPerSec: 50,
+                drainPerColorPerSec: 0,
+                gutterCells: SPLASH_CONSTANTS.GUTTER_CELLS,
+                topGutterCells: SPLASH_CONSTANTS.TOP_GUTTER_CELLS
+            }
+        });
+        const n = sim.params.n;
+        const side = sim.params.gutterCells;
+        const top = sim.params.topGutterCells;
+        const holes = sim.holeCenters;
+        const holeR = sim.params.holeRadiusCells;
+        const half = sim.params.spigotHalfWidthCells;
+        for (let j = 0; j < n; j++) {
+            for (let i = 0; i < n; i++) {
+                if (canPaintCell(i, j, n, side, holes, holeR, half, top)) {
+                    sim.stampCell(i, j, 1);
+                }
+            }
+        }
+        for (let t = 0; t < 50; t++) sim.stepTick(0.1);
+        expect(sim.count).toBeGreaterThan(10);
+        const cx = (holes[0]! + 0.5) / n;
+        let maxDx = 0;
+        let inOccupied = 0;
+        for (let p = 0; p < sim.count; p++) {
+            maxDx = Math.max(maxDx, Math.abs(sim.posX[p]! - cx));
+            const i = Math.floor(sim.posX[p]! * n);
+            const j = Math.floor(sim.posY[p]! * n);
+            if (sim.isOccupied(i, j)) inOccupied++;
+        }
+        // Spawn lives in the top gutter, so a legal lid cannot pin the stream to the nozzle.
+        expect(inOccupied).toBe(0);
+        expect(maxDx).toBeGreaterThan(0.08);
+    });
+
+    it('spills over a bowl through the top gutter', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 1,
+            params: { maxParticles: 800, emitPerColorPerSec: 70, drainPerColorPerSec: 0 }
+        });
+        const n = sim.params.n;
+        const top = sim.params.topGutterCells;
+        const cx = sim.holeCenters[0]!;
+        const left = cx - 18;
+        const right = cx + 6;
+        const floor = 55;
+        const wallTop = n - top - 1;
+        for (let j = floor; j <= wallTop; j++) {
+            sim.stampCell(left, j, 1);
+            sim.stampCell(right, j, 1);
+        }
+        for (let i = left; i <= right; i++) sim.stampCell(i, floor, 1);
+
+        for (let t = 0; t < 80; t++) sim.stepTick(0.1);
+
+        let outside = 0;
+        let pastLeft = 0;
+        let pastRight = 0;
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            const j = Math.floor(sim.posY[p]! * n);
+            const inBowl = i > left && i < right && j > floor;
+            if (!inBowl && j < wallTop) outside++;
+            if (i < left) pastLeft++;
+            if (i > right) pastRight++;
+        }
+        expect(sim.count).toBeGreaterThan(100);
+        expect(pastLeft).toBeGreaterThan(10);
+        expect(pastRight).toBeGreaterThan(10);
+        expect(outside).toBeGreaterThan(20);
     });
 
     it('occupancy blocks particles from entering solid cells', () => {

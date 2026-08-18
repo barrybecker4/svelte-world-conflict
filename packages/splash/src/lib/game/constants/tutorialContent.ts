@@ -16,7 +16,7 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Gutters & Power',
         content: [
-            'You cannot build on the top or side edges — streams always seep around dams. Spigots and hole mouths are reserved.',
+            'You cannot build on the top or side edges — a 2-cell gap below each spigot and along the sides lets streams seep around dams. Spigots and hole mouths are reserved.',
             'Power recharges over time. Painting stops when the meter is empty.'
         ]
     }

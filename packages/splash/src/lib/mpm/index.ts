@@ -6,6 +6,7 @@ export {
     createEmptyOccupancy,
     isHoleMouth,
     isInGutter,
+    isSpigotMouth,
     packOccupancyBase64,
     unpackOccupancyBase64
 } from './occupancy';

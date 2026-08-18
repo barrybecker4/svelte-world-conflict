@@ -1,6 +1,7 @@
 import { createClientStorage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
 import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { RenderMethod } from '$lib/game/constants/gameConstants';
 
 export interface GameCreatorInfo {
     playerId: string;
@@ -12,6 +13,7 @@ export interface GameCreatorInfo {
 export interface SplashGameConfiguration {
     playerSlots?: PlayerSlot[];
     matchMinutes?: number;
+    renderMethod?: RenderMethod;
 }
 
 const CREATOR_KEY = 'sp_creator';

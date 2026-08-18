@@ -30,6 +30,7 @@ export interface SplashSimParams {
     minJ: number;
     maxJ: number;
     gutterCells: number;
+    topGutterCells: number;
     holeRadiusCells: number;
     /** Half-width of spigot mouth in grid cells (full width ≈ 2*w+1). */
     spigotHalfWidthCells: number;
@@ -60,6 +61,7 @@ export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
     minJ: 0.7,
     maxJ: 1.3,
     gutterCells: 2,
+    topGutterCells: 4,
     holeRadiusCells: 4,
     spigotHalfWidthCells: 2,
     spawnSpeed: 8,
@@ -186,6 +188,66 @@ export class SplashSim {
         const { n } = this.params;
         if (i < 0 || j < 0 || i >= n || j >= n) return false;
         return this.occupancy[cellIndex(i, j, n)] === 1;
+    }
+
+    /**
+     * Spill toward the nearer outside of the local basin at the brim row.
+     * Arena-center is wrong: a bowl on the left would send every drop left.
+     */
+    private overflowSpillDir(px: number): number {
+        const n = this.params.n;
+        const brimJ = n - this.params.topGutterCells - 1;
+        if (brimJ < 0) return 0;
+        const xi = Math.min(n - 1, Math.max(0, Math.floor(px * n)));
+        const maxScan = 48;
+
+        if (this.isOccupied(xi, brimJ)) {
+            let wallL = xi;
+            let wallR = xi;
+            while (wallL > 0 && this.isOccupied(wallL - 1, brimJ)) wallL--;
+            while (wallR < n - 1 && this.isOccupied(wallR + 1, brimJ)) wallR++;
+            let leftPartner = -1;
+            let rightPartner = -1;
+            for (let i = wallL - 1, d = 0; i >= 0 && d < maxScan; i--, d++) {
+                if (this.isOccupied(i, brimJ)) {
+                    leftPartner = i;
+                    break;
+                }
+            }
+            for (let i = wallR + 1, d = 0; i < n && d < maxScan; i++, d++) {
+                if (this.isOccupied(i, brimJ)) {
+                    rightPartner = i;
+                    break;
+                }
+            }
+            if (rightPartner >= 0 && leftPartner < 0) return -1;
+            if (leftPartner >= 0 && rightPartner < 0) return 1;
+            if (leftPartner >= 0 && rightPartner >= 0) {
+                return xi < (leftPartner + rightPartner) / 2 ? -1 : 1;
+            }
+            return xi < (wallL + wallR) / 2 ? -1 : 1;
+        }
+
+        let leftRim = -1;
+        let rightRim = -1;
+        for (let i = xi - 1, d = 0; i >= 0 && d < maxScan; i--, d++) {
+            if (this.isOccupied(i, brimJ)) {
+                leftRim = i;
+                break;
+            }
+        }
+        for (let i = xi + 1, d = 0; i < n && d < maxScan; i++, d++) {
+            if (this.isOccupied(i, brimJ)) {
+                rightRim = i;
+                break;
+            }
+        }
+        if (leftRim >= 0 && rightRim >= 0) {
+            return xi < (leftRim + rightRim) / 2 ? -1 : 1;
+        }
+        if (leftRim >= 0) return 1;
+        if (rightRim >= 0) return -1;
+        return 0;
     }
 
     /**
@@ -318,11 +380,11 @@ export class SplashSim {
     }
 
     private resetParticleKinematics(p: number): void {
-        const { n, gutterCells, spawnSpeed } = this.params;
+        const { n, topGutterCells, spawnSpeed } = this.params;
         const c = this.color[p] ?? 0;
         const cx = this.holeCenters[c] ?? n / 2;
         this.posX[p] = (cx + 0.5) / n;
-        this.posY[p] = 1 - (gutterCells + 0.5) / n;
+        this.posY[p] = 1 - (topGutterCells * 0.5) / n;
         this.velX[p] = 0;
         this.velY[p] = -spawnSpeed;
         this.Jp[p] = 1;
@@ -371,14 +433,29 @@ export class SplashSim {
 
                 const ci = Math.min(n - 1, Math.max(0, i));
                 const cj = Math.min(n - 1, Math.max(0, j));
-                if (this.isOccupied(ci, cj)) {
-                    vx = 0;
-                    vy = 0;
-                } else {
-                    if (ci > 0 && this.isOccupied(ci - 1, cj)) vx = Math.max(0, vx);
-                    if (ci < n - 1 && this.isOccupied(ci + 1, cj)) vx = Math.min(0, vx);
-                    if (cj > 0 && this.isOccupied(ci, cj - 1)) vy = Math.max(0, vy);
-                    if (cj < n - 1 && this.isOccupied(ci, cj + 1)) vy = Math.min(0, vy);
+                const inTopGutter = j >= n - this.params.topGutterCells;
+                // Top gutter is a free overflow channel: ignore occupancy so wall tops
+                // cannot zero the kernel of fluid sliding above them.
+                if (!inTopGutter) {
+                    if (this.isOccupied(ci, cj)) {
+                        const emptyLeft = ci <= 0 || !this.isOccupied(ci - 1, cj);
+                        const emptyRight = ci >= n - 1 || !this.isOccupied(ci + 1, cj);
+                        const emptyDown = cj <= 0 || !this.isOccupied(ci, cj - 1);
+                        const emptyUp = cj >= n - 1 || !this.isOccupied(ci, cj + 1);
+                        if (emptyUp !== emptyDown) {
+                            vy = 0;
+                        } else if (emptyLeft !== emptyRight) {
+                            vx = 0;
+                        } else {
+                            vx = 0;
+                            vy = 0;
+                        }
+                    } else {
+                        if (ci > 0 && this.isOccupied(ci - 1, cj)) vx = Math.max(0, vx);
+                        if (ci < n - 1 && this.isOccupied(ci + 1, cj)) vx = Math.min(0, vx);
+                        if (cj > 0 && this.isOccupied(ci, cj - 1)) vy = Math.max(0, vy);
+                        if (cj < n - 1 && this.isOccupied(ci, cj + 1)) vy = Math.min(0, vy);
+                    }
                 }
 
                 this.gridVx[idx] = vx;
@@ -437,6 +514,15 @@ export class SplashSim {
                 vx *= 0.55;
             }
 
+            const topGutter = this.params.topGutterCells;
+            const inTopGutter = py >= (n - topGutter) / n;
+            // Pooled soup in the overflow channel sheds toward the nearer rim of the local basin.
+            if (inTopGutter && Math.abs(vy) < 3) {
+                const dir = this.overflowSpillDir(px);
+                const spill = 8;
+                if (dir !== 0 && vx * dir < spill) vx = dir * spill;
+            }
+
             const speed = Math.hypot(vx, vy);
             if (speed > maxSpeed) {
                 const s = maxSpeed / speed;
@@ -463,8 +549,8 @@ export class SplashSim {
 
             const ci = Math.min(n - 1, Math.max(0, Math.floor(nx * n)));
             const cj = Math.min(n - 1, Math.max(0, Math.floor(ny * n)));
+            const gutterBottomY = (n - topGutter) / n;
             if (this.isOccupied(ci, cj)) {
-                // Slide along wall instead of freezing (keeps streams coherent)
                 if (!this.isOccupied(Math.floor(px * n), cj)) {
                     nx = px;
                 } else if (!this.isOccupied(ci, Math.floor(py * n))) {
@@ -475,9 +561,27 @@ export class SplashSim {
                     this.velX[p] = 0;
                     this.velY[p] = 0;
                 }
+            } else if (py >= gutterBottomY - 0.5 / n && ny < gutterBottomY) {
+                const brimJ = n - topGutter - 1;
+                if (brimJ >= 0 && this.isOccupied(ci, brimJ)) {
+                    ny = gutterBottomY + 0.2 / n;
+                    this.velY[p] = Math.max(this.velY[p]!, 0);
+                }
             }
             this.posX[p] = nx;
             this.posY[p] = ny;
+            const fi = Math.min(n - 1, Math.max(0, Math.floor(this.posX[p]! * n)));
+            const fj = Math.min(n - 1, Math.max(0, Math.floor(this.posY[p]! * n)));
+            if (this.isOccupied(fi, fj)) {
+                this.posX[p] = px;
+                this.posY[p] = Math.max(py, gutterBottomY + 0.25 / n);
+                const ei = Math.min(n - 1, Math.max(0, Math.floor(this.posX[p]! * n)));
+                const ej = Math.min(n - 1, Math.max(0, Math.floor(this.posY[p]! * n)));
+                if (this.isOccupied(ei, ej)) {
+                    this.posX[p] = px;
+                    this.posY[p] = py;
+                }
+            }
 
             // Fluids only track volume; discard shear so F does not accumulate elastic memory.
             const divV = c00 + c11;
@@ -515,13 +619,13 @@ export class SplashSim {
     }
 
     private spawnParticle(colorIdx: number): void {
-        const { n, gutterCells, spigotHalfWidthCells, spawnSpeed } = this.params;
+        const { n, topGutterCells, spigotHalfWidthCells, spawnSpeed } = this.params;
         const cx = this.holeCenters[colorIdx]!;
         const half = spigotHalfWidthCells;
         const xOffset = (this.nextRandom() * 2 - 1) * ((half + 0.45) / n);
         const x = (cx + 0.5) / n + xOffset;
-        const top = 1 - (gutterCells + 0.35) / n;
-        const y = top - this.nextRandom() * (0.8 / n);
+        const top = 1 - 0.35 / n;
+        const y = top - this.nextRandom() * ((topGutterCells - 0.7) / n);
         const p = this.count++;
         this.posX[p] = Math.max(0.02, Math.min(0.98, x));
         this.posY[p] = Math.max(0.02, Math.min(0.98, y));

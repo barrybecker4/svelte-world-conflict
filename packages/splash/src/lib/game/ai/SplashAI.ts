@@ -48,7 +48,9 @@ function defendColumn(
                 n,
                 SPLASH_CONSTANTS.GUTTER_CELLS,
                 sim.holeCenters,
-                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS
+                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
+                SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS,
+                SPLASH_CONSTANTS.TOP_GUTTER_CELLS
             )
         ) {
             cells.push(cellIndex(i, j, n));
@@ -78,7 +80,7 @@ function buildDiagonalSteal(
     }
     const fromX = sim.holeCenters[targetSpigot]!;
     const cells: number[] = [];
-    const startY = n - SPLASH_CONSTANTS.GUTTER_CELLS - 3;
+    const startY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
     for (let k = 0; k < cellsPerTick; k++) {
         const t = (state.tick + k) % Math.max(1, startY - 4);
         const j = startY - t;
@@ -90,7 +92,9 @@ function buildDiagonalSteal(
                 n,
                 SPLASH_CONSTANTS.GUTTER_CELLS,
                 sim.holeCenters,
-                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS
+                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
+                SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS,
+                SPLASH_CONSTANTS.TOP_GUTTER_CELLS
             )
         ) {
             cells.push(cellIndex(i, j, n));
@@ -119,7 +123,9 @@ function eraseTowardStolen(
                 n,
                 SPLASH_CONSTANTS.GUTTER_CELLS,
                 sim.holeCenters,
-                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS
+                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
+                SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS,
+                SPLASH_CONSTANTS.TOP_GUTTER_CELLS
             ) &&
             sim.occupancy[cellIndex(i, j, n)] === 1
         ) {

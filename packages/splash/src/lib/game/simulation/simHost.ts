@@ -35,6 +35,7 @@ export function ensureHostSim(state: SplashState): SplashSim {
             n: SPLASH_CONSTANTS.GRID_N,
             maxParticles: SPLASH_CONSTANTS.MAX_PARTICLES,
             gutterCells: SPLASH_CONSTANTS.GUTTER_CELLS,
+            topGutterCells: SPLASH_CONSTANTS.TOP_GUTTER_CELLS,
             holeRadiusCells: SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
             spigotHalfWidthCells: SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS,
             fixedSubsteps: SPLASH_CONSTANTS.FIXED_SUBSTEPS,
@@ -96,7 +97,9 @@ export function applyPaintToSim(
                 n,
                 SPLASH_CONSTANTS.GUTTER_CELLS,
                 holeCenters,
-                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS
+                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
+                SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS,
+                SPLASH_CONSTANTS.TOP_GUTTER_CELLS
             )
         ) {
             continue;
@@ -146,7 +149,9 @@ export function applyPaintToOccupancyState(
                 n,
                 SPLASH_CONSTANTS.GUTTER_CELLS,
                 holeCenters,
-                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS
+                SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
+                SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS,
+                SPLASH_CONSTANTS.TOP_GUTTER_CELLS
             )
         ) {
             continue;

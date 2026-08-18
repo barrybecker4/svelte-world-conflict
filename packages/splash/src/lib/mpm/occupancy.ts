@@ -9,8 +9,14 @@ export function isInBounds(i: number, j: number, n: number): boolean {
 }
 
 /** Top + left + right gutters are reserved (unbuildable). Bottom is paintable except hole mouths. */
-export function isInGutter(i: number, j: number, n: number, gutter: number): boolean {
-    return j >= n - gutter || i < gutter || i >= n - gutter;
+export function isInGutter(
+    i: number,
+    j: number,
+    n: number,
+    sideGutter: number,
+    topGutter = sideGutter
+): boolean {
+    return j >= n - topGutter || i < sideGutter || i >= n - sideGutter;
 }
 
 export function isHoleMouth(
@@ -29,17 +35,36 @@ export function isHoleMouth(
     return false;
 }
 
+/** Spigot nozzle cells in the top gutter (also covered by `isInGutter`). */
+export function isSpigotMouth(
+    i: number,
+    j: number,
+    n: number,
+    topGutter: number,
+    spigotCenters: readonly number[],
+    spigotHalfWidth: number
+): boolean {
+    if (j < n - topGutter) return false;
+    for (const cx of spigotCenters) {
+        if (Math.abs(i - cx) <= spigotHalfWidth) return true;
+    }
+    return false;
+}
+
 export function canPaintCell(
     i: number,
     j: number,
     n: number,
-    gutter: number,
+    sideGutter: number,
     holeCenters: readonly number[],
-    holeRadius: number
+    holeRadius: number,
+    spigotHalfWidth = 2,
+    topGutter = sideGutter
 ): boolean {
     if (!isInBounds(i, j, n)) return false;
-    if (isInGutter(i, j, n, gutter)) return false;
+    if (isInGutter(i, j, n, sideGutter, topGutter)) return false;
     if (isHoleMouth(i, j, holeCenters, holeRadius, n)) return false;
+    if (isSpigotMouth(i, j, n, topGutter, holeCenters, spigotHalfWidth)) return false;
     return true;
 }
 

@@ -3,7 +3,7 @@
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
-    import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { isRenderMethod, SPLASH_CONSTANTS, type RenderMethod } from '$lib/game/constants/gameConstants';
     import {
         addAISlot,
         addOpenSlot,
@@ -23,7 +23,7 @@
         onBackHome?: () => void;
         onGameCreated?: (detail: {
             playerSlots: PlayerSlot[];
-            settings: { matchMinutes: number };
+            settings: { matchMinutes: number; renderMethod: RenderMethod };
         }) => void;
     }
 
@@ -31,6 +31,7 @@
 
     let playerSlots: PlayerSlot[] = $state([]);
     let matchMinutes = $state<number>(cfg.MATCH_MINUTES.default);
+    let renderMethod = $state<RenderMethod>(cfg.RENDER_METHOD.default);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -39,6 +40,7 @@
         if (savedConfig) {
             if (savedConfig.playerSlots?.length) playerSlots = savedConfig.playerSlots;
             if (savedConfig.matchMinutes != null) matchMinutes = savedConfig.matchMinutes;
+            if (isRenderMethod(savedConfig.renderMethod)) renderMethod = savedConfig.renderMethod;
         }
         if (playerSlots.length === 0) {
             playerSlots = createDefaultSlots(currentName);
@@ -55,7 +57,8 @@
         if (isInitialLoad) return;
         saveGameConfiguration({
             playerSlots,
-            matchMinutes
+            matchMinutes,
+            renderMethod
         });
     });
 
@@ -81,7 +84,7 @@
     function createGame() {
         onGameCreated?.({
             playerSlots,
-            settings: { matchMinutes }
+            settings: { matchMinutes, renderMethod }
         });
     }
 </script>
@@ -99,7 +102,12 @@
             <details class="world-settings-details">
                 <summary class="world-settings-summary">Match Settings</summary>
                 <div class="world-settings-panel">
-                    <GameSettingsPanel {matchMinutes} onMatchMinutesChange={v => (matchMinutes = v)} />
+                    <GameSettingsPanel
+                        {matchMinutes}
+                        {renderMethod}
+                        onMatchMinutesChange={v => (matchMinutes = v)}
+                        onRenderMethodChange={v => (renderMethod = v)}
+                    />
                 </div>
             </details>
         </Section>

@@ -8,6 +8,10 @@
         pointerToCell,
         type PaintStrokeTracker
     } from '$lib/client/input/paintInput';
+    import {
+        renderFluid,
+        type RenderBuffers
+    } from '$lib/game/rendering/particleRenderers';
 
     interface Props {
         gameState: SplashState;
@@ -26,6 +30,7 @@
     let canvasEl: HTMLCanvasElement | undefined = $state();
     let stroking = false;
     let strokeTracker: PaintStrokeTracker = createPaintStrokeTracker();
+    let renderBuffers: RenderBuffers | null = null;
 
     const live: { gameState: SplashState | null; localSlotIndex: number | null } = {
         gameState: null,
@@ -75,7 +80,21 @@
         ctx.fillStyle = '#0a1628';
         ctx.fillRect(0, 0, w, h);
 
-        // Occupancy (white structures)
+        const method = state.settings.renderMethod ?? SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default;
+        if (state.fluid.soupB64 && state.fluid.particleCount > 0) {
+            const soup = unpackSoupBase64(state.fluid.soupB64);
+            renderBuffers = renderFluid(
+                ctx,
+                soup,
+                SPLASH_CONSTANTS.PLAYER_COLORS,
+                w,
+                h,
+                method,
+                renderBuffers
+            );
+        }
+
+        // Occupancy (white structures) — after fluid so walls sit on top of soup.
         if (state.fluid.occupancyB64) {
             const occ = unpackOccupancyBase64(state.fluid.occupancyB64, n);
             ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
@@ -89,25 +108,11 @@
             }
         }
 
-        // Particles
-        if (state.fluid.soupB64 && state.fluid.particleCount > 0) {
-            const soup = unpackSoupBase64(state.fluid.soupB64);
-            const colors = SPLASH_CONSTANTS.PLAYER_COLORS;
-            const r = Math.max(1.2, Math.min(cellW, cellH) * 0.35);
-            for (let p = 0; p < soup.count; p++) {
-                const c = soup.color[p]! % colors.length;
-                ctx.fillStyle = colors[c]!;
-                const sx = soup.x[p]! * w;
-                const sy = (1 - soup.y[p]!) * h;
-                ctx.beginPath();
-                ctx.arc(sx, sy, r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-
         // Spigots (top) and holes (bottom)
         const centers = holeCentersForPlayers(state.players.length, n);
-        const gutter = SPLASH_CONSTANTS.GUTTER_CELLS;
+        const sideGutter = SPLASH_CONSTANTS.GUTTER_CELLS;
+        const topGutter = SPLASH_CONSTANTS.TOP_GUTTER_CELLS;
+        const spigotDepth = SPLASH_CONSTANTS.SPIGOT_DEPTH_CELLS;
         const holeR = SPLASH_CONSTANTS.HOLE_RADIUS_CELLS;
         const spigotHalf = SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS;
         const spigotW = spigotHalf * 2 + 1;
@@ -116,24 +121,13 @@
             const cx = centers[c]!;
             const color = state.players[c]?.color ?? SPLASH_CONSTANTS.PLAYER_COLORS[c % 4]!;
 
-            // Wide spigot nozzle at top
-            const spigotJ = n - 1 - gutter;
+            // Spigot sits in the top of the reserved gutter; 2 cells below stay empty for overflow.
             const spigotLeft = cx - spigotHalf;
             ctx.fillStyle = color;
-            ctx.fillRect(
-                spigotLeft * cellW,
-                (n - 1 - spigotJ) * cellH,
-                spigotW * cellW,
-                cellH * 1.8
-            );
+            ctx.fillRect(spigotLeft * cellW, 0, spigotW * cellW, spigotDepth * cellH);
             ctx.strokeStyle = 'rgba(255,255,255,0.55)';
             ctx.lineWidth = 1;
-            ctx.strokeRect(
-                spigotLeft * cellW,
-                (n - 1 - spigotJ) * cellH,
-                spigotW * cellW,
-                cellH * 1.8
-            );
+            ctx.strokeRect(spigotLeft * cellW, 0, spigotW * cellW, spigotDepth * cellH);
 
             // Hole mouth at bottom
             ctx.beginPath();
@@ -151,12 +145,12 @@
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(gutter * cellW, 0);
-        ctx.lineTo(gutter * cellW, h);
-        ctx.moveTo((n - gutter) * cellW, 0);
-        ctx.lineTo((n - gutter) * cellW, h);
-        ctx.moveTo(0, gutter * cellH);
-        ctx.lineTo(w, gutter * cellH);
+        ctx.moveTo(sideGutter * cellW, 0);
+        ctx.lineTo(sideGutter * cellW, h);
+        ctx.moveTo((n - sideGutter) * cellW, 0);
+        ctx.lineTo((n - sideGutter) * cellW, h);
+        ctx.moveTo(0, topGutter * cellH);
+        ctx.lineTo(w, topGutter * cellH);
         ctx.stroke();
 
         void live.localSlotIndex;

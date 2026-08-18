@@ -9,7 +9,7 @@
         saveGameCreator,
         savePlayerName
     } from '$lib/client/stores/clientStorage';
-    import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { isRenderMethod, renderMethodLabel, SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
@@ -61,9 +61,11 @@
             if (!s) {
                 return { prefix: 'Match', text: 'Default settings' };
             }
+            const minutes = s.matchMinutes ?? cfg.MATCH_MINUTES.default;
+            const method = isRenderMethod(s.renderMethod) ? s.renderMethod : cfg.RENDER_METHOD.default;
             return {
                 prefix: 'Match',
-                text: `${s.matchMinutes ?? cfg.MATCH_MINUTES.default} min`
+                text: `${minutes} min · ${renderMethodLabel(method)}`
             };
         },
         copy: {

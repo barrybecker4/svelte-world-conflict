@@ -1,4 +1,18 @@
 export type GamePhase = 'countdown' | 'playing' | 'finished';
+export type RenderMethod = 'particle' | 'splat-threshold';
+
+export const RENDER_METHOD_OPTIONS = [
+    { id: 'particle', label: 'Particles' },
+    { id: 'splat-threshold', label: 'Splat with threshold' }
+] as const;
+
+export function isRenderMethod(value: unknown): value is RenderMethod {
+    return value === 'particle' || value === 'splat-threshold';
+}
+
+export function renderMethodLabel(method: RenderMethod): string {
+    return RENDER_METHOD_OPTIONS.find(option => option.id === method)?.label ?? 'Particles';
+}
 
 export const SPLASH_CONSTANTS = {
     MAX_PLAYERS: 4,
@@ -9,7 +23,15 @@ export const SPLASH_CONSTANTS = {
 
     GRID_N: 80,
     MAX_PARTICLES: 3500,
+    /** Unpaintable left/right margin so streams can seep around dams. */
     GUTTER_CELLS: 2,
+    /**
+     * Unpaintable top margin: spigot band plus a 2-cell overflow channel.
+     * MLS-MPM cannot reliably flow through a 2-cell-tall lid gap.
+     */
+    TOP_GUTTER_CELLS: 4,
+    /** Visual / emit depth of the spigot inside the top gutter. */
+    SPIGOT_DEPTH_CELLS: 2,
     HOLE_RADIUS_CELLS: 4,
     /** Spigot mouth half-width in cells (full width ≈ 5). */
     SPIGOT_HALF_WIDTH_CELLS: 2,
@@ -29,7 +51,8 @@ export const SPLASH_CONSTANTS = {
     DEFAULT_MATCH_MINUTES: 2,
 
     CONFIG: {
-        MATCH_MINUTES: { min: 1, max: 5, step: 1, default: 2 }
+        MATCH_MINUTES: { min: 1, max: 5, step: 1, default: 2 },
+        RENDER_METHOD: { default: 'particle' as RenderMethod }
     },
 
     IDLE_PRESENCE_TIMEOUT_MS: 30_000,

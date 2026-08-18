@@ -1,12 +1,18 @@
 <script lang="ts">
-    import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import {
+        RENDER_METHOD_OPTIONS,
+        SPLASH_CONSTANTS,
+        type RenderMethod
+    } from '$lib/game/constants/gameConstants';
 
     interface Props {
         matchMinutes: number;
+        renderMethod: RenderMethod;
         onMatchMinutesChange: (v: number) => void;
+        onRenderMethodChange: (v: RenderMethod) => void;
     }
 
-    let { matchMinutes, onMatchMinutesChange }: Props = $props();
+    let { matchMinutes, renderMethod, onMatchMinutesChange, onRenderMethodChange }: Props = $props();
 
     const cfg = SPLASH_CONSTANTS.CONFIG.MATCH_MINUTES;
 </script>
@@ -26,6 +32,21 @@
         />
         <span>{matchMinutes} min</span>
     </div>
+    <div class="setting-row">
+        <label for="render-method">Render method</label>
+        <select
+            id="render-method"
+            class="setting-select"
+            value={renderMethod}
+            onchange={e => onRenderMethodChange(e.currentTarget.value as RenderMethod)}
+            data-testid="render-method-select"
+        >
+            {#each RENDER_METHOD_OPTIONS as option (option.id)}
+                <option value={option.id}>{option.label}</option>
+            {/each}
+        </select>
+        <span></span>
+    </div>
 </div>
 
 <style>
@@ -36,11 +57,29 @@
     }
     .setting-row {
         display: grid;
-        grid-template-columns: 6.5rem 1fr 3.5rem;
+        grid-template-columns: 7.5rem 1fr 3.5rem;
         align-items: center;
         gap: 0.5rem;
         font-size: 0.85rem;
         color: var(--text-secondary);
+    }
+    .setting-select {
+        width: 100%;
+        padding: 0.35rem 0.5rem;
+        min-height: 36px;
+        border-radius: 8px;
+        border: 1px solid #33415c;
+        background: #121a2e;
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        cursor: pointer;
+    }
+    .setting-select:hover {
+        background: #1c2947;
+    }
+    .setting-select:focus-visible {
+        outline: 2px solid var(--game-accent);
+        outline-offset: 1px;
     }
     input[type='range'] {
         accent-color: var(--game-accent);

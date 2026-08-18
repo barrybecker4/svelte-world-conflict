@@ -1,4 +1,4 @@
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { isRenderMethod, SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
 import type {
     GameplaySettings,
@@ -14,7 +14,10 @@ import { packOccupancyBase64, createEmptyOccupancy } from '$lib/mpm/occupancy';
 export function resolveGameplaySettings(settings: GameSettings = {}): GameplaySettings {
     const cfg = SPLASH_CONSTANTS.CONFIG.MATCH_MINUTES;
     const matchMinutes = clamp(settings.matchMinutes ?? cfg.default, cfg.min, cfg.max);
-    return { matchMinutes };
+    const renderMethod = isRenderMethod(settings.renderMethod)
+        ? settings.renderMethod
+        : SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default;
+    return { matchMinutes, renderMethod };
 }
 
 /** Build PendingGameConfiguration from concrete players, then create countdown state. */

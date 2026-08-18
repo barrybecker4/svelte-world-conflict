@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
 import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { isRenderMethod, SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { createInitialState } from '$lib/game/state/SplashStateFactory';
@@ -61,7 +61,10 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
     const gameId = generateGameId();
 
     const gameSettings: GameSettings = {
-        matchMinutes: settings.matchMinutes ?? SPLASH_CONSTANTS.CONFIG.MATCH_MINUTES.default
+        matchMinutes: settings.matchMinutes ?? SPLASH_CONSTANTS.CONFIG.MATCH_MINUTES.default,
+        renderMethod: isRenderMethod(settings.renderMethod)
+            ? settings.renderMethod
+            : SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default
     };
 
     const players: Player[] = [];
