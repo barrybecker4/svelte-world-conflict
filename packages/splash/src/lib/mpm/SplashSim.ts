@@ -451,7 +451,8 @@ export class SplashSim {
                 const gutter = this.params.gutterCells;
                 const inOverflowChannel =
                     j >= n - this.params.topGutterCells || i <= gutter || i >= n - gutter;
-                // Gutters are free overflow pipes: adjacent occupancy must not zero their flow.
+                // Only occupied nodes. Empty-neighbor clamps leaked through the
+                // MLS kernel and blew streams that were not touching occupancy.
                 if (!inOverflowChannel) {
                     ({ vx, vy } = this.applyOccupancyNodeVelocity(vx, vy, ci, cj, n));
                 }
@@ -483,48 +484,22 @@ export class SplashSim {
         cj: number,
         n: number
     ): { vx: number; vy: number } {
-        // High viscosity → no-slip (syrup sticks); low/mid → slip (water slides).
+        if (!this.isOccupied(ci, cj)) return { vx, vy };
         const keep = this.wallFrictionKeep();
-        if (this.isOccupied(ci, cj)) {
-            const emptyLeft = ci <= 0 || !this.isOccupied(ci - 1, cj);
-            const emptyRight = ci >= n - 1 || !this.isOccupied(ci + 1, cj);
-            const emptyDown = cj <= 0 || !this.isOccupied(ci, cj - 1);
-            const emptyUp = cj >= n - 1 || !this.isOccupied(ci, cj + 1);
-            if (emptyUp !== emptyDown) {
-                vy = 0;
-                vx *= keep;
-            } else if (emptyLeft !== emptyRight) {
-                vx = 0;
-                vy *= keep;
-            } else {
-                vx = 0;
-                vy = 0;
-            }
-            return { vx, vy };
+        const emptyLeft = ci <= 0 || !this.isOccupied(ci - 1, cj);
+        const emptyRight = ci >= n - 1 || !this.isOccupied(ci + 1, cj);
+        const emptyDown = cj <= 0 || !this.isOccupied(ci, cj - 1);
+        const emptyUp = cj >= n - 1 || !this.isOccupied(ci, cj + 1);
+        if (emptyUp !== emptyDown) {
+            vy = 0;
+            vx *= keep;
+        } else if (emptyLeft !== emptyRight) {
+            vx = 0;
+            vy *= keep;
+        } else {
+            vx = 0;
+            vy = 0;
         }
-
-        const slide = 4.5 * (1 - this.syrupAmount());
-        if (ci > 0 && this.isOccupied(ci - 1, cj)) vx = Math.max(0, vx) * keep;
-        if (ci < n - 1 && this.isOccupied(ci + 1, cj)) vx = Math.min(0, vx) * keep;
-        if (cj > 0 && this.isOccupied(ci, cj - 1)) {
-            vy = Math.max(0, vy) * keep;
-            // Hop off stair treads so mid-slider water is not wet snow.
-            if (slide > 0.5) {
-                const stepR =
-                    ci < n - 1 && !this.isOccupied(ci + 1, cj) && !this.isOccupied(ci + 1, cj - 1);
-                const stepL =
-                    ci > 0 && !this.isOccupied(ci - 1, cj) && !this.isOccupied(ci - 1, cj - 1);
-                if (stepR) {
-                    vx = Math.max(vx, slide);
-                    vy = Math.min(vy, -slide * 0.4);
-                }
-                if (stepL) {
-                    vx = Math.min(vx, -slide);
-                    vy = Math.min(vy, -slide * 0.4);
-                }
-            }
-        }
-        if (cj < n - 1 && this.isOccupied(ci, cj + 1)) vy = Math.min(0, vy) * keep;
         return { vx, vy };
     }
 
@@ -615,14 +590,18 @@ export class SplashSim {
         let c01 = 0;
         let c10 = 0;
         let c11 = 0;
+        let wSum = 0;
+        const pj = Math.min(n - 1, Math.max(0, Math.floor(py * n)));
 
         for (let i = 0; i < 3; i++) {
             for (let j = 0; j < 3; j++) {
                 const gi = bx + i;
                 const gj = by + j;
                 if (gi < 0 || gj < 0 || gi > n || gj > n) continue;
+                if (this.skipPlayAreaSolidNode(gi, gj, pj)) continue;
                 const idx = this.gridIndex(gi, gj);
                 const weight = w[i]![0]! * w[j]![1]!;
+                wSum += weight;
                 const gvx = this.gridVx[idx]! * weight;
                 const gvy = this.gridVy[idx]! * weight;
                 vx += gvx;
@@ -635,7 +614,32 @@ export class SplashSim {
                 c11 += gvy * dposy * scale;
             }
         }
+        if (wSum > 1e-8 && Math.abs(wSum - 1) > 1e-6) {
+            const inv = 1 / wSum;
+            vx *= inv;
+            vy *= inv;
+            c00 *= inv;
+            c01 *= inv;
+            c10 *= inv;
+            c11 *= inv;
+        }
         return { vx, vy, c00, c01, c10, c11 };
+    }
+
+    /**
+     * Occupied play-area nodes still sit in the 3×3 kernel. Skip them for
+     * play-area particles so a gapped stream is not blown sideways. Top-gutter
+     * particles keep coupling so a painted lid cannot swallow the nozzle.
+     */
+    private skipPlayAreaSolidNode(gi: number, gj: number, pj: number): boolean {
+        const n = this.params.n;
+        const gutter = this.params.gutterCells;
+        const top = this.params.topGutterCells;
+        if (pj >= n - top) return false;
+        if (gj >= n - top || gi <= gutter || gi >= n - gutter) return false;
+        const ci = Math.min(n - 1, Math.max(0, gi));
+        const cj = Math.min(n - 1, Math.max(0, gj));
+        return this.isOccupied(ci, cj);
     }
 
     private advectJp(p: number, c00: number, c11: number, dt: number, minJ: number, maxJ: number): void {

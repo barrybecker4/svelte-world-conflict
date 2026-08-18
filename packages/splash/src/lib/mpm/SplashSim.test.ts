@@ -337,7 +337,7 @@ describe('SplashSim', () => {
             sim.stampCell(right, j, 1);
         }
         for (let i = left; i <= right; i++) sim.stampCell(i, floor, 1);
-        for (let t = 0; t < 90; t++) sim.stepTick(0.1);
+        for (let t = 0; t < 180; t++) sim.stepTick(0.1);
 
         let escapedLeft = 0;
         for (let p = 0; p < sim.count; p++) {
@@ -898,6 +898,55 @@ describe('SplashSim', () => {
         expect(Number.isFinite(sim.posX[0]!)).toBe(true);
         expect(Number.isFinite(sim.posY[0]!)).toBe(true);
         expect(Number.isFinite(sim.gridVx[0]!)).toBe(true);
+    });
+
+    it('does not blow a free stream away from occupancy across a gap', () => {
+        function meanDxCells(stamp: (sim: SplashSim, cx: number, n: number) => void): number {
+            const sim = new SplashSim({
+                colorCount: 1,
+                seed: 21,
+                params: {
+                    maxParticles: 400,
+                    emitPerColorPerSec: 70,
+                    drainPerColorPerSec: 0,
+                    spawnSpeed: 3,
+                    dynamicViscosity: 0.35
+                }
+            });
+            const n = sim.params.n;
+            const cx = sim.holeCenters[0]!;
+            stamp(sim, cx, n);
+            for (let t = 0; t < 18; t++) sim.stepTick(0.1);
+            const colX = (cx + 0.5) / n;
+            let dx = 0;
+            let count = 0;
+            for (let p = 0; p < sim.count; p++) {
+                const y = sim.posY[p]!;
+                if (y > 0.92 || y < 0.45) continue;
+                dx += sim.posX[p]! - colX;
+                count++;
+            }
+            return count ? (dx / count) * n : 0;
+        }
+
+        const none = meanDxCells(() => {});
+        const wallRight = meanDxCells((sim, cx, n) => {
+            for (let j = 8; j < n - 4; j++) sim.stampCell(cx + 2, j, 1);
+        });
+        const stairsRight = meanDxCells((sim, cx, n) => {
+            for (let s = 0; s < 24; s++) {
+                const i = cx + 2 + s;
+                const j = n - 5 - s;
+                if (i >= 0 && i < n && j >= 8) sim.stampCell(i, j, 1);
+            }
+        });
+        const wallLeft = meanDxCells((sim, cx, n) => {
+            for (let j = 8; j < n - 4; j++) sim.stampCell(cx - 2, j, 1);
+        });
+
+        expect(Math.abs(wallRight - none)).toBeLessThan(1.25);
+        expect(Math.abs(stairsRight - none)).toBeLessThan(1.25);
+        expect(Math.abs(wallLeft - none)).toBeLessThan(1.25);
     });
 
     it('separates coincident particles via contact rest spacing', () => {

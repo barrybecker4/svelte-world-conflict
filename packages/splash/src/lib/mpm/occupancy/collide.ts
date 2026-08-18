@@ -59,8 +59,20 @@ export function collideParticleWithOccupancy(
             const { j: pyJ } = flow.cellAt(px, py);
             if (!flow.isOccupied(pxI, cj)) {
                 nx = px;
-                if (syrupAmount > 0.4) soa.velX[p]! *= 1 - 0.45 * syrupAmount;
-                else soa.velX[p] = 0;
+                if (
+                    syrupAmount < 0.4 &&
+                    cj > 0 &&
+                    !flow.isOccupied(ci, cj - 1)
+                ) {
+                    const slide = 4.5 * (1 - syrupAmount);
+                    if (ci > pxI) soa.velX[p] = Math.max(soa.velX[p]!, slide);
+                    else if (ci < pxI) soa.velX[p] = Math.min(soa.velX[p]!, -slide);
+                    soa.velY[p] = Math.min(soa.velY[p]!, -slide * 0.4);
+                } else if (syrupAmount > 0.4) {
+                    soa.velX[p]! *= 1 - 0.45 * syrupAmount;
+                } else {
+                    soa.velX[p] = 0;
+                }
             } else if (!flow.isOccupied(ci, pyJ)) {
                 ny = py;
                 const impact = Math.abs(soa.velY[p]!);
@@ -113,5 +125,50 @@ export function collideParticleWithOccupancy(
             soa.posX[p] = px;
             soa.posY[p] = py;
         }
+    }
+
+    if (syrupAmount < 0.4) {
+        applyTreadHop(soa, p, flow, n, soa.posX[p]!, soa.posY[p]!, syrupAmount);
+    }
+    applyAdjacentWallSlip(soa, p, flow, n, soa.posX[p]!, soa.posY[p]!);
+}
+
+/** Kill velocity into an orthogonally adjacent wall; does not reach across a gap. */
+function applyAdjacentWallSlip(
+    soa: OccupancyCollideSoA,
+    p: number,
+    flow: OccupancyFlow,
+    n: number,
+    x: number,
+    y: number
+): void {
+    const { i, j } = flow.cellAt(x, y);
+    if (i > 0 && flow.isOccupied(i - 1, j)) soa.velX[p] = Math.max(0, soa.velX[p]!);
+    if (i < n - 1 && flow.isOccupied(i + 1, j)) soa.velX[p] = Math.min(0, soa.velX[p]!);
+}
+
+/** Slide off a stair tread this particle is sitting on — not nearby empty space. */
+function applyTreadHop(
+    soa: OccupancyCollideSoA,
+    p: number,
+    flow: OccupancyFlow,
+    n: number,
+    x: number,
+    y: number,
+    syrupAmount: number
+): void {
+    const slide = 4.5 * (1 - syrupAmount);
+    if (slide <= 0.5) return;
+    const { i, j } = flow.cellAt(x, y);
+    if (j <= 0 || !flow.isOccupied(i, j - 1)) return;
+    const stepR = i < n - 1 && !flow.isOccupied(i + 1, j) && !flow.isOccupied(i + 1, j - 1);
+    const stepL = i > 0 && !flow.isOccupied(i - 1, j) && !flow.isOccupied(i - 1, j - 1);
+    if (stepR) {
+        soa.velX[p] = Math.max(soa.velX[p]!, slide);
+        soa.velY[p] = Math.min(soa.velY[p]!, -slide * 0.4);
+    }
+    if (stepL) {
+        soa.velX[p] = Math.min(soa.velX[p]!, -slide);
+        soa.velY[p] = Math.min(soa.velY[p]!, -slide * 0.4);
     }
 }
