@@ -28,6 +28,7 @@
 - **SplashState**: `players` (stealVolume/ownDrained), `seats` (power/paintMode), `fluid` `{soupB64, occupancyB64, particleCount}`, `settings` `{matchMinutes, renderMethod, spawnSpeed, viscosity}`, phase `countdown|playing|finished`, `winnerSlotIndices`.
 - **Actions**: `paint`, `setPaintMode`, `tickFrame` (optional soup snapshot), `resign`, `idleTimeout`.
 - **Grid**: `GRID_N=80`, `TICK_MS=100` (10 Hz), `MAX_PLAYERS=4`.
+- Particle contact keeps soup at a rest spacing so piles cannot collapse to a point (Jp-based Tait pressure does not see coincident particles).
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO.
 - **ACTIVE `local`**: browser runs `reduceSplash` at 10 Hz; no SplashRoom. Finish via `POST /api/game/:id/complete`.
 - **ACTIVE `room`**: SplashRoom DO ticks at 10 Hz; room WebSocket for input/sync.

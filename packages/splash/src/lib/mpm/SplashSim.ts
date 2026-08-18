@@ -5,12 +5,7 @@
  */
 
 import { clampJ, taitPressure, taitWaveSpeed } from './math';
-import {
-    cellIndex,
-    createEmptyOccupancy,
-    packOccupancyBase64,
-    unpackOccupancyBase64
-} from './occupancy';
+import { cellIndex, createEmptyOccupancy, packOccupancyBase64, unpackOccupancyBase64 } from './occupancy';
 import { packSoupBase64, unpackSoupBase64 } from './pack';
 
 export interface SplashSimParams {
@@ -38,6 +33,13 @@ export interface SplashSimParams {
     spawnSpeed: number;
     /** Cap |Tait pressure| so floor pile-up cannot explode the stream. */
     maxPressure: number;
+    /**
+     * Particle-particle rest spacing in grid cells. Prevents coincident clumps
+     * that Jp-based Tait pressure cannot unstick. 0 disables contact.
+     */
+    contactRestCells: number;
+    /** Jacobi fraction of overlap removed each substep (0–1). */
+    contactStiffness: number;
     emitPerColorPerSec: number;
     drainPerColorPerSec: number;
 }
@@ -57,8 +59,8 @@ export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
     density0: 1000,
     /** Soft EOS — high bulk modulus + floor compression was blowing particles apart. */
     bulkModulus: 80,
-            /** 0 = watery splash; 0.8 = syrup/toothpaste (PIC + occupancy stick). */
-            dynamicViscosity: 0.35,
+    /** 0 = watery splash; 0.8 = syrup/toothpaste (PIC + occupancy stick). */
+    dynamicViscosity: 0.35,
     gamma: 7,
     minJ: 0.7,
     maxJ: 1.3,
@@ -68,6 +70,9 @@ export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
     spigotHalfWidthCells: 2,
     spawnSpeed: 3,
     maxPressure: 400,
+    /** Half-cell rest spacing: particles touch, they do not occupy the same point. */
+    contactRestCells: 0.45,
+    contactStiffness: 0.4,
     emitPerColorPerSec: 70,
     drainPerColorPerSec: 70
 };
@@ -125,11 +130,13 @@ export class SplashSim {
 
     private lastDrains: DrainEvent[] = [];
 
-    constructor(opts: {
-        colorCount: number;
-        seed?: number;
-        params?: Partial<SplashSimParams>;
-    }) {
+    /** Spatial-hash heads for particle contact (length n²). */
+    private contactHead: Int32Array;
+    private contactNext: Int32Array;
+    private contactDx: Float32Array;
+    private contactDy: Float32Array;
+
+    constructor(opts: { colorCount: number; seed?: number; params?: Partial<SplashSimParams> }) {
         this.params = { ...DEFAULT_SPLASH_SIM_PARAMS, ...opts.params };
         if (opts.params?.boundary === undefined) {
             this.params.boundary = 1 / this.params.n;
@@ -155,6 +162,11 @@ export class SplashSim {
         this.gridVx = new Float32Array(nodes);
         this.gridVy = new Float32Array(nodes);
         this.gridMass = new Float32Array(nodes);
+
+        this.contactHead = new Int32Array(n * n);
+        this.contactNext = new Int32Array(maxParticles);
+        this.contactDx = new Float32Array(maxParticles);
+        this.contactDy = new Float32Array(maxParticles);
 
         this.holeCenters = [];
         this.stealByColor = Array.from({ length: opts.colorCount }, () => 0);
@@ -282,6 +294,7 @@ export class SplashSim {
         this.particlesToGrid(dt);
         this.updateGridVelocities(dt);
         this.gridToParticles(dt);
+        this.applyParticleContacts();
         if (emitAndDrain) {
             this.emitFromSpigots(emitSliceSec);
             this.drainHoles(emitSliceSec);
@@ -301,8 +314,7 @@ export class SplashSim {
     }
 
     private particlesToGrid(dt: number): void {
-        const { n, particleMass: mass, vol, invDx, dx, bulkModulus, gamma, minJ, maxJ } =
-            this.material();
+        const { n, particleMass: mass, vol, invDx, dx, bulkModulus, gamma, minJ, maxJ } = this.material();
         const invDx2 = invDx * invDx;
         const k1 = -4 * invDx2 * dt * vol;
         const maxP = this.params.maxPressure;
@@ -333,7 +345,8 @@ export class SplashSim {
             const bulk = bulkModulus * (0.22 + 0.78 * syrup);
             let pressure = taitPressure(J, bulk, gamma);
             if (!Number.isFinite(pressure)) pressure = 0;
-            pressure = Math.max(-maxP, Math.min(maxP, pressure));
+            // Fluids do not pull: tension re-collapses contact-separated piles.
+            pressure = Math.max(0, Math.min(maxP, pressure));
 
             let c0 = this.C00[p]!;
             let c1 = this.C01[p]!;
@@ -461,8 +474,7 @@ export class SplashSim {
                 const ci = Math.min(n - 1, Math.max(0, i));
                 const cj = Math.min(n - 1, Math.max(0, j));
                 const gutter = this.params.gutterCells;
-                const inOverflowChannel =
-                    j >= n - this.params.topGutterCells || i <= gutter || i >= n - gutter;
+                const inOverflowChannel = j >= n - this.params.topGutterCells || i <= gutter || i >= n - gutter;
                 // Gutters are free overflow pipes: adjacent occupancy must not zero their flow.
                 if (!inOverflowChannel) {
                     // High viscosity → no-slip (syrup sticks); low/mid → slip (water slides).
@@ -491,13 +503,9 @@ export class SplashSim {
                             // Hop off stair treads so mid-slider water is not wet snow.
                             if (slide > 0.5) {
                                 const stepR =
-                                    ci < n - 1 &&
-                                    !this.isOccupied(ci + 1, cj) &&
-                                    !this.isOccupied(ci + 1, cj - 1);
+                                    ci < n - 1 && !this.isOccupied(ci + 1, cj) && !this.isOccupied(ci + 1, cj - 1);
                                 const stepL =
-                                    ci > 0 &&
-                                    !this.isOccupied(ci - 1, cj) &&
-                                    !this.isOccupied(ci - 1, cj - 1);
+                                    ci > 0 && !this.isOccupied(ci - 1, cj) && !this.isOccupied(ci - 1, cj - 1);
                                 if (stepR) {
                                     vx = Math.max(vx, slide);
                                     vy = Math.min(vy, -slide * 0.4);
@@ -563,11 +571,6 @@ export class SplashSim {
                 }
             }
 
-            // Floor pile-up: kill sideways spray that starts the explosion cascade
-            if (py < this.params.boundary + 0.08) {
-                vx *= 0.55;
-            }
-
             const topGutter = this.params.topGutterCells;
             const sideGutter = this.params.gutterCells;
             const inTopGutter = py >= (n - topGutter) / n;
@@ -588,11 +591,7 @@ export class SplashSim {
                 if (xi <= sideGutter + 5 && this.isOccupied(sideGutter, yj) && vx > -8) {
                     vx = -8;
                 }
-                if (
-                    xi >= n - sideGutter - 6 &&
-                    this.isOccupied(n - 1 - sideGutter, yj) &&
-                    vx < 8
-                ) {
+                if (xi >= n - sideGutter - 6 && this.isOccupied(n - 1 - sideGutter, yj) && vx < 8) {
                     vx = 8;
                 }
             }
@@ -684,9 +683,7 @@ export class SplashSim {
             if (this.isOccupied(fi, fj)) {
                 this.posX[p] = px;
                 this.posY[p] =
-                    inTopGutter && !inLeftGutter && !inRightGutter
-                        ? Math.max(py, gutterBottomY + 0.25 / n)
-                        : py;
+                    inTopGutter && !inLeftGutter && !inRightGutter ? Math.max(py, gutterBottomY + 0.25 / n) : py;
                 const ei = Math.min(n - 1, Math.max(0, Math.floor(this.posX[p]! * n)));
                 const ej = Math.min(n - 1, Math.max(0, Math.floor(this.posY[p]! * n)));
                 if (this.isOccupied(ei, ej)) {
@@ -709,6 +706,152 @@ export class SplashSim {
             }
             this.age[p]!++;
         }
+    }
+
+    /**
+     * Push overlapping particles apart. MLS-MPM Tait pressure uses Jp (divergence
+     * history), so particles that settle into the same point keep J≈1 and never
+     * unclump. Contact uses current positions.
+     */
+    private applyParticleContacts(): void {
+        const restCells = this.params.contactRestCells;
+        const stiffness = this.params.contactStiffness;
+        if (restCells <= 0 || stiffness <= 0 || this.count < 2) return;
+
+        const n = this.params.n;
+        const rest = restCells / n;
+        const rest2 = rest * rest;
+        const maxPush = rest;
+        const edge = 0.4 / n;
+        const gutterX = this.params.gutterCells / n;
+        const topY = (n - this.params.topGutterCells) / n;
+        const head = this.contactHead;
+        const next = this.contactNext;
+        const dPx = this.contactDx;
+        const dPy = this.contactDy;
+
+        head.fill(-1);
+        dPx.fill(0, 0, this.count);
+        dPy.fill(0, 0, this.count);
+
+        for (let p = 0; p < this.count; p++) {
+            const ix = Math.min(n - 1, Math.max(0, Math.floor(this.posX[p]! * n)));
+            const iy = Math.min(n - 1, Math.max(0, Math.floor(this.posY[p]! * n)));
+            const bin = ix + n * iy;
+            next[p] = head[bin]!;
+            head[bin] = p;
+        }
+
+        for (let p = 0; p < this.count; p++) {
+            const px = this.posX[p]!;
+            const py = this.posY[p]!;
+            const pGutter = px < gutterX || px > 1 - gutterX || py >= topY;
+            const ix = Math.min(n - 1, Math.max(0, Math.floor(px * n)));
+            const iy = Math.min(n - 1, Math.max(0, Math.floor(py * n)));
+            for (let jy = iy - 1; jy <= iy + 1; jy++) {
+                if (jy < 0 || jy >= n) continue;
+                for (let jx = ix - 1; jx <= ix + 1; jx++) {
+                    if (jx < 0 || jx >= n) continue;
+                    const bin = jx + n * jy;
+                    for (let q = head[bin]!; q >= 0; q = next[q]!) {
+                        if (q <= p) continue;
+                        const qx = this.posX[q]!;
+                        const qy = this.posY[q]!;
+                        const qGutter = qx < gutterX || qx > 1 - gutterX || qy >= topY;
+                        const dx = px - qx;
+                        const dy = py - qy;
+                        const d2 = dx * dx + dy * dy;
+                        if (d2 >= rest2) continue;
+                        // Gutters are 2-cell pipes: full rest spacing seals the mouth.
+                        if ((pGutter || qGutter) && d2 > rest2 * 0.04) continue;
+
+                        let nx: number;
+                        let ny: number;
+                        let dist: number;
+                        if (d2 <= 1e-16) {
+                            const u = (Math.imul(p + 3, 1597334677) ^ Math.imul(q + 7, 3812015801)) >>> 0;
+                            const ang = u * 1.4629180792671596e-9;
+                            nx = Math.cos(ang);
+                            ny = Math.sin(ang);
+                            dist = 0;
+                        } else {
+                            dist = Math.sqrt(d2);
+                            nx = dx / dist;
+                            ny = dy / dist;
+                        }
+                        const target = pGutter || qGutter ? rest * 0.2 : rest;
+                        const push = 0.5 * stiffness * (target - dist);
+                        dPx[p]! += nx * push;
+                        dPy[p]! += ny * push;
+                        dPx[q]! -= nx * push;
+                        dPy[q]! -= ny * push;
+
+                        const rvx = this.velX[p]! - this.velX[q]!;
+                        const rvy = this.velY[p]! - this.velY[q]!;
+                        const vn = rvx * nx + rvy * ny;
+                        if (vn < 0) {
+                            const impulse = 0.5 * vn;
+                            this.velX[p]! -= impulse * nx;
+                            this.velY[p]! -= impulse * ny;
+                            this.velX[q]! += impulse * nx;
+                            this.velY[q]! += impulse * ny;
+                        }
+                    }
+                }
+            }
+        }
+
+        for (let p = 0; p < this.count; p++) {
+            let dx = dPx[p]!;
+            let dy = dPy[p]!;
+            if (dx === 0 && dy === 0) continue;
+            const mag = Math.hypot(dx, dy);
+            if (mag > maxPush) {
+                const s = maxPush / mag;
+                dx *= s;
+                dy *= s;
+            }
+            const ox = this.posX[p]!;
+            const oy = this.posY[p]!;
+            this.commitContactPos(p, ox + dx, oy + dy, ox, oy, n, edge);
+        }
+    }
+
+    private commitContactPos(p: number, nx: number, ny: number, ox: number, oy: number, n: number, edge: number): void {
+        nx = Math.max(edge, Math.min(1 - edge, nx));
+        ny = Math.max(edge, Math.min(1 - edge, ny));
+        if (!this.occupiedAt(nx, ny, n)) {
+            this.posX[p] = nx;
+            this.posY[p] = ny;
+            return;
+        }
+        for (let s = 0.75; s >= 0.15; s -= 0.2) {
+            const tx = ox + (nx - ox) * s;
+            const ty = oy + (ny - oy) * s;
+            if (!this.occupiedAt(tx, ty, n)) {
+                this.posX[p] = Math.max(edge, Math.min(1 - edge, tx));
+                this.posY[p] = Math.max(edge, Math.min(1 - edge, ty));
+                return;
+            }
+        }
+        if (!this.occupiedAt(nx, oy, n)) {
+            this.posX[p] = nx;
+            this.posY[p] = oy;
+            return;
+        }
+        if (!this.occupiedAt(ox, ny, n)) {
+            this.posX[p] = ox;
+            this.posY[p] = ny;
+            return;
+        }
+        this.posX[p] = ox;
+        this.posY[p] = oy;
+    }
+
+    private occupiedAt(x: number, y: number, n: number): boolean {
+        const i = Math.min(n - 1, Math.max(0, Math.floor(x * n)));
+        const j = Math.min(n - 1, Math.max(0, Math.floor(y * n)));
+        return this.isOccupied(i, j);
     }
 
     private emitFromSpigots(sliceSec: number): void {

@@ -88,9 +88,7 @@ describe('SplashSim', () => {
                 yAtMin = sim.posY[p]!;
             }
         }
-        expect(Math.floor(yAtMin * sim.params.n)).toBeGreaterThanOrEqual(
-            sim.params.n - sim.params.topGutterCells
-        );
+        expect(Math.floor(yAtMin * sim.params.n)).toBeGreaterThanOrEqual(sim.params.n - sim.params.topGutterCells);
     });
 
     it('spawns inside the visual spigot band, not the overflow channel', () => {
@@ -406,6 +404,51 @@ describe('SplashSim', () => {
         const thick = rampBelow(0.8);
         expect(mid).toBeGreaterThan(30);
         expect(mid).toBeGreaterThan(thick * 2);
+    });
+
+    it('keeps a low-viscosity corner pile from collapsing onto itself', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 3,
+            params: {
+                maxParticles: 800,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 0,
+                spawnSpeed: 3,
+                dynamicViscosity: 0
+            }
+        });
+        const n = sim.params.n;
+        for (let j = 0; j < n; j++) sim.stampCell(4, j, 1);
+        for (let i = 4; i < 22; i++) sim.stampCell(i, 4, 1);
+        for (let t = 0; t < 80; t++) sim.stepTick(0.1);
+
+        const rest = sim.params.contactRestCells / n;
+        const xs: number[] = [];
+        const ys: number[] = [];
+        for (let p = 0; p < sim.count; p++) {
+            if (sim.posX[p]! >= 0.28 || sim.posY[p]! >= 0.28) continue;
+            xs.push(sim.posX[p]!);
+            ys.push(sim.posY[p]!);
+        }
+        expect(xs.length).toBeGreaterThan(40);
+        const dists: number[] = [];
+        for (let i = 0; i < xs.length; i++) {
+            let best = Infinity;
+            for (let j = 0; j < xs.length; j++) {
+                if (i === j) continue;
+                const dx = xs[i]! - xs[j]!;
+                const dy = ys[i]! - ys[j]!;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < best) best = d2;
+            }
+            dists.push(Math.sqrt(best));
+        }
+        dists.sort((a, b) => a - b);
+        const median = dists[(dists.length / 2) | 0]!;
+        const collapsed = dists.filter(d => d < rest * 0.25).length / dists.length;
+        expect(median).toBeGreaterThan(rest * 0.45);
+        expect(collapsed).toBeLessThan(0.15);
     });
 });
 
