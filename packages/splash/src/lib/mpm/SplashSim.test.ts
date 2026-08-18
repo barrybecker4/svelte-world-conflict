@@ -348,6 +348,48 @@ describe('SplashSim', () => {
         expect(escapedLeft).toBeGreaterThan(40);
     });
 
+    it('flows right through a thick-lipped gap beside the left gutter', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 5,
+            params: {
+                maxParticles: 1400,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 0,
+                spawnSpeed: 8,
+                dynamicViscosity: 0
+            }
+        });
+        const n = sim.params.n;
+        const side = sim.params.gutterCells;
+        const top = sim.params.topGutterCells;
+        const cx = sim.holeCenters[0]!;
+        const gate = side + 1;
+        const wallTop = n - top - 1;
+        const funnelFloor = wallTop - 6;
+        const gapLo = 32;
+        const gapHi = gapLo + 5;
+        for (let j = funnelFloor; j <= wallTop; j++) sim.stampCell(cx + 1, j, 1);
+        for (let i = side; i <= cx + 1; i++) sim.stampCell(i, funnelFloor, 1);
+        for (let j = 8; j < gapLo; j++) sim.stampCell(gate, j, 1);
+        for (let j = gapHi + 1; j < funnelFloor; j++) {
+            sim.stampCell(gate, j, 1);
+            sim.stampCell(gate + 1, j, 1);
+        }
+        for (let i = gate; i <= gate + 6; i++) sim.stampCell(i, gapHi + 1, 1);
+
+        for (let t = 0; t < 120; t++) sim.stepTick(0.1);
+
+        let throughGap = 0;
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            const j = Math.floor(sim.posY[p]! * n);
+            if (i > gate && i < gate + 12 && j < funnelFloor && j >= 8) throughGap++;
+        }
+        expect(sim.count).toBeGreaterThan(150);
+        expect(throughGap).toBeGreaterThan(25);
+    });
+
     it('does not densify a gutter-corner pile over time', () => {
         function cornerMedian(ticks: number): number {
             const sim = new SplashSim({

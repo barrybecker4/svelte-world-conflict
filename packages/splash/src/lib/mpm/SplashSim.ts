@@ -141,6 +141,8 @@ export class SplashSim {
     private contactNext: Int32Array;
     private contactDx: Float32Array;
     private contactDy: Float32Array;
+    private leftWindowRow: Uint8Array;
+    private rightWindowRow: Uint8Array;
 
     constructor(opts: { colorCount: number; seed?: number; params?: Partial<SplashSimParams> }) {
         this.params = { ...DEFAULT_SPLASH_SIM_PARAMS, ...opts.params };
@@ -173,6 +175,8 @@ export class SplashSim {
         this.contactNext = new Int32Array(maxParticles);
         this.contactDx = new Float32Array(maxParticles);
         this.contactDy = new Float32Array(maxParticles);
+        this.leftWindowRow = new Uint8Array(n);
+        this.rightWindowRow = new Uint8Array(n);
 
         this.holeCenters = [];
         this.stealByColor = Array.from({ length: opts.colorCount }, () => 0);
@@ -298,7 +302,7 @@ export class SplashSim {
         return xi < n - 1;
     }
 
-    /** Empty cell under a painted shelf, not a hole mouth or a gap in a wall. */
+    /** Empty cell under a floor that seals to a gutter — not a window or a short lip. */
     private isCrawlspace(i: number, j: number): boolean {
         const n = this.params.n;
         const side = this.params.gutterCells;
@@ -308,11 +312,113 @@ export class SplashSim {
         const maxK = Math.min(n - 1, j + 12);
         for (let k = j + 1; k <= maxK; k++) {
             if (!this.isOccupied(i, k)) continue;
-            const left = i > 0 && this.isOccupied(i - 1, k);
-            const right = i < n - 1 && this.isOccupied(i + 1, k);
-            if (left || right) return true;
+            if (!this.shelfSealsToGutter(i, k)) continue;
+            const minB = Math.max(0, j - 16);
+            for (let b = j - 1; b >= minB; b--) {
+                if (this.isOccupied(i, b)) return false;
+            }
+            return true;
         }
         return false;
+    }
+
+    /** True when occupancy at (i,k) is a continuous floor out to the nearer gutter. */
+    private shelfSealsToGutter(i: number, k: number): boolean {
+        const n = this.params.n;
+        const side = this.params.gutterCells;
+        if (i < n / 2) {
+            for (let x = i; x >= side; x--) {
+                if (!this.isOccupied(x, k)) return false;
+            }
+            return true;
+        }
+        for (let x = i; x <= n - 1 - side; x++) {
+            if (!this.isOccupied(x, k)) return false;
+        }
+        return true;
+    }
+
+    /** Opening in a vertical wall: empty here, solid above and below. */
+    private isWallWindow(i: number, j: number): boolean {
+        const n = this.params.n;
+        if (i < 0 || i >= n || this.isOccupied(i, j)) return false;
+        let above = false;
+        let below = false;
+        const maxK = Math.min(n - 1, j + 8);
+        for (let k = j + 1; k <= maxK; k++) {
+            if (this.isOccupied(i, k)) {
+                above = true;
+                break;
+            }
+        }
+        const minK = Math.max(0, j - 8);
+        for (let k = j - 1; k >= minK; k--) {
+            if (this.isOccupied(i, k)) {
+                below = true;
+                break;
+            }
+        }
+        return above && below;
+    }
+
+    private sampleGridMass(i: number, j: number): number {
+        const n = this.params.n;
+        const ii = Math.min(n, Math.max(0, i));
+        const jj = Math.min(n, Math.max(0, j));
+        return this.gridMass[this.gridIndex(ii, jj)] ?? 0;
+    }
+
+    private refreshWindowRows(): void {
+        const n = this.params.n;
+        const side = this.params.gutterCells;
+        this.leftWindowRow.fill(0);
+        this.rightWindowRow.fill(0);
+        for (let j = 11; j < n - this.params.topGutterCells; j++) {
+            if (this.isWallWindow(side, j) || this.isWallWindow(side + 1, j)) this.leftWindowRow[j] = 1;
+            if (this.isWallWindow(n - 1 - side, j) || this.isWallWindow(n - 2 - side, j)) {
+                this.rightWindowRow[j] = 1;
+            }
+        }
+    }
+    private windowDensityBoost(
+        xi: number,
+        yj: number,
+        vx: number,
+        vy: number,
+        n: number,
+        sideGutter: number
+    ): { vx: number; vy: number } {
+        const leftWindow = this.leftWindowRow[yj] === 1;
+        const rightWindow = this.rightWindowRow[yj] === 1;
+        if (leftWindow && xi <= sideGutter + 4) {
+            const gutterMass =
+                this.sampleGridMass(0, yj) +
+                this.sampleGridMass(1, yj) +
+                this.sampleGridMass(sideGutter, yj);
+            const playMass =
+                this.sampleGridMass(sideGutter + 3, yj) +
+                this.sampleGridMass(sideGutter + 4, yj) +
+                this.sampleGridMass(sideGutter + 5, yj);
+            if (gutterMass > playMass + 0.4) {
+                if (vx < 7) vx = 7;
+                if (vy < -3) vy = -3;
+            }
+        }
+        if (rightWindow && xi >= n - 5 - sideGutter) {
+            const gutterMass =
+                this.sampleGridMass(n, yj) +
+                this.sampleGridMass(n - 1, yj) +
+                this.sampleGridMass(n - sideGutter, yj);
+            const playMass =
+                this.sampleGridMass(n - 3 - sideGutter, yj) +
+                this.sampleGridMass(n - 4 - sideGutter, yj) +
+                this.sampleGridMass(n - 5 - sideGutter, yj);
+            if (gutterMass > playMass + 0.4) {
+                if (vx > -7) vx = -7;
+                if (vy < -3) vy = -3;
+            }
+        }
+        return { vx, vy };
     }
 
     private crawlspaceAt(x: number, y: number, n: number): boolean {
@@ -405,6 +511,7 @@ export class SplashSim {
         this.resetGrid();
         this.particlesToGrid(dt);
         this.updateGridVelocities(dt);
+        this.refreshWindowRows();
         this.gridToParticles(dt);
         this.applyParticleContacts();
         if (emitAndDrain) {
@@ -700,25 +807,31 @@ export class SplashSim {
             // An open basin next to the gutter must be allowed to fill and spill.
             if ((inLeftGutter || inRightGutter) && !inTopGutter) {
                 const wallI = inLeftGutter ? sideGutter : n - 1 - sideGutter;
-                const above = yj < n - 1 && this.isOccupied(wallI, yj + 1);
-                const below = yj > 0 && this.isOccupied(wallI, yj - 1);
-                if (this.isOccupied(wallI, yj) && (above || below) && vy > -8) vy = -8;
+                const windowHere = this.leftWindowRow[yj] === 1 || this.rightWindowRow[yj] === 1;
+                if (!windowHere) {
+                    const above = yj < n - 1 && this.isOccupied(wallI, yj + 1);
+                    const below = yj > 0 && this.isOccupied(wallI, yj - 1);
+                    if (this.isOccupied(wallI, yj) && (above || below) && vy > -8) vy = -8;
+                }
             }
             if (yj < n - topGutter) {
+                ({ vx, vy } = this.windowDensityBoost(xi, yj, vx, vy, n, sideGutter));
                 if (
                     xi >= sideGutter + 1 &&
-                    xi <= sideGutter + 8 &&
+                    xi <= sideGutter + 3 &&
                     yj > 10 &&
                     this.gapOpensLeftToGutter(xi, yj) &&
+                    vx <= 0.5 &&
                     vx > -5
                 ) {
                     vx = -5;
                 }
                 if (
                     xi <= n - 2 - sideGutter &&
-                    xi >= n - sideGutter - 9 &&
+                    xi >= n - sideGutter - 4 &&
                     yj > 10 &&
                     this.gapOpensRightToGutter(xi, yj) &&
+                    vx >= -0.5 &&
                     vx < 5
                 ) {
                     vx = 5;
@@ -727,6 +840,7 @@ export class SplashSim {
                     xi <= sideGutter + 5 &&
                     this.isOccupied(sideGutter, yj) &&
                     !this.isOccupied(sideGutter + 1, yj) &&
+                    vx <= 0.5 &&
                     vx > -8
                 ) {
                     vx = -8;
@@ -735,6 +849,7 @@ export class SplashSim {
                     xi >= n - sideGutter - 6 &&
                     this.isOccupied(n - 1 - sideGutter, yj) &&
                     !this.isOccupied(n - 2 - sideGutter, yj) &&
+                    vx >= -0.5 &&
                     vx < 8
                 ) {
                     vx = 8;
