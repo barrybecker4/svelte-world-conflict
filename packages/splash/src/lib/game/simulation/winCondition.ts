@@ -18,3 +18,10 @@ export function resolveWinners(state: SplashState): number[] {
         )
         .map(p => p.slotIndex);
 }
+
+/** Winners among players who did not resign. Empty if only the resigner remains. */
+export function forfeitWinners(state: SplashState, resignSlotIndex: number): number[] {
+    const remaining = state.players.filter(p => p.slotIndex !== resignSlotIndex);
+    if (remaining.length === 0) return [];
+    return resolveWinners({ ...state, players: remaining });
+}

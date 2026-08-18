@@ -3,13 +3,19 @@ import type { SplashState } from '$lib/game/entities/gameTypes';
 import { processSplashAI } from '$lib/game/ai/SplashAI';
 import {
     applyPaintToSim,
+    clearHostSim,
     ensureHostSim,
     syncScoresFromSim
 } from '$lib/game/simulation/simHost';
 import { resolveWinners } from '$lib/game/simulation/winCondition';
 
-export function isSplashQuiescent(state: SplashState): boolean {
-    return state.phase === 'finished';
+function rechargePower(state: SplashState, dt: number): void {
+    for (const seat of state.seats) {
+        seat.power = Math.min(
+            SPLASH_CONSTANTS.POWER_MAX,
+            seat.power + SPLASH_CONSTANTS.POWER_RECHARGE_PER_SEC * dt
+        );
+    }
 }
 
 export function simulateHostTick(state: SplashState, nowMs: number): void {
@@ -24,17 +30,12 @@ export function simulateHostTick(state: SplashState, nowMs: number): void {
 
     if (state.phase !== 'playing') return;
 
-    // Power recharge
     const dt = SPLASH_CONSTANTS.TICK_MS / 1000;
-    for (const seat of state.seats) {
-        seat.power = Math.min(
-            SPLASH_CONSTANTS.POWER_MAX,
-            seat.power + SPLASH_CONSTANTS.POWER_RECHARGE_PER_SEC * dt
-        );
-    }
+    rechargePower(state, dt);
 
     const sim = ensureHostSim(state);
     processSplashAI(state, sim);
+    sim.rngState = state.rngState;
     sim.stepTick(dt);
     syncScoresFromSim(state, sim);
 
@@ -50,6 +51,7 @@ export function simulateHostTick(state: SplashState, nowMs: number): void {
     if (state.matchEndsAt != null && nowMs >= state.matchEndsAt) {
         state.phase = 'finished';
         state.winnerSlotIndices = resolveWinners(state);
+        clearHostSim(state);
     }
 }
 

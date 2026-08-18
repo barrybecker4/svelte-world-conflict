@@ -43,6 +43,7 @@ function createCompletedGame(winnerSlot: number, winnerIsAi: boolean): GameRecor
             }
         ],
         gameState: {
+            gameId: 'g1',
             phase: 'finished',
             winnerSlotIndices: [winnerSlot],
             players: [],

@@ -18,7 +18,6 @@ export const SPLASH_CONSTANTS = {
     MAX_PLAYERS: 4,
     MIN_PLAYERS: 1,
 
-    TICK_RATE_HZ: 10,
     TICK_MS: 100,
 
     GRID_N: 80,
@@ -47,8 +46,6 @@ export const SPLASH_CONSTANTS = {
     DESTROY_COST_PER_CELL: 1.25,
 
     COUNTDOWN_SECONDS: 3,
-
-    DEFAULT_MATCH_MINUTES: 2,
 
     CONFIG: {
         MATCH_MINUTES: { min: 1, max: 5, step: 1, default: 2 },

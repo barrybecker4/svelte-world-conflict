@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RenderMethod } from '$lib/game/constants/gameConstants';
-import { resolveGameplaySettings } from './SplashStateFactory';
+import { createInitialState, resolveGameplaySettings } from './SplashStateFactory';
+import type { Player } from '$lib/game/entities/gameTypes';
 
 describe('resolveGameplaySettings', () => {
     it('defaults match time, particle render, stream speed, and viscosity', () => {
@@ -30,13 +31,14 @@ describe('resolveGameplaySettings', () => {
 
     it('falls back from unknown render methods', () => {
         expect(
-            resolveGameplaySettings({ renderMethod: 'marching-squares' as RenderMethod }).renderMethod
+            resolveGameplaySettings({ renderMethod: 'marching-squares' as RenderMethod })
+                .renderMethod
         ).toBe('particle');
     });
 
     it('clamps spawn speed to the configured range', () => {
-        expect(resolveGameplaySettings({ spawnSpeed: 1 }).spawnSpeed).toBe(2);
-        expect(resolveGameplaySettings({ spawnSpeed: 99 }).spawnSpeed).toBe(8);
+        expect(resolveGameplaySettings({ spawnSpeed: 1 }).spawnSpeed).toBe(1);
+        expect(resolveGameplaySettings({ spawnSpeed: 99 }).spawnSpeed).toBe(6);
     });
 
     it('ignores non-finite spawn speed', () => {
@@ -56,5 +58,32 @@ describe('resolveGameplaySettings', () => {
         expect(
             resolveGameplaySettings({ viscosity: 'thick' as unknown as number }).viscosity
         ).toBe(0.35);
+    });
+});
+
+describe('createInitialState', () => {
+    it('stores gameId and defaults AI difficulty', () => {
+        const players: Player[] = [
+            {
+                slotIndex: 0,
+                name: 'A',
+                color: '#51B8FF',
+                isAI: false,
+                stealVolume: 0,
+                ownDrained: 0
+            },
+            {
+                slotIndex: 1,
+                name: 'CPU',
+                color: '#FF6B6B',
+                isAI: true,
+                stealVolume: 0,
+                ownDrained: 0
+            }
+        ];
+        const state = createInitialState('match-42', players, { matchMinutes: 2 });
+        expect(state.gameId).toBe('match-42');
+        expect(state.players[1]!.difficulty).toBe('medium');
+        expect(state.phase).toBe('countdown');
     });
 });

@@ -1,10 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, afterEach } from 'vitest';
 import { createInitialState } from '$lib/game/state/SplashStateFactory';
 import { reduceSplash, decorateSplashTickAction } from '$lib/game/actions/reduce';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { canPaintCell, cellIndex } from '$lib/mpm/occupancy';
-import { ensureHostSim } from '$lib/game/simulation/simHost';
-import { clearHostSim } from '$lib/game/simulation/simHost';
+import { cellIndex } from '$lib/mpm/occupancy';
+import { ensureHostSim, clearHostSim, getHostSim } from '$lib/game/simulation/simHost';
 import { resolveWinners } from '$lib/game/simulation/winCondition';
 import type { Player } from '$lib/game/entities/gameTypes';
 
@@ -29,6 +28,13 @@ function players(): Player[] {
         }
     ];
 }
+
+afterEach(() => {
+    // Best-effort: clear any sims created during tests via known gameIds
+    for (const id of ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10']) {
+        clearHostSim(createInitialState(id, players(), { matchMinutes: 1 }));
+    }
+});
 
 describe('reduceSplash', () => {
     it('recharges power and runs host tick without soup', () => {
@@ -103,10 +109,69 @@ describe('reduceSplash', () => {
         expect(resolveWinners(state)).toEqual([1]);
     });
 
-    it('rejects gutter paint cells via canPaintCell', () => {
+    it('setPaintMode updates the seat', () => {
+        const state = createInitialState('t6', players(), { matchMinutes: 1 });
+        reduceSplash(state, { type: 'setPaintMode', slotIndex: 0, mode: 'destroy' });
+        expect(state.seats[0]!.paintMode).toBe('destroy');
+    });
+
+    it('resign excludes the resigner even when they lead', () => {
+        const state = createInitialState('t7', players(), { matchMinutes: 1 });
+        state.players[0]!.stealVolume = 100;
+        state.players[1]!.stealVolume = 1;
+        reduceSplash(state, { type: 'resign', slotIndex: 0 });
+        expect(state.phase).toBe('finished');
+        expect(state.winnerSlotIndices).toEqual([1]);
+        expect(getHostSim(state)).toBeUndefined();
+    });
+
+    it('idleTimeout finishes with current winners', () => {
+        const state = createInitialState('t8', players(), { matchMinutes: 1 });
+        state.players[0]!.stealVolume = 3;
+        reduceSplash(state, { type: 'idleTimeout' });
+        expect(state.phase).toBe('finished');
+        expect(state.winnerSlotIndices).toEqual([0]);
+    });
+
+    it('paints occupancy without host sim', () => {
+        const state = createInitialState('t9', players(), { matchMinutes: 1 });
+        state.phase = 'playing';
         const n = SPLASH_CONSTANTS.GRID_N;
-        expect(
-            canPaintCell(0, 40, n, SPLASH_CONSTANTS.GUTTER_CELLS, [20, 60], 2)
-        ).toBe(false);
+        const before = state.seats[0]!.power;
+        reduceSplash(state, {
+            type: 'paint',
+            slotIndex: 0,
+            mode: 'build',
+            cells: [cellIndex(40, 40, n)]
+        });
+        expect(state.seats[0]!.power).toBe(before - SPLASH_CONSTANTS.BUILD_COST_PER_CELL);
+        expect(state.fluid.occupancyB64.length).toBeGreaterThan(0);
+    });
+
+    it('adopt with empty soupB64 still writes occupancy', () => {
+        const state = createInitialState('t10', players(), { matchMinutes: 1 });
+        const occ = state.fluid.occupancyB64;
+        reduceSplash(state, {
+            type: 'tickFrame',
+            soupB64: '',
+            occupancyB64: occ,
+            particleCount: 0,
+            phase: 'countdown'
+        });
+        expect(state.fluid.soupB64).toBe('');
+        expect(state.fluid.occupancyB64).toBe(occ);
+        expect(state.phase).toBe('countdown');
+    });
+
+    it('adopt throws on short stealByColor', () => {
+        const state = createInitialState('t4', players(), { matchMinutes: 1 });
+        expect(() =>
+            reduceSplash(state, {
+                type: 'tickFrame',
+                soupB64: '',
+                stealByColor: [1],
+                phase: 'playing'
+            })
+        ).toThrow(/stealByColor length/);
     });
 });

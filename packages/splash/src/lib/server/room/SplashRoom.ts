@@ -50,6 +50,11 @@ export const SplashRoom = defineTickRoomDurableObject<
     getKvNamespace: env => env.SPLASH_KV,
     kvKeyPrefix: 'splash_game:',
     getNotifyWorkerUrl: env => env.SHARED_STATE_WORKER_URL,
+    migrateRecord(record) {
+        if (record.gameState && !record.gameState.gameId) {
+            record.gameState.gameId = record.gameId;
+        }
+    },
     onGameCompleted: async ({ record, env }) => {
         await GameStatsService.createFromKv(env.SPLASH_KV).recordGameCompleted(record);
     }

@@ -2,7 +2,7 @@
     import type { SplashState } from '$lib/game/entities/gameTypes';
     import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { unpackSoupBase64, unpackOccupancyBase64 } from '$lib/mpm';
-    import { holeCentersForPlayers } from '$lib/game/simulation/simHost';
+    import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
     import {
         createPaintStrokeTracker,
         pointerToCell,

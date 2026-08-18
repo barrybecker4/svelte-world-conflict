@@ -16,7 +16,7 @@ describe('particleRenderers', () => {
     it('parses hex colors', () => {
         expect(parseCssColor('#51B8FF')).toEqual(BLUE);
         expect(parseCssColor('#fff')).toEqual({ r: 255, g: 255, b: 255 });
-        expect(parseCssColor('nope')).toEqual(BLUE);
+        expect(() => parseCssColor('nope')).toThrow(/Invalid CSS color/);
     });
 
     it('splats a quadratic kernel and thresholds density', () => {

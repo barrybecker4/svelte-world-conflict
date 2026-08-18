@@ -65,6 +65,7 @@ export interface FluidRenderState {
 }
 
 export interface SplashState {
+    gameId: string;
     actionSeq: number;
     phase: GamePhase;
     tick: number;
@@ -78,6 +79,4 @@ export interface SplashState {
     fluid: FluidRenderState;
     rngSeed: number;
     rngState: number;
-    /** Opaque host-only MPM blob for KV/DO persist (base64 JSON of sim snapshot extras). */
-    simPersist?: string;
 }

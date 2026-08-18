@@ -1,8 +1,10 @@
 import type { SplashAction } from '$lib/game/actions/types';
 import type { SplashState } from '$lib/game/entities/gameTypes';
 import { simulateHostTick, paintOnHost } from '$lib/game/simulation/tick';
-import { applyPaintToOccupancyState, getHostSim } from '$lib/game/simulation/simHost';
-import { resolveWinners } from '$lib/game/simulation/winCondition';
+import { applyPaintToOccupancyState } from '$lib/game/simulation/paintOccupancy';
+import { clearHostSim, getHostSim } from '$lib/game/simulation/simHost';
+import { forfeitWinners, resolveWinners } from '$lib/game/simulation/winCondition';
+import { adoptTickSnapshot } from '$lib/game/actions/adoptTickSnapshot';
 
 /**
  * Host / local: tickFrame without soup → run MPM.
@@ -15,10 +17,10 @@ export function reduceSplash(state: SplashState, action: SplashAction): void {
         case 'tickFrame': {
             if (action.soupB64 != null) {
                 adoptTickSnapshot(state, action);
+                if (state.phase === 'finished') clearHostSim(state);
                 return;
             }
-            const now = Date.now();
-            simulateHostTick(state, now);
+            simulateHostTick(state, Date.now());
             return;
         }
         case 'paint': {
@@ -41,68 +43,17 @@ export function reduceSplash(state: SplashState, action: SplashAction): void {
         }
         case 'resign': {
             state.phase = 'finished';
-            state.winnerSlotIndices = resolveWinners(state).filter(
-                i => i !== action.slotIndex
-            );
-            if (state.winnerSlotIndices.length === 0) {
-                state.winnerSlotIndices = resolveWinners(state);
-            }
+            state.winnerSlotIndices = forfeitWinners(state, action.slotIndex);
+            clearHostSim(state);
             return;
         }
         case 'idleTimeout': {
             state.phase = 'finished';
             state.winnerSlotIndices = resolveWinners(state);
+            clearHostSim(state);
             return;
         }
     }
-}
-
-function adoptTickSnapshot(
-    state: SplashState,
-    action: Extract<SplashAction, { type: 'tickFrame' }>
-): void {
-    if (action.phase) {
-        state.phase = action.phase;
-    } else if (state.phase === 'countdown') {
-        const now = Date.now();
-        if (state.countdownEndsAt != null && now >= state.countdownEndsAt) {
-            state.phase = 'playing';
-            state.matchStartedAt = now;
-            state.matchEndsAt = now + state.settings.matchMinutes * 60_000;
-        }
-    }
-
-    if (action.soupB64) {
-        state.fluid = {
-            soupB64: action.soupB64,
-            occupancyB64: action.occupancyB64 ?? state.fluid.occupancyB64,
-            particleCount: action.particleCount ?? state.fluid.particleCount
-        };
-    }
-
-    if (action.stealByColor) {
-        for (let i = 0; i < state.players.length; i++) {
-            const p = state.players[i];
-            if (!p) continue;
-            p.stealVolume = action.stealByColor[i] ?? p.stealVolume;
-            p.ownDrained = action.ownDrainedByColor?.[i] ?? p.ownDrained;
-        }
-    }
-
-    if (action.powerBySlot) {
-        for (const seat of state.seats) {
-            const idx = state.players.findIndex(p => p.slotIndex === seat.slotIndex);
-            if (idx >= 0 && action.powerBySlot[idx] != null) {
-                seat.power = action.powerBySlot[idx]!;
-            }
-        }
-    }
-
-    if (action.winnerSlotIndices) {
-        state.winnerSlotIndices = action.winnerSlotIndices;
-    }
-
-    state.tick += 1;
 }
 
 /** Attach packed fluid + scores to an outbound tickFrame after host reduce. */
