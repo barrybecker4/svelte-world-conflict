@@ -1,5 +1,7 @@
 /** Occupancy grid helpers for Splash structures. */
 
+import { base64ToUint8, uint8ToBase64 } from './base64';
+
 export function cellIndex(i: number, j: number, n: number): number {
     return i + j * n;
 }
@@ -23,15 +25,13 @@ export function isHoleMouth(
     i: number,
     j: number,
     holeCenters: readonly number[],
-    holeRadius: number,
-    n: number
+    holeRadius: number
 ): boolean {
     if (j > holeRadius + 1) return false;
     for (const cx of holeCenters) {
         const di = i - cx;
         if (di * di <= holeRadius * holeRadius && j <= holeRadius) return true;
     }
-    void n;
     return false;
 }
 
@@ -63,7 +63,7 @@ export function canPaintCell(
 ): boolean {
     if (!isInBounds(i, j, n)) return false;
     if (isInGutter(i, j, n, sideGutter, topGutter)) return false;
-    if (isHoleMouth(i, j, holeCenters, holeRadius, n)) return false;
+    if (isHoleMouth(i, j, holeCenters, holeRadius)) return false;
     if (isSpigotMouth(i, j, n, topGutter, holeCenters, spigotHalfWidth)) return false;
     return true;
 }
@@ -145,27 +145,16 @@ export function packOccupancyBase64(occ: Uint8Array): string {
 }
 
 export function unpackOccupancyBase64(b64: string, n: number): Uint8Array {
-    const occ = createEmptyOccupancy(n);
+    const expectedBytes = Math.ceil((n * n) / 8);
     const bytes = base64ToUint8(b64);
+    if (bytes.length < expectedBytes) {
+        throw new Error(
+            `Occupancy pack too short: got ${bytes.length} bytes, need ${expectedBytes} for n=${n}`
+        );
+    }
+    const occ = createEmptyOccupancy(n);
     for (let i = 0; i < occ.length; i++) {
         if (bytes[i >> 3]! & (1 << (i & 7))) occ[i] = 1;
     }
     return occ;
-}
-
-function uint8ToBase64(bytes: Uint8Array): string {
-    let binary = '';
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!);
-    if (typeof btoa === 'function') return btoa(binary);
-    return Buffer.from(bytes).toString('base64');
-}
-
-function base64ToUint8(b64: string): Uint8Array {
-    if (typeof atob === 'function') {
-        const binary = atob(b64);
-        const out = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
-        return out;
-    }
-    return new Uint8Array(Buffer.from(b64, 'base64'));
 }

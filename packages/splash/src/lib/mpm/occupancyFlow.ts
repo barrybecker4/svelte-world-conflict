@@ -4,8 +4,8 @@
  */
 
 import { cellIndex, isHoleMouth } from './occupancy';
+import { overflowSpillDir as computeOverflowSpillDir } from './overflowSpill';
 
-const OVERFLOW_SCAN_CELLS = 48;
 const WALL_WINDOW_SCAN = 8;
 const CRAWLSPACE_UP_SCAN = 12;
 const CRAWLSPACE_DOWN_SCAN = 16;
@@ -78,65 +78,13 @@ export class OccupancyFlow {
      * Arena-center is wrong: a bowl on the left would send every drop left.
      */
     overflowSpillDir(px: number): number {
-        const n = this.params.n;
-        const brimJ = n - this.params.topGutterCells - 1;
-        if (brimJ < 0) return 0;
-        const xi = Math.min(n - 1, Math.max(0, Math.floor(px * n)));
-        const maxScan = OVERFLOW_SCAN_CELLS;
-
-        if (this.isOccupied(xi, brimJ)) {
-            let wallL = xi;
-            let wallR = xi;
-            while (wallL > 0 && this.isOccupied(wallL - 1, brimJ)) wallL--;
-            while (wallR < n - 1 && this.isOccupied(wallR + 1, brimJ)) wallR++;
-            const gutter = this.params.gutterCells;
-            if (wallL <= gutter) return -1;
-            if (wallR >= n - 1 - gutter) return 1;
-            let leftPartner = -1;
-            let rightPartner = -1;
-            for (let i = wallL - 1, d = 0; i >= 0 && d < maxScan; i--, d++) {
-                if (this.isOccupied(i, brimJ)) {
-                    leftPartner = i;
-                    break;
-                }
-            }
-            for (let i = wallR + 1, d = 0; i < n && d < maxScan; i++, d++) {
-                if (this.isOccupied(i, brimJ)) {
-                    rightPartner = i;
-                    break;
-                }
-            }
-            if (rightPartner >= 0 && leftPartner < 0) return -1;
-            if (leftPartner >= 0 && rightPartner < 0) return 1;
-            if (leftPartner >= 0 && rightPartner >= 0) {
-                return xi < (leftPartner + rightPartner) / 2 ? -1 : 1;
-            }
-            return xi < (wallL + wallR) / 2 ? -1 : 1;
-        }
-
-        let leftRim = -1;
-        let rightRim = -1;
-        for (let i = xi - 1, d = 0; i >= 0 && d < maxScan; i--, d++) {
-            if (this.isOccupied(i, brimJ)) {
-                leftRim = i;
-                break;
-            }
-        }
-        for (let i = xi + 1, d = 0; i < n && d < maxScan; i++, d++) {
-            if (this.isOccupied(i, brimJ)) {
-                rightRim = i;
-                break;
-            }
-        }
-        if (leftRim >= 0 && rightRim >= 0) {
-            return xi < (leftRim + rightRim) / 2 ? -1 : 1;
-        }
-        const gutter = this.params.gutterCells;
-        if (leftRim >= 0 && leftRim <= gutter) return -1;
-        if (rightRim >= 0 && rightRim >= n - 1 - gutter) return 1;
-        if (leftRim >= 0) return 1;
-        if (rightRim >= 0) return -1;
-        return 0;
+        return computeOverflowSpillDir(
+            px,
+            this.params.n,
+            this.params.topGutterCells,
+            this.params.gutterCells,
+            (i, j) => this.isOccupied(i, j)
+        );
     }
 
     /** Empty cell under a floor that seals to a gutter — not a window or a short lip. */
@@ -145,7 +93,7 @@ export class OccupancyFlow {
         const side = this.params.gutterCells;
         if (i < side || i >= n - side) return false;
         if (this.isOccupied(i, j)) return false;
-        if (isHoleMouth(i, j, this.holeCenters, this.params.holeRadiusCells, n)) return false;
+        if (isHoleMouth(i, j, this.holeCenters, this.params.holeRadiusCells)) return false;
         const maxK = Math.min(n - 1, j + CRAWLSPACE_UP_SCAN);
         for (let k = j + 1; k <= maxK; k++) {
             if (!this.isOccupied(i, k)) continue;

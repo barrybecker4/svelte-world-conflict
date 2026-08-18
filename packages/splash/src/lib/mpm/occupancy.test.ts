@@ -4,9 +4,12 @@ import {
     canPaintCell,
     cellIndex,
     createEmptyOccupancy,
+    holeCentersForColors,
     isInGutter,
     isSpigotMouth,
-    occupancyBlocksSegment
+    occupancyBlocksSegment,
+    packOccupancyBase64,
+    unpackOccupancyBase64
 } from '$lib/mpm/occupancy';
 
 const n = SPLASH_CONSTANTS.GRID_N;
@@ -42,6 +45,32 @@ describe('occupancy keep-out', () => {
         expect(paint(40, n - top)).toBe(false);
         // First playable row is below the overflow channel.
         expect(paint(40, n - top - 1)).toBe(true);
+    });
+});
+
+describe('holeCentersForColors', () => {
+    it('spaces centers evenly inside the side gutters', () => {
+        const four = holeCentersForColors(4, n, side);
+        expect(four).toHaveLength(4);
+        expect(four[0]!).toBeGreaterThanOrEqual(side);
+        expect(four[3]!).toBeLessThanOrEqual(n - 1 - side);
+        expect(four[1]!).toBeGreaterThan(four[0]!);
+        expect(four[2]!).toBeGreaterThan(four[1]!);
+        expect(four[3]!).toBeGreaterThan(four[2]!);
+    });
+});
+
+describe('occupancy pack', () => {
+    it('throws when base64 is too short for the grid', () => {
+        expect(() => unpackOccupancyBase64('AA==', n)).toThrow(/too short/);
+    });
+
+    it('roundtrips a single occupied cell', () => {
+        const occ = createEmptyOccupancy(n);
+        occ[cellIndex(10, 20, n)] = 1;
+        const restored = unpackOccupancyBase64(packOccupancyBase64(occ), n);
+        expect(restored[cellIndex(10, 20, n)]).toBe(1);
+        expect(restored[cellIndex(11, 20, n)]).toBe(0);
     });
 });
 

@@ -476,7 +476,7 @@ describe('SplashSim', () => {
                 i >= side &&
                 i < wallI &&
                 j < floor &&
-                !isHoleMouth(i, j, sim.holeCenters, sim.params.holeRadiusCells, n)
+                !isHoleMouth(i, j, sim.holeCenters, sim.params.holeRadiusCells)
             ) {
                 underFloor++;
             }

@@ -47,6 +47,13 @@ export class ParticleContact {
         const maxPush = rest;
         const edge = 0.4 / n;
         const topY = (n - this.params.topGutterCells) / n;
+
+        this.buildSpatialHash(soa, n);
+        this.accumulatePushes(soa, n, rest, rest2, stiffness, topY);
+        this.commitPushes(soa, maxPush, edge, isBlocked);
+    }
+
+    private buildSpatialHash(soa: ParticleContactSoA, n: number): void {
         const head = this.head;
         const next = this.next;
         const dPx = this.dPx;
@@ -63,6 +70,20 @@ export class ParticleContact {
             next[p] = head[bin]!;
             head[bin] = p;
         }
+    }
+
+    private accumulatePushes(
+        soa: ParticleContactSoA,
+        n: number,
+        rest: number,
+        rest2: number,
+        stiffness: number,
+        topY: number
+    ): void {
+        const head = this.head;
+        const next = this.next;
+        const dPx = this.dPx;
+        const dPy = this.dPy;
 
         for (let p = 0; p < soa.count; p++) {
             const px = soa.posX[p]!;
@@ -128,7 +149,16 @@ export class ParticleContact {
                 }
             }
         }
+    }
 
+    private commitPushes(
+        soa: ParticleContactSoA,
+        maxPush: number,
+        edge: number,
+        isBlocked: (x: number, y: number) => boolean
+    ): void {
+        const dPx = this.dPx;
+        const dPy = this.dPy;
         for (let p = 0; p < soa.count; p++) {
             let dx = dPx[p]!;
             let dy = dPy[p]!;

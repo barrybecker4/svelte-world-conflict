@@ -3,6 +3,8 @@
  * x: 12 bits, y: 12 bits, color: 2 bits, reserved: 6 bits.
  */
 
+import { base64ToUint8, uint8ToBase64 } from './base64';
+
 export function packParticleSoup(
     count: number,
     posX: Float32Array,
@@ -29,7 +31,10 @@ export function unpackParticleSoup(packed: Uint8Array): {
     y: Float32Array;
     color: Uint8Array;
 } {
-    const count = (packed.length / 4) | 0;
+    if (packed.length % 4 !== 0) {
+        throw new Error(`Soup pack length ${packed.length} is not a multiple of 4`);
+    }
+    const count = packed.length / 4;
     const x = new Float32Array(count);
     const y = new Float32Array(count);
     const color = new Uint8Array(count);
@@ -58,21 +63,4 @@ export function packSoupBase64(
 
 export function unpackSoupBase64(b64: string): ReturnType<typeof unpackParticleSoup> {
     return unpackParticleSoup(base64ToUint8(b64));
-}
-
-function uint8ToBase64(bytes: Uint8Array): string {
-    let binary = '';
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!);
-    if (typeof btoa === 'function') return btoa(binary);
-    return Buffer.from(bytes).toString('base64');
-}
-
-function base64ToUint8(b64: string): Uint8Array {
-    if (typeof atob === 'function') {
-        const binary = atob(b64);
-        const out = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
-        return out;
-    }
-    return new Uint8Array(Buffer.from(b64, 'base64'));
 }

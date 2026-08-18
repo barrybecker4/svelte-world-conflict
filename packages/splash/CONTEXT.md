@@ -29,7 +29,7 @@
 - **Actions**: `paint`, `setPaintMode`, `tickFrame` (optional soup snapshot), `resign`, `idleTimeout`.
 - **Grid**: `GRID_N=80`, `TICK_MS=100` (10 Hz), `MAX_PLAYERS=4`.
 - Particle contact keeps soup at ~1-cell rest spacing so piles occupy volume and overflow (Jp-based Tait pressure does not see packing density). Side gutters use the same rest. A wall window next to a packed gutter flows into the emptier room; seepage still pulls a full basin into an empty gutter. Open basins are not vacuumed into the gutter. Only a floor that seals continuously to a gutter is blocked underneath, so a thick wall lip or staircase is not treated as a sealed crawlspace.
-- **MPM modules**: MLS-MPM loop in `SplashSim.ts`; occupancy-flow queries (crawlspace, wall window, overflow spill, gutter seepage) in `occupancyFlow.ts`; particle contact in `particleContact.ts`.
+- **MPM modules**: MLS-MPM loop in `SplashSim.ts`; occupancy collide / overflow-seepage / emit-drain in sibling modules (`occupancyCollide`, `overflowSeepage`, `emitDrain`); occupancy-flow façade in `occupancyFlow.ts` (spill helper in `overflowSpill.ts`); particle contact in `particleContact.ts`.
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO.
 - **ACTIVE `local`**: browser runs `reduceSplash` at 10 Hz; no SplashRoom. Finish via `POST /api/game/:id/complete`.
 - **ACTIVE `room`**: SplashRoom DO ticks at 10 Hz; room WebSocket for input/sync.

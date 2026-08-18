@@ -3,12 +3,17 @@
  * Core loop ported from mls-mpm.js (MIT — see LICENSE.notice.ts).
  * Extensions: occupancy slip walls, multi-spigot emit, hole drains.
  *
- * Occupancy-flow queries live in occupancyFlow.ts; particle contact in particleContact.ts.
+ * Occupancy collide / overflow-seepage / emit-drain live in sibling modules;
+ * MLS P2G/G2P stay here.
  */
 
+import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { drainHoles, emitFromSpigots, type EmitDrainState } from './emitDrain';
 import { clampJ, taitPressure } from './math';
 import { cellIndex, createEmptyOccupancy, holeCentersForColors, packOccupancyBase64 } from './occupancy';
-import { OccupancyFlow, SEEPAGE_MIN_ROW } from './occupancyFlow';
+import { collideParticleWithOccupancy } from './occupancyCollide';
+import { OccupancyFlow } from './occupancyFlow';
+import { applyOverflowAndSeepage } from './overflowSeepage';
 import { ParticleContact } from './particleContact';
 import { packSoupBase64 } from './pack';
 
@@ -49,14 +54,14 @@ export interface SplashSimParams {
 }
 
 export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
-    n: 80,
-    maxParticles: 3500,
+    n: SPLASH_CONSTANTS.GRID_N,
+    maxParticles: SPLASH_CONSTANTS.MAX_PARTICLES,
     particleMass: 1,
     vol: 1,
     gravity: -120,
     /** Small dt keeps MLS-MPM stable; substeps set wall-clock fall rate. */
     dt: 1.5e-4,
-    fixedSubsteps: 48,
+    fixedSubsteps: SPLASH_CONSTANTS.FIXED_SUBSTEPS,
     cfl: 0.35,
     /** Outer slip layer; keep thinner than side gutters so they stay usable. */
     boundary: 0.0125,
@@ -64,27 +69,22 @@ export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
     /** Soft EOS — high bulk modulus + floor compression was blowing particles apart. */
     bulkModulus: 80,
     /** 0 = watery splash; 0.8 = syrup/toothpaste (PIC + occupancy stick). */
-    dynamicViscosity: 0.35,
+    dynamicViscosity: SPLASH_CONSTANTS.CONFIG.VISCOSITY.default,
     gamma: 7,
     minJ: 0.7,
     maxJ: 1.3,
-    gutterCells: 2,
-    topGutterCells: 4,
-    holeRadiusCells: 4,
-    spigotHalfWidthCells: 2,
-    spawnSpeed: 3,
+    gutterCells: SPLASH_CONSTANTS.GUTTER_CELLS,
+    topGutterCells: SPLASH_CONSTANTS.TOP_GUTTER_CELLS,
+    holeRadiusCells: SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
+    spigotHalfWidthCells: SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS,
+    spawnSpeed: SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED.default,
     maxPressure: 400,
     /** ~1 cell so settled piles occupy volume and overflow instead of compacting. */
     contactRestCells: 1,
     contactStiffness: 0.55,
-    emitPerColorPerSec: 70,
-    drainPerColorPerSec: 70
+    emitPerColorPerSec: SPLASH_CONSTANTS.EMIT_PER_COLOR_PER_SEC,
+    drainPerColorPerSec: SPLASH_CONSTANTS.DRAIN_PER_COLOR_PER_SEC
 };
-
-export interface DrainEvent {
-    holeColor: number;
-    particleColor: number;
-}
 
 export class SplashSim {
     readonly params: SplashSimParams;
@@ -120,7 +120,6 @@ export class SplashSim {
     emitAcc: number[];
     drainAcc: number[];
 
-    private lastDrains: DrainEvent[] = [];
     private flow: OccupancyFlow;
     private contact: ParticleContact;
     /** Reused MLS quadratic kernel weights [i][0]=wx, [i][1]=wy. */
@@ -202,10 +201,9 @@ export class SplashSim {
 
     /**
      * Advance one game tick of `tickSeconds` wall time with a fixed number of MPM substeps.
-     * Returns drain events this tick.
+     * Host reads steal / own-drained accumulators after the tick.
      */
-    stepTick(tickSeconds: number): DrainEvent[] {
-        this.lastDrains = [];
+    stepTick(tickSeconds: number): void {
         const sub = this.params.fixedSubsteps;
         const subDt = this.params.dt;
         const slice = tickSeconds / sub;
@@ -213,7 +211,22 @@ export class SplashSim {
             this.advanceSubstep(subDt, slice);
         }
         this.tick++;
-        return this.lastDrains;
+    }
+
+    private emitDrainState(): EmitDrainState {
+        return {
+            params: this.params,
+            colorCount: this.colorCount,
+            holeCenters: this.holeCenters,
+            stealByColor: this.stealByColor,
+            ownDrainedByColor: this.ownDrainedByColor,
+            emitAcc: this.emitAcc,
+            drainAcc: this.drainAcc,
+            flow: this.flow,
+            soa: this,
+            nextRandom: () => this.nextRandom(),
+            viscosityAmount: () => this.viscosityAmount()
+        };
     }
 
     private advanceSubstep(dt: number, emitSliceSec: number): void {
@@ -223,8 +236,9 @@ export class SplashSim {
         this.flow.refreshWindowRows();
         this.gridToParticles(dt);
         this.contact.apply(this, (x, y) => this.flow.isBlocked(x, y));
-        this.emitFromSpigots(emitSliceSec);
-        this.drainHoles(emitSliceSec);
+        const drainState = this.emitDrainState();
+        emitFromSpigots(drainState, emitSliceSec);
+        drainHoles(drainState, emitSliceSec);
     }
 
     private resetGrid(): void {
@@ -520,7 +534,15 @@ export class SplashSim {
             const py = this.posY[p]!;
             let { vx, vy, c00, c01, c10, c11 } = this.gatherFromGrid(px, py, invDx, n, scale);
 
-            ({ vx, vy } = this.applyOverflowAndSeepage(px, py, vx, vy, n));
+            ({ vx, vy } = applyOverflowAndSeepage(
+                this.flow,
+                this.params,
+                px,
+                py,
+                vx,
+                vy,
+                (i, j) => (this.sampleGridMass(i, j) > 0 ? 1 : 0)
+            ));
 
             const speed = Math.hypot(vx, vy);
             if (speed > maxSpeed) {
@@ -549,7 +571,19 @@ export class SplashSim {
             this.C10[p] = c10;
             this.C11[p] = c11;
 
-            this.collideParticleWithOccupancy(p, px, py, vx, vy, dt, n);
+            collideParticleWithOccupancy(
+                this,
+                p,
+                this.flow,
+                this.params,
+                px,
+                py,
+                vx,
+                vy,
+                dt,
+                this.syrupAmount(),
+                () => this.nextRandom()
+            );
             this.advectJp(p, c00, c11, dt, minJ, maxJ);
             this.age[p]!++;
         }
@@ -599,186 +633,6 @@ export class SplashSim {
         return { vx, vy, c00, c01, c10, c11 };
     }
 
-    private applyOverflowAndSeepage(
-        px: number,
-        py: number,
-        vx: number,
-        vy: number,
-        n: number
-    ): { vx: number; vy: number } {
-        const topGutter = this.params.topGutterCells;
-        const sideGutter = this.params.gutterCells;
-        const inTopGutter = py >= (n - topGutter) / n;
-        const inLeftGutter = px < sideGutter / n;
-        const inRightGutter = px > 1 - sideGutter / n;
-        const { i: xi, j: yj } = this.flow.cellAt(px, py);
-
-        // Pooled soup in the overflow channel sheds toward the nearer rim of the local basin.
-        if (inTopGutter && Math.abs(vy) < 3) {
-            const dir = this.flow.overflowSpillDir(px);
-            const spill = 8;
-            if (dir !== 0 && vx * dir < spill) vx = dir * spill;
-        }
-        // Only accelerate down a true overflow pipe (solid on the play side).
-        if ((inLeftGutter || inRightGutter) && !inTopGutter) {
-            const wallI = inLeftGutter ? sideGutter : n - 1 - sideGutter;
-            const windowHere = this.flow.leftWindowAt(yj) || this.flow.rightWindowAt(yj);
-            if (!windowHere) {
-                const above = yj < n - 1 && this.isOccupied(wallI, yj + 1);
-                const below = yj > 0 && this.isOccupied(wallI, yj - 1);
-                if (this.isOccupied(wallI, yj) && (above || below) && vy > -8) vy = -8;
-            }
-        }
-        if (yj < n - topGutter) {
-            const seepLeft =
-                !inLeftGutter &&
-                !inRightGutter &&
-                xi >= sideGutter + 1 &&
-                xi <= sideGutter + 3 &&
-                yj >= SEEPAGE_MIN_ROW &&
-                this.flow.gapOpensToGutter(-1, xi, yj);
-            const seepRight =
-                !inLeftGutter &&
-                !inRightGutter &&
-                xi <= n - 2 - sideGutter &&
-                xi >= n - sideGutter - 4 &&
-                yj >= SEEPAGE_MIN_ROW &&
-                this.flow.gapOpensToGutter(1, xi, yj);
-            // Seepage into an empty gutter beats window density (packed gutter → emptier room).
-            // Particles already in a gutter must not be shoved back by window boost.
-            if (seepLeft && vx > -5) {
-                vx = -5;
-            } else if (seepRight && vx < 5) {
-                vx = 5;
-            } else if (!inLeftGutter && !inRightGutter) {
-                // Window boost compares occupied-node presence, not raw P2G mass
-                // (a dense gutter would otherwise shove soup back out of seepage gaps).
-                ({ vx, vy } = this.flow.windowDensityBoost(xi, yj, vx, vy, (i, j) =>
-                    this.sampleGridMass(i, j) > 0 ? 1 : 0
-                ));
-            }
-            if (
-                xi <= sideGutter + 5 &&
-                this.isOccupied(sideGutter, yj) &&
-                !this.isOccupied(sideGutter + 1, yj) &&
-                vx <= 0.5 &&
-                vx > -8
-            ) {
-                vx = -8;
-            }
-            if (
-                xi >= n - sideGutter - 6 &&
-                this.isOccupied(n - 1 - sideGutter, yj) &&
-                !this.isOccupied(n - 2 - sideGutter, yj) &&
-                vx >= -0.5 &&
-                vx < 8
-            ) {
-                vx = 8;
-            }
-        }
-        return { vx, vy };
-    }
-
-    private collideParticleWithOccupancy(
-        p: number,
-        px: number,
-        py: number,
-        vx: number,
-        vy: number,
-        dt: number,
-        n: number
-    ): void {
-        const topGutter = this.params.topGutterCells;
-        const sideGutter = this.params.gutterCells;
-        const inTopGutter = py >= (n - topGutter) / n;
-        const inLeftGutter = px < sideGutter / n;
-        const inRightGutter = px > 1 - sideGutter / n;
-        const edge = 0.4 / n;
-        let nx = Math.max(edge, Math.min(1 - edge, px + vx * dt));
-        let ny = Math.max(edge, Math.min(1 - edge, py + vy * dt));
-
-        const { i: ci, j: cj } = this.flow.cellAt(nx, ny);
-        const gutterBottomY = (n - topGutter) / n;
-        const inSideGutter = inLeftGutter || inRightGutter;
-        if (this.isOccupied(ci, cj)) {
-            if (ci <= sideGutter && cj < n - topGutter) {
-                nx = Math.max(edge, (sideGutter - 0.55) / n);
-            } else if (ci >= n - 1 - sideGutter && cj < n - topGutter) {
-                nx = Math.min(1 - edge, 1 - (sideGutter - 0.55) / n);
-            } else if (inSideGutter) {
-                nx = px;
-            } else {
-                const { i: pxI } = this.flow.cellAt(px, py);
-                const { j: pyJ } = this.flow.cellAt(px, py);
-                if (!this.isOccupied(pxI, cj)) {
-                    nx = px;
-                    const syrup = this.syrupAmount();
-                    if (syrup > 0.4) this.velX[p]! *= 1 - 0.45 * syrup;
-                    else this.velX[p] = 0;
-                } else if (!this.isOccupied(ci, pyJ)) {
-                    ny = py;
-                    const syrup = this.syrupAmount();
-                    const impact = Math.abs(this.velY[p]!);
-                    if (this.velY[p]! < 0) this.velY[p] = 0;
-                    // Only true water splashes; mid-slider must keep sliding down ramps.
-                    if (syrup < 0.08) {
-                        this.velX[p]! += (this.nextRandom() * 2 - 1) * impact * 0.8;
-                    } else if (syrup > 0.4) {
-                        this.velX[p]! *= 1 - 0.45 * syrup;
-                    }
-                } else {
-                    nx = px;
-                    ny = py;
-                    this.velX[p] = 0;
-                    this.velY[p] = 0;
-                }
-            }
-        } else if (
-            !inLeftGutter &&
-            !inRightGutter &&
-            nx >= sideGutter / n &&
-            nx <= 1 - sideGutter / n &&
-            py >= gutterBottomY - 0.5 / n &&
-            ny < gutterBottomY
-        ) {
-            const brimJ = n - topGutter - 1;
-            if (brimJ >= 0 && this.isOccupied(ci, brimJ)) {
-                ny = gutterBottomY + 0.2 / n;
-                this.velY[p] = Math.max(this.velY[p]!, 0);
-            }
-        }
-
-        const crawl = this.flow.resolveCrawlspaceMove(
-            nx,
-            ny,
-            px,
-            py,
-            inLeftGutter,
-            inRightGutter
-        );
-        nx = crawl.nx;
-        ny = crawl.ny;
-        if (crawl.vxMode === 'min0') this.velX[p] = Math.min(this.velX[p]!, 0);
-        else if (crawl.vxMode === 'max0') this.velX[p] = Math.max(this.velX[p]!, 0);
-        else if (crawl.vxMode === 'zero') this.velX[p] = 0;
-
-        this.posX[p] = nx;
-        this.posY[p] = ny;
-        const { i: fi, j: fj } = this.flow.cellAt(this.posX[p]!, this.posY[p]!);
-        if (this.isOccupied(fi, fj)) {
-            this.posX[p] = px;
-            this.posY[p] =
-                inTopGutter && !inLeftGutter && !inRightGutter
-                    ? Math.max(py, gutterBottomY + 0.25 / n)
-                    : py;
-            const { i: ei, j: ej } = this.flow.cellAt(this.posX[p]!, this.posY[p]!);
-            if (this.isOccupied(ei, ej)) {
-                this.posX[p] = px;
-                this.posY[p] = py;
-            }
-        }
-    }
-
     private advectJp(p: number, c00: number, c11: number, dt: number, minJ: number, maxJ: number): void {
         // Fluids only track volume; discard shear so F does not accumulate elastic memory.
         const divV = c00 + c11;
@@ -792,115 +646,6 @@ export class SplashSim {
         } else {
             this.Jp[p] = clampJ(J, minJ, maxJ);
         }
-    }
-
-    private emitFromSpigots(sliceSec: number): void {
-        const { emitPerColorPerSec, maxParticles } = this.params;
-        const share = Math.floor(maxParticles / Math.max(1, this.colorCount));
-        const counts = this.countByColor();
-
-        for (let c = 0; c < this.colorCount; c++) {
-            const overShare = counts[c]! >= share;
-            const nearCap = this.count >= maxParticles - this.colorCount;
-            const rate = overShare || nearCap ? emitPerColorPerSec * 0.2 : emitPerColorPerSec;
-            this.emitAcc[c]! += rate * sliceSec;
-            while (this.emitAcc[c]! >= 1 && this.count < maxParticles) {
-                this.emitAcc[c]! -= 1;
-                if (overShare && counts[c]! >= share && this.nextRandom() > 0.25) continue;
-                this.spawnParticle(c);
-                counts[c]!++;
-            }
-        }
-    }
-
-    private spawnParticle(colorIdx: number): void {
-        if (this.count >= this.params.maxParticles) return;
-        const { n, spawnSpeed } = this.params;
-        const cx = this.holeCenters[colorIdx]!;
-        const visc = this.viscosityAmount();
-        const watery = (1 - visc) * (1 - visc);
-        // Compact syrup jet; water sprays across more of the mouth so it cannot buckle as a rope.
-        const spigotDepth = 2;
-        const xHalf = 0.45 + 2.2 * watery;
-        const xOffset = (this.nextRandom() * 2 - 1) * (xHalf / n);
-        const x = (cx + 0.5) / n + xOffset;
-        const exitY = 1 - (spigotDepth - 0.3) / n;
-        const y = exitY - this.nextRandom() * (0.4 / n);
-        const p = this.count++;
-        this.posX[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, x));
-        this.posY[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, y));
-        this.velX[p] = (this.nextRandom() - 0.5) * (0.35 + 8 * watery);
-        this.velY[p] = -spawnSpeed - this.nextRandom() * (0.15 * spawnSpeed);
-        this.Jp[p] = 1;
-        this.C00[p] = 0;
-        this.C01[p] = 0;
-        this.C10[p] = 0;
-        this.C11[p] = 0;
-        this.color[p] = colorIdx;
-        this.age[p] = 0;
-    }
-
-    private particleAtHole(p: number): number {
-        const { n, holeRadiusCells, boundary } = this.params;
-        const py = this.posY[p]!;
-        const holeYMax = Math.max(boundary + 0.04, (holeRadiusCells + 1.5) / n);
-        if (py > holeYMax) return -1;
-
-        const { i: ci } = this.flow.cellAt(this.posX[p]!, py);
-        for (let h = 0; h < this.holeCenters.length; h++) {
-            const di = ci - this.holeCenters[h]!;
-            if (di * di <= holeRadiusCells * holeRadiusCells) return h;
-        }
-        return -1;
-    }
-
-    private recordDrain(hole: number, particleColor: number): void {
-        if (particleColor === hole) {
-            this.ownDrainedByColor[hole]!++;
-        } else {
-            this.stealByColor[hole]!++;
-        }
-        this.lastDrains.push({ holeColor: hole, particleColor });
-    }
-
-    private drainHoles(sliceSec: number): void {
-        const { drainPerColorPerSec } = this.params;
-        for (let c = 0; c < this.colorCount; c++) {
-            this.drainAcc[c]! += drainPerColorPerSec * sliceSec;
-        }
-
-        for (let p = this.count - 1; p >= 0; p--) {
-            const hole = this.particleAtHole(p);
-            if (hole < 0) continue;
-            if (this.drainAcc[hole]! < 1) continue;
-            this.drainAcc[hole]! -= 1;
-            this.recordDrain(hole, this.color[p]!);
-            this.swapRemove(p);
-        }
-    }
-
-    private countByColor(): number[] {
-        const counts = Array.from({ length: this.colorCount }, () => 0);
-        for (let p = 0; p < this.count; p++) counts[this.color[p]!]!++;
-        return counts;
-    }
-
-    private swapRemove(p: number): void {
-        const last = this.count - 1;
-        if (p !== last) {
-            this.posX[p] = this.posX[last]!;
-            this.posY[p] = this.posY[last]!;
-            this.velX[p] = this.velX[last]!;
-            this.velY[p] = this.velY[last]!;
-            this.Jp[p] = this.Jp[last]!;
-            this.C00[p] = this.C00[last]!;
-            this.C01[p] = this.C01[last]!;
-            this.C10[p] = this.C10[last]!;
-            this.C11[p] = this.C11[last]!;
-            this.color[p] = this.color[last]!;
-            this.age[p] = this.age[last]!;
-        }
-        this.count = last;
     }
 
     packRenderSnapshot(): { soupB64: string; occupancyB64: string; particleCount: number } {
