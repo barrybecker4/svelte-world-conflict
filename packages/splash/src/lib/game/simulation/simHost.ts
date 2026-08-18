@@ -40,6 +40,7 @@ export function ensureHostSim(state: SplashState): SplashSim {
             spigotHalfWidthCells: SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS,
             fixedSubsteps: SPLASH_CONSTANTS.FIXED_SUBSTEPS,
             spawnSpeed: state.settings.spawnSpeed,
+            dynamicViscosity: state.settings.viscosity,
             emitPerColorPerSec: SPLASH_CONSTANTS.EMIT_PER_COLOR_PER_SEC,
             drainPerColorPerSec: SPLASH_CONSTANTS.DRAIN_PER_COLOR_PER_SEC
         }

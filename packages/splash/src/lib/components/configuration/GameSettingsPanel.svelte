@@ -9,22 +9,27 @@
         matchMinutes: number;
         renderMethod: RenderMethod;
         spawnSpeed: number;
+        viscosity: number;
         onMatchMinutesChange: (v: number) => void;
         onRenderMethodChange: (v: RenderMethod) => void;
         onSpawnSpeedChange: (v: number) => void;
+        onViscosityChange: (v: number) => void;
     }
 
     let {
         matchMinutes,
         renderMethod,
         spawnSpeed,
+        viscosity,
         onMatchMinutesChange,
         onRenderMethodChange,
-        onSpawnSpeedChange
+        onSpawnSpeedChange,
+        onViscosityChange
     }: Props = $props();
 
     const cfg = SPLASH_CONSTANTS.CONFIG.MATCH_MINUTES;
     const speedCfg = SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED;
+    const viscCfg = SPLASH_CONSTANTS.CONFIG.VISCOSITY;
 </script>
 
 <div class="settings-panel">
@@ -70,6 +75,20 @@
             data-testid="stream-speed-slider"
         />
         <span>{spawnSpeed}</span>
+    </div>
+    <div class="setting-row">
+        <label for="viscosity">Viscosity</label>
+        <input
+            id="viscosity"
+            type="range"
+            min={viscCfg.min}
+            max={viscCfg.max}
+            step={viscCfg.step}
+            value={viscosity}
+            oninput={e => onViscosityChange(Number((e.target as HTMLInputElement).value))}
+            data-testid="viscosity-slider"
+        />
+        <span>{viscosity.toFixed(2)}</span>
     </div>
 </div>
 

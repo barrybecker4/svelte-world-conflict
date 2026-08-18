@@ -23,7 +23,12 @@
         onBackHome?: () => void;
         onGameCreated?: (detail: {
             playerSlots: PlayerSlot[];
-            settings: { matchMinutes: number; renderMethod: RenderMethod; spawnSpeed: number };
+            settings: {
+                matchMinutes: number;
+                renderMethod: RenderMethod;
+                spawnSpeed: number;
+                viscosity: number;
+            };
         }) => void;
     }
 
@@ -33,6 +38,7 @@
     let matchMinutes = $state<number>(cfg.MATCH_MINUTES.default);
     let renderMethod = $state<RenderMethod>(cfg.RENDER_METHOD.default);
     let spawnSpeed = $state<number>(cfg.SPAWN_SPEED.default);
+    let viscosity = $state<number>(cfg.VISCOSITY.default);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -47,6 +53,12 @@
                 Number.isFinite(savedConfig.spawnSpeed)
             ) {
                 spawnSpeed = savedConfig.spawnSpeed;
+            }
+            if (
+                typeof savedConfig.viscosity === 'number' &&
+                Number.isFinite(savedConfig.viscosity)
+            ) {
+                viscosity = savedConfig.viscosity;
             }
         }
         if (playerSlots.length === 0) {
@@ -66,7 +78,8 @@
             playerSlots,
             matchMinutes,
             renderMethod,
-            spawnSpeed
+            spawnSpeed,
+            viscosity
         });
     });
 
@@ -92,7 +105,7 @@
     function createGame() {
         onGameCreated?.({
             playerSlots,
-            settings: { matchMinutes, renderMethod, spawnSpeed }
+            settings: { matchMinutes, renderMethod, spawnSpeed, viscosity }
         });
     }
 </script>
@@ -114,9 +127,11 @@
                         {matchMinutes}
                         {renderMethod}
                         {spawnSpeed}
+                        {viscosity}
                         onMatchMinutesChange={v => (matchMinutes = v)}
                         onRenderMethodChange={v => (renderMethod = v)}
                         onSpawnSpeedChange={v => (spawnSpeed = v)}
+                        onViscosityChange={v => (viscosity = v)}
                     />
                 </div>
             </details>

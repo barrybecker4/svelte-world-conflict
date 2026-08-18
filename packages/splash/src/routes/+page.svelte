@@ -125,7 +125,12 @@
 
     async function handleGameCreated(detail: {
         playerSlots: unknown[];
-        settings: { matchMinutes: number; renderMethod: string; spawnSpeed: number };
+        settings: {
+            matchMinutes: number;
+            renderMethod: string;
+            spawnSpeed: number;
+            viscosity: number;
+        };
     }) {
         try {
             const result = (await GameApiClient.createGame({

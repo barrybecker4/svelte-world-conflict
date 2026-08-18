@@ -57,7 +57,8 @@ export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
     density0: 1000,
     /** Soft EOS — high bulk modulus + floor compression was blowing particles apart. */
     bulkModulus: 80,
-    dynamicViscosity: 0.35,
+            /** 0 = watery splash; 0.8 = syrup/toothpaste (PIC + occupancy stick). */
+            dynamicViscosity: 0.35,
     gamma: 7,
     minJ: 0.7,
     maxJ: 1.3,
@@ -300,18 +301,8 @@ export class SplashSim {
     }
 
     private particlesToGrid(dt: number): void {
-        const {
-            n,
-            particleMass: mass,
-            vol,
-            invDx,
-            dx,
-            bulkModulus,
-            gamma,
-            minJ,
-            maxJ,
-            dynamicViscosity
-        } = this.material();
+        const { n, particleMass: mass, vol, invDx, dx, bulkModulus, gamma, minJ, maxJ } =
+            this.material();
         const invDx2 = invDx * invDx;
         const k1 = -4 * invDx2 * dt * vol;
         const maxP = this.params.maxPressure;
@@ -337,7 +328,10 @@ export class SplashSim {
             if (!Number.isFinite(Jp) || Jp <= 0) Jp = 1;
             const J = clampJ(Jp, minJ, maxJ);
             this.Jp[p] = J;
-            let pressure = taitPressure(J, bulkModulus, gamma);
+            const syrup = this.syrupAmount();
+            // Soft EOS at low/mid visc so the jet compresses/splashes instead of buckling as a rope.
+            const bulk = bulkModulus * (0.22 + 0.78 * syrup);
+            let pressure = taitPressure(J, bulk, gamma);
             if (!Number.isFinite(pressure)) pressure = 0;
             pressure = Math.max(-maxP, Math.min(maxP, pressure));
 
@@ -350,16 +344,20 @@ export class SplashSim {
             if (!Number.isFinite(c2)) c2 = 0;
             if (!Number.isFinite(c3)) c3 = 0;
 
-            // Water: mu=0, stress = -p I (+ viscosity from C)
+            // Tiny Cauchy visc keeps the soup a fluid; the slider damps it toward syrup
+            // (explicit μ·C at 0.35+ bounced off occupancy like grit).
+            // Low slider: keep the original Cauchy fluid so soup still flows.
+            // High slider: drop Cauchy (it bounced off occupancy) and rely on PIC + stick.
+            const muNum = 0.45 * (1 - syrup) * (1 - syrup);
             let s0 = -pressure;
             let s1 = 0;
             let s2 = 0;
             let s3 = -pressure;
-            if (dynamicViscosity !== 0) {
-                s0 += dynamicViscosity * (c0 + c0);
-                s1 += dynamicViscosity * (c1 + c2);
-                s2 += dynamicViscosity * (c2 + c1);
-                s3 += dynamicViscosity * (c3 + c3);
+            if (muNum > 1e-6) {
+                s0 += muNum * (c0 + c0);
+                s1 += muNum * (c1 + c2);
+                s2 += muNum * (c2 + c1);
+                s3 += muNum * (c3 + c3);
             }
             const a0 = s0 * k1 + c0 * mass;
             const a1 = s1 * k1 + c1 * mass;
@@ -416,11 +414,30 @@ export class SplashSim {
             gamma: p.gamma,
             minJ: p.minJ,
             maxJ: p.maxJ,
-            dynamicViscosity: p.dynamicViscosity,
             gravity: p.gravity,
             boundary: p.boundary,
             cfl: p.cfl
         };
+    }
+
+    /** 0 = water, 1 = thick syrup. Matches CONFIG.VISCOSITY.max of 0.8. */
+    private viscosityAmount(): number {
+        return Math.max(0, Math.min(1, this.params.dynamicViscosity / 0.8));
+    }
+
+    /**
+     * Dissipation amount. Cubed so 0–mid stays watery;
+     * linear stick every substep froze ramps even at 0.35.
+     */
+    private syrupAmount(): number {
+        const t = this.viscosityAmount();
+        return t * t * t;
+    }
+
+    /** Keep factor for tangent speed on occupancy (each MPM substep). */
+    private wallFrictionKeep(): number {
+        const extra = Math.max(0, this.syrupAmount() - 0.18);
+        return 1 - 0.01 * extra;
     }
 
     private updateGridVelocities(dt: number): void {
@@ -448,6 +465,8 @@ export class SplashSim {
                     j >= n - this.params.topGutterCells || i <= gutter || i >= n - gutter;
                 // Gutters are free overflow pipes: adjacent occupancy must not zero their flow.
                 if (!inOverflowChannel) {
+                    // High viscosity → no-slip (syrup sticks); low/mid → slip (water slides).
+                    const keep = this.wallFrictionKeep();
                     if (this.isOccupied(ci, cj)) {
                         const emptyLeft = ci <= 0 || !this.isOccupied(ci - 1, cj);
                         const emptyRight = ci >= n - 1 || !this.isOccupied(ci + 1, cj);
@@ -455,17 +474,41 @@ export class SplashSim {
                         const emptyUp = cj >= n - 1 || !this.isOccupied(ci, cj + 1);
                         if (emptyUp !== emptyDown) {
                             vy = 0;
+                            vx *= keep;
                         } else if (emptyLeft !== emptyRight) {
                             vx = 0;
+                            vy *= keep;
                         } else {
                             vx = 0;
                             vy = 0;
                         }
                     } else {
-                        if (ci > 0 && this.isOccupied(ci - 1, cj)) vx = Math.max(0, vx);
-                        if (ci < n - 1 && this.isOccupied(ci + 1, cj)) vx = Math.min(0, vx);
-                        if (cj > 0 && this.isOccupied(ci, cj - 1)) vy = Math.max(0, vy);
-                        if (cj < n - 1 && this.isOccupied(ci, cj + 1)) vy = Math.min(0, vy);
+                        const slide = 4.5 * (1 - this.syrupAmount());
+                        if (ci > 0 && this.isOccupied(ci - 1, cj)) vx = Math.max(0, vx) * keep;
+                        if (ci < n - 1 && this.isOccupied(ci + 1, cj)) vx = Math.min(0, vx) * keep;
+                        if (cj > 0 && this.isOccupied(ci, cj - 1)) {
+                            vy = Math.max(0, vy) * keep;
+                            // Hop off stair treads so mid-slider water is not wet snow.
+                            if (slide > 0.5) {
+                                const stepR =
+                                    ci < n - 1 &&
+                                    !this.isOccupied(ci + 1, cj) &&
+                                    !this.isOccupied(ci + 1, cj - 1);
+                                const stepL =
+                                    ci > 0 &&
+                                    !this.isOccupied(ci - 1, cj) &&
+                                    !this.isOccupied(ci - 1, cj - 1);
+                                if (stepR) {
+                                    vx = Math.max(vx, slide);
+                                    vy = Math.min(vy, -slide * 0.4);
+                                }
+                                if (stepL) {
+                                    vx = Math.min(vx, -slide);
+                                    vy = Math.min(vy, -slide * 0.4);
+                                }
+                            }
+                        }
+                        if (cj < n - 1 && this.isOccupied(ci, cj + 1)) vy = Math.min(0, vy) * keep;
                     }
                 }
 
@@ -566,6 +609,14 @@ export class SplashSim {
             c10 = clampMag(c10, maxC);
             c11 = clampMag(c11, maxC);
 
+            // PIC blend: mild per substep so mid-slider ramps still flow.
+            const extraSyrup = Math.max(0, this.syrupAmount() - 0.18);
+            const keepC = 1 - 0.08 * extraSyrup;
+            c00 *= keepC;
+            c01 *= keepC;
+            c10 *= keepC;
+            c11 *= keepC;
+
             this.velX[p] = vx;
             this.velY[p] = vy;
             this.C00[p] = c00;
@@ -592,8 +643,20 @@ export class SplashSim {
                     nx = px;
                 } else if (!this.isOccupied(Math.floor(px * n), cj)) {
                     nx = px;
+                    const syrup = this.syrupAmount();
+                    if (syrup > 0.4) this.velX[p]! *= 1 - 0.45 * syrup;
+                    else this.velX[p] = 0;
                 } else if (!this.isOccupied(ci, Math.floor(py * n))) {
                     ny = py;
+                    const syrup = this.syrupAmount();
+                    const impact = Math.abs(this.velY[p]!);
+                    if (this.velY[p]! < 0) this.velY[p] = 0;
+                    // Only true water splashes; mid-slider must keep sliding down ramps.
+                    if (syrup < 0.08) {
+                        this.velX[p]! += (this.nextRandom() * 2 - 1) * impact * 0.8;
+                    } else if (syrup > 0.4) {
+                        this.velX[p]! *= 1 - 0.45 * syrup;
+                    }
                 } else {
                     nx = px;
                     ny = py;
@@ -670,16 +733,19 @@ export class SplashSim {
     private spawnParticle(colorIdx: number): void {
         const { n, spawnSpeed } = this.params;
         const cx = this.holeCenters[colorIdx]!;
-        // Compact jet inside the visual spigot band (SPIGOT_DEPTH_CELLS = 2), not the overflow channel.
+        const visc = this.viscosityAmount();
+        const watery = (1 - visc) * (1 - visc);
+        // Compact syrup jet; water sprays across more of the mouth so it cannot buckle as a rope.
         const spigotDepth = 2;
-        const xOffset = (this.nextRandom() * 2 - 1) * (0.5 / n);
+        const xHalf = 0.45 + 2.2 * watery;
+        const xOffset = (this.nextRandom() * 2 - 1) * (xHalf / n);
         const x = (cx + 0.5) / n + xOffset;
         const exitY = 1 - (spigotDepth - 0.3) / n;
         const y = exitY - this.nextRandom() * (0.4 / n);
         const p = this.count++;
         this.posX[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, x));
         this.posY[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, y));
-        this.velX[p] = (this.nextRandom() - 0.5) * 0.4;
+        this.velX[p] = (this.nextRandom() - 0.5) * (0.35 + 8 * watery);
         this.velY[p] = -spawnSpeed - this.nextRandom() * (0.15 * spawnSpeed);
         this.Jp[p] = 1;
         this.C00[p] = 0;

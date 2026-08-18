@@ -68,9 +68,14 @@
                 typeof s.spawnSpeed === 'number' && Number.isFinite(s.spawnSpeed)
                     ? Math.max(speedCfg.min, Math.min(speedCfg.max, s.spawnSpeed))
                     : speedCfg.default;
+            const viscCfg = cfg.VISCOSITY;
+            const viscosity =
+                typeof s.viscosity === 'number' && Number.isFinite(s.viscosity)
+                    ? Math.max(viscCfg.min, Math.min(viscCfg.max, s.viscosity))
+                    : viscCfg.default;
             return {
                 prefix: 'Match',
-                text: `${minutes} min · ${renderMethodLabel(method)} · Speed ${speed}`
+                text: `${minutes} min · ${renderMethodLabel(method)} · Speed ${speed} · Visc ${viscosity.toFixed(2)}`
             };
         },
         copy: {

@@ -24,7 +24,14 @@ export function resolveGameplaySettings(settings: GameSettings = {}): GameplaySe
         speedCfg.min,
         speedCfg.max
     );
-    return { matchMinutes, renderMethod, spawnSpeed };
+    const viscCfg = SPLASH_CONSTANTS.CONFIG.VISCOSITY;
+    const rawVisc = settings.viscosity;
+    const viscosity = clamp(
+        typeof rawVisc === 'number' && Number.isFinite(rawVisc) ? rawVisc : viscCfg.default,
+        viscCfg.min,
+        viscCfg.max
+    );
+    return { matchMinutes, renderMethod, spawnSpeed, viscosity };
 }
 
 /** Build PendingGameConfiguration from concrete players, then create countdown state. */

@@ -65,7 +65,8 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         renderMethod: isRenderMethod(settings.renderMethod)
             ? settings.renderMethod
             : SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default,
-        spawnSpeed: settings.spawnSpeed ?? SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED.default
+        spawnSpeed: settings.spawnSpeed ?? SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED.default,
+        viscosity: settings.viscosity ?? SPLASH_CONSTANTS.CONFIG.VISCOSITY.default
     };
 
     const players: Player[] = [];

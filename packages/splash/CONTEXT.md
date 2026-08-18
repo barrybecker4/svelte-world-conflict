@@ -11,19 +11,21 @@
 - **Power**: recharge meter spent to build or destroy cells.
 - **Paint mode**: `build` (add occupancy) or `destroy` (erase occupancy).
 - **Stream speed**: how fast soup leaves each spigot (lower is denser and slower).
+- **Viscosity**: how syrupy the soup is (higher sticks and piles like maple syrup; lower sprays and splashes like water).
 
 ## Match rules
 
 - 1–4 players (human or AI); 1–5 minute match (`settings.matchMinutes`).
 - **Render method** (`settings.renderMethod`): **Particles** (rects) or **Splat with threshold** (quadratic kernel + density cutoff), chosen in match config.
 - **Stream speed** (`settings.spawnSpeed`): match-config slider; lower packs the stream denser for splat rendering.
+- **Viscosity** (`settings.viscosity`): match-config slider; low-to-mid flows like water on ramps, high sticks and piles like maple syrup.
 - Most **steal volume** wins; fewer **own drained** breaks ties; multiple winners → draw banner.
 - Gutters (2 cells at the sides, 4 at the top so a 2-cell overflow sits below each spigot) and hole mouths cannot be painted.
 - Build costs less power per cell than destroy; painting stops when power is empty.
 
 ## Technical
 
-- **SplashState**: `players` (stealVolume/ownDrained), `seats` (power/paintMode), `fluid` `{soupB64, occupancyB64, particleCount}`, `settings` `{matchMinutes, renderMethod, spawnSpeed}`, phase `countdown|playing|finished`, `winnerSlotIndices`.
+- **SplashState**: `players` (stealVolume/ownDrained), `seats` (power/paintMode), `fluid` `{soupB64, occupancyB64, particleCount}`, `settings` `{matchMinutes, renderMethod, spawnSpeed, viscosity}`, phase `countdown|playing|finished`, `winnerSlotIndices`.
 - **Actions**: `paint`, `setPaintMode`, `tickFrame` (optional soup snapshot), `resign`, `idleTimeout`.
 - **Grid**: `GRID_N=80`, `TICK_MS=100` (10 Hz), `MAX_PLAYERS=4`.
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO.

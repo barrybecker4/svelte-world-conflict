@@ -26,12 +26,15 @@ export interface GameSettings {
     renderMethod?: RenderMethod;
     /** Downward spawn speed (unit-square / sim-second). Lower = denser stream. */
     spawnSpeed?: number;
+    /** Fluid viscosity (higher = more like maple syrup / toothpaste). */
+    viscosity?: number;
 }
 
 export interface GameplaySettings {
     matchMinutes: number;
     renderMethod: RenderMethod;
     spawnSpeed: number;
+    viscosity: number;
 }
 
 export interface PendingGameConfiguration {

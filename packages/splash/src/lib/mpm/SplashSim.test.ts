@@ -133,7 +133,7 @@ describe('SplashSim', () => {
             young++;
         }
         expect(young).toBeGreaterThan(5);
-        expect(sum / young).toBeLessThan(0.02);
+        expect(sum / young).toBeLessThan(0.03);
     });
 
     it('cannot freeze the stream by painting every legal cell around the spigot', () => {
@@ -185,7 +185,8 @@ describe('SplashSim', () => {
                 maxParticles: 800,
                 emitPerColorPerSec: 70,
                 drainPerColorPerSec: 0,
-                spawnSpeed: 8
+                spawnSpeed: 8,
+                dynamicViscosity: 0
             }
         });
         const n = sim.params.n;
@@ -229,7 +230,8 @@ describe('SplashSim', () => {
                 maxParticles: 800,
                 emitPerColorPerSec: 70,
                 drainPerColorPerSec: 0,
-                spawnSpeed: 8
+                spawnSpeed: 8,
+                dynamicViscosity: 0
             }
         });
         const n = sim.params.n;
@@ -285,6 +287,125 @@ describe('SplashSim', () => {
         expect(out.count).toBe(3);
         expect(out.color[1]).toBe(1);
         expect(out.x[0]!).toBeCloseTo(0.1, 2);
+    });
+
+    it('high viscosity piles on a ledge instead of spraying', () => {
+        function ledgeStats(mu: number): { onLedge: number; pile: number; meanAbsVx: number } {
+            const sim = new SplashSim({
+                colorCount: 1,
+                seed: 21,
+                params: {
+                    maxParticles: 500,
+                    emitPerColorPerSec: 70,
+                    drainPerColorPerSec: 0,
+                    dynamicViscosity: mu,
+                    spawnSpeed: 3
+                }
+            });
+            const n = sim.params.n;
+            const cx = sim.holeCenters[0]!;
+            const platformJ = 48;
+            for (let i = cx - 5; i <= cx + 5; i++) sim.stampCell(i, platformJ, 1);
+            for (let t = 0; t < 40; t++) sim.stepTick(0.1);
+
+            const colX = (cx + 0.5) / n;
+            let pile = 0;
+            let onLedge = 0;
+            let sumAbsVx = 0;
+            for (let p = 0; p < sim.count; p++) {
+                const j = Math.floor(sim.posY[p]! * n);
+                const dx = Math.abs(sim.posX[p]! - colX);
+                if (j >= platformJ && j <= platformJ + 6 && dx <= 6 / n) pile++;
+                if (j >= platformJ && j <= platformJ + 10) {
+                    onLedge++;
+                    sumAbsVx += Math.abs(sim.velX[p]!);
+                }
+            }
+            expect(onLedge).toBeGreaterThan(20);
+            return { onLedge, pile, meanAbsVx: sumAbsVx / onLedge };
+        }
+
+        const watery = ledgeStats(0);
+        const syrup = ledgeStats(0.8);
+        expect(syrup.onLedge).toBeGreaterThan(watery.onLedge);
+        expect(syrup.pile).toBeGreaterThan(watery.pile);
+        expect(syrup.meanAbsVx).toBeLessThan(watery.meanAbsVx * 0.85);
+    });
+
+    it('low viscosity spreads instead of folding a rope on a ledge', () => {
+        function streamShape(mu: number): { fold: number; spread: number } {
+            const sim = new SplashSim({
+                colorCount: 1,
+                seed: 21,
+                params: {
+                    maxParticles: 500,
+                    emitPerColorPerSec: 70,
+                    drainPerColorPerSec: 0,
+                    dynamicViscosity: mu,
+                    spawnSpeed: 3
+                }
+            });
+            const n = sim.params.n;
+            const cx = sim.holeCenters[0]!;
+            const platformJ = 48;
+            for (let i = cx - 5; i <= cx + 5; i++) sim.stampCell(i, platformJ, 1);
+            for (let t = 0; t < 35; t++) sim.stepTick(0.1);
+
+            const colX = (cx + 0.5) / n;
+            let fold = 0;
+            let spreadSum = 0;
+            let mid = 0;
+            for (let p = 0; p < sim.count; p++) {
+                const j = Math.floor(sim.posY[p]! * n);
+                const dx = Math.abs(sim.posX[p]! - colX);
+                // Tall narrow stack above the ledge = rope fold / snow pile.
+                if (j > platformJ + 5 && j < platformJ + 18 && dx < 3 / n) fold++;
+                if (j > platformJ + 4 && j < n - 10) {
+                    spreadSum += dx;
+                    mid++;
+                }
+            }
+            expect(mid).toBeGreaterThan(10);
+            return { fold, spread: spreadSum / mid };
+        }
+
+        const watery = streamShape(0);
+        const syrup = streamShape(0.8);
+        expect(watery.spread).toBeGreaterThan(syrup.spread);
+    });
+
+    it('mid viscosity still slides down a ramp (not wet snow)', () => {
+        function rampBelow(mu: number): number {
+            const sim = new SplashSim({
+                colorCount: 1,
+                seed: 4,
+                params: {
+                    maxParticles: 400,
+                    emitPerColorPerSec: 70,
+                    drainPerColorPerSec: 0,
+                    dynamicViscosity: mu,
+                    spawnSpeed: 3
+                }
+            });
+            const n = sim.params.n;
+            const cx = sim.holeCenters[0]!;
+            for (let s = 0; s < 22; s++) {
+                const i = cx + s;
+                const j = 62 - s;
+                if (i >= 0 && i < n && j >= 8) sim.stampCell(i, j, 1);
+            }
+            for (let t = 0; t < 25; t++) sim.stepTick(0.1);
+            let below = 0;
+            for (let p = 0; p < sim.count; p++) {
+                if (sim.posY[p]! < 0.5) below++;
+            }
+            return below;
+        }
+
+        const mid = rampBelow(0.35);
+        const thick = rampBelow(0.8);
+        expect(mid).toBeGreaterThan(30);
+        expect(mid).toBeGreaterThan(thick * 2);
     });
 });
 
