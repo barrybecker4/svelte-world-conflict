@@ -1,7 +1,7 @@
 import { createTickRoomPagesClient, type TickRoomPagesClient } from 'multiplayer-framework/server';
 import type { GameRecord } from '$lib/server/storage/types';
 
-export const SPLASH_ROOM_CLIENT_CONFIG = {
+const SPLASH_ROOM_CLIENT_CONFIG = {
     internalOrigin: 'https://splash-room.internal',
     serviceBindingEnvKey: 'SPLASH_ROOM_SERVICE',
     localBaseUrlDefault: 'http://127.0.0.1:8796',

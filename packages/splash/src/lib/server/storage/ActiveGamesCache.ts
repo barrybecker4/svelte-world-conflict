@@ -1,8 +1,7 @@
 import { createActiveGamesCacheHelpers } from 'multiplayer-framework/shared';
 
-const helpers = createActiveGamesCacheHelpers('tb_active_games');
+const helpers = createActiveGamesCacheHelpers('splash_active_games');
 
-export const ACTIVE_GAMES_KEY = helpers.ACTIVE_GAMES_KEY;
 export const updateActiveGamesCache = helpers.updateActiveGamesCache;
 export const removeFromActiveGamesCache = helpers.removeFromActiveGamesCache;
 export const getActiveGamesCache = helpers.getActiveGamesCache;

@@ -1,64 +1,23 @@
 import { KVStorage } from './KVStorage';
 import type { GameRecord } from './types';
+import type { DailyGameStats } from './dailyStats';
+import { createEmptyDailyStats } from './dailyStats';
+import { recordCompletedGameStats } from './statsOutcomes';
 import { logger } from 'multiplayer-framework/shared';
+import type { KVNamespace } from 'multiplayer-framework/server';
+
+export type { DailyGameStats } from './dailyStats';
 
 const STATS_KEY_PREFIX = 'splash_stats:';
 
-export interface DailyGameStats {
-    date: string;
-    completedGames: number;
-    gamesStarted: number;
-    humanWins: number;
-    aiWins: number;
-    draws: number;
-    uniquePlayerNames: string[];
-}
-
-function createEmptyStats(date: string): DailyGameStats {
-    return {
-        date,
-        completedGames: 0,
-        gamesStarted: 0,
-        humanWins: 0,
-        aiWins: 0,
-        draws: 0,
-        uniquePlayerNames: []
-    };
-}
-
 function getTodayDateKey(): string {
-    return new Date().toISOString().split('T')[0];
+    return new Date().toISOString().split('T')[0]!;
 }
 
 function getDateKeyNDaysAgo(daysAgo: number): string {
     const date = new Date();
-    date.setDate(date.getDate() - daysAgo);
-    return date.toISOString().split('T')[0];
-}
-
-function addUniqueHumanNames(stats: DailyGameStats, game: GameRecord): void {
-    const namesSet = new Set(stats.uniquePlayerNames);
-    for (const player of game.players) {
-        if (!player.isAI && player.name?.trim()) {
-            namesSet.add(player.name.trim());
-        }
-    }
-    stats.uniquePlayerNames = Array.from(namesSet);
-}
-
-function recordWinnerOutcome(stats: DailyGameStats, game: GameRecord): void {
-    const winners = game.gameState?.winnerSlotIndices ?? [];
-    if (winners.length !== 1) {
-        stats.draws++;
-        return;
-    }
-
-    const winner = game.players.find(p => p.slotIndex === winners[0]);
-    if (!winner || winner.isAI) {
-        stats.aiWins++;
-    } else {
-        stats.humanWins++;
-    }
+    const utcMs = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - daysAgo);
+    return new Date(utcMs).toISOString().split('T')[0]!;
 }
 
 export class GameStatsService {
@@ -73,7 +32,7 @@ export class GameStatsService {
     }
 
     static createFromKv(kv: KVNamespace): GameStatsService {
-        return new GameStatsService(new KVStorage({ env: { SPLASH_KV: kv } } as unknown as App.Platform));
+        return new GameStatsService(KVStorage.fromNamespace(kv));
     }
 
     private getStatsKey(date: string): string {
@@ -86,9 +45,10 @@ export class GameStatsService {
             existing.humanWins ??= 0;
             existing.aiWins ??= 0;
             existing.draws ??= 0;
+            existing.uniquePlayerNames ??= [];
             return existing;
         }
-        return createEmptyStats(date);
+        return createEmptyDailyStats(date);
     }
 
     private async saveStats(stats: DailyGameStats): Promise<void> {
@@ -110,9 +70,7 @@ export class GameStatsService {
         try {
             const date = getTodayDateKey();
             const stats = await this.getOrCreateStats(date);
-            stats.completedGames++;
-            recordWinnerOutcome(stats, game);
-            addUniqueHumanNames(stats, game);
+            recordCompletedGameStats(stats, game);
             await this.saveStats(stats);
         } catch (error) {
             logger.error('Error recording Splash game completion stats:', error);
@@ -134,7 +92,7 @@ export class GameStatsService {
             for (let i = n - 1; i >= 0; i--) {
                 const dateKey = getDateKeyNDaysAgo(i);
                 const stats = await this.getDailyStats(dateKey);
-                results.push(stats ?? createEmptyStats(dateKey));
+                results.push(stats ?? createEmptyDailyStats(dateKey));
             }
             return results;
         } catch (error) {

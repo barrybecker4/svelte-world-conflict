@@ -4,7 +4,7 @@ import {
     completeLocalGame,
     validateCompleteLocalBody
 } from './completeLocalGame';
-import { createPlayer } from '$lib/server/api-utils';
+import { createPlayer } from '$lib/server/api';
 import type { GameRecord } from '$lib/server/storage/types';
 import type { SplashState } from '$lib/game/entities/gameTypes';
 

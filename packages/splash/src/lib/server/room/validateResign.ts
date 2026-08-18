@@ -1,0 +1,17 @@
+import type { GameRecord } from '$lib/server/storage/types';
+import type { SplashAction } from '$lib/game/actions/types';
+
+export type ResignValidation =
+    | { ok: true; action: SplashAction }
+    | { ok: false; status: number; error: string };
+
+export function validateResign(record: GameRecord, slotIndex: number): ResignValidation {
+    if (!record.gameState || record.gameState.phase !== 'playing') {
+        return { ok: false, status: 400, error: 'Game not active' };
+    }
+    const player = record.gameState.players.find(p => p.slotIndex === slotIndex);
+    if (!player) {
+        return { ok: false, status: 400, error: 'Player not found' };
+    }
+    return { ok: true, action: { type: 'resign', slotIndex } };
+}

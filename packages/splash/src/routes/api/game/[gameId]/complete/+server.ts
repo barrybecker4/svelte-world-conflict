@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage } from '$lib/server/storage/GameStorage';
 import type { SplashState } from '$lib/game/entities/gameTypes';
-import { handleApiError } from '$lib/server/api-utils';
+import { handleApiError } from '$lib/server/api';
 import { requirePlatform } from 'multiplayer-framework/server';
 import { completeLocalGame } from '$lib/server/handlers/completeLocalGame';
 
