@@ -63,7 +63,7 @@ export function applyOverflowAndSeepage(
             ({ vx, vy } = flow.windowDensityBoost(xi, yj, vx, vy, sampleGridPresence));
         }
         if (
-            xi <= sideGutter + 5 &&
+            inLeftGutter &&
             flow.isOccupied(sideGutter, yj) &&
             !flow.isOccupied(sideGutter + 1, yj) &&
             vx <= 0.5 &&
@@ -72,7 +72,7 @@ export function applyOverflowAndSeepage(
             vx = -8;
         }
         if (
-            xi >= n - sideGutter - 6 &&
+            inRightGutter &&
             flow.isOccupied(n - 1 - sideGutter, yj) &&
             !flow.isOccupied(n - 2 - sideGutter, yj) &&
             vx >= -0.5 &&

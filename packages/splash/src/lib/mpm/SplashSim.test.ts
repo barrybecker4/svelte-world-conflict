@@ -539,6 +539,35 @@ describe('SplashSim', () => {
         }
     });
 
+    it('does not leak play-area soup through a flush left wall into the gutter', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 1,
+            params: { maxParticles: 40, emitPerColorPerSec: 0, drainPerColorPerSec: 0 }
+        });
+        const n = sim.params.n;
+        const side = sim.params.gutterCells;
+        const top = sim.params.topGutterCells;
+        for (let j = 10; j < n - top; j++) sim.stampCell(side, j, 1);
+
+        sim.count = 8;
+        for (let p = 0; p < 8; p++) {
+            sim.posX[p] = (side + 3) / n;
+            sim.posY[p] = (38 + p) / n;
+            sim.velX[p] = -20;
+            sim.velY[p] = 0;
+            sim.Jp[p] = 1;
+            sim.color[p] = 0;
+        }
+        for (let t = 0; t < 15; t++) sim.stepTick(0.1);
+        expect(sim.count).toBe(8);
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            expect(i).toBeGreaterThanOrEqual(side);
+            expect(sim.isOccupied(i, Math.floor(sim.posY[p]! * n))).toBe(false);
+        }
+    });
+
     it('packs and unpacks particle soup', () => {
         const x = new Float32Array([0.1, 0.5, 0.9]);
         const y = new Float32Array([0.2, 0.4, 0.8]);

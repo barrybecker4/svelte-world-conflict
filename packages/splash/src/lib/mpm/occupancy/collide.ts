@@ -42,9 +42,15 @@ export function collideParticleWithOccupancy(
     const gutterBottomY = (n - topGutter) / n;
     const inSideGutter = inLeftGutter || inRightGutter;
     if (flow.isOccupied(ci, cj)) {
-        if (ci <= sideGutter && cj < n - topGutter) {
+        // Flush gutter-edge walls are overflow pipes only from inside the gutter
+        // (or the top channel). Play-area hits must bounce, not teleport through.
+        if (ci <= sideGutter && cj < n - topGutter && (inLeftGutter || inTopGutter)) {
             nx = Math.max(edge, (sideGutter - 0.55) / n);
-        } else if (ci >= n - 1 - sideGutter && cj < n - topGutter) {
+        } else if (
+            ci >= n - 1 - sideGutter &&
+            cj < n - topGutter &&
+            (inRightGutter || inTopGutter)
+        ) {
             nx = Math.min(1 - edge, 1 - (sideGutter - 0.55) / n);
         } else if (inSideGutter) {
             nx = px;
