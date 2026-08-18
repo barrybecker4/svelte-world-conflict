@@ -1,9 +1,10 @@
 export { SplashSim, DEFAULT_SPLASH_SIM_PARAMS } from './SplashSim';
-export type { SplashSimParams, SplashSimSnapshot, DrainEvent } from './SplashSim';
+export type { SplashSimParams, DrainEvent } from './SplashSim';
 export {
     canPaintCell,
     cellIndex,
     createEmptyOccupancy,
+    holeCentersForColors,
     isHoleMouth,
     isInGutter,
     isSpigotMouth,

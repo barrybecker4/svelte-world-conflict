@@ -5,6 +5,7 @@ import {
     canPaintCell,
     cellIndex,
     createEmptyOccupancy,
+    holeCentersForColors,
     packOccupancyBase64,
     unpackOccupancyBase64
 } from '$lib/mpm/occupancy';
@@ -173,13 +174,5 @@ export function applyPaintToOccupancyState(
 }
 
 export function holeCentersForPlayers(colorCount: number, n: number): number[] {
-    const gutter = SPLASH_CONSTANTS.GUTTER_CELLS;
-    const usable = n - 2 * gutter;
-    const centers: number[] = [];
-    for (let c = 0; c < colorCount; c++) {
-        const t = (c + 0.5) / colorCount;
-        const i = Math.round(gutter + t * usable);
-        centers.push(Math.max(gutter, Math.min(n - 1 - gutter, i)));
-    }
-    return centers;
+    return holeCentersForColors(colorCount, n, SPLASH_CONSTANTS.GUTTER_CELLS);
 }

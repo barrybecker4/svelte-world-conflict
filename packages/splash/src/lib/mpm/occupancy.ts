@@ -72,6 +72,18 @@ export function createEmptyOccupancy(n: number): Uint8Array {
     return new Uint8Array(n * n);
 }
 
+/** Evenly spaced hole/spigot columns inside the side gutters. */
+export function holeCentersForColors(colorCount: number, n: number, gutterCells: number): number[] {
+    const usable = n - 2 * gutterCells;
+    const centers: number[] = [];
+    for (let c = 0; c < colorCount; c++) {
+        const t = (c + 0.5) / Math.max(1, colorCount);
+        const i = Math.round(gutterCells + t * usable);
+        centers.push(Math.max(gutterCells, Math.min(n - 1 - gutterCells, i)));
+    }
+    return centers;
+}
+
 /**
  * True if the segment in continuous grid space (x right, y up) enters an
  * occupied cell. The start cell is ignored so particles flush against a wall

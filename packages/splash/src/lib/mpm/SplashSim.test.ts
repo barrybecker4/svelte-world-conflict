@@ -771,6 +771,143 @@ describe('SplashSim', () => {
         const median = dists[(dists.length / 2) | 0]!;
         expect(median * n).toBeGreaterThan(0.8);
     });
+
+    it('scores steal when opponent-color soup drains through a hole', () => {
+        const sim = new SplashSim({
+            colorCount: 2,
+            seed: 1,
+            params: {
+                maxParticles: 100,
+                emitPerColorPerSec: 0,
+                drainPerColorPerSec: 1000,
+                fixedSubsteps: 1
+            }
+        });
+        const n = sim.params.n;
+        const hole0 = sim.holeCenters[0]!;
+        // Plant one opponent particle (color 1) in hole 0.
+        sim.count = 1;
+        sim.posX[0] = (hole0 + 0.5) / n;
+        sim.posY[0] = 0.02;
+        sim.velX[0] = 0;
+        sim.velY[0] = 0;
+        sim.Jp[0] = 1;
+        sim.color[0] = 1;
+        sim.age[0] = 0;
+        sim.drainAcc[0] = 10;
+
+        const beforeSteal = sim.stealByColor[0]!;
+        const beforeOwn = sim.ownDrainedByColor[0]!;
+        sim.stepTick(0.1);
+        expect(sim.stealByColor[0]!).toBeGreaterThan(beforeSteal);
+        expect(sim.ownDrainedByColor[0]!).toBe(beforeOwn);
+    });
+
+    it('scores own-drained when same-color soup drains through a hole', () => {
+        const sim = new SplashSim({
+            colorCount: 2,
+            seed: 1,
+            params: {
+                maxParticles: 100,
+                emitPerColorPerSec: 0,
+                drainPerColorPerSec: 1000,
+                fixedSubsteps: 1
+            }
+        });
+        const n = sim.params.n;
+        const hole0 = sim.holeCenters[0]!;
+        sim.count = 1;
+        sim.posX[0] = (hole0 + 0.5) / n;
+        sim.posY[0] = 0.02;
+        sim.velX[0] = 0;
+        sim.velY[0] = 0;
+        sim.Jp[0] = 1;
+        sim.color[0] = 0;
+        sim.age[0] = 0;
+        sim.drainAcc[0] = 10;
+
+        const beforeSteal = sim.stealByColor[0]!;
+        const beforeOwn = sim.ownDrainedByColor[0]!;
+        sim.stepTick(0.1);
+        expect(sim.ownDrainedByColor[0]!).toBeGreaterThan(beforeOwn);
+        expect(sim.stealByColor[0]!).toBe(beforeSteal);
+    });
+
+    it('never emits above maxParticles', () => {
+        const sim = new SplashSim({
+            colorCount: 2,
+            seed: 9,
+            params: {
+                maxParticles: 40,
+                emitPerColorPerSec: 500,
+                drainPerColorPerSec: 0
+            }
+        });
+        for (let t = 0; t < 30; t++) sim.stepTick(0.1);
+        expect(sim.count).toBeLessThanOrEqual(40);
+    });
+
+    it('resets non-finite particle positions instead of poisoning the grid', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 2,
+            params: {
+                maxParticles: 50,
+                emitPerColorPerSec: 0,
+                drainPerColorPerSec: 0,
+                fixedSubsteps: 1
+            }
+        });
+        sim.count = 1;
+        sim.posX[0] = Number.NaN;
+        sim.posY[0] = 0.5;
+        sim.velX[0] = 0;
+        sim.velY[0] = 0;
+        sim.Jp[0] = 1;
+        sim.color[0] = 0;
+        sim.stepTick(0.1);
+        expect(Number.isFinite(sim.posX[0]!)).toBe(true);
+        expect(Number.isFinite(sim.posY[0]!)).toBe(true);
+        expect(Number.isFinite(sim.gridVx[0]!)).toBe(true);
+    });
+
+    it('separates coincident particles via contact rest spacing', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 4,
+            params: {
+                maxParticles: 20,
+                emitPerColorPerSec: 0,
+                drainPerColorPerSec: 0,
+                fixedSubsteps: 1,
+                contactRestCells: 1,
+                contactStiffness: 0.55,
+                gravity: 0
+            }
+        });
+        const n = sim.params.n;
+        const x = 0.5;
+        const y = 0.5;
+        sim.count = 2;
+        for (let p = 0; p < 2; p++) {
+            sim.posX[p] = x;
+            sim.posY[p] = y;
+            sim.velX[p] = 0;
+            sim.velY[p] = 0;
+            sim.Jp[p] = 1;
+            sim.C00[p] = 0;
+            sim.C01[p] = 0;
+            sim.C10[p] = 0;
+            sim.C11[p] = 0;
+            sim.color[p] = 0;
+            sim.age[p] = 0;
+        }
+        sim.stepTick(0.1);
+        const dx = sim.posX[0]! - sim.posX[1]!;
+        const dy = sim.posY[0]! - sim.posY[1]!;
+        const dist = Math.hypot(dx, dy);
+        expect(dist * n).toBeGreaterThan(0.3);
+    });
 });
 
 describe('paint cells', () => {
