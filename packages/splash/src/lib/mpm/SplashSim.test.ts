@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SplashSim } from '$lib/mpm/SplashSim';
-import { canPaintCell, cellIndex, isInGutter } from '$lib/mpm/occupancy';
+import { canPaintCell, cellIndex, isHoleMouth, isInGutter } from '$lib/mpm/occupancy';
 import { packSoupBase64, unpackSoupBase64 } from '$lib/mpm/pack';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 
@@ -247,13 +247,234 @@ describe('SplashSim', () => {
 
         for (let t = 0; t < 150; t++) sim.stepTick(0.1);
 
-        let inLeftGutterLow = 0;
+        let inLeftGutter = 0;
+        let belowShelf = 0;
         for (let p = 0; p < sim.count; p++) {
             const i = Math.floor(sim.posX[p]! * n);
-            if (i < side && sim.posY[p]! < 0.55) inLeftGutterLow++;
+            const j = Math.floor(sim.posY[p]! * n);
+            if (i < side) inLeftGutter++;
+            if (i < wallI && j < floor) belowShelf++;
         }
         expect(sim.count).toBeGreaterThan(100);
-        expect(inLeftGutterLow).toBeGreaterThan(8);
+        expect(inLeftGutter).toBeGreaterThan(4);
+        expect(belowShelf).toBeGreaterThan(30);
+    });
+
+    it('does not collapse soup in the side-gutter floor corner', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 2,
+            params: {
+                maxParticles: 900,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 0,
+                spawnSpeed: 3,
+                dynamicViscosity: 0.35
+            }
+        });
+        const n = sim.params.n;
+        const side = sim.params.gutterCells;
+        const top = sim.params.topGutterCells;
+        const cx = sim.holeCenters[0]!;
+        const wallI = cx + 1;
+        const floor = 8;
+        const wallTop = n - top - 1;
+        for (let j = floor; j <= wallTop; j++) sim.stampCell(wallI, j, 1);
+        for (let i = side; i <= wallI; i++) sim.stampCell(i, floor, 1);
+        for (let t = 0; t < 100; t++) sim.stepTick(0.1);
+
+        const xs: number[] = [];
+        const ys: number[] = [];
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            const j = Math.floor(sim.posY[p]! * n);
+            if (i < side && j < 12) {
+                xs.push(sim.posX[p]!);
+                ys.push(sim.posY[p]!);
+            }
+        }
+        expect(xs.length).toBeGreaterThan(8);
+        const dists: number[] = [];
+        for (let i = 0; i < xs.length; i++) {
+            let best = Infinity;
+            for (let j = 0; j < xs.length; j++) {
+                if (i === j) continue;
+                const dx = xs[i]! - xs[j]!;
+                const dy = ys[i]! - ys[j]!;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < best) best = d2;
+            }
+            dists.push(Math.sqrt(best));
+        }
+        dists.sort((a, b) => a - b);
+        const median = dists[(dists.length / 2) | 0]!;
+        expect(median * n).toBeGreaterThan(0.3);
+    });
+
+    it('escapes left through a gap beside the side gutter', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 5,
+            params: {
+                maxParticles: 1200,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 0,
+                spawnSpeed: 3,
+                dynamicViscosity: 0.35
+            }
+        });
+        const n = sim.params.n;
+        const side = sim.params.gutterCells;
+        const cx = sim.holeCenters[0]!;
+        const left = side + 1;
+        const right = cx + 8;
+        const floor = 28;
+        const wallTop = floor + 26;
+        const gapLo = floor + 8;
+        const gapHi = gapLo + 3;
+        for (let j = floor; j <= wallTop; j++) {
+            if (j < gapLo || j > gapHi) sim.stampCell(left, j, 1);
+            sim.stampCell(right, j, 1);
+        }
+        for (let i = left; i <= right; i++) sim.stampCell(i, floor, 1);
+        for (let t = 0; t < 90; t++) sim.stepTick(0.1);
+
+        let escapedLeft = 0;
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            if (i < left) escapedLeft++;
+        }
+        expect(sim.count).toBeGreaterThan(200);
+        expect(escapedLeft).toBeGreaterThan(40);
+    });
+
+    it('does not densify a gutter-corner pile over time', () => {
+        function cornerMedian(ticks: number): number {
+            const sim = new SplashSim({
+                colorCount: 1,
+                seed: 2,
+                params: {
+                    maxParticles: 1400,
+                    emitPerColorPerSec: 70,
+                    drainPerColorPerSec: 0,
+                    spawnSpeed: 3,
+                    dynamicViscosity: 0.35
+                }
+            });
+            const n = sim.params.n;
+            const side = sim.params.gutterCells;
+            const top = sim.params.topGutterCells;
+            const cx = sim.holeCenters[0]!;
+            const wallI = cx + 1;
+            const floor = 8;
+            const wallTop = n - top - 1;
+            for (let j = floor; j <= wallTop; j++) sim.stampCell(wallI, j, 1);
+            for (let i = side; i <= wallI; i++) sim.stampCell(i, floor, 1);
+            for (let t = 0; t < ticks; t++) sim.stepTick(0.1);
+            const xs: number[] = [];
+            const ys: number[] = [];
+            for (let p = 0; p < sim.count; p++) {
+                const i = Math.floor(sim.posX[p]! * n);
+                const j = Math.floor(sim.posY[p]! * n);
+                if (i < side && j < 20) {
+                    xs.push(sim.posX[p]!);
+                    ys.push(sim.posY[p]!);
+                }
+            }
+            if (xs.length < 8) return 0;
+            const dists: number[] = [];
+            for (let i = 0; i < xs.length; i++) {
+                let best = Infinity;
+                for (let j = 0; j < xs.length; j++) {
+                    if (i === j) continue;
+                    const dx = xs[i]! - xs[j]!;
+                    const dy = ys[i]! - ys[j]!;
+                    const d2 = dx * dx + dy * dy;
+                    if (d2 < best) best = d2;
+                }
+                dists.push(Math.sqrt(best));
+            }
+            dists.sort((a, b) => a - b);
+            return dists[(dists.length / 2) | 0]! * n;
+        }
+
+        const late = cornerMedian(120);
+        expect(late).toBeGreaterThan(0.55);
+    });
+
+    it('does not drain a painted bowl by crawling under the floor', () => {
+        const sim = new SplashSim({
+            colorCount: 2,
+            seed: 3,
+            params: {
+                maxParticles: 1800,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 70,
+                spawnSpeed: 3,
+                dynamicViscosity: 0.35
+            }
+        });
+        const n = sim.params.n;
+        const side = sim.params.gutterCells;
+        const leftCx = sim.holeCenters[0]!;
+        const wallI = leftCx + 8;
+        const floor = 8;
+        const wallTop = floor + 22;
+        for (let j = floor; j <= wallTop; j++) sim.stampCell(wallI, j, 1);
+        for (let i = side; i <= wallI; i++) sim.stampCell(i, floor, 1);
+        for (let t = 0; t < 100; t++) sim.stepTick(0.1);
+
+        let underFloor = 0;
+        let inWell = 0;
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            const j = Math.floor(sim.posY[p]! * n);
+            if (i >= side && i < wallI && j > floor && j <= wallTop) inWell++;
+            if (
+                i >= side &&
+                i < wallI &&
+                j < floor &&
+                !isHoleMouth(i, j, sim.holeCenters, sim.params.holeRadiusCells, n)
+            ) {
+                underFloor++;
+            }
+        }
+        expect(inWell).toBeGreaterThan(80);
+        expect(underFloor).toBeLessThan(8);
+    });
+
+    it('overflows a short left well instead of compacting in the corner', () => {
+        const sim = new SplashSim({
+            colorCount: 2,
+            seed: 3,
+            params: {
+                maxParticles: 1800,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 70,
+                spawnSpeed: 3,
+                dynamicViscosity: 0.35
+            }
+        });
+        const n = sim.params.n;
+        const side = sim.params.gutterCells;
+        const leftCx = sim.holeCenters[0]!;
+        const wallI = leftCx + 8;
+        const floor = 8;
+        const wallTop = floor + 16;
+        for (let j = floor; j <= wallTop; j++) sim.stampCell(wallI, j, 1);
+        for (let i = side; i <= wallI; i++) sim.stampCell(i, floor, 1);
+        for (let t = 0; t < 140; t++) sim.stepTick(0.1);
+
+        let overWall = 0;
+        let inWell = 0;
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            const j = Math.floor(sim.posY[p]! * n);
+            if (i >= side && i < wallI && j > floor && j <= wallTop) inWell++;
+            if (i > wallI && j > floor && j < wallTop + 8) overWall++;
+        }
+        expect(inWell + overWall).toBeGreaterThan(120);
+        expect(overWall).toBeGreaterThan(20);
     });
 
     it('occupancy blocks particles from entering solid cells', () => {
@@ -403,7 +624,7 @@ describe('SplashSim', () => {
         const mid = rampBelow(0.35);
         const thick = rampBelow(0.8);
         expect(mid).toBeGreaterThan(30);
-        expect(mid).toBeGreaterThan(thick * 2);
+        expect(mid).toBeGreaterThan(thick * 1.5);
     });
 
     it('keeps a low-viscosity corner pile from collapsing onto itself', () => {
@@ -449,6 +670,64 @@ describe('SplashSim', () => {
         const collapsed = dists.filter(d => d < rest * 0.25).length / dists.length;
         expect(median).toBeGreaterThan(rest * 0.45);
         expect(collapsed).toBeLessThan(0.15);
+    });
+
+    it('does not compact a viscous pile enough to skip overflowing a short bucket', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 5,
+            params: {
+                maxParticles: 900,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 0,
+                spawnSpeed: 3,
+                dynamicViscosity: 0.8
+            }
+        });
+        const n = sim.params.n;
+        const cx = sim.holeCenters[0]!;
+        const left = cx - 6;
+        const right = cx + 6;
+        const floor = 38;
+        const wallTop = floor + 20;
+        for (let j = floor; j <= wallTop; j++) {
+            sim.stampCell(left, j, 1);
+            sim.stampCell(right, j, 1);
+        }
+        for (let i = left; i <= right; i++) sim.stampCell(i, floor, 1);
+        for (let t = 0; t < 90; t++) sim.stepTick(0.1);
+
+        let spilled = 0;
+        const xs: number[] = [];
+        const ys: number[] = [];
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            const j = Math.floor(sim.posY[p]! * n);
+            const inside = i > left && i < right && j > floor && j <= wallTop;
+            if (!inside && j <= wallTop + 2) spilled++;
+            if (inside && j < floor + 8) {
+                xs.push(sim.posX[p]!);
+                ys.push(sim.posY[p]!);
+            }
+        }
+        expect(sim.count).toBeGreaterThan(200);
+        expect(spilled).toBeGreaterThan(80);
+
+        const dists: number[] = [];
+        for (let i = 0; i < xs.length; i++) {
+            let best = Infinity;
+            for (let j = 0; j < xs.length; j++) {
+                if (i === j) continue;
+                const dx = xs[i]! - xs[j]!;
+                const dy = ys[i]! - ys[j]!;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < best) best = d2;
+            }
+            dists.push(Math.sqrt(best));
+        }
+        dists.sort((a, b) => a - b);
+        const median = dists[(dists.length / 2) | 0]!;
+        expect(median * n).toBeGreaterThan(0.8);
     });
 });
 

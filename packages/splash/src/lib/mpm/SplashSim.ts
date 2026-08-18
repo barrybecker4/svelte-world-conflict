@@ -5,7 +5,13 @@
  */
 
 import { clampJ, taitPressure, taitWaveSpeed } from './math';
-import { cellIndex, createEmptyOccupancy, packOccupancyBase64, unpackOccupancyBase64 } from './occupancy';
+import {
+    cellIndex,
+    createEmptyOccupancy,
+    isHoleMouth,
+    packOccupancyBase64,
+    unpackOccupancyBase64
+} from './occupancy';
 import { packSoupBase64, unpackSoupBase64 } from './pack';
 
 export interface SplashSimParams {
@@ -34,8 +40,8 @@ export interface SplashSimParams {
     /** Cap |Tait pressure| so floor pile-up cannot explode the stream. */
     maxPressure: number;
     /**
-     * Particle-particle rest spacing in grid cells. Prevents coincident clumps
-     * that Jp-based Tait pressure cannot unstick. 0 disables contact.
+     * Particle-particle rest spacing in grid cells. This is the incompressible
+     * volume: Jp-based Tait pressure cannot see packing density. 0 disables contact.
      */
     contactRestCells: number;
     /** Jacobi fraction of overlap removed each substep (0–1). */
@@ -70,9 +76,9 @@ export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
     spigotHalfWidthCells: 2,
     spawnSpeed: 3,
     maxPressure: 400,
-    /** Half-cell rest spacing: particles touch, they do not occupy the same point. */
-    contactRestCells: 0.45,
-    contactStiffness: 0.4,
+    /** ~1 cell so settled piles occupy volume and overflow instead of compacting. */
+    contactRestCells: 1,
+    contactStiffness: 0.55,
     emitPerColorPerSec: 70,
     drainPerColorPerSec: 70
 };
@@ -271,6 +277,112 @@ export class SplashSim {
         if (leftRim >= 0) return 1;
         if (rightRim >= 0) return -1;
         return 0;
+    }
+
+    /** True when occupancy does not block a horizontal path into the left gutter. */
+    private rowClearToLeftGutter(xi: number, yj: number): boolean {
+        const side = this.params.gutterCells;
+        for (let i = xi - 1; i >= side; i--) {
+            if (this.isOccupied(i, yj)) return false;
+        }
+        return xi > 0;
+    }
+
+    /** True when occupancy does not block a horizontal path into the right gutter. */
+    private rowClearToRightGutter(xi: number, yj: number): boolean {
+        const n = this.params.n;
+        const side = this.params.gutterCells;
+        for (let i = xi + 1; i <= n - 1 - side; i++) {
+            if (this.isOccupied(i, yj)) return false;
+        }
+        return xi < n - 1;
+    }
+
+    /** Empty cell under a painted shelf, not a hole mouth or a gap in a wall. */
+    private isCrawlspace(i: number, j: number): boolean {
+        const n = this.params.n;
+        const side = this.params.gutterCells;
+        if (i < side || i >= n - side) return false;
+        if (this.isOccupied(i, j)) return false;
+        if (isHoleMouth(i, j, this.holeCenters, this.params.holeRadiusCells, n)) return false;
+        const maxK = Math.min(n - 1, j + 12);
+        for (let k = j + 1; k <= maxK; k++) {
+            if (!this.isOccupied(i, k)) continue;
+            const left = i > 0 && this.isOccupied(i - 1, k);
+            const right = i < n - 1 && this.isOccupied(i + 1, k);
+            if (left || right) return true;
+        }
+        return false;
+    }
+
+    private crawlspaceAt(x: number, y: number, n: number): boolean {
+        const i = Math.min(n - 1, Math.max(0, Math.floor(x * n)));
+        const j = Math.min(n - 1, Math.max(0, Math.floor(y * n)));
+        return this.isCrawlspace(i, j);
+    }
+
+    /**
+     * Painted floors must not leak through the gutter into the crawlspace
+     * underneath; that path drains bowls into the holes so they never fill.
+     */
+    private resolveCrawlspace(
+        p: number,
+        nx: number,
+        ny: number,
+        px: number,
+        py: number,
+        n: number,
+        sideGutter: number,
+        inLeftGutter: boolean,
+        inRightGutter: boolean
+    ): { nx: number; ny: number } {
+        const ni = Math.min(n - 1, Math.max(0, Math.floor(nx * n)));
+        const nj = Math.min(n - 1, Math.max(0, Math.floor(ny * n)));
+        if (!this.isCrawlspace(ni, nj)) return { nx, ny };
+
+        const oi = Math.min(n - 1, Math.max(0, Math.floor(px * n)));
+        const alreadyUnder = this.isCrawlspace(oi, Math.min(n - 1, Math.max(0, Math.floor(py * n))));
+        if (inLeftGutter || (alreadyUnder && ni < n / 2)) {
+            nx = Math.min(nx, (sideGutter - 0.55) / n);
+            this.velX[p] = Math.min(this.velX[p]!, 0);
+            return { nx, ny };
+        }
+        if (inRightGutter || (alreadyUnder && ni >= n / 2)) {
+            nx = Math.max(nx, 1 - (sideGutter - 0.55) / n);
+            this.velX[p] = Math.max(this.velX[p]!, 0);
+            return { nx, ny };
+        }
+        nx = px;
+        ny = py;
+        this.velX[p] = 0;
+        return { nx, ny };
+    }
+
+    /** Hole in a wall that opens left to the gutter (not an open basin). */
+    private gapOpensLeftToGutter(xi: number, yj: number): boolean {
+        if (!this.rowClearToLeftGutter(xi, yj)) return false;
+        const side = this.params.gutterCells;
+        const n = this.params.n;
+        for (let i = xi - 1; i >= side; i--) {
+            if (yj > 0 && this.isOccupied(i, yj - 1)) return true;
+            if (yj < n - 1 && this.isOccupied(i, yj + 1)) return true;
+            if (yj > 1 && this.isOccupied(i, yj - 2)) return true;
+            if (yj < n - 2 && this.isOccupied(i, yj + 2)) return true;
+        }
+        return false;
+    }
+
+    private gapOpensRightToGutter(xi: number, yj: number): boolean {
+        if (!this.rowClearToRightGutter(xi, yj)) return false;
+        const n = this.params.n;
+        const side = this.params.gutterCells;
+        for (let i = xi + 1; i <= n - 1 - side; i++) {
+            if (yj > 0 && this.isOccupied(i, yj - 1)) return true;
+            if (yj < n - 1 && this.isOccupied(i, yj + 1)) return true;
+            if (yj > 1 && this.isOccupied(i, yj - 2)) return true;
+            if (yj < n - 2 && this.isOccupied(i, yj + 2)) return true;
+        }
+        return false;
     }
 
     /**
@@ -576,22 +688,55 @@ export class SplashSim {
             const inTopGutter = py >= (n - topGutter) / n;
             const inLeftGutter = px < sideGutter / n;
             const inRightGutter = px > 1 - sideGutter / n;
+            const xi = Math.min(n - 1, Math.max(0, Math.floor(px * n)));
+            const yj = Math.min(n - 1, Math.max(0, Math.floor(py * n)));
             // Pooled soup in the overflow channel sheds toward the nearer rim of the local basin.
             if (inTopGutter && Math.abs(vy) < 3) {
                 const dir = this.overflowSpillDir(px);
                 const spill = 8;
                 if (dir !== 0 && vx * dir < spill) vx = dir * spill;
             }
-            if ((inLeftGutter || inRightGutter) && vy > -8) {
-                vy = -8;
+            // Only accelerate down a true overflow pipe (solid on the play side).
+            // An open basin next to the gutter must be allowed to fill and spill.
+            if ((inLeftGutter || inRightGutter) && !inTopGutter) {
+                const wallI = inLeftGutter ? sideGutter : n - 1 - sideGutter;
+                const above = yj < n - 1 && this.isOccupied(wallI, yj + 1);
+                const below = yj > 0 && this.isOccupied(wallI, yj - 1);
+                if (this.isOccupied(wallI, yj) && (above || below) && vy > -8) vy = -8;
             }
-            const xi = Math.min(n - 1, Math.max(0, Math.floor(px * n)));
-            const yj = Math.min(n - 1, Math.max(0, Math.floor(py * n)));
             if (yj < n - topGutter) {
-                if (xi <= sideGutter + 5 && this.isOccupied(sideGutter, yj) && vx > -8) {
+                if (
+                    xi >= sideGutter + 1 &&
+                    xi <= sideGutter + 8 &&
+                    yj > 10 &&
+                    this.gapOpensLeftToGutter(xi, yj) &&
+                    vx > -5
+                ) {
+                    vx = -5;
+                }
+                if (
+                    xi <= n - 2 - sideGutter &&
+                    xi >= n - sideGutter - 9 &&
+                    yj > 10 &&
+                    this.gapOpensRightToGutter(xi, yj) &&
+                    vx < 5
+                ) {
+                    vx = 5;
+                }
+                if (
+                    xi <= sideGutter + 5 &&
+                    this.isOccupied(sideGutter, yj) &&
+                    !this.isOccupied(sideGutter + 1, yj) &&
+                    vx > -8
+                ) {
                     vx = -8;
                 }
-                if (xi >= n - sideGutter - 6 && this.isOccupied(n - 1 - sideGutter, yj) && vx < 8) {
+                if (
+                    xi >= n - sideGutter - 6 &&
+                    this.isOccupied(n - 1 - sideGutter, yj) &&
+                    !this.isOccupied(n - 2 - sideGutter, yj) &&
+                    vx < 8
+                ) {
                     vx = 8;
                 }
             }
@@ -676,6 +821,17 @@ export class SplashSim {
                     this.velY[p] = Math.max(this.velY[p]!, 0);
                 }
             }
+            ({ nx, ny } = this.resolveCrawlspace(
+                p,
+                nx,
+                ny,
+                px,
+                py,
+                n,
+                sideGutter,
+                inLeftGutter,
+                inRightGutter
+            ));
             this.posX[p] = nx;
             this.posY[p] = ny;
             const fi = Math.min(n - 1, Math.max(0, Math.floor(this.posX[p]! * n)));
@@ -745,25 +901,37 @@ export class SplashSim {
         for (let p = 0; p < this.count; p++) {
             const px = this.posX[p]!;
             const py = this.posY[p]!;
-            const pGutter = px < gutterX || px > 1 - gutterX || py >= topY;
+            const pTop = py >= topY;
+            const pSide = (px < gutterX || px > 1 - gutterX) && !pTop;
             const ix = Math.min(n - 1, Math.max(0, Math.floor(px * n)));
             const iy = Math.min(n - 1, Math.max(0, Math.floor(py * n)));
-            for (let jy = iy - 1; jy <= iy + 1; jy++) {
+            const nb = 2;
+            for (let jy = iy - nb; jy <= iy + nb; jy++) {
                 if (jy < 0 || jy >= n) continue;
-                for (let jx = ix - 1; jx <= ix + 1; jx++) {
+                for (let jx = ix - nb; jx <= ix + nb; jx++) {
                     if (jx < 0 || jx >= n) continue;
                     const bin = jx + n * jy;
                     for (let q = head[bin]!; q >= 0; q = next[q]!) {
                         if (q <= p) continue;
                         const qx = this.posX[q]!;
                         const qy = this.posY[q]!;
-                        const qGutter = qx < gutterX || qx > 1 - gutterX || qy >= topY;
+                        const qTop = qy >= topY;
+                        const qSide = (qx < gutterX || qx > 1 - gutterX) && !qTop;
                         const dx = px - qx;
                         const dy = py - qy;
                         const d2 = dx * dx + dy * dy;
                         if (d2 >= rest2) continue;
-                        // Gutters are 2-cell pipes: full rest spacing seals the mouth.
-                        if ((pGutter || qGutter) && d2 > rest2 * 0.04) continue;
+                        // Top overflow stays loose so the brim does not seal.
+                        // Side gutters keep full rest spacing so a 2-cell pipe
+                        // cannot collapse into a dense corner clump.
+                        let target = rest;
+                        if (pTop || qTop) {
+                            if (d2 > rest2 * 0.04) continue;
+                            target = rest * 0.2;
+                        } else if (pSide && qSide) {
+                            target = rest;
+                            if (d2 >= target * target) continue;
+                        }
 
                         let nx: number;
                         let ny: number;
@@ -779,7 +947,6 @@ export class SplashSim {
                             nx = dx / dist;
                             ny = dy / dist;
                         }
-                        const target = pGutter || qGutter ? rest * 0.2 : rest;
                         const push = 0.5 * stiffness * (target - dist);
                         dPx[p]! += nx * push;
                         dPy[p]! += ny * push;
@@ -820,7 +987,7 @@ export class SplashSim {
     private commitContactPos(p: number, nx: number, ny: number, ox: number, oy: number, n: number, edge: number): void {
         nx = Math.max(edge, Math.min(1 - edge, nx));
         ny = Math.max(edge, Math.min(1 - edge, ny));
-        if (!this.occupiedAt(nx, ny, n)) {
+        if (this.freeAt(nx, ny, n)) {
             this.posX[p] = nx;
             this.posY[p] = ny;
             return;
@@ -828,18 +995,18 @@ export class SplashSim {
         for (let s = 0.75; s >= 0.15; s -= 0.2) {
             const tx = ox + (nx - ox) * s;
             const ty = oy + (ny - oy) * s;
-            if (!this.occupiedAt(tx, ty, n)) {
+            if (this.freeAt(tx, ty, n)) {
                 this.posX[p] = Math.max(edge, Math.min(1 - edge, tx));
                 this.posY[p] = Math.max(edge, Math.min(1 - edge, ty));
                 return;
             }
         }
-        if (!this.occupiedAt(nx, oy, n)) {
+        if (this.freeAt(nx, oy, n)) {
             this.posX[p] = nx;
             this.posY[p] = oy;
             return;
         }
-        if (!this.occupiedAt(ox, ny, n)) {
+        if (this.freeAt(ox, ny, n)) {
             this.posX[p] = ox;
             this.posY[p] = ny;
             return;
@@ -852,6 +1019,10 @@ export class SplashSim {
         const i = Math.min(n - 1, Math.max(0, Math.floor(x * n)));
         const j = Math.min(n - 1, Math.max(0, Math.floor(y * n)));
         return this.isOccupied(i, j);
+    }
+
+    private freeAt(x: number, y: number, n: number): boolean {
+        return !this.occupiedAt(x, y, n) && !this.crawlspaceAt(x, y, n);
     }
 
     private emitFromSpigots(sliceSec: number): void {
