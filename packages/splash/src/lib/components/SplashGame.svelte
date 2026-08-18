@@ -31,7 +31,7 @@
     } from '$lib/client/gameSession/localSplashSession';
     import type { SplashPlayMode } from '$lib/game/playMode';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
-    import { SPLASH_COPY } from '$lib/messages/splashMessages';
+    import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';

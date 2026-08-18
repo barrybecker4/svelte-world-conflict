@@ -20,7 +20,7 @@
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { SPLASH_COPY } from '$lib/messages/splashMessages';
+    import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
 
     type View = 'home' | 'lobby' | 'configure';
 

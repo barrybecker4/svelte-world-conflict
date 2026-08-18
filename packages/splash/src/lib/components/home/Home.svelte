@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { Home } from 'shared-ui';
-    import { SPLASH_COPY } from '$lib/messages/splashMessages';
+    import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
 
     interface Props {
         openGamesCount?: number;
