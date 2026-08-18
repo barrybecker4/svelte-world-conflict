@@ -4,6 +4,7 @@
  */
 
 import { SPLASH_CONSTANTS, type RenderMethod } from '$lib/game/constants/gameConstants';
+import { occupancyBlocksSegment } from '$lib/mpm/occupancy';
 
 const PARTICLE_SIZE = 4;
 const DEFAULT_WATER_COLOR = { r: 81, g: 184, b: 255 };
@@ -95,7 +96,9 @@ export function depositColoredKernels(
     palette: readonly Rgb[],
     width: number,
     height: number,
-    radius: number
+    radius: number,
+    occupancy: Uint8Array | null = null,
+    gridN: number = SPLASH_CONSTANTS.GRID_N
 ): void {
     density.fill(0);
     colorR.fill(0);
@@ -104,21 +107,46 @@ export function depositColoredKernels(
     const r2 = radius * radius;
     const invR2 = 1 / r2;
     const palLen = palette.length;
+    const invW = gridN / width;
     for (let i = 0; i < soup.count; i++) {
         const rgb = palette[soup.color[i]! % palLen] ?? DEFAULT_WATER_COLOR;
+        const gx = soup.x[i]! * gridN;
+        const gy = soup.y[i]! * gridN;
         const x = soup.x[i]! * width;
         const y = (1 - soup.y[i]!) * height;
         const x0 = Math.max(0, Math.floor(x - radius));
         const x1 = Math.min(width - 1, Math.ceil(x + radius));
         const y0 = Math.max(0, Math.floor(y - radius));
         const y1 = Math.min(height - 1, Math.ceil(y + radius));
+        let lastGi = -1;
+        let lastGj = -1;
+        let lastBlocked = false;
         for (let py = y0; py <= y1; py++) {
             const dy = py - y;
             const row = py * width;
+            const destGy = (1 - (py + 0.5) / height) * gridN;
             for (let px = x0; px <= x1; px++) {
                 const dx = px - x;
                 const d2 = dx * dx + dy * dy;
                 if (d2 > r2) continue;
+                if (occupancy) {
+                    const destGx = (px + 0.5) * invW;
+                    const destGi = destGx | 0;
+                    const destGj = destGy | 0;
+                    if (destGi !== lastGi || destGj !== lastGj) {
+                        lastGi = destGi;
+                        lastGj = destGj;
+                        lastBlocked = occupancyBlocksSegment(
+                            gx,
+                            gy,
+                            destGx,
+                            destGy,
+                            occupancy,
+                            gridN
+                        );
+                    }
+                    if (lastBlocked) continue;
+                }
                 const w = 1 - d2 * invR2;
                 const weight = w * w;
                 const idx = row + px;
@@ -165,10 +193,19 @@ export function renderFluid(
     cssWidth: number,
     cssHeight: number,
     method: RenderMethod,
-    buffers: RenderBuffers | null
+    buffers: RenderBuffers | null,
+    occupancy: Uint8Array | null = null
 ): RenderBuffers | null {
     if (method === 'splat-threshold') {
-        return renderSplatThreshold(context, soup, paletteCss, cssWidth, cssHeight, buffers);
+        return renderSplatThreshold(
+            context,
+            soup,
+            paletteCss,
+            cssWidth,
+            cssHeight,
+            buffers,
+            occupancy
+        );
     }
     renderParticleRects(context, soup, paletteCss, cssWidth, cssHeight);
     return buffers;
@@ -197,7 +234,8 @@ function renderSplatThreshold(
     paletteCss: readonly string[],
     cssWidth: number,
     cssHeight: number,
-    buffers: RenderBuffers | null
+    buffers: RenderBuffers | null,
+    occupancy: Uint8Array | null
 ): RenderBuffers {
     const width = Math.max(1, Math.floor(cssWidth));
     const height = Math.max(1, Math.floor(cssHeight));
@@ -212,7 +250,8 @@ function renderSplatThreshold(
         palette,
         width,
         height,
-        splatRadiusForCanvas(width, height)
+        splatRadiusForCanvas(width, height),
+        occupancy
     );
 
     if (!next.imageData || next.imageData.width !== width || next.imageData.height !== height) {

@@ -72,6 +72,57 @@ export function createEmptyOccupancy(n: number): Uint8Array {
     return new Uint8Array(n * n);
 }
 
+/**
+ * True if the segment in continuous grid space (x right, y up) enters an
+ * occupied cell. The start cell is ignored so particles flush against a wall
+ * still splat onto their own cell.
+ */
+export function occupancyBlocksSegment(
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    occ: Uint8Array,
+    n: number
+): boolean {
+    const i1 = clampCell(Math.floor(x1), n);
+    const j1 = clampCell(Math.floor(y1), n);
+    if (occ[cellIndex(i1, j1, n)] === 1) return true;
+
+    let i = clampCell(Math.floor(x0), n);
+    let j = clampCell(Math.floor(y0), n);
+    if (i === i1 && j === j1) return false;
+
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const stepI = dx > 0 ? 1 : dx < 0 ? -1 : 0;
+    const stepJ = dy > 0 ? 1 : dy < 0 ? -1 : 0;
+    const invDx = dx === 0 ? Infinity : 1 / Math.abs(dx);
+    const invDy = dy === 0 ? Infinity : 1 / Math.abs(dy);
+    let tMaxI = stepI === 0 ? Infinity : (stepI > 0 ? i + 1 - x0 : x0 - i) * invDx;
+    let tMaxJ = stepJ === 0 ? Infinity : (stepJ > 0 ? j + 1 - y0 : y0 - j) * invDy;
+
+    for (let k = 0; k < n + n; k++) {
+        if (tMaxI < tMaxJ) {
+            i += stepI;
+            tMaxI += invDx;
+        } else {
+            j += stepJ;
+            tMaxJ += invDy;
+        }
+        if (i < 0 || j < 0 || i >= n || j >= n) return true;
+        if (occ[cellIndex(i, j, n)] === 1) return true;
+        if (i === i1 && j === j1) return false;
+    }
+    return false;
+}
+
+function clampCell(v: number, n: number): number {
+    if (v < 0) return 0;
+    if (v >= n) return n - 1;
+    return v;
+}
+
 /** Pack occupancy to a compact base64 bitset for snapshots. */
 export function packOccupancyBase64(occ: Uint8Array): string {
     const bytes = new Uint8Array(Math.ceil(occ.length / 8));

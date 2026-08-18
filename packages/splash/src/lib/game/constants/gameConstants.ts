@@ -54,7 +54,7 @@ export const SPLASH_CONSTANTS = {
         MATCH_MINUTES: { min: 1, max: 5, step: 1, default: 2 },
         RENDER_METHOD: { default: 'particle' as RenderMethod },
         /** Downward spawn speed (unit-square / sim-second). Lower = denser stream. */
-        SPAWN_SPEED: { min: 2, max: 8, step: 1, default: 3 },
+        SPAWN_SPEED: { min: 1, max: 6, step: 1, default: 3 },
         /** MLS-MPM viscosity amount. Higher = stickier syrup (PIC + no-slip), not Cauchy bounce. */
         VISCOSITY: { min: 0, max: 0.8, step: 0.05, default: 0.35 }
     },

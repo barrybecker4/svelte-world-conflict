@@ -88,4 +88,51 @@ describe('particleRenderers', () => {
         expect(data[o]).toBe(BLUE.r);
         expect(data[o + 3]).toBe(255);
     });
+
+    it('does not splat through a one-cell diagonal wall', () => {
+        const n = SPLASH_CONSTANTS.GRID_N;
+        const width = 800;
+        const height = 800;
+        const radius = splatRadiusForCanvas(width, height);
+        const occ = new Uint8Array(n * n);
+        for (let i = 20; i <= 50; i++) occ[i + (60 - i) * n] = 1;
+
+        const wallI = 40;
+        const wallJ = 20;
+        const buf = createRenderBuffers(width, height);
+        depositColoredKernels(
+            buf.density,
+            buf.colorR,
+            buf.colorG,
+            buf.colorB,
+            {
+                count: 1,
+                x: [(wallI + 0.5) / n],
+                y: [(wallJ + 1.1) / n],
+                color: [0]
+            },
+            [BLUE],
+            width,
+            height,
+            radius,
+            occ,
+            n
+        );
+
+        const cell = width / n;
+        let visUnder = 0;
+        let visAbove = 0;
+        for (let y = 0; y < height; y++) {
+            for (let x = 0; x < width; x++) {
+                if (buf.density[y * width + x]! < SPLAT_THRESHOLD) continue;
+                const i = Math.floor(x / cell);
+                const j = Math.floor((1 - (y + 0.5) / height) * n);
+                if (occ[i + j * n]) continue;
+                if (j < 60 - i) visUnder++;
+                else visAbove++;
+            }
+        }
+        expect(visAbove).toBeGreaterThan(50);
+        expect(visUnder).toBe(0);
+    });
 });

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { canPaintCell, isInGutter, isSpigotMouth } from '$lib/mpm/occupancy';
+import {
+    canPaintCell,
+    cellIndex,
+    createEmptyOccupancy,
+    isInGutter,
+    isSpigotMouth,
+    occupancyBlocksSegment
+} from '$lib/mpm/occupancy';
 
 const n = SPLASH_CONSTANTS.GRID_N;
 const side = SPLASH_CONSTANTS.GUTTER_CELLS;
@@ -35,5 +42,22 @@ describe('occupancy keep-out', () => {
         expect(paint(40, n - top)).toBe(false);
         // First playable row is below the overflow channel.
         expect(paint(40, n - top - 1)).toBe(true);
+    });
+});
+
+describe('occupancyBlocksSegment', () => {
+    it('lets a ray stay in an empty cell and blocks a one-cell wall', () => {
+        const occ = createEmptyOccupancy(n);
+        occ[cellIndex(40, 20, n)] = 1;
+        expect(occupancyBlocksSegment(40.5, 21.4, 40.6, 21.2, occ, n)).toBe(false);
+        expect(occupancyBlocksSegment(40.5, 21.4, 40.5, 19.5, occ, n)).toBe(true);
+        expect(occupancyBlocksSegment(40.5, 21.4, 40.5, 20.2, occ, n)).toBe(true);
+    });
+
+    it('blocks the far side of a diagonal stair', () => {
+        const occ = createEmptyOccupancy(n);
+        for (let i = 30; i <= 50; i++) occ[cellIndex(i, 60 - i, n)] = 1;
+        expect(occupancyBlocksSegment(40.5, 21.2, 40.5, 19.4, occ, n)).toBe(true);
+        expect(occupancyBlocksSegment(40.5, 21.2, 41.4, 21.3, occ, n)).toBe(false);
     });
 });

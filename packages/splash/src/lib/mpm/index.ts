@@ -7,6 +7,7 @@ export {
     isHoleMouth,
     isInGutter,
     isSpigotMouth,
+    occupancyBlocksSegment,
     packOccupancyBase64,
     unpackOccupancyBase64
 } from './occupancy';

@@ -84,12 +84,15 @@
     }
 
     function drawFrame(ctx: CanvasRenderingContext2D, state: SplashState, w: number, h: number) {
+        ctx.fillStyle = '#0a1628';
+        ctx.fillRect(0, 0, w, h);
+
         const n = SPLASH_CONSTANTS.GRID_N;
         const cellW = w / n;
         const cellH = h / n;
-
-        ctx.fillStyle = '#0a1628';
-        ctx.fillRect(0, 0, w, h);
+        const occ = state.fluid.occupancyB64
+            ? unpackOccupancyBase64(state.fluid.occupancyB64, n)
+            : null;
 
         const method = state.settings.renderMethod ?? SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default;
         if (state.fluid.soupB64 && state.fluid.particleCount > 0) {
@@ -101,14 +104,14 @@
                 w,
                 h,
                 method,
-                renderBuffers
+                renderBuffers,
+                occ
             );
         }
 
         // Occupancy (white structures) — after fluid so walls sit on top of soup.
-        if (state.fluid.occupancyB64) {
-            const occ = unpackOccupancyBase64(state.fluid.occupancyB64, n);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        if (occ) {
+            ctx.fillStyle = '#f8fafc';
             for (let j = 0; j < n; j++) {
                 for (let i = 0; i < n; i++) {
                     if (!occ[i + j * n]) continue;
