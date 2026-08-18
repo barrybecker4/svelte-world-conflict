@@ -11,8 +11,7 @@ export function formatCountdownText(
     countdownEndsAt: number | null,
     now = Date.now()
 ): string {
-    if (phase !== 'countdown') return '';
-    if (countdownEndsAt == null) return '';
+    if (phase !== 'countdown' || countdownEndsAt == null) return '';
     const remainingMs = countdownEndsAt - now;
     if (remainingMs <= 0) return 'GO!';
     return String(Math.ceil(remainingMs / 1000));
@@ -27,14 +26,6 @@ export function formatMatchClock(matchEndsAt: number | null, now = Date.now()): 
     return `${min}:${sec.toString().padStart(2, '0')}`;
 }
 
-export function didPhaseJustFinish(prevPhase: GamePhase, newPhase: GamePhase): boolean {
-    return newPhase === 'finished' && prevPhase !== 'finished';
-}
-
-export function isStaleStateUpdate(latestTick: number, newTick: number): boolean {
-    return newTick < latestTick;
-}
-
 export interface StateUpdateEffects {
     justFinished: boolean;
 }
@@ -44,6 +35,6 @@ export function computeStateUpdateEffects(
     newState: SplashState
 ): StateUpdateEffects {
     return {
-        justFinished: didPhaseJustFinish(prevState.phase, newState.phase)
+        justFinished: newState.phase === 'finished' && prevState.phase !== 'finished'
     };
 }

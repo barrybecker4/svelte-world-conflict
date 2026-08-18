@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cellIndex } from '$lib/mpm/occupancy';
 import {
+    cellFromNormalized,
     cellsAlongLine,
     createPaintSendBuffer,
     createPaintStrokeTracker,
@@ -29,6 +30,25 @@ function uniqueConsecutive(cells: number[]): number[] {
     }
     return out;
 }
+
+describe('cellFromNormalized', () => {
+    it('maps the bottom-left of the canvas to cell 0,0', () => {
+        expect(cellFromNormalized(0, 1, n)).toEqual({ i: 0, j: 0, cell: cellIndex(0, 0, n) });
+    });
+
+    it('maps the top-left of the canvas to the top row', () => {
+        expect(cellFromNormalized(0, 0.5 / n, n)).toEqual({
+            i: 0,
+            j: n - 1,
+            cell: cellIndex(0, n - 1, n)
+        });
+    });
+
+    it('rejects coordinates outside the unit square', () => {
+        expect(cellFromNormalized(-0.01, 0.5, n)).toBeNull();
+        expect(cellFromNormalized(0.5, 1.01, n)).toBeNull();
+    });
+});
 
 describe('cellsAlongLine', () => {
     it('fills skipped cells on an axis-aligned jump', () => {
@@ -88,6 +108,15 @@ describe('createPaintSendBuffer', () => {
         if (tail) sent.push(...tail);
 
         expect(sent).toEqual([10, 11, 12, 13, 14]);
+    });
+
+    it('dedupes cells already queued and reset clears them', () => {
+        let now = 0;
+        const buf = createPaintSendBuffer(50, () => now);
+        expect(buf.enqueue([7, 7, 8])).toEqual([7, 8]);
+        buf.reset();
+        now = 100;
+        expect(buf.enqueue([7])).toEqual([7]);
     });
 
     it('keeps a continuous wall when pointer events arrive faster than the send interval', () => {

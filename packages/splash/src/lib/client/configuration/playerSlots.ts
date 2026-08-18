@@ -7,23 +7,29 @@ export function getNextSlotIndex(slots: PlayerSlot[]): number {
     for (let i = 0; i < SPLASH_CONSTANTS.MAX_PLAYERS; i++) {
         if (!used.has(i)) return i;
     }
-    return SPLASH_CONSTANTS.MAX_PLAYERS - 1;
+    throw new Error('No free player slots');
 }
 
 export function createDefaultSlots(playerName: string): PlayerSlot[] {
     return [{ slotIndex: 0, type: 'Set', name: playerName }];
 }
 
-export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
+function appendSlot(slots: PlayerSlot[], factory: (idx: number) => PlayerSlot): PlayerSlot[] | null {
     if (slots.length >= SPLASH_CONSTANTS.MAX_PLAYERS) return null;
-    const idx = getNextSlotIndex(slots);
-    return [...slots, { slotIndex: idx, type: 'Open' }];
+    return [...slots, factory(getNextSlotIndex(slots))];
+}
+
+export function addOpenSlot(slots: PlayerSlot[]): PlayerSlot[] | null {
+    return appendSlot(slots, idx => ({ slotIndex: idx, type: 'Open' }));
 }
 
 export function addAISlot(slots: PlayerSlot[]): PlayerSlot[] | null {
-    if (slots.length >= SPLASH_CONSTANTS.MAX_PLAYERS) return null;
-    const idx = getNextSlotIndex(slots);
-    return [...slots, { slotIndex: idx, type: 'AI', name: getPlayerDefaultName(idx), difficulty: 'easy' }];
+    return appendSlot(slots, idx => ({
+        slotIndex: idx,
+        type: 'AI',
+        name: getPlayerDefaultName(idx),
+        difficulty: 'easy'
+    }));
 }
 
 export function removeSlot(slots: PlayerSlot[], slotIndex: number): PlayerSlot[] | null {

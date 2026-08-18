@@ -1,5 +1,4 @@
 import { createClientStorage } from 'multiplayer-framework/shared';
-import { logger } from 'multiplayer-framework/shared';
 import type { PlayerSlot } from '$lib/game/entities/gameTypes';
 import type { RenderMethod } from '$lib/game/constants/gameConstants';
 
@@ -22,6 +21,16 @@ const CREATOR_KEY = 'sp_creator';
 const GAME_CONFIG_KEY = 'sp_game_config';
 const storage = createClientStorage({ prefix: 'sp_' });
 
+function readJson<T>(key: string): T | null {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+}
+
+function writeJson(key: string, value: unknown): void {
+    localStorage.setItem(key, JSON.stringify(value));
+}
+
 export function loadPlayerName(): string | null {
     return storage.loadPlayerName();
 }
@@ -31,47 +40,24 @@ export function savePlayerName(name: string): void {
 }
 
 export function saveGameCreator(gameId: string, info: GameCreatorInfo): void {
-    try {
-        localStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...info }));
-    } catch (error) {
-        logger.error('Error saving game creator:', error);
-    }
+    writeJson(CREATOR_KEY, { gameId, ...info });
 }
 
 export function loadGameCreator(gameId: string): GameCreatorInfo | null {
-    try {
-        const raw = localStorage.getItem(CREATOR_KEY);
-        if (!raw) return null;
-        const stored = JSON.parse(raw) as { gameId: string } & GameCreatorInfo;
-        if (stored.gameId !== gameId) return null;
-        const { gameId: _g, ...data } = stored;
-        return data;
-    } catch {
-        return null;
-    }
+    const stored = readJson<{ gameId: string } & GameCreatorInfo>(CREATOR_KEY);
+    if (!stored || stored.gameId !== gameId) return null;
+    const { gameId: _g, ...data } = stored;
+    return data;
 }
 
 export function saveGameConfiguration(config: SplashGameConfiguration): void {
-    try {
-        localStorage.setItem(GAME_CONFIG_KEY, JSON.stringify(config));
-    } catch (error) {
-        logger.error('Error saving game config:', error);
-    }
+    writeJson(GAME_CONFIG_KEY, config);
 }
 
 export function loadGameConfiguration(): SplashGameConfiguration | null {
-    try {
-        const raw = localStorage.getItem(GAME_CONFIG_KEY);
-        return raw ? (JSON.parse(raw) as SplashGameConfiguration) : null;
-    } catch {
-        return null;
-    }
+    return readJson<SplashGameConfiguration>(GAME_CONFIG_KEY);
 }
 
 export function clearGameCreator(): void {
-    try {
-        localStorage.removeItem(CREATOR_KEY);
-    } catch {
-        // ignore
-    }
+    localStorage.removeItem(CREATOR_KEY);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdownText, formatMatchClock, isPlayerSpectating } from '$lib/client/gameSession/splashSession';
+import { formatCountdownText, formatMatchClock, isPlayerSpectating, computeStateUpdateEffects } from '$lib/client/gameSession/splashSession';
+import type { SplashState } from '$lib/game/entities/gameTypes';
 
 describe('splashSession helpers', () => {
     it('never marks players as spectating', () => {
@@ -17,6 +18,14 @@ describe('splashSession helpers', () => {
     it('formats match clock', () => {
         const now = 1_000_000;
         expect(formatMatchClock(now + 65_000, now)).toBe('1:05');
+        expect(formatMatchClock(now, now)).toBe('0:00');
         expect(formatMatchClock(null, now)).toBe('—');
+    });
+
+    it('detects the transition into finished', () => {
+        const playing = { phase: 'playing' } as SplashState;
+        const finished = { phase: 'finished' } as SplashState;
+        expect(computeStateUpdateEffects(playing, finished).justFinished).toBe(true);
+        expect(computeStateUpdateEffects(finished, finished).justFinished).toBe(false);
     });
 });

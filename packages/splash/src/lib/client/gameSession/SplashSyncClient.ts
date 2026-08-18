@@ -7,8 +7,7 @@ import {
     type ActionSyncClient
 } from 'multiplayer-framework/shared';
 
-/** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
- *  JSON round-trip: game state is JSON-serializable and this works on Svelte $state/$props proxies. */
+/** Deep-clone before reducer mutation or Svelte $state assignment (JSON-safe, proxy-safe). */
 export function cloneGameState(state: SplashState): SplashState {
     return JSON.parse(JSON.stringify(state)) as SplashState;
 }

@@ -12,10 +12,10 @@
     import type { SplashState } from '$lib/game/entities/gameTypes';
     import type { SplashAction } from '$lib/game/actions/types';
     import type { PaintMode } from '$lib/game/constants/gameConstants';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { GameApiClient } from '$lib/client/api/GameApiClient';
     import { SplashRoomWebSocketClient } from '$lib/client/websocket/SplashRoomWebSocketClient';
-    import { SplashSyncClient, cloneGameState } from '$lib/client/sync/SplashSyncClient';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { SplashSyncClient, cloneGameState } from '$lib/client/gameSession/SplashSyncClient';
+    import { loadGameCreator } from '$lib/client/storage/clientStorage';
     import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { createPaintSendBuffer } from '$lib/client/input/paintInput';
     import { VERSION } from '$lib/version';

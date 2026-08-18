@@ -7,6 +7,19 @@ export interface CanvasCellHit {
     cell: number;
 }
 
+/** Map a unit-square pointer (origin top-left) to a grid cell (j from bottom). */
+export function cellFromNormalized(
+    nx: number,
+    ny: number,
+    gridN = SPLASH_CONSTANTS.GRID_N
+): CanvasCellHit | null {
+    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return null;
+    const i = Math.floor(nx * gridN);
+    const j = Math.floor((1 - ny) * gridN);
+    if (!isInBounds(i, j, gridN)) return null;
+    return { i, j, cell: cellIndex(i, j, gridN) };
+}
+
 /** Map a pointer position on the canvas to a grid cell (i = x, j = y from bottom). */
 export function pointerToCell(
     clientX: number,
@@ -16,16 +29,11 @@ export function pointerToCell(
 ): CanvasCellHit | null {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
-
-    const nx = (clientX - rect.left) / rect.width;
-    const ny = (clientY - rect.top) / rect.height;
-    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return null;
-
-    const i = Math.floor(nx * gridN);
-    // Canvas y=0 is top; grid j=0 is bottom (sim coordinate)
-    const j = Math.floor((1 - ny) * gridN);
-    if (!isInBounds(i, j, gridN)) return null;
-    return { i, j, cell: cellIndex(i, j, gridN) };
+    return cellFromNormalized(
+        (clientX - rect.left) / rect.width,
+        (clientY - rect.top) / rect.height,
+        gridN
+    );
 }
 
 /** Collect unique cell indices along a 4-connected line (inclusive). */
@@ -36,7 +44,7 @@ export function cellsAlongLine(
 ): number[] {
     const cells: number[] = [];
     const seen = new Set<number>();
-    const add = (i: number, j: number) => {
+    const addCell = (i: number, j: number) => {
         if (!isInBounds(i, j, gridN)) return;
         const cell = cellIndex(i, j, gridN);
         if (seen.has(cell)) return;
@@ -49,13 +57,13 @@ export function cellsAlongLine(
     const steps = Math.max(Math.abs(dx), Math.abs(dy), 1);
     let prevI = from.i;
     let prevJ = from.j;
-    add(prevI, prevJ);
+    addCell(prevI, prevJ);
     for (let s = 1; s <= steps; s++) {
         const i = Math.round(from.i + (dx * s) / steps);
         const j = Math.round(from.j + (dy * s) / steps);
         // Diagonal-only steps leave a corner gap that soup leaks through.
-        if (i !== prevI && j !== prevJ) add(i, prevJ);
-        add(i, j);
+        if (i !== prevI && j !== prevJ) addCell(i, prevJ);
+        addCell(i, j);
         prevI = i;
         prevJ = j;
     }

@@ -1,14 +1,14 @@
 <script lang="ts">
     import { WaitingRoomShell, createPendingSlotInfoBuilder, type WaitingRoomAdapter } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
-    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { GameApiClient } from '$lib/client/api/GameApiClient';
     import {
         loadGameCreator,
         clearGameCreator,
         loadPlayerName,
         saveGameCreator,
         savePlayerName
-    } from '$lib/client/stores/clientStorage';
+    } from '$lib/client/storage/clientStorage';
     import { isRenderMethod, renderMethodLabel, SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';

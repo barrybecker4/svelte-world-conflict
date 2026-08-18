@@ -12,7 +12,7 @@
         setSlot0Name,
         setSlotDifficulty
     } from '$lib/client/configuration/playerSlots';
-    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/stores/clientStorage';
+    import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/storage/clientStorage';
     import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';

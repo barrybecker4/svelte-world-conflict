@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { addAISlot, addOpenSlot, createDefaultSlots, getNextSlotIndex, removeSlot } from './playerSlots';
+import {
+    addAISlot,
+    addOpenSlot,
+    createDefaultSlots,
+    getNextSlotIndex,
+    removeSlot,
+    setSlot0Name,
+    setSlotDifficulty
+} from './playerSlots';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 
 describe('playerSlots', () => {
@@ -43,5 +51,22 @@ describe('playerSlots', () => {
         const withOpen = addOpenSlot(slots)!;
         const removed = removeSlot(withOpen, 1);
         expect(removed).toHaveLength(1);
+    });
+
+    it('sets AI difficulty and host name', () => {
+        const withAi = addAISlot(createDefaultSlots('Pilot'))!;
+        const hard = setSlotDifficulty(withAi, 1, 'hard');
+        expect(hard[1]?.difficulty).toBe('hard');
+        expect(setSlot0Name(hard, 'Barry')[0]?.name).toBe('Barry');
+    });
+
+    it('throws when every slot index is already used', () => {
+        const full = [
+            { slotIndex: 0, type: 'Set' as const, name: 'A' },
+            { slotIndex: 1, type: 'Open' as const },
+            { slotIndex: 2, type: 'Open' as const },
+            { slotIndex: 3, type: 'Open' as const }
+        ];
+        expect(() => getNextSlotIndex(full)).toThrow('No free player slots');
     });
 });
