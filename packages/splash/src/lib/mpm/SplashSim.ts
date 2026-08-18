@@ -52,7 +52,8 @@ export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
     dt: 1.5e-4,
     fixedSubsteps: 48,
     cfl: 0.35,
-    boundary: 0.05,
+    /** Outer slip layer; keep thinner than side gutters so they stay usable. */
+    boundary: 0.0125,
     density0: 1000,
     /** Soft EOS — high bulk modulus + floor compression was blowing particles apart. */
     bulkModulus: 80,
@@ -129,6 +130,9 @@ export class SplashSim {
         params?: Partial<SplashSimParams>;
     }) {
         this.params = { ...DEFAULT_SPLASH_SIM_PARAMS, ...opts.params };
+        if (opts.params?.boundary === undefined) {
+            this.params.boundary = 1 / this.params.n;
+        }
         const { n, maxParticles } = this.params;
         this.colorCount = opts.colorCount;
         this.rngState = opts.seed ?? 1;
@@ -206,6 +210,9 @@ export class SplashSim {
             let wallR = xi;
             while (wallL > 0 && this.isOccupied(wallL - 1, brimJ)) wallL--;
             while (wallR < n - 1 && this.isOccupied(wallR + 1, brimJ)) wallR++;
+            const gutter = this.params.gutterCells;
+            if (wallL <= gutter) return -1;
+            if (wallR >= n - 1 - gutter) return 1;
             let leftPartner = -1;
             let rightPartner = -1;
             for (let i = wallL - 1, d = 0; i >= 0 && d < maxScan; i--, d++) {
@@ -245,6 +252,9 @@ export class SplashSim {
         if (leftRim >= 0 && rightRim >= 0) {
             return xi < (leftRim + rightRim) / 2 ? -1 : 1;
         }
+        const gutter = this.params.gutterCells;
+        if (leftRim >= 0 && leftRim <= gutter) return -1;
+        if (rightRim >= 0 && rightRim >= n - 1 - gutter) return 1;
         if (leftRim >= 0) return 1;
         if (rightRim >= 0) return -1;
         return 0;
@@ -433,10 +443,11 @@ export class SplashSim {
 
                 const ci = Math.min(n - 1, Math.max(0, i));
                 const cj = Math.min(n - 1, Math.max(0, j));
-                const inTopGutter = j >= n - this.params.topGutterCells;
-                // Top gutter is a free overflow channel: ignore occupancy so wall tops
-                // cannot zero the kernel of fluid sliding above them.
-                if (!inTopGutter) {
+                const gutter = this.params.gutterCells;
+                const inOverflowChannel =
+                    j >= n - this.params.topGutterCells || i <= gutter || i >= n - gutter;
+                // Gutters are free overflow pipes: adjacent occupancy must not zero their flow.
+                if (!inOverflowChannel) {
                     if (this.isOccupied(ci, cj)) {
                         const emptyLeft = ci <= 0 || !this.isOccupied(ci - 1, cj);
                         const emptyRight = ci >= n - 1 || !this.isOccupied(ci + 1, cj);
@@ -515,12 +526,32 @@ export class SplashSim {
             }
 
             const topGutter = this.params.topGutterCells;
+            const sideGutter = this.params.gutterCells;
             const inTopGutter = py >= (n - topGutter) / n;
+            const inLeftGutter = px < sideGutter / n;
+            const inRightGutter = px > 1 - sideGutter / n;
             // Pooled soup in the overflow channel sheds toward the nearer rim of the local basin.
             if (inTopGutter && Math.abs(vy) < 3) {
                 const dir = this.overflowSpillDir(px);
                 const spill = 8;
                 if (dir !== 0 && vx * dir < spill) vx = dir * spill;
+            }
+            if ((inLeftGutter || inRightGutter) && vy > -8) {
+                vy = -8;
+            }
+            const xi = Math.min(n - 1, Math.max(0, Math.floor(px * n)));
+            const yj = Math.min(n - 1, Math.max(0, Math.floor(py * n)));
+            if (yj < n - topGutter) {
+                if (xi <= sideGutter + 5 && this.isOccupied(sideGutter, yj) && vx > -8) {
+                    vx = -8;
+                }
+                if (
+                    xi >= n - sideGutter - 6 &&
+                    this.isOccupied(n - 1 - sideGutter, yj) &&
+                    vx < 8
+                ) {
+                    vx = 8;
+                }
             }
 
             const speed = Math.hypot(vx, vy);
@@ -544,14 +575,22 @@ export class SplashSim {
 
             let nx = px + vx * dt;
             let ny = py + vy * dt;
-            nx = Math.max(0.02, Math.min(0.98, nx));
-            ny = Math.max(0.02, Math.min(0.98, ny));
+            const edge = 0.4 / n;
+            nx = Math.max(edge, Math.min(1 - edge, nx));
+            ny = Math.max(edge, Math.min(1 - edge, ny));
 
             const ci = Math.min(n - 1, Math.max(0, Math.floor(nx * n)));
             const cj = Math.min(n - 1, Math.max(0, Math.floor(ny * n)));
             const gutterBottomY = (n - topGutter) / n;
+            const inSideGutter = px < sideGutter / n || px > 1 - sideGutter / n;
             if (this.isOccupied(ci, cj)) {
-                if (!this.isOccupied(Math.floor(px * n), cj)) {
+                if (ci <= sideGutter && cj < n - topGutter) {
+                    nx = Math.max(edge, (sideGutter - 0.55) / n);
+                } else if (ci >= n - 1 - sideGutter && cj < n - topGutter) {
+                    nx = Math.min(1 - edge, 1 - (sideGutter - 0.55) / n);
+                } else if (inSideGutter) {
+                    nx = px;
+                } else if (!this.isOccupied(Math.floor(px * n), cj)) {
                     nx = px;
                 } else if (!this.isOccupied(ci, Math.floor(py * n))) {
                     ny = py;
@@ -561,7 +600,14 @@ export class SplashSim {
                     this.velX[p] = 0;
                     this.velY[p] = 0;
                 }
-            } else if (py >= gutterBottomY - 0.5 / n && ny < gutterBottomY) {
+            } else if (
+                !inLeftGutter &&
+                !inRightGutter &&
+                nx >= sideGutter / n &&
+                nx <= 1 - sideGutter / n &&
+                py >= gutterBottomY - 0.5 / n &&
+                ny < gutterBottomY
+            ) {
                 const brimJ = n - topGutter - 1;
                 if (brimJ >= 0 && this.isOccupied(ci, brimJ)) {
                     ny = gutterBottomY + 0.2 / n;
@@ -574,7 +620,10 @@ export class SplashSim {
             const fj = Math.min(n - 1, Math.max(0, Math.floor(this.posY[p]! * n)));
             if (this.isOccupied(fi, fj)) {
                 this.posX[p] = px;
-                this.posY[p] = Math.max(py, gutterBottomY + 0.25 / n);
+                this.posY[p] =
+                    inTopGutter && !inLeftGutter && !inRightGutter
+                        ? Math.max(py, gutterBottomY + 0.25 / n)
+                        : py;
                 const ei = Math.min(n - 1, Math.max(0, Math.floor(this.posX[p]! * n)));
                 const ej = Math.min(n - 1, Math.max(0, Math.floor(this.posY[p]! * n)));
                 if (this.isOccupied(ei, ej)) {
@@ -627,8 +676,8 @@ export class SplashSim {
         const top = 1 - 0.35 / n;
         const y = top - this.nextRandom() * ((topGutterCells - 0.7) / n);
         const p = this.count++;
-        this.posX[p] = Math.max(0.02, Math.min(0.98, x));
-        this.posY[p] = Math.max(0.02, Math.min(0.98, y));
+        this.posX[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, x));
+        this.posY[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, y));
         this.velX[p] = (this.nextRandom() - 0.5) * 0.4;
         this.velY[p] = -spawnSpeed - this.nextRandom() * 1.5;
         this.Jp[p] = 1;

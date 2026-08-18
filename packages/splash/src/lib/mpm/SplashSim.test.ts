@@ -172,6 +172,34 @@ describe('SplashSim', () => {
         expect(outside).toBeGreaterThan(20);
     });
 
+    it('flows down a side gutter beside a flush wall', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 2,
+            params: { maxParticles: 800, emitPerColorPerSec: 70, drainPerColorPerSec: 0 }
+        });
+        const n = sim.params.n;
+        const side = sim.params.gutterCells;
+        const top = sim.params.topGutterCells;
+        const wallI = side;
+        const floor = 55;
+        const wallTop = n - top - 1;
+        for (let j = floor; j <= wallTop; j++) {
+            sim.stampCell(wallI, j, 1);
+        }
+        for (let i = wallI; i <= Math.min(n - side - 1, wallI + 45); i++) sim.stampCell(i, floor, 1);
+
+        for (let t = 0; t < 120; t++) sim.stepTick(0.1);
+
+        let inLeftGutterLow = 0;
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            if (i < side && sim.posY[p]! < 0.55) inLeftGutterLow++;
+        }
+        expect(sim.count).toBeGreaterThan(100);
+        expect(inLeftGutterLow).toBeGreaterThan(8);
+    });
+
     it('occupancy blocks particles from entering solid cells', () => {
         const sim = new SplashSim({
             colorCount: 1,
