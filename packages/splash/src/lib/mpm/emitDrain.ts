@@ -2,7 +2,7 @@
  * Spigot emit and hole drain for Splash Soup.
  */
 
-import type { OccupancyFlow } from './occupancyFlow';
+import type { OccupancyFlow } from './occupancy';
 
 export interface EmitDrainParams {
     n: number;

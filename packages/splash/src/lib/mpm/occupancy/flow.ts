@@ -3,7 +3,7 @@
  * wall windows, and gutter seepage. Pure geometry over the occupancy grid.
  */
 
-import { cellIndex, isHoleMouth } from './occupancy';
+import { cellIndex, isHoleMouth } from './grid';
 import { overflowSpillDir as computeOverflowSpillDir } from './overflowSpill';
 
 const WALL_WINDOW_SCAN = 8;

@@ -3,17 +3,22 @@
  * Core loop ported from mls-mpm.js (MIT — see LICENSE.notice.ts).
  * Extensions: occupancy slip walls, multi-spigot emit, hole drains.
  *
- * Occupancy collide / overflow-seepage / emit-drain live in sibling modules;
+ * Occupancy helpers live under `./occupancy/`; emit/drain in `./emitDrain`;
  * MLS P2G/G2P stay here.
  */
 
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { drainHoles, emitFromSpigots, type EmitDrainState } from './emitDrain';
 import { clampJ, taitPressure } from './math';
-import { cellIndex, createEmptyOccupancy, holeCentersForColors, packOccupancyBase64 } from './occupancy';
-import { collideParticleWithOccupancy } from './occupancyCollide';
-import { OccupancyFlow } from './occupancyFlow';
-import { applyOverflowAndSeepage } from './overflowSeepage';
+import {
+    cellIndex,
+    collideParticleWithOccupancy,
+    createEmptyOccupancy,
+    holeCentersForColors,
+    OccupancyFlow,
+    packOccupancyBase64,
+    applyOverflowAndSeepage
+} from './occupancy';
 import { ParticleContact } from './particleContact';
 import { packSoupBase64 } from './pack';
 

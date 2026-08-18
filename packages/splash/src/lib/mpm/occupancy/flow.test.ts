@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellIndex, createEmptyOccupancy, holeCentersForColors } from '$lib/mpm/occupancy';
-import { OccupancyFlow } from '$lib/mpm/occupancyFlow';
+import { cellIndex, createEmptyOccupancy, holeCentersForColors, OccupancyFlow } from '$lib/mpm/occupancy';
 
 const n = 80;
 const gutter = 2;

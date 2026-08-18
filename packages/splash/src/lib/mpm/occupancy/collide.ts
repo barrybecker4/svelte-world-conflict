@@ -2,7 +2,7 @@
  * Particle–occupancy collision and crawlspace resolution.
  */
 
-import type { OccupancyFlow } from './occupancyFlow';
+import type { OccupancyFlow } from './flow';
 
 export interface OccupancyCollideParams {
     n: number;

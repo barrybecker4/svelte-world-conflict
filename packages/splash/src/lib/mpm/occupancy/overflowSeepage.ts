@@ -2,8 +2,8 @@
  * Overflow channel + gutter seepage velocity adjustments.
  */
 
-import type { OccupancyFlow } from './occupancyFlow';
-import { SEEPAGE_MIN_ROW } from './occupancyFlow';
+import type { OccupancyFlow } from './flow';
+import { SEEPAGE_MIN_ROW } from './flow';
 
 export interface OverflowSeepageParams {
     n: number;

@@ -1,6 +1,6 @@
 /** Occupancy grid helpers for Splash structures. */
 
-import { base64ToUint8, uint8ToBase64 } from './base64';
+import { base64ToUint8, uint8ToBase64 } from '../base64';
 
 export function cellIndex(i: number, j: number, n: number): number {
     return i + j * n;
