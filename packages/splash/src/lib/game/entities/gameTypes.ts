@@ -25,7 +25,7 @@ export interface GameSettings {
     matchMinutes?: number;
     renderMethod?: RenderMethod;
     powerRegenPerSec?: number;
-    /** Downward spawn speed (unit-square / sim-second). Lower = denser stream. */
+    /** Stream intensity (scales jet, gravity, and emit/drain rates). */
     spawnSpeed?: number;
     /** Fluid viscosity (higher = more like maple syrup / toothpaste). */
     viscosity?: number;

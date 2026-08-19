@@ -9,7 +9,7 @@ describe('resolveGameplaySettings', () => {
             matchMinutes: 2,
             renderMethod: 'particle',
             powerRegenPerSec: 10,
-            spawnSpeed: 3,
+            spawnSpeed: 0.75,
             viscosity: 0.35,
             maxParticles: 3500,
             gridN: 80
@@ -22,7 +22,7 @@ describe('resolveGameplaySettings', () => {
                 matchMinutes: 4,
                 renderMethod: 'splat-threshold',
                 powerRegenPerSec: 14,
-                spawnSpeed: 6,
+                spawnSpeed: 2,
                 viscosity: 0.1,
                 maxParticles: 5000,
                 gridN: 100
@@ -31,7 +31,7 @@ describe('resolveGameplaySettings', () => {
             matchMinutes: 4,
             renderMethod: 'splat-threshold',
             powerRegenPerSec: 14,
-            spawnSpeed: 6,
+            spawnSpeed: 2,
             viscosity: 0.1,
             maxParticles: 5000,
             gridN: 100
@@ -46,8 +46,8 @@ describe('resolveGameplaySettings', () => {
     });
 
     it('clamps spawn speed to the configured range', () => {
-        expect(resolveGameplaySettings({ spawnSpeed: 1 }).spawnSpeed).toBe(1);
-        expect(resolveGameplaySettings({ spawnSpeed: 99 }).spawnSpeed).toBe(6);
+        expect(resolveGameplaySettings({ spawnSpeed: 0.25 }).spawnSpeed).toBe(0.25);
+        expect(resolveGameplaySettings({ spawnSpeed: 99 }).spawnSpeed).toBe(2);
     });
 
     it('clamps power regen to the configured range', () => {
@@ -64,10 +64,10 @@ describe('resolveGameplaySettings', () => {
     });
 
     it('ignores non-finite spawn speed', () => {
-        expect(resolveGameplaySettings({ spawnSpeed: Number.NaN }).spawnSpeed).toBe(3);
+        expect(resolveGameplaySettings({ spawnSpeed: Number.NaN }).spawnSpeed).toBe(0.75);
         expect(
             resolveGameplaySettings({ spawnSpeed: 'fast' as unknown as number }).spawnSpeed
-        ).toBe(3);
+        ).toBe(0.75);
     });
 
     it('clamps viscosity to the configured range', () => {

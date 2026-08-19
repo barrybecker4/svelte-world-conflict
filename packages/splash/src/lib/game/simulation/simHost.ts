@@ -1,5 +1,5 @@
 import { SplashSim } from '$lib/mpm/SplashSim';
-import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { SPLASH_CONSTANTS, streamSpeedSimParams } from '$lib/game/constants/gameConstants';
 import type { PaintMode } from '$lib/game/constants/gameConstants';
 import type { SplashState } from '$lib/game/entities/gameTypes';
 import { unpackOccupancyBase64 } from '$lib/mpm/occupancy';
@@ -27,6 +27,7 @@ export function ensureHostSim(state: SplashState): SplashSim {
     let sim = hostSims.get(key);
     if (sim) return sim;
 
+    const stream = streamSpeedSimParams(state.settings.spawnSpeed);
     sim = new SplashSim({
         colorCount: state.players.length,
         seed: state.rngSeed,
@@ -38,10 +39,11 @@ export function ensureHostSim(state: SplashState): SplashSim {
             holeRadiusCells: SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
             spigotHalfWidthCells: SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS,
             fixedSubsteps: SPLASH_CONSTANTS.FIXED_SUBSTEPS,
-            spawnSpeed: state.settings.spawnSpeed,
+            spawnSpeed: stream.spawnSpeed,
+            gravity: stream.gravity,
             dynamicViscosity: state.settings.viscosity,
-            emitPerColorPerSec: SPLASH_CONSTANTS.EMIT_PER_COLOR_PER_SEC,
-            drainPerColorPerSec: SPLASH_CONSTANTS.DRAIN_PER_COLOR_PER_SEC
+            emitPerColorPerSec: stream.emitPerColorPerSec,
+            drainPerColorPerSec: stream.drainPerColorPerSec
         }
     });
 

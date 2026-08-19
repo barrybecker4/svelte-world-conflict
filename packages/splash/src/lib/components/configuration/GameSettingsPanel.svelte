@@ -103,7 +103,7 @@
             oninput={e => onSpawnSpeedChange(Number((e.target as HTMLInputElement).value))}
             data-testid="stream-speed-slider"
         />
-        <span>{spawnSpeed}</span>
+        <span>{spawnSpeed.toFixed(2)}</span>
     </div>
     <div class="setting-row">
         <label for="viscosity">Viscosity</label>

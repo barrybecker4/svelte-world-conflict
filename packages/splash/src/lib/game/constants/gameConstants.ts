@@ -37,6 +37,13 @@ export const SPLASH_CONSTANTS = {
     /** MPM substeps per game tick (dt≈1.5e-4 → ~0.007s sim per 0.1s wall). */
     FIXED_SUBSTEPS: 48,
 
+    /**
+     * Gravity at default stream speed (unit-square / sim-second²).
+     * Host sim scales this with spawnSpeed so the Stream speed slider is perceptible
+     * (raw jet velocity alone is dwarfed by gravity).
+     */
+    GRAVITY: -60,
+
     EMIT_PER_COLOR_PER_SEC: 70,
     DRAIN_PER_COLOR_PER_SEC: 70,
 
@@ -51,8 +58,8 @@ export const SPLASH_CONSTANTS = {
         MATCH_MINUTES: { min: 1, max: 5, step: 1, default: 2 },
         RENDER_METHOD: { default: 'particle' as RenderMethod },
         POWER_REGEN_PER_SEC: { min: 2, max: 20, step: 1, default: 10 },
-        /** Downward spawn speed (unit-square / sim-second). Lower = denser stream. */
-        SPAWN_SPEED: { min: 1, max: 6, step: 1, default: 3 },
+        /** Stream intensity: scales jet velocity, gravity, and emit/drain rates. */
+        SPAWN_SPEED: { min: 0.25, max: 2, step: 0.25, default: 0.75 },
         /** MLS-MPM viscosity amount. Higher = stickier syrup (PIC + no-slip), not Cauchy bounce. */
         VISCOSITY: { min: 0, max: 0.8, step: 0.05, default: 0.35 },
         /** Cap on live MLS-MPM particles (higher = denser fluid, more CPU). */
@@ -72,5 +79,24 @@ export const SPLASH_CONSTANTS = {
     /** Per-slot identity colors (hex). Soup uses each active player's color in compact order. */
     PLAYER_COLORS: ['#51B8FF', '#FF6B6B', '#7CFF6B', '#FFD56B'] as const
 } as const;
+
+/**
+ * Map Stream speed slider → sim params that players can actually perceive.
+ * Jet velocity alone is negligible vs gravity; scale fall + volume flow together.
+ */
+export function streamSpeedSimParams(spawnSpeed: number): {
+    spawnSpeed: number;
+    gravity: number;
+    emitPerColorPerSec: number;
+    drainPerColorPerSec: number;
+} {
+    const factor = spawnSpeed / SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED.default;
+    return {
+        spawnSpeed,
+        gravity: SPLASH_CONSTANTS.GRAVITY * factor,
+        emitPerColorPerSec: SPLASH_CONSTANTS.EMIT_PER_COLOR_PER_SEC * factor,
+        drainPerColorPerSec: SPLASH_CONSTANTS.DRAIN_PER_COLOR_PER_SEC * factor
+    };
+}
 
 export type PaintMode = 'build' | 'destroy';

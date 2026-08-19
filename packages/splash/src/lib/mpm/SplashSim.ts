@@ -63,7 +63,7 @@ export const DEFAULT_SPLASH_SIM_PARAMS: SplashSimParams = {
     maxParticles: SPLASH_CONSTANTS.MAX_PARTICLES,
     particleMass: 1,
     vol: 1,
-    gravity: -120,
+    gravity: SPLASH_CONSTANTS.GRAVITY,
     /** Small dt keeps MLS-MPM stable; substeps set wall-clock fall rate. */
     dt: 1.5e-4,
     fixedSubsteps: SPLASH_CONSTANTS.FIXED_SUBSTEPS,
