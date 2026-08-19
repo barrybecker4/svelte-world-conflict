@@ -30,6 +30,8 @@
         onPaintStrokeEnd?: () => void;
         /** Publish local paint cursor for other players (null cell = inactive). */
         onPaintIndicator?: (cell: number | null) => void;
+        /** Bound canvas element for overlay positioning (floating score text). */
+        canvasElement?: HTMLCanvasElement;
     }
 
     let {
@@ -38,10 +40,10 @@
         paintEnabled = false,
         onPaintCells = undefined,
         onPaintStrokeEnd = undefined,
-        onPaintIndicator = undefined
+        onPaintIndicator = undefined,
+        canvasElement = $bindable()
     }: Props = $props();
 
-    let canvasEl: HTMLCanvasElement | undefined = $state();
     let stroking = false;
     let strokeTracker: PaintStrokeTracker = createPaintStrokeTracker();
     let strokeGridN: number = SPLASH_CONSTANTS.GRID_N;
@@ -84,27 +86,27 @@
     }
 
     function handlePointerDown(e: PointerEvent) {
-        if (!paintEnabled || !canvasEl || !onPaintCells) return;
-        canvasEl.setPointerCapture(e.pointerId);
+        if (!paintEnabled || !canvasElement || !onPaintCells) return;
+        canvasElement.setPointerCapture(e.pointerId);
         stroking = true;
-        const hit = pointerToCell(e.clientX, e.clientY, canvasEl, strokeGridN);
+        const hit = pointerToCell(e.clientX, e.clientY, canvasElement, strokeGridN);
         if (!hit) return;
         indicatorEmitter.set(hit.cell);
         emitCells(strokeTracker.begin(hit));
     }
 
     function handlePointerMove(e: PointerEvent) {
-        if (!stroking || !paintEnabled || !canvasEl) return;
-        const hit = pointerToCell(e.clientX, e.clientY, canvasEl, strokeGridN);
+        if (!stroking || !paintEnabled || !canvasElement) return;
+        const hit = pointerToCell(e.clientX, e.clientY, canvasElement, strokeGridN);
         if (!hit) return;
         indicatorEmitter.set(hit.cell);
         emitCells(strokeTracker.move(hit));
     }
 
     function endStroke(e: PointerEvent) {
-        if (!canvasEl) return;
-        if (canvasEl.hasPointerCapture(e.pointerId)) {
-            canvasEl.releasePointerCapture(e.pointerId);
+        if (!canvasElement) return;
+        if (canvasElement.hasPointerCapture(e.pointerId)) {
+            canvasElement.releasePointerCapture(e.pointerId);
         }
         if (!stroking) return;
         stroking = false;
@@ -114,9 +116,9 @@
     }
 
     function handlePointerLeave(e: PointerEvent) {
-        if (!canvasEl) return;
+        if (!canvasElement) return;
         // Captured drags keep moving even off-canvas; ending here would punch holes.
-        if (canvasEl.hasPointerCapture(e.pointerId)) return;
+        if (canvasElement.hasPointerCapture(e.pointerId)) return;
         endStroke(e);
     }
 
@@ -255,7 +257,7 @@
     }
 
     $effect(() => {
-        const canvas = canvasEl;
+        const canvas = canvasElement;
         if (!canvas) return;
 
         const ctx = canvas.getContext('2d');
@@ -296,7 +298,7 @@
 </script>
 
 <canvas
-    bind:this={canvasEl}
+    bind:this={canvasElement}
     class="arena-canvas"
     class:paintable={paintEnabled}
     data-testid="arena-canvas"

@@ -21,6 +21,10 @@
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import {
+        StealFeedbackTracker,
+        holeScreenPosition
+    } from '$lib/client/feedback/stealFeedback';
+    import {
         computeStateUpdateEffects,
         formatCountdownText,
         isPlayerSpectating
@@ -34,9 +38,13 @@
     import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
+    import StealFloatingTexts, {
+        type StealFloatingText
+    } from '$lib/components/arena/StealFloatingTexts.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
+    const FLOATING_TEXT_CLEANUP_MS = 3000;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the splash room worker, run from the repo root:\nnpm run dev -w splash\nThen refresh this page.';
     const OFFLINE_MESSAGE =
@@ -70,6 +78,10 @@
         active: false,
         at: Number.NEGATIVE_INFINITY
     };
+    let arenaCanvas = $state<HTMLCanvasElement | undefined>(undefined);
+    let stealFloatingTexts = $state<StealFloatingText[]>([]);
+    let nextStealTextId = 0;
+    const stealFloatingTextTimers = new Set<ReturnType<typeof setTimeout>>();
 
     const diagnostics = new NetworkDiagnostics();
     let diagEnabled = $state(false);
@@ -80,6 +92,12 @@
     let matchSession: TickRoomMatchSession<SplashAction> | null = null;
     let localSession: LocalSplashSession | null = null;
     let completeInFlight = false;
+
+    const stealFeedback = new StealFeedbackTracker({
+        onEmit: event => {
+            emitStealFloatingText(event.holeIndex, event.amount, event.sourceColorIndex);
+        }
+    });
 
     const isSpectating = $derived(isPlayerSpectating(localSlotIndex, latestState.phase));
     const countdownText = $derived(
@@ -97,6 +115,35 @@
         if (localSlotIndex === null) return 'build' as PaintMode;
         return latestState.seats.find(s => s.slotIndex === localSlotIndex)?.paintMode ?? 'build';
     });
+
+    function emitStealFloatingText(holeIndex: number, amount: number, sourceColorIndex: number) {
+        const canvas = arenaCanvas;
+        if (!canvas || amount <= 0) return;
+
+        const player =
+            latestState.players[sourceColorIndex] ??
+            latestState.players[holeIndex] ??
+            latestState.players[0];
+        const color = player?.color ?? SPLASH_CONSTANTS.PLAYER_COLORS[sourceColorIndex % 4]!;
+        const pos = holeScreenPosition(
+            canvas,
+            holeIndex,
+            latestState.players.length,
+            latestState.settings.gridN
+        );
+        const id = `steal-${nextStealTextId++}`;
+        stealFloatingTexts = [
+            ...stealFloatingTexts,
+            { id, x: pos.x, y: pos.y, text: `+${amount}`, color }
+        ];
+        audioSystem.playSound(SOUNDS.SCORE_TICK);
+
+        const timer = setTimeout(() => {
+            stealFloatingTextTimers.delete(timer);
+            stealFloatingTexts = stealFloatingTexts.filter(t => t.id !== id);
+        }, FLOATING_TEXT_CLEANUP_MS);
+        stealFloatingTextTimers.add(timer);
+    }
 
     function submitAction(action: SplashAction) {
         if (localSession) {
@@ -195,6 +242,7 @@
 
     function handleAuthoritativeUpdate(newState: SplashState, prev: SplashState | null) {
         latestState = newState;
+        stealFeedback.observe(newState);
         if (!prev) {
             if (newState.phase === 'finished') {
                 rememberMatchSettings(newState);
@@ -286,6 +334,9 @@
 
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        for (const timer of stealFloatingTextTimers) clearTimeout(timer);
+        stealFloatingTextTimers.clear();
+        stealFeedback.destroy();
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);
         if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
         localSession?.destroy();
@@ -352,11 +403,13 @@
                         gameState={latestState}
                         {localSlotIndex}
                         paintEnabled={canPaint}
+                        bind:canvasElement={arenaCanvas}
                         onPaintCells={handlePaintCells}
                         onPaintStrokeEnd={handlePaintStrokeEnd}
                         onPaintIndicator={handlePaintIndicator}
                     />
                     <GameHUD gameState={latestState} {localSlotIndex} {countdownText} bind:showResultOverlay />
+                    <StealFloatingTexts texts={stealFloatingTexts} />
                 </div>
             {/snippet}
         </CollapsibleSidePanel>

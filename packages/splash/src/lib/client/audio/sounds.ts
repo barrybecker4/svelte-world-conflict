@@ -3,7 +3,8 @@ import { VOLUME_LEVELS } from 'multiplayer-framework/shared';
 
 export const SOUNDS = {
     VICTORY: 'victory',
-    CLICK: 'click'
+    CLICK: 'click',
+    SCORE_TICK: 'score_tick'
 } as const;
 
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
@@ -29,5 +30,14 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         frequencies: [{ t: 0, p: 880, d: 0.5 }],
         volume: VOLUME_LEVELS.UI,
         length: 0.08
+    },
+    [SOUNDS.SCORE_TICK]: {
+        type: 'note',
+        frequencies: [
+            { t: 0, p: 660, d: 0.8 },
+            { t: 0.04, p: 880, d: 1.1 }
+        ],
+        volume: VOLUME_LEVELS.EFFECT,
+        length: 0.16
     }
 };
