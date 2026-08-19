@@ -25,7 +25,7 @@
 
 ## Technical
 
-- **SplashState**: `gameId`, `players` (stealVolume/ownDrained), `seats` (power/paintMode), `fluid` `{soupB64, occupancyB64, particleCount}`, `settings` `{matchMinutes, renderMethod, spawnSpeed, viscosity}`, phase `countdown|playing|finished`, `winnerSlotIndices`. Host SplashSim is keyed by `gameId` (off-state; not persisted as `simPersist`).
+- **SplashState**: `gameId`, `players` (stealVolume/ownDrained), `seats` (power/paintMode/paintIndicator), `fluid` `{soupB64, occupancyB64, particleCount}`, `settings` `{matchMinutes, renderMethod, spawnSpeed, viscosity}`, phase `countdown|playing|finished`, `winnerSlotIndices`. Host SplashSim is keyed by `gameId` (off-state; not persisted as `simPersist`).
 - **Actions**: `paint`, `setPaintMode`, `tickFrame` (optional soup snapshot), `resign`, `idleTimeout`.
 - **Grid**: `GRID_N=80`, `TICK_MS=100` (10 Hz), `MAX_PLAYERS=4`.
 - Particle contact keeps soup at ~1-cell rest spacing so piles occupy volume and overflow (Jp-based Tait pressure does not see packing density). Side gutters use the same rest. A wall window next to a packed gutter flows into the emptier room; seepage still pulls a full basin into an empty gutter. Open basins are not vacuumed into the gutter. Only a floor that seals continuously to a gutter is blocked underneath, so a thick wall lip or staircase is not treated as a sealed crawlspace.

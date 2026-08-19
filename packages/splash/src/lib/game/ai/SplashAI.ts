@@ -37,6 +37,13 @@ export function processSplashAI(state: SplashState, sim: SplashSim): void {
         if (!cfg) {
             throw new Error(`Unknown AI difficulty: ${player.difficulty}`);
         }
+
+        // Clear until this tick paints — clients see AI pens/erasers only while active.
+        const seat = state.seats.find(s => s.slotIndex === player.slotIndex);
+        if (seat?.paintIndicator) {
+            seat.paintIndicator.active = false;
+        }
+
         const r = nextStateRandom(state);
         if (r > cfg.paintChance) continue;
 

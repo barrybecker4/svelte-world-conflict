@@ -31,6 +31,23 @@ export function parseClientAction(raw: unknown): SplashAction | null {
     if (type === 'setPaintMode' && isPaintMode(action.mode)) {
         return { type: 'setPaintMode', slotIndex, mode: action.mode };
     }
+    if (
+        type === 'setPaintIndicator' &&
+        isPaintMode(action.mode) &&
+        typeof action.cell === 'number' &&
+        Number.isInteger(action.cell) &&
+        action.cell >= 0 &&
+        action.cell < MAX_CELL &&
+        typeof action.active === 'boolean'
+    ) {
+        return {
+            type: 'setPaintIndicator',
+            slotIndex,
+            mode: action.mode,
+            cell: action.cell,
+            active: action.active
+        };
+    }
 
     return null;
 }

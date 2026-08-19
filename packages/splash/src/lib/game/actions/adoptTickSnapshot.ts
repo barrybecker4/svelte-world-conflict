@@ -58,6 +58,26 @@ export function adoptTickSnapshot(state: SplashState, action: TickFrameAction): 
         }
     }
 
+    if (action.paintIndicators) {
+        if (action.paintIndicators.length < state.players.length) {
+            throw new Error(
+                `paintIndicators length ${action.paintIndicators.length} < players ${state.players.length}`
+            );
+        }
+        for (let i = 0; i < state.players.length; i++) {
+            const player = state.players[i];
+            const indicator = action.paintIndicators[i];
+            if (!player || !indicator) continue;
+            const seat = state.seats.find(s => s.slotIndex === player.slotIndex);
+            if (!seat) continue;
+            seat.paintIndicator = {
+                cell: indicator.cell,
+                mode: indicator.mode,
+                active: indicator.active
+            };
+        }
+    }
+
     if (action.winnerSlotIndices) {
         state.winnerSlotIndices = action.winnerSlotIndices;
     }

@@ -66,7 +66,19 @@ describe('SplashAI', () => {
         state.players[1]!.difficulty = 'hard';
         // hard paintChance 0.75 — seed rng until it paints, or call with forced path via color check
         expect(sim.holeCenters[1]).toBe(centers[1]);
-        processSplashAI(state, sim);
+
+        let painted = false;
+        for (let attempt = 0; attempt < 40 && !painted; attempt++) {
+            processSplashAI(state, sim);
+            const seat = state.seats.find(s => s.slotIndex === 2);
+            if (seat?.paintIndicator.active) {
+                painted = true;
+                expect(seat.paintIndicator.mode === 'build' || seat.paintIndicator.mode === 'destroy').toBe(
+                    true
+                );
+            }
+        }
+        expect(painted).toBe(true);
         clearHostSim(state);
     });
 

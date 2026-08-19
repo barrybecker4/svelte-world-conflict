@@ -10,6 +10,7 @@ import type {
     SplashState
 } from '$lib/game/entities/gameTypes';
 import { packOccupancyBase64, createEmptyOccupancy } from '$lib/mpm/occupancy';
+import { inactivePaintIndicator } from '$lib/game/rendering/paintIndicators';
 
 function clamp(v: number, min: number, max: number): number {
     return Math.max(min, Math.min(max, v));
@@ -63,7 +64,8 @@ function buildSeats(players: Player[]): SeatRuntime[] {
     return players.map(p => ({
         slotIndex: p.slotIndex,
         power: SPLASH_CONSTANTS.POWER_MAX,
-        paintMode: 'build' as const
+        paintMode: 'build' as const,
+        paintIndicator: inactivePaintIndicator('build')
     }));
 }
 

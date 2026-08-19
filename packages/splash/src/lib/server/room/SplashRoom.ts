@@ -50,6 +50,18 @@ export const SplashRoom = defineTickRoomDurableObject<
         if (record.status === 'ACTIVE' && !record.playMode) {
             record.playMode = resolvePlayMode(record.players);
         }
+        // Older ACTIVE matches may predate paintIndicator on seats.
+        if (record.gameState?.seats) {
+            for (const seat of record.gameState.seats) {
+                if (!seat.paintIndicator) {
+                    seat.paintIndicator = {
+                        cell: 0,
+                        mode: seat.paintMode ?? 'build',
+                        active: false
+                    };
+                }
+            }
+        }
     },
     onGameCompleted: async ({ record, env }) => {
         await GameStatsService.createFromKv(env.SPLASH_KV).recordGameCompleted(record);

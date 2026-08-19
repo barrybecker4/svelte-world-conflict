@@ -9,11 +9,24 @@ export type SplashAction =
           stealByColor?: number[];
           ownDrainedByColor?: number[];
           powerBySlot?: number[];
+          /** Parallel to `players` order: seat paint cursors (incl. AI). */
+          paintIndicators?: Array<{
+              cell: number;
+              mode: PaintMode;
+              active: boolean;
+          }>;
           phase?: 'countdown' | 'playing' | 'finished';
           winnerSlotIndices?: number[];
       }
     | { type: 'paint'; slotIndex: number; mode: PaintMode; cells: number[] }
     | { type: 'setPaintMode'; slotIndex: number; mode: PaintMode }
+    | {
+          type: 'setPaintIndicator';
+          slotIndex: number;
+          mode: PaintMode;
+          cell: number;
+          active: boolean;
+      }
     | { type: 'resign'; slotIndex: number }
     | { type: 'idleTimeout' };
 

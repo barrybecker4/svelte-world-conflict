@@ -17,6 +17,72 @@ describe('parseClientAction', () => {
         });
     });
 
+    it('accepts setPaintIndicator', () => {
+        expect(
+            parseClientAction({
+                type: 'setPaintIndicator',
+                slotIndex: 0,
+                mode: 'build',
+                cell: 42,
+                active: true
+            })
+        ).toEqual({
+            type: 'setPaintIndicator',
+            slotIndex: 0,
+            mode: 'build',
+            cell: 42,
+            active: true
+        });
+    });
+
+    it('rejects invalid setPaintIndicator payloads', () => {
+        expect(
+            parseClientAction({
+                type: 'setPaintIndicator',
+                slotIndex: 0,
+                mode: 'build',
+                cell: -1,
+                active: true
+            })
+        ).toBeNull();
+        expect(
+            parseClientAction({
+                type: 'setPaintIndicator',
+                slotIndex: 0,
+                mode: 'build',
+                cell: SPLASH_CONSTANTS.GRID_N * SPLASH_CONSTANTS.GRID_N,
+                active: true
+            })
+        ).toBeNull();
+        expect(
+            parseClientAction({
+                type: 'setPaintIndicator',
+                slotIndex: 0,
+                mode: 'build',
+                cell: 1.5,
+                active: true
+            })
+        ).toBeNull();
+        expect(
+            parseClientAction({
+                type: 'setPaintIndicator',
+                slotIndex: 0,
+                mode: 'smash',
+                cell: 1,
+                active: true
+            })
+        ).toBeNull();
+        expect(
+            parseClientAction({
+                type: 'setPaintIndicator',
+                slotIndex: 0,
+                mode: 'build',
+                cell: 1,
+                active: 'yes'
+            })
+        ).toBeNull();
+    });
+
     it('rejects empty cells, out-of-range cells, and non-integers', () => {
         expect(
             parseClientAction({ type: 'paint', slotIndex: 0, mode: 'build', cells: [] })

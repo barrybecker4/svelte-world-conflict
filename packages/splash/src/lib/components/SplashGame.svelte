@@ -65,6 +65,11 @@
     let diagUpdateInterval: ReturnType<typeof setInterval> | null = null;
     let handleDiagKey: ((e: KeyboardEvent) => void) | null = null;
     const paintSendBuffer = createPaintSendBuffer(SPLASH_CONSTANTS.INPUT_SEND_INTERVAL_MS);
+    let lastIndicatorSent: { cell: number; active: boolean; at: number } = {
+        cell: -1,
+        active: false,
+        at: Number.NEGATIVE_INFINITY
+    };
 
     const diagnostics = new NetworkDiagnostics();
     let diagEnabled = $state(false);
@@ -119,6 +124,8 @@
             mode: localPaintMode,
             cells
         });
+        // Keep remote indicators in sync even if dedicated indicator events are sparse.
+        submitPaintIndicator(cells[cells.length - 1]!);
     }
 
     function handlePaintCells(cells: number[]) {
@@ -130,8 +137,41 @@
     function handlePaintStrokeEnd() {
         const batch = paintSendBuffer.flush();
         paintSendBuffer.reset();
-        if (!canPaint || !batch) return;
-        submitPaintCells(batch);
+        if (batch && canPaint) submitPaintCells(batch);
+        submitPaintIndicator(null);
+    }
+
+    function submitPaintIndicator(cell: number | null) {
+        if (localSlotIndex === null) return;
+        const active = cell !== null && canPaint;
+        const resolvedCell = cell ?? lastIndicatorSent.cell;
+        if (resolvedCell < 0 && !active) return;
+        const now = performance.now();
+        if (
+            active &&
+            lastIndicatorSent.active &&
+            lastIndicatorSent.cell === resolvedCell &&
+            now - lastIndicatorSent.at < SPLASH_CONSTANTS.INPUT_SEND_INTERVAL_MS
+        ) {
+            return;
+        }
+        if (!active && !lastIndicatorSent.active) return;
+        lastIndicatorSent = {
+            cell: Math.max(0, resolvedCell),
+            active,
+            at: now
+        };
+        submitAction({
+            type: 'setPaintIndicator',
+            slotIndex: localSlotIndex,
+            mode: localPaintMode,
+            cell: lastIndicatorSent.cell,
+            active
+        });
+    }
+
+    function handlePaintIndicator(cell: number | null) {
+        submitPaintIndicator(cell);
     }
 
     function handleSetPaintMode(mode: PaintMode) {
@@ -306,6 +346,7 @@
                         paintEnabled={canPaint}
                         onPaintCells={handlePaintCells}
                         onPaintStrokeEnd={handlePaintStrokeEnd}
+                        onPaintIndicator={handlePaintIndicator}
                     />
                     <GameHUD gameState={latestState} {localSlotIndex} {countdownText} bind:showResultOverlay />
                 </div>

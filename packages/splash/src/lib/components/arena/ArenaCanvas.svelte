@@ -8,6 +8,7 @@
         pointerToCell,
         type PaintStrokeTracker
     } from '$lib/client/input/paintInput';
+    import { createPaintIndicatorEmitter } from '$lib/client/input/paintIndicatorInput';
     import {
         renderFluid,
         type RenderBuffers
@@ -16,6 +17,10 @@
         soupPaletteFromPlayers,
         spigotColorFromPlayer
     } from '$lib/game/rendering/playerVisuals';
+    import {
+        drawPaintIndicators,
+        visiblePaintIndicators
+    } from '$lib/game/rendering/paintIndicators';
 
     interface Props {
         gameState: SplashState;
@@ -23,6 +28,8 @@
         paintEnabled?: boolean;
         onPaintCells?: (cells: number[]) => void;
         onPaintStrokeEnd?: () => void;
+        /** Publish local paint cursor for other players (null cell = inactive). */
+        onPaintIndicator?: (cell: number | null) => void;
     }
 
     let {
@@ -30,22 +37,40 @@
         localSlotIndex,
         paintEnabled = false,
         onPaintCells = undefined,
-        onPaintStrokeEnd = undefined
+        onPaintStrokeEnd = undefined,
+        onPaintIndicator = undefined
     }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
     let stroking = false;
     let strokeTracker: PaintStrokeTracker = createPaintStrokeTracker();
     let renderBuffers: RenderBuffers | null = null;
+    /** Live local stroke cell for immediate pen/eraser draw (before room echo). */
+    let liveLocalCell: number | null = null;
 
-    const live: { gameState: SplashState | null; localSlotIndex: number | null } = {
+    const live: {
+        gameState: SplashState | null;
+        localSlotIndex: number | null;
+        onPaintIndicator?: (cell: number | null) => void;
+        liveLocalCell: number | null;
+    } = {
         gameState: null,
-        localSlotIndex: null
+        localSlotIndex: null,
+        onPaintIndicator: undefined,
+        liveLocalCell: null
     };
+
+    const indicatorEmitter = createPaintIndicatorEmitter(cell => {
+        liveLocalCell = cell;
+        live.liveLocalCell = cell;
+        live.onPaintIndicator?.(cell);
+    });
 
     $effect(() => {
         live.gameState = gameState;
         live.localSlotIndex = localSlotIndex;
+        live.onPaintIndicator = onPaintIndicator;
+        live.liveLocalCell = liveLocalCell;
     });
 
     function emitCells(cells: number[]) {
@@ -59,6 +84,7 @@
         stroking = true;
         const hit = pointerToCell(e.clientX, e.clientY, canvasEl);
         if (!hit) return;
+        indicatorEmitter.set(hit.cell);
         emitCells(strokeTracker.begin(hit));
     }
 
@@ -66,6 +92,7 @@
         if (!stroking || !paintEnabled || !canvasEl) return;
         const hit = pointerToCell(e.clientX, e.clientY, canvasEl);
         if (!hit) return;
+        indicatorEmitter.set(hit.cell);
         emitCells(strokeTracker.move(hit));
     }
 
@@ -77,6 +104,7 @@
         if (!stroking) return;
         stroking = false;
         strokeTracker.end();
+        indicatorEmitter.set(null);
         onPaintStrokeEnd?.();
     }
 
@@ -85,6 +113,26 @@
         // Captured drags keep moving even off-canvas; ending here would punch holes.
         if (canvasEl.hasPointerCapture(e.pointerId)) return;
         endStroke(e);
+    }
+
+    function indicatorsForFrame(state: SplashState): ReturnType<typeof visiblePaintIndicators> {
+        const fromState = visiblePaintIndicators(state.seats, state.players);
+        const localSlot = live.localSlotIndex;
+        const localCell = live.liveLocalCell;
+        if (localSlot === null || localCell === null) return fromState;
+
+        const player = state.players.find(p => p.slotIndex === localSlot);
+        if (!player) return fromState;
+        const mode =
+            state.seats.find(s => s.slotIndex === localSlot)?.paintMode ?? 'build';
+        const withoutLocal = fromState.filter(ind => ind.slotIndex !== localSlot);
+        withoutLocal.push({
+            slotIndex: localSlot,
+            color: player.color,
+            cell: localCell,
+            mode
+        });
+        return withoutLocal;
     }
 
     function drawFrame(ctx: CanvasRenderingContext2D, state: SplashState, w: number, h: number) {
@@ -171,7 +219,7 @@
         ctx.lineTo(w, topGutter * cellH);
         ctx.stroke();
 
-        void live.localSlotIndex;
+        drawPaintIndicators(ctx, indicatorsForFrame(state), w, h, n);
     }
 
     $effect(() => {

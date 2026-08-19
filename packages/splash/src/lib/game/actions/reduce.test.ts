@@ -31,7 +31,7 @@ function players(): Player[] {
 
 afterEach(() => {
     // Best-effort: clear any sims created during tests via known gameIds
-    for (const id of ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10']) {
+    for (const id of ['t1', 't2', 't3', 't4', 't5', 't6', 't6b', 't7', 't8', 't9', 't10']) {
         clearHostSim(createInitialState(id, players(), { matchMinutes: 1 }));
     }
 });
@@ -75,11 +75,17 @@ describe('reduceSplash', () => {
         state.phase = 'playing';
         state.players[0]!.stealVolume = 5;
         state.fluid.soupB64 = 'abc';
+        state.seats[1]!.paintIndicator = { cell: 99, mode: 'destroy', active: true };
         const decorated = decorateSplashTickAction(state, { type: 'tickFrame' });
         expect(decorated.type).toBe('tickFrame');
         if (decorated.type === 'tickFrame') {
             expect(decorated.soupB64).toBe('abc');
             expect(decorated.stealByColor?.[0]).toBe(5);
+            expect(decorated.paintIndicators?.[1]).toEqual({
+                cell: 99,
+                mode: 'destroy',
+                active: true
+            });
         }
     });
 
@@ -94,10 +100,19 @@ describe('reduceSplash', () => {
             stealByColor: [9, 1],
             ownDrainedByColor: [2, 3],
             powerBySlot: [80, 90],
+            paintIndicators: [
+                { cell: 0, mode: 'build', active: false },
+                { cell: 55, mode: 'build', active: true }
+            ],
             phase: 'playing'
         });
         expect(state.players[0]!.stealVolume).toBe(9);
         expect(state.seats[0]!.power).toBe(80);
+        expect(state.seats[1]!.paintIndicator).toEqual({
+            cell: 55,
+            mode: 'build',
+            active: true
+        });
     });
 
     it('resolves winners by steal then own-drained', () => {
@@ -115,22 +130,50 @@ describe('reduceSplash', () => {
         expect(state.seats[0]!.paintMode).toBe('destroy');
     });
 
-    it('resign excludes the resigner even when they lead', () => {
+    it('setPaintIndicator updates and clears seat indicator', () => {
+        const state = createInitialState('t6b', players(), { matchMinutes: 1 });
+        reduceSplash(state, {
+            type: 'setPaintIndicator',
+            slotIndex: 0,
+            mode: 'destroy',
+            cell: 123,
+            active: true
+        });
+        expect(state.seats[0]!.paintIndicator).toEqual({
+            cell: 123,
+            mode: 'destroy',
+            active: true
+        });
+        reduceSplash(state, {
+            type: 'setPaintIndicator',
+            slotIndex: 0,
+            mode: 'destroy',
+            cell: 123,
+            active: false
+        });
+        expect(state.seats[0]!.paintIndicator.active).toBe(false);
+    });
+
+    it('resign excludes the resigner and clears paint indicators', () => {
         const state = createInitialState('t7', players(), { matchMinutes: 1 });
+        state.seats[0]!.paintIndicator = { cell: 9, mode: 'build', active: true };
         state.players[0]!.stealVolume = 100;
         state.players[1]!.stealVolume = 1;
         reduceSplash(state, { type: 'resign', slotIndex: 0 });
         expect(state.phase).toBe('finished');
         expect(state.winnerSlotIndices).toEqual([1]);
+        expect(state.seats[0]!.paintIndicator.active).toBe(false);
         expect(getHostSim(state)).toBeUndefined();
     });
 
-    it('idleTimeout finishes with current winners', () => {
+    it('idleTimeout finishes with current winners and clears indicators', () => {
         const state = createInitialState('t8', players(), { matchMinutes: 1 });
+        state.seats[0]!.paintIndicator = { cell: 4, mode: 'build', active: true };
         state.players[0]!.stealVolume = 3;
         reduceSplash(state, { type: 'idleTimeout' });
         expect(state.phase).toBe('finished');
         expect(state.winnerSlotIndices).toEqual([0]);
+        expect(state.seats[0]!.paintIndicator.active).toBe(false);
     });
 
     it('paints occupancy without host sim', () => {

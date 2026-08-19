@@ -51,10 +51,18 @@ export interface PendingGameData {
     createdAt: number;
 }
 
+/** Transient build/destroy cursor shown to other human players. */
+export interface PaintIndicator {
+    cell: number;
+    mode: PaintMode;
+    active: boolean;
+}
+
 export interface SeatRuntime {
     slotIndex: number;
     power: number;
     paintMode: PaintMode;
+    paintIndicator: PaintIndicator;
 }
 
 /** Wire-facing fluid render state (packed). Full MPM lives off-state on the host. */
