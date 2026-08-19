@@ -7,6 +7,16 @@ import { cellIndex } from '$lib/mpm/occupancy';
 import { nextStateRandom } from '$lib/game/ai/stateRng';
 import { DIFFICULTY } from '$lib/game/ai/aiDifficultyConfig';
 
+/** Tracks per-seat rebuild state: cooldown, occupancy trend, and ramp variation seed. */
+const rebuildState = new Map<
+    string,
+    { cooldownUntil: number; lastOccupancy: number; rampOffset: number; rampPhase: number }
+>();
+
+function seatKey(gameId: string, slotIndex: number): string {
+    return `${gameId}:${slotIndex}`;
+}
+
 export function colorIndexForSlot(state: SplashState, slotIndex: number): number {
     const idx = state.players.findIndex(p => p.slotIndex === slotIndex);
     if (idx < 0) {
@@ -28,6 +38,8 @@ function pushIfPaintable(
 }
 
 export function processSplashAI(state: SplashState, sim: SplashSim): void {
+    const totalOccupancy = sim.occupancy.reduce((s, v) => s + v, 0);
+
     for (const player of state.players) {
         if (!player.isAI || state.phase !== 'playing') continue;
         if (!player.difficulty) {
@@ -39,6 +51,26 @@ export function processSplashAI(state: SplashState, sim: SplashSim): void {
         }
 
         const seat = state.seats.find(s => s.slotIndex === player.slotIndex);
+        const key = seatKey(state.gameId, player.slotIndex);
+        let rs = rebuildState.get(key);
+        if (!rs) {
+            rs = { cooldownUntil: 0, lastOccupancy: totalOccupancy, rampOffset: 0, rampPhase: 0 };
+            rebuildState.set(key, rs);
+        }
+
+        // Detect occupancy drop (player destroyed AI cells) → start cooldown + pick new ramp jitter.
+        if (totalOccupancy < rs.lastOccupancy && cfg.rebuildCooldownTicks > 0) {
+            rs.cooldownUntil = state.tick + cfg.rebuildCooldownTicks;
+            rs.rampOffset = Math.round((nextStateRandom(state) * 2 - 1) * cfg.rampJitter);
+            rs.rampPhase = Math.floor(nextStateRandom(state) * 1024);
+        }
+        rs.lastOccupancy = totalOccupancy;
+
+        // During cooldown, hide the indicator and skip painting.
+        if (state.tick < rs.cooldownUntil) {
+            if (seat?.paintIndicator) seat.paintIndicator.active = false;
+            continue;
+        }
 
         const r = nextStateRandom(state);
         if (r > cfg.paintChance) {
@@ -49,11 +81,24 @@ export function processSplashAI(state: SplashState, sim: SplashSim): void {
             continue;
         }
 
+        // Pick a fresh ramp offset each full cycle so the path feels varied.
+        if (cfg.rampJitter > 0 && state.tick % 40 === 0) {
+            rs.rampOffset = Math.round((nextStateRandom(state) * 2 - 1) * cfg.rampJitter);
+            rs.rampPhase = Math.floor(nextStateRandom(state) * 1024);
+        }
+
         const destroy = nextStateRandom(state) < cfg.destroyChance;
         if (destroy && cfg.preferSteal) {
             eraseTowardStolen(state, sim, player.slotIndex, cfg.cellsPerTick);
         } else if (cfg.preferSteal) {
-            buildDiagonalSteal(state, sim, player.slotIndex, cfg.cellsPerTick);
+            buildDiagonalSteal(
+                state,
+                sim,
+                player.slotIndex,
+                cfg.cellsPerTick,
+                rs.rampOffset,
+                rs.rampPhase
+            );
         } else {
             defendColumn(state, sim, player.slotIndex, cfg.cellsPerTick);
         }
@@ -86,7 +131,9 @@ function buildDiagonalSteal(
     state: SplashState,
     sim: SplashSim,
     slotIndex: number,
-    cellsPerTick: number
+    cellsPerTick: number,
+    rampOffset = 0,
+    rampPhase = 0
 ): void {
     const n = SPLASH_CONSTANTS.GRID_N;
     const color = colorIndexForSlot(state, slotIndex);
@@ -116,6 +163,8 @@ function buildDiagonalSteal(
     const bottomY = 4;
     const rampLen = Math.max(1, topY - bottomY);
     const rampSide = Math.sign(myHole - fromX) || 1;
+    // Never shift the catch point toward our own stream side (prevents self-sabotage).
+    const safeRampOffset = rampSide > 0 ? Math.min(0, rampOffset) : Math.max(0, rampOffset);
     const pushUnique = (i: number, j: number): void => {
         if (!canPaintSplashCell(i, j, sim.holeCenters)) return;
         const idx = cellIndex(i, j, n);
@@ -126,17 +175,18 @@ function buildDiagonalSteal(
 
     // Build a wider catch lip under the target spigot so the stream is intercepted.
     for (let dx = -2; dx <= 2; dx++) {
-        pushUnique(fromX + dx, topY);
+        pushUnique(fromX + dx + safeRampOffset, topY);
     }
     for (let dx = -1; dx <= 1; dx++) {
-        pushUnique(fromX + dx, topY - 1);
+        pushUnique(fromX + dx + safeRampOffset, topY - 1);
     }
 
     for (let k = 0; k < cellsPerTick; k++) {
-        const t = (state.tick + k) % rampLen;
+        const t = (state.tick + rampPhase + k) % rampLen;
         const j = topY - t;
         // fromX (opponent spigot) is at the top; myHole is at the bottom
-        const i = Math.round(fromX + ((myHole - fromX) * (topY - j)) / rampLen);
+        const frac = (topY - j) / rampLen;
+        const i = Math.round(fromX + safeRampOffset * (1 - frac) + (myHole - fromX) * frac);
         // Two-cell-wide diagonal increases interception and carries flow toward our hole.
         pushUnique(i, j);
         pushUnique(i - rampSide, j);
