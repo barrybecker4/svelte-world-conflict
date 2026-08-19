@@ -34,6 +34,10 @@ export function resolveGameplaySettings(settings: GameSettings = {}): GameplaySe
     return {
         matchMinutes,
         renderMethod,
+        powerRegenPerSec: clampFinite(
+            settings.powerRegenPerSec,
+            SPLASH_CONSTANTS.CONFIG.POWER_REGEN_PER_SEC
+        ),
         spawnSpeed: clampFinite(settings.spawnSpeed, SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED),
         viscosity: clampFinite(settings.viscosity, SPLASH_CONSTANTS.CONFIG.VISCOSITY)
     };

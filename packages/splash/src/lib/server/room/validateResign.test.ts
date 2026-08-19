@@ -41,7 +41,13 @@ function record(phase: SplashState['phase'], withPlayer = true): GameRecord {
             seats: [],
             actionSeq: 0,
             tick: 0,
-            settings: { matchMinutes: 2, renderMethod: 'particle', spawnSpeed: 3, viscosity: 0.35 },
+            settings: {
+                matchMinutes: 2,
+                renderMethod: 'particle',
+                powerRegenPerSec: 10,
+                spawnSpeed: 3,
+                viscosity: 0.35
+            },
             matchStartedAt: null,
             matchEndsAt: null,
             countdownEndsAt: null,

@@ -24,6 +24,7 @@ export interface PlayerSlot {
 export interface GameSettings {
     matchMinutes?: number;
     renderMethod?: RenderMethod;
+    powerRegenPerSec?: number;
     /** Downward spawn speed (unit-square / sim-second). Lower = denser stream. */
     spawnSpeed?: number;
     /** Fluid viscosity (higher = more like maple syrup / toothpaste). */
@@ -33,6 +34,7 @@ export interface GameSettings {
 export interface GameplaySettings {
     matchMinutes: number;
     renderMethod: RenderMethod;
+    powerRegenPerSec: number;
     spawnSpeed: number;
     viscosity: number;
 }

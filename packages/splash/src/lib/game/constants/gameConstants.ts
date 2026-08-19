@@ -42,14 +42,15 @@ export const SPLASH_CONSTANTS = {
 
     POWER_MAX: 100,
     POWER_RECHARGE_PER_SEC: 10,
-    BUILD_COST_PER_CELL: 1,
-    DESTROY_COST_PER_CELL: 1.25,
+    BUILD_COST_PER_CELL: 2,
+    DESTROY_COST_PER_CELL: 2.5,
 
     COUNTDOWN_SECONDS: 3,
 
     CONFIG: {
         MATCH_MINUTES: { min: 1, max: 5, step: 1, default: 2 },
         RENDER_METHOD: { default: 'particle' as RenderMethod },
+        POWER_REGEN_PER_SEC: { min: 2, max: 20, step: 1, default: 10 },
         /** Downward spawn speed (unit-square / sim-second). Lower = denser stream. */
         SPAWN_SPEED: { min: 1, max: 6, step: 1, default: 3 },
         /** MLS-MPM viscosity amount. Higher = stickier syrup (PIC + no-slip), not Cauchy bounce. */

@@ -26,6 +26,7 @@
             settings: {
                 matchMinutes: number;
                 renderMethod: RenderMethod;
+                powerRegenPerSec: number;
                 spawnSpeed: number;
                 viscosity: number;
             };
@@ -37,6 +38,7 @@
     let playerSlots: PlayerSlot[] = $state([]);
     let matchMinutes = $state<number>(cfg.MATCH_MINUTES.default);
     let renderMethod = $state<RenderMethod>(cfg.RENDER_METHOD.default);
+    let powerRegenPerSec = $state<number>(cfg.POWER_REGEN_PER_SEC.default);
     let spawnSpeed = $state<number>(cfg.SPAWN_SPEED.default);
     let viscosity = $state<number>(cfg.VISCOSITY.default);
     let isInitialLoad = $state(true);
@@ -48,6 +50,12 @@
             if (savedConfig.playerSlots?.length) playerSlots = savedConfig.playerSlots;
             if (savedConfig.matchMinutes != null) matchMinutes = savedConfig.matchMinutes;
             if (isRenderMethod(savedConfig.renderMethod)) renderMethod = savedConfig.renderMethod;
+            if (
+                typeof savedConfig.powerRegenPerSec === 'number' &&
+                Number.isFinite(savedConfig.powerRegenPerSec)
+            ) {
+                powerRegenPerSec = savedConfig.powerRegenPerSec;
+            }
             if (
                 typeof savedConfig.spawnSpeed === 'number' &&
                 Number.isFinite(savedConfig.spawnSpeed)
@@ -78,6 +86,7 @@
             playerSlots,
             matchMinutes,
             renderMethod,
+            powerRegenPerSec,
             spawnSpeed,
             viscosity
         });
@@ -105,7 +114,7 @@
     function createGame() {
         onGameCreated?.({
             playerSlots,
-            settings: { matchMinutes, renderMethod, spawnSpeed, viscosity }
+            settings: { matchMinutes, renderMethod, powerRegenPerSec, spawnSpeed, viscosity }
         });
     }
 </script>
@@ -126,10 +135,12 @@
                     <GameSettingsPanel
                         {matchMinutes}
                         {renderMethod}
+                        {powerRegenPerSec}
                         {spawnSpeed}
                         {viscosity}
                         onMatchMinutesChange={v => (matchMinutes = v)}
                         onRenderMethodChange={v => (renderMethod = v)}
+                        onPowerRegenPerSecChange={v => (powerRegenPerSec = v)}
                         onSpawnSpeedChange={v => (spawnSpeed = v)}
                         onViscosityChange={v => (viscosity = v)}
                     />

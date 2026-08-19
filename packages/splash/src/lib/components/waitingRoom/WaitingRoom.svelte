@@ -63,6 +63,11 @@
             }
             const minutes = s.matchMinutes ?? cfg.MATCH_MINUTES.default;
             const method = isRenderMethod(s.renderMethod) ? s.renderMethod : cfg.RENDER_METHOD.default;
+            const powerCfg = cfg.POWER_REGEN_PER_SEC;
+            const powerRegenPerSec =
+                typeof s.powerRegenPerSec === 'number' && Number.isFinite(s.powerRegenPerSec)
+                    ? Math.max(powerCfg.min, Math.min(powerCfg.max, s.powerRegenPerSec))
+                    : powerCfg.default;
             const speedCfg = cfg.SPAWN_SPEED;
             const speed =
                 typeof s.spawnSpeed === 'number' && Number.isFinite(s.spawnSpeed)
@@ -75,7 +80,7 @@
                     : viscCfg.default;
             return {
                 prefix: 'Match',
-                text: `${minutes} min · ${renderMethodLabel(method)} · Speed ${speed} · Visc ${viscosity.toFixed(2)}`
+                text: `${minutes} min · ${renderMethodLabel(method)} · Pwr ${powerRegenPerSec}/s · Speed ${speed} · Visc ${viscosity.toFixed(2)}`
             };
         },
         copy: {

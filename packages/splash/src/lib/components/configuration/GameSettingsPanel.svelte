@@ -8,10 +8,12 @@
     interface Props {
         matchMinutes: number;
         renderMethod: RenderMethod;
+        powerRegenPerSec: number;
         spawnSpeed: number;
         viscosity: number;
         onMatchMinutesChange: (v: number) => void;
         onRenderMethodChange: (v: RenderMethod) => void;
+        onPowerRegenPerSecChange: (v: number) => void;
         onSpawnSpeedChange: (v: number) => void;
         onViscosityChange: (v: number) => void;
     }
@@ -19,15 +21,18 @@
     let {
         matchMinutes,
         renderMethod,
+        powerRegenPerSec,
         spawnSpeed,
         viscosity,
         onMatchMinutesChange,
         onRenderMethodChange,
+        onPowerRegenPerSecChange,
         onSpawnSpeedChange,
         onViscosityChange
     }: Props = $props();
 
     const cfg = SPLASH_CONSTANTS.CONFIG.MATCH_MINUTES;
+    const powerCfg = SPLASH_CONSTANTS.CONFIG.POWER_REGEN_PER_SEC;
     const speedCfg = SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED;
     const viscCfg = SPLASH_CONSTANTS.CONFIG.VISCOSITY;
 </script>
@@ -61,6 +66,20 @@
             {/each}
         </select>
         <span></span>
+    </div>
+    <div class="setting-row">
+        <label for="power-regen">Power regeneration</label>
+        <input
+            id="power-regen"
+            type="range"
+            min={powerCfg.min}
+            max={powerCfg.max}
+            step={powerCfg.step}
+            value={powerRegenPerSec}
+            oninput={e => onPowerRegenPerSecChange(Number((e.target as HTMLInputElement).value))}
+            data-testid="power-regen-slider"
+        />
+        <span>{powerRegenPerSec}/s</span>
     </div>
     <div class="setting-row">
         <label for="stream-speed">Stream speed</label>

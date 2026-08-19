@@ -4,26 +4,29 @@ import { createInitialState, resolveGameplaySettings } from './SplashStateFactor
 import type { Player } from '$lib/game/entities/gameTypes';
 
 describe('resolveGameplaySettings', () => {
-    it('defaults match time, particle render, stream speed, and viscosity', () => {
+    it('defaults match time, render, power regen, stream speed, and viscosity', () => {
         expect(resolveGameplaySettings()).toEqual({
             matchMinutes: 2,
             renderMethod: 'particle',
+            powerRegenPerSec: 10,
             spawnSpeed: 3,
             viscosity: 0.35
         });
     });
 
-    it('keeps splat-threshold, spawn speed, and viscosity when requested', () => {
+    it('keeps splat-threshold, regen, spawn speed, and viscosity when requested', () => {
         expect(
             resolveGameplaySettings({
                 matchMinutes: 4,
                 renderMethod: 'splat-threshold',
+                powerRegenPerSec: 14,
                 spawnSpeed: 6,
                 viscosity: 0.1
             })
         ).toEqual({
             matchMinutes: 4,
             renderMethod: 'splat-threshold',
+            powerRegenPerSec: 14,
             spawnSpeed: 6,
             viscosity: 0.1
         });
@@ -39,6 +42,19 @@ describe('resolveGameplaySettings', () => {
     it('clamps spawn speed to the configured range', () => {
         expect(resolveGameplaySettings({ spawnSpeed: 1 }).spawnSpeed).toBe(1);
         expect(resolveGameplaySettings({ spawnSpeed: 99 }).spawnSpeed).toBe(6);
+    });
+
+    it('clamps power regen to the configured range', () => {
+        expect(resolveGameplaySettings({ powerRegenPerSec: 1 }).powerRegenPerSec).toBe(2);
+        expect(resolveGameplaySettings({ powerRegenPerSec: 99 }).powerRegenPerSec).toBe(20);
+    });
+
+    it('ignores non-finite power regen', () => {
+        expect(resolveGameplaySettings({ powerRegenPerSec: Number.NaN }).powerRegenPerSec).toBe(10);
+        expect(
+            resolveGameplaySettings({ powerRegenPerSec: 'fast' as unknown as number })
+                .powerRegenPerSec
+        ).toBe(10);
     });
 
     it('ignores non-finite spawn speed', () => {

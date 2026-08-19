@@ -13,7 +13,7 @@ function rechargePower(state: SplashState, dt: number): void {
     for (const seat of state.seats) {
         seat.power = Math.min(
             SPLASH_CONSTANTS.POWER_MAX,
-            seat.power + SPLASH_CONSTANTS.POWER_RECHARGE_PER_SEC * dt
+            seat.power + state.settings.powerRegenPerSec * dt
         );
     }
 }

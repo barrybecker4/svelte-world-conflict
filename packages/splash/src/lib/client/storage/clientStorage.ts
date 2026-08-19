@@ -13,6 +13,7 @@ export interface SplashGameConfiguration {
     playerSlots?: PlayerSlot[];
     matchMinutes?: number;
     renderMethod?: RenderMethod;
+    powerRegenPerSec?: number;
     spawnSpeed?: number;
     viscosity?: number;
 }
