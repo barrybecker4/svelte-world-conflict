@@ -7,7 +7,7 @@ describe('resolveGameplaySettings', () => {
     it('defaults match time, render, power regen, stream speed, and viscosity', () => {
         expect(resolveGameplaySettings()).toEqual({
             matchMinutes: 2,
-            renderMethod: 'particle',
+            renderMethod: 'splat-threshold',
             powerRegenPerSec: 10,
             spawnSpeed: 0.75,
             viscosity: 0.35,
@@ -42,7 +42,7 @@ describe('resolveGameplaySettings', () => {
         expect(
             resolveGameplaySettings({ renderMethod: 'marching-squares' as RenderMethod })
                 .renderMethod
-        ).toBe('particle');
+        ).toBe('splat-threshold');
     });
 
     it('clamps spawn speed to the configured range', () => {
@@ -120,7 +120,7 @@ describe('createInitialState', () => {
         ];
         const state = createInitialState('match-42', players, { matchMinutes: 2 });
         expect(state.gameId).toBe('match-42');
-        expect(state.players[1]!.difficulty).toBe('medium');
+        expect(state.players[1]!.difficulty).toBe('easy');
         expect(state.phase).toBe('countdown');
     });
 });

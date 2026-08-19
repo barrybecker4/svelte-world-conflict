@@ -16,7 +16,7 @@ export function buildPlayersForStart(gameRecord: GameRecord): Player[] {
         if (players.some(player => player.slotIndex === slot.slotIndex)) continue;
 
         const difficulty: AiDifficulty =
-            slot.type === 'Open' ? 'medium' : (slot.difficulty ?? 'medium');
+            slot.type === 'Open' ? 'medium' : (slot.difficulty ?? 'easy');
         players.push(
             createPlayer(
                 slot.name || getPlayerDefaultName(slot.slotIndex),

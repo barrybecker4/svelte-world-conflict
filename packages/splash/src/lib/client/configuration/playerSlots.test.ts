@@ -13,25 +13,26 @@ import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 describe('playerSlots', () => {
     it('finds next unused slot index', () => {
         const slots = createDefaultSlots('Pilot');
-        expect(getNextSlotIndex(slots)).toBe(1);
+        expect(getNextSlotIndex(slots)).toBe(2);
     });
 
-    it('creates default solo human slot', () => {
+    it('creates default human and easy AI slots', () => {
         const slots = createDefaultSlots('Pilot');
-        expect(slots).toHaveLength(1);
+        expect(slots).toHaveLength(2);
         expect(slots[0]).toMatchObject({ slotIndex: 0, type: 'Set', name: 'Pilot' });
+        expect(slots[1]).toMatchObject({ slotIndex: 1, type: 'AI', difficulty: 'easy' });
     });
 
     it('adds AI as a new slot', () => {
         const slots = createDefaultSlots('Pilot');
         const withAi = addAISlot(slots);
-        expect(withAi).toHaveLength(2);
-        expect(withAi?.[1]?.type).toBe('AI');
+        expect(withAi).toHaveLength(3);
+        expect(withAi?.[2]?.type).toBe('AI');
     });
 
     it('adds open and AI slots up to max players', () => {
         let slots = createDefaultSlots('Pilot');
-        for (let i = 0; i < SPLASH_CONSTANTS.MAX_PLAYERS - 1; i++) {
+        for (let i = slots.length; i < SPLASH_CONSTANTS.MAX_PLAYERS; i++) {
             const next = addOpenSlot(slots);
             expect(next).not.toBeNull();
             slots = next!;
@@ -49,12 +50,12 @@ describe('playerSlots', () => {
     it('removes non-host slots when above minimum', () => {
         const slots = createDefaultSlots('Pilot');
         const withOpen = addOpenSlot(slots)!;
-        const removed = removeSlot(withOpen, 1);
-        expect(removed).toHaveLength(1);
+        const removed = removeSlot(withOpen, 2);
+        expect(removed).toHaveLength(2);
     });
 
     it('sets AI difficulty and host name', () => {
-        const withAi = addAISlot(createDefaultSlots('Pilot'))!;
+        const withAi = createDefaultSlots('Pilot');
         const hard = setSlotDifficulty(withAi, 1, 'hard');
         expect(hard[1]?.difficulty).toBe('hard');
         expect(setSlot0Name(hard, 'Barry')[0]?.name).toBe('Barry');

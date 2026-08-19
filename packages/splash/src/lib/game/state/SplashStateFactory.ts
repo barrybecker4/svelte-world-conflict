@@ -50,7 +50,7 @@ function buildPlayersFromSlots(config: PendingGameConfiguration): Player[] {
     return activeSlots.map((slot, idx) => {
         const isAI = slot.type === 'AI';
         const difficulty: AiDifficulty | undefined = isAI
-            ? (slot.difficulty ?? 'medium')
+            ? (slot.difficulty ?? 'easy')
             : slot.difficulty;
         return {
             slotIndex: slot.slotIndex,
@@ -122,13 +122,13 @@ export function createInitialState(
         slotIndex: p.slotIndex,
         type: (p.isAI ? 'AI' : 'Set') as 'AI' | 'Set',
         name: p.name,
-        difficulty: p.isAI ? (p.difficulty ?? 'medium') : p.difficulty
+        difficulty: p.isAI ? (p.difficulty ?? 'easy') : p.difficulty
     }));
     const state = createSplashState(gameId, { playerSlots, settings });
     state.players = players.map(p => ({
         ...p,
         color: p.color || getPlayerColor(p.slotIndex),
-        difficulty: p.isAI ? (p.difficulty ?? 'medium') : p.difficulty,
+        difficulty: p.isAI ? (p.difficulty ?? 'easy') : p.difficulty,
         stealVolume: p.stealVolume ?? 0,
         ownDrained: p.ownDrained ?? 0
     }));

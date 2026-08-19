@@ -55,6 +55,16 @@ describe('createGameRecord', () => {
             })
         ).toThrow(/Duplicate player name/);
     });
+
+    it('throws when fewer than minimum players', () => {
+        expect(() =>
+            createGameRecord({
+                playerName: 'Host',
+                gameType: 'MULTIPLAYER',
+                playerSlots: [{ slotIndex: 0, type: 'Set', name: 'Host' }]
+            })
+        ).toThrow(/At least 2 players are required/);
+    });
 });
 
 describe('determineGameAttributes', () => {

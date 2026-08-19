@@ -16,7 +16,7 @@ export function renderMethodLabel(method: RenderMethod): string {
 
 export const SPLASH_CONSTANTS = {
     MAX_PLAYERS: 4,
-    MIN_PLAYERS: 1,
+    MIN_PLAYERS: 2,
 
     TICK_MS: 100,
 
@@ -56,7 +56,7 @@ export const SPLASH_CONSTANTS = {
 
     CONFIG: {
         MATCH_MINUTES: { min: 1, max: 5, step: 1, default: 2 },
-        RENDER_METHOD: { default: 'particle' as RenderMethod },
+        RENDER_METHOD: { default: 'splat-threshold' as RenderMethod },
         POWER_REGEN_PER_SEC: { min: 2, max: 20, step: 1, default: 10 },
         /** Stream intensity: scales jet velocity, gravity, and emit/drain rates. */
         SPAWN_SPEED: { min: 0.25, max: 2, step: 0.25, default: 0.75 },
