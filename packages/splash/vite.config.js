@@ -32,6 +32,8 @@ export default defineConfig({
     test: {
         include: ['src/**/*.{test,spec}.{js,ts}'],
         environment: 'node',
-        globals: true
+        globals: true,
+        // SplashSim physics tests can exceed 5s on slower CI VMs (e.g. Cloudflare Pages build).
+        testTimeout: 20000
     }
 });
