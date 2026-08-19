@@ -17,6 +17,7 @@
         mergeFetchedGalacticGamesWithExisting,
         type GalacticLobbyGame
     } from '$lib/client/lobby/lobbyState';
+    import { playWindows } from '$lib/config/playWindows';
 
     const galacticLobbyMergeOptions = createGalacticLobbyMergeOptions();
 
@@ -184,6 +185,7 @@
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}
+                playWindowSchedule={playWindows}
             />
         {/if}
 
@@ -204,6 +206,7 @@
                     currentView = 'home';
                 }}
                 onhowToPlay={() => (showInstructionsModal = true)}
+                playWindowSchedule={playWindows}
             >
                 {#snippet gameCardSlot(game)}
                     <GameCard {game} on:join={handleGameJoin} />

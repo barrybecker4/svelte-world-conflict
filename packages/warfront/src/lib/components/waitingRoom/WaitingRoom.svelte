@@ -13,6 +13,7 @@
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
     import { ARENAS, DEFAULT_ARENA_ID } from '$lib/game/maps/arenaDefs';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { playWindows } from '$lib/config/playWindows';
 
     interface Props {
         gameId: string;
@@ -84,4 +85,4 @@
     };
 </script>
 
-<WaitingRoomShell {gameId} {adapter} {initialGame} {onGameStarted} {onGameLeft} />
+<WaitingRoomShell {gameId} {adapter} {initialGame} {onGameStarted} {onGameLeft} playWindowSchedule={playWindows} />

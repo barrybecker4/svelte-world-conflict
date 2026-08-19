@@ -15,4 +15,5 @@ export * from './sync';
 export * from './speech';
 export * from './storage';
 export * from './tickRoom';
+export * from './playWindows';
 export * from './auth/types';

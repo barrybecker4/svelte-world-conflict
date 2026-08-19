@@ -24,6 +24,7 @@
     import BabbleBoard from '$lib/components/board/BabbleBoard.svelte';
     import BabbleRack from '$lib/components/board/BabbleRack.svelte';
     import BabbleWaitingView from '$lib/components/BabbleWaitingView.svelte';
+    import { playWindows } from '$lib/config/playWindows';
     import ScoreFloat from '$lib/components/fx/ScoreFloat.svelte';
     import GameInfoPanel from '$lib/components/panels/GameInfoPanel.svelte';
     import GameSummaryDialog from '$lib/components/GameSummaryDialog.svelte';
@@ -654,6 +655,7 @@
             {isHost}
             {starting}
             {storage}
+            playWindowSchedule={playWindows}
             onHostStart={handleHostStart}
             onShowHelp={() => (showInstructionsModal = true)}
             onShowQuit={() => (showQuitConfirm = true)}

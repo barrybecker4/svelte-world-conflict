@@ -27,6 +27,7 @@
     import { joinBabbleGame } from '$lib/client/playerSession';
     import { resolveCreateGameOptions } from '$lib/game/lobby/gameOptions';
     import { getErrorMessage } from '$lib/errorMessage';
+    import { playWindows } from '$lib/config/playWindows';
 
     const storage = createClientStorage({ prefix: 'babble_' });
 
@@ -156,6 +157,7 @@
             }}
             onHowToPlay={() => (showInstructionsModal = true)}
             onJoin={handleJoinByGameId}
+            playWindowSchedule={playWindows}
         >
             {#snippet statsButton()}
                 <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
@@ -196,6 +198,7 @@
             onNameChange={lobby.handleNameChange}
             onRetry={() => lobby.gamesManager?.loadOpenGames()}
             onbackHome={lobby.goHome}
+            playWindowSchedule={playWindows}
         />
     </div>
 {/if}

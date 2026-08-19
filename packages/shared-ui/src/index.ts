@@ -78,6 +78,9 @@ export { default as HomeQuickJoin } from './components/home/HomeQuickJoin.svelte
 export { default as Home } from './components/home/Home.svelte';
 export { default as NameGateScreen } from './components/home/NameGateScreen.svelte';
 
+// Play windows
+export { default as PlayWindowBanner } from './components/playWindows/PlayWindowBanner.svelte';
+
 // Lobby Components
 export { default as Lobby } from './components/lobby/Lobby.svelte';
 export { default as OpenGameRow } from './components/lobby/OpenGameRow.svelte';

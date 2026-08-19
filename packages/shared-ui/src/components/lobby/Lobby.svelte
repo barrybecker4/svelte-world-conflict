@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import type { LobbyGameRow, LobbyGamesManagerLike } from '../../lobby/types';
     import Button from '../ui/Button.svelte';
     import BackToGamesLink from '../ui/BackToGamesLink.svelte';
@@ -7,6 +8,7 @@
     import Spinner from '../ui/Spinner.svelte';
     import EditablePlayerName from './EditablePlayerName.svelte';
     import OpenGameRow from './OpenGameRow.svelte';
+    import PlayWindowBanner from '../playWindows/PlayWindowBanner.svelte';
 
     interface Props {
         gameTitle: string;
@@ -34,6 +36,8 @@
         joinPrompt?: string;
         /** Loading copy while a join request is in flight. */
         getJoiningLoadingText?: (game: LobbyGameRow) => string;
+        /** When set, shows the next scheduled peak-play window in the lobby. */
+        playWindowSchedule?: PlayWindowSchedule;
     }
 
     let {
@@ -57,7 +61,8 @@
         slotLabel,
         joinMode = 'slots',
         joinPrompt = 'select a game to join',
-        getJoiningLoadingText
+        getJoiningLoadingText,
+        playWindowSchedule
     }: Props = $props();
 
     let joiningGameId = $state<string | null>(null);
@@ -106,6 +111,10 @@
                     <EditablePlayerName {playerName} {onNameChange} />, {joinPrompt}
                 </p>
             </header>
+
+            {#if playWindowSchedule}
+                <PlayWindowBanner schedule={playWindowSchedule} variant="lobby" />
+            {/if}
 
             <div class="content">
                 {#if error}

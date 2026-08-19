@@ -7,6 +7,7 @@
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { useHomeLobbyPage } from '$lib/routes/home/useHomeLobbyPage.svelte';
+    import { playWindows } from '$lib/config/playWindows';
 
     const page = useHomeLobbyPage();
 
@@ -43,6 +44,7 @@
                 onPlayLobby={page.goLobby}
                 onConfigureNewGame={page.goConfigure}
                 onHowToPlay={page.openInstructions}
+                playWindowSchedule={playWindows}
             />
         {:else if page.currentView === 'configure'}
             <GameConfiguration onBackHome={page.goHome} onGameCreated={page.handleGameCreated} />
@@ -64,6 +66,7 @@
                 onRetry={page.handleRetry}
                 onbackHome={page.goHome}
                 onhowToPlay={page.openInstructions}
+                playWindowSchedule={playWindows}
             />
         {/if}
     </div>

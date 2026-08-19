@@ -1,11 +1,13 @@
 <script lang="ts" generics="TPending extends PendingGameLike">
     import { onMount } from 'svelte';
+    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import Button from '../ui/Button.svelte';
     import LoadingState from '../ui/LoadingState.svelte';
     import NameInput from '../ui/NameInput.svelte';
     import GameInfoHeader from './GameInfoHeader.svelte';
     import PlayerSlotCard from './PlayerSlotCard.svelte';
     import WaitingRoomStatusMessage from './WaitingRoomStatusMessage.svelte';
+    import PlayWindowBanner from '../playWindows/PlayWindowBanner.svelte';
     import { countOpenSlots, countActivePlayers, countTotalActiveSlots } from '../../utils/slotUtils';
     import { useWaitingRoomSync } from '../../composables/useWaitingRoomSync';
     import type { PendingGameLike, WaitingRoomAdapter } from '../../waitingRoom/types';
@@ -16,9 +18,11 @@
         initialGame?: TPending | null;
         onGameStarted?: (detail: { gameId: string }) => void;
         onGameLeft?: () => void;
+        /** Shown only while one player is in the waiting room. */
+        playWindowSchedule?: PlayWindowSchedule;
     }
 
-    let { gameId, adapter, initialGame = null, onGameStarted, onGameLeft }: Props = $props();
+    let { gameId, adapter, initialGame = null, onGameStarted, onGameLeft, playWindowSchedule }: Props = $props();
 
     const hostCanStartWithOpenSlots = $derived(adapter.hostCanStartWithOpenSlots !== false);
 
@@ -223,6 +227,10 @@
                 </div>
 
                 <WaitingRoomStatusMessage {openSlotsCount} {gameId} />
+
+                {#if playWindowSchedule && activePlayersCount === 1}
+                    <PlayWindowBanner schedule={playWindowSchedule} variant="waiting" />
+                {/if}
 
                 <div class="action-buttons">
                     {#if isCreator && openSlotsCount === 0}

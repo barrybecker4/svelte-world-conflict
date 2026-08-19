@@ -7,6 +7,7 @@
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
+        playWindowSchedule?: import('multiplayer-framework/shared').PlayWindowSchedule;
         statsButton?: Snippet;
         statsModal?: Snippet;
     }
@@ -16,6 +17,7 @@
         onPlayLobby,
         onConfigureNewGame,
         onHowToPlay,
+        playWindowSchedule,
         statsButton,
         statsModal
     }: Props = $props();
@@ -31,6 +33,7 @@
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}
+    {playWindowSchedule}
     {statsButton}
     {statsModal}
 />

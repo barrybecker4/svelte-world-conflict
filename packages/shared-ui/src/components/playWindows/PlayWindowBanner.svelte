@@ -1,0 +1,76 @@
+<script lang="ts">
+    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
+    import {
+        formatPlayWindowCountdown,
+        formatPlayWindowLocal,
+        getPlayWindowState
+    } from 'multiplayer-framework/shared';
+
+    interface Props {
+        schedule: PlayWindowSchedule;
+        variant?: 'home' | 'lobby' | 'waiting';
+    }
+
+    let { schedule, variant = 'home' }: Props = $props();
+
+    let nowMs = $state(Date.now());
+
+    $effect(() => {
+        const id = setInterval(() => {
+            nowMs = Date.now();
+        }, 1000);
+        return () => clearInterval(id);
+    });
+
+    const state = $derived(getPlayWindowState(schedule, new Date(nowMs)));
+    const nextLabel = $derived(formatPlayWindowLocal(state.anchorAt));
+    const countdownLabel = $derived(formatPlayWindowCountdown(state.countdownMs));
+    const message = $derived(
+        state.phase === 'active'
+            ? `Peak play now (in ${countdownLabel})`
+            : `Next peak play: ${nextLabel} (in ${countdownLabel})`
+    );
+</script>
+
+<div
+    class="play-window-banner"
+    class:play-window-banner--active={state.phase === 'active'}
+    class:play-window-banner--home={variant === 'home'}
+    class:play-window-banner--lobby={variant === 'lobby'}
+    class:play-window-banner--waiting={variant === 'waiting'}
+    data-testid="play-window-banner"
+    role="status"
+>
+    {message}
+</div>
+
+<style>
+    .play-window-banner {
+        border: 1px solid rgba(34, 211, 238, 0.28);
+        background: rgba(8, 47, 73, 0.35);
+        color: var(--text-secondary);
+        border-radius: 10px;
+        padding: 0.65rem 0.85rem;
+        font-size: 0.875rem;
+        line-height: 1.35;
+        text-align: center;
+    }
+
+    .play-window-banner--active {
+        border-color: rgba(34, 211, 238, 0.55);
+        background: rgba(8, 145, 178, 0.22);
+        color: var(--text-primary);
+    }
+
+    .play-window-banner--home {
+        margin: 0 0 1.25rem;
+    }
+
+    .play-window-banner--lobby {
+        margin: 0 1.5rem 1rem;
+    }
+
+    .play-window-banner--waiting {
+        margin: 0 0 1rem;
+    }
+</style>

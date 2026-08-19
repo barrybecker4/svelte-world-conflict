@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onMount, createEventDispatcher } from 'svelte';
-    import { AdBanner, ConnectionStatus, InviteLinkButton, NameInput, useWaitingRoomSync } from 'shared-ui';
+    import { AdBanner, ConnectionStatus, InviteLinkButton, NameInput, PlayWindowBanner, useWaitingRoomSync } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import {
@@ -12,6 +12,7 @@
     } from '$lib/client/stores/clientStorage';
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { playWindows } from '$lib/config/playWindows';
     import PlayerSlotsList from './PlayerSlotsList.svelte';
     import GameSettingsDisplay from './GameSettingsDisplay.svelte';
 
@@ -200,6 +201,7 @@
         return false;
     }).length;
     $: activePlayerCount = playerSlots.filter(s => s.type === 'Set' || s.type === 'AI').length;
+    $: joinedPlayerCount = game?.players?.length ?? 0;
     $: neutralPlanets = game?.pendingConfiguration?.settings?.neutralPlanetCount ?? 8;
     $: totalPlanets = activePlayerCount + neutralPlanets;
 
@@ -259,6 +261,10 @@
                     <p class="ready">🚀 All players ready!</p>
                 {/if}
             </div>
+
+            {#if joinedPlayerCount === 1}
+                <PlayWindowBanner schedule={playWindows} variant="waiting" />
+            {/if}
         </div>
 
         <footer>

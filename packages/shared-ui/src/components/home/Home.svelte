@@ -1,9 +1,11 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import Button from '../ui/Button.svelte';
     import BackToGamesLink from '../ui/BackToGamesLink.svelte';
     import Panel from '../ui/Panel.svelte';
     import HomeQuickJoin from './HomeQuickJoin.svelte';
+    import PlayWindowBanner from '../playWindows/PlayWindowBanner.svelte';
 
     interface Props {
         gameTitle: string;
@@ -21,6 +23,8 @@
         onJoin?: (gameId: string) => Promise<void>;
         /** Status text under Quick Join while a join request is in flight. */
         joinLoadingText?: string;
+        /** When set, shows the next scheduled peak-play window on the home screen. */
+        playWindowSchedule?: PlayWindowSchedule;
         statsButton?: Snippet;
         statsModal?: Snippet;
     }
@@ -38,6 +42,7 @@
         customJoinSection,
         onJoin,
         joinLoadingText = 'Joining game… this can take a few seconds.',
+        playWindowSchedule,
         statsButton,
         statsModal
     }: Props = $props();
@@ -82,6 +87,10 @@
                 <h1>{gameTitle}</h1>
                 <p class="tagline">{tagline}</p>
             </header>
+
+            {#if playWindowSchedule}
+                <PlayWindowBanner schedule={playWindowSchedule} variant="home" />
+            {/if}
 
             <div class="cta-actions">
                 <Button
