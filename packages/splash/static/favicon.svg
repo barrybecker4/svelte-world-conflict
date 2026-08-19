@@ -1,68 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
     <defs>
-        <linearGradient id="pool" x1="16" y1="18" x2="16" y2="26" gradientUnits="userSpaceOnUse">
+        <linearGradient id="drop" x1="16" y1="4.5" x2="16" y2="27.5" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stop-color="#67e8f9"/>
-            <stop offset="55%" stop-color="#22d3ee"/>
             <stop offset="100%" stop-color="#0891b2"/>
         </linearGradient>
-        <linearGradient id="jet" x1="16" y1="7" x2="16" y2="20" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#cffafe"/>
-            <stop offset="45%" stop-color="#22d3ee"/>
-            <stop offset="100%" stop-color="#0891b2"/>
-        </linearGradient>
-        <radialGradient id="glow" cx="50%" cy="55%" r="55%">
-            <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.38"/>
-            <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
-        </radialGradient>
+        <clipPath id="drop-clip">
+            <path
+                d="M16 4.5 C16 4.5, 24.5 12.5, 24.5 20 C24.5 24.8, 20.8 27.5, 16 27.5 C11.2 27.5, 7.5 24.8, 7.5 20 C7.5 12.5, 16 4.5, 16 4.5 Z"
+            />
+        </clipPath>
     </defs>
 
     <rect width="32" height="32" rx="6" fill="#0f172a"/>
-    <circle cx="16" cy="17" r="13" fill="url(#glow)"/>
 
-    <!-- Arena floor -->
-    <rect x="5" y="5" width="22" height="22" rx="3" stroke="#164e63" stroke-width="0.55" opacity="0.5"/>
-
-    <!-- Spigot -->
-    <rect x="14.2" y="5.5" width="3.6" height="2.2" rx="0.7" fill="#155e75"/>
-    <rect x="15.1" y="7.5" width="1.8" height="1.4" rx="0.4" fill="#0891b2"/>
-
-    <!-- Falling stream -->
-    <path d="M16 9v5.5" stroke="#67e8f9" stroke-width="1.6" stroke-linecap="round"/>
-
-    <!-- Splash jets -->
     <path
-        d="M16 14.5 C12.5 15.5, 10.5 17.5, 9.5 19.5"
-        stroke="url(#jet)"
-        stroke-width="2"
-        stroke-linecap="round"
-        fill="none"
-    />
-    <path
-        d="M16 14.5 C19.5 15.5, 21.5 17.5, 22.5 19.5"
-        stroke="url(#jet)"
-        stroke-width="2"
-        stroke-linecap="round"
-        fill="none"
-    />
-    <path
-        d="M16 14.2 C16 16.5, 16 18.5, 16 20.5"
-        stroke="#a5f3fc"
-        stroke-width="2.2"
-        stroke-linecap="round"
-        fill="none"
+        d="M16 4.5 C16 4.5, 24.5 12.5, 24.5 20 C24.5 24.8, 20.8 27.5, 16 27.5 C11.2 27.5, 7.5 24.8, 7.5 20 C7.5 12.5, 16 4.5, 16 4.5 Z"
+        fill="url(#drop)"
     />
 
-    <!-- Soup pool -->
-    <ellipse cx="16" cy="21.2" rx="8.5" ry="3.2" fill="url(#pool)"/>
-    <ellipse cx="16" cy="20.4" rx="6.5" ry="1.4" fill="#ecfeff" opacity="0.22"/>
-
-    <!-- MPM particles -->
-    <circle cx="10.5" cy="18.8" r="1.35" fill="#51B8FF"/>
-    <circle cx="21.8" cy="18.2" r="1.2" fill="#FF6B6B"/>
-    <circle cx="13.2" cy="16.5" r="0.95" fill="#7CFF6B"/>
-    <circle cx="19" cy="16.8" r="0.85" fill="#FFD56B"/>
-
-    <!-- Drain hole -->
-    <ellipse cx="16" cy="23.6" rx="2.4" ry="1.05" fill="#020617"/>
-    <ellipse cx="16" cy="23.6" rx="2.4" ry="1.05" stroke="#06b6d4" stroke-width="0.65" opacity="0.75"/>
+    <g clip-path="url(#drop-clip)">
+        <ellipse cx="12.8" cy="16.5" rx="1.5" ry="2.4" fill="#ecfeff" opacity="0.4"/>
+    </g>
 </svg>
