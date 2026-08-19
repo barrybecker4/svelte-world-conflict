@@ -24,7 +24,7 @@ service = "splash-room"
 
 [[env.preview.kv_namespaces]]
 binding = "SPLASH_KV"
-id = "00000000000000000000000000000000"
+id = "bf1d807c4e784f80ba74bc88a90c8244"
 
 [env.production]
 vars = { ROOM_WORKER_URL = "https://splash-room.barrybecker4.workers.dev" }
@@ -35,4 +35,4 @@ service = "splash-room"
 
 [[env.production.kv_namespaces]]
 binding = "SPLASH_KV"
-id = "00000000000000000000000000000000"
+id = "d148bcdda7324825b9f5a3cba7851186"

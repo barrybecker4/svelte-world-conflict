@@ -29,7 +29,7 @@ vars = { SHARED_STATE_WORKER_URL = "https://multiplayer-games-websocket.barrybec
 
 [[env.production.kv_namespaces]]
 binding = "SPLASH_KV"
-id = "00000000000000000000000000000000"
+id = "d148bcdda7324825b9f5a3cba7851186"
 
 [[env.production.durable_objects.bindings]]
 name = "SPLASH_ROOM"
