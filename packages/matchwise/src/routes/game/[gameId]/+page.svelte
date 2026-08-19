@@ -20,6 +20,7 @@
     import TriplesCountBadge from '$lib/components/TriplesCountBadge.svelte';
     import ClaimFlyLayer from '$lib/components/ClaimFlyLayer.svelte';
     import MatchwiseWaitingRoom from '$lib/components/MatchwiseWaitingRoom.svelte';
+    import { playWindows } from '$lib/config/playWindows';
     import MatchwiseInstructionsModal from '$lib/components/MatchwiseInstructionsModal.svelte';
     import GameSummaryDialog from '$lib/components/GameSummaryDialog.svelte';
     import MissCoachingPanel from '$lib/components/MissCoachingPanel.svelte';
@@ -853,6 +854,7 @@
                 onHostStart={handleHostStart}
                 onHelp={() => (showInstructionsModal = true)}
                 onQuit={() => (showQuitConfirm = true)}
+                playWindowSchedule={playWindows}
             />
         {/if}
     </div>

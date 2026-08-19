@@ -4,9 +4,11 @@
         GameInfoHeader,
         NameInput,
         PlayerSlotCard,
+        PlayWindowBanner,
         Spinner,
         WaitingRoomStatusMessage
     } from 'shared-ui';
+    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import { getWaitingRoomSlotInfo } from 'shared-ui';
     import type { GameRecord } from '$lib/game/types';
     import type { useNamedSeatGameRoom } from 'shared-ui';
@@ -21,6 +23,7 @@
         isHost,
         starting,
         storage,
+        playWindowSchedule,
         onStart
     }: {
         room: GameRoom;
@@ -30,6 +33,7 @@
         isHost: boolean;
         starting: boolean;
         storage: { loadPlayerName(): string | null };
+        playWindowSchedule?: PlayWindowSchedule;
         onStart: () => void;
     } = $props();
 
@@ -58,6 +62,9 @@
         gameId={game.gameId}
         waitingText="The host can start early, or the game auto-starts when every seat is filled."
     />
+    {#if playWindowSchedule && joinedCount === 1}
+        <PlayWindowBanner schedule={playWindowSchedule} variant="waiting" />
+    {/if}
     {#if room.mySlotIndex === null && joinedCount < game.maxPlayers}
         <NameInput
             title="Join this game"

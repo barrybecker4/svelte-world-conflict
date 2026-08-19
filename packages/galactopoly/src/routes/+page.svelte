@@ -12,6 +12,7 @@
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { VERSION } from '$lib/version';
     import { logger } from 'multiplayer-framework/shared';
+    import { playWindows } from '$lib/config/playWindows';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -213,6 +214,7 @@
                 onPlayLobby={() => setView('lobby')}
                 onConfigureNewGame={() => setView('configure')}
                 onHowToPlay={openHowToPlay}
+                playWindowSchedule={playWindows}
             />
         {/if}
 
@@ -232,6 +234,7 @@
                 onRetry={handleRetry}
                 onbackHome={() => setView('home')}
                 onhowToPlay={openHowToPlay}
+                playWindowSchedule={playWindows}
             />
         {/if}
 

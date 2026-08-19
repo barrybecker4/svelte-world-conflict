@@ -22,6 +22,7 @@
     import { getWordsForSlot } from '$lib/game/redact';
     import BoggleBoard from '$lib/components/BoggleBoard.svelte';
     import BoggleWaitingView from '$lib/components/BoggleWaitingView.svelte';
+    import { playWindows } from '$lib/config/playWindows';
     import WordEntry from '$lib/components/WordEntry.svelte';
     import BoggleResults from '$lib/components/BoggleResults.svelte';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
@@ -338,6 +339,7 @@
                 {isHost}
                 {starting}
                 {storage}
+                playWindowSchedule={playWindows}
                 onHostStart={handleHostStart}
                 onShowHelp={() => (showInstructionsModal = true)}
                 onShowQuit={() => (showQuitConfirm = true)}

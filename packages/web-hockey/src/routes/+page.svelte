@@ -12,6 +12,7 @@
     import { logger } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
+    import { playWindows } from '$lib/config/playWindows';
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -164,6 +165,7 @@
                 onPlayLobby={() => (currentView = 'lobby')}
                 onConfigureNewGame={() => (currentView = 'configure')}
                 onHowToPlay={() => (showInstructionsModal = true)}
+                playWindowSchedule={playWindows}
             />
         {:else if currentView === 'configure'}
             <GameConfiguration onBackHome={goHome} onGameCreated={handleGameCreated} />
@@ -188,6 +190,7 @@
                 onRetry={handleRetry}
                 onbackHome={goHome}
                 onhowToPlay={() => (showInstructionsModal = true)}
+                playWindowSchedule={playWindows}
             />
         {/if}
 

@@ -1,12 +1,14 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { Home } from 'shared-ui';
+    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
 
     interface Props {
         openGamesCount?: number;
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
+        playWindowSchedule?: PlayWindowSchedule;
         statsButton?: Snippet;
         statsModal?: Snippet;
     }
@@ -16,6 +18,7 @@
         onPlayLobby,
         onConfigureNewGame,
         onHowToPlay,
+        playWindowSchedule,
         statsButton,
         statsModal
     }: Props = $props();
@@ -31,6 +34,7 @@
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}
+    {playWindowSchedule}
     {statsButton}
     {statsModal}
 />

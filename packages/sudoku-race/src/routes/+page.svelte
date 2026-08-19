@@ -31,6 +31,7 @@
     } from '$lib/client/gameConfigStorage';
     import { joinSudokuGame, saveSudokuPlayerSession } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
+    import { playWindows } from '$lib/config/playWindows';
 
     const storage = createClientStorage({ prefix: 'sudoku_race_' });
 
@@ -224,6 +225,7 @@
             onHowToPlay={() => (showInstructionsModal = true)}
             onJoin={handleJoinByGameId}
             joinLoadingText="Joining… puzzle generation can take a few seconds."
+            playWindowSchedule={playWindows}
         >
             {#snippet statsButton()}
                 <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
@@ -281,6 +283,7 @@
             onNameChange={lobby.handleNameChange}
             onRetry={() => lobby.gamesManager?.loadOpenGames()}
             onbackHome={lobby.goHome}
+            playWindowSchedule={playWindows}
         />
         {#if creating}
             <div class="page-busy-overlay" role="status" aria-live="polite">

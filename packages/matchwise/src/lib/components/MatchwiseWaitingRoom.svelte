@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { GameRecord } from '$lib/game/types';
-    import { Button, GameInfoHeader, NameInput, PlayerSlotCard, WaitingRoomStatusMessage } from 'shared-ui';
+    import { Button, GameInfoHeader, NameInput, PlayerSlotCard, PlayWindowBanner, WaitingRoomStatusMessage } from 'shared-ui';
+    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import { getWaitingRoomSlotInfo } from 'shared-ui';
 
     interface Props {
@@ -18,6 +19,7 @@
         onHostStart: () => void;
         onHelp: () => void;
         onQuit: () => void;
+        playWindowSchedule?: PlayWindowSchedule;
     }
 
     let {
@@ -34,7 +36,8 @@
         onJoin,
         onHostStart,
         onHelp,
-        onQuit
+        onQuit,
+        playWindowSchedule
     }: Props = $props();
 </script>
 
@@ -52,6 +55,9 @@
             ? 'Rematch starts automatically when every player is here. The host can also start early.'
             : 'The game starts when all seats are filled, or the host can start early.'}
     />
+    {#if playWindowSchedule && joinedCount === 1}
+        <PlayWindowBanner schedule={playWindowSchedule} variant="waiting" />
+    {/if}
     {#if mySlotIndex === null && joinedCount < game.maxPlayers}
         <NameInput
             title="Join this game"

@@ -21,6 +21,7 @@
     import type { GameRecord } from '$lib/game/types';
     import SudokuGrid from '$lib/components/SudokuGrid.svelte';
     import SudokuWaitingView from '$lib/components/SudokuWaitingView.svelte';
+    import { playWindows } from '$lib/config/playWindows';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import GameCompleteModal from '$lib/components/GameCompleteModal.svelte';
     import { canEditBoard, joinSudokuGame } from '$lib/client/playerSession';
@@ -603,6 +604,7 @@
                 {isHost}
                 {starting}
                 {storage}
+                playWindowSchedule={playWindows}
                 onStart={handleStart}
             />
             {#if actionError}

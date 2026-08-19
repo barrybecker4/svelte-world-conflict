@@ -3,15 +3,23 @@
     import { Home } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { Button } from 'shared-ui';
+    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
 
     interface Props {
         openGamesCount?: number;
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
+        playWindowSchedule?: PlayWindowSchedule;
     }
 
-    let { openGamesCount = 0, onPlayLobby, onConfigureNewGame, onHowToPlay }: Props = $props();
+    let {
+        openGamesCount = 0,
+        onPlayLobby,
+        onConfigureNewGame,
+        onHowToPlay,
+        playWindowSchedule
+    }: Props = $props();
 
     let showStats = $state(false);
 
@@ -29,6 +37,7 @@
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}
+    {playWindowSchedule}
     onJoin={handleJoin}
 >
     {#snippet statsButton()}

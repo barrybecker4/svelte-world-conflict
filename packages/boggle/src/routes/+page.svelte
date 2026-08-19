@@ -26,6 +26,7 @@
     import NewGameOptionsFields from '$lib/components/NewGameOptionsFields.svelte';
     import { joinBoggleGame, saveBogglePlayerSession } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
+    import { playWindows } from '$lib/config/playWindows';
 
     const storage = createClientStorage({ prefix: 'boggle_' });
 
@@ -160,6 +161,7 @@
             }}
             onHowToPlay={() => (showInstructionsModal = true)}
             onJoin={handleJoinByGameId}
+            playWindowSchedule={playWindows}
         >
             {#snippet statsButton()}
                 <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
@@ -200,6 +202,7 @@
             onNameChange={lobby.handleNameChange}
             onRetry={() => lobby.gamesManager?.loadOpenGames()}
             onbackHome={lobby.goHome}
+            playWindowSchedule={playWindows}
         />
     </div>
 {/if}

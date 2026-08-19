@@ -25,6 +25,7 @@
     import MatchwiseInstructionsModal from '$lib/components/MatchwiseInstructionsModal.svelte';
     import { joinMatchwiseGame, saveMatchwisePlayerSession } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
+    import { playWindows } from '$lib/config/playWindows';
     import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'matchwise_' });
@@ -123,6 +124,7 @@
             }}
             onHowToPlay={() => (showInstructionsModal = true)}
             onJoin={handleJoinByGameId}
+            playWindowSchedule={playWindows}
         />
         <div class="home-legal">
             <LegalFooter compact />
@@ -161,6 +163,7 @@
             onNameChange={lobby.handleNameChange}
             onRetry={() => lobby.gamesManager?.loadOpenGames()}
             onbackHome={lobby.goHome}
+            playWindowSchedule={playWindows}
         />
     </div>
 {/if}

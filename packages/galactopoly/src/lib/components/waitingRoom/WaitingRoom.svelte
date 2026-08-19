@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, NameInput, InviteLinkButton, useWaitingRoomSync } from 'shared-ui';
+    import { Button, NameInput, InviteLinkButton, PlayWindowBanner, useWaitingRoomSync } from 'shared-ui';
     import { createEventDispatcher, onMount } from 'svelte';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { logger } from 'multiplayer-framework/shared';
@@ -8,6 +8,7 @@
     import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
     import { stashOpeningPresentation } from '$lib/client/stores/pendingOpeningPresentation';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { playWindows } from '$lib/config/playWindows';
 
     const dispatch = createEventDispatcher();
 
@@ -252,6 +253,10 @@
                     <p class="ready">🚀 All players ready!</p>
                 {/if}
             </div>
+
+            {#if seatedPlayerCount === 1}
+                <PlayWindowBanner schedule={playWindows} variant="waiting" />
+            {/if}
         {/if}
 
         <footer>
