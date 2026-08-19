@@ -1,14 +1,22 @@
 <script lang="ts">
     import { Home } from 'shared-ui';
+    import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
 
     interface Props {
         openGamesCount?: number;
         onPlayLobby?: () => void;
         onConfigureNewGame?: () => void;
         onHowToPlay?: () => void;
+        playWindowSchedule?: PlayWindowSchedule;
     }
 
-    let { openGamesCount = 0, onPlayLobby, onConfigureNewGame, onHowToPlay }: Props = $props();
+    let {
+        openGamesCount = 0,
+        onPlayLobby,
+        onConfigureNewGame,
+        onHowToPlay,
+        playWindowSchedule
+    }: Props = $props();
 </script>
 
 <Home
@@ -21,4 +29,5 @@
     {onPlayLobby}
     {onConfigureNewGame}
     {onHowToPlay}
+    {playWindowSchedule}
 />

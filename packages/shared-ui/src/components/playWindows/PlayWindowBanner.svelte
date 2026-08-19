@@ -3,6 +3,7 @@
     import {
         formatPlayWindowCountdown,
         formatPlayWindowLocal,
+        formatPlayWindowRemaining,
         getPlayWindowState
     } from 'multiplayer-framework/shared';
 
@@ -25,9 +26,10 @@
     const state = $derived(getPlayWindowState(schedule, new Date(nowMs)));
     const nextLabel = $derived(formatPlayWindowLocal(state.anchorAt));
     const countdownLabel = $derived(formatPlayWindowCountdown(state.countdownMs));
+    const remainingLabel = $derived(formatPlayWindowRemaining(state.countdownMs));
     const message = $derived(
         state.phase === 'active'
-            ? `Peak play now (in ${countdownLabel})`
+            ? `Peak play now (for ${remainingLabel})`
             : `Next peak play: ${nextLabel} (in ${countdownLabel})`
     );
 </script>

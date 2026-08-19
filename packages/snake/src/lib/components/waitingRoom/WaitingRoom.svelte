@@ -12,6 +12,7 @@
     import { SNAKE_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { playWindows } from '$lib/config/playWindows';
 
     interface Props {
         gameId: string;
@@ -79,4 +80,4 @@
     };
 </script>
 
-<WaitingRoomShell {gameId} {adapter} {initialGame} {onGameStarted} {onGameLeft} />
+<WaitingRoomShell {gameId} {adapter} {initialGame} {onGameStarted} {onGameLeft} playWindowSchedule={playWindows} />

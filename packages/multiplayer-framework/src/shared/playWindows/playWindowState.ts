@@ -90,3 +90,20 @@ export function formatPlayWindowCountdown(countdownMs: number): string {
     }
     return `${totalMinutes} min`;
 }
+
+/** Remaining time copy for an active peak-play window. */
+export function formatPlayWindowRemaining(countdownMs: number): string {
+    const totalMinutes = Math.max(0, Math.ceil(countdownMs / 60_000));
+    if (totalMinutes >= 60) {
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        if (minutes > 0) {
+            return `${hours}h ${minutes}m more`;
+        }
+        return `${hours}h more`;
+    }
+    if (totalMinutes <= 1) {
+        return '< 1 more min';
+    }
+    return `${totalMinutes} more min`;
+}

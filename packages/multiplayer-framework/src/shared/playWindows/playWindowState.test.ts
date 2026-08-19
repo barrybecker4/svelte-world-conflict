@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     formatPlayWindowCountdown,
     formatPlayWindowLocal,
+    formatPlayWindowRemaining,
     getPlayWindowState,
     parsePlayWindowSlot
 } from './playWindowState';
@@ -104,5 +105,13 @@ describe('formatPlayWindowCountdown', () => {
         expect(formatPlayWindowCountdown(43 * 60 * 1000)).toBe('43 min');
         expect(formatPlayWindowCountdown(90 * 60 * 1000)).toBe('1h 30m');
         expect(formatPlayWindowCountdown(30 * 1000)).toBe('< 1 min');
+    });
+});
+
+describe('formatPlayWindowRemaining', () => {
+    it('formats remaining time for active windows', () => {
+        expect(formatPlayWindowRemaining(11 * 60 * 1000)).toBe('11 more min');
+        expect(formatPlayWindowRemaining(90 * 60 * 1000)).toBe('1h 30m more');
+        expect(formatPlayWindowRemaining(30 * 1000)).toBe('< 1 more min');
     });
 });
