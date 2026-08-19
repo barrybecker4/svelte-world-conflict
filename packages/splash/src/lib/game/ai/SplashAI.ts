@@ -38,14 +38,16 @@ export function processSplashAI(state: SplashState, sim: SplashSim): void {
             throw new Error(`Unknown AI difficulty: ${player.difficulty}`);
         }
 
-        // Clear until this tick paints — clients see AI pens/erasers only while active.
         const seat = state.seats.find(s => s.slotIndex === player.slotIndex);
-        if (seat?.paintIndicator) {
-            seat.paintIndicator.active = false;
-        }
 
         const r = nextStateRandom(state);
-        if (r > cfg.paintChance) continue;
+        if (r > cfg.paintChance) {
+            // Not painting this tick — hide indicator so clients don't freeze it in place.
+            if (seat?.paintIndicator) {
+                seat.paintIndicator.active = false;
+            }
+            continue;
+        }
 
         const destroy = nextStateRandom(state) < cfg.destroyChance;
         if (destroy && cfg.preferSteal) {
@@ -109,12 +111,38 @@ function buildDiagonalSteal(
         throw new Error(`Missing hole center for target ${targetSpigot}`);
     }
     const cells: number[] = [];
-    const startY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+    const seen = new Set<number>();
+    const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+    const bottomY = 4;
+    const rampLen = Math.max(1, topY - bottomY);
+    const rampSide = Math.sign(myHole - fromX) || 1;
+    const pushUnique = (i: number, j: number): void => {
+        if (!canPaintSplashCell(i, j, sim.holeCenters)) return;
+        const idx = cellIndex(i, j, n);
+        if (seen.has(idx)) return;
+        seen.add(idx);
+        cells.push(idx);
+    };
+
+    // Build a wider catch lip under the target spigot so the stream is intercepted.
+    for (let dx = -2; dx <= 2; dx++) {
+        pushUnique(fromX + dx, topY);
+    }
+    for (let dx = -1; dx <= 1; dx++) {
+        pushUnique(fromX + dx, topY - 1);
+    }
+
     for (let k = 0; k < cellsPerTick; k++) {
-        const t = (state.tick + k) % Math.max(1, startY - 4);
-        const j = startY - t;
-        const i = Math.round(fromX + ((myHole - fromX) * (startY - j)) / Math.max(1, startY - 4));
-        pushIfPaintable(cells, i, j, sim.holeCenters);
+        const t = (state.tick + k) % rampLen;
+        const j = topY - t;
+        // fromX (opponent spigot) is at the top; myHole is at the bottom
+        const i = Math.round(fromX + ((myHole - fromX) * (topY - j)) / rampLen);
+        // Two-cell-wide diagonal increases interception and carries flow toward our hole.
+        pushUnique(i, j);
+        pushUnique(i - rampSide, j);
+        if (k % 2 === 0) {
+            pushUnique(i, j - 1);
+        }
     }
     applyPaintToSim(state, sim, slotIndex, 'build', cells);
 }
