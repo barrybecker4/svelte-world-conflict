@@ -146,15 +146,47 @@
             ? unpackOccupancyBase64(state.fluid.occupancyB64, n)
             : null;
 
+        // Spigots (top) and holes (bottom) — computed before fluid so floor can be drawn first.
+        const centers = holeCentersForPlayers(state.players.length, n);
+        const sideGutter = SPLASH_CONSTANTS.GUTTER_CELLS;
+        const topGutter = SPLASH_CONSTANTS.TOP_GUTTER_CELLS;
+        const spigotDepth = SPLASH_CONSTANTS.SPIGOT_DEPTH_CELLS;
+        const holeR = SPLASH_CONSTANTS.HOLE_RADIUS_CELLS;
+        const spigotHalf = SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS;
+        const spigotW = spigotHalf * 2 + 1;
+
+        // Floor stays at the true bottom row; only hole gaps should pass fluid.
+        const floorH = cellH;
+        const floorY = h - floorH;
+        const lineW = Math.max(1, cellW * 0.5);
+
+        // Compute gap regions — width matches the drain radius used by the sim.
+        const gaps = centers.map(cx => ({
+            left: (cx - holeR) * cellW,
+            right: (cx + holeR + 1) * cellW
+        }));
+
+        // Draw floor solid sections (avoiding gaps) BEFORE fluid so liquid shows through gaps.
+        ctx.fillStyle = '#f8fafc';
+        let x = 0;
+        for (const gap of gaps) {
+            if (gap.left > x) ctx.fillRect(x, floorY, gap.left - x, floorH);
+            x = gap.right;
+        }
+        if (x < w) ctx.fillRect(x, floorY, w - x, floorH);
+
         const method = state.settings.renderMethod ?? SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default;
         if (state.fluid.soupB64 && state.fluid.particleCount > 0) {
             const soup = unpackSoupBase64(state.fluid.soupB64);
+            // Extend render height by a few cells so particles visibly enter hole gaps
+            // before the floor and drain threshold remove them.
+            const renderH = h + cellH * 3;
             renderBuffers = renderFluid(
                 ctx,
                 soup,
                 soupPaletteFromPlayers(state.players),
                 w,
-                h,
+                renderH,
                 method,
                 renderBuffers,
                 occ
@@ -174,20 +206,20 @@
             }
         }
 
-        // Spigots (top) and holes (bottom)
-        const centers = holeCentersForPlayers(state.players.length, n);
-        const sideGutter = SPLASH_CONSTANTS.GUTTER_CELLS;
-        const topGutter = SPLASH_CONSTANTS.TOP_GUTTER_CELLS;
-        const spigotDepth = SPLASH_CONSTANTS.SPIGOT_DEPTH_CELLS;
-        const holeR = SPLASH_CONSTANTS.HOLE_RADIUS_CELLS;
-        const spigotHalf = SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS;
-        const spigotW = spigotHalf * 2 + 1;
+        // Redraw floor solid sections on top of fluid (fluid may have painted over them).
+        ctx.fillStyle = '#f8fafc';
+        x = 0;
+        for (const gap of gaps) {
+            if (gap.left > x) ctx.fillRect(x, floorY, gap.left - x, floorH);
+            x = gap.right;
+        }
+        if (x < w) ctx.fillRect(x, floorY, w - x, floorH);
 
+        // Spigots and hole edge lines per player.
         for (let c = 0; c < centers.length; c++) {
             const cx = centers[c]!;
             const color = state.players[c]?.color ?? SPLASH_CONSTANTS.PLAYER_COLORS[c % 4]!;
 
-            // Spigot sits in the top of the reserved gutter; 2 cells below stay empty for overflow.
             const spigotLeft = cx - spigotHalf;
             ctx.fillStyle = spigotColorFromPlayer(color);
             ctx.fillRect(spigotLeft * cellW, 0, spigotW * cellW, spigotDepth * cellH);
@@ -195,16 +227,10 @@
             ctx.lineWidth = 1;
             ctx.strokeRect(spigotLeft * cellW, 0, spigotW * cellW, spigotDepth * cellH);
 
-            // Hole mouth at bottom
-            ctx.beginPath();
-            ctx.fillStyle = '#020617';
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 2;
-            const hx = (cx + 0.5) * cellW;
-            const hy = h - holeR * cellH;
-            ctx.arc(hx, hy, holeR * cellW, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            // Thin coloured lines flanking the gap.
+            ctx.fillStyle = color;
+            ctx.fillRect(gaps[c]!.left - lineW, floorY, lineW, floorH);
+            ctx.fillRect(gaps[c]!.right, floorY, lineW, floorH);
         }
 
         // Gutter hint lines

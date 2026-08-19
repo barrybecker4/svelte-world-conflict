@@ -137,7 +137,8 @@ function particleAtHole(state: EmitDrainState, p: number): number {
     const { params, holeCenters, flow, soa } = state;
     const { n, holeRadiusCells, boundary } = params;
     const py = soa.posY[p]!;
-    const holeYMax = Math.max(boundary + 0.04, (holeRadiusCells + 1.5) / n);
+    // Drain close to the bottom opening so particles visibly enter hole gaps first.
+    const holeYMax = Math.max(boundary + 0.02, boundary + 1.25 / n);
     if (py > holeYMax) return -1;
 
     const { i: ci } = flow.cellAt(soa.posX[p]!, py);
