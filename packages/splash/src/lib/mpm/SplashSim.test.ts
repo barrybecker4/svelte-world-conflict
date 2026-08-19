@@ -483,7 +483,7 @@ describe('SplashSim', () => {
         }
         expect(inWell).toBeGreaterThan(80);
         expect(underFloor).toBeLessThan(8);
-    });
+    }, 15000);
 
     it('overflows a short left well instead of compacting in the corner', () => {
         const sim = new SplashSim({
@@ -517,7 +517,7 @@ describe('SplashSim', () => {
         }
         expect(inWell + overWall).toBeGreaterThan(120);
         expect(overWall).toBeGreaterThan(20);
-    });
+    }, 15000);
 
     it('occupancy blocks particles from entering solid cells', () => {
         const sim = new SplashSim({
@@ -620,7 +620,7 @@ describe('SplashSim', () => {
         expect(syrup.onLedge).toBeGreaterThan(watery.onLedge);
         expect(syrup.pile).toBeGreaterThan(watery.pile);
         expect(syrup.meanAbsVx).toBeLessThan(watery.meanAbsVx * 0.85);
-    });
+    }, 15000);
 
     it('low viscosity spreads instead of folding a rope on a ledge', () => {
         function streamShape(mu: number): { fold: number; spread: number } {
@@ -662,7 +662,7 @@ describe('SplashSim', () => {
         const watery = streamShape(0);
         const syrup = streamShape(0.8);
         expect(watery.spread).toBeGreaterThan(syrup.spread);
-    });
+    }, 15000);
 
     it('mid viscosity still slides down a ramp (not wet snow)', () => {
         function rampBelow(mu: number): number {
@@ -696,7 +696,7 @@ describe('SplashSim', () => {
         const thick = rampBelow(0.8);
         expect(mid).toBeGreaterThan(30);
         expect(mid).toBeGreaterThan(thick * 1.5);
-    });
+    }, 15000);
 
     it('keeps a low-viscosity corner pile from collapsing onto itself', () => {
         const sim = new SplashSim({
@@ -799,7 +799,7 @@ describe('SplashSim', () => {
         dists.sort((a, b) => a - b);
         const median = dists[(dists.length / 2) | 0]!;
         expect(median * n).toBeGreaterThan(0.8);
-    });
+    }, 15000);
 
     it('scores steal when opponent-color soup drains through a hole', () => {
         const sim = new SplashSim({

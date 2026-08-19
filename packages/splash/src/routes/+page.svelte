@@ -238,10 +238,24 @@
         align-items: center;
         justify-content: center;
         padding: 1rem;
-        background: linear-gradient(135deg, var(--bg-lobby-overlay) 0%, var(--bg-lobby) 100%);
+        background-image:
+            linear-gradient(135deg, rgba(2, 6, 23, 0.7) 0%, rgba(8, 47, 73, 0.55) 100%),
+            url('/images/splash-home-bg.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
     }
 
     .page {
         min-height: 100vh;
+    }
+
+    :global(.lobby-overlay) {
+        background-image:
+            linear-gradient(135deg, rgba(2, 6, 23, 0.74) 0%, rgba(8, 47, 73, 0.62) 100%),
+            url('/images/splash-home-bg.png');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
     }
 </style>
