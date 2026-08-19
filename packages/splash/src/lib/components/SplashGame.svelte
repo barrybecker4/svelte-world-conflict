@@ -15,7 +15,7 @@
     import { GameApiClient } from '$lib/client/api/GameApiClient';
     import { SplashRoomWebSocketClient } from '$lib/client/websocket/SplashRoomWebSocketClient';
     import { SplashSyncClient, cloneGameState } from '$lib/client/gameSession/SplashSyncClient';
-    import { loadGameCreator } from '$lib/client/storage/clientStorage';
+    import { loadGameCreator, saveLastGameplaySettings } from '$lib/client/storage/clientStorage';
     import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { createPaintSendBuffer } from '$lib/client/input/paintInput';
     import { VERSION } from '$lib/version';
@@ -189,16 +189,22 @@
         }, RESULT_OVERLAY_DELAY_MS);
     }
 
+    function rememberMatchSettings(state: SplashState) {
+        saveLastGameplaySettings(state.settings);
+    }
+
     function handleAuthoritativeUpdate(newState: SplashState, prev: SplashState | null) {
         latestState = newState;
         if (!prev) {
             if (newState.phase === 'finished') {
+                rememberMatchSettings(newState);
                 scheduleResultOverlay();
             }
             return;
         }
         const effects = computeStateUpdateEffects(prev, newState);
         if (effects.justFinished) {
+            rememberMatchSettings(newState);
             scheduleResultOverlay();
         }
     }
@@ -217,6 +223,7 @@
         await audioSystem.enable();
 
         if (initialState.phase === 'finished') {
+            rememberMatchSettings(initialState);
             showResultOverlay = true;
         }
 
@@ -287,6 +294,7 @@
 
     function handleNewGame() {
         audioSystem.playSound(SOUNDS.CLICK);
+        rememberMatchSettings(latestState);
         if (playMode !== 'local') {
             roomClient.disconnect();
         }

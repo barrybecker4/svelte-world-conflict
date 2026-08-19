@@ -128,6 +128,7 @@
         settings: {
             matchMinutes: number;
             renderMethod: string;
+            powerRegenPerSec: number;
             spawnSpeed: number;
             viscosity: number;
             maxParticles: number;

@@ -4,7 +4,8 @@ import {
     loadGameConfiguration,
     loadGameCreator,
     saveGameConfiguration,
-    saveGameCreator
+    saveGameCreator,
+    saveLastGameplaySettings
 } from './clientStorage';
 
 describe('clientStorage', () => {
@@ -48,8 +49,35 @@ describe('clientStorage', () => {
         expect(loadGameConfiguration()).toEqual({ matchMinutes: 3, spawnSpeed: 4 });
     });
 
-    it('throws on corrupt JSON instead of swallowing', () => {
+    it('merges last gameplay settings into existing config', () => {
+        saveGameConfiguration({
+            playerSlots: [{ slotIndex: 0, type: 'Set', name: 'Host' }],
+            matchMinutes: 2,
+            spawnSpeed: 0.75
+        });
+        saveLastGameplaySettings({
+            matchMinutes: 4,
+            renderMethod: 'splat-threshold',
+            powerRegenPerSec: 12,
+            spawnSpeed: 1.5,
+            viscosity: 0.5,
+            maxParticles: 5000,
+            gridN: 100
+        });
+        expect(loadGameConfiguration()).toEqual({
+            playerSlots: [{ slotIndex: 0, type: 'Set', name: 'Host' }],
+            matchMinutes: 4,
+            renderMethod: 'splat-threshold',
+            powerRegenPerSec: 12,
+            spawnSpeed: 1.5,
+            viscosity: 0.5,
+            maxParticles: 5000,
+            gridN: 100
+        });
+    });
+
+    it('returns null on corrupt JSON instead of throwing', () => {
         localStorage.setItem('sp_creator', '{not-json');
-        expect(() => loadGameCreator('g1')).toThrow();
+        expect(loadGameCreator('g1')).toBeNull();
     });
 });

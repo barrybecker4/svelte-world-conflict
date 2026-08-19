@@ -1,5 +1,5 @@
 import { createClientStorage } from 'multiplayer-framework/shared';
-import type { PlayerSlot } from '$lib/game/entities/gameTypes';
+import type { GameplaySettings, PlayerSlot } from '$lib/game/entities/gameTypes';
 import type { RenderMethod } from '$lib/game/constants/gameConstants';
 
 export interface GameCreatorInfo {
@@ -25,13 +25,21 @@ const GAME_CONFIG_KEY = 'sp_game_config';
 const storage = createClientStorage({ prefix: 'sp_' });
 
 function readJson<T>(key: string): T | null {
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    return JSON.parse(raw) as T;
+    try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        return JSON.parse(raw) as T;
+    } catch {
+        return null;
+    }
 }
 
 function writeJson(key: string, value: unknown): void {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+        // Quota / private mode — ignore; next session uses defaults.
+    }
 }
 
 export function loadPlayerName(): string | null {
@@ -59,6 +67,21 @@ export function saveGameConfiguration(config: SplashGameConfiguration): void {
 
 export function loadGameConfiguration(): SplashGameConfiguration | null {
     return readJson<SplashGameConfiguration>(GAME_CONFIG_KEY);
+}
+
+/** Persist match settings from a played game so the next configure screen reuses them. */
+export function saveLastGameplaySettings(settings: GameplaySettings): void {
+    const prev = loadGameConfiguration() ?? {};
+    saveGameConfiguration({
+        ...prev,
+        matchMinutes: settings.matchMinutes,
+        renderMethod: settings.renderMethod,
+        powerRegenPerSec: settings.powerRegenPerSec,
+        spawnSpeed: settings.spawnSpeed,
+        viscosity: settings.viscosity,
+        maxParticles: settings.maxParticles,
+        gridN: settings.gridN
+    });
 }
 
 export function clearGameCreator(): void {

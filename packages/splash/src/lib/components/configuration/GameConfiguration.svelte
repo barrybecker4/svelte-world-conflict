@@ -3,7 +3,7 @@
     import { AudioButton, Button, Panel, Section } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { AiDifficulty, PlayerSlot } from '$lib/game/entities/gameTypes';
-    import { isRenderMethod, SPLASH_CONSTANTS, type RenderMethod } from '$lib/game/constants/gameConstants';
+    import { SPLASH_CONSTANTS, type RenderMethod } from '$lib/game/constants/gameConstants';
     import {
         addAISlot,
         addOpenSlot,
@@ -13,6 +13,7 @@
         setSlotDifficulty
     } from '$lib/client/configuration/playerSlots';
     import { loadPlayerName, saveGameConfiguration, loadGameConfiguration } from '$lib/client/storage/clientStorage';
+    import { resolveGameplaySettings } from '$lib/game/state/SplashStateFactory';
     import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
     import GameSettingsPanel from './GameSettingsPanel.svelte';
@@ -47,54 +48,18 @@
     let gridN = $state<number>(cfg.GRID_N.default);
     let isInitialLoad = $state(true);
 
-    onMount(() => {
-        const currentName = loadPlayerName()?.trim() || '';
-        const savedConfig = loadGameConfiguration();
-        if (savedConfig) {
-            if (savedConfig.playerSlots?.length) playerSlots = savedConfig.playerSlots;
-            if (savedConfig.matchMinutes != null) matchMinutes = savedConfig.matchMinutes;
-            if (isRenderMethod(savedConfig.renderMethod)) renderMethod = savedConfig.renderMethod;
-            if (
-                typeof savedConfig.powerRegenPerSec === 'number' &&
-                Number.isFinite(savedConfig.powerRegenPerSec)
-            ) {
-                powerRegenPerSec = savedConfig.powerRegenPerSec;
-            }
-            if (
-                typeof savedConfig.spawnSpeed === 'number' &&
-                Number.isFinite(savedConfig.spawnSpeed)
-            ) {
-                spawnSpeed = savedConfig.spawnSpeed;
-            }
-            if (
-                typeof savedConfig.viscosity === 'number' &&
-                Number.isFinite(savedConfig.viscosity)
-            ) {
-                viscosity = savedConfig.viscosity;
-            }
-            if (
-                typeof savedConfig.maxParticles === 'number' &&
-                Number.isFinite(savedConfig.maxParticles)
-            ) {
-                maxParticles = savedConfig.maxParticles;
-            }
-            if (typeof savedConfig.gridN === 'number' && Number.isFinite(savedConfig.gridN)) {
-                gridN = savedConfig.gridN;
-            }
-        }
-        if (playerSlots.length === 0) {
-            playerSlots = createDefaultSlots(currentName);
-        } else if (currentName) {
-            playerSlots = setSlot0Name(playerSlots, currentName);
-        }
-        if (playerSlots.length === 2 && playerSlots[0]?.type === 'Set' && playerSlots[1]?.type === 'AI') {
-            playerSlots = playerSlots.map(slot => (slot.slotIndex === 1 ? { slotIndex: 1, type: 'Open' } : slot));
-        }
-        isInitialLoad = false;
-    });
+    function applyResolvedSettings(raw: Parameters<typeof resolveGameplaySettings>[0]) {
+        const resolved = resolveGameplaySettings(raw);
+        matchMinutes = resolved.matchMinutes;
+        renderMethod = resolved.renderMethod;
+        powerRegenPerSec = resolved.powerRegenPerSec;
+        spawnSpeed = resolved.spawnSpeed;
+        viscosity = resolved.viscosity;
+        maxParticles = resolved.maxParticles;
+        gridN = resolved.gridN;
+    }
 
-    $effect(() => {
-        if (isInitialLoad) return;
+    function persistConfiguration() {
         saveGameConfiguration({
             playerSlots,
             matchMinutes,
@@ -105,6 +70,26 @@
             maxParticles,
             gridN
         });
+    }
+
+    onMount(() => {
+        const currentName = loadPlayerName()?.trim() || '';
+        const savedConfig = loadGameConfiguration();
+        if (savedConfig) {
+            if (savedConfig.playerSlots?.length) playerSlots = savedConfig.playerSlots;
+            applyResolvedSettings(savedConfig);
+        }
+        if (playerSlots.length === 0) {
+            playerSlots = createDefaultSlots(currentName);
+        } else if (currentName) {
+            playerSlots = setSlot0Name(playerSlots, currentName);
+        }
+        isInitialLoad = false;
+    });
+
+    $effect(() => {
+        if (isInitialLoad) return;
+        persistConfiguration();
     });
 
     function handleAddOpenSlot() {
@@ -127,6 +112,7 @@
     }
 
     function createGame() {
+        persistConfiguration();
         onGameCreated?.({
             playerSlots,
             settings: {
