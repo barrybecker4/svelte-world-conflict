@@ -44,6 +44,7 @@
     let canvasEl: HTMLCanvasElement | undefined = $state();
     let stroking = false;
     let strokeTracker: PaintStrokeTracker = createPaintStrokeTracker();
+    let strokeGridN: number = SPLASH_CONSTANTS.GRID_N;
     let renderBuffers: RenderBuffers | null = null;
     /** Live local stroke cell for immediate pen/eraser draw (before room echo). */
     let liveLocalCell: number | null = null;
@@ -71,6 +72,10 @@
         live.localSlotIndex = localSlotIndex;
         live.onPaintIndicator = onPaintIndicator;
         live.liveLocalCell = liveLocalCell;
+        if (gameState.settings.gridN !== strokeGridN) {
+            strokeGridN = gameState.settings.gridN;
+            strokeTracker = createPaintStrokeTracker(strokeGridN);
+        }
     });
 
     function emitCells(cells: number[]) {
@@ -82,7 +87,7 @@
         if (!paintEnabled || !canvasEl || !onPaintCells) return;
         canvasEl.setPointerCapture(e.pointerId);
         stroking = true;
-        const hit = pointerToCell(e.clientX, e.clientY, canvasEl);
+        const hit = pointerToCell(e.clientX, e.clientY, canvasEl, strokeGridN);
         if (!hit) return;
         indicatorEmitter.set(hit.cell);
         emitCells(strokeTracker.begin(hit));
@@ -90,7 +95,7 @@
 
     function handlePointerMove(e: PointerEvent) {
         if (!stroking || !paintEnabled || !canvasEl) return;
-        const hit = pointerToCell(e.clientX, e.clientY, canvasEl);
+        const hit = pointerToCell(e.clientX, e.clientY, canvasEl, strokeGridN);
         if (!hit) return;
         indicatorEmitter.set(hit.cell);
         emitCells(strokeTracker.move(hit));
@@ -139,7 +144,7 @@
         ctx.fillStyle = '#0a1628';
         ctx.fillRect(0, 0, w, h);
 
-        const n = SPLASH_CONSTANTS.GRID_N;
+        const n = state.settings.gridN;
         const cellW = w / n;
         const cellH = h / n;
         const occ = state.fluid.occupancyB64
@@ -189,7 +194,8 @@
                 renderH,
                 method,
                 renderBuffers,
-                occ
+                occ,
+                n
             );
         }
 

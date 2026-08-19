@@ -37,7 +37,8 @@ export function renderFluid(
     cssHeight: number,
     method: RenderMethod,
     buffers: RenderBuffers | null,
-    occupancy: Uint8Array | null = null
+    occupancy: Uint8Array | null = null,
+    gridN?: number
 ): RenderBuffers | null {
     if (method === 'splat-threshold') {
         return renderSplatThreshold(
@@ -47,7 +48,8 @@ export function renderFluid(
             cssWidth,
             cssHeight,
             buffers,
-            occupancy
+            occupancy,
+            gridN
         );
     }
     renderParticleRects(context, soup, paletteCss, cssWidth, cssHeight);
@@ -78,7 +80,8 @@ function renderSplatThreshold(
     cssWidth: number,
     cssHeight: number,
     buffers: RenderBuffers | null,
-    occupancy: Uint8Array | null
+    occupancy: Uint8Array | null,
+    gridN?: number
 ): RenderBuffers {
     const width = Math.max(1, Math.floor(cssWidth));
     const height = Math.max(1, Math.floor(cssHeight));
@@ -93,8 +96,9 @@ function renderSplatThreshold(
         palette,
         width,
         height,
-        splatRadiusForCanvas(width, height),
-        occupancy
+        splatRadiusForCanvas(width, height, gridN),
+        occupancy,
+        gridN
     );
 
     if (!next.imageData || next.imageData.width !== width || next.imageData.height !== height) {

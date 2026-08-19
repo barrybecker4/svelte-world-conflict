@@ -29,11 +29,11 @@ function pushIfPaintable(
     cells: number[],
     i: number,
     j: number,
-    holeCenters: readonly number[]
+    holeCenters: readonly number[],
+    gridN: number
 ): void {
-    const n = SPLASH_CONSTANTS.GRID_N;
-    if (canPaintSplashCell(i, j, holeCenters)) {
-        cells.push(cellIndex(i, j, n));
+    if (canPaintSplashCell(i, j, holeCenters, gridN)) {
+        cells.push(cellIndex(i, j, gridN));
     }
 }
 
@@ -111,7 +111,7 @@ function defendColumn(
     slotIndex: number,
     cellsPerTick: number
 ): void {
-    const n = SPLASH_CONSTANTS.GRID_N;
+    const n = sim.params.n;
     const color = colorIndexForSlot(state, slotIndex);
     const cx = sim.holeCenters[color];
     if (cx === undefined) {
@@ -122,7 +122,7 @@ function defendColumn(
     for (let k = 0; k < cellsPerTick; k++) {
         const j = midY + k;
         const i = cx + (k % 2 === 0 ? -1 : 1);
-        pushIfPaintable(cells, i, j, sim.holeCenters);
+        pushIfPaintable(cells, i, j, sim.holeCenters, n);
     }
     applyPaintToSim(state, sim, slotIndex, 'build', cells);
 }
@@ -135,7 +135,7 @@ function buildDiagonalSteal(
     rampOffset = 0,
     rampPhase = 0
 ): void {
-    const n = SPLASH_CONSTANTS.GRID_N;
+    const n = sim.params.n;
     const color = colorIndexForSlot(state, slotIndex);
     const myHole = sim.holeCenters[color];
     if (myHole === undefined) {
@@ -166,7 +166,7 @@ function buildDiagonalSteal(
     // Never shift the catch point toward our own stream side (prevents self-sabotage).
     const safeRampOffset = rampSide > 0 ? Math.min(0, rampOffset) : Math.max(0, rampOffset);
     const pushUnique = (i: number, j: number): void => {
-        if (!canPaintSplashCell(i, j, sim.holeCenters)) return;
+        if (!canPaintSplashCell(i, j, sim.holeCenters, n)) return;
         const idx = cellIndex(i, j, n);
         if (seen.has(idx)) return;
         seen.add(idx);
@@ -203,7 +203,7 @@ function eraseTowardStolen(
     slotIndex: number,
     cellsPerTick: number
 ): void {
-    const n = SPLASH_CONSTANTS.GRID_N;
+    const n = sim.params.n;
     const color = colorIndexForSlot(state, slotIndex);
     const myHole = sim.holeCenters[color];
     if (myHole === undefined) {
@@ -214,7 +214,7 @@ function eraseTowardStolen(
         const i = myHole + Math.floor(nextStateRandom(state) * 10) - 5;
         const j = 4 + Math.floor(nextStateRandom(state) * (n / 2));
         if (
-            canPaintSplashCell(i, j, sim.holeCenters) &&
+            canPaintSplashCell(i, j, sim.holeCenters, n) &&
             sim.occupancy[cellIndex(i, j, n)] === 1
         ) {
             cells.push(cellIndex(i, j, n));

@@ -54,7 +54,11 @@ export const SPLASH_CONSTANTS = {
         /** Downward spawn speed (unit-square / sim-second). Lower = denser stream. */
         SPAWN_SPEED: { min: 1, max: 6, step: 1, default: 3 },
         /** MLS-MPM viscosity amount. Higher = stickier syrup (PIC + no-slip), not Cauchy bounce. */
-        VISCOSITY: { min: 0, max: 0.8, step: 0.05, default: 0.35 }
+        VISCOSITY: { min: 0, max: 0.8, step: 0.05, default: 0.35 },
+        /** Cap on live MLS-MPM particles (higher = denser fluid, more CPU). */
+        MAX_PARTICLES: { min: 1000, max: 8000, step: 500, default: 3500 },
+        /** MPM grid resolution (n×n). Higher = finer walls and fluid, more CPU. */
+        GRID_N: { min: 70, max: 120, step: 5, default: 80 }
     },
 
     IDLE_PRESENCE_TIMEOUT_MS: 30_000,

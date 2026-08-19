@@ -42,7 +42,9 @@ function game(winnerSlotIndices: number[], includePlayers = true): GameRecord {
                 renderMethod: 'particle',
                 powerRegenPerSec: 10,
                 spawnSpeed: 3,
-                viscosity: 0.35
+                viscosity: 0.35,
+                maxParticles: 3500,
+                gridN: 80
             },
             matchStartedAt: null,
             matchEndsAt: null,

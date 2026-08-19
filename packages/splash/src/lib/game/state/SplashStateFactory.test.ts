@@ -10,7 +10,9 @@ describe('resolveGameplaySettings', () => {
             renderMethod: 'particle',
             powerRegenPerSec: 10,
             spawnSpeed: 3,
-            viscosity: 0.35
+            viscosity: 0.35,
+            maxParticles: 3500,
+            gridN: 80
         });
     });
 
@@ -21,14 +23,18 @@ describe('resolveGameplaySettings', () => {
                 renderMethod: 'splat-threshold',
                 powerRegenPerSec: 14,
                 spawnSpeed: 6,
-                viscosity: 0.1
+                viscosity: 0.1,
+                maxParticles: 5000,
+                gridN: 100
             })
         ).toEqual({
             matchMinutes: 4,
             renderMethod: 'splat-threshold',
             powerRegenPerSec: 14,
             spawnSpeed: 6,
-            viscosity: 0.1
+            viscosity: 0.1,
+            maxParticles: 5000,
+            gridN: 100
         });
     });
 
@@ -74,6 +80,21 @@ describe('resolveGameplaySettings', () => {
         expect(
             resolveGameplaySettings({ viscosity: 'thick' as unknown as number }).viscosity
         ).toBe(0.35);
+    });
+
+    it('clamps max particles to the configured range', () => {
+        expect(resolveGameplaySettings({ maxParticles: 500 }).maxParticles).toBe(1000);
+        expect(resolveGameplaySettings({ maxParticles: 99999 }).maxParticles).toBe(8000);
+    });
+
+    it('clamps grid resolution to the configured range', () => {
+        expect(resolveGameplaySettings({ gridN: 50 }).gridN).toBe(70);
+        expect(resolveGameplaySettings({ gridN: 200 }).gridN).toBe(120);
+    });
+
+    it('ignores non-finite max particles and grid resolution', () => {
+        expect(resolveGameplaySettings({ maxParticles: Number.NaN }).maxParticles).toBe(3500);
+        expect(resolveGameplaySettings({ gridN: Number.NaN }).gridN).toBe(80);
     });
 });
 

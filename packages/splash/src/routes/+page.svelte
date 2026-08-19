@@ -130,6 +130,8 @@
             renderMethod: string;
             spawnSpeed: number;
             viscosity: number;
+            maxParticles: number;
+            gridN: number;
         };
     }) {
         try {

@@ -11,7 +11,7 @@ export interface CanvasCellHit {
 export function cellFromNormalized(
     nx: number,
     ny: number,
-    gridN = SPLASH_CONSTANTS.GRID_N
+    gridN: number = SPLASH_CONSTANTS.GRID_N
 ): CanvasCellHit | null {
     if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return null;
     const i = Math.floor(nx * gridN);
@@ -25,7 +25,7 @@ export function pointerToCell(
     clientX: number,
     clientY: number,
     canvas: HTMLCanvasElement,
-    gridN = SPLASH_CONSTANTS.GRID_N
+    gridN: number = SPLASH_CONSTANTS.GRID_N
 ): CanvasCellHit | null {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
@@ -40,7 +40,7 @@ export function pointerToCell(
 export function cellsAlongLine(
     from: CanvasCellHit,
     to: CanvasCellHit,
-    gridN = SPLASH_CONSTANTS.GRID_N
+    gridN: number = SPLASH_CONSTANTS.GRID_N
 ): number[] {
     const cells: number[] = [];
     const seen = new Set<number>();
@@ -114,7 +114,7 @@ export function createPaintSendBuffer(intervalMs: number, now: () => number = ()
 export type PaintSendBuffer = ReturnType<typeof createPaintSendBuffer>;
 
 /** Tracks cells already painted in the current drag so we only emit new ones. */
-export function createPaintStrokeTracker() {
+export function createPaintStrokeTracker(gridN: number = SPLASH_CONSTANTS.GRID_N) {
     const painted = new Set<number>();
     let lastHit: CanvasCellHit | null = null;
 
@@ -128,7 +128,7 @@ export function createPaintStrokeTracker() {
 
         move(hit: CanvasCellHit): number[] {
             if (!lastHit) return this.begin(hit);
-            const along = cellsAlongLine(lastHit, hit);
+            const along = cellsAlongLine(lastHit, hit, gridN);
             lastHit = hit;
             const fresh: number[] = [];
             for (const cell of along) {

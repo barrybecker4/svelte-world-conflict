@@ -16,6 +16,8 @@ export interface SplashGameConfiguration {
     powerRegenPerSec?: number;
     spawnSpeed?: number;
     viscosity?: number;
+    maxParticles?: number;
+    gridN?: number;
 }
 
 const CREATOR_KEY = 'sp_creator';

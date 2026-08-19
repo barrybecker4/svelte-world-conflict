@@ -29,6 +29,8 @@
                 powerRegenPerSec: number;
                 spawnSpeed: number;
                 viscosity: number;
+                maxParticles: number;
+                gridN: number;
             };
         }) => void;
     }
@@ -41,6 +43,8 @@
     let powerRegenPerSec = $state<number>(cfg.POWER_REGEN_PER_SEC.default);
     let spawnSpeed = $state<number>(cfg.SPAWN_SPEED.default);
     let viscosity = $state<number>(cfg.VISCOSITY.default);
+    let maxParticles = $state<number>(cfg.MAX_PARTICLES.default);
+    let gridN = $state<number>(cfg.GRID_N.default);
     let isInitialLoad = $state(true);
 
     onMount(() => {
@@ -68,6 +72,15 @@
             ) {
                 viscosity = savedConfig.viscosity;
             }
+            if (
+                typeof savedConfig.maxParticles === 'number' &&
+                Number.isFinite(savedConfig.maxParticles)
+            ) {
+                maxParticles = savedConfig.maxParticles;
+            }
+            if (typeof savedConfig.gridN === 'number' && Number.isFinite(savedConfig.gridN)) {
+                gridN = savedConfig.gridN;
+            }
         }
         if (playerSlots.length === 0) {
             playerSlots = createDefaultSlots(currentName);
@@ -88,7 +101,9 @@
             renderMethod,
             powerRegenPerSec,
             spawnSpeed,
-            viscosity
+            viscosity,
+            maxParticles,
+            gridN
         });
     });
 
@@ -114,7 +129,15 @@
     function createGame() {
         onGameCreated?.({
             playerSlots,
-            settings: { matchMinutes, renderMethod, powerRegenPerSec, spawnSpeed, viscosity }
+            settings: {
+                matchMinutes,
+                renderMethod,
+                powerRegenPerSec,
+                spawnSpeed,
+                viscosity,
+                maxParticles,
+                gridN
+            }
         });
     }
 </script>
@@ -138,11 +161,15 @@
                         {powerRegenPerSec}
                         {spawnSpeed}
                         {viscosity}
+                        {maxParticles}
+                        {gridN}
                         onMatchMinutesChange={v => (matchMinutes = v)}
                         onRenderMethodChange={v => (renderMethod = v)}
                         onPowerRegenPerSecChange={v => (powerRegenPerSec = v)}
                         onSpawnSpeedChange={v => (spawnSpeed = v)}
                         onViscosityChange={v => (viscosity = v)}
+                        onMaxParticlesChange={v => (maxParticles = v)}
+                        onGridNChange={v => (gridN = v)}
                     />
                 </div>
             </details>

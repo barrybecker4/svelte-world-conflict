@@ -50,7 +50,7 @@ describe('parseClientAction', () => {
                 type: 'setPaintIndicator',
                 slotIndex: 0,
                 mode: 'build',
-                cell: SPLASH_CONSTANTS.GRID_N * SPLASH_CONSTANTS.GRID_N,
+                cell: SPLASH_CONSTANTS.CONFIG.GRID_N.max * SPLASH_CONSTANTS.CONFIG.GRID_N.max,
                 active: true
             })
         ).toBeNull();
@@ -92,7 +92,9 @@ describe('parseClientAction', () => {
                 type: 'paint',
                 slotIndex: 0,
                 mode: 'build',
-                cells: [SPLASH_CONSTANTS.GRID_N * SPLASH_CONSTANTS.GRID_N]
+                cells: [
+                    SPLASH_CONSTANTS.CONFIG.GRID_N.max * SPLASH_CONSTANTS.CONFIG.GRID_N.max
+                ]
             })
         ).toBeNull();
         expect(

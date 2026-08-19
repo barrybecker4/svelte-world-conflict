@@ -2,7 +2,9 @@ import type { SplashAction } from '$lib/game/actions/types';
 import { isPaintMode } from '$lib/game/actions/types';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 
-const MAX_CELL = SPLASH_CONSTANTS.GRID_N * SPLASH_CONSTANTS.GRID_N;
+/** Accept cells for any configured grid (up to CONFIG.GRID_N.max). */
+const MAX_GRID = SPLASH_CONSTANTS.CONFIG.GRID_N.max;
+const MAX_CELL = MAX_GRID * MAX_GRID;
 
 function filterPaintCells(raw: unknown[]): number[] | null {
     if (raw.length > MAX_CELL) return null;

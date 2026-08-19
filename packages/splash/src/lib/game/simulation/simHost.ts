@@ -31,8 +31,8 @@ export function ensureHostSim(state: SplashState): SplashSim {
         colorCount: state.players.length,
         seed: state.rngSeed,
         params: {
-            n: SPLASH_CONSTANTS.GRID_N,
-            maxParticles: SPLASH_CONSTANTS.MAX_PARTICLES,
+            n: state.settings.gridN,
+            maxParticles: state.settings.maxParticles,
             gutterCells: SPLASH_CONSTANTS.GUTTER_CELLS,
             topGutterCells: SPLASH_CONSTANTS.TOP_GUTTER_CELLS,
             holeRadiusCells: SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
@@ -46,7 +46,7 @@ export function ensureHostSim(state: SplashState): SplashSim {
     });
 
     if (state.fluid.occupancyB64) {
-        const occ = unpackOccupancyBase64(state.fluid.occupancyB64, SPLASH_CONSTANTS.GRID_N);
+        const occ = unpackOccupancyBase64(state.fluid.occupancyB64, state.settings.gridN);
         sim.occupancy.set(occ);
     }
     for (let i = 0; i < state.players.length; i++) {
@@ -78,7 +78,14 @@ export function applyPaintToSim(
 ): number {
     const seat = state.seats.find(s => s.slotIndex === slotIndex);
     if (!seat) return 0;
-    const painted = paintOccupancyCells(sim.occupancy, seat, mode, cells, sim.holeCenters);
+    const painted = paintOccupancyCells(
+        sim.occupancy,
+        seat,
+        mode,
+        cells,
+        sim.holeCenters,
+        sim.params.n
+    );
     if (painted > 0 && cells.length > 0) {
         seat.paintMode = mode;
         seat.paintIndicator = {

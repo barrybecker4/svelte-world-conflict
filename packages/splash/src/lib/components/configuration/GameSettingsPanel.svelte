@@ -11,11 +11,15 @@
         powerRegenPerSec: number;
         spawnSpeed: number;
         viscosity: number;
+        maxParticles: number;
+        gridN: number;
         onMatchMinutesChange: (v: number) => void;
         onRenderMethodChange: (v: RenderMethod) => void;
         onPowerRegenPerSecChange: (v: number) => void;
         onSpawnSpeedChange: (v: number) => void;
         onViscosityChange: (v: number) => void;
+        onMaxParticlesChange: (v: number) => void;
+        onGridNChange: (v: number) => void;
     }
 
     let {
@@ -24,17 +28,23 @@
         powerRegenPerSec,
         spawnSpeed,
         viscosity,
+        maxParticles,
+        gridN,
         onMatchMinutesChange,
         onRenderMethodChange,
         onPowerRegenPerSecChange,
         onSpawnSpeedChange,
-        onViscosityChange
+        onViscosityChange,
+        onMaxParticlesChange,
+        onGridNChange
     }: Props = $props();
 
     const cfg = SPLASH_CONSTANTS.CONFIG.MATCH_MINUTES;
     const powerCfg = SPLASH_CONSTANTS.CONFIG.POWER_REGEN_PER_SEC;
     const speedCfg = SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED;
     const viscCfg = SPLASH_CONSTANTS.CONFIG.VISCOSITY;
+    const particlesCfg = SPLASH_CONSTANTS.CONFIG.MAX_PARTICLES;
+    const gridCfg = SPLASH_CONSTANTS.CONFIG.GRID_N;
 </script>
 
 <div class="settings-panel">
@@ -109,6 +119,34 @@
         />
         <span>{viscosity.toFixed(2)}</span>
     </div>
+    <div class="setting-row">
+        <label for="max-particles">Max particles</label>
+        <input
+            id="max-particles"
+            type="range"
+            min={particlesCfg.min}
+            max={particlesCfg.max}
+            step={particlesCfg.step}
+            value={maxParticles}
+            oninput={e => onMaxParticlesChange(Number((e.target as HTMLInputElement).value))}
+            data-testid="max-particles-slider"
+        />
+        <span>{maxParticles}</span>
+    </div>
+    <div class="setting-row">
+        <label for="grid-resolution">Grid resolution</label>
+        <input
+            id="grid-resolution"
+            type="range"
+            min={gridCfg.min}
+            max={gridCfg.max}
+            step={gridCfg.step}
+            value={gridN}
+            oninput={e => onGridNChange(Number((e.target as HTMLInputElement).value))}
+            data-testid="grid-resolution-slider"
+        />
+        <span>{gridN}×{gridN}</span>
+    </div>
 </div>
 
 <style>
@@ -119,7 +157,7 @@
     }
     .setting-row {
         display: grid;
-        grid-template-columns: 7.5rem 1fr 3.5rem;
+        grid-template-columns: 7.5rem 1fr 4.5rem;
         align-items: center;
         gap: 0.5rem;
         font-size: 0.85rem;

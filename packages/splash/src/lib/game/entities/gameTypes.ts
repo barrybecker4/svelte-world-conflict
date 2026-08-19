@@ -29,6 +29,10 @@ export interface GameSettings {
     spawnSpeed?: number;
     /** Fluid viscosity (higher = more like maple syrup / toothpaste). */
     viscosity?: number;
+    /** Cap on live MLS-MPM particles. */
+    maxParticles?: number;
+    /** MPM grid resolution (n×n cells). */
+    gridN?: number;
 }
 
 export interface GameplaySettings {
@@ -37,6 +41,8 @@ export interface GameplaySettings {
     powerRegenPerSec: number;
     spawnSpeed: number;
     viscosity: number;
+    maxParticles: number;
+    gridN: number;
 }
 
 export interface PendingGameConfiguration {

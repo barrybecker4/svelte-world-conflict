@@ -15,8 +15,12 @@ const SPLAT_RADIUS_CELLS = 1.6;
 export const SPLAT_THRESHOLD = 0.25;
 export const ARENA_BG = { r: 10, g: 22, b: 40 };
 
-export function splatRadiusForCanvas(width: number, height: number): number {
-    const cell = Math.max(width, height) / SPLASH_CONSTANTS.GRID_N;
+export function splatRadiusForCanvas(
+    width: number,
+    height: number,
+    gridN: number = SPLASH_CONSTANTS.GRID_N
+): number {
+    const cell = Math.max(width, height) / gridN;
     return Math.max(10, SPLAT_RADIUS_CELLS * cell);
 }
 

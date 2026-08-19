@@ -78,9 +78,19 @@
                 typeof s.viscosity === 'number' && Number.isFinite(s.viscosity)
                     ? Math.max(viscCfg.min, Math.min(viscCfg.max, s.viscosity))
                     : viscCfg.default;
+            const particlesCfg = cfg.MAX_PARTICLES;
+            const maxParticles =
+                typeof s.maxParticles === 'number' && Number.isFinite(s.maxParticles)
+                    ? Math.max(particlesCfg.min, Math.min(particlesCfg.max, s.maxParticles))
+                    : particlesCfg.default;
+            const gridCfg = cfg.GRID_N;
+            const gridN =
+                typeof s.gridN === 'number' && Number.isFinite(s.gridN)
+                    ? Math.max(gridCfg.min, Math.min(gridCfg.max, s.gridN))
+                    : gridCfg.default;
             return {
                 prefix: 'Match',
-                text: `${minutes} min · ${renderMethodLabel(method)} · Pwr ${powerRegenPerSec}/s · Speed ${speed} · Visc ${viscosity.toFixed(2)}`
+                text: `${minutes} min · ${renderMethodLabel(method)} · Pwr ${powerRegenPerSec}/s · Speed ${speed} · Visc ${viscosity.toFixed(2)} · ${maxParticles}p · ${gridN}×${gridN}`
             };
         },
         copy: {

@@ -13,12 +13,13 @@ import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
 export function canPaintSplashCell(
     i: number,
     j: number,
-    holeCenters: readonly number[]
+    holeCenters: readonly number[],
+    gridN: number = SPLASH_CONSTANTS.GRID_N
 ): boolean {
     return canPaintCell(
         i,
         j,
-        SPLASH_CONSTANTS.GRID_N,
+        gridN,
         SPLASH_CONSTANTS.GUTTER_CELLS,
         holeCenters,
         SPLASH_CONSTANTS.HOLE_RADIUS_CELLS,
@@ -39,18 +40,18 @@ export function paintOccupancyCells(
     seat: { power: number },
     mode: PaintMode,
     cells: number[],
-    holeCenters: readonly number[]
+    holeCenters: readonly number[],
+    gridN: number = SPLASH_CONSTANTS.GRID_N
 ): number {
-    const n = SPLASH_CONSTANTS.GRID_N;
     const costPer = costPerCell(mode);
     let painted = 0;
 
     for (const flat of cells) {
         if (seat.power < costPer) break;
-        const i = flat % n;
-        const j = (flat / n) | 0;
-        if (!canPaintSplashCell(i, j, holeCenters)) continue;
-        const idx = cellIndex(i, j, n);
+        const i = flat % gridN;
+        const j = (flat / gridN) | 0;
+        if (!canPaintSplashCell(i, j, holeCenters, gridN)) continue;
+        const idx = cellIndex(i, j, gridN);
         if (mode === 'build') {
             if (occupancy[idx] === 1) continue;
             occupancy[idx] = 1;
@@ -72,11 +73,11 @@ export function applyPaintToOccupancyState(
 ): void {
     const seat = state.seats.find(s => s.slotIndex === slotIndex);
     if (!seat) return;
-    const n = SPLASH_CONSTANTS.GRID_N;
+    const n = state.settings.gridN;
     const occ = state.fluid.occupancyB64
         ? unpackOccupancyBase64(state.fluid.occupancyB64, n)
         : createEmptyOccupancy(n);
     const holeCenters = holeCentersForPlayers(state.players.length, n);
-    paintOccupancyCells(occ, seat, mode, cells, holeCenters);
+    paintOccupancyCells(occ, seat, mode, cells, holeCenters, n);
     state.fluid.occupancyB64 = packOccupancyBase64(occ);
 }

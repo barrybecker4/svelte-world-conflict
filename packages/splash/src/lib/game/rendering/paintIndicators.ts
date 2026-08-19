@@ -33,7 +33,7 @@ export function cellCenterCss(
     cell: number,
     width: number,
     height: number,
-    gridN = SPLASH_CONSTANTS.GRID_N
+    gridN: number = SPLASH_CONSTANTS.GRID_N
 ): { x: number; y: number } {
     const i = cell % gridN;
     const j = Math.floor(cell / gridN);
@@ -155,7 +155,7 @@ export function drawPaintIndicators(
     indicators: readonly VisiblePaintIndicator[],
     width: number,
     height: number,
-    gridN = SPLASH_CONSTANTS.GRID_N
+    gridN: number = SPLASH_CONSTANTS.GRID_N
 ): void {
     if (indicators.length === 0) return;
     const cellSize = Math.min(width, height) / gridN;

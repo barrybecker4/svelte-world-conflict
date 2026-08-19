@@ -39,7 +39,9 @@ export function resolveGameplaySettings(settings: GameSettings = {}): GameplaySe
             SPLASH_CONSTANTS.CONFIG.POWER_REGEN_PER_SEC
         ),
         spawnSpeed: clampFinite(settings.spawnSpeed, SPLASH_CONSTANTS.CONFIG.SPAWN_SPEED),
-        viscosity: clampFinite(settings.viscosity, SPLASH_CONSTANTS.CONFIG.VISCOSITY)
+        viscosity: clampFinite(settings.viscosity, SPLASH_CONSTANTS.CONFIG.VISCOSITY),
+        maxParticles: clampFinite(settings.maxParticles, SPLASH_CONSTANTS.CONFIG.MAX_PARTICLES),
+        gridN: clampFinite(settings.gridN, SPLASH_CONSTANTS.CONFIG.GRID_N)
     };
 }
 
@@ -73,8 +75,7 @@ function buildSeats(players: Player[]): SeatRuntime[] {
     }));
 }
 
-function emptyFluid() {
-    const n = SPLASH_CONSTANTS.GRID_N;
+function emptyFluid(n: number) {
     return {
         soupB64: '',
         occupancyB64: packOccupancyBase64(createEmptyOccupancy(n)),
@@ -105,7 +106,7 @@ function createSplashState(
         matchEndsAt: null,
         countdownEndsAt: now + SPLASH_CONSTANTS.COUNTDOWN_SECONDS * 1000,
         winnerSlotIndices: [],
-        fluid: emptyFluid(),
+        fluid: emptyFluid(settings.gridN),
         rngSeed: seed,
         rngState: seed
     };
