@@ -373,18 +373,32 @@ export class BaseAudioSystem {
     unlockFromUserGesture(): void {
         if (typeof window === 'undefined') return;
         try {
+            if (this.audioContext?.state === 'running') {
+                this.isInitialized = true;
+                this.onUserGesture?.();
+                return;
+            }
+            // Callers may invoke this from pointermove (not a user-activation window).
+            // Closing/recreating while a resume is already pending thrashs AudioContexts
+            // on iOS and can hitch the main thread for seconds.
+            if (this.gestureResumePromise) {
+                this.isInitialized = true;
+                this.onUserGesture?.();
+                return;
+            }
             // iOS workaround: drop any suspended context created outside a gesture and
             // recreate it now, inside the gesture, so resume() is guaranteed to work.
             if (this.audioContext?.state === 'suspended') {
                 this.audioContext.close().catch(() => {});
                 this.audioContext = null;
-                this.gestureResumePromise = null;
             }
             if (!this.audioContext) {
                 this.audioContext = this.createAudioContext();
             }
             if (this.audioContext.state === 'suspended') {
-                this.gestureResumePromise = this.audioContext.resume();
+                this.gestureResumePromise = this.audioContext.resume().finally(() => {
+                    this.gestureResumePromise = null;
+                });
             }
             this.isInitialized = true;
             this.onUserGesture?.();
@@ -440,7 +454,6 @@ export class BaseAudioSystem {
                     } catch {
                         /* ignore */
                     }
-                    this.gestureResumePromise = null;
                 }
                 this.isInitialized = true;
                 return;

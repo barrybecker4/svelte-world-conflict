@@ -16,7 +16,13 @@ export class AudioSystem extends ConfigDrivenAudioSystem<SoundType> {
         const scaled: SoundConfig = { ...config, volume: config.volume * scale };
         void this.initializeAudio().then(() => {
             if (this.audioContext?.state === 'suspended') {
-                void this.audioContext.resume().then(() => this.playSoundConfig(scaled));
+                // Only play after a gesture-triggered resume; bare resume() fails on iOS.
+                if (!this.gestureResumePromise) return;
+                void this.gestureResumePromise.then(() => {
+                    if (this.audioContext?.state === 'running') {
+                        this.playSoundConfig(scaled);
+                    }
+                });
                 return;
             }
             this.playSoundConfig(scaled);

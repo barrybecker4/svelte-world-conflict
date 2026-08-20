@@ -32,6 +32,8 @@
         onPaintIndicator?: (cell: number | null) => void;
         /** Bound canvas element for overlay positioning (floating score text). */
         canvasElement?: HTMLCanvasElement;
+        /** Press start — unlock Web Audio on iOS. */
+        onPointerDownUnlock?: () => void;
     }
 
     let {
@@ -41,7 +43,8 @@
         onPaintCells = undefined,
         onPaintStrokeEnd = undefined,
         onPaintIndicator = undefined,
-        canvasElement = $bindable()
+        canvasElement = $bindable(),
+        onPointerDownUnlock
     }: Props = $props();
 
     let stroking = false;
@@ -87,6 +90,7 @@
 
     function handlePointerDown(e: PointerEvent) {
         if (!paintEnabled || !canvasElement || !onPaintCells) return;
+        onPointerDownUnlock?.();
         canvasElement.setPointerCapture(e.pointerId);
         stroking = true;
         const hit = pointerToCell(e.clientX, e.clientY, canvasElement, strokeGridN);

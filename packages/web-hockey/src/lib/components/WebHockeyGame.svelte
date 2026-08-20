@@ -318,10 +318,8 @@
             interactive={canControl}
             {countdownText}
             overrides={renderOverrides}
-            onMalletSample={sample => {
-                audioSystem.unlockFromUserGesture();
-                handleMalletSample(sample);
-            }}
+            onMalletSample={handleMalletSample}
+            onPointerDownUnlock={() => audioSystem.unlockFromUserGesture()}
             onLocalMallet={pos => (localMallet = pos)}
         />
         {#if !isConnected && playMode === 'room'}

@@ -12,6 +12,8 @@
         overrides?: RenderOverrides;
         onMalletSample?: (sample: { x: number; y: number; vx: number; vy: number }) => void;
         onLocalMallet?: (pos: { x: number; y: number } | null) => void;
+        /** Press start — unlock Web Audio on iOS (must be pointerdown, not move). */
+        onPointerDownUnlock?: () => void;
     }
 
     let {
@@ -21,7 +23,8 @@
         countdownText = '',
         overrides = {},
         onMalletSample,
-        onLocalMallet
+        onLocalMallet,
+        onPointerDownUnlock
     }: Props = $props();
 
     let canvasEl: HTMLCanvasElement | undefined = $state();
@@ -120,6 +123,7 @@
     function onPointerDown(e: PointerEvent) {
         if (!interactive) return;
         e.preventDefault();
+        onPointerDownUnlock?.();
         dragging = true;
         (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
         const pos = pointerToClamped(e.clientX, e.clientY);

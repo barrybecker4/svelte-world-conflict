@@ -407,6 +407,7 @@
                         onPaintCells={handlePaintCells}
                         onPaintStrokeEnd={handlePaintStrokeEnd}
                         onPaintIndicator={handlePaintIndicator}
+                        onPointerDownUnlock={() => audioSystem.unlockFromUserGesture()}
                     />
                     <GameHUD gameState={latestState} {localSlotIndex} {countdownText} bind:showResultOverlay />
                     <StealFloatingTexts texts={stealFloatingTexts} />

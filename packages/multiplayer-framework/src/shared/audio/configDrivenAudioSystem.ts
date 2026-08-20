@@ -25,10 +25,15 @@ export class ConfigDrivenAudioSystem<TSound extends string> extends BaseAudioSys
 
         await this.initializeAudio();
 
-        if (this.resumeIfSuspended && this.audioContext?.state === 'suspended') {
-            try {
-                await this.audioContext.resume();
-            } catch {
+        if (this.audioContext?.state === 'suspended') {
+            if (this.resumeIfSuspended && this.gestureResumePromise) {
+                try {
+                    await this.gestureResumePromise;
+                } catch {
+                    return;
+                }
+            } else {
+                // Outside a user gesture, iOS rejects resume() silently — wait for unlock.
                 return;
             }
         }
