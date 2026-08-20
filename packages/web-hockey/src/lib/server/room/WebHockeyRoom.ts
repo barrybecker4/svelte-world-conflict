@@ -19,6 +19,9 @@ export const WebHockeyRoom = defineTickRoomDurableObject<
     reduce: reduceWebHockey,
     isQuiescent: isWebHockeyQuiescent,
     createTickAction: () => ({ type: 'tickFrame' }),
+    // Snapshot ticks so a missed malletSample/tick cannot leave one browser on stale
+    // scores/poses until a manual requestSnapshot (ADR 0013 tickSync).
+    tickSync: 'snapshot',
     parseClientAction,
     // Refresh closes the room WS briefly; don't treat that as resign. Idle presence
     // still ends abandoned seats after IDLE_PRESENCE_TIMEOUT_MS.

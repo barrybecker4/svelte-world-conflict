@@ -30,6 +30,14 @@ ADR 0005 already defines action-sync and the Tank Battle room-DO authority model
 
 Seq gaps during ACTIVE play recover via a client `requestSnapshot` message on the **room WebSocket**; the host replies with `gameSnapshot` to that session. HTTP `GET /api/game/:id` is bootstrap-only (page load), not a play-time sync or polling channel. Duplicate/stale actions are ignored; overlapping gap recovery is single-flight. If the room socket is down, surface a connection error rather than falling back to HTTP.
 
+## Amendment — client-action broadcast order + snapshot retry (2026-08)
+
+Host `submitAction` broadcasts `gameAction` **before** awaiting DO `storage.put` (same ordering as `tickFrame`). Awaiting persist first serialized the alarm queue behind high-rate inputs (e.g. mallet samples) and produced tick bursts that a single client WebSocket could miss — visible as one browser frozen on stale puck/scores until a later snapshot. Tick Room Match Session also retries `requestSnapshot` if the host does not answer within a short timeout (single-flight still applies between attempts).
+
+## Amendment — tickSync snapshot (2026-08)
+
+Server-drive rooms may set `tickSync: 'snapshot'` so each alarm publishes a room-WS `gameSnapshot` instead of a sequenced `tickFrame` `gameAction`. Snapshots accept newer seq without contiguous action replay, so a missed `malletSample` cannot leave one client on stale scores/poses for more than one tick. Web Hockey uses this mode; Splash keeps decorated `gameAction` ticks; client-drive rooms are unchanged.
+
 ## Amendment — Tick Room Match Session (2026-07)
 
 Client wire-up (connect + ping, apply `gameSnapshot` / `gameAction`, single-flight gap recovery) lives in `createTickRoomMatchSession` (`multiplayer-framework/client`). **Game packages** inject room + sync adapters and error copy; presentation (vision, FX, overlays) stays outside. See platform CONTEXT — **Tick Room Match Session**.

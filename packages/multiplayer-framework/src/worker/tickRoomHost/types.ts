@@ -70,9 +70,17 @@ export interface TickRoomAdapter<
     isQuiescent(state: TState): boolean;
     createTickAction(): TAction;
     /**
+     * How server-drive ticks reach clients (ignored when tickDrive is `client`):
+     * - `action` (default): broadcast `gameAction` tickFrame (clients must receive contiguous seq).
+     * - `snapshot`: broadcast room `gameSnapshot` only (gap-tolerant; host state is authoritative).
+     * Use `snapshot` for high-rate physics where missed mallet/tick actions would desync scores.
+     */
+    tickSync?: 'action' | 'snapshot';
+    /**
      * Optional: after reduce on a host-produced tickFrame, replace the action
      * that is broadcast (e.g. attach a packed fluid snapshot). Clients that
      * receive a decorated tick must adopt the snapshot instead of re-simulating.
+     * Only used when tickSync is `action` (default).
      */
     decorateTickAction?(state: TState, action: TAction): TAction;
     parseClientAction(raw: unknown): TAction | null;

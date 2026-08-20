@@ -85,6 +85,7 @@ export function createTickRoomMatchSession<
 
     let started = false;
     let snapshotResyncInFlight = false;
+    let snapshotRetryTimer: ReturnType<typeof setTimeout> | null = null;
     let clientDriveActive = false;
     let tickMs = clientDrive?.defaultTickMs ?? 50;
     let matchStartAt: number | null = null;
@@ -94,6 +95,25 @@ export function createTickRoomMatchSession<
     const buffered: BufferedAction<TAction>[] = [];
     let finishedReported = false;
     const maxCatchUpTicks = clientDrive?.maxCatchUpTicks ?? DEFAULT_MAX_CATCH_UP_TICKS;
+    /** If the host never answers requestSnapshot, clear single-flight and retry. */
+    const SNAPSHOT_RETRY_MS = 750;
+
+    function clearSnapshotRetry(): void {
+        if (snapshotRetryTimer !== null) {
+            clearTimeout(snapshotRetryTimer);
+            snapshotRetryTimer = null;
+        }
+    }
+
+    function armSnapshotRetry(): void {
+        clearSnapshotRetry();
+        snapshotRetryTimer = setTimeout(() => {
+            snapshotRetryTimer = null;
+            if (!snapshotResyncInFlight) return;
+            snapshotResyncInFlight = false;
+            requestHostSnapshot('Snapshot resync timed out');
+        }, SNAPSHOT_RETRY_MS);
+    }
 
     function stopLocalTicks(): void {
         if (tickTimer !== null) {
@@ -175,6 +195,7 @@ export function createTickRoomMatchSession<
         snapshotResyncInFlight = true;
         logger.warn(`[TickRoomMatchSession] ${reason}; requesting room snapshot`);
         room.requestSnapshot();
+        armSnapshotRetry();
     }
 
     function runLocalTick(): void {
@@ -270,6 +291,7 @@ export function createTickRoomMatchSession<
 
             room.onGameSnapshot(msg => {
                 snapshotResyncInFlight = false;
+                clearSnapshotRetry();
                 buffered.length = 0;
                 finishedReported = msg.gameState.phase === 'finished';
                 ticksSinceChecksum = 0;
@@ -315,6 +337,7 @@ export function createTickRoomMatchSession<
                     onRoomError(null);
                 } else {
                     snapshotResyncInFlight = false;
+                    clearSnapshotRetry();
                     stopLocalTicks();
                 }
             });
@@ -335,6 +358,7 @@ export function createTickRoomMatchSession<
         },
 
         destroy(): void {
+            clearSnapshotRetry();
             stopLocalTicks();
             room.disconnect();
         },

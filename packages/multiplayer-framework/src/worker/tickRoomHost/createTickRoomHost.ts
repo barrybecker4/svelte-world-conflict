@@ -358,6 +358,19 @@ export function createTickRoomHost<
         });
     }
 
+    /** Room WS only — no shared-worker notify (ticks are high-rate). */
+    function broadcastSessionSnapshot(): void {
+        if (!gameRecord?.gameState) return;
+        broadcastToSessions({
+            type: 'gameSnapshot',
+            gameId: gameRecord.gameId,
+            gameState: gameRecord.gameState,
+            seq: gameRecord.gameState.actionSeq,
+            lastUpdateAt: gameRecord.lastUpdateAt,
+            ...snapshotExtras()
+        });
+    }
+
     async function broadcastSnapshot(): Promise<void> {
         if (!gameRecord?.gameState) return;
 
@@ -473,17 +486,22 @@ export function createTickRoomHost<
 
         const action = adapter.createTickAction();
         adapter.reduce(state, action);
-        const outbound =
-            adapter.decorateTickAction !== undefined
-                ? adapter.decorateTickAction(state, action)
-                : action;
         syncActionIdlePhaseClock(state);
 
         gameRecord.lastUpdateAt = t;
 
         // Broadcast before durable persist — await storage.put on this path caused a
         // visible hitch every doStorageThrottleMs (~30s) because clients wait on the tick.
-        broadcastGameAction(outbound, state.actionSeq);
+        if (adapter.tickSync === 'snapshot') {
+            // Gap-tolerant: clients adopt host state by seq without contiguous action replay.
+            broadcastSessionSnapshot();
+        } else {
+            const outbound =
+                adapter.decorateTickAction !== undefined
+                    ? adapter.decorateTickAction(state, action)
+                    : action;
+            broadcastGameAction(outbound, state.actionSeq);
+        }
 
         if (lastDoPersistAt === 0 || t - lastDoPersistAt >= doStorageThrottleMs) {
             lastDoPersistAt = t;
@@ -678,9 +696,12 @@ export function createTickRoomHost<
             notePresence(actionSlot);
         }
 
-        await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
-        lastDoPersistAt = t;
+        // Broadcast before durable persist — same as runTick. Awaiting storage.put
+        // first blocked the DO alarm queue behind every malletSample (30 Hz × humans),
+        // then dumped a tick burst that one client's WS could miss → seq gap freeze.
         broadcastGameAction(action, state.actionSeq);
+        lastDoPersistAt = t;
+        await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
         await scheduleNextTickIfActive();
     }
 

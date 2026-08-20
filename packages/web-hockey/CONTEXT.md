@@ -19,7 +19,7 @@
 - Local (`playMode: local`) progress is checkpointed in the tab (`sessionStorage`) so refresh resumes the same match.
 ## Technical
 
-- **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO at **30 Hz**.
+- **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO at **30 Hz** with `tickSync: 'snapshot'` (each tick is a full room snapshot so missed mallet actions cannot desync scores/poses across browsers).
 - Speculative client prediction on **own** mallet hits; DO is authoritative for puck/walls/goals.
 - **Goal attribution**: a Goal crossing only Face-offs and awards points when `lastTouchSlot` is set and not eliminated. Unattributed crossings are ignored (Puck contained; no Goal SFX / Face-off).
 - Human and AI Mallet motion share `moveMallet` (clamp → sweep → contact) so fast moves cannot tunnel the Puck.

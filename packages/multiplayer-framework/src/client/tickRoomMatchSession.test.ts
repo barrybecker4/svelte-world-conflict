@@ -242,6 +242,31 @@ describe('createTickRoomMatchSession', () => {
         expect(room.requestSnapshot).toHaveBeenCalledOnce();
     });
 
+    it('retries snapshot request if the host never answers', async () => {
+        vi.useFakeTimers();
+        const room = createFakeRoom();
+        const sync = createFakeSync({ phase: 'playing', actionSeq: 0 });
+        sync.setApplyResult('gap');
+        const session = createTickRoomMatchSession({
+            room,
+            sync,
+            offlineMessage,
+            gapLostMessage,
+            onConnected: vi.fn(),
+            onRoomError: vi.fn()
+        });
+        await session.start('game-1', 0);
+
+        room.emitAction({ type: 'gameAction', seq: 5, action: { type: 'tickFrame' }, timestamp: 0 });
+        expect(room.requestSnapshot).toHaveBeenCalledOnce();
+
+        await vi.advanceTimersByTimeAsync(750);
+        expect(room.requestSnapshot).toHaveBeenCalledTimes(2);
+
+        session.destroy();
+        vi.useRealTimers();
+    });
+
     it('clears in-flight recovery on snapshot and allows another request', async () => {
         const room = createFakeRoom();
         const sync = createFakeSync({ phase: 'playing', actionSeq: 0 });

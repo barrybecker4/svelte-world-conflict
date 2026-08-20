@@ -79,6 +79,7 @@ describe('createTickRoomHost', () => {
         idlePresenceMs?: number;
         idleActionMs?: number;
         actionIdlePhases?: string[];
+        tickSync?: 'action' | 'snapshot';
     }) {
         const doStorage = createFakeDoStorage();
         const kvPuts: string[] = [];
@@ -93,6 +94,7 @@ describe('createTickRoomHost', () => {
         const adapter: TickRoomAdapter<{ unused: true }, TestRecord, TestState, TestAction> = {
             roomName: 'TestRoom',
             tickMs: 50,
+            tickSync: opts?.tickSync,
             reduce(state, action) {
                 state.actionSeq += 1;
                 if (action.type === 'bump') state.score += 1;
@@ -246,6 +248,76 @@ describe('createTickRoomHost', () => {
 
         const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
         expect(stored?.gameState?.score).toBe(61); // 6 ticks × 10 + 1 bump
+    });
+
+    it('broadcasts client actions before awaiting DO storage put', async () => {
+        const { host, doStorage, wsPair } = setup({ withWebSocket: true });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+
+        const order: string[] = [];
+        const originalPut = doStorage.put.bind(doStorage);
+        doStorage.put = async (key, value) => {
+            order.push('put');
+            return originalPut(key, value);
+        };
+        const originalSend = wsPair!.server.send.bind(wsPair!.server);
+        (wsPair!.server as { send: (payload: string) => void }).send = (payload: string) => {
+            const msg = JSON.parse(payload) as { type?: string };
+            if (msg.type === 'gameAction') order.push('broadcast');
+            originalSend(payload);
+        };
+
+        await wsPair!.sendToServer({
+            type: 'submitAction',
+            action: { type: 'bump', slotIndex: 0 }
+        });
+
+        expect(order.indexOf('broadcast')).toBeGreaterThanOrEqual(0);
+        expect(order.indexOf('put')).toBeGreaterThanOrEqual(0);
+        expect(order.indexOf('broadcast')).toBeLessThan(order.indexOf('put'));
+    });
+
+    it('tickSync snapshot broadcasts gameSnapshot instead of tickFrame gameAction', async () => {
+        const { host, notifier, advance, wsPair } = setup({
+            withWebSocket: true,
+            tickSync: 'snapshot'
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        const afterSubscribe = wsPair!.serverMessages.length;
+
+        advance(50);
+        await host.alarm();
+
+        const tickActions = wsPair!.serverMessages.slice(afterSubscribe).filter(
+            (m): m is { type: string; action?: { type: string }; seq?: number; gameState?: TestState } =>
+                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
+        );
+        const snapshots = wsPair!.serverMessages.slice(afterSubscribe).filter(
+            (m): m is { type: string; seq: number; gameState: TestState } =>
+                typeof m === 'object' &&
+                m !== null &&
+                (m as { type?: string }).type === 'gameSnapshot'
+        );
+
+        expect(tickActions).toHaveLength(0);
+        expect(snapshots.length).toBeGreaterThanOrEqual(1);
+        expect(snapshots[0]!.gameState.actionSeq).toBe(1);
+        expect(snapshots[0]!.gameState.score).toBe(10);
+        // High-rate tick snapshots stay on the room WS (no shared-worker notify).
+        expect(notifier.gameSnapshot).not.toHaveBeenCalled();
+        expect(notifier.gameAction).not.toHaveBeenCalled();
     });
 
     it('validateResign finishes the game and calls gameEnded', async () => {
