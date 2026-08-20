@@ -7,7 +7,11 @@ import { requirePlatform } from 'multiplayer-framework/server';
 export const GET: RequestHandler = async ({ params, platform }) => {
     try {
         const gameStorage = GameStorage.create(requirePlatform(platform));
-        let gameRecord = await gameStorage.loadGame(params.gameId);
+        // Prefer KV first so a hung room/worker probe cannot block document load.
+        let gameRecord = await gameStorage.loadGame(params.gameId, { preferKv: true });
+        if (!gameRecord) {
+            gameRecord = await gameStorage.loadGame(params.gameId);
+        }
 
         if (!gameRecord) {
             return json({ error: 'Game not found' }, { status: 404 });
@@ -24,11 +28,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
         }
 
         if (gameRecord.status === 'ACTIVE' && gameRecord.playMode !== 'local') {
-            await gameStorage.ensureRoomStarted(params.gameId);
-            const refreshed = await gameStorage.loadGame(params.gameId, { preferRoom: true });
-            if (refreshed?.gameState) {
-                gameRecord = refreshed;
-            }
+            // Fire-and-forget room wake — never block the page on room latency.
+            void gameStorage.ensureRoomStarted(params.gameId).catch(() => {});
         }
 
         return json({

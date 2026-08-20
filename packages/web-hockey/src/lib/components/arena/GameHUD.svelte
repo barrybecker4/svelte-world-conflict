@@ -1,28 +1,31 @@
 <script lang="ts">
-    import type { WebHockeyState } from '$lib/game/entities/gameTypes';
+    import type { HudScoreView } from '$lib/components/arena/hudTypes';
 
     interface Props {
-        state: WebHockeyState;
+        view: HudScoreView;
         localSlotIndex: number | null;
     }
 
-    let { state, localSlotIndex }: Props = $props();
+    let { view, localSlotIndex }: Props = $props();
 </script>
 
 <div class="hud" data-testid="game-hud">
     <div class="meta">
-        <span class="phase">{state.phase}</span>
-        <span class="target">First to {state.gameplaySettings.scoreTo}</span>
+        <span class="phase" data-testid="hud-phase">{view.phase}</span>
+        <span class="target">First to {view.scoreTo}</span>
     </div>
     <ul class="scores">
-        {#each state.players as p (p.slotIndex)}
+        {#each view.players as p (p.slotIndex)}
             <li
                 class:you={p.slotIndex === localSlotIndex}
-                class:out={state.eliminated.includes(p.slotIndex)}
+                class:out={view.eliminated.includes(p.slotIndex)}
                 style="--c: {p.color}"
+                data-testid="hud-score-row-{p.slotIndex}"
             >
                 <span class="name">{p.name}</span>
-                <span class="score">{state.scores[p.slotIndex] ?? 0}</span>
+                <span class="score" data-testid="hud-score-{p.slotIndex}"
+                    >{view.scores[p.slotIndex] ?? 0}</span
+                >
             </li>
         {/each}
     </ul>

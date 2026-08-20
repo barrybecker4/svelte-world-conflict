@@ -7,6 +7,7 @@ import { reduceWebHockey } from '$lib/game/actions/reduce';
 import type { WebHockeyAction } from '$lib/game/actions/types';
 import { isWebHockeyQuiescent } from '$lib/game/simulation/quiescence';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import { projectWebHockeyTickSnapshot } from '$lib/game/sync/projectTickSnapshot';
 
 export const WebHockeyRoom = defineTickRoomDurableObject<
     WebHockeyRoomEnv,
@@ -22,6 +23,10 @@ export const WebHockeyRoom = defineTickRoomDurableObject<
     // Snapshot ticks so a missed malletSample/tick cannot leave one browser on stale
     // scores/poses until a manual requestSnapshot (ADR 0013 tickSync).
     tickSync: 'snapshot',
+    // Host-only mallet inputs: peers adopt poses/scores from the next tick snapshot
+    // so dropped malletSamples cannot open seq-gap freezes during active play.
+    relayClientActions: false,
+    projectTickSnapshot: projectWebHockeyTickSnapshot,
     parseClientAction,
     // Refresh closes the room WS briefly; don't treat that as resign. Idle presence
     // still ends abandoned seats after IDLE_PRESENCE_TIMEOUT_MS.

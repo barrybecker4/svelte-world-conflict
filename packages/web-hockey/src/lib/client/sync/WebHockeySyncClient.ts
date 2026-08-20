@@ -1,4 +1,4 @@
-import type { WebHockeyState } from '$lib/game/entities/gameTypes';
+import type { MalletState, WebHockeyState } from '$lib/game/entities/gameTypes';
 import type { WebHockeyAction } from '$lib/game/actions/types';
 import { reduceWebHockey } from '$lib/game/actions/reduce';
 import {
@@ -6,11 +6,54 @@ import {
     type ActionSyncApplyResult,
     type ActionSyncClient
 } from 'multiplayer-framework/shared';
+import {
+    isSlimTickTable,
+    mergeSlimTableOnto
+} from '$lib/game/sync/projectTickSnapshot';
 
-/** Deep-clone authoritative state before reducer mutation or Svelte $state assignment.
- *  JSON round-trip: game state is JSON-serializable and this works on Svelte $state/$props proxies. */
+function cloneMallets(mallets: Record<number, MalletState>): Record<number, MalletState> {
+    const out: Record<number, MalletState> = {};
+    for (const key of Object.keys(mallets)) {
+        const slot = Number(key);
+        const m = mallets[slot];
+        if (m) out[slot] = { ...m };
+    }
+    return out;
+}
+
+/**
+ * Clone dynamic fields; share immutable wall/vertex arrays; copy goals so
+ * sealed mutations do not alias across sync generations.
+ */
 export function cloneGameState(state: WebHockeyState): WebHockeyState {
-    return JSON.parse(JSON.stringify(state)) as WebHockeyState;
+    return {
+        gameId: state.gameId,
+        phase: state.phase,
+        gameplaySettings: { ...state.gameplaySettings },
+        tableSize: state.tableSize,
+        countdownTicksRemaining: state.countdownTicksRemaining,
+        faceoffTicksRemaining: state.faceoffTicksRemaining,
+        table: {
+            ...state.table,
+            vertices: state.table.vertices,
+            walls: state.table.walls,
+            goals: state.table.goals.map(g => ({ ...g }))
+        },
+        players: state.players.map(p => ({ ...p })),
+        mallets: cloneMallets(state.mallets),
+        puck: { ...state.puck },
+        scores: { ...state.scores },
+        lastTouchSlot: state.lastTouchSlot,
+        sfxEvents: state.sfxEvents.map(e => ({ ...e })),
+        eliminated: state.eliminated.slice(),
+        winnerId: state.winnerId,
+        endReason: state.endReason,
+        tick: state.tick,
+        rngSeed: state.rngSeed,
+        rngState:
+            state.rngState == null ? state.rngState : (JSON.parse(JSON.stringify(state.rngState)) as unknown),
+        actionSeq: state.actionSeq
+    };
 }
 
 export interface WebHockeySyncState {
@@ -19,11 +62,21 @@ export interface WebHockeySyncState {
 }
 
 export class WebHockeySyncClient {
+    private lastFullTable: WebHockeyState['table'] | null = null;
+
     private readonly client: ActionSyncClient<WebHockeyState, WebHockeyAction> = createActionSyncClient({
         reduce: reduceWebHockey,
         clone: cloneGameState,
         prevMode: 'reference',
-        getActionSeq: state => state.actionSeq
+        getActionSeq: state => state.actionSeq,
+        afterCloneSnapshot: state => {
+            if (isSlimTickTable(state.table) && this.lastFullTable) {
+                state.table = mergeSlimTableOnto(this.lastFullTable, state.table);
+            }
+            if (!isSlimTickTable(state.table)) {
+                this.lastFullTable = state.table;
+            }
+        }
     });
 
     getSnapshot(): WebHockeySyncState {
@@ -48,6 +101,9 @@ export class WebHockeySyncClient {
     }
 
     reset(initial: WebHockeyState, seq?: number): void {
+        if (!isSlimTickTable(initial.table)) {
+            this.lastFullTable = initial.table;
+        }
         this.client.reset(initial, seq);
     }
 }

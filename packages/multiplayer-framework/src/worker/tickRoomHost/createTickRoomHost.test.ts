@@ -80,6 +80,9 @@ describe('createTickRoomHost', () => {
         idleActionMs?: number;
         actionIdlePhases?: string[];
         tickSync?: 'action' | 'snapshot';
+        relayClientActions?: boolean;
+        doStorageThrottleMs?: number;
+        projectTickSnapshot?: (state: TestState) => TestState;
     }) {
         const doStorage = createFakeDoStorage();
         const kvPuts: string[] = [];
@@ -95,6 +98,9 @@ describe('createTickRoomHost', () => {
             roomName: 'TestRoom',
             tickMs: 50,
             tickSync: opts?.tickSync,
+            relayClientActions: opts?.relayClientActions,
+            doStorageThrottleMs: opts?.doStorageThrottleMs,
+            projectTickSnapshot: opts?.projectTickSnapshot,
             reduce(state, action) {
                 state.actionSeq += 1;
                 if (action.type === 'bump') state.score += 1;
@@ -214,7 +220,7 @@ describe('createTickRoomHost', () => {
         expect(notifier.gameAction).not.toHaveBeenCalled();
     });
 
-    it('throttles DO storage puts across rapid ticks but always puts on client actions', async () => {
+    it('throttles DO storage puts across rapid ticks and high-rate client actions', async () => {
         const { host, doStorage, advance, wsPair } = setup({ withWebSocket: true });
         await host.fetch(
             new Request('https://room/start', {
@@ -244,14 +250,15 @@ describe('createTickRoomHost', () => {
             type: 'submitAction',
             action: { type: 'bump', slotIndex: 0 }
         });
-        expect(doStorage.putCount - putsBeforeAction).toBe(1);
-
-        const stored = await doStorage.get<TestRecord>(TICK_ROOM_STORAGE_KEY);
-        expect(stored?.gameState?.score).toBe(61); // 6 ticks × 10 + 1 bump
+        // Still inside throttle window after the tick put — no extra put.
+        expect(doStorage.putCount - putsBeforeAction).toBe(0);
     });
 
-    it('broadcasts client actions before awaiting DO storage put', async () => {
-        const { host, doStorage, wsPair } = setup({ withWebSocket: true });
+    it('broadcasts client actions without awaiting a slow DO storage put', async () => {
+        const { host, doStorage, wsPair, advance } = setup({
+            withWebSocket: true,
+            doStorageThrottleMs: 0
+        });
         await host.fetch(
             new Request('https://room/start', {
                 method: 'POST',
@@ -260,27 +267,116 @@ describe('createTickRoomHost', () => {
         );
         await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
 
-        const order: string[] = [];
+        const gate = { release: null as (() => void) | null };
+        const hang = () =>
+            new Promise<void>(resolve => {
+                gate.release = resolve;
+            });
         const originalPut = doStorage.put.bind(doStorage);
         doStorage.put = async (key, value) => {
-            order.push('put');
+            await hang();
             return originalPut(key, value);
         };
-        const originalSend = wsPair!.server.send.bind(wsPair!.server);
-        (wsPair!.server as { send: (payload: string) => void }).send = (payload: string) => {
-            const msg = JSON.parse(payload) as { type?: string };
-            if (msg.type === 'gameAction') order.push('broadcast');
-            originalSend(payload);
-        };
+
+        const afterSubscribe = wsPair!.serverMessages.length;
+        await wsPair!.sendToServer({
+            type: 'submitAction',
+            action: { type: 'bump', slotIndex: 0 }
+        });
+
+        const actions = wsPair!.serverMessages.slice(afterSubscribe).filter(
+            (m): m is { type: string; action?: { type: string } } =>
+                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
+        );
+        expect(actions.some(a => a.action?.type === 'bump')).toBe(true);
+
+        advance(50);
+        await host.alarm();
+        expect(
+            wsPair!.serverMessages.slice(afterSubscribe).some(
+                m =>
+                    typeof m === 'object' &&
+                    m !== null &&
+                    (m as { type?: string }).type === 'gameAction' &&
+                    (m as { action?: { type: string } }).action?.type === 'tickFrame'
+            )
+        ).toBe(true);
+
+        gate.release?.();
+    });
+
+    it('does not relay client actions when relayClientActions is false', async () => {
+        const { host, wsPair, advance } = setup({
+            withWebSocket: true,
+            tickSync: 'snapshot',
+            relayClientActions: false
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        const afterSubscribe = wsPair!.serverMessages.length;
 
         await wsPair!.sendToServer({
             type: 'submitAction',
             action: { type: 'bump', slotIndex: 0 }
         });
 
-        expect(order.indexOf('broadcast')).toBeGreaterThanOrEqual(0);
-        expect(order.indexOf('put')).toBeGreaterThanOrEqual(0);
-        expect(order.indexOf('broadcast')).toBeLessThan(order.indexOf('put'));
+        const actions = wsPair!.serverMessages.slice(afterSubscribe).filter(
+            (m): m is { type: string } =>
+                typeof m === 'object' && m !== null && (m as { type?: string }).type === 'gameAction'
+        );
+        expect(actions).toHaveLength(0);
+
+        advance(50);
+        await host.alarm();
+        const snapshots = wsPair!.serverMessages.slice(afterSubscribe).filter(
+            (m): m is { type: string; gameState: TestState } =>
+                typeof m === 'object' &&
+                m !== null &&
+                (m as { type?: string }).type === 'gameSnapshot'
+        );
+        expect(snapshots.length).toBeGreaterThanOrEqual(1);
+        // bump + tickFrame
+        expect(snapshots.at(-1)!.gameState.score).toBe(11);
+        expect(snapshots.at(-1)!.gameState.actionSeq).toBe(2);
+    });
+
+    it('projectTickSnapshot shapes alarm snapshots but not subscribe snapshots', async () => {
+        const { host, wsPair, advance } = setup({
+            withWebSocket: true,
+            tickSync: 'snapshot',
+            projectTickSnapshot: state => ({ ...state, score: state.score + 1000 })
+        });
+        await host.fetch(
+            new Request('https://room/start', {
+                method: 'POST',
+                body: JSON.stringify({ gameRecord: makeRecord() })
+            })
+        );
+        await host.fetch(new Request('https://room/websocket?gameId=g1')).catch(() => undefined);
+        await wsPair!.sendToServer({ type: 'subscribe', slotIndex: 0 });
+        const subscribeSnap = wsPair!.serverMessages.find(
+            (m): m is { type: string; gameState: TestState } =>
+                typeof m === 'object' &&
+                m !== null &&
+                (m as { type?: string }).type === 'gameSnapshot'
+        );
+        expect(subscribeSnap?.gameState.score).toBe(0);
+
+        const afterSubscribe = wsPair!.serverMessages.length;
+        advance(50);
+        await host.alarm();
+        const tickSnaps = wsPair!.serverMessages.slice(afterSubscribe).filter(
+            (m): m is { type: string; gameState: TestState } =>
+                typeof m === 'object' &&
+                m !== null &&
+                (m as { type?: string }).type === 'gameSnapshot'
+        );
+        expect(tickSnaps.at(-1)!.gameState.score).toBe(1010);
     });
 
     it('tickSync snapshot broadcasts gameSnapshot instead of tickFrame gameAction', async () => {

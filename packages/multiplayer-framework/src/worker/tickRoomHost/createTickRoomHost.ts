@@ -358,13 +358,26 @@ export function createTickRoomHost<
         });
     }
 
+    /** Fire-and-forget DO put when throttle allows (ticks + high-rate client actions). */
+    function maybePersistDoThrottled(t: number): void {
+        if (!gameRecord) return;
+        if (lastDoPersistAt !== 0 && t - lastDoPersistAt < doStorageThrottleMs) return;
+        lastDoPersistAt = t;
+        void storage.put(TICK_ROOM_STORAGE_KEY, gameRecord).catch(error => {
+            console.error(`[${log}] DO persist failed gameId=${ports.gameId}`, error);
+        });
+    }
+
     /** Room WS only — no shared-worker notify (ticks are high-rate). */
     function broadcastSessionSnapshot(): void {
         if (!gameRecord?.gameState) return;
+        const gameState = adapter.projectTickSnapshot
+            ? adapter.projectTickSnapshot(gameRecord.gameState)
+            : gameRecord.gameState;
         broadcastToSessions({
             type: 'gameSnapshot',
             gameId: gameRecord.gameId,
-            gameState: gameRecord.gameState,
+            gameState,
             seq: gameRecord.gameState.actionSeq,
             lastUpdateAt: gameRecord.lastUpdateAt,
             ...snapshotExtras()
@@ -503,12 +516,7 @@ export function createTickRoomHost<
             broadcastGameAction(outbound, state.actionSeq);
         }
 
-        if (lastDoPersistAt === 0 || t - lastDoPersistAt >= doStorageThrottleMs) {
-            lastDoPersistAt = t;
-            void storage.put(TICK_ROOM_STORAGE_KEY, gameRecord).catch(error => {
-                console.error(`[${log}] DO persist failed gameId=${ports.gameId}`, error);
-            });
-        }
+        maybePersistDoThrottled(t);
         if (t - lastKvPersistAt >= kvThrottleMs) {
             lastKvPersistAt = t;
             void persistToKv(gameRecord);
@@ -699,9 +707,11 @@ export function createTickRoomHost<
         // Broadcast before durable persist — same as runTick. Awaiting storage.put
         // first blocked the DO alarm queue behind every malletSample (30 Hz × humans),
         // then dumped a tick burst that one client's WS could miss → seq gap freeze.
-        broadcastGameAction(action, state.actionSeq);
-        lastDoPersistAt = t;
-        await storage.put(TICK_ROOM_STORAGE_KEY, gameRecord);
+        // High-rate inputs also use throttled fire-and-forget DO put (resign/finish still await).
+        if (adapter.relayClientActions !== false) {
+            broadcastGameAction(action, state.actionSeq);
+        }
+        maybePersistDoThrottled(t);
         await scheduleNextTickIfActive();
     }
 

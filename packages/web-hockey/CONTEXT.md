@@ -21,7 +21,7 @@
 
 ## Technical
 
-- **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO at **30 Hz** with `tickSync: 'snapshot'` (each tick is a full room snapshot so missed mallet actions cannot desync scores/poses across browsers).
+- **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO at **30 Hz** with `tickSync: 'snapshot'`, `relayClientActions: false`, and projected tick snapshots (static table geometry omitted on ticks; clients merge). Missed mallet inputs cannot desync scores across browsers for more than one tick. **Redeploy the room worker** when changing host sync — Pages alone is not enough.
 - Speculative client prediction on **own** mallet hits uses `speculateMalletHit` → same `moveMallet` (clamp → sweep → contact) as the DO; DO is authoritative for puck/walls/goals.
 - **Goal attribution**: a Goal crossing only Face-offs and awards points when `lastTouchSlot` is set and not eliminated. Unattributed crossings are ignored (Puck contained; no Goal SFX / Face-off).
 - Human and AI Mallet motion share `moveMallet` (clamp → sweep → contact) so fast moves cannot tunnel the Puck.

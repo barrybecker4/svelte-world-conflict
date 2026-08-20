@@ -1,6 +1,9 @@
 /**
  * Differential loop: one dropped gameAction freezes a client (stale scores/poses)
  * until a room snapshot arrives — matching side-by-side browser desync reports.
+ *
+ * With Web Hockey `relayClientActions: false`, mallet samples are not relayed as
+ * gameActions; peers heal solely via tick snapshots (see last test).
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createTickRoomMatchSession } from 'multiplayer-framework/client';
@@ -10,6 +13,10 @@ import { WebHockeySyncClient, cloneGameState } from '$lib/client/sync/WebHockeyS
 import type { WebHockeyState } from '$lib/game/entities/gameTypes';
 import type { WebHockeyAction } from '$lib/game/actions/types';
 import { reduceWebHockey } from '$lib/game/actions/reduce';
+import {
+    isSlimTickTable,
+    projectWebHockeyTickSnapshot
+} from '$lib/game/sync/projectTickSnapshot';
 
 function makePlayers() {
     return [
@@ -205,5 +212,56 @@ describe('desync from seq gap (browser A vs B)', () => {
         expect(b.getView().scores).toEqual(a.getView().scores);
         expect(b.getView().puck.x).toBeCloseTo(a.getView().puck.x, 5);
         expect(b.getView().mallets[1]!.x).toBeCloseTo(a.getView().mallets[1]!.x, 5);
+    });
+
+    it('relay-off: undelivered mallet samples do not freeze; slim tick snapshot keeps scores in sync', async () => {
+        let auth = createInitialState('g1', makePlayers(), { tableSize: 3 });
+        auth.phase = 'playing';
+        auth.countdownTicksRemaining = 0;
+        auth.faceoffTicksRemaining = 0;
+        auth.puck.vx = 200;
+        auth.puck.vy = -90;
+        auth.lastTouchSlot = 0;
+
+        const a = await bootClient(auth);
+        const b = await bootClient(auth);
+
+        // Host applies mallet samples (actionSeq advances) but does not relay them.
+        auth = reduceWebHockey(cloneGameState(auth), {
+            type: 'malletSample',
+            slotIndex: 0,
+            x: auth.mallets[0]!.x + 8,
+            y: auth.mallets[0]!.y,
+            vx: 40,
+            vy: 0
+        });
+        auth = reduceWebHockey(cloneGameState(auth), {
+            type: 'malletSample',
+            slotIndex: 1,
+            x: auth.mallets[1]!.x - 6,
+            y: auth.mallets[1]!.y + 3,
+            vx: -20,
+            vy: 10
+        });
+        auth = reduceWebHockey(cloneGameState(auth), { type: 'tickFrame' });
+
+        const slim = projectWebHockeyTickSnapshot(auth);
+        expect(isSlimTickTable(slim.table)).toBe(true);
+        expect(JSON.stringify(slim).length).toBeLessThan(JSON.stringify(auth).length * 0.85);
+
+        // Neither client received mallet gameActions — only the projected tick snapshot.
+        a.room.emitSnapshot(slim);
+        b.room.emitSnapshot(slim);
+
+        expect(a.getView().actionSeq).toBe(auth.actionSeq);
+        expect(b.getView().actionSeq).toBe(auth.actionSeq);
+        expect(b.getView().scores).toEqual(a.getView().scores);
+        expect(b.getView().puck.x).toBeCloseTo(a.getView().puck.x, 5);
+        expect(b.getView().mallets[0]!.x).toBeCloseTo(a.getView().mallets[0]!.x, 5);
+        // Geometry restored from bootstrap full table.
+        expect(b.getView().table.walls.length).toBeGreaterThan(0);
+        expect(b.getView().table.vertices.length).toBeGreaterThan(0);
+        expect(a.room.requestSnapshot).not.toHaveBeenCalled();
+        expect(b.room.requestSnapshot).not.toHaveBeenCalled();
     });
 });

@@ -38,6 +38,7 @@
     import { GOAL_FLASH_MS } from '$lib/game/rendering/arenaFrame';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
+    import type { HudScoreView } from '$lib/components/arena/hudTypes';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
@@ -45,6 +46,29 @@
         'To start the Web Hockey room worker, run from the repo root:\nnpm run dev -w web-hockey\nThen refresh this page.';
     const OFFLINE_MESSAGE =
         'Not connected to room worker (localhost:8795). Run npm run dev -w web-hockey and confirm the ROOM process is up.';
+
+    function buildHudView(state: WebHockeyState): HudScoreView {
+        return {
+            phase: state.phase,
+            scoreTo: state.gameplaySettings.scoreTo,
+            players: state.players,
+            scores: { ...state.scores },
+            eliminated: state.eliminated.slice()
+        };
+    }
+
+    function hudViewChanged(prev: HudScoreView, next: HudScoreView): boolean {
+        if (prev.phase !== next.phase || prev.scoreTo !== next.scoreTo) return true;
+        if (prev.players !== next.players) return true;
+        if (prev.eliminated.length !== next.eliminated.length) return true;
+        for (let i = 0; i < next.eliminated.length; i++) {
+            if (prev.eliminated[i] !== next.eliminated[i]) return true;
+        }
+        for (const p of next.players) {
+            if ((prev.scores[p.slotIndex] ?? 0) !== (next.scores[p.slotIndex] ?? 0)) return true;
+        }
+        return false;
+    }
 
     interface Props {
         gameId: string;
@@ -55,6 +79,7 @@
     let { gameId, initialState, playMode = 'room' }: Props = $props();
 
     let latestState = $state<WebHockeyState>(untrack(() => cloneGameState(initialState)));
+    let hudView = $state<HudScoreView>(untrack(() => buildHudView(initialState)));
     let localSlotIndex = $state<number | null>(null);
     let showResultOverlay = $state(false);
     let showInstructionsModal = $state(false);
@@ -190,6 +215,10 @@
             if (effects.justFinished) scheduleResultOverlay();
         }
         latestState = state;
+        const nextHud = buildHudView(state);
+        if (hudViewChanged(hudView, nextHud)) {
+            hudView = nextHud;
+        }
         // ~2s at 30 Hz; idle-scheduled so stringify does not hitch the tick path.
         if (localSession && state.tick % 60 === 0) {
             scheduleLocalGameCheckpoint(gameId, state);
@@ -229,6 +258,7 @@
         syncClient.onStateChange(onState);
         syncClient.reset(cloneGameState(bootState), bootState.actionSeq);
         latestState = cloneGameState(bootState);
+        hudView = buildHudView(bootState);
 
         if (playMode === 'local') {
             isConnected = true;
@@ -299,7 +329,7 @@
 
 <div class="game-shell" data-testid="web-hockey-game">
     <div class="top-bar">
-        <GameHUD state={latestState} {localSlotIndex} />
+        <GameHUD view={hudView} {localSlotIndex} />
         <div class="top-actions">
             <button type="button" class="btn" onclick={() => (showInstructionsModal = true)}>Help</button>
             {#if canControl && !isSpectating}

@@ -59,9 +59,9 @@ export interface TickRoomAdapter<
      */
     kvThrottleMs?: number;
     /**
-     * Throttle DO storage.put on pure ticks (default 30000ms). Recovery freshness only —
-     * live clients follow the WebSocket action stream. Must not block tick broadcast
-     * (fire-and-forget on the alarm path). Client actions / resign / finish always persist.
+     * Throttle DO storage.put on pure ticks and high-rate client actions (default 30000ms).
+     * Recovery freshness only — live clients follow the WebSocket stream. Must not block
+     * tick/action broadcast (fire-and-forget). Resign / idle / finish / start still await persist.
      */
     doStorageThrottleMs?: number;
     alarmJitterWarnMs?: number;
@@ -77,12 +77,25 @@ export interface TickRoomAdapter<
      */
     tickSync?: 'action' | 'snapshot';
     /**
+     * When false, host still reduces client `submitAction` inputs and bumps actionSeq, but does
+     * not fan them out as `gameAction` (peers adopt state from the next tick snapshot).
+     * Default true. Resign / idleTimeout still relay when those paths broadcast.
+     * Intended with `tickSync: 'snapshot'` so high-rate inputs cannot open seq gaps.
+     */
+    relayClientActions?: boolean;
+    /**
      * Optional: after reduce on a host-produced tickFrame, replace the action
      * that is broadcast (e.g. attach a packed fluid snapshot). Clients that
      * receive a decorated tick must adopt the snapshot instead of re-simulating.
      * Only used when tickSync is `action` (default).
      */
     decorateTickAction?(state: TState, action: TAction): TAction;
+    /**
+     * Optional: project host state before alarm-path `gameSnapshot` broadcast when
+     * `tickSync` is `snapshot`. Full state is still sent on subscribe / requestSnapshot / finish.
+     * Use to omit static geometry from high-rate ticks.
+     */
+    projectTickSnapshot?(state: TState): TState;
     parseClientAction(raw: unknown): TAction | null;
     validateResign(record: TRecord, slotIndex: number): ValidateResignResult<TAction>;
 

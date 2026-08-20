@@ -16,6 +16,9 @@ export interface RenderOverrides {
 /** Goal flash duration aligned with the score chime (~0.45s). */
 export const GOAL_FLASH_MS = 550;
 
+/** Cached Voronoi zone segments keyed by sealed-goal bitmask. */
+const zoneLineCache = new Map<number, ReturnType<typeof malletZoneBoundarySegments>>();
+
 function computeViewScale(
     canvasW: number,
     canvasH: number,
@@ -97,8 +100,18 @@ export function drawArenaFrame(
     ctx.lineWidth = 2 / scale;
     ctx.stroke();
 
-    // Mallet zone boundaries (Voronoi edges between seats)
-    const zoneLines = malletZoneBoundarySegments(table.goals, table.vertices);
+    // Mallet zone boundaries (Voronoi edges between seats) — geometry is static
+    // until a goal seals; cache by sealed bitmask.
+    const sealedKey = table.goals.reduce((acc, g) => acc | (g.sealed ? 1 << g.slotIndex : 0), 0);
+    let zoneLines = zoneLineCache.get(sealedKey);
+    if (!zoneLines) {
+        zoneLines = malletZoneBoundarySegments(table.goals, table.vertices);
+        zoneLineCache.set(sealedKey, zoneLines);
+        if (zoneLineCache.size > 16) {
+            const first = zoneLineCache.keys().next().value;
+            if (first !== undefined) zoneLineCache.delete(first);
+        }
+    }
     if (zoneLines.length) {
         ctx.beginPath();
         for (const s of zoneLines) {

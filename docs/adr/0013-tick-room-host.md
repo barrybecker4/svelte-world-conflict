@@ -38,6 +38,16 @@ Host `submitAction` broadcasts `gameAction` **before** awaiting DO `storage.put`
 
 Server-drive rooms may set `tickSync: 'snapshot'` so each alarm publishes a room-WS `gameSnapshot` instead of a sequenced `tickFrame` `gameAction`. Snapshots accept newer seq without contiguous action replay, so a missed `malletSample` cannot leave one client on stale scores/poses for more than one tick. Web Hockey uses this mode; Splash keeps decorated `gameAction` ticks; client-drive rooms are unchanged.
 
+## Amendment — snapshot ticks + host-only inputs (2026-08)
+
+For high-rate physics rooms (Web Hockey):
+
+1. **`relayClientActions: false`** — host still reduces client inputs and bumps `actionSeq`, but does not fan them out as `gameAction`. Peers adopt poses/scores from the next tick snapshot (~one tick), so dropped mallet samples cannot open seq-gap freezes. Resign / idleTimeout still relay.
+2. **Throttled fire-and-forget DO persist** on high-rate client actions (same `doStorageThrottleMs` as ticks). Awaiting `storage.put` on every mallet sample serialized the alarm queue and produced tick bursts. Resign / idle / finish / start still await persist.
+3. **`projectTickSnapshot`** — optional projector used only on the alarm snapshot path to omit static geometry (e.g. table walls/vertices). Subscribe / `requestSnapshot` / finish still send full state; clients merge slim tables onto the last full table.
+
+Redeploy the **room worker** and Pages together — Pages-only deploys leave the old host behavior live.
+
 ## Amendment — Tick Room Match Session (2026-07)
 
 Client wire-up (connect + ping, apply `gameSnapshot` / `gameAction`, single-flight gap recovery) lives in `createTickRoomMatchSession` (`multiplayer-framework/client`). **Game packages** inject room + sync adapters and error copy; presentation (vision, FX, overlays) stays outside. See platform CONTEXT — **Tick Room Match Session**.
