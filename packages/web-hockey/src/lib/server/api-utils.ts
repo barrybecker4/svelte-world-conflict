@@ -63,19 +63,24 @@ export async function withRetry<T>(
     throw new Error(`${operationName} failed unexpectedly`);
 }
 
-function buildPlayersForStart(gameRecord: GameRecord): Player[] {
+export function buildPlayersForStart(gameRecord: GameRecord): Player[] {
     const players = [...gameRecord.players];
     const slots = gameRecord.pendingConfiguration?.playerSlots ?? [];
 
-    if (slots.some(slot => slot.type === 'Open')) {
-        throw new Error('All seats must be filled (Human or AI) before starting');
-    }
-
     for (const slot of slots) {
-        if (slot.type !== 'AI') continue;
+        if (slot.type !== 'AI' && slot.type !== 'Open') continue;
         if (players.some(player => player.slotIndex === slot.slotIndex)) continue;
+
+        // Start Anyway: unfilled Open seats become easy AI.
+        const difficulty: AiDifficulty =
+            slot.type === 'Open' ? 'easy' : slot.difficulty || 'easy';
         players.push(
-            createPlayer(slot.name || getPlayerDefaultName(slot.slotIndex), slot.slotIndex, true, slot.difficulty || 'easy')
+            createPlayer(
+                slot.name || getPlayerDefaultName(slot.slotIndex),
+                slot.slotIndex,
+                true,
+                difficulty
+            )
         );
     }
 
