@@ -121,9 +121,9 @@
     }
 
     function onPointerDown(e: PointerEvent) {
+        onPointerDownUnlock?.();
         if (!interactive) return;
         e.preventDefault();
-        onPointerDownUnlock?.();
         dragging = true;
         (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
         const pos = pointerToClamped(e.clientX, e.clientY);

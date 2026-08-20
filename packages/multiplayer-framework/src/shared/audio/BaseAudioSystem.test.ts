@@ -43,20 +43,27 @@ describe('BaseAudioSystem.unlockFromUserGesture', () => {
     });
 
     function stubSuspendedAudioContext() {
-        const close = vi.fn().mockResolvedValue(undefined);
-        let resumeResolve: (() => void) | undefined;
-        const resume = vi.fn(
-            () =>
-                new Promise<void>(resolve => {
-                    resumeResolve = resolve;
-                })
-        );
-        const instances: Array<{ state: string; close: typeof close; resume: typeof resume }> = [];
+        const instances: Array<{
+            state: string;
+            close: ReturnType<typeof vi.fn>;
+            resume: ReturnType<typeof vi.fn>;
+            createBuffer: ReturnType<typeof vi.fn>;
+            createBufferSource: ReturnType<typeof vi.fn>;
+            destination: object;
+        }> = [];
 
         class FakeAudioContext {
             state = 'suspended';
-            close = close;
-            resume = resume;
+            sampleRate = 44100;
+            destination = {};
+            close = vi.fn().mockResolvedValue(undefined);
+            resume = vi.fn().mockReturnValue(new Promise(() => {})); // hung — never resolves
+            createBuffer = vi.fn(() => ({}));
+            createBufferSource = vi.fn(() => ({
+                buffer: null as unknown,
+                connect: vi.fn(),
+                start: vi.fn()
+            }));
             constructor() {
                 instances.push(this as unknown as (typeof instances)[number]);
             }
@@ -69,39 +76,39 @@ describe('BaseAudioSystem.unlockFromUserGesture', () => {
         });
         vi.stubGlobal('navigator', {});
 
-        return { close, resume, instances, finishResume: () => resumeResolve?.() };
+        return { instances };
     }
 
-    it('does not close/recreate while a gesture resume is already pending', () => {
-        const { close, resume, instances } = stubSuspendedAudioContext();
+    it('abandons a hung resume and recreates on a later unlock (new pointerdown)', () => {
+        const { instances } = stubSuspendedAudioContext();
         const audio = new BaseAudioSystem();
 
         audio.unlockFromUserGesture();
         expect(instances).toHaveLength(1);
-        expect(resume).toHaveBeenCalledTimes(1);
+        expect(instances[0]!.resume).toHaveBeenCalledTimes(1);
+        expect(instances[0]!.createBufferSource).toHaveBeenCalled();
 
-        // Simulate pointermove spam while still suspended (iOS mid-drag).
-        audio.unlockFromUserGesture();
+        // Second press while first resume() is still hung — must not get stuck forever.
         audio.unlockFromUserGesture();
 
-        expect(close).not.toHaveBeenCalled();
-        expect(instances).toHaveLength(1);
-        expect(resume).toHaveBeenCalledTimes(1);
+        expect(instances[0]!.close).toHaveBeenCalled();
+        expect(instances).toHaveLength(2);
+        expect(instances[1]!.resume).toHaveBeenCalledTimes(1);
     });
 
     it('no-ops when context is already running', () => {
-        const { close, resume, instances, finishResume } = stubSuspendedAudioContext();
+        const { instances } = stubSuspendedAudioContext();
+        instances; // create via unlock
         const audio = new BaseAudioSystem();
 
         audio.unlockFromUserGesture();
         instances[0]!.state = 'running';
-        finishResume();
+        const created = instances.length;
 
         audio.unlockFromUserGesture();
 
-        expect(close).not.toHaveBeenCalled();
-        expect(instances).toHaveLength(1);
-        expect(resume).toHaveBeenCalledTimes(1);
+        expect(instances).toHaveLength(created);
+        expect(instances[0]!.close).not.toHaveBeenCalled();
     });
 });
 
@@ -110,15 +117,24 @@ describe('ConfigDrivenAudioSystem.playSound', () => {
         vi.unstubAllGlobals();
     });
 
-    it('does not call resume() outside a user gesture when still suspended', async () => {
-        const resume = vi.fn().mockResolvedValue(undefined);
+    it('falls back to resume() when resumeIfSuspended and no gesture promise', async () => {
+        const resume = vi.fn().mockImplementation(async function (this: { state: string }) {
+            this.state = 'running';
+        });
         class FakeAudioContext {
             state = 'suspended';
+            sampleRate = 44100;
+            destination = {};
             close = vi.fn().mockResolvedValue(undefined);
             resume = resume;
-            createBuffer = vi.fn();
-            createBufferSource = vi.fn();
-            destination = {};
+            createBuffer = vi.fn(() => ({
+                getChannelData: () => new Float32Array(1)
+            }));
+            createBufferSource = vi.fn(() => ({
+                buffer: null as unknown,
+                connect: vi.fn(),
+                start: vi.fn()
+            }));
         }
         vi.stubGlobal('AudioContext', FakeAudioContext);
         vi.stubGlobal('window', {
@@ -137,7 +153,6 @@ describe('ConfigDrivenAudioSystem.playSound', () => {
 
         await audio.playSound('click');
 
-        // initializeAudio may construct a context; bare resume outside gesture must not run.
-        expect(resume).not.toHaveBeenCalled();
+        expect(resume).toHaveBeenCalled();
     });
 });

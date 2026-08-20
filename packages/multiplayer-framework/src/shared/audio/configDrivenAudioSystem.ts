@@ -26,16 +26,23 @@ export class ConfigDrivenAudioSystem<TSound extends string> extends BaseAudioSys
         await this.initializeAudio();
 
         if (this.audioContext?.state === 'suspended') {
-            if (this.resumeIfSuspended && this.gestureResumePromise) {
+            // Prefer the gesture-blessed resume when unlock just ran; otherwise fall back
+            // to resume() so SFX can still start once iOS allows it (resumeIfSuspended).
+            if (this.gestureResumePromise) {
                 try {
                     await this.gestureResumePromise;
                 } catch {
                     return;
                 }
-            } else {
-                // Outside a user gesture, iOS rejects resume() silently — wait for unlock.
-                return;
             }
+            if (this.resumeIfSuspended && this.audioContext?.state === 'suspended') {
+                try {
+                    await this.audioContext.resume();
+                } catch {
+                    return;
+                }
+            }
+            if (this.audioContext?.state === 'suspended') return;
         }
 
         const config = this.configs[soundType as TSound];

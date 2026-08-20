@@ -367,6 +367,9 @@ export class BaseAudioSystem {
      * suspended context and create a fresh one here, inside the gesture window, which
      * iOS honours unconditionally.
      *
+     * Call this from pointerdown/touchstart only — not pointermove. A hung resume() from
+     * a prior attempt is abandoned so a new press can unlock again.
+     *
      * The Promise returned by resume() is stored so playSound() can await it without
      * making a second resume() call outside the gesture window.
      */
@@ -378,23 +381,22 @@ export class BaseAudioSystem {
                 this.onUserGesture?.();
                 return;
             }
-            // Callers may invoke this from pointermove (not a user-activation window).
-            // Closing/recreating while a resume is already pending thrashs AudioContexts
-            // on iOS and can hitch the main thread for seconds.
-            if (this.gestureResumePromise) {
-                this.isInitialized = true;
-                this.onUserGesture?.();
-                return;
-            }
-            // iOS workaround: drop any suspended context created outside a gesture and
-            // recreate it now, inside the gesture, so resume() is guaranteed to work.
-            if (this.audioContext?.state === 'suspended') {
-                this.audioContext.close().catch(() => {});
+
+            // Abandon any prior resume() that may be hung (iOS). Callers must invoke this
+            // from a real user-activation event (pointerdown), not pointermove.
+            this.gestureResumePromise = null;
+
+            // iOS workaround: drop any suspended/interrupted context created outside a
+            // gesture and recreate it now, inside the gesture, so resume() is honoured.
+            const state = this.audioContext?.state;
+            if (state === 'suspended' || state === 'interrupted') {
+                this.audioContext!.close().catch(() => {});
                 this.audioContext = null;
             }
             if (!this.audioContext) {
                 this.audioContext = this.createAudioContext();
             }
+            this.primeAudioOutput(this.audioContext);
             if (this.audioContext.state === 'suspended') {
                 this.gestureResumePromise = this.audioContext.resume().finally(() => {
                     this.gestureResumePromise = null;
@@ -404,6 +406,22 @@ export class BaseAudioSystem {
             this.onUserGesture?.();
         } catch (error) {
             console.warn('Could not unlock audio:', error);
+        }
+    }
+
+    /**
+     * Play a near-silent buffer inside the user-gesture window. Safari often needs an
+     * actual start() (not only resume()) before later SFX are audible.
+     */
+    private primeAudioOutput(ctx: AudioContext): void {
+        try {
+            const buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+            const source = ctx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(ctx.destination);
+            source.start(0);
+        } catch {
+            /* ignore — priming is best-effort */
         }
     }
 

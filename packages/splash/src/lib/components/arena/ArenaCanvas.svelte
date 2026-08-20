@@ -89,8 +89,8 @@
     }
 
     function handlePointerDown(e: PointerEvent) {
-        if (!paintEnabled || !canvasElement || !onPaintCells) return;
         onPointerDownUnlock?.();
+        if (!paintEnabled || !canvasElement || !onPaintCells) return;
         canvasElement.setPointerCapture(e.pointerId);
         stroking = true;
         const hit = pointerToCell(e.clientX, e.clientY, canvasElement, strokeGridN);
