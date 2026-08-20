@@ -42,13 +42,41 @@ describe('table geometry', () => {
             far.x,
             far.y,
             0,
-            table.goals,
+            table,
             WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
         );
         const d0 = Math.hypot(clamped.x - g0.midX, clamped.y - g0.midY);
         const d1 = Math.hypot(clamped.x - opp.midX, clamped.y - opp.midY);
         expect(d0).toBeLessThanOrEqual(d1 + 1e-3);
         expect(Math.hypot(clamped.x - far.x, clamped.y - far.y)).toBeGreaterThan(1);
+    });
+
+    it('keeps 2p mallets inside the left/right sidelines', () => {
+        const table = buildTable(2);
+        const r = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS;
+        const home = table.goals.find(g => g.slotIndex === 0)!;
+        // Drag well past the left wall while staying in own half.
+        const clamped = clampToVoronoiZone(
+            table.centerX - table.width,
+            home.midY - home.outwardY * 80,
+            0,
+            table,
+            r
+        );
+        const minX = Math.min(...table.vertices.map(v => v.x));
+        const maxX = Math.max(...table.vertices.map(v => v.x));
+        expect(clamped.x).toBeGreaterThanOrEqual(minX + r - 1e-6);
+        expect(clamped.x).toBeLessThanOrEqual(maxX - r + 1e-6);
+
+        const right = clampToVoronoiZone(
+            table.centerX + table.width,
+            home.midY - home.outwardY * 80,
+            0,
+            table,
+            r
+        );
+        expect(right.x).toBeLessThanOrEqual(maxX - r + 1e-6);
+        expect(right.x).toBeGreaterThanOrEqual(minX + r - 1e-6);
     });
 
     it('rotates view so goal outward aligns to +Y', () => {

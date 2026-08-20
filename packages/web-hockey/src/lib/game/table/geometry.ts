@@ -167,17 +167,19 @@ export function malletHomePosition(
 
 /**
  * Clamp point into Voronoi cell of goal midpoints for `slotIndex`
- * (points closer to own goal mid than any other active goal mid).
+ * (points closer to own goal mid than any other active goal mid),
+ * and keep the mallet disk fully inside the table.
  */
 export function clampToVoronoiZone(
     x: number,
     y: number,
     slotIndex: number,
-    goals: GoalDef[],
+    table: TableGeometry,
     malletRadius: number
 ): Vec2 {
+    const goals = table.goals;
     const own = goals.find(g => g.slotIndex === slotIndex && !g.sealed);
-    if (!own) return { x, y };
+    if (!own) return clampInsideTable(x, y, table, malletRadius);
 
     let px = x;
     let py = y;
@@ -225,6 +227,58 @@ export function clampToVoronoiZone(
                 py -= ny * excess;
             }
         }
+    }
+
+    return clampInsideTable(px, py, table, malletRadius);
+}
+
+/**
+ * Keep a disk of `radius` fully inside the convex table polygon
+ * (mallet centers cannot sit on/over the sidelines).
+ */
+export function clampInsideTable(
+    x: number,
+    y: number,
+    table: TableGeometry,
+    radius: number
+): Vec2 {
+    let px = x;
+    let py = y;
+    const verts = table.vertices;
+    const n = verts.length;
+    if (n < 3) return { x: px, y: py };
+
+    const cx = table.centerX;
+    const cy = table.centerY;
+
+    for (let iter = 0; iter < 8; iter++) {
+        let moved = false;
+        for (let i = 0; i < n; i++) {
+            const a = verts[i]!;
+            const b = verts[(i + 1) % n]!;
+            let ex = b.x - a.x;
+            let ey = b.y - a.y;
+            const elen = Math.hypot(ex, ey) || 1;
+            ex /= elen;
+            ey /= elen;
+            // Inward normal (toward table center).
+            let nx = -ey;
+            let ny = ex;
+            const mx = (a.x + b.x) / 2;
+            const my = (a.y + b.y) / 2;
+            if ((cx - mx) * nx + (cy - my) * ny < 0) {
+                nx = -nx;
+                ny = -ny;
+            }
+            const dist = (px - a.x) * nx + (py - a.y) * ny;
+            if (dist < radius) {
+                const push = radius - dist;
+                px += nx * push;
+                py += ny * push;
+                moved = true;
+            }
+        }
+        if (!moved) break;
     }
 
     return { x: px, y: py };

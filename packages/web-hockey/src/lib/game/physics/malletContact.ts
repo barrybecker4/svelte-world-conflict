@@ -164,7 +164,7 @@ export function moveMallet(
         targetX,
         targetY,
         slotIndex,
-        state.table.goals,
+        state.table,
         WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
     );
 

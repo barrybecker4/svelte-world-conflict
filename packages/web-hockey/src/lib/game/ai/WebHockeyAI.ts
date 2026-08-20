@@ -287,7 +287,7 @@ export function processWebHockeyAI(state: WebHockeyState): void {
             tx,
             ty,
             player.slotIndex,
-            state.table.goals,
+            state.table,
             WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
         );
 

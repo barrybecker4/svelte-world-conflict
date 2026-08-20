@@ -115,7 +115,7 @@
             world.x,
             world.y,
             viewSlot,
-            gameState.table.goals,
+            gameState.table,
             WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
         );
     }
