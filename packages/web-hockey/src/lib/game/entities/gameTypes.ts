@@ -84,6 +84,9 @@ export interface MalletState {
     vy: number;
     /** False when resigned / eliminated. */
     active: boolean;
+    /** Smoothed AI pursuit point (authoritative; omitted for humans). */
+    aimX?: number;
+    aimY?: number;
 }
 
 export interface PuckState {

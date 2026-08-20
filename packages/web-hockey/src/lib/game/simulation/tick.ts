@@ -55,6 +55,8 @@ export function beginFaceoff(state: WebHockeyState): void {
         m.y = home.y;
         m.vx = 0;
         m.vy = 0;
+        m.aimX = undefined;
+        m.aimY = undefined;
     }
 
     persistRngState(state, rng);

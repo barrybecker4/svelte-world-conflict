@@ -1,20 +1,20 @@
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { AiDifficulty, GoalDef, WebHockeyState } from '$lib/game/entities/gameTypes';
 import { clampToVoronoiZone, malletHomePosition } from '$lib/game/table/geometry';
-import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 import { moveMallet } from '$lib/game/physics/malletContact';
 
 interface AiConfig {
     maxSpeed: number;
     reactionLag: number;
+    /** Slow wander amplitude (units); not per-tick white noise. */
     noise: number;
     offensive: boolean;
 }
 
 const DIFFICULTY: Record<AiDifficulty, AiConfig> = {
-    easy: { maxSpeed: 220, reactionLag: 0.35, noise: 40, offensive: false },
-    medium: { maxSpeed: 380, reactionLag: 0.15, noise: 18, offensive: false },
-    hard: { maxSpeed: 520, reactionLag: 0.05, noise: 6, offensive: true }
+    easy: { maxSpeed: 220, reactionLag: 0.35, noise: 14, offensive: false },
+    medium: { maxSpeed: 380, reactionLag: 0.15, noise: 7, offensive: false },
+    hard: { maxSpeed: 520, reactionLag: 0.05, noise: 3, offensive: true }
 };
 
 /** Fully chase/hit inside this distance to the puck. */
@@ -22,7 +22,13 @@ const ENGAGE_NEAR = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS * 4;
 /** Fully calm (ready stance, no noise) beyond this distance. */
 const ENGAGE_FAR = WEB_HOCKEY_CONSTANTS.TABLE_RADIUS * 0.55;
 /** Ignore micro-corrections once settled on the ready target. */
-const SETTLE_EPSILON = 2;
+const SETTLE_EPSILON = 3;
+/** Larger deadband while waiting so far-puck ready drift does not twitch. */
+const SETTLE_EPSILON_IDLE = 10;
+/** Peak lateral ready offset as a fraction of home→puck lateral. */
+const READY_LATERAL_GAIN = 0.18;
+/** Own-zone floor: contest without snapping to full engage (noise/speed). */
+const OWN_ZONE_ENGAGE_FLOOR = 0.5;
 /** How far "behind" the puck to stand for a clear strike. */
 const STRIKE_STANDOFF =
     WEB_HOCKEY_CONSTANTS.MALLET_RADIUS + WEB_HOCKEY_CONSTANTS.PUCK_RADIUS + 6;
@@ -120,15 +126,19 @@ export function computeStrikeApproach(
     const dist = Math.hypot(malletX - puckX, malletY - puckY);
     const behindX = puckX - shotX * STRIKE_STANDOFF;
     const behindY = puckY - shotY * STRIKE_STANDOFF;
+    const alignTol = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS * 1.5;
 
-    // Strictly on the strike side (own-goal side of the puck). Allowing a small
-    // positive `along` treated "slightly in front" as ready-to-strike, which made
-    // the bot either retreat further forward or path through the puck and jitter.
-    if (along <= 0) {
-        if (
-            dist < STRIKE_STANDOFF * 1.85 &&
-            Math.abs(lateral) < WEB_HOCKEY_CONSTANTS.MALLET_RADIUS * 1.35
-        ) {
+    // Slightly past the puck line still counts as a follow-through so we do not
+    // flip into flanking mid-swing (that oscillation reads as mallet jitter).
+    const followThrough =
+        along < WEB_HOCKEY_CONSTANTS.MALLET_RADIUS * 0.85 &&
+        Math.abs(lateral) < alignTol &&
+        dist < STRIKE_STANDOFF * 2.4;
+
+    if (along <= 0 || followThrough) {
+        // Charge through when aligned and in range. Behind waypoint only when
+        // far/off-line — parking at behind then flipping to strike caused tremble.
+        if (Math.abs(lateral) < alignTol && dist < STRIKE_STANDOFF * 2.8) {
             return {
                 x: puckX + shotX * STRIKE_STANDOFF,
                 y: puckY + shotY * STRIKE_STANDOFF,
@@ -190,8 +200,8 @@ export function computeStrikeApproach(
 export function processWebHockeyAI(state: WebHockeyState): void {
     if (state.phase !== 'playing') return;
 
-    const rng = getStateRng(state);
     const dt = WEB_HOCKEY_CONSTANTS.TICK_MS / 1000;
+    const timeSec = state.tick * dt;
 
     for (const player of state.players) {
         if (!player.isAI) continue;
@@ -239,29 +249,36 @@ export function processWebHockeyAI(state: WebHockeyState): void {
             player.slotIndex,
             WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
         );
-        // Mild lateral tracking toward the puck while holding a defensive ready stance.
+        // Ready stance tracks laterally only as the puck nears home — far play stays still.
+        const distHomeToPuck = Math.hypot(state.puck.x - home.x, state.puck.y - home.y);
+        const readyTrack = engagementFactor(distHomeToPuck);
         const lateralX = state.puck.x - home.x;
         const lateralY = state.puck.y - home.y;
         const alongOut = lateralX * goal.outwardX + lateralY * goal.outwardY;
-        const readyX = home.x + (lateralX - alongOut * goal.outwardX) * 0.2;
-        const readyY = home.y + (lateralY - alongOut * goal.outwardY) * 0.2;
+        const readyX =
+            home.x + (lateralX - alongOut * goal.outwardX) * READY_LATERAL_GAIN * readyTrack;
+        const readyY =
+            home.y + (lateralY - alongOut * goal.outwardY) * READY_LATERAL_GAIN * readyTrack;
 
         const distToPuck = Math.hypot(state.puck.x - mallet.x, state.puck.y - mallet.y);
         // Flank / strike must fully engage — ready-stance blend otherwise cancels the hit.
-        // Own-zone puck must always be contested: otherwise easy AI idles at home after a
+        // Own-zone puck must be contested: otherwise easy AI idles at home after a
         // faceoff drift stops beyond ENGAGE_FAR and the rally is dead.
         let engage =
             approach.flanking || approach.striking ? 1 : engagementFactor(distToPuck);
         if (
-            engage < 1 &&
+            engage < OWN_ZONE_ENGAGE_FLOOR &&
             isPuckInOwnZone(state.puck.x, state.puck.y, player.slotIndex, state.table.goals)
         ) {
-            engage = 1;
+            engage = OWN_ZONE_ENGAGE_FLOOR;
         }
 
-        // High-frequency target noise only while actively engaging the puck.
-        tx += (rng.next() - 0.5) * cfg.noise * engage;
-        ty += (rng.next() - 0.5) * cfg.noise * engage;
+        // Slow continuous wander (not per-tick white noise) — keeps "imperfection"
+        // without high-frequency mallet shake.
+        const wander = cfg.noise * engage * engage;
+        const phase = player.slotIndex * 2.15;
+        tx += Math.sin(timeSec * 1.55 + phase) * wander;
+        ty += Math.cos(timeSec * 1.25 + phase * 0.7) * wander;
 
         tx = readyX + (tx - readyX) * engage;
         ty = readyY + (ty - readyY) * engage;
@@ -274,27 +291,41 @@ export function processWebHockeyAI(state: WebHockeyState): void {
             WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
         );
 
-        let dx = clamped.x - mallet.x;
-        let dy = clamped.y - mallet.y;
+        // Low-pass the pursuit point so mode changes and wander ease in.
+        const aimFollow = approach.striking ? 1 : approach.flanking ? 0.55 : 0.14 + 0.4 * engage;
+        if (mallet.aimX === undefined || mallet.aimY === undefined) {
+            mallet.aimX = mallet.x;
+            mallet.aimY = mallet.y;
+        }
+        mallet.aimX += (clamped.x - mallet.aimX) * aimFollow;
+        mallet.aimY += (clamped.y - mallet.aimY) * aimFollow;
+
+        let dx = mallet.aimX - mallet.x;
+        let dy = mallet.aimY - mallet.y;
         const distLen = Math.hypot(dx, dy);
-        if (engage < 0.15 && distLen < SETTLE_EPSILON) {
+        const settleEps = engage < 0.25 ? SETTLE_EPSILON_IDLE : SETTLE_EPSILON;
+        if (!approach.striking && !approach.flanking && distLen < settleEps) {
             mallet.vx = 0;
             mallet.vy = 0;
             continue;
         }
 
         // Glide into ready stance; full speed only when engaging / flanking.
-        const speedScale = 0.3 + 0.7 * engage;
+        const speedScale = approach.striking ? 1 : 0.1 + 0.9 * engage;
         const maxStep = cfg.maxSpeed * dt * speedScale;
         if (distLen > maxStep && distLen > 1e-6) {
             dx = (dx / distLen) * maxStep;
             dy = (dy / distLen) * maxStep;
         }
-        moveMallet(state, player.slotIndex, mallet.x + dx, mallet.y + dy, {
-            vx: dx / dt,
-            vy: dy / dt
-        });
-    }
 
-    persistRngState(state, rng);
+        // Velocity blend softens direction flips; strikes stay nearly direct.
+        const desiredVx = dx / dt;
+        const desiredVy = dy / dt;
+        const velBlend = approach.striking ? 0.92 : approach.flanking ? 0.55 : 0.22 + 0.45 * engage;
+        const vx = mallet.vx + (desiredVx - mallet.vx) * velBlend;
+        const vy = mallet.vy + (desiredVy - mallet.vy) * velBlend;
+        const stepX = vx * dt;
+        const stepY = vy * dt;
+        moveMallet(state, player.slotIndex, mallet.x + stepX, mallet.y + stepY, { vx, vy });
+    }
 }

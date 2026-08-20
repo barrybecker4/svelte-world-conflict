@@ -37,16 +37,113 @@ describe('WebHockeyAI calm waiting', () => {
         bot.y = home.y;
 
         // Warm up to the ready stance, then measure idle jitter.
-        for (let i = 0; i < 90; i++) processWebHockeyAI(state);
+        for (let i = 0; i < 90; i++) {
+            processWebHockeyAI(state);
+            state.tick++;
+        }
 
         const path: { x: number; y: number }[] = [];
         for (let i = 0; i < 60; i++) {
             processWebHockeyAI(state);
+            state.tick++;
             path.push({ x: bot.x, y: bot.y });
         }
 
         expect(meanStepLength(path)).toBeLessThan(0.5);
         expect(Math.hypot(bot.vx, bot.vy)).toBeLessThan(5);
+    });
+
+    it('stays calm while a far puck oscillates laterally', () => {
+        // Old ready stance tracked far puck sideways at 20%, so idle mallets
+        // slid continuously and looked jittery during play in the other end.
+        const state = createInitialState(
+            'ai-calm-osc',
+            [
+                { slotIndex: 0, name: 'Human', color: '#f00', isAI: false },
+                { slotIndex: 1, name: 'Bot', color: '#0f0', isAI: true, difficulty: 'medium' }
+            ],
+            { tableSize: 2 }
+        );
+        state.phase = 'playing';
+
+        const bot = state.mallets[1]!;
+        const home = malletHomePosition(state.table, 1, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
+        bot.x = home.x;
+        bot.y = home.y;
+        bot.vx = 0;
+        bot.vy = 0;
+
+        state.puck.x = 0;
+        state.puck.y = 250;
+        state.puck.vx = 220;
+        state.puck.vy = 0;
+
+        for (let i = 0; i < 45; i++) {
+            processWebHockeyAI(state);
+            state.tick++;
+        }
+
+        const path: { x: number; y: number }[] = [];
+        for (let i = 0; i < 120; i++) {
+            if (Math.abs(state.puck.x) > 150) state.puck.vx *= -1;
+            processWebHockeyAI(state);
+            state.tick++;
+            state.puck.x += state.puck.vx * (WEB_HOCKEY_CONSTANTS.TICK_MS / 1000);
+            path.push({ x: bot.x, y: bot.y });
+        }
+
+        expect(meanStepLength(path)).toBeLessThan(0.15);
+        expect(Math.hypot(bot.x - home.x, bot.y - home.y)).toBeLessThan(
+            WEB_HOCKEY_CONSTANTS.MALLET_RADIUS * 0.5
+        );
+        expect(Math.hypot(bot.vx, bot.vy)).toBeLessThan(5);
+    });
+
+    it('does not reverse wildly while lined up on a stationary puck', () => {
+        // Per-tick noise + strike/behind mode flipping made near-puck hover tremble.
+        const state = createInitialState(
+            'ai-near-hover',
+            [
+                { slotIndex: 0, name: 'Human', color: '#f00', isAI: false },
+                { slotIndex: 1, name: 'Bot', color: '#0f0', isAI: true, difficulty: 'easy' }
+            ],
+            { tableSize: 2 }
+        );
+        state.phase = 'playing';
+
+        const own = state.table.goals.find(g => g.slotIndex === 1)!;
+        const home = malletHomePosition(state.table, 1, WEB_HOCKEY_CONSTANTS.MALLET_RADIUS);
+        const bot = state.mallets[1]!;
+
+        state.puck.x = 0;
+        state.puck.y = home.y - own.outwardY * 90;
+        state.puck.vx = 0;
+        state.puck.vy = 0;
+        bot.x = state.puck.x;
+        bot.y = state.puck.y + own.outwardY * 55;
+        bot.vx = 0;
+        bot.vy = 0;
+
+        const path: { x: number; y: number }[] = [];
+        for (let i = 0; i < 90; i++) {
+            processWebHockeyAI(state);
+            state.tick++;
+            path.push({ x: bot.x, y: bot.y });
+        }
+
+        let reverses = 0;
+        for (let i = 2; i < path.length; i++) {
+            const pdx = path[i - 1]!.x - path[i - 2]!.x;
+            const pdy = path[i - 1]!.y - path[i - 2]!.y;
+            const dx = path[i]!.x - path[i - 1]!.x;
+            const dy = path[i]!.y - path[i - 1]!.y;
+            const a = Math.hypot(pdx, pdy);
+            const b = Math.hypot(dx, dy);
+            if (a > 0.05 && b > 0.05 && (pdx * dx + pdy * dy) / (a * b) < 0.2) reverses++;
+        }
+
+        expect(reverses).toBeLessThan(4);
+        expect(meanStepLength(path.slice(20))).toBeLessThan(4);
     });
 
     it('still moves toward a nearby puck', () => {
@@ -70,6 +167,7 @@ describe('WebHockeyAI calm waiting', () => {
         let minDist = startDist;
         for (let i = 0; i < 20; i++) {
             processWebHockeyAI(state);
+            state.tick++;
             minDist = Math.min(minDist, Math.hypot(state.puck.x - bot.x, state.puck.y - bot.y));
         }
 
