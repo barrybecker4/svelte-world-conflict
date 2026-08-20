@@ -1,17 +1,18 @@
 import type { ArenaState } from '$lib/game/entities/gameTypes';
-import { isCellPassable } from '$lib/game/maps/grid';
+import { cellCenterX, cellCenterY, hasWorldClearance, isCellPassable } from '$lib/game/maps/grid';
 
 /** String-pulling: drop intermediate cells when a straight line is clear. */
 export function smoothPath(
     arena: ArenaState,
     cells: Array<{ col: number; row: number }>,
-    canCrossWater: boolean
+    canCrossWater: boolean,
+    unitRadius = 0
 ): Array<{ col: number; row: number }> {
     if (cells.length <= 2) return cells;
     const result: Array<{ col: number; row: number }> = [cells[0]!];
     let anchor = 0;
     for (let i = 2; i < cells.length; i++) {
-        if (!lineClear(arena, cells[anchor]!, cells[i]!, canCrossWater)) {
+        if (!lineClear(arena, cells[anchor]!, cells[i]!, canCrossWater, unitRadius)) {
             result.push(cells[i - 1]!);
             anchor = i - 1;
         }
@@ -25,7 +26,8 @@ export function lineClear(
     arena: ArenaState,
     a: { col: number; row: number },
     b: { col: number; row: number },
-    canCrossWater: boolean
+    canCrossWater: boolean,
+    unitRadius = 0
 ): boolean {
     let x0 = a.col;
     let y0 = a.row;
@@ -38,19 +40,33 @@ export function lineClear(
     let err = dx - dy;
 
     for (;;) {
-        if (!isCellPassable(arena, x0, y0, canCrossWater)) return false;
+        if (!cellReachable(arena, x0, y0, canCrossWater, unitRadius)) return false;
         if (x0 === x1 && y0 === y1) return true;
         const e2 = 2 * err;
         if (e2 > -dy) {
             // Check the orthogonal neighbors crossed on diagonal steps.
-            if (e2 < dx && !isCellPassable(arena, x0 + sx, y0, canCrossWater)) return false;
+            if (e2 < dx && !cellReachable(arena, x0 + sx, y0, canCrossWater, unitRadius)) return false;
             err -= dy;
             x0 += sx;
         }
         if (e2 < dx) {
-            if (e2 > -dy && !isCellPassable(arena, x0, y0 + sy, canCrossWater)) return false;
+            if (e2 > -dy && !cellReachable(arena, x0, y0 + sy, canCrossWater, unitRadius)) {
+                return false;
+            }
             err += dx;
             y0 += sy;
         }
     }
+}
+
+function cellReachable(
+    arena: ArenaState,
+    col: number,
+    row: number,
+    canCrossWater: boolean,
+    unitRadius: number
+): boolean {
+    if (!isCellPassable(arena, col, row, canCrossWater)) return false;
+    if (unitRadius <= 0) return true;
+    return hasWorldClearance(arena, cellCenterX(col), cellCenterY(row), unitRadius, canCrossWater);
 }

@@ -37,6 +37,10 @@ export const WARFRONT_CONSTANTS = {
     /** Separation steering. */
     SEPARATION_RADIUS: 22,
     SEPARATION_PUSH: 1.4,
+    /** Ticks without movement before clearing a path and repathing. */
+    STUCK_REPATH_TICKS: 12,
+    /** World units moved in one tick to count as progress (stuck detection). */
+    STUCK_MOVE_EPS: 0.5,
 
     /** How close (world units) to a waypoint counts as reached. */
     WAYPOINT_REACHED_DIST: 14,

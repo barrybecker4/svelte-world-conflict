@@ -146,6 +146,8 @@ export interface UnitState {
      * Cleared by attack and attack-move orders.
      */
     holdFire?: boolean;
+    /** Consecutive ticks with negligible movement while pathing (stuck recovery). */
+    moveStuckTicks?: number;
 }
 
 export interface FactoryProduction {

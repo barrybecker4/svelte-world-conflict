@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import { cellCenterX, cellCenterY, hasWorldClearance } from '$lib/game/maps/grid';
 import { normalizeArenaWalkable, syncWalkablePacked } from '$lib/game/maps/normalizeArena';
+import { blockStructureCells } from '$lib/game/simulation/map/placement';
+import { findPath } from '$lib/game/simulation/map/pathfinding';
 import { setUnitDestination, stepIdleSeparation, stepUnitMovement } from '$lib/game/simulation/units/movement';
+import { stepTravel } from '$lib/game/simulation/units/unitOrders';
 import { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
@@ -132,5 +136,81 @@ describe('movement', () => {
                 hasWorldClearance(state.arena, unit.x, unit.y, UNIT_TYPES.tank.radius, false)
             ).toBe(true);
         }
+    });
+
+    it('routes large units around blocked blueprint footprints', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const artCol = 14;
+        const artRow = 10;
+        const artX = cellCenterX(artCol);
+        const artY = cellCenterY(artRow);
+        blockStructureCells(state, artX, artY, 'artillery');
+
+        const from = { x: cellCenterX(artCol - 4), y: artY };
+        const to = { x: cellCenterX(artCol + 4), y: artY };
+        const path = findPath(state.arena, from.x, from.y, to.x, to.y, false, 6000, UNIT_TYPES.plasmaEngine.radius);
+        expect(path).not.toBeNull();
+        for (const wp of path!) {
+            expect(hasWorldClearance(state.arena, wp.x, wp.y, UNIT_TYPES.plasmaEngine.radius, false)).toBe(
+                true
+            );
+        }
+    });
+
+    it('clears stale paths after consecutive ticks without progress', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const unit = addUnit(state, { owner: 0, type: 'plasmaEngine', x: 200, y: 200 });
+        unit.path = [{ x: 400, y: 200 }];
+        unit.moveStuckTicks = WARFRONT_CONSTANTS.STUCK_REPATH_TICKS - 1;
+        const hash = new SpatialHash(64);
+        hash.insert(unit);
+
+        stepUnitMovement(state, unit, hash, 0);
+        expect(unit.path).toBeNull();
+    });
+
+    it('repaths after a stall when travel order remains active', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const unit = addUnit(state, { owner: 0, type: 'plasmaEngine', x: 200, y: 200 });
+        unit.path = [{ x: 400, y: 200 }];
+        unit.orders = [{ kind: 'move', x: 500, y: 200 }];
+        unit.moveStuckTicks = WARFRONT_CONSTANTS.STUCK_REPATH_TICKS - 1;
+        const hash = new SpatialHash(64);
+        hash.insert(unit);
+
+        stepTravel(state, unit, hash, 0, 500, 200);
+        expect(unit.path).not.toBeNull();
+    });
+
+    it('escapes an L-corner when given a straight path into the wall', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const openCol = 16;
+        const openRow = 12;
+        paintLWall(state, openCol, openRow);
+
+        // Start in the concave pocket east of the vertical arm; destination is west of the L.
+        const startX = cellCenterX(openCol);
+        const startY = cellCenterY(openRow);
+        const destX = cellCenterX(openCol - 8);
+        const destY = cellCenterY(openRow);
+        const unit = addUnit(state, { owner: 0, type: 'tank', x: startX, y: startY });
+        unit.orders = [{ kind: 'move', x: destX, y: destY }];
+        // Simulate budget-fallback / bad steer: single waypoint straight through the obstacle.
+        unit.path = [{ x: destX, y: destY }];
+
+        const hash = new SpatialHash(64);
+        hash.insert(unit);
+        for (let i = 0; i < 250; i++) {
+            if (stepTravel(state, unit, hash, 0.1, destX, destY)) break;
+        }
+
+        expect(unit.x).toBeLessThan(openCol * CELL);
+        expect(hasWorldClearance(state.arena, unit.x, unit.y, UNIT_TYPES.tank.radius, false)).toBe(
+            true
+        );
     });
 });

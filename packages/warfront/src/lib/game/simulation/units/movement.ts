@@ -1,4 +1,5 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
@@ -9,11 +10,7 @@ import {
     isWorldWater
 } from '$lib/game/maps/grid';
 import { findPath } from '$lib/game/simulation/map/pathfinding';
-import {
-    cheapSteerPath,
-    consumePathfindSlot,
-    notePathfindCall
-} from '$lib/game/simulation/map/pathfindBudget';
+import { consumePathfindSlot, notePathfindCall } from '$lib/game/simulation/map/pathfindBudget';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
 import { dist } from '$lib/game/simulation/entityHelpers';
@@ -40,14 +37,16 @@ export function setUnitDestination(
     unit: UnitState,
     x: number,
     y: number,
-    opts?: { chase?: boolean }
+    opts?: { chase?: boolean; force?: boolean }
 ): void {
     const target = clampToArena(state.arena, x, y);
-    const canCrossWater = UNIT_TYPES[unit.type].canCrossWater;
+    const def = UNIT_TYPES[unit.type];
+    const canCrossWater = def.canCrossWater;
+    unit.moveStuckTicks = 0;
     const t0 = performance.now();
-    if (!consumePathfindSlot()) {
-        // Stay responsive under mass repath storms (AI waves / big battles).
-        unit.path = cheapSteerPath(target.x, target.y);
+    if (!opts?.force && !consumePathfindSlot()) {
+        // Defer until a later tick — straight-line steer drives units into walls.
+        unit.path = null;
         notePathfindCall(performance.now() - t0, false);
         return;
     }
@@ -59,36 +58,52 @@ export function setUnitDestination(
         target.x,
         target.y,
         canCrossWater,
-        expansions
+        expansions,
+        def.radius
     );
     notePathfindCall(performance.now() - t0, true);
     unit.path = path;
 }
 
-/** Accumulate a separation push away from nearby units inside `radius`. */
+/** Accumulate separation push away from nearby units and structure footprints. */
 function separationPush(
     unit: UnitState,
     hash: SpatialHash,
     radius: number,
+    unitRadius: number,
     stackedNudge: boolean
 ): { x: number; y: number } {
     let sepX = 0;
     let sepY = 0;
     hash.forEachInRadius(unit.x, unit.y, radius, (other, d2) => {
-        if (!isUnit(other) || other.id === unit.id) return;
-        if (d2 === 0) {
-            sepX += other.id < unit.id ? 0.5 : -0.5;
+        if (other.id === unit.id) return;
+        if (isUnit(other)) {
+            if (d2 === 0) {
+                sepX += other.id < unit.id ? 0.5 : -0.5;
+                return;
+            }
+            const d = Math.sqrt(d2);
+            if (stackedNudge) {
+                const push = (radius - d) / radius;
+                sepX += ((unit.x - other.x) / d) * push;
+                sepY += ((unit.y - other.y) / d) * push;
+            } else {
+                sepX += (unit.x - other.x) / d;
+                sepY += (unit.y - other.y) / d;
+            }
             return;
         }
+        const structRadius = STRUCTURE_TYPES[other.type].radius;
+        const minDist = unitRadius + structRadius + 2;
         const d = Math.sqrt(d2);
-        if (stackedNudge) {
-            const push = (radius - d) / radius;
-            sepX += ((unit.x - other.x) / d) * push;
-            sepY += ((unit.y - other.y) / d) * push;
-        } else {
-            sepX += (unit.x - other.x) / d;
-            sepY += (unit.y - other.y) / d;
+        if (d >= minDist) return;
+        if (d === 0) {
+            sepX += 1;
+            return;
         }
+        const push = (minDist - d) / minDist;
+        sepX += ((unit.x - other.x) / d) * push;
+        sepY += ((unit.y - other.y) / d) * push;
     });
     return { x: sepX, y: sepY };
 }
@@ -109,6 +124,7 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
     }
     let waypoint = unit.path[0]!;
     let dToWaypoint = dist(unit.x, unit.y, waypoint.x, waypoint.y);
+    const progressBaseline = dToWaypoint;
 
     const isFinal = unit.path.length === 1;
     const reachDist = isFinal ? C.ARRIVAL_BASE_DIST : C.WAYPOINT_REACHED_DIST;
@@ -116,6 +132,7 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
         unit.path.shift();
         if (unit.path.length === 0) {
             unit.path = null;
+            unit.moveStuckTicks = 0;
             return true;
         }
         waypoint = unit.path[0]!;
@@ -125,7 +142,7 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
     let dirX = dToWaypoint > 0 ? (waypoint.x - unit.x) / dToWaypoint : 0;
     let dirY = dToWaypoint > 0 ? (waypoint.y - unit.y) / dToWaypoint : 0;
 
-    const sep = separationPush(unit, hash, C.SEPARATION_RADIUS, true);
+    const sep = separationPush(unit, hash, C.SEPARATION_RADIUS, def.radius, true);
     dirX += sep.x * C.SEPARATION_PUSH * 0.4;
     dirY += sep.y * C.SEPARATION_PUSH * 0.4;
     const mag = Math.sqrt(dirX * dirX + dirY * dirY);
@@ -138,9 +155,11 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
     let nx = unit.x + dirX * step;
     let ny = unit.y + dirY * step;
     const radius = def.radius;
+    let blockedStep = false;
 
     // Keep the unit disk clear of blocked cells; fall back to axis slides, then eject.
     if (!canStand(state, nx, ny, radius, canCrossWater)) {
+        blockedStep = true;
         if (canStand(state, unit.x + dirX * step, unit.y, radius, canCrossWater)) {
             nx = unit.x + dirX * step;
             ny = unit.y;
@@ -160,6 +179,21 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
     const clamped = clampToArena(state.arena, nx, ny);
     unit.x = clamped.x;
     unit.y = clamped.y;
+
+    if (unit.path && unit.path.length > 0) {
+        const progress = progressBaseline - dist(unit.x, unit.y, unit.path[0]!.x, unit.path[0]!.y);
+        // Wall slides can still reduce Euclidean distance — treat blocked steps as stalled.
+        if (blockedStep || progress < C.STUCK_MOVE_EPS) {
+            unit.moveStuckTicks = (unit.moveStuckTicks ?? 0) + 1;
+            if (unit.moveStuckTicks >= C.STUCK_REPATH_TICKS) {
+                unit.path = null;
+                unit.moveStuckTicks = 0;
+            }
+        } else {
+            unit.moveStuckTicks = 0;
+        }
+    }
+
     return false;
 }
 
@@ -178,7 +212,7 @@ export function stepIdleSeparation(state: WarfrontState, unit: UnitState, hash: 
         return;
     }
 
-    const sep = separationPush(unit, hash, C.SEPARATION_RADIUS * 0.8, false);
+    const sep = separationPush(unit, hash, C.SEPARATION_RADIUS * 0.8, radius, false);
     if (sep.x === 0 && sep.y === 0) return;
     const mag = Math.sqrt(sep.x * sep.x + sep.y * sep.y);
     const speed =

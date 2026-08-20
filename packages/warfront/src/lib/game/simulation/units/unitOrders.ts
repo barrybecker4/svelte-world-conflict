@@ -36,9 +36,14 @@ export function stepTravel(
     if (unit.path === null) {
         if (dist(unit.x, unit.y, x, y) <= C.ARRIVAL_BASE_DIST) return true;
         setUnitDestination(state, unit, x, y);
-        if (unit.path === null) return true;
+        if (unit.path === null) return false;
     }
-    return stepUnitMovement(state, unit, hash, dtSec);
+    if (stepUnitMovement(state, unit, hash, dtSec)) return true;
+    // Stuck recovery cleared the path — force a real A* so budget fallback can't re-stick us.
+    if (unit.path === null && dist(unit.x, unit.y, x, y) > C.ARRIVAL_BASE_DIST) {
+        setUnitDestination(state, unit, x, y, { force: true });
+    }
+    return false;
 }
 
 export function stepAttackMove(

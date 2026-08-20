@@ -3,7 +3,9 @@ import type { ArenaState } from '$lib/game/entities/gameTypes';
 import {
     cellCenterX,
     cellCenterY,
+    findNearestClearance,
     findNearestPassable,
+    hasWorldClearance,
     isCellPassable,
     isCellWater,
     worldToCol,
@@ -34,6 +36,18 @@ function stepCost(arena: ArenaState, col: number, row: number, diagonal: boolean
     return isCellWater(arena, col, row) ? base * WATER_PATH_COST : base;
 }
 
+function isCellReachable(
+    arena: ArenaState,
+    col: number,
+    row: number,
+    canCrossWater: boolean,
+    unitRadius: number
+): boolean {
+    if (!isCellPassable(arena, col, row, canCrossWater)) return false;
+    if (unitRadius <= 0) return true;
+    return hasWorldClearance(arena, cellCenterX(col), cellCenterY(row), unitRadius, canCrossWater);
+}
+
 /**
  * A* over the passability grid with octile movement.
  * Returns world-coordinate waypoints (smoothed), or null when unreachable.
@@ -46,10 +60,17 @@ export function findPath(
     toX: number,
     toY: number,
     canCrossWater = false,
-    maxExpansions = 6000
+    maxExpansions = 6000,
+    unitRadius = 0
 ): Array<{ x: number; y: number }> | null {
-    const target = findNearestPassable(arena, toX, toY, canCrossWater);
-    const start = findNearestPassable(arena, fromX, fromY, canCrossWater);
+    const target =
+        unitRadius > 0
+            ? findNearestClearance(arena, toX, toY, unitRadius, canCrossWater)
+            : findNearestPassable(arena, toX, toY, canCrossWater);
+    const start =
+        unitRadius > 0
+            ? findNearestClearance(arena, fromX, fromY, unitRadius, canCrossWater)
+            : findNearestPassable(arena, fromX, fromY, canCrossWater);
     const startCol = worldToCol(start.x);
     const startRow = worldToRow(start.y);
     const goalCol = worldToCol(target.x);
@@ -97,11 +118,15 @@ export function findPath(
                 if (dr === 0 && dc === 0) continue;
                 const ncol = current.col + dc;
                 const nrow = current.row + dr;
-                if (!isCellPassable(arena, ncol, nrow, canCrossWater)) continue;
+                if (!isCellReachable(arena, ncol, nrow, canCrossWater, unitRadius)) continue;
                 // No corner cutting on diagonals.
                 if (dr !== 0 && dc !== 0) {
-                    if (!isCellPassable(arena, current.col + dc, current.row, canCrossWater)) continue;
-                    if (!isCellPassable(arena, current.col, current.row + dr, canCrossWater)) continue;
+                    if (!isCellReachable(arena, current.col + dc, current.row, canCrossWater, unitRadius)) {
+                        continue;
+                    }
+                    if (!isCellReachable(arena, current.col, current.row + dr, canCrossWater, unitRadius)) {
+                        continue;
+                    }
                 }
                 const diagonal = dr !== 0 && dc !== 0;
                 const g = current.g + stepCost(arena, ncol, nrow, diagonal);
@@ -130,7 +155,7 @@ export function findPath(
     }
     cells.reverse();
 
-    const waypoints = smoothPath(arena, cells, canCrossWater);
+    const waypoints = smoothPath(arena, cells, canCrossWater, unitRadius);
     const result = waypoints.map(c => ({ x: cellCenterX(c.col), y: cellCenterY(c.row) }));
     if (goalNode) {
         // Land exactly on the requested point when it is passable.
