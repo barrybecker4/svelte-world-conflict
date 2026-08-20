@@ -17,6 +17,33 @@ interface ProjVisual {
     style: ProjectileState['style'];
 }
 
+/** Artillery round silhouette (tip +x); rotation aligns with flight. */
+function drawArtilleryShell(g: Graphics): void {
+    g.ellipse(0.8, 0, 7.2, 3.4).fill({ color: 0xffb84a, alpha: 0.14 });
+
+    g.poly([
+        -5.4, -1.55,
+        -5.9, -0.75,
+        -5.9, 0.75,
+        -5.4, 1.55,
+        1.8, 1.85,
+        3.6, 1.35,
+        6.4, 0,
+        3.6, -1.35,
+        1.8, -1.85
+    ]).fill(0x3c424c);
+
+    g.poly([2.6, -1.4, 3.8, -1.15, 6.4, 0, 3.8, 1.15, 2.6, 1.4]).fill(0xc9a227);
+    g.poly([-4.6, -1.35, -4.6, 1.35, 1.2, 1.55, 1.2, -1.55]).fill(0x2a2e35);
+
+    g.rect(-0.9, -1.95, 1.5, 3.9).fill(0xb87333);
+    g.rect(-0.75, -1.85, 1.2, 0.55).fill({ color: 0xd4a574, alpha: 0.55 });
+
+    g.ellipse(-0.4, -0.95, 3.2, 0.45).fill({ color: 0x9aa3ae, alpha: 0.75 });
+    g.circle(5.5, 0, 0.85).fill({ color: 0xfff0c2, alpha: 0.9 });
+    g.circle(5.5, 0, 0.35).fill(0xffffff);
+}
+
 export interface ProjectileFogOpts {
     fogOn: boolean;
     vision: VisionGrid | null;
@@ -45,7 +72,7 @@ export class ProjectileLayer {
             if (isFireball) {
                 shadow.ellipse(0, 0, 8, 4).fill({ color: 0x000000, alpha: 0.4 });
             } else {
-                shadow.ellipse(0, 0, 5, 2.6).fill({ color: 0x000000, alpha: 0.35 });
+                shadow.ellipse(0, 0, 5.8, 2.1).fill({ color: 0x000000, alpha: 0.35 });
             }
 
             const trail = new Graphics();
@@ -59,8 +86,7 @@ export class ProjectileLayer {
                 shell.circle(0, 0, 3.8).fill(0xffc24b);
                 shell.circle(0, 0, 1.8).fill(0xfff6c8);
             } else {
-                shell.ellipse(0, 0, 5.2, 2.2).fill(0x2b2e33).stroke({ width: 1, color: 0xffc24b });
-                shell.ellipse(2.2, 0, 1.6, 1.1).fill(0xffe08a);
+                drawArtilleryShell(shell);
             }
             root.addChild(shadow);
             root.addChild(trail);
@@ -119,6 +145,7 @@ export class ProjectileLayer {
 
             visual.shell.position.set(0, -pose.arcHeight);
             visual.shell.rotation = ang;
+            visual.shadow.rotation = ang;
             const fireballScale = p.style === 'fireball' ? 1.35 : 1;
             visual.shell.scale.set((iconMode ? 2.2 : 1) * fireballScale);
             visual.shell.alpha =
