@@ -169,9 +169,12 @@ describe('processGameEvents', () => {
         const storage = createInMemoryStorage(record);
         const before = clone(state);
 
-        const result = await processGameEvents(state.gameId, storage, platform, atTime);
+        // Stress the former Date.now() flake in toJSON (1ms clock tick looked like a change).
+        for (let i = 0; i < 20; i++) {
+            const result = await processGameEvents(state.gameId, storage, platform, atTime);
+            expect(result.processed, `iteration ${i}`).toBe(false);
+        }
 
-        expect(result.processed).toBe(false);
         const after = await storage.loadGame(state.gameId);
         expect(after?.gameState?.actionSeq).toBe(before.actionSeq);
         expect(after?.gameState?.armadas).toEqual(before.armadas);

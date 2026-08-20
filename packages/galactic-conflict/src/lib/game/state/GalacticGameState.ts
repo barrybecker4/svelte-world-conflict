@@ -449,8 +449,7 @@ export class GalacticGameState {
             recentPlayerEliminationEvents: this.deepCopyArray(this.state.recentPlayerEliminationEvents),
             eliminatedPlayers: [...this.state.eliminatedPlayers],
             rngSeed: rngState.seed,
-            rngState: rngState.state,
-            lastUpdateTime: Date.now()
+            rngState: rngState.state
         };
     }
 
