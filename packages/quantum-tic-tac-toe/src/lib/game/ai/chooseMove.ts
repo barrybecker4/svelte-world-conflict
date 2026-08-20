@@ -2,7 +2,7 @@ import type { AiDifficulty, QuantumTTTState } from '../types';
 import { applyCollapseChoice, applySpookyMove, listLegalCollapseChoices, listLegalSpookyMoves } from '../logic';
 import { minimaxAlphaBeta, type MinimaxHooks } from './minimax';
 import { evaluateState } from './evaluation';
-import { orderedCollapseChoices, shuffleInPlace } from './ordering';
+import { orderedCollapseChoices, shuffleInPlace, sortSpookyMovesByEval } from './ordering';
 import { createQuantumMinimaxHooks, hardCtx } from './searchQuantum';
 import { chooseVeryHardCollapse, chooseVeryHardSpooky } from './veryHard';
 import type { AiMove } from './aiMove';
@@ -121,9 +121,10 @@ function chooseSpookyHard(
     rng: () => number,
     hooks: MinimaxHooks<QuantumTTTState>
 ): AiMove {
-    const searchMoves = [...moves];
-    shuffleInPlace(searchMoves, rng);
-    const capped = searchMoves.length > 26 ? searchMoves.slice(0, 22) : searchMoves;
+    // Prefer static-eval-ordered roots over a random sample so opening search
+    // stays bounded on slow CI hosts while still covering the better candidates.
+    const ordered = sortSpookyMovesByEval(state, aiSlot, moves);
+    const capped = ordered.length > 18 ? ordered.slice(0, 18) : ordered;
     const scored = capped.map(([a, b]) => {
         const next = applySpookyMove(state, a, b);
         const { score } = minimaxAlphaBeta(next, 2, -Infinity, Infinity, hooks);

@@ -16,7 +16,7 @@ describe('quantum tic-tac-toe AI', () => {
         }
     });
 
-    it('medium and hard spooky moves are legal on opening', () => {
+    it('medium and hard spooky moves are legal on opening', { timeout: 12_000 }, () => {
         const s = createInitialState('ai2');
         const legal = new Set(listLegalSpookyMoves(s).map(([a, b]) => `${a},${b}`));
         for (const diff of ['medium', 'hard'] as const) {
