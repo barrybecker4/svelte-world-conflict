@@ -1,12 +1,12 @@
 {
     "name": "Web Hockey",
     "short_name": "Web Hockey",
-    "description": "Web Hockey — real-time neon tank arena combat",
+    "description": "Web Hockey — fast multiplayer puck table with AI seats",
     "start_url": "/",
     "scope": "/",
     "display": "fullscreen",
     "background_color": "#0f172a",
-    "theme_color": "#22d3ee",
+    "theme_color": "#2dd4bf",
     "icons": [
         {
             "src": "/icon-192.png",
