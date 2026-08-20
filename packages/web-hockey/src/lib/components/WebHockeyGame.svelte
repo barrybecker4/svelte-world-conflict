@@ -291,6 +291,12 @@
             ? latestState.players.find(p => p.slotIndex === latestState.winnerId)?.name
             : undefined
     );
+
+    const playersByScore = $derived(
+        [...latestState.players].sort(
+            (a, b) => (latestState.scores[b.slotIndex] ?? 0) - (latestState.scores[a.slotIndex] ?? 0)
+        )
+    );
 </script>
 
 <div class="game-shell" data-testid="web-hockey-game">
@@ -340,7 +346,7 @@
                     <h2>Match over</h2>
                 {/if}
                 <ul class="scores">
-                    {#each latestState.players as p (p.slotIndex)}
+                    {#each playersByScore as p (p.slotIndex)}
                         <li style="color: {p.color}">
                             {p.name}: {latestState.scores[p.slotIndex] ?? 0}
                         </li>
