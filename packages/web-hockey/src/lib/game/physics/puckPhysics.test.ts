@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildTable } from '$lib/game/table/geometry';
+import { buildTable } from '$lib/game/table/buildTable';
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import {
     containPuck,

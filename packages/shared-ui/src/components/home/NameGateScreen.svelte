@@ -38,7 +38,7 @@
         const input = formEl?.elements.namedItem('name');
         const raw =
             input && typeof input === 'object' && 'value' in input
-                ? String((input as HTMLInputElement).value)
+                ? String((input as { value: unknown }).value)
                 : playerName;
         return raw.trim();
     }

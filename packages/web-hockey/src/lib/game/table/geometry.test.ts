@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-    buildTable,
-    clampToVoronoiZone,
-    malletZoneBoundarySegments,
-    viewRotationForSlot
-} from '$lib/game/table/geometry';
+import { buildTable } from '$lib/game/table/buildTable';
+import { clampToVoronoiZone, malletZoneBoundarySegments } from '$lib/game/table/malletZone';
+import { viewRotationForSlot } from '$lib/game/table/viewTransform';
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
 import { reduceWebHockey } from '$lib/game/actions/reduce';
@@ -129,7 +126,7 @@ describe('reduce', () => {
                 { slotIndex: 1, name: 'B', color: '#0f0', isAI: true },
                 { slotIndex: 2, name: 'C', color: '#00f', isAI: true }
             ],
-            { tableSize: 3, scoreTo: 7 }
+            { tableSize: 3, scoreTo: 7, puckFriction: 'normal' }
         );
         state.phase = 'playing';
         reduceWebHockey(state, { type: 'resign', slotIndex: 1 });
@@ -147,7 +144,7 @@ describe('reduce', () => {
                 { slotIndex: 1, name: 'B', color: '#0f0', isAI: true },
                 { slotIndex: 2, name: 'C', color: '#00f', isAI: true }
             ],
-            { tableSize: 3, scoreTo: 7 }
+            { tableSize: 3, scoreTo: 7, puckFriction: 'normal' }
         );
         state.phase = 'playing';
         reduceWebHockey(state, { type: 'resign', slotIndex: 0 });

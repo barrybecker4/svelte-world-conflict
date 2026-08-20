@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createTickRoomMatchSession } from 'multiplayer-framework/client';
+import type { GameSnapshotMessage, GameActionMessage } from 'multiplayer-framework/shared';
 import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
 import { WebHockeySyncClient, cloneGameState } from '$lib/client/sync/WebHockeySyncClient';
 import type { WebHockeyState } from '$lib/game/entities/gameTypes';
@@ -12,18 +13,16 @@ import { reduceWebHockey } from '$lib/game/actions/reduce';
 
 function makePlayers() {
     return [
-        { id: 'h1', name: 'P1', slotIndex: 0, color: '#f00', isAI: false },
-        { id: 'h2', name: 'P2', slotIndex: 1, color: '#0f0', isAI: false },
-        { id: 'ai', name: 'AI', slotIndex: 2, color: '#00f', isAI: true, aiDifficulty: 'hard' as const }
+        { name: 'P1', slotIndex: 0, color: '#f00', isAI: false },
+        { name: 'P2', slotIndex: 1, color: '#0f0', isAI: false },
+        { name: 'AI', slotIndex: 2, color: '#00f', isAI: true, difficulty: 'hard' as const }
     ];
 }
 
 function fakeRoom() {
     let connected = true;
-    let snapCb: ((msg: { type: 'gameSnapshot'; gameState: WebHockeyState; seq: number }) => void) | null =
-        null;
-    let actionCb: ((msg: { type: 'gameAction'; seq: number; action: WebHockeyAction }) => void) | null =
-        null;
+    let snapCb: ((msg: GameSnapshotMessage<WebHockeyState>) => void) | null = null;
+    let actionCb: ((msg: GameActionMessage<WebHockeyAction>) => void) | null = null;
     let connCb: ((c: boolean) => void) | null = null;
     return {
         connect: vi.fn(async () => {}),
@@ -43,10 +42,15 @@ function fakeRoom() {
             cb?.(connected);
         },
         emitAction(seq: number, action: WebHockeyAction) {
-            actionCb?.({ type: 'gameAction', seq, action });
+            actionCb?.({ type: 'gameAction', gameId: 'g1', seq, action });
         },
         emitSnapshot(state: WebHockeyState) {
-            snapCb?.({ type: 'gameSnapshot', gameState: state, seq: state.actionSeq });
+            snapCb?.({
+                type: 'gameSnapshot',
+                gameId: state.gameId,
+                gameState: state,
+                seq: state.actionSeq
+            });
         },
         setConnected(c: boolean) {
             connected = c;

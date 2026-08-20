@@ -1,19 +1,5 @@
 import type { GoalDef, PuckState } from '$lib/game/entities/gameTypes';
-
-function closestOnSegment(
-    px: number,
-    py: number,
-    ax: number,
-    ay: number,
-    bx: number,
-    by: number
-): { t: number } {
-    const abx = bx - ax;
-    const aby = by - ay;
-    const len2 = abx * abx + aby * aby || 1;
-    const t = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / len2));
-    return { t };
-}
+import { closestOnSegment } from '$lib/game/physics/closestOnSegment';
 
 /**
  * Strict Goal crossing: puck center moved from on/inside the mouth (along ≤ radius)

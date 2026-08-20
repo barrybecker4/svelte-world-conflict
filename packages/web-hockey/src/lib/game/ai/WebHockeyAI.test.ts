@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
 import { processWebHockeyAI } from '$lib/game/ai/WebHockeyAI';
-import { malletHomePosition } from '$lib/game/table/geometry';
+import { malletHomePosition } from '$lib/game/table/buildTable';
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { simulateTick } from '$lib/game/simulation/tick';
 

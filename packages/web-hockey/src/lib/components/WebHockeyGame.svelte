@@ -34,10 +34,7 @@
         type LocalWebHockeySession
     } from '$lib/client/gameSession/localWebHockeySession';
     import type { WebHockeyPlayMode } from '$lib/game/playMode';
-    import {
-        applyMalletImpulse,
-        findWinningMalletHit
-    } from '$lib/game/physics/malletContact';
+    import { speculateMalletHit } from '$lib/game/physics/malletContact';
     import { GOAL_FLASH_MS } from '$lib/game/rendering/arenaFrame';
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
@@ -68,6 +65,7 @@
     let roomError = $state<string | null>(null);
     let localMallet = $state<{ x: number; y: number } | null>(null);
     let speculativePuck = $state<{ x: number; y: number; vx: number; vy: number } | null>(null);
+    let speculativeMalletFrom = $state<{ x: number; y: number } | null>(null);
     let speculativeSetAtMs = 0;
     let goalFlash = $state<{ slotIndex: number; startedAt: number; durationMs: number } | null>(null);
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
@@ -109,27 +107,24 @@
 
     function applySpeculativeHit(x: number, y: number, vx: number, vy: number) {
         if (localSlotIndex === null || latestState.phase !== 'playing') return;
-        const mallet = {
-            slotIndex: localSlotIndex,
+        const auth = latestState.mallets[localSlotIndex];
+        if (!auth?.active) return;
+        const from = speculativeMalletFrom ?? { x: auth.x, y: auth.y };
+        const predicted = speculateMalletHit(
+            latestState,
+            localSlotIndex,
+            from,
             x,
             y,
-            vx,
-            vy,
-            active: true
-        };
-        const puck = speculativePuck
-            ? { ...speculativePuck }
-            : { ...latestState.puck };
-        const hit = findWinningMalletHit(
-            puck,
-            [mallet],
-            WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
-            WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
+            { vx, vy },
+            speculativePuck
         );
-        if (!hit || hit.closingSpeed < WEB_HOCKEY_CONSTANTS.MALLET_CONTACT_CLOSING_TOLERANCE) return;
-        applyMalletImpulse(puck, hit);
-        speculativePuck = puck;
-        speculativeSetAtMs = performance.now();
+        if (!predicted) return;
+        speculativeMalletFrom = { x: predicted.malletX, y: predicted.malletY };
+        if (predicted.closing > 0) {
+            speculativePuck = predicted.puck;
+            speculativeSetAtMs = performance.now();
+        }
     }
 
     function handleMalletSample(sample: { x: number; y: number; vx: number; vy: number }) {
@@ -206,6 +201,9 @@
             speculativeSetAtMs,
             performance.now()
         );
+        if (!speculativePuck || state.phase !== 'playing') {
+            speculativeMalletFrom = null;
+        }
     }
 
     onMount(async () => {

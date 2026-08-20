@@ -7,7 +7,7 @@ import {
 import { getPlayerColor } from '$lib/game/constants/playerConfigs';
 import { RandomNumberGenerator } from 'multiplayer-framework/shared';
 import type { GameSettings, Player, WebHockeyState, MalletState } from '$lib/game/entities/gameTypes';
-import { buildTable, malletHomePosition } from '$lib/game/table/geometry';
+import { buildTable, malletHomePosition } from '$lib/game/table/buildTable';
 
 export function createInitialState(
     gameId: string,

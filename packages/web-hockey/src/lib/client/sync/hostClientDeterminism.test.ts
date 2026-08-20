@@ -14,10 +14,9 @@ function bootPlaying(): WebHockeyState {
     const state = createInitialState(
         'det-1',
         [
-            { id: 'h1', name: 'P1', slotIndex: 0, color: '#f00', isAI: false },
-            { id: 'h2', name: 'P2', slotIndex: 1, color: '#0f0', isAI: false },
+            { name: 'P1', slotIndex: 0, color: '#f00', isAI: false },
+            { name: 'P2', slotIndex: 1, color: '#0f0', isAI: false },
             {
-                id: 'ai',
                 name: 'AI',
                 slotIndex: 2,
                 color: '#00f',
@@ -25,7 +24,7 @@ function bootPlaying(): WebHockeyState {
                 difficulty: 'hard'
             }
         ],
-        { tableSize: 3, scoreTo: 11 }
+        { tableSize: 3, scoreTo: 11, puckFriction: 'normal' }
     );
     state.phase = 'playing';
     state.countdownTicksRemaining = 0;

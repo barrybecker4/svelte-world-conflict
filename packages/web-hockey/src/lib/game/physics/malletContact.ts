@@ -1,14 +1,13 @@
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-import type { MalletState, PuckState, TableGeometry, WebHockeyState } from '$lib/game/entities/gameTypes';
-import { clampToVoronoiZone } from '$lib/game/table/geometry';
+import type {
+    MalletState,
+    PuckState,
+    TableGeometry,
+    WebHockeyState
+} from '$lib/game/entities/gameTypes';
+import { clampToVoronoiZone } from '$lib/game/table/malletZone';
 import { pointInPolygon } from '$lib/game/physics/puckPhysics';
-
-function clampSpeed(vx: number, vy: number, max: number): { vx: number; vy: number } {
-    const s = Math.hypot(vx, vy);
-    if (s <= max || s < 1e-9) return { vx, vy };
-    const k = max / s;
-    return { vx: vx * k, vy: vy * k };
-}
+import { clampSpeed } from '$lib/game/physics/clampSpeed';
 
 export interface MalletHit {
     slotIndex: number;
@@ -78,8 +77,8 @@ export function resolveMalletPuckContact(
     puck: PuckState,
     mallet: MalletState,
     table: TableGeometry,
-    puckRadius = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
-    malletRadius = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
+    puckRadius: number = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
+    malletRadius: number = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
 ): number | null {
     const hit = findWinningMalletHit(puck, [mallet], puckRadius, malletRadius);
     if (!hit || hit.closingSpeed < WEB_HOCKEY_CONSTANTS.MALLET_CONTACT_CLOSING_TOLERANCE) {
@@ -87,27 +86,36 @@ export function resolveMalletPuckContact(
     }
 
     applyMalletImpulse(puck, hit);
+    separatePuckFromMallet(puck, mallet, table, puckRadius, malletRadius);
+    return hit.closingSpeed;
+}
 
+function separatePuckFromMallet(
+    puck: PuckState,
+    mallet: MalletState,
+    table: TableGeometry,
+    puckRadius: number,
+    malletRadius: number
+): void {
     const dx = puck.x - mallet.x;
     const dy = puck.y - mallet.y;
     const d = Math.hypot(dx, dy) || 1;
     const need = puckRadius + malletRadius;
-    if (d < need) {
-        let sepX = dx / d;
-        let sepY = dy / d;
-        const trialX = mallet.x + sepX * need;
-        const trialY = mallet.y + sepY * need;
-        if (!pointInPolygon(trialX, trialY, table.vertices)) {
-            const toCx = table.centerX - puck.x;
-            const toCy = table.centerY - puck.y;
-            const clen = Math.hypot(toCx, toCy) || 1;
-            sepX = toCx / clen;
-            sepY = toCy / clen;
-        }
-        puck.x = mallet.x + sepX * need;
-        puck.y = mallet.y + sepY * need;
+    if (d >= need) return;
+
+    let sepX = dx / d;
+    let sepY = dy / d;
+    const trialX = mallet.x + sepX * need;
+    const trialY = mallet.y + sepY * need;
+    if (!pointInPolygon(trialX, trialY, table.vertices)) {
+        const toCx = table.centerX - puck.x;
+        const toCy = table.centerY - puck.y;
+        const clen = Math.hypot(toCx, toCy) || 1;
+        sepX = toCx / clen;
+        sepY = toCy / clen;
     }
-    return hit.closingSpeed;
+    puck.x = mallet.x + sepX * need;
+    puck.y = mallet.y + sepY * need;
 }
 
 /**
@@ -121,8 +129,8 @@ export function sweepMalletMove(
     toX: number,
     toY: number,
     table: TableGeometry,
-    puckRadius = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
-    malletRadius = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
+    puckRadius: number = WEB_HOCKEY_CONSTANTS.PUCK_RADIUS,
+    malletRadius: number = WEB_HOCKEY_CONSTANTS.MALLET_RADIUS
 ): number {
     const fromX = mallet.x;
     const fromY = mallet.y;
@@ -188,4 +196,48 @@ export function moveMallet(
         state.lastTouchSlot = slotIndex;
     }
     return closing;
+}
+
+export interface SpeculateMalletHitResult {
+    puck: PuckState;
+    malletX: number;
+    malletY: number;
+    closing: number;
+}
+
+/**
+ * Client prediction using the same clamp → sweep → contact path as authority.
+ * Does not mutate `state`. Starts the mallet at `from`, sweeps to the sample target.
+ */
+export function speculateMalletHit(
+    state: WebHockeyState,
+    slotIndex: number,
+    from: { x: number; y: number },
+    targetX: number,
+    targetY: number,
+    velocity?: { vx: number; vy: number },
+    puckOverride?: PuckState | null
+): SpeculateMalletHitResult | null {
+    const source = state.mallets[slotIndex];
+    if (!source?.active || state.phase !== 'playing') return null;
+
+    const working: WebHockeyState = {
+        ...state,
+        puck: { ...(puckOverride ?? state.puck) },
+        mallets: {
+            ...state.mallets,
+            [slotIndex]: { ...source, x: from.x, y: from.y }
+        }
+    };
+
+    const closing = moveMallet(working, slotIndex, targetX, targetY, velocity);
+    const moved = working.mallets[slotIndex];
+    if (!moved) return null;
+
+    return {
+        puck: { ...working.puck },
+        malletX: moved.x,
+        malletY: moved.y,
+        closing
+    };
 }

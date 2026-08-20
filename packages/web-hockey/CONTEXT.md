@@ -5,8 +5,8 @@
 - **Mallet**: the player's circular striker; press-drag to move; clamped to your half of the table.
 - **Puck**: the shared disc; coasts with configurable friction (None / Low / Normal / High); bounces off walls.
 - **Goal**: aperture on your edge (~30% of edge). Your view always places your goal at the bottom.
-- **Face-off**: after countdown and after each goal — puck at center with slow random drift; short freeze.
-- **Table**: shape depends on seat count — 2 portrait rectangle, 3/6 hexagon, 4 square, 5 pentagon.
+- **Face-off**: after countdown and after each goal — puck at center with slow random drift; short freeze. Implemented by `simulation/faceoff` (`beginFaceoff`).
+- **Table**: shape depends on seat count — 2 portrait rectangle, 3/6 hexagon, 4 square, 5 pentagon. Built by `table/buildTable`; Mallet zones by `table/malletZone`; seat view by `table/viewTransform`.
 
 ## Match rules
 
@@ -17,12 +17,15 @@
 - When the **last human** leaves (resign or disconnect), the match ends immediately — AI does not keep playing alone.
 - Idle: **10s** with no human mallet movement ends the match (AI/puck motion do not reset). Presence idle is **15s**; refresh does **not** resign (room WS drop is temporary).
 - Local (`playMode: local`) progress is checkpointed in the tab (`sessionStorage`) so refresh resumes the same match.
+- Scoring and elimination live in `match/` (`goalScoring`, `elimination`) — not under physics.
+
 ## Technical
 
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO at **30 Hz** with `tickSync: 'snapshot'` (each tick is a full room snapshot so missed mallet actions cannot desync scores/poses across browsers).
-- Speculative client prediction on **own** mallet hits; DO is authoritative for puck/walls/goals.
+- Speculative client prediction on **own** mallet hits uses `speculateMalletHit` → same `moveMallet` (clamp → sweep → contact) as the DO; DO is authoritative for puck/walls/goals.
 - **Goal attribution**: a Goal crossing only Face-offs and awards points when `lastTouchSlot` is set and not eliminated. Unattributed crossings are ignored (Puck contained; no Goal SFX / Face-off).
 - Human and AI Mallet motion share `moveMallet` (clamp → sweep → contact) so fast moves cannot tunnel the Puck.
+- Sim RNG for Face-off drift lives in `simulation/stateRng` (not under `ai/`).
 - Package: `packages/web-hockey`
 - Room worker port (local): **8795**
 - Vite port (local): **5188**

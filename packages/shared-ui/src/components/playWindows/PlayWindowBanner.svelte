@@ -23,12 +23,12 @@
         return () => clearInterval(id);
     });
 
-    const state = $derived(getPlayWindowState(schedule, new Date(nowMs)));
-    const nextLabel = $derived(formatPlayWindowLocal(state.anchorAt));
-    const countdownLabel = $derived(formatPlayWindowCountdown(state.countdownMs));
-    const remainingLabel = $derived(formatPlayWindowRemaining(state.countdownMs));
+    const windowState = $derived(getPlayWindowState(schedule, new Date(nowMs)));
+    const nextLabel = $derived(formatPlayWindowLocal(windowState.anchorAt));
+    const countdownLabel = $derived(formatPlayWindowCountdown(windowState.countdownMs));
+    const remainingLabel = $derived(formatPlayWindowRemaining(windowState.countdownMs));
     const message = $derived(
-        state.phase === 'active'
+        windowState.phase === 'active'
             ? `Peak play now (for ${remainingLabel})`
             : `Next peak play: ${nextLabel} (in ${countdownLabel})`
     );
@@ -36,7 +36,7 @@
 
 <div
     class="play-window-banner"
-    class:play-window-banner--active={state.phase === 'active'}
+    class:play-window-banner--active={windowState.phase === 'active'}
     class:play-window-banner--home={variant === 'home'}
     class:play-window-banner--lobby={variant === 'lobby'}
     class:play-window-banner--waiting={variant === 'waiting'}

@@ -1,6 +1,7 @@
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { AiDifficulty, GoalDef, WebHockeyState } from '$lib/game/entities/gameTypes';
-import { clampToVoronoiZone, malletHomePosition } from '$lib/game/table/geometry';
+import { malletHomePosition } from '$lib/game/table/buildTable';
+import { clampToVoronoiZone } from '$lib/game/table/malletZone';
 import { moveMallet } from '$lib/game/physics/malletContact';
 
 interface AiConfig {

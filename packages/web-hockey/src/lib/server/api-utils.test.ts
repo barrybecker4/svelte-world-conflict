@@ -17,7 +17,7 @@ function pendingRecord(overrides: Partial<GameRecord> = {}): GameRecord {
                 { slotIndex: 2, type: 'AI', name: 'Viper', difficulty: 'hard' },
                 { slotIndex: 3, type: 'Open' }
             ],
-            settings: { tableSize: 4, scoreTo: 7 }
+            settings: { tableSize: 4, scoreTo: 7, puckFriction: 'normal' }
         },
         ...overrides
     };

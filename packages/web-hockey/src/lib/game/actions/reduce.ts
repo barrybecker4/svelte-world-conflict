@@ -1,7 +1,7 @@
 import type { WebHockeyState } from '$lib/game/entities/gameTypes';
 import { processWebHockeyAI } from '$lib/game/ai/WebHockeyAI';
 import { simulateTick } from '$lib/game/simulation/tick';
-import { checkMatchEndByElimination } from '$lib/game/physics/scoring';
+import { checkMatchEndByElimination } from '$lib/game/match/elimination';
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { moveMallet } from '$lib/game/physics/malletContact';
 import type { WebHockeyAction } from './types';

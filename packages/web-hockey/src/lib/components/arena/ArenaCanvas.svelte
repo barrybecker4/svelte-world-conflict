@@ -2,7 +2,8 @@
     import type { WebHockeyState } from '$lib/game/entities/gameTypes';
     import { canvasToWorld, drawArenaFrame, type RenderOverrides } from '$lib/game/rendering/arenaFrame';
     import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { clampToVoronoiZone, viewFitSize } from '$lib/game/table/geometry';
+    import { clampToVoronoiZone } from '$lib/game/table/malletZone';
+    import { viewFitSize } from '$lib/game/table/viewTransform';
 
     interface Props {
         gameState: WebHockeyState;
