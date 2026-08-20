@@ -1,7 +1,7 @@
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { GoalDef, WebHockeyState } from '$lib/game/entities/gameTypes';
 import { getPlayerGlow } from '$lib/game/constants/playerConfigs';
-import { viewFitSize, viewRotationForSlot } from '$lib/game/table/geometry';
+import { malletZoneBoundarySegments, viewFitSize, viewRotationForSlot } from '$lib/game/table/geometry';
 
 export interface RenderOverrides {
     /** Local predicted mallet (world coords). */
@@ -89,18 +89,24 @@ export function drawArenaFrame(
         ctx.stroke();
     }
 
-    // Center line (2p) / center spot
+    // Center spot
     ctx.beginPath();
     ctx.arc(table.centerX, table.centerY, 8, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
     ctx.lineWidth = 2 / scale;
     ctx.stroke();
-    if (gameState.tableSize === 2) {
+
+    // Mallet zone boundaries (Voronoi edges between seats)
+    const zoneLines = malletZoneBoundarySegments(table.goals, table.vertices);
+    if (zoneLines.length) {
         ctx.beginPath();
-        ctx.moveTo(table.centerX - table.width * 0.42, table.centerY);
-        ctx.lineTo(table.centerX + table.width * 0.42, table.centerY);
-        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
-        ctx.lineWidth = 2 / scale;
+        for (const s of zoneLines) {
+            ctx.moveTo(s.ax, s.ay);
+            ctx.lineTo(s.bx, s.by);
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+        ctx.lineWidth = 4 / scale;
+        ctx.lineCap = 'round';
         ctx.stroke();
     }
 

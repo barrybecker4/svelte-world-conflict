@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildTable, clampToVoronoiZone, viewRotationForSlot } from '$lib/game/table/geometry';
+import {
+    buildTable,
+    clampToVoronoiZone,
+    malletZoneBoundarySegments,
+    viewRotationForSlot
+} from '$lib/game/table/geometry';
 import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
 import { reduceWebHockey } from '$lib/game/actions/reduce';
@@ -57,6 +62,33 @@ describe('table geometry', () => {
             expect(oy).toBeGreaterThan(0.9);
             expect(Math.abs(ox)).toBeLessThan(0.2);
         }
+    });
+
+    it('draws one midline zone boundary for 2p', () => {
+        const table = buildTable(2);
+        const segs = malletZoneBoundarySegments(table.goals, table.vertices);
+        expect(segs).toHaveLength(1);
+        const midY = (segs[0]!.ay + segs[0]!.by) / 2;
+        expect(Math.abs(midY - table.centerY)).toBeLessThan(1);
+    });
+
+    it('draws four zone boundaries for 4p meeting near center', () => {
+        const table = buildTable(4);
+        const segs = malletZoneBoundarySegments(table.goals, table.vertices);
+        expect(segs.length).toBe(4);
+        for (const s of segs) {
+            const nearCenter =
+                Math.hypot(s.ax - table.centerX, s.ay - table.centerY) < 8 ||
+                Math.hypot(s.bx - table.centerX, s.by - table.centerY) < 8;
+            expect(nearCenter).toBe(true);
+        }
+    });
+
+    it('drops sealed goals from zone boundaries', () => {
+        const table = buildTable(3);
+        table.goals.find(g => g.slotIndex === 1)!.sealed = true;
+        const segs = malletZoneBoundarySegments(table.goals, table.vertices);
+        expect(segs).toHaveLength(1);
     });
 });
 
