@@ -15,20 +15,16 @@
 <div class="slots-grid">
     {#each playerSlots as slot (slot.slotIndex)}
         <div class="slot" style="--slot-color: {getPlayerColor(slot.slotIndex)}">
-            <div class="slot-title">
-                Seat {slot.slotIndex + 1}
-                {#if slot.slotIndex === 0}
-                    <span class="you">You</span>
-                {/if}
-            </div>
             <div class="slot-name">
                 {slot.type === 'Set'
                     ? slot.name || getPlayerDefaultName(slot.slotIndex)
                     : slot.type === 'AI'
                       ? slot.name || 'AI'
                       : 'Open'}
+                {#if slot.slotIndex === 0}
+                    <span class="you">You</span>
+                {/if}
             </div>
-            <div class="slot-type">{slot.type}</div>
             {#if slot.slotIndex !== 0}
                 <div class="slot-actions">
                     <button type="button" class:active={slot.type === 'AI'} onclick={() => onSetAI(slot.slotIndex)}
@@ -70,24 +66,18 @@
         flex-direction: column;
         gap: 0.35rem;
     }
-    .slot-title {
-        font-size: 0.75rem;
-        color: #94a3b8;
-        display: flex;
-        justify-content: space-between;
-    }
-    .you {
-        color: #2dd4bf;
-    }
     .slot-name {
         font-weight: 600;
         color: var(--slot-color);
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.35rem;
     }
-    .slot-type {
-        font-size: 0.7rem;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #64748b;
+    .you {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #2dd4bf;
     }
     .slot-actions {
         display: flex;
