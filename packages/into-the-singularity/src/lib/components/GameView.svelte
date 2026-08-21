@@ -784,6 +784,7 @@
         tutorialTipsUnsub = tutorialCoordinator.getTipsStore().subscribe(v => {
             tutorialTips = v;
         });
+        await audioSystem.enable();
         const resolved = resolveGameAndPlayerId();
         gameId = resolved.gameId;
         playerId = resolved.playerId;

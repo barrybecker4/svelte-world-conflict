@@ -139,6 +139,27 @@ describe('BaseAudioSystem.unlockFromUserGesture', () => {
         expect(instances).toHaveLength(1);
         expect(instances[0]!.resume).toHaveBeenCalled();
     });
+
+    it('unlocks during initializeAudio when called inside transient activation', async () => {
+        const { instances } = stubAudioGlobals({ userActivationActive: true });
+        vi.stubGlobal('document', { addEventListener: vi.fn() });
+        const audio = new BaseAudioSystem();
+
+        await audio.initializeAudio();
+
+        expect(instances).toHaveLength(1);
+        expect(instances[0]!.resume).toHaveBeenCalled();
+    });
+
+    it('does not create context during initializeAudio without activation', async () => {
+        const { instances } = stubAudioGlobals({ userActivationActive: false });
+        vi.stubGlobal('document', { addEventListener: vi.fn() });
+        const audio = new BaseAudioSystem();
+
+        await audio.initializeAudio();
+
+        expect(instances).toHaveLength(0);
+    });
 });
 
 describe('BaseAudioSystem.unlockFromPointerEvent', () => {
@@ -181,9 +202,9 @@ describe('BaseAudioSystem.addUnlockListener events', () => {
         vi.unstubAllGlobals();
     });
 
-    it('registers pointerup/touchend (not touchstart) and does not create context in enable()', async () => {
+    it('registers pointerup/touchend (not touchstart) and does not create context without activation', async () => {
         const addEventListener = vi.fn();
-        const { instances } = stubAudioGlobals();
+        const { instances } = stubAudioGlobals({ userActivationActive: false });
         vi.stubGlobal('document', { addEventListener });
 
         const audio = new BaseAudioSystem();

@@ -481,6 +481,10 @@ export class BaseAudioSystem {
      * Initialize Web Audio API. On iOS/iPad we only register unlock listeners here —
      * AudioContext is created inside {@link unlockFromUserGesture} during activation.
      * If the context is suspended again (e.g. after tab background), we re-register.
+     *
+     * When called inside an activating gesture (e.g. playSound from a button click),
+     * we unlock immediately so turn-based games that never call enable() still get audio
+     * on the first tap.
      */
     async initializeAudio(): Promise<void> {
         if (typeof window === 'undefined') return;
@@ -495,6 +499,12 @@ export class BaseAudioSystem {
 
         try {
             this.addUnlockListener();
+
+            // Same-gesture unlock: first playSound/toggle often runs inside a click with
+            // transient activation but before document once-listeners could catch it.
+            if (!this.audioContext && this.hasTransientActivation()) {
+                this.unlockFromUserGesture();
+            }
 
             if (this.gestureResumePromise) {
                 try {

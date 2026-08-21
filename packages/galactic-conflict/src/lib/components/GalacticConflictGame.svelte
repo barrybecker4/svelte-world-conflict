@@ -214,6 +214,9 @@
             initializeSync(initialState);
         }
 
+        // Arm iOS unlock listeners before the first tap (AudioContext still deferred).
+        await audioSystem.enable();
+
         // Get current player from local storage
         let creatorInfo = loadGameCreator(gameId);
 

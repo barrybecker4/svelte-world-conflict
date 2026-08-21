@@ -203,7 +203,7 @@
     });
 
     // Audio system
-    const { initializeAudio, playSound } = useAudio();
+    const { initializeAudio, playSound, audioSystem } = useAudio();
 
     // Property dialog handlers
     async function handlePropertyClick(propertyId: number) {
@@ -425,6 +425,7 @@
     onMount(async () => {
         try {
             await initializeAudio();
+            await audioSystem.enable();
             await loadGame();
             // Don't await websocket setup - it can happen in background
             websocket.setupWebSocket().then(async () => {
