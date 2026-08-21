@@ -353,7 +353,7 @@
             {countdownText}
             overrides={renderOverrides}
             onMalletSample={handleMalletSample}
-            onPointerDownUnlock={() => audioSystem.unlockFromUserGesture()}
+            onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
             onLocalMallet={pos => (localMallet = pos)}
         />
         {#if !isConnected && playMode === 'room'}

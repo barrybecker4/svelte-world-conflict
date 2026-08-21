@@ -5,8 +5,10 @@ export interface AudioSystem {
     getIsEnabled: () => boolean;
     toggle: () => Promise<boolean>;
     playSound: (sound: string) => Promise<void>;
-    /** Unlock audio on iOS/iPad; call synchronously in click/touch handler before any await */
+    /** Unlock audio on iOS/iPad; call synchronously in an activating gesture handler */
     unlockFromUserGesture?: () => void;
+    /** Unlock from pointerdown/up using mouse-vs-touch activation rules */
+    unlockFromPointerEvent?: (e: Pick<PointerEvent, 'type' | 'pointerType'>) => void;
 }
 
 // Type guard to check if an object implements AudioSystem interface

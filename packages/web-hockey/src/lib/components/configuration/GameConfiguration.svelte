@@ -88,6 +88,10 @@
 
     function createGame() {
         if (!canCreate) return;
+        // Unlock while this click is still an activating gesture — arena drag alone
+        // cannot unlock touch Web Audio until finger-up (HTML activation rules).
+        audioSystem.unlockFromUserGesture();
+        void audioSystem.enable();
         onGameCreated?.({ playerSlots, settings: { tableSize, scoreTo, puckFriction } });
     }
 </script>

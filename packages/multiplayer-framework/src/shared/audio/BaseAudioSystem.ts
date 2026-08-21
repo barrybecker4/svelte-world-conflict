@@ -359,16 +359,19 @@ export class BaseAudioSystem {
     }
 
     /**
-     * Unlock AudioContext from a user gesture (tap/click). Must be called synchronously
-     * inside the gesture handler for iOS/iPad to allow sound. Creates context if needed.
+     * Unlock AudioContext from a user gesture. Must be called synchronously inside an
+     * *activation-triggering* event handler for iOS/iPad to allow sound.
+     *
+     * HTML activation rules (WebKit): `pointerdown` only counts for `pointerType ===
+     * "mouse"`; finger/pen need `pointerup` / `touchend` / `click`. Do not call from
+     * `pointermove` or non-activating `touchstart` alone — those leave the context
+     * suspended, so drag-only play stays silent until a tap generates `click`.
      *
      * On iOS, a context created outside a user gesture (e.g. in onMount) may not resume
      * reliably even when resume() is called inside a later gesture. We close any stale
      * suspended context and create a fresh one here, inside the gesture window, which
-     * iOS honours unconditionally.
-     *
-     * Call this from pointerdown/touchstart only — not pointermove. A hung resume() from
-     * a prior attempt is abandoned so a new press can unlock again.
+     * iOS honours unconditionally. A hung resume() from a prior attempt is abandoned so
+     * a later activating press can unlock again.
      *
      * The Promise returned by resume() is stored so playSound() can await it without
      * making a second resume() call outside the gesture window.
@@ -383,7 +386,7 @@ export class BaseAudioSystem {
             }
 
             // Abandon any prior resume() that may be hung (iOS). Callers must invoke this
-            // from a real user-activation event (pointerdown), not pointermove.
+            // from an activation-triggering event (see method docs), not pointermove.
             this.gestureResumePromise = null;
 
             // iOS workaround: drop any suspended/interrupted context created outside a
@@ -410,6 +413,22 @@ export class BaseAudioSystem {
     }
 
     /**
+     * Unlock from a PointerEvent using HTML activation rules: mouse activates on
+     * `pointerdown`; touch/pen activate on `pointerup` / `pointercancel`. Safe to wire
+     * to down/up/cancel handlers; other event types are ignored.
+     */
+    unlockFromPointerEvent(e: Pick<PointerEvent, 'type' | 'pointerType'>): void {
+        if (e.type === 'pointerdown') {
+            if (e.pointerType !== 'mouse') return;
+            this.unlockFromUserGesture();
+            return;
+        }
+        if (e.type === 'pointerup' || e.type === 'pointercancel') {
+            this.unlockFromUserGesture();
+        }
+    }
+
+    /**
      * Play a near-silent buffer inside the user-gesture window. Safari often needs an
      * actual start() (not only resume()) before later SFX are audible.
      */
@@ -426,20 +445,24 @@ export class BaseAudioSystem {
     }
 
     /**
-     * Register a one-time listener so the first tap/click anywhere unlocks audio (iOS/iPad).
+     * Register one-shot listeners so the first activating gesture unlocks audio (iOS/iPad).
      *
-     * Listen for pointerdown in the capture phase: game canvases often call
-     * preventDefault() on pointerdown, which suppresses the subsequent touchstart/
-     * click compatibility events Safari would otherwise deliver — so touchstart/
-     * click alone never unlocks when the first gesture is an arena tap.
+     * Capture-phase `pointerup` / `touchend` matter for arena play: canvases often
+     * preventDefault() on pointerdown, which suppresses the compatibility `click`, and
+     * drag gestures never synthesize `click` anyway. Touch `pointerdown` / `touchstart`
+     * are intentionally omitted — they are not activation-triggering on WebKit.
      */
     private addUnlockListener(): void {
         if (this.unlockListenerAdded || typeof document === 'undefined') return;
         this.unlockListenerAdded = true;
         const unlock = () => this.unlockFromUserGesture();
+        // Mouse: pointerdown is activating. Touch/pen: pointerup / touchend are.
         document.addEventListener('pointerdown', unlock, { once: true, capture: true });
-        document.addEventListener('touchstart', unlock, { once: true, passive: true, capture: true });
+        document.addEventListener('pointerup', unlock, { once: true, capture: true });
+        document.addEventListener('touchend', unlock, { once: true, passive: true, capture: true });
+        document.addEventListener('mouseup', unlock, { once: true, capture: true });
         document.addEventListener('click', unlock, { once: true, passive: true, capture: true });
+        document.addEventListener('keydown', unlock, { once: true, capture: true });
     }
 
     /**

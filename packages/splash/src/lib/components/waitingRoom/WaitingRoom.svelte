@@ -12,6 +12,7 @@
     import { isRenderMethod, renderMethodLabel, SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { getPlayerColor } from '$lib/game/constants/playerConfigs';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import { audioSystem } from '$lib/client/audio';
 
     interface Props {
         gameId: string;
@@ -45,6 +46,9 @@
             joinGame: (gameIdArg, name) =>
                 GameApiClient.joinGame(gameIdArg, name) as ReturnType<WaitingRoomAdapter<PendingGameData>['game']['joinGame']>,
             startGame: async gameIdArg => {
+                // Unlock on Start Match click so arena drag is not the first gesture.
+                audioSystem.unlockFromUserGesture();
+                void audioSystem.enable();
                 const creator = loadGameCreator(gameIdArg);
                 if (creator == null || typeof creator.playerSlotIndex !== 'number') {
                     throw new Error('You must be in the game to start it');

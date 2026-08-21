@@ -32,8 +32,11 @@
         onPaintIndicator?: (cell: number | null) => void;
         /** Bound canvas element for overlay positioning (floating score text). */
         canvasElement?: HTMLCanvasElement;
-        /** Press start — unlock Web Audio on iOS. */
-        onPointerDownUnlock?: () => void;
+        /**
+         * Unlock Web Audio from pointerdown/up. Pass the PointerEvent through so mouse
+         * unlocks on down and touch/pen unlock on up (iOS activation rules).
+         */
+        onPointerUnlock?: (e: PointerEvent) => void;
     }
 
     let {
@@ -44,7 +47,7 @@
         onPaintStrokeEnd = undefined,
         onPaintIndicator = undefined,
         canvasElement = $bindable(),
-        onPointerDownUnlock
+        onPointerUnlock
     }: Props = $props();
 
     let stroking = false;
@@ -89,7 +92,7 @@
     }
 
     function handlePointerDown(e: PointerEvent) {
-        onPointerDownUnlock?.();
+        onPointerUnlock?.(e);
         if (!paintEnabled || !canvasElement || !onPaintCells) return;
         canvasElement.setPointerCapture(e.pointerId);
         stroking = true;
@@ -108,6 +111,7 @@
     }
 
     function endStroke(e: PointerEvent) {
+        onPointerUnlock?.(e);
         if (!canvasElement) return;
         if (canvasElement.hasPointerCapture(e.pointerId)) {
             canvasElement.releasePointerCapture(e.pointerId);

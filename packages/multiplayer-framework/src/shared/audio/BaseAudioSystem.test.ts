@@ -112,6 +112,110 @@ describe('BaseAudioSystem.unlockFromUserGesture', () => {
     });
 });
 
+describe('BaseAudioSystem.unlockFromPointerEvent', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    function stubSuspendedAudioContext() {
+        const instances: Array<{
+            state: string;
+            close: ReturnType<typeof vi.fn>;
+            resume: ReturnType<typeof vi.fn>;
+            createBuffer: ReturnType<typeof vi.fn>;
+            createBufferSource: ReturnType<typeof vi.fn>;
+            destination: object;
+        }> = [];
+
+        class FakeAudioContext {
+            state = 'suspended';
+            sampleRate = 44100;
+            destination = {};
+            close = vi.fn().mockResolvedValue(undefined);
+            resume = vi.fn().mockImplementation(async function (this: { state: string }) {
+                this.state = 'running';
+            });
+            createBuffer = vi.fn(() => ({}));
+            createBufferSource = vi.fn(() => ({
+                buffer: null as unknown,
+                connect: vi.fn(),
+                start: vi.fn()
+            }));
+            constructor() {
+                instances.push(this as unknown as (typeof instances)[number]);
+            }
+        }
+
+        vi.stubGlobal('AudioContext', FakeAudioContext);
+        vi.stubGlobal('window', {
+            AudioContext: FakeAudioContext,
+            webkitAudioContext: FakeAudioContext
+        });
+        vi.stubGlobal('navigator', {});
+
+        return { instances };
+    }
+
+    it('unlocks on mouse pointerdown but not touch pointerdown', () => {
+        const { instances } = stubSuspendedAudioContext();
+        const audio = new BaseAudioSystem();
+
+        audio.unlockFromPointerEvent({ type: 'pointerdown', pointerType: 'touch' });
+        expect(instances).toHaveLength(0);
+
+        audio.unlockFromPointerEvent({ type: 'pointerdown', pointerType: 'mouse' });
+        expect(instances).toHaveLength(1);
+        expect(instances[0]!.resume).toHaveBeenCalled();
+    });
+
+    it('unlocks on touch pointerup (drag end) so drag-only play can hear SFX', () => {
+        const { instances } = stubSuspendedAudioContext();
+        const audio = new BaseAudioSystem();
+
+        audio.unlockFromPointerEvent({ type: 'pointerup', pointerType: 'touch' });
+        expect(instances).toHaveLength(1);
+        expect(instances[0]!.resume).toHaveBeenCalled();
+    });
+
+    it('ignores pointerleave so leave handlers do not unlock outside activation', () => {
+        const { instances } = stubSuspendedAudioContext();
+        const audio = new BaseAudioSystem();
+
+        audio.unlockFromPointerEvent({ type: 'pointerleave', pointerType: 'touch' });
+        expect(instances).toHaveLength(0);
+    });
+});
+
+describe('BaseAudioSystem.addUnlockListener events', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('registers pointerup/touchend (not touchstart) for iOS drag unlock', async () => {
+        const addEventListener = vi.fn();
+        class FakeAudioContext {
+            state = 'suspended';
+            resume = vi.fn().mockResolvedValue(undefined);
+        }
+        vi.stubGlobal('AudioContext', FakeAudioContext);
+        vi.stubGlobal('window', {
+            AudioContext: FakeAudioContext,
+            webkitAudioContext: FakeAudioContext
+        });
+        vi.stubGlobal('navigator', {});
+        vi.stubGlobal('document', { addEventListener });
+
+        const audio = new BaseAudioSystem();
+        await audio.enable();
+
+        const eventNames = addEventListener.mock.calls.map(call => call[0] as string);
+        expect(eventNames).toEqual(
+            expect.arrayContaining(['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
+        );
+        expect(eventNames).not.toContain('touchstart');
+    });
+});
+
 describe('ConfigDrivenAudioSystem.playSound', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
