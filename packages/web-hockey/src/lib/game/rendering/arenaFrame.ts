@@ -16,8 +16,42 @@ export interface RenderOverrides {
 /** Goal flash duration aligned with the score chime (~0.45s). */
 export const GOAL_FLASH_MS = 550;
 
-/** Cached Voronoi zone segments keyed by sealed-goal bitmask. */
+/**
+ * Cached Voronoi zone segments. Must include table size — sealed bitmask alone
+ * collides across matches (e.g. unsealed 5p then unsealed 4p both use key 0).
+ */
 const zoneLineCache = new Map<number, ReturnType<typeof malletZoneBoundarySegments>>();
+
+function sealedGoalsMask(goals: GoalDef[]): number {
+    return goals.reduce((acc, g) => acc | (g.sealed ? 1 << g.slotIndex : 0), 0);
+}
+
+/** Pack goal count + sealed mask so different table sizes never share a cache entry. */
+export function zoneLinesCacheKey(goalCount: number, sealedMask: number): number {
+    return (goalCount << 8) | (sealedMask & 0xff);
+}
+
+/** Resolve (and cache) mallet zone boundary segments for the current table. */
+export function getMalletZoneLinesForRender(
+    table: WebHockeyState['table']
+): ReturnType<typeof malletZoneBoundarySegments> {
+    const cacheKey = zoneLinesCacheKey(table.goals.length, sealedGoalsMask(table.goals));
+    let zoneLines = zoneLineCache.get(cacheKey);
+    if (!zoneLines) {
+        zoneLines = malletZoneBoundarySegments(table.goals, table.vertices);
+        zoneLineCache.set(cacheKey, zoneLines);
+        if (zoneLineCache.size > 16) {
+            const first = zoneLineCache.keys().next().value;
+            if (first !== undefined) zoneLineCache.delete(first);
+        }
+    }
+    return zoneLines;
+}
+
+/** Clears the render cache — used by tests to isolate table-size transitions. */
+export function clearMalletZoneLineCache(): void {
+    zoneLineCache.clear();
+}
 
 function computeViewScale(
     canvasW: number,
@@ -100,18 +134,8 @@ export function drawArenaFrame(
     ctx.lineWidth = 2 / scale;
     ctx.stroke();
 
-    // Mallet zone boundaries (Voronoi edges between seats) — geometry is static
-    // until a goal seals; cache by sealed bitmask.
-    const sealedKey = table.goals.reduce((acc, g) => acc | (g.sealed ? 1 << g.slotIndex : 0), 0);
-    let zoneLines = zoneLineCache.get(sealedKey);
-    if (!zoneLines) {
-        zoneLines = malletZoneBoundarySegments(table.goals, table.vertices);
-        zoneLineCache.set(sealedKey, zoneLines);
-        if (zoneLineCache.size > 16) {
-            const first = zoneLineCache.keys().next().value;
-            if (first !== undefined) zoneLineCache.delete(first);
-        }
-    }
+    // Mallet zone boundaries (Voronoi edges between seats)
+    const zoneLines = getMalletZoneLinesForRender(table);
     if (zoneLines.length) {
         ctx.beginPath();
         for (const s of zoneLines) {
