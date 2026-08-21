@@ -1,7 +1,15 @@
 <script lang="ts">
     import { onMount, onDestroy, untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { ConfirmationModal, ConnectionError, GameInstructionsModal } from 'shared-ui';
+    import {
+        AudioButton,
+        ConfirmationModal,
+        ConnectionError,
+        FeedbackButton,
+        FeedbackDialog,
+        GameInstructionsModal,
+        IconButton
+    } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import {
         createTickRoomMatchSession,
@@ -39,8 +47,6 @@
     import ArenaCanvas from '$lib/components/arena/ArenaCanvas.svelte';
     import GameHUD from '$lib/components/arena/GameHUD.svelte';
     import type { HudScoreView } from '$lib/components/arena/hudTypes';
-    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
-
     const RESULT_OVERLAY_DELAY_MS = 1500;
     const ROOM_WORKER_INSTRUCTIONS =
         'To start the Web Hockey room worker, run from the repo root:\nnpm run dev -w web-hockey\nThen refresh this page.';
@@ -85,7 +91,7 @@
     let showInstructionsModal = $state(false);
     let showResignConfirmModal = $state(false);
     let hasResigned = $state(false);
-    let sidePanelOpen = $state(false);
+    let showFeedbackDialog = $state(false);
     let isConnected = $state(false);
     let roomError = $state<string | null>(null);
     let localMallet = $state<{ x: number; y: number } | null>(null);
@@ -325,19 +331,32 @@
             (a, b) => (latestState.scores[b.slotIndex] ?? 0) - (latestState.scores[a.slotIndex] ?? 0)
         )
     );
+
+    const localPlayerName = $derived(
+        localSlotIndex !== null
+            ? latestState.players.find(p => p.slotIndex === localSlotIndex)?.name
+            : undefined
+    );
 </script>
 
 <div class="game-shell" data-testid="web-hockey-game">
     <div class="top-bar">
         <GameHUD view={hudView} {localSlotIndex} />
         <div class="top-actions">
-            <button type="button" class="btn" onclick={() => (showInstructionsModal = true)}>Help</button>
+            <AudioButton {audioSystem} testSound={SOUNDS.CLICK} />
+            <IconButton
+                title="Help"
+                onclick={() => (showInstructionsModal = true)}
+                data-testid="instructions-btn"
+            >❓</IconButton>
             {#if canControl && !isSpectating}
-                <button type="button" class="btn danger" data-testid="resign-button" onclick={() => (showResignConfirmModal = true)}
-                    >Resign</button
-                >
+                <IconButton
+                    title="Resign"
+                    onclick={() => (showResignConfirmModal = true)}
+                    data-testid="resign-button"
+                >🏳️</IconButton>
             {/if}
-            <button type="button" class="btn" onclick={() => (sidePanelOpen = !sidePanelOpen)}>Info</button>
+            <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
         </div>
     </div>
 
@@ -386,13 +405,6 @@
     {/if}
 </div>
 
-{#if sidePanelOpen}
-    <aside class="side-info" data-testid="side-info">
-        <button type="button" class="btn" onclick={() => (sidePanelOpen = false)}>Close</button>
-        <GameInfoPanel state={latestState} {localSlotIndex} version={VERSION ?? '0.0.0'} />
-    </aside>
-{/if}
-
 {#if showInstructionsModal}
     <GameInstructionsModal
         tutorialCards={TUTORIAL_CARDS}
@@ -402,6 +414,14 @@
         onclose={() => (showInstructionsModal = false)}
     />
 {/if}
+
+<FeedbackDialog
+    isOpen={showFeedbackDialog}
+    gameName="Web Hockey"
+    gameVersion={VERSION ?? '0.0.0'}
+    playerName={localPlayerName}
+    onclose={() => (showFeedbackDialog = false)}
+/>
 
 <ConfirmationModal
     isOpen={showResignConfirmModal}
@@ -437,8 +457,9 @@
     }
     .top-actions {
         display: flex;
-        gap: 0.4rem;
+        gap: 0.35rem;
         flex-wrap: wrap;
+        align-items: center;
     }
     .btn {
         border: 1px solid rgba(148, 163, 184, 0.4);
@@ -447,10 +468,6 @@
         border-radius: 0.375rem;
         padding: 0.4rem 0.75rem;
         cursor: pointer;
-    }
-    .btn.danger {
-        border-color: #f87171;
-        color: #fecaca;
     }
     .btn.primary {
         background: #0d9488;
@@ -498,17 +515,5 @@
         display: flex;
         flex-direction: column;
         gap: 0.35rem;
-    }
-    .side-info {
-        position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: min(20rem, 90vw);
-        background: rgba(15, 23, 42, 0.95);
-        border-left: 1px solid rgba(45, 212, 191, 0.35);
-        padding: 1rem;
-        z-index: 30;
-        overflow: auto;
     }
 </style>
