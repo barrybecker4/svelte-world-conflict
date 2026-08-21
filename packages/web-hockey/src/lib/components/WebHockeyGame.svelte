@@ -3,6 +3,7 @@
     import { goto } from '$app/navigation';
     import {
         AudioButton,
+        Button,
         ConfirmationModal,
         ConnectionError,
         FeedbackButton,
@@ -355,6 +356,13 @@
                     onclick={() => (showResignConfirmModal = true)}
                     data-testid="resign-button"
                 >🏳️</IconButton>
+            {:else if (isSpectating || hasResigned) && latestState.phase !== 'finished'}
+                <Button
+                    variant="primary"
+                    size="sm"
+                    onclick={() => goto('/')}
+                    data-testid="leave-button"
+                >Leave</Button>
             {/if}
             <FeedbackButton onclick={() => (showFeedbackDialog = true)} />
         </div>
