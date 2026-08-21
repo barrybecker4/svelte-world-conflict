@@ -318,14 +318,14 @@
                             {localSlotIndex}
                             onTurn={submitTurn}
                             turnEnabled={canControl}
-                            onFirstTouch={() => audioSystem.unlockFromUserGesture()}
+                            onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
                         />
                     </div>
                     <MobileTurnControls
                         enabled={canControl}
                         turnAngleDegrees={latestState.gameplaySettings.turnAngleDegrees}
                         onTurn={submitTurn}
-                        onFirstTouch={() => audioSystem.unlockFromUserGesture()}
+                        onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
                     />
                 </div>
             {/snippet}

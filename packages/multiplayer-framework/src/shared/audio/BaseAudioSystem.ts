@@ -363,15 +363,12 @@ export class BaseAudioSystem {
      * *activation-triggering* event handler for iOS/iPad to allow sound.
      *
      * HTML activation rules (WebKit): `pointerdown` only counts for `pointerType ===
-     * "mouse"`; finger/pen need `pointerup` / `touchend` / `click`. Do not call from
-     * `pointermove` or non-activating `touchstart` alone — those leave the context
-     * suspended, so drag-only play stays silent until a tap generates `click`.
+     * "mouse"`; finger/pen need `pointerup` / `touchend` / `click`. Prefer
+     * {@link unlockFromPointerEvent} for pointer handlers.
      *
-     * On iOS, a context created outside a user gesture (e.g. in onMount) may not resume
-     * reliably even when resume() is called inside a later gesture. We close any stale
-     * suspended context and create a fresh one here, inside the gesture window, which
-     * iOS honours unconditionally. A hung resume() from a prior attempt is abandoned so
-     * a later activating press can unlock again.
+     * On iOS, a context created outside a user gesture may never resume. We therefore:
+     * - refuse to create/close contexts when transient activation is not active
+     * - close any stale suspended context and create a fresh one inside an activating gesture
      *
      * The Promise returned by resume() is stored so playSound() can await it without
      * making a second resume() call outside the gesture window.
@@ -385,12 +382,17 @@ export class BaseAudioSystem {
                 return;
             }
 
-            // Abandon any prior resume() that may be hung (iOS). Callers must invoke this
-            // from an activation-triggering event (see method docs), not pointermove.
+            // Calling create/close/resume outside transient activation poisons iOS audio
+            // (e.g. touch pointerdown, or game-state handlers). Re-arm listeners instead.
+            if (!this.hasTransientActivation()) {
+                this.unlockListenerAdded = false;
+                this.addUnlockListener();
+                return;
+            }
+
+            // Abandon any prior resume() that may be hung (iOS).
             this.gestureResumePromise = null;
 
-            // iOS workaround: drop any suspended/interrupted context created outside a
-            // gesture and recreate it now, inside the gesture, so resume() is honoured.
             const state = this.audioContext?.state;
             if (state === 'suspended' || state === 'interrupted') {
                 this.audioContext!.close().catch(() => {});
@@ -410,6 +412,14 @@ export class BaseAudioSystem {
         } catch (error) {
             console.warn('Could not unlock audio:', error);
         }
+    }
+
+    /** True when the browser reports transient user activation, or the API is missing. */
+    private hasTransientActivation(): boolean {
+        if (typeof navigator === 'undefined') return true;
+        const ua = (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation;
+        if (!ua) return true;
+        return ua.isActive;
     }
 
     /**
@@ -448,17 +458,19 @@ export class BaseAudioSystem {
      * Register one-shot listeners so the first activating gesture unlocks audio (iOS/iPad).
      *
      * Capture-phase `pointerup` / `touchend` matter for arena play: canvases often
-     * preventDefault() on pointerdown, which suppresses the compatibility `click`, and
-     * drag gestures never synthesize `click` anyway. Touch `pointerdown` / `touchstart`
-     * are intentionally omitted — they are not activation-triggering on WebKit.
+     * preventDefault() on pointerdown, which suppresses the compatibility `click`.
+     * Touch `pointerdown` is wired through {@link unlockFromPointerEvent} so it does
+     * not create an AudioContext outside WebKit's activation window.
      */
     private addUnlockListener(): void {
         if (this.unlockListenerAdded || typeof document === 'undefined') return;
         this.unlockListenerAdded = true;
         const unlock = () => this.unlockFromUserGesture();
-        // Mouse: pointerdown is activating. Touch/pen: pointerup / touchend are.
-        document.addEventListener('pointerdown', unlock, { once: true, capture: true });
-        document.addEventListener('pointerup', unlock, { once: true, capture: true });
+        const unlockPointer = (e: Event) => {
+            if (e instanceof PointerEvent) this.unlockFromPointerEvent(e);
+        };
+        document.addEventListener('pointerdown', unlockPointer, { once: true, capture: true });
+        document.addEventListener('pointerup', unlockPointer, { once: true, capture: true });
         document.addEventListener('touchend', unlock, { once: true, passive: true, capture: true });
         document.addEventListener('mouseup', unlock, { once: true, capture: true });
         document.addEventListener('click', unlock, { once: true, passive: true, capture: true });
@@ -466,42 +478,36 @@ export class BaseAudioSystem {
     }
 
     /**
-     * Initialize Web Audio API. On iOS/iPad the context starts suspended; we register
-     * for the first user gesture to unlock instead of awaiting resume() here.
-     * If the context is suspended again (e.g. after tab background), we re-register for the next gesture.
+     * Initialize Web Audio API. On iOS/iPad we only register unlock listeners here —
+     * AudioContext is created inside {@link unlockFromUserGesture} during activation.
+     * If the context is suspended again (e.g. after tab background), we re-register.
      */
     async initializeAudio(): Promise<void> {
         if (typeof window === 'undefined') return;
-        if (this.isInitialized && this.audioContext && this.audioContext.state !== 'suspended') return;
+        if (this.audioContext?.state === 'running') {
+            this.isInitialized = true;
+            return;
+        }
 
         if (this.audioContext?.state === 'suspended') {
             this.unlockListenerAdded = false;
         }
 
         try {
-            if (!this.audioContext) {
-                this.audioContext = this.createAudioContext();
-            }
-
             this.addUnlockListener();
 
-            if (this.audioContext.state === 'suspended') {
-                // If a gesture-triggered resume() is already in flight, await it so the
-                // context is running before callers try to play sound. This is the correct
-                // iOS path: we must not call a *new* resume() outside the gesture window.
-                if (this.gestureResumePromise) {
-                    try {
-                        await this.gestureResumePromise;
-                    } catch {
-                        /* ignore */
-                    }
+            if (this.gestureResumePromise) {
+                try {
+                    await this.gestureResumePromise;
+                } catch {
+                    /* ignore */
                 }
-                this.isInitialized = true;
-                return;
             }
 
-            await this.audioContext.resume();
-            this.isInitialized = true;
+            // Re-read after await — resume may have flipped suspended → running.
+            if ((this.audioContext?.state as string | undefined) === 'running') {
+                this.isInitialized = true;
+            }
         } catch (error) {
             console.warn('Could not initialize audio:', error);
             this.isInitialized = false;
@@ -509,13 +515,11 @@ export class BaseAudioSystem {
     }
 
     /**
-     * Enable audio. On iOS/iPad, actual unlock happens on first user gesture (see addUnlockListener).
+     * Enable audio. On iOS/iPad, actual unlock happens on first activating gesture.
      */
     async enable(): Promise<void> {
         this.isEnabled = true;
-        if (!this.isInitialized) {
-            await this.initializeAudio();
-        }
+        await this.initializeAudio();
     }
 
     /**

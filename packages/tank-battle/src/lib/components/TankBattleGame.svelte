@@ -364,7 +364,6 @@
 
         if (effects.newExplosions.length > 0) {
             explosionSpawns = [...explosionSpawns, ...effects.newExplosions];
-            audioSystem.unlockFromUserGesture();
             for (const _explosion of effects.newExplosions) {
                 audioSystem.playSound(SOUNDS.EXPLOSION);
             }
@@ -465,7 +464,7 @@
                         onSteer={submitSteer}
                         onThrust={submitThrust}
                         onFire={submitFire}
-                        onFirstTouch={() => audioSystem.unlockFromUserGesture()}
+                        onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
                     />
                 </div>
             {/snippet}

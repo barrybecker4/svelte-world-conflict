@@ -37,58 +37,68 @@ describe('ensurePlaybackAudioSession', () => {
     });
 });
 
+function stubAudioGlobals(options?: { resumeHangs?: boolean; userActivationActive?: boolean | null }) {
+    const instances: Array<{
+        state: string;
+        close: ReturnType<typeof vi.fn>;
+        resume: ReturnType<typeof vi.fn>;
+        createBuffer: ReturnType<typeof vi.fn>;
+        createBufferSource: ReturnType<typeof vi.fn>;
+        destination: object;
+        sampleRate: number;
+    }> = [];
+
+    class FakeAudioContext {
+        state = 'suspended';
+        sampleRate = 44100;
+        destination = {};
+        close = vi.fn().mockResolvedValue(undefined);
+        resume = options?.resumeHangs
+            ? vi.fn().mockReturnValue(new Promise(() => {}))
+            : vi.fn().mockImplementation(async function (this: { state: string }) {
+                  this.state = 'running';
+              });
+        createBuffer = vi.fn(() => ({
+            getChannelData: () => new Float32Array(1)
+        }));
+        createBufferSource = vi.fn(() => ({
+            buffer: null as unknown,
+            connect: vi.fn(),
+            start: vi.fn()
+        }));
+        constructor() {
+            instances.push(this as unknown as (typeof instances)[number]);
+        }
+    }
+
+    const navigatorStub: Record<string, unknown> = {};
+    if (options?.userActivationActive !== null && options?.userActivationActive !== undefined) {
+        navigatorStub.userActivation = { isActive: options.userActivationActive };
+    }
+
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    vi.stubGlobal('window', {
+        AudioContext: FakeAudioContext,
+        webkitAudioContext: FakeAudioContext
+    });
+    vi.stubGlobal('navigator', navigatorStub);
+
+    return { instances };
+}
+
 describe('BaseAudioSystem.unlockFromUserGesture', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
     });
 
-    function stubSuspendedAudioContext() {
-        const instances: Array<{
-            state: string;
-            close: ReturnType<typeof vi.fn>;
-            resume: ReturnType<typeof vi.fn>;
-            createBuffer: ReturnType<typeof vi.fn>;
-            createBufferSource: ReturnType<typeof vi.fn>;
-            destination: object;
-        }> = [];
-
-        class FakeAudioContext {
-            state = 'suspended';
-            sampleRate = 44100;
-            destination = {};
-            close = vi.fn().mockResolvedValue(undefined);
-            resume = vi.fn().mockReturnValue(new Promise(() => {})); // hung — never resolves
-            createBuffer = vi.fn(() => ({}));
-            createBufferSource = vi.fn(() => ({
-                buffer: null as unknown,
-                connect: vi.fn(),
-                start: vi.fn()
-            }));
-            constructor() {
-                instances.push(this as unknown as (typeof instances)[number]);
-            }
-        }
-
-        vi.stubGlobal('AudioContext', FakeAudioContext);
-        vi.stubGlobal('window', {
-            AudioContext: FakeAudioContext,
-            webkitAudioContext: FakeAudioContext
-        });
-        vi.stubGlobal('navigator', {});
-
-        return { instances };
-    }
-
-    it('abandons a hung resume and recreates on a later unlock (new pointerdown)', () => {
-        const { instances } = stubSuspendedAudioContext();
+    it('abandons a hung resume and recreates on a later unlock', () => {
+        const { instances } = stubAudioGlobals({ resumeHangs: true });
         const audio = new BaseAudioSystem();
 
         audio.unlockFromUserGesture();
         expect(instances).toHaveLength(1);
         expect(instances[0]!.resume).toHaveBeenCalledTimes(1);
-        expect(instances[0]!.createBufferSource).toHaveBeenCalled();
 
-        // Second press while first resume() is still hung — must not get stuck forever.
         audio.unlockFromUserGesture();
 
         expect(instances[0]!.close).toHaveBeenCalled();
@@ -97,8 +107,7 @@ describe('BaseAudioSystem.unlockFromUserGesture', () => {
     });
 
     it('no-ops when context is already running', () => {
-        const { instances } = stubSuspendedAudioContext();
-        instances; // create via unlock
+        const { instances } = stubAudioGlobals();
         const audio = new BaseAudioSystem();
 
         audio.unlockFromUserGesture();
@@ -110,6 +119,26 @@ describe('BaseAudioSystem.unlockFromUserGesture', () => {
         expect(instances).toHaveLength(created);
         expect(instances[0]!.close).not.toHaveBeenCalled();
     });
+
+    it('does not create AudioContext when navigator.userActivation.isActive is false', () => {
+        const { instances } = stubAudioGlobals({ userActivationActive: false });
+        vi.stubGlobal('document', { addEventListener: vi.fn() });
+        const audio = new BaseAudioSystem();
+
+        audio.unlockFromUserGesture();
+
+        expect(instances).toHaveLength(0);
+    });
+
+    it('creates AudioContext when navigator.userActivation.isActive is true', () => {
+        const { instances } = stubAudioGlobals({ userActivationActive: true });
+        const audio = new BaseAudioSystem();
+
+        audio.unlockFromUserGesture();
+
+        expect(instances).toHaveLength(1);
+        expect(instances[0]!.resume).toHaveBeenCalled();
+    });
 });
 
 describe('BaseAudioSystem.unlockFromPointerEvent', () => {
@@ -117,47 +146,8 @@ describe('BaseAudioSystem.unlockFromPointerEvent', () => {
         vi.unstubAllGlobals();
     });
 
-    function stubSuspendedAudioContext() {
-        const instances: Array<{
-            state: string;
-            close: ReturnType<typeof vi.fn>;
-            resume: ReturnType<typeof vi.fn>;
-            createBuffer: ReturnType<typeof vi.fn>;
-            createBufferSource: ReturnType<typeof vi.fn>;
-            destination: object;
-        }> = [];
-
-        class FakeAudioContext {
-            state = 'suspended';
-            sampleRate = 44100;
-            destination = {};
-            close = vi.fn().mockResolvedValue(undefined);
-            resume = vi.fn().mockImplementation(async function (this: { state: string }) {
-                this.state = 'running';
-            });
-            createBuffer = vi.fn(() => ({}));
-            createBufferSource = vi.fn(() => ({
-                buffer: null as unknown,
-                connect: vi.fn(),
-                start: vi.fn()
-            }));
-            constructor() {
-                instances.push(this as unknown as (typeof instances)[number]);
-            }
-        }
-
-        vi.stubGlobal('AudioContext', FakeAudioContext);
-        vi.stubGlobal('window', {
-            AudioContext: FakeAudioContext,
-            webkitAudioContext: FakeAudioContext
-        });
-        vi.stubGlobal('navigator', {});
-
-        return { instances };
-    }
-
     it('unlocks on mouse pointerdown but not touch pointerdown', () => {
-        const { instances } = stubSuspendedAudioContext();
+        const { instances } = stubAudioGlobals();
         const audio = new BaseAudioSystem();
 
         audio.unlockFromPointerEvent({ type: 'pointerdown', pointerType: 'touch' });
@@ -169,7 +159,7 @@ describe('BaseAudioSystem.unlockFromPointerEvent', () => {
     });
 
     it('unlocks on touch pointerup (drag end) so drag-only play can hear SFX', () => {
-        const { instances } = stubSuspendedAudioContext();
+        const { instances } = stubAudioGlobals();
         const audio = new BaseAudioSystem();
 
         audio.unlockFromPointerEvent({ type: 'pointerup', pointerType: 'touch' });
@@ -178,7 +168,7 @@ describe('BaseAudioSystem.unlockFromPointerEvent', () => {
     });
 
     it('ignores pointerleave so leave handlers do not unlock outside activation', () => {
-        const { instances } = stubSuspendedAudioContext();
+        const { instances } = stubAudioGlobals();
         const audio = new BaseAudioSystem();
 
         audio.unlockFromPointerEvent({ type: 'pointerleave', pointerType: 'touch' });
@@ -191,23 +181,15 @@ describe('BaseAudioSystem.addUnlockListener events', () => {
         vi.unstubAllGlobals();
     });
 
-    it('registers pointerup/touchend (not touchstart) for iOS drag unlock', async () => {
+    it('registers pointerup/touchend (not touchstart) and does not create context in enable()', async () => {
         const addEventListener = vi.fn();
-        class FakeAudioContext {
-            state = 'suspended';
-            resume = vi.fn().mockResolvedValue(undefined);
-        }
-        vi.stubGlobal('AudioContext', FakeAudioContext);
-        vi.stubGlobal('window', {
-            AudioContext: FakeAudioContext,
-            webkitAudioContext: FakeAudioContext
-        });
-        vi.stubGlobal('navigator', {});
+        const { instances } = stubAudioGlobals();
         vi.stubGlobal('document', { addEventListener });
 
         const audio = new BaseAudioSystem();
         await audio.enable();
 
+        expect(instances).toHaveLength(0);
         const eventNames = addEventListener.mock.calls.map(call => call[0] as string);
         expect(eventNames).toEqual(
             expect.arrayContaining(['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
@@ -221,42 +203,21 @@ describe('ConfigDrivenAudioSystem.playSound', () => {
         vi.unstubAllGlobals();
     });
 
-    it('falls back to resume() when resumeIfSuspended and no gesture promise', async () => {
-        const resume = vi.fn().mockImplementation(async function (this: { state: string }) {
-            this.state = 'running';
-        });
-        class FakeAudioContext {
-            state = 'suspended';
-            sampleRate = 44100;
-            destination = {};
-            close = vi.fn().mockResolvedValue(undefined);
-            resume = resume;
-            createBuffer = vi.fn(() => ({
-                getChannelData: () => new Float32Array(1)
-            }));
-            createBufferSource = vi.fn(() => ({
-                buffer: null as unknown,
-                connect: vi.fn(),
-                start: vi.fn()
-            }));
-        }
-        vi.stubGlobal('AudioContext', FakeAudioContext);
-        vi.stubGlobal('window', {
-            AudioContext: FakeAudioContext,
-            webkitAudioContext: FakeAudioContext
-        });
-        vi.stubGlobal('navigator', {});
-        vi.stubGlobal('document', {
-            addEventListener: vi.fn()
-        });
+    it('plays after unlock then resumeIfSuspended if context suspends again', async () => {
+        const { instances } = stubAudioGlobals();
+        vi.stubGlobal('document', { addEventListener: vi.fn() });
 
         const audio = new ConfigDrivenAudioSystem(
             { click: { type: 'note', frequencies: [{ t: 0, p: 440, d: 1 }], volume: 0.5, length: 0.1 } },
             { resumeIfSuspended: true }
         );
 
+        audio.unlockFromUserGesture();
+        expect(instances).toHaveLength(1);
+        instances[0]!.state = 'suspended';
+
         await audio.playSound('click');
 
-        expect(resume).toHaveBeenCalled();
+        expect(instances[0]!.resume).toHaveBeenCalled();
     });
 });

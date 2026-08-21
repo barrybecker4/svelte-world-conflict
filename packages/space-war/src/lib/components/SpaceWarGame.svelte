@@ -521,6 +521,8 @@
                         onHyperspace={() =>
                             localSlotIndex !== null &&
                             submitAction({ type: 'hyperspace', slotIndex: localSlotIndex })}
+                        onPointerUnlock={e => audioSystem.unlockFromPointerEvent(e)}
+                        onGestureUnlock={() => audioSystem.unlockFromUserGesture()}
                     />
                 </div>
             {/snippet}

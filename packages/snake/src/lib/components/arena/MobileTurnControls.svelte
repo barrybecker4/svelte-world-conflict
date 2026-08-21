@@ -6,20 +6,13 @@
         enabled?: boolean;
         turnAngleDegrees: number;
         onTurn: (direction: -1 | 1) => void;
-        onFirstTouch?: () => void;
+        /** Pointer down/up — use audioSystem.unlockFromPointerEvent for iOS. */
+        onPointerUnlock?: (e: PointerEvent) => void;
     }
 
-    let { enabled = true, turnAngleDegrees, onTurn, onFirstTouch }: Props = $props();
+    let { enabled = true, turnAngleDegrees, onTurn, onPointerUnlock }: Props = $props();
 
-    let touched = $state(false);
     let repeatInterval: ReturnType<typeof setInterval> | null = null;
-
-    function unlockAudio() {
-        if (!touched) {
-            touched = true;
-            onFirstTouch?.();
-        }
-    }
 
     function clearRepeat() {
         if (repeatInterval) {
@@ -31,7 +24,7 @@
     function handlePointerDown(e: PointerEvent, direction: -1 | 1) {
         if (!enabled) return;
         e.preventDefault();
-        unlockAudio();
+        onPointerUnlock?.(e);
         clearRepeat();
         onTurn(direction);
         const intervalMs = turnRepeatIntervalMs(turnAngleDegrees);
@@ -46,6 +39,7 @@
 
     function handlePointerUp(e: PointerEvent) {
         e.preventDefault();
+        onPointerUnlock?.(e);
         clearRepeat();
     }
 

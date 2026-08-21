@@ -14,6 +14,10 @@
         onFirePhaser: () => void;
         onFirePhoton: () => void;
         onHyperspace: () => void;
+        /** Pointer down/up — use audioSystem.unlockFromPointerEvent for iOS. */
+        onPointerUnlock?: (e: PointerEvent) => void;
+        /** Click/tap activate — use audioSystem.unlockFromUserGesture for iOS. */
+        onGestureUnlock?: () => void;
     }
 
     let {
@@ -25,7 +29,9 @@
         onControl,
         onFirePhaser,
         onFirePhoton,
-        onHyperspace
+        onHyperspace,
+        onPointerUnlock,
+        onGestureUnlock
     }: Props = $props();
 
     let rotate: RotateDirection = $state('straight');
@@ -59,18 +65,21 @@
     function holdDown(e: PointerEvent, apply: () => void) {
         if (disabled) return;
         e.preventDefault();
+        onPointerUnlock?.(e);
         apply();
         emit();
     }
 
     function holdUp(e: PointerEvent, apply: () => void) {
         e.preventDefault();
+        onPointerUnlock?.(e);
         apply();
         emit();
     }
 
     function toggleCloak() {
         if (disabled) return;
+        onGestureUnlock?.();
         cloak = !cloak;
         emit();
     }
@@ -79,7 +88,15 @@
 <div class="mobile-controls" data-testid="mobile-controls">
     <div class="control-rows">
         <div class="weapon-row">
-            <button type="button" {disabled} onclick={onFirePhaser} data-testid="mobile-phaser">Phaser</button>
+            <button
+                type="button"
+                {disabled}
+                onclick={() => {
+                    onGestureUnlock?.();
+                    onFirePhaser();
+                }}
+                data-testid="mobile-phaser">Phaser</button
+            >
             <button
                 type="button"
                 class:active={cloak}
@@ -88,7 +105,15 @@
                 onclick={toggleCloak}
                 data-testid="mobile-cloak">Cloak</button
             >
-            <button type="button" {disabled} onclick={onFirePhoton} data-testid="mobile-photon">Photon</button>
+            <button
+                type="button"
+                {disabled}
+                onclick={() => {
+                    onGestureUnlock?.();
+                    onFirePhoton();
+                }}
+                data-testid="mobile-photon">Photon</button
+            >
         </div>
         <div class="move-row">
             <button
@@ -177,7 +202,15 @@
                     })}
                 data-testid="mobile-weapon">Weapon+</button
             >
-            <button type="button" {disabled} onclick={onHyperspace} data-testid="mobile-hyperspace">Hyperspace</button>
+            <button
+                type="button"
+                {disabled}
+                onclick={() => {
+                    onGestureUnlock?.();
+                    onHyperspace();
+                }}
+                data-testid="mobile-hyperspace">Hyperspace</button
+            >
             <button
                 type="button"
                 {disabled}

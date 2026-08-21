@@ -6,20 +6,13 @@
         onSteer: (direction: SteerDirection) => void;
         onThrust: (direction: ThrustDirection) => void;
         onFire: () => void;
-        onFirstTouch?: () => void;
+        /** Pointer down/up — use audioSystem.unlockFromPointerEvent for iOS. */
+        onPointerUnlock?: (e: PointerEvent) => void;
     }
 
-    let { enabled = true, onSteer, onThrust, onFire, onFirstTouch }: Props = $props();
+    let { enabled = true, onSteer, onThrust, onFire, onPointerUnlock }: Props = $props();
 
-    let touched = $state(false);
     let fireInterval: ReturnType<typeof setInterval> | null = null;
-
-    function unlockAudio() {
-        if (!touched) {
-            touched = true;
-            onFirstTouch?.();
-        }
-    }
 
     function handlePointerDown(e: PointerEvent, action: () => void, repeat = false) {
         if (!enabled) return;
@@ -27,7 +20,7 @@
         // Capture so finger drift off the small button does not cancel hold.
         // Do not use pointerleave for release — capture itself fires leave.
         (e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId);
-        unlockAudio();
+        onPointerUnlock?.(e);
         action();
         if (repeat) {
             fireInterval = setInterval(action, 25);
@@ -36,6 +29,7 @@
 
     function handlePointerUp(e: PointerEvent) {
         e.preventDefault();
+        onPointerUnlock?.(e);
         if (fireInterval) {
             clearInterval(fireInterval);
             fireInterval = null;
