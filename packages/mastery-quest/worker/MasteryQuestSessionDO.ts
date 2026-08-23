@@ -4,7 +4,8 @@ import { setSlotConnected } from '@mastery-quest/game-core/gameRecord';
 import { saveGameWithRetry } from './persistence/saveGame';
 import { mqLog, mqError } from './mqLog';
 import { SessionGameCache } from './session/gameCache';
-import type { Session, QueuedMessage } from './session/types';
+import type { Session, QueuedMessage, SessionAttachment } from './session/types';
+import { SESSION_IDLE_ALARM_MS, SESSION_IDLE_TIMEOUT_MS } from './session/types';
 import {
     sendToSession,
     broadcastToGame as broadcastToGameFn,
@@ -28,7 +29,6 @@ import {
 } from './session/openingOrchestration';
 
 export class MasteryQuestSessionDO {
-    private sessions = new Map<string, Session>();
     private gameCache: SessionGameCache;
     private turnDebounce = new TurnDebounce();
     /** Prevents duplicate class intro / personal openings when notify and subscribe race. */
@@ -58,6 +58,95 @@ export class MasteryQuestSessionDO {
         }
 
         return new Response('Not found', { status: 404 });
+    }
+
+    /**
+     * Hibernation API handlers — required so idle WebSockets do not pin the DO in memory
+     * (and bill duration) for the entire connection lifetime.
+     */
+    async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+        const attachment = this.readAttachment(ws);
+        if (!attachment) {
+            ws.close(1011, 'Missing session');
+            return;
+        }
+
+        const session: Session = {
+            ws,
+            gameId: attachment.gameId,
+            slotIndex: attachment.slotIndex,
+            lastActivity: Date.now()
+        };
+
+        try {
+            const raw = typeof message === 'string' ? message : new TextDecoder().decode(message);
+            const data = JSON.parse(raw) as Record<string, unknown>;
+            await routeClientMessage(this.clientMessageHost(), attachment.sessionId, session, data);
+        } catch {
+            sendToSession(this.buildSessionsMap(), attachment.sessionId, {
+                type: 'error',
+                error: 'Invalid message'
+            });
+        }
+
+        this.writeAttachment(ws, {
+            sessionId: attachment.sessionId,
+            gameId: session.gameId,
+            slotIndex: session.slotIndex,
+            lastActivity: session.lastActivity
+        });
+        await this.ensureIdleAlarm();
+    }
+
+    async webSocketClose(ws: WebSocket, code: number, reason: string, _wasClean: boolean): Promise<void> {
+        // Reply to client close; safe no-op if already closing.
+        try {
+            ws.close(code, reason);
+        } catch {
+            // already closed
+        }
+        await this.ensureIdleAlarm();
+    }
+
+    async webSocketError(ws: WebSocket, _error: unknown): Promise<void> {
+        try {
+            ws.close(1011, 'WebSocket error');
+        } catch {
+            // already closed
+        }
+    }
+
+    async alarm(): Promise<void> {
+        const now = Date.now();
+        let closed = 0;
+        for (const ws of this.state.getWebSockets()) {
+            const attachment = this.readAttachment(ws);
+            if (!attachment) {
+                try {
+                    ws.close(1011, 'Missing session');
+                } catch {
+                    // ignore
+                }
+                closed += 1;
+                continue;
+            }
+            if (now - attachment.lastActivity > SESSION_IDLE_TIMEOUT_MS) {
+                mqLog(attachment.gameId, 'session_idle_timeout', {
+                    sessionId: attachment.sessionId,
+                    idleMs: now - attachment.lastActivity
+                });
+                try {
+                    ws.close(1000, 'Idle timeout');
+                } catch {
+                    // ignore
+                }
+                closed += 1;
+            }
+        }
+        if (closed > 0) {
+            mqLog('session-do', 'idle_sweep', { closed, remaining: this.state.getWebSockets().length });
+        }
+        await this.ensureIdleAlarm();
     }
 
     private dispatchNotify(gameId: string, message: unknown): void {
@@ -168,35 +257,69 @@ export class MasteryQuestSessionDO {
         const sessionId = crypto.randomUUID();
         const gameId = new URL(request.url).searchParams.get('gameId') ?? '';
 
-        server.accept();
-        this.sessions.set(sessionId, { ws: server, gameId, lastActivity: Date.now() });
-
-        server.addEventListener('message', async evt => {
-            try {
-                const data = JSON.parse(String(evt.data)) as Record<string, unknown>;
-                const session = this.sessions.get(sessionId);
-                if (!session) return;
-                session.lastActivity = Date.now();
-                await routeClientMessage(this.clientMessageHost(), sessionId, session, data);
-            } catch {
-                sendToSession(this.sessions, sessionId, { type: 'error', error: 'Invalid message' });
-            }
+        // Hibernation API: DO can sleep while clients stay connected — no duration billing while idle.
+        this.state.acceptWebSocket(server);
+        this.writeAttachment(server, {
+            sessionId,
+            gameId,
+            lastActivity: Date.now()
         });
-
-        server.addEventListener('close', () => {
-            this.sessions.delete(sessionId);
-        });
+        await this.ensureIdleAlarm();
 
         return new Response(null, { status: 101, webSocket: client });
     }
 
+    private buildSessionsMap(): Map<string, Session> {
+        const sessions = new Map<string, Session>();
+        for (const ws of this.state.getWebSockets()) {
+            const attachment = this.readAttachment(ws);
+            if (!attachment) continue;
+            sessions.set(attachment.sessionId, {
+                ws,
+                gameId: attachment.gameId,
+                slotIndex: attachment.slotIndex,
+                lastActivity: attachment.lastActivity
+            });
+        }
+        return sessions;
+    }
+
+    private readAttachment(ws: WebSocket): SessionAttachment | null {
+        try {
+            return (ws.deserializeAttachment() as SessionAttachment | null) ?? null;
+        } catch {
+            return null;
+        }
+    }
+
+    private writeAttachment(ws: WebSocket, attachment: SessionAttachment): void {
+        ws.serializeAttachment(attachment);
+    }
+
+    private async ensureIdleAlarm(): Promise<void> {
+        if (this.state.getWebSockets().length === 0) {
+            try {
+                await this.state.storage.deleteAlarm();
+            } catch {
+                // no alarm set
+            }
+            return;
+        }
+        const existing = await this.state.storage.getAlarm();
+        const next = Date.now() + SESSION_IDLE_ALARM_MS;
+        // Avoid resetting the alarm on every message if one is already soon.
+        if (existing != null && existing <= next) return;
+        await this.state.storage.setAlarm(next);
+    }
+
     private clientMessageHost(): ClientMessageHost {
+        const sessions = this.buildSessionsMap();
         return {
             env: this.env,
             gameCache: this.gameCache,
             turnDebounce: this.turnDebounce,
-            sessions: this.sessions,
-            sendToSession: (id, msg) => sendToSession(this.sessions, id, msg),
+            sessions,
+            sendToSession: (id, msg) => sendToSession(this.buildSessionsMap(), id, msg),
             broadcastGameUpdate: (gameId, game, envelope) => this.broadcastGameUpdate(gameId, game, envelope),
             markPlayerPresent: (gameId, slot) => this.markPlayerPresent(gameId, slot),
             flushTeacherTurn: (gameId, slotIndex, msgs) => this.flushTeacherTurn(gameId, slotIndex, msgs),
@@ -238,8 +361,8 @@ export class MasteryQuestSessionDO {
         return {
             env: this.env,
             broadcastToSlotAndObservers: (gameId, targetSlot, message, game) =>
-                broadcastToSlotAndObserversFn(this.sessions, gameId, targetSlot, message, game),
-            broadcastToGame: (gameId, message) => broadcastToGameFn(this.sessions, gameId, message),
+                broadcastToSlotAndObserversFn(this.buildSessionsMap(), gameId, targetSlot, message, game),
+            broadcastToGame: (gameId, message) => broadcastToGameFn(this.buildSessionsMap(), gameId, message),
             broadcastGameUpdate: (gameId, game, envelope) => this.broadcastGameUpdate(gameId, game, envelope),
             rememberGame: game => this.gameCache.rememberGame(game)
         };
@@ -254,7 +377,7 @@ export class MasteryQuestSessionDO {
             const raw = e instanceof Error ? e.message : 'Teacher turn failed';
             mqError(gameId, 'teacher_turn_error', e);
             broadcastToSlotAndObserversFn(
-                this.sessions,
+                this.buildSessionsMap(),
                 gameId,
                 slotIndex,
                 { type: 'teacherError', message: raw, slotIndex },
@@ -287,10 +410,10 @@ export class MasteryQuestSessionDO {
     }
 
     private broadcastToGame(gameId: string, message: unknown): void {
-        broadcastToGameFn(this.sessions, gameId, message);
+        broadcastToGameFn(this.buildSessionsMap(), gameId, message);
     }
 
     private broadcastGameUpdate(gameId: string, game: MasteryQuestGameRecord, envelope: Record<string, unknown>): void {
-        broadcastGameUpdateFn(this.sessions, gameId, game, envelope);
+        broadcastGameUpdateFn(this.buildSessionsMap(), gameId, game, envelope);
     }
 }

@@ -22,6 +22,8 @@ export class MasteryQuestSessionClient {
     private sessionWorkerUrl: string;
     private callbacks: SessionCallbacks;
     private destroyed = false;
+    /** Exponential backoff after close/error; reset on successful open. */
+    private reconnectAttempt = 0;
 
     constructor(opts: {
         gameId: string;
@@ -45,6 +47,7 @@ export class MasteryQuestSessionClient {
         this.ws = new WebSocket(url);
 
         this.ws.onopen = () => {
+            this.reconnectAttempt = 0;
             this.ws!.send(
                 JSON.stringify({
                     type: 'subscribe',
@@ -65,9 +68,11 @@ export class MasteryQuestSessionClient {
         };
 
         this.ws.onclose = () => {
-            if (!this.destroyed) {
-                this.reconnectTimer = setTimeout(() => this.connect(), 3000);
-            }
+            if (this.destroyed) return;
+            // Cap backoff so abandoned tabs do not hammer the session worker every 3s.
+            const delayMs = Math.min(30_000, 1000 * 2 ** this.reconnectAttempt);
+            this.reconnectAttempt += 1;
+            this.reconnectTimer = setTimeout(() => this.connect(), delayMs);
         };
 
         this.ws.onerror = () => {
