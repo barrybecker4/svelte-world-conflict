@@ -9,7 +9,8 @@ import { notifyMultiplayerGameUpdate } from './notifyMultiplayer';
 import { dndLog, dndError } from './dndLog';
 import { isAnthropicRateLimitError } from './llm/anthropicFetch';
 import { SessionGameCache } from './session/gameCache';
-import type { Session } from './session/types';
+import type { Session, SessionAttachment } from './session/types';
+import { SESSION_IDLE_ALARM_MS, SESSION_IDLE_TIMEOUT_MS } from './session/types';
 import {
     broadcastToThread as broadcastToThreadFn,
     broadcastGameUpdate as broadcastGameUpdateFn,
@@ -21,7 +22,6 @@ import { executeDmTurn } from './dmTurn/runDmTurn';
 import type { DmTurnHost } from './dmTurn/types';
 
 export class DndSessionDO {
-    private sessions = new Map<string, Session>();
     private gameCache: SessionGameCache;
     private turnDebounce = new TurnDebounce();
     private pauseVotes = new Set<string>();
@@ -53,6 +53,91 @@ export class DndSessionDO {
         return new Response('Not found', { status: 404 });
     }
 
+    /**
+     * Hibernation API handlers — required so idle WebSockets do not pin the DO in memory
+     * (and bill duration) for the entire connection lifetime.
+     */
+    async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+        const attachment = this.readAttachment(ws);
+        if (!attachment) {
+            ws.close(1011, 'Missing session');
+            return;
+        }
+
+        const session: Session = {
+            ws,
+            gameId: attachment.gameId,
+            playerId: attachment.playerId,
+            lastActivity: Date.now()
+        };
+
+        try {
+            const raw = typeof message === 'string' ? message : new TextDecoder().decode(message);
+            const data = JSON.parse(raw) as Record<string, unknown>;
+            await routeClientMessage(this.clientMessageHost(), attachment.sessionId, session, data);
+        } catch {
+            this.sendToSession(attachment.sessionId, { type: 'error', error: 'Invalid message' });
+        }
+
+        this.writeAttachment(ws, {
+            sessionId: attachment.sessionId,
+            gameId: session.gameId,
+            playerId: session.playerId,
+            lastActivity: session.lastActivity
+        });
+        await this.ensureIdleAlarm();
+    }
+
+    async webSocketClose(ws: WebSocket, code: number, reason: string, _wasClean: boolean): Promise<void> {
+        try {
+            ws.close(code, reason);
+        } catch {
+            // already closed
+        }
+        await this.ensureIdleAlarm();
+    }
+
+    async webSocketError(ws: WebSocket, _error: unknown): Promise<void> {
+        try {
+            ws.close(1011, 'WebSocket error');
+        } catch {
+            // already closed
+        }
+    }
+
+    async alarm(): Promise<void> {
+        const now = Date.now();
+        let closed = 0;
+        for (const ws of this.state.getWebSockets()) {
+            const attachment = this.readAttachment(ws);
+            if (!attachment) {
+                try {
+                    ws.close(1011, 'Missing session');
+                } catch {
+                    // ignore
+                }
+                closed += 1;
+                continue;
+            }
+            if (now - attachment.lastActivity > SESSION_IDLE_TIMEOUT_MS) {
+                dndLog(attachment.gameId, 'session_idle_timeout', {
+                    sessionId: attachment.sessionId,
+                    idleMs: now - attachment.lastActivity
+                });
+                try {
+                    ws.close(1000, 'Idle timeout');
+                } catch {
+                    // ignore
+                }
+                closed += 1;
+            }
+        }
+        if (closed > 0) {
+            dndLog('session-do', 'idle_sweep', { closed, remaining: this.state.getWebSockets().length });
+        }
+        await this.ensureIdleAlarm();
+    }
+
     private dispatchNotify(gameId: string, message: unknown): void {
         const msg = message as Record<string, unknown>;
         const state = msg?.gameState as GameRecord | undefined;
@@ -70,30 +155,59 @@ export class DndSessionDO {
         const sessionId = crypto.randomUUID();
         const gameId = new URL(request.url).searchParams.get('gameId') ?? '';
 
-        server.accept();
-        this.sessions.set(sessionId, { ws: server, gameId, lastActivity: Date.now() });
-
-        server.addEventListener('message', async evt => {
-            try {
-                const data = JSON.parse(String(evt.data)) as Record<string, unknown>;
-                await this.handleClientMessage(sessionId, data);
-            } catch {
-                this.sendToSession(sessionId, { type: 'error', error: 'Invalid message' });
-            }
+        // Hibernation API: DO can sleep while clients stay connected — no duration billing while idle.
+        this.state.acceptWebSocket(server);
+        this.writeAttachment(server, {
+            sessionId,
+            gameId,
+            lastActivity: Date.now()
         });
-
-        server.addEventListener('close', () => {
-            this.sessions.delete(sessionId);
-        });
+        await this.ensureIdleAlarm();
 
         return new Response(null, { status: 101, webSocket: client });
     }
 
-    private async handleClientMessage(sessionId: string, data: Record<string, unknown>): Promise<void> {
-        const session = this.sessions.get(sessionId);
-        if (!session) return;
-        session.lastActivity = Date.now();
-        await routeClientMessage(this.clientMessageHost(), sessionId, session, data);
+    private buildSessionsMap(): Map<string, Session> {
+        const sessions = new Map<string, Session>();
+        for (const ws of this.state.getWebSockets()) {
+            const attachment = this.readAttachment(ws);
+            if (!attachment) continue;
+            sessions.set(attachment.sessionId, {
+                ws,
+                gameId: attachment.gameId,
+                playerId: attachment.playerId,
+                lastActivity: attachment.lastActivity
+            });
+        }
+        return sessions;
+    }
+
+    private readAttachment(ws: WebSocket): SessionAttachment | null {
+        try {
+            return (ws.deserializeAttachment() as SessionAttachment | null) ?? null;
+        } catch {
+            return null;
+        }
+    }
+
+    private writeAttachment(ws: WebSocket, attachment: SessionAttachment): void {
+        ws.serializeAttachment(attachment);
+    }
+
+    private async ensureIdleAlarm(): Promise<void> {
+        if (this.state.getWebSockets().length === 0) {
+            try {
+                await this.state.storage.deleteAlarm();
+            } catch {
+                // no alarm set
+            }
+            return;
+        }
+        const existing = await this.state.storage.getAlarm();
+        const next = Date.now() + SESSION_IDLE_ALARM_MS;
+        // Avoid resetting the alarm on every message if one is already soon.
+        if (existing != null && existing <= next) return;
+        await this.state.storage.setAlarm(next);
     }
 
     private clientMessageHost(): ClientMessageHost {
@@ -222,7 +336,7 @@ export class DndSessionDO {
 
     private broadcastToThread(gameId: string, threadId: string, message: unknown, game?: GameRecord): void {
         broadcastToThreadFn(
-            this.sessions,
+            this.buildSessionsMap(),
             id => this.gameCache.loadGameForSession(id),
             gameId,
             threadId,
@@ -232,14 +346,14 @@ export class DndSessionDO {
     }
 
     private broadcastGameUpdate(gameId: string, game: GameRecord, envelope: Record<string, unknown>): void {
-        broadcastGameUpdateFn(this.sessions, gameId, game, envelope);
+        broadcastGameUpdateFn(this.buildSessionsMap(), gameId, game, envelope);
     }
 
     private broadcastToGame(gameId: string, message: unknown): void {
-        broadcastToGameFn(this.sessions, gameId, message);
+        broadcastToGameFn(this.buildSessionsMap(), gameId, message);
     }
 
     private sendToSession(sessionId: string, message: unknown): void {
-        sendToSessionFn(this.sessions, sessionId, message);
+        sendToSessionFn(this.buildSessionsMap(), sessionId, message);
     }
 }
