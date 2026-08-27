@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { parseCssColor } from '$lib/game/rendering/splatKernels';
-import { soupPaletteFromPlayers, spigotColorFromPlayer } from './playerVisuals';
+import { soupPaletteFromPlayers, spigotColorFromPlayer, structureTintFromPlayer } from './playerVisuals';
 
 function relativeLuminance(hex: string): number {
     const { r, g, b } = parseCssColor(hex);
@@ -41,5 +41,23 @@ describe('spigotColorFromPlayer', () => {
         expect(s.g).toBeGreaterThan(s.r);
         expect(s.g).toBeGreaterThan(s.b);
         expect(p.g).toBeGreaterThan(p.r);
+    });
+});
+
+describe('structureTintFromPlayer', () => {
+    it('stays near-white while shifting toward the player hue', () => {
+        const player = SPLASH_CONSTANTS.PLAYER_COLORS[0]!;
+        const tint = structureTintFromPlayer(player);
+        expect(tint).toMatch(/^#[0-9a-f]{6}$/);
+        expect(relativeLuminance(tint)).toBeGreaterThan(relativeLuminance(player));
+        expect(chroma(tint)).toBeLessThan(chroma(player));
+
+        const t = parseCssColor(tint);
+        const p = parseCssColor(player);
+        expect(t.b).toBeGreaterThan(t.r);
+        expect(p.b).toBeGreaterThan(p.r);
+        expect(t.r).toBeGreaterThan(200);
+        expect(t.g).toBeGreaterThan(200);
+        expect(t.b).toBeGreaterThan(200);
     });
 });

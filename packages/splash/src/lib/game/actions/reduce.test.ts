@@ -2,7 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest';
 import { createInitialState } from '$lib/game/state/SplashStateFactory';
 import { reduceSplash, decorateSplashTickAction } from '$lib/game/actions/reduce';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { cellIndex } from '$lib/mpm/occupancy';
+import { cellIndex, unpackOccupancyBase64 } from '$lib/mpm/occupancy';
 import { ensureHostSim, clearHostSim, getHostSim } from '$lib/game/simulation/simHost';
 import { resolveWinners } from '$lib/game/simulation/winCondition';
 import type { Player } from '$lib/game/entities/gameTypes';
@@ -189,6 +189,8 @@ describe('reduceSplash', () => {
         });
         expect(state.seats[0]!.power).toBe(before - SPLASH_CONSTANTS.BUILD_COST_PER_CELL);
         expect(state.fluid.occupancyB64.length).toBeGreaterThan(0);
+        const occ = unpackOccupancyBase64(state.fluid.occupancyB64, n);
+        expect(occ[cellIndex(40, 40, n)]).toBe(1);
     });
 
     it('adopt with empty soupB64 still writes occupancy', () => {

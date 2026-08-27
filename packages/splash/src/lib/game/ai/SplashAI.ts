@@ -38,7 +38,7 @@ function pushIfPaintable(
 }
 
 export function processSplashAI(state: SplashState, sim: SplashSim): void {
-    const totalOccupancy = sim.occupancy.reduce((s, v) => s + v, 0);
+    const totalOccupancy = sim.occupancy.reduce((s, v) => s + (v ? 1 : 0), 0);
 
     for (const player of state.players) {
         if (!player.isAI || state.phase !== 'playing') continue;
@@ -215,7 +215,7 @@ function eraseTowardStolen(
         const j = 4 + Math.floor(nextStateRandom(state) * (n / 2));
         if (
             canPaintSplashCell(i, j, sim.holeCenters, n) &&
-            sim.occupancy[cellIndex(i, j, n)] === 1
+            sim.occupancy[cellIndex(i, j, n)] !== 0
         ) {
             cells.push(cellIndex(i, j, n));
         }

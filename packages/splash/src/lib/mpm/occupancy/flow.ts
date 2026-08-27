@@ -48,7 +48,7 @@ export class OccupancyFlow {
     isOccupied(i: number, j: number): boolean {
         const { n } = this.params;
         if (i < 0 || j < 0 || i >= n || j >= n) return false;
-        return this.occupancy[cellIndex(i, j, n)] === 1;
+        return this.occupancy[cellIndex(i, j, n)] !== 0;
     }
 
     occupiedAt(x: number, y: number): boolean {

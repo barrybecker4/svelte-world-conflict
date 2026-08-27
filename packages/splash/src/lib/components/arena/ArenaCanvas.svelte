@@ -17,6 +17,7 @@
         soupPaletteFromPlayers,
         spigotColorFromPlayer
     } from '$lib/game/rendering/playerVisuals';
+    import { drawOwnedOccupancy } from '$lib/game/rendering/occupancyRender';
     import {
         drawPaintIndicators,
         visiblePaintIndicators
@@ -209,17 +210,9 @@
             );
         }
 
-        // Occupancy (white structures) — after fluid so walls sit on top of soup.
+        // Occupancy (player-tinted structures) — after fluid so walls sit on top of soup.
         if (occ) {
-            ctx.fillStyle = '#f8fafc';
-            for (let j = 0; j < n; j++) {
-                for (let i = 0; i < n; i++) {
-                    if (!occ[i + j * n]) continue;
-                    const sx = i * cellW;
-                    const sy = (n - 1 - j) * cellH;
-                    ctx.fillRect(sx, sy, cellW + 0.5, cellH + 0.5);
-                }
-            }
+            drawOwnedOccupancy(ctx, occ, state.players, n, cellW, cellH);
         }
 
         // Redraw floor solid sections on top of fluid (fluid may have painted over them).

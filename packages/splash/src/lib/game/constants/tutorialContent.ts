@@ -9,7 +9,7 @@ export const TUTORIAL_CARDS = [
     {
         title: 'Build & Destroy',
         content: [
-            'Toggle Build/Destroy in the side panel (default Build). Click and drag to paint white structures.',
+            'Toggle Build/Destroy in the side panel (default Build). Click and drag to paint structures in your color.',
             'Structures stay fixed; water flows around them with slip. Building costs less power than destroying.'
         ]
     },

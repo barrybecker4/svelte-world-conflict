@@ -194,10 +194,11 @@ export class SplashSim {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     }
 
-    stampCell(i: number, j: number, value: 0 | 1): void {
+    /** Stamp empty (0) or builder id (1-based compact player index). */
+    stampCell(i: number, j: number, value: number): void {
         const { n } = this.params;
         if (i < 0 || j < 0 || i >= n || j >= n) return;
-        this.occupancy[cellIndex(i, j, n)] = value;
+        this.occupancy[cellIndex(i, j, n)] = value & 0xf;
     }
 
     isOccupied(i: number, j: number): boolean {

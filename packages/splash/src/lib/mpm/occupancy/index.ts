@@ -8,6 +8,7 @@ export {
     isHoleMouth,
     isInBounds,
     isInGutter,
+    isSolid,
     isSpigotMouth,
     occupancyBlocksSegment,
     packOccupancyBase64,

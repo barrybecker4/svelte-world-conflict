@@ -65,11 +65,25 @@ describe('occupancy pack', () => {
         expect(() => unpackOccupancyBase64('AA==', n)).toThrow(/too short/);
     });
 
-    it('roundtrips a single occupied cell', () => {
+    it('roundtrips a single occupied cell with owner id', () => {
         const occ = createEmptyOccupancy(n);
-        occ[cellIndex(10, 20, n)] = 1;
+        occ[cellIndex(10, 20, n)] = 3;
         const restored = unpackOccupancyBase64(packOccupancyBase64(occ), n);
-        expect(restored[cellIndex(10, 20, n)]).toBe(1);
+        expect(restored[cellIndex(10, 20, n)]).toBe(3);
+        expect(restored[cellIndex(11, 20, n)]).toBe(0);
+    });
+
+    it('accepts legacy bitset packs as owner-1 solids', () => {
+        const cells = n * n;
+        const bytes = new Uint8Array(Math.ceil(cells / 8));
+        const idx = cellIndex(10, 20, n);
+        bytes[idx >> 3]! |= 1 << (idx & 7);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!);
+        const b64 =
+            typeof btoa === 'function' ? btoa(binary) : Buffer.from(bytes).toString('base64');
+        const restored = unpackOccupancyBase64(b64, n);
+        expect(restored[idx]).toBe(1);
         expect(restored[cellIndex(11, 20, n)]).toBe(0);
     });
 });

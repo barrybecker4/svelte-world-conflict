@@ -5,6 +5,7 @@ import {
     canPaintCell,
     cellIndex,
     createEmptyOccupancy,
+    isSolid,
     packOccupancyBase64,
     unpackOccupancyBase64
 } from '$lib/mpm/occupancy';
@@ -34,16 +35,21 @@ function costPerCell(mode: PaintMode): number {
         : SPLASH_CONSTANTS.DESTROY_COST_PER_CELL;
 }
 
-/** Mutate occupancy cells; spend Power. Returns cells painted. */
+/**
+ * Mutate occupancy cells; spend Power. Returns cells painted.
+ * Build writes `builderId` (1-based compact player index); destroy clears to 0.
+ */
 export function paintOccupancyCells(
     occupancy: Uint8Array,
     seat: { power: number },
     mode: PaintMode,
     cells: number[],
     holeCenters: readonly number[],
-    gridN: number = SPLASH_CONSTANTS.GRID_N
+    gridN: number = SPLASH_CONSTANTS.GRID_N,
+    builderId: number = 1
 ): number {
     const costPer = costPerCell(mode);
+    const owner = Math.max(1, Math.min(15, builderId | 0));
     let painted = 0;
 
     for (const flat of cells) {
@@ -53,16 +59,21 @@ export function paintOccupancyCells(
         if (!canPaintSplashCell(i, j, holeCenters, gridN)) continue;
         const idx = cellIndex(i, j, gridN);
         if (mode === 'build') {
-            if (occupancy[idx] === 1) continue;
-            occupancy[idx] = 1;
+            if (isSolid(occupancy[idx]!)) continue;
+            occupancy[idx] = owner;
         } else {
-            if (occupancy[idx] === 0) continue;
+            if (!isSolid(occupancy[idx]!)) continue;
             occupancy[idx] = 0;
         }
         seat.power -= costPer;
         painted++;
     }
     return painted;
+}
+
+function builderIdForSlot(state: SplashState, slotIndex: number): number | null {
+    const playerIndex = state.players.findIndex(p => p.slotIndex === slotIndex);
+    return playerIndex >= 0 ? playerIndex + 1 : null;
 }
 
 export function applyPaintToOccupancyState(
@@ -72,12 +83,13 @@ export function applyPaintToOccupancyState(
     cells: number[]
 ): void {
     const seat = state.seats.find(s => s.slotIndex === slotIndex);
-    if (!seat) return;
+    const builderId = builderIdForSlot(state, slotIndex);
+    if (!seat || builderId == null) return;
     const n = state.settings.gridN;
     const occ = state.fluid.occupancyB64
         ? unpackOccupancyBase64(state.fluid.occupancyB64, n)
         : createEmptyOccupancy(n);
     const holeCenters = holeCentersForPlayers(state.players.length, n);
-    paintOccupancyCells(occ, seat, mode, cells, holeCenters, n);
+    paintOccupancyCells(occ, seat, mode, cells, holeCenters, n, builderId);
     state.fluid.occupancyB64 = packOccupancyBase64(occ);
 }

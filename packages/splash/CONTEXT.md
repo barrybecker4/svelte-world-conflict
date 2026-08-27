@@ -3,7 +3,7 @@
 ## Player-facing terms
 
 - **Soup**: the packed particle fluid rendered on the arena (colored drops falling from spigots).
-- **Occupancy**: white fixed structures players paint; water flows around them with slip.
+- **Occupancy**: fixed structures players paint (tinted + bordered in the builder's color); water flows around them with slip.
 - **Spigot**: top-of-grid emitter for each player's color.
 - **Hole**: bottom drain mouth for each player; opponent-color fluid through your hole scores.
 - **Steal volume**: opponent fluid drained through your hole (primary score).
@@ -25,7 +25,7 @@
 
 ## Technical
 
-- **SplashState**: `gameId`, `players` (stealVolume/ownDrained), `seats` (power/paintMode/paintIndicator), `fluid` `{soupB64, occupancyB64, particleCount}`, `settings` `{matchMinutes, renderMethod, spawnSpeed, viscosity}`, phase `countdown|playing|finished`, `winnerSlotIndices`. Host SplashSim is keyed by `gameId` (off-state; not persisted as `simPersist`).
+- **SplashState**: `gameId`, `players` (stealVolume/ownDrained), `seats` (power/paintMode/paintIndicator), `fluid` `{soupB64, occupancyB64, particleCount}`, `settings` `{matchMinutes, renderMethod, spawnSpeed, viscosity}`, phase `countdown|playing|finished`, `winnerSlotIndices`. Host SplashSim is keyed by `gameId` (off-state; not persisted as `simPersist`). Occupancy cells store builder as 1-based compact player index (nibble-packed on the wire).
 - **Actions**: `paint`, `setPaintMode`, `tickFrame` (optional soup snapshot), `resign`, `idleTimeout`.
 - **Grid**: `GRID_N=80`, `TICK_MS=100` (10 Hz), `MAX_PLAYERS=4`.
 - Particle contact keeps soup at ~1-cell rest spacing so piles occupy volume and overflow (Jp-based Tait pressure does not see packing density). Side gutters use the same rest. A wall window next to a packed gutter flows into the emptier room; seepage still pulls a full basin into an empty gutter. Open basins are not vacuumed into the gutter. Only a floor that seals continuously to a gutter is blocked underneath, so a thick wall lip or staircase is not treated as a sealed crawlspace.

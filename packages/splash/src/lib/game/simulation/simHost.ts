@@ -80,13 +80,16 @@ export function applyPaintToSim(
 ): number {
     const seat = state.seats.find(s => s.slotIndex === slotIndex);
     if (!seat) return 0;
+    const playerIndex = state.players.findIndex(p => p.slotIndex === slotIndex);
+    if (playerIndex < 0) return 0;
     const painted = paintOccupancyCells(
         sim.occupancy,
         seat,
         mode,
         cells,
         sim.holeCenters,
-        sim.params.n
+        sim.params.n,
+        playerIndex + 1
     );
     if (painted > 0 && cells.length > 0) {
         seat.paintMode = mode;

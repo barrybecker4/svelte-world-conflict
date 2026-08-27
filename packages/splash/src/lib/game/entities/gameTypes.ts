@@ -76,6 +76,7 @@ export interface SeatRuntime {
 /** Wire-facing fluid render state (packed). Full MPM lives off-state on the host. */
 export interface FluidRenderState {
     soupB64: string;
+    /** Nibble-packed occupancy: 0 empty, 1..P = builder compact player index. */
     occupancyB64: string;
     particleCount: number;
 }

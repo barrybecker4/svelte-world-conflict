@@ -21,6 +21,21 @@ export function spigotColorFromPlayer(playerColor: string): string {
     });
 }
 
+const STRUCTURE_BASE = { r: 248, g: 250, b: 252 }; // #f8fafc
+/** How much player hue bleeds into the dam fill (rest stays near-white). */
+const STRUCTURE_TINT = 0.22;
+
+/** Pale dam fill: mostly white, lightly tinted toward the builder's color. */
+export function structureTintFromPlayer(playerColor: string): string {
+    const rgb = parseCssColor(playerColor);
+    const t = STRUCTURE_TINT;
+    return rgbToHex({
+        r: channel(STRUCTURE_BASE.r * (1 - t) + rgb.r * t),
+        g: channel(STRUCTURE_BASE.g * (1 - t) + rgb.g * t),
+        b: channel(STRUCTURE_BASE.b * (1 - t) + rgb.b * t)
+    });
+}
+
 function channel(n: number): number {
     return Math.max(0, Math.min(255, Math.round(n)));
 }

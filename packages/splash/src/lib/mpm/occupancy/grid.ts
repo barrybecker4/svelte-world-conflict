@@ -2,6 +2,11 @@
 
 import { base64ToUint8, uint8ToBase64 } from '../base64';
 
+/** Empty = 0; solid cells store builder as 1-based compact player index. */
+export function isSolid(value: number): boolean {
+    return value !== 0;
+}
+
 export function cellIndex(i: number, j: number, n: number): number {
     return i + j * n;
 }
@@ -99,7 +104,7 @@ export function occupancyBlocksSegment(
 ): boolean {
     const i1 = clampCell(Math.floor(x1), n);
     const j1 = clampCell(Math.floor(y1), n);
-    if (occ[cellIndex(i1, j1, n)] === 1) return true;
+    if (isSolid(occ[cellIndex(i1, j1, n)]!)) return true;
 
     let i = clampCell(Math.floor(x0), n);
     let j = clampCell(Math.floor(y0), n);
@@ -123,7 +128,7 @@ export function occupancyBlocksSegment(
             tMaxJ += invDy;
         }
         if (i < 0 || j < 0 || i >= n || j >= n) return true;
-        if (occ[cellIndex(i, j, n)] === 1) return true;
+        if (isSolid(occ[cellIndex(i, j, n)]!)) return true;
         if (i === i1 && j === j1) return false;
     }
     return false;
@@ -135,26 +140,42 @@ function clampCell(v: number, n: number): number {
     return v;
 }
 
-/** Pack occupancy to a compact base64 bitset for snapshots. */
+/**
+ * Pack occupancy for snapshots: 4-bit owner ids per cell (0 empty, 1..P builder).
+ * Legacy bitset packs (1 bit/cell) are still accepted by unpack.
+ */
 export function packOccupancyBase64(occ: Uint8Array): string {
-    const bytes = new Uint8Array(Math.ceil(occ.length / 8));
+    const bytes = new Uint8Array(Math.ceil(occ.length / 2));
     for (let i = 0; i < occ.length; i++) {
-        if (occ[i]) bytes[i >> 3]! |= 1 << (i & 7);
+        const v = occ[i]! & 0xf;
+        if (i & 1) bytes[i >> 1]! |= v << 4;
+        else bytes[i >> 1]! = v;
     }
     return uint8ToBase64(bytes);
 }
 
 export function unpackOccupancyBase64(b64: string, n: number): Uint8Array {
-    const expectedBytes = Math.ceil((n * n) / 8);
+    const cells = n * n;
+    const nibbleBytes = Math.ceil(cells / 2);
+    const bitsetBytes = Math.ceil(cells / 8);
     const bytes = base64ToUint8(b64);
-    if (bytes.length < expectedBytes) {
-        throw new Error(
-            `Occupancy pack too short: got ${bytes.length} bytes, need ${expectedBytes} for n=${n}`
-        );
-    }
     const occ = createEmptyOccupancy(n);
-    for (let i = 0; i < occ.length; i++) {
-        if (bytes[i >> 3]! & (1 << (i & 7))) occ[i] = 1;
+
+    if (bytes.length >= nibbleBytes) {
+        for (let i = 0; i < cells; i++) {
+            const b = bytes[i >> 1]!;
+            occ[i] = i & 1 ? (b >> 4) & 0xf : b & 0xf;
+        }
+        return occ;
     }
-    return occ;
+    if (bytes.length >= bitsetBytes) {
+        // Legacy solid/empty bitset → attribute all solids to player 1.
+        for (let i = 0; i < cells; i++) {
+            if (bytes[i >> 3]! & (1 << (i & 7))) occ[i] = 1;
+        }
+        return occ;
+    }
+    throw new Error(
+        `Occupancy pack too short: got ${bytes.length} bytes, need ${bitsetBytes}+ for n=${n}`
+    );
 }
