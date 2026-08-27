@@ -5,7 +5,7 @@ import { applyPaintToSim } from '$lib/game/simulation/simHost';
 import { canPaintSplashCell } from '$lib/game/simulation/paintOccupancy';
 import { cellIndex } from '$lib/mpm/occupancy';
 import { nextStateRandom } from '$lib/game/ai/stateRng';
-import { DIFFICULTY } from '$lib/game/ai/aiDifficultyConfig';
+import { DIFFICULTY, type AiDifficultyConfig } from '$lib/game/ai/aiDifficultyConfig';
 
 /** Tracks per-seat rebuild state: cooldown, occupancy trend, and ramp variation seed. */
 const rebuildState = new Map<
@@ -35,6 +35,47 @@ function pushIfPaintable(
     if (canPaintSplashCell(i, j, holeCenters, gridN)) {
         cells.push(cellIndex(i, j, gridN));
     }
+}
+
+/** Pick which rival hole to intercept: nearest-by-X, or cycle all rivals by tick. */
+export function selectStealTarget(
+    holeCenters: readonly number[],
+    myColor: number,
+    myHole: number,
+    cycleRivalTargets: boolean,
+    tick: number,
+    rampPhase: number
+): number {
+    const rivals: number[] = [];
+    for (let c = 0; c < holeCenters.length; c++) {
+        if (c === myColor) continue;
+        if (holeCenters[c] === undefined) continue;
+        rivals.push(c);
+    }
+    if (rivals.length === 0) {
+        throw new Error('No rival holes to steal from');
+    }
+    if (cycleRivalTargets) {
+        const idx = Math.floor((tick + rampPhase) / 40) % rivals.length;
+        return rivals[idx]!;
+    }
+    let targetSpigot = rivals[0]!;
+    let best = Infinity;
+    for (const c of rivals) {
+        const center = holeCenters[c]!;
+        const d = Math.abs(center - myHole);
+        if (d < best) {
+            best = d;
+            targetSpigot = c;
+        }
+    }
+    return targetSpigot;
+}
+
+function rampBand(n: number): { topY: number; bottomY: number; rampLen: number } {
+    const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+    const bottomY = 4;
+    return { topY, bottomY, rampLen: Math.max(1, topY - bottomY) };
 }
 
 export function processSplashAI(state: SplashState, sim: SplashSim): void {
@@ -89,16 +130,9 @@ export function processSplashAI(state: SplashState, sim: SplashSim): void {
 
         const destroy = nextStateRandom(state) < cfg.destroyChance;
         if (destroy && cfg.preferSteal) {
-            eraseTowardStolen(state, sim, player.slotIndex, cfg.cellsPerTick);
+            eraseTowardStolen(state, sim, player.slotIndex, cfg, rs.rampPhase);
         } else if (cfg.preferSteal) {
-            buildDiagonalSteal(
-                state,
-                sim,
-                player.slotIndex,
-                cfg.cellsPerTick,
-                rs.rampOffset,
-                rs.rampPhase
-            );
+            buildDiagonalSteal(state, sim, player.slotIndex, cfg, rs.rampOffset, rs.rampPhase);
         } else {
             defendColumn(state, sim, player.slotIndex, cfg.cellsPerTick);
         }
@@ -131,7 +165,7 @@ function buildDiagonalSteal(
     state: SplashState,
     sim: SplashSim,
     slotIndex: number,
-    cellsPerTick: number,
+    cfg: AiDifficultyConfig,
     rampOffset = 0,
     rampPhase = 0
 ): void {
@@ -141,27 +175,21 @@ function buildDiagonalSteal(
     if (myHole === undefined) {
         throw new Error(`Missing hole center for color ${color}`);
     }
-    let targetSpigot = 0;
-    let best = Infinity;
-    for (let c = 0; c < sim.holeCenters.length; c++) {
-        if (c === color) continue;
-        const center = sim.holeCenters[c];
-        if (center === undefined) continue;
-        const d = Math.abs(center - myHole);
-        if (d < best) {
-            best = d;
-            targetSpigot = c;
-        }
-    }
+    const targetSpigot = selectStealTarget(
+        sim.holeCenters,
+        color,
+        myHole,
+        cfg.cycleRivalTargets,
+        state.tick,
+        rampPhase
+    );
     const fromX = sim.holeCenters[targetSpigot];
     if (fromX === undefined) {
         throw new Error(`Missing hole center for target ${targetSpigot}`);
     }
     const cells: number[] = [];
     const seen = new Set<number>();
-    const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
-    const bottomY = 4;
-    const rampLen = Math.max(1, topY - bottomY);
+    const { topY, rampLen } = rampBand(n);
     const rampSide = Math.sign(myHole - fromX) || 1;
     // Never shift the catch point toward our own stream side (prevents self-sabotage).
     const safeRampOffset = rampSide > 0 ? Math.min(0, rampOffset) : Math.max(0, rampOffset);
@@ -173,23 +201,25 @@ function buildDiagonalSteal(
         cells.push(idx);
     };
 
-    // Build a wider catch lip under the target spigot so the stream is intercepted.
-    for (let dx = -2; dx <= 2; dx++) {
+    const lip = cfg.catchLipHalfWidth;
+    for (let dx = -lip; dx <= lip; dx++) {
         pushUnique(fromX + dx + safeRampOffset, topY);
     }
-    for (let dx = -1; dx <= 1; dx++) {
+    const lip2 = Math.max(0, lip - 1);
+    for (let dx = -lip2; dx <= lip2; dx++) {
         pushUnique(fromX + dx + safeRampOffset, topY - 1);
     }
 
-    for (let k = 0; k < cellsPerTick; k++) {
+    for (let k = 0; k < cfg.cellsPerTick; k++) {
         const t = (state.tick + rampPhase + k) % rampLen;
         const j = topY - t;
         // fromX (opponent spigot) is at the top; myHole is at the bottom
         const frac = (topY - j) / rampLen;
         const i = Math.round(fromX + safeRampOffset * (1 - frac) + (myHole - fromX) * frac);
-        // Two-cell-wide diagonal increases interception and carries flow toward our hole.
         pushUnique(i, j);
-        pushUnique(i - rampSide, j);
+        for (let w = 1; w <= cfg.rampHalfWidth; w++) {
+            pushUnique(i - rampSide * w, j);
+        }
         if (k % 2 === 0) {
             pushUnique(i, j - 1);
         }
@@ -201,7 +231,8 @@ function eraseTowardStolen(
     state: SplashState,
     sim: SplashSim,
     slotIndex: number,
-    cellsPerTick: number
+    cfg: AiDifficultyConfig,
+    rampPhase: number
 ): void {
     const n = sim.params.n;
     const color = colorIndexForSlot(state, slotIndex);
@@ -210,14 +241,48 @@ function eraseTowardStolen(
         throw new Error(`Missing hole center for color ${color}`);
     }
     const cells: number[] = [];
-    for (let k = 0; k < cellsPerTick * 4 && cells.length < cellsPerTick; k++) {
-        const i = myHole + Math.floor(nextStateRandom(state) * 10) - 5;
-        const j = 4 + Math.floor(nextStateRandom(state) * (n / 2));
-        if (
-            canPaintSplashCell(i, j, sim.holeCenters, n) &&
-            sim.occupancy[cellIndex(i, j, n)] !== 0
-        ) {
-            cells.push(cellIndex(i, j, n));
+
+    if (cfg.eraseDivertCorridor) {
+        const targetSpigot = selectStealTarget(
+            sim.holeCenters,
+            color,
+            myHole,
+            cfg.cycleRivalTargets,
+            state.tick,
+            rampPhase
+        );
+        const fromX = sim.holeCenters[targetSpigot];
+        if (fromX === undefined) {
+            throw new Error(`Missing hole center for target ${targetSpigot}`);
+        }
+        const { topY, bottomY, rampLen } = rampBand(n);
+        const midBiasLo = Math.floor(n * 0.25);
+        const midBiasHi = Math.floor(n * 0.65);
+        for (let k = 0; k < cfg.cellsPerTick * 6 && cells.length < cfg.cellsPerTick; k++) {
+            const t = Math.floor(nextStateRandom(state) * rampLen);
+            const j = topY - t;
+            if (j < bottomY || j < midBiasLo || j > midBiasHi) continue;
+            const frac = (topY - j) / rampLen;
+            const i = Math.round(fromX + (myHole - fromX) * frac);
+            const di = Math.floor(nextStateRandom(state) * 5) - 2;
+            const ii = i + di;
+            if (
+                canPaintSplashCell(ii, j, sim.holeCenters, n) &&
+                sim.occupancy[cellIndex(ii, j, n)] !== 0
+            ) {
+                cells.push(cellIndex(ii, j, n));
+            }
+        }
+    } else {
+        for (let k = 0; k < cfg.cellsPerTick * 4 && cells.length < cfg.cellsPerTick; k++) {
+            const i = myHole + Math.floor(nextStateRandom(state) * 10) - 5;
+            const j = 4 + Math.floor(nextStateRandom(state) * (n / 2));
+            if (
+                canPaintSplashCell(i, j, sim.holeCenters, n) &&
+                sim.occupancy[cellIndex(i, j, n)] !== 0
+            ) {
+                cells.push(cellIndex(i, j, n));
+            }
         }
     }
     applyPaintToSim(state, sim, slotIndex, 'destroy', cells);

@@ -1,55 +1,77 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import { createInitialState } from '$lib/game/state/SplashStateFactory';
-import { processSplashAI, colorIndexForSlot } from '$lib/game/ai/SplashAI';
+import { processSplashAI, colorIndexForSlot, selectStealTarget } from '$lib/game/ai/SplashAI';
+import { DIFFICULTY } from '$lib/game/ai/aiDifficultyConfig';
 import { clearHostSim, ensureHostSim } from '$lib/game/simulation/simHost';
 import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { cellIndex } from '$lib/mpm/occupancy';
+import { canPaintSplashCell } from '$lib/game/simulation/paintOccupancy';
 import type { Player } from '$lib/game/entities/gameTypes';
+
+const hardBaseline = { ...DIFFICULTY.hard };
+const mediumBaseline = { ...DIFFICULTY.medium };
+
+afterEach(() => {
+    Object.assign(DIFFICULTY.hard, hardBaseline);
+    Object.assign(DIFFICULTY.medium, mediumBaseline);
+});
+
+function human(slotIndex: number, name: string, color: string): Player {
+    return {
+        slotIndex,
+        name,
+        color,
+        isAI: false,
+        stealVolume: 0,
+        ownDrained: 0
+    };
+}
+
+function ai(slotIndex: number, name: string, color: string, difficulty: 'easy' | 'medium' | 'hard'): Player {
+    return {
+        slotIndex,
+        name,
+        color,
+        isAI: true,
+        difficulty,
+        stealVolume: 0,
+        ownDrained: 0
+    };
+}
 
 afterEach(() => {
     clearHostSim(
         createInitialState('ai-gap', [
-            {
-                slotIndex: 0,
-                name: 'A',
-                color: '#51B8FF',
-                isAI: false,
-                stealVolume: 0,
-                ownDrained: 0
-            },
-            {
-                slotIndex: 2,
-                name: 'CPU',
-                color: '#FF6B6B',
-                isAI: true,
-                difficulty: 'easy',
-                stealVolume: 0,
-                ownDrained: 0
-            }
+            human(0, 'A', '#51B8FF'),
+            ai(2, 'CPU', '#FF6B6B', 'easy')
         ])
     );
+});
+
+describe('selectStealTarget', () => {
+    it('picks nearest rival by X when not cycling', () => {
+        const centers = [10, 40, 70];
+        expect(selectStealTarget(centers, 0, 10, false, 0, 0)).toBe(1);
+        expect(selectStealTarget(centers, 0, 10, false, 999, 0)).toBe(1);
+    });
+
+    it('cycles rivals every 40 ticks when enabled', () => {
+        const centers = [10, 40, 70];
+        // rivals for color 0: [1, 2]
+        expect(selectStealTarget(centers, 0, 10, true, 0, 0)).toBe(1);
+        expect(selectStealTarget(centers, 0, 10, true, 39, 0)).toBe(1);
+        expect(selectStealTarget(centers, 0, 10, true, 40, 0)).toBe(2);
+        expect(selectStealTarget(centers, 0, 10, true, 79, 0)).toBe(2);
+        expect(selectStealTarget(centers, 0, 10, true, 80, 0)).toBe(1);
+    });
 });
 
 describe('SplashAI', () => {
     it('maps slot gap 0,2 to color index 1 (not mid-grid)', () => {
         const players: Player[] = [
-            {
-                slotIndex: 0,
-                name: 'A',
-                color: '#51B8FF',
-                isAI: false,
-                stealVolume: 0,
-                ownDrained: 0
-            },
-            {
-                slotIndex: 2,
-                name: 'CPU',
-                color: '#FF6B6B',
-                isAI: true,
-                difficulty: 'easy',
-                stealVolume: 0,
-                ownDrained: 0
-            }
+            human(0, 'A', '#51B8FF'),
+            ai(2, 'CPU', '#FF6B6B', 'easy')
         ];
         const state = createInitialState('ai-gap', players, { matchMinutes: 1 });
         expect(colorIndexForSlot(state, 2)).toBe(1);
@@ -62,9 +84,7 @@ describe('SplashAI', () => {
         state.phase = 'playing';
         state.rngState = 1;
         const sim = ensureHostSim(state);
-        // Force AI to paint every tick
         state.players[1]!.difficulty = 'hard';
-        // hard paintChance 0.75 — seed rng until it paints, or call with forced path via color check
         expect(sim.holeCenters[1]).toBe(centers[1]);
 
         let painted = false;
@@ -73,9 +93,9 @@ describe('SplashAI', () => {
             const seat = state.seats.find(s => s.slotIndex === 2);
             if (seat?.paintIndicator.active) {
                 painted = true;
-                expect(seat.paintIndicator.mode === 'build' || seat.paintIndicator.mode === 'destroy').toBe(
-                    true
-                );
+                expect(
+                    seat.paintIndicator.mode === 'build' || seat.paintIndicator.mode === 'destroy'
+                ).toBe(true);
             }
         }
         expect(painted).toBe(true);
@@ -84,29 +104,133 @@ describe('SplashAI', () => {
 
     it('throws when AI difficulty is missing', () => {
         const players: Player[] = [
-            {
-                slotIndex: 0,
-                name: 'A',
-                color: '#51B8FF',
-                isAI: false,
-                stealVolume: 0,
-                ownDrained: 0
-            },
-            {
-                slotIndex: 1,
-                name: 'CPU',
-                color: '#FF6B6B',
-                isAI: true,
-                stealVolume: 0,
-                ownDrained: 0
-            }
+            human(0, 'A', '#51B8FF'),
+            ai(1, 'CPU', '#FF6B6B', 'easy')
         ];
         const state = createInitialState('ai-diff', players, { matchMinutes: 1 });
-        // createInitialState fills difficulty for AI; strip it to simulate bad KV
         delete state.players[1]!.difficulty;
         state.phase = 'playing';
         const sim = ensureHostSim(state);
         expect(() => processSplashAI(state, sim)).toThrow(/missing difficulty/);
+        clearHostSim(state);
+    });
+
+    it('hard cycles catch lip onto a non-nearest rival', () => {
+        Object.assign(DIFFICULTY.hard, {
+            paintChance: 1,
+            destroyChance: 0,
+            rampJitter: 0
+        });
+
+        const players: Player[] = [
+            ai(0, 'HardCPU', '#51B8FF', 'hard'),
+            human(1, 'B', '#FF6B6B'),
+            human(2, 'C', '#7CFF6B')
+        ];
+        const state = createInitialState('ai-cycle', players, { matchMinutes: 1 });
+        state.phase = 'playing';
+        state.rngState = 1;
+        // With rampPhase 0: tick 40 → rivals[1] (far seat), not nearest.
+        state.tick = 40;
+        const sim = ensureHostSim(state);
+        const n = sim.params.n;
+        const myHole = sim.holeCenters[0]!;
+        const nearest = sim.holeCenters[1]!;
+        const far = sim.holeCenters[2]!;
+        expect(Math.abs(nearest - myHole)).toBeLessThan(Math.abs(far - myHole));
+
+        processSplashAI(state, sim);
+
+        const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+        let farLip = false;
+        let nearestLip = false;
+        for (let dx = -3; dx <= 3; dx++) {
+            const farIdx = cellIndex(far + dx, topY, n);
+            const nearIdx = cellIndex(nearest + dx, topY, n);
+            if (sim.occupancy[farIdx]) farLip = true;
+            if (sim.occupancy[nearIdx]) nearestLip = true;
+        }
+        expect(farLip).toBe(true);
+        expect(nearestLip).toBe(false);
+        clearHostSim(state);
+    });
+
+    it('hard destroy clears occupancy on the divert corridor', () => {
+        Object.assign(DIFFICULTY.hard, {
+            paintChance: 1,
+            destroyChance: 1,
+            rampJitter: 0
+        });
+
+        const players: Player[] = [
+            ai(0, 'HardCPU', '#51B8FF', 'hard'),
+            human(1, 'B', '#FF6B6B'),
+            human(2, 'C', '#7CFF6B')
+        ];
+        const state = createInitialState('ai-corridor', players, { matchMinutes: 1 });
+        state.phase = 'playing';
+        state.rngState = 42;
+        state.tick = 0;
+        const sim = ensureHostSim(state);
+        const n = sim.params.n;
+        const myHole = sim.holeCenters[0]!;
+        // tick 0 + phase 0 → rivals[0] = color 1
+        const fromX = sim.holeCenters[1]!;
+        const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+        const rampLen = Math.max(1, topY - 4);
+        const midJ = Math.floor(n * 0.4);
+        const frac = (topY - midJ) / rampLen;
+        const midI = Math.round(fromX + (myHole - fromX) * frac);
+        expect(canPaintSplashCell(midI, midJ, sim.holeCenters, n)).toBe(true);
+        const planted = cellIndex(midI, midJ, n);
+        sim.occupancy[planted] = 1;
+
+        // Retry a few rng seeds until corridor sample hits the planted cell.
+        let cleared = false;
+        for (let seed = 1; seed <= 80 && !cleared; seed++) {
+            sim.occupancy[planted] = 1;
+            state.rngState = seed;
+            const seat = state.seats.find(s => s.slotIndex === 0)!;
+            seat.power = SPLASH_CONSTANTS.POWER_MAX;
+            processSplashAI(state, sim);
+            if (sim.occupancy[planted] === 0) cleared = true;
+        }
+        expect(cleared).toBe(true);
+        clearHostSim(state);
+    });
+
+    it('medium builds catch lip under the nearest rival only', () => {
+        Object.assign(DIFFICULTY.medium, {
+            paintChance: 1,
+            destroyChance: 0,
+            rampJitter: 0
+        });
+
+        const players: Player[] = [
+            ai(0, 'MedCPU', '#51B8FF', 'medium'),
+            human(1, 'B', '#FF6B6B'),
+            human(2, 'C', '#7CFF6B')
+        ];
+        const state = createInitialState('ai-medium-lip', players, { matchMinutes: 1 });
+        state.phase = 'playing';
+        state.rngState = 1;
+        state.tick = 40; // would be far rival if cycling; medium must stay nearest
+        const sim = ensureHostSim(state);
+        const n = sim.params.n;
+        const nearest = sim.holeCenters[1]!;
+        const far = sim.holeCenters[2]!;
+
+        processSplashAI(state, sim);
+
+        const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+        let nearLip = false;
+        let farLip = false;
+        for (let dx = -2; dx <= 2; dx++) {
+            if (sim.occupancy[cellIndex(nearest + dx, topY, n)]) nearLip = true;
+            if (sim.occupancy[cellIndex(far + dx, topY, n)]) farLip = true;
+        }
+        expect(nearLip).toBe(true);
+        expect(farLip).toBe(false);
         clearHostSim(state);
     });
 });
