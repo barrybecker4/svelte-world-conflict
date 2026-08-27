@@ -47,16 +47,14 @@ export function resolveGameplaySettings(settings: GameSettings = {}): GameplaySe
 
 function buildPlayersFromSlots(config: PendingGameConfiguration): Player[] {
     const activeSlots = config.playerSlots.filter(s => s.type === 'Set' || s.type === 'AI');
-    return activeSlots.map((slot, idx) => {
+    return activeSlots.map(slot => {
         const isAI = slot.type === 'AI';
         const difficulty: AiDifficulty | undefined = isAI
             ? (slot.difficulty ?? 'easy')
             : slot.difficulty;
         return {
             slotIndex: slot.slotIndex,
-            name:
-                slot.name ??
-                (isAI ? `CPU ${idx + 1}` : getPlayerDefaultName(slot.slotIndex)),
+            name: slot.name ?? getPlayerDefaultName(slot.slotIndex),
             color: getPlayerColor(slot.slotIndex),
             isAI,
             difficulty,

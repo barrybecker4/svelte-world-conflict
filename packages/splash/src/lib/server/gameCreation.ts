@@ -2,6 +2,7 @@ import type { GameRecord } from '$lib/server/storage/types';
 import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
 import { ApiError, createPlayer, generateGameId } from '$lib/server/api';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
 import { findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { createInitialState } from '$lib/game/state/SplashStateFactory';
 import { resolveGameplaySettings } from '$lib/game/state/SplashStateFactory';
@@ -72,13 +73,13 @@ export function determineGameAttributes(
                 if (slot.type === 'Set') {
                     const name = !creatorAdded
                         ? playerName.trim()
-                        : slot.name || `Player ${slot.slotIndex + 1}`;
+                        : slot.name || getPlayerDefaultName(slot.slotIndex);
                     players.push(createPlayer(name, slot.slotIndex, false));
                     creatorAdded = true;
                 } else if (slot.type === 'AI' && !hasOpenSlots) {
                     players.push(
                         createPlayer(
-                            slot.name || `AI ${slot.slotIndex + 1}`,
+                            slot.name || getPlayerDefaultName(slot.slotIndex),
                             slot.slotIndex,
                             true,
                             slot.difficulty || 'easy'
@@ -93,7 +94,7 @@ export function determineGameAttributes(
         }
     } else {
         players.push(createPlayer(playerName.trim(), 0, false));
-        players.push(createPlayer('AI Player', 1, true, 'easy'));
+        players.push(createPlayer(getPlayerDefaultName(1), 1, true, 'easy'));
         gameStatus = 'ACTIVE';
         finalGameType = 'AI';
     }

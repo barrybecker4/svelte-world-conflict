@@ -122,7 +122,7 @@ export async function createSplashSoloViaApi(
             gameType: 'AI',
             playerSlots: [
                 { slotIndex: 0, type: 'Set', name: playerName },
-                { slotIndex: 1, type: 'AI', name: 'AI Player', difficulty: 'easy' }
+                { slotIndex: 1, type: 'AI', name: 'Surge', difficulty: 'easy' }
             ],
             settings
         },

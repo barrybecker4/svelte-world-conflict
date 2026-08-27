@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { PlayerSlot as PlayerSlotType, AiDifficulty } from '$lib/game/entities/gameTypes';
-    import { getPlayerColor } from '$lib/game/constants/playerConfigs';
+    import { getPlayerColor, getPlayerDefaultName } from '$lib/game/constants/playerConfigs';
 
     interface Props {
         slot: PlayerSlotType;
@@ -41,9 +41,9 @@
                 {/if}
             </span>
             {#if slot.type === 'Set'}
-                <span class="player-name">{slot.name || `Player ${slot.slotIndex + 1}`}</span>
+                <span class="player-name">{slot.name || getPlayerDefaultName(slot.slotIndex)}</span>
             {:else if slot.type === 'AI'}
-                <span class="player-name">{slot.name || `AI ${slot.slotIndex + 1}`}</span>
+                <span class="player-name">{slot.name || getPlayerDefaultName(slot.slotIndex)}</span>
             {:else if slot.type === 'Open'}
                 <span class="open-text">&lt;Open&gt;</span>
             {/if}
