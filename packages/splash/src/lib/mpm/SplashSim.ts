@@ -9,7 +9,11 @@
 
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { drainHoles, emitFromSpigots, type EmitDrainState } from './emitDrain';
-import { holeFloorTopY, isHoleColumnX } from './holeMouth';
+import {
+    applyHoleMouthFall,
+    applyHoleMouthInflow,
+    isOverHoleGap
+} from './holeMouth';
 import { clampJ, taitPressure } from './math';
 import {
     cellIndex,
@@ -277,7 +281,11 @@ export class SplashSim {
         this.updateGridVelocities(dt);
         this.flow.refreshWindowRows();
         this.gridToParticles(dt);
-        this.contact.apply(this, (x, y) => this.flow.isBlocked(x, y));
+        this.contact.apply(
+            this,
+            (x, y) => this.flow.isBlocked(x, y),
+            Math.max(0, Math.min(1, (this.viscosityAmount() - 0.35) / 0.45))
+        );
         const drainState = this.emitDrainState();
         emitFromSpigots(drainState, emitSliceSec);
         drainHoles(drainState, emitSliceSec);
@@ -500,16 +508,6 @@ export class SplashSim {
         }
     }
 
-    /** True when this grid column is inside a hole mouth (soup may fall through). */
-    private isHoleColumn(i: number): boolean {
-        const r = this.params.holeRadiusCells;
-        for (const cx of this.holeCenters) {
-            const di = i - cx;
-            if (di * di <= r * r) return true;
-        }
-        return false;
-    }
-
     private applyOuterSlip(
         vx: number,
         vy: number,
@@ -522,7 +520,13 @@ export class SplashSim {
         if (x > 1 - boundary) vx = Math.min(0, vx);
         // Solid floor only outside hole mouths — otherwise soup rests on an invisible
         // lid across the gap and never enters the drain opening.
-        if (y < boundary && !this.isHoleColumn(gridI)) vy = Math.max(0, vy);
+        const cellCx = x + 0.5 / this.params.n;
+        if (
+            y < boundary &&
+            !isOverHoleGap(cellCx, this.params.n, this.holeCenters, this.params.holeRadiusCells)
+        ) {
+            vy = Math.max(0, vy);
+        }
         if (y > 1 - boundary) vy = Math.min(0, vy);
         return { vx, vy };
     }
@@ -574,14 +578,25 @@ export class SplashSim {
                 (i, j) => (this.sampleGridMass(i, j) > 0 ? 1 : 0)
             ));
 
-            // Pull soup down through hole mouths so it reaches drain depth
-            // (and the visible gap) instead of hovering on the floor line.
-            if (
-                py < holeFloorTopY(n) * 3 &&
-                isHoleColumnX(px, n, this.holeCenters, this.params.holeRadiusCells)
-            ) {
-                if (vy > -12) vy = Math.min(vy, -12);
-            }
+            // Lip inflow: floor piles otherwise sit on both sides of the gap cliff.
+            vx = applyHoleMouthInflow(
+                px,
+                py,
+                vx,
+                n,
+                this.holeCenters,
+                this.params.holeRadiusCells
+            );
+
+            ({ vx, vy } = applyHoleMouthFall(
+                px,
+                py,
+                vx,
+                vy,
+                n,
+                this.holeCenters,
+                this.params.holeRadiusCells
+            ));
 
             const speed = Math.hypot(vx, vy);
             if (speed > maxSpeed) {

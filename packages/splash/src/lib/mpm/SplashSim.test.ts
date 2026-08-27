@@ -83,6 +83,39 @@ describe('SplashSim', () => {
         expect(sim.posY[0]!).toBeLessThan(1 / n);
     });
 
+    it('draws floor pools into hole mouths instead of leaving twin puddles', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 11,
+            params: {
+                maxParticles: 400,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 70,
+                dynamicViscosity: 0.6,
+                spawnSpeed: 5
+            }
+        });
+        const n = sim.params.n;
+        const cx = sim.holeCenters[0]!;
+        const holeR = sim.params.holeRadiusCells;
+        for (let t = 0; t < 100; t++) sim.stepTick(0.1);
+
+        let lipLeft = 0;
+        let lipRight = 0;
+        let inHole = 0;
+        for (let p = 0; p < sim.count; p++) {
+            const i = Math.floor(sim.posX[p]! * n);
+            const j = Math.floor(sim.posY[p]! * n);
+            if (j > 2) continue;
+            const di = i - cx;
+            if (di * di <= holeR * holeR) inHole++;
+            else if (i < cx) lipLeft++;
+            else lipRight++;
+        }
+        expect(lipLeft + lipRight).toBeLessThan(80);
+        expect(inHole + sim.ownDrainedByColor[0]! + sim.stealByColor[0]!).toBeGreaterThan(20);
+    }, 15000);
+
     it('keeps soup on the solid floor outside hole mouths', () => {
         const sim = new SplashSim({
             colorCount: 1,
@@ -915,7 +948,7 @@ describe('SplashSim', () => {
         // Plant one opponent particle (color 1) in hole 0.
         sim.count = 1;
         sim.posX[0] = (hole0 + 0.5) / n;
-        sim.posY[0] = 0.5 / n;
+        sim.posY[0] = 0.42 / n;
         sim.velX[0] = 0;
         sim.velY[0] = 0;
         sim.Jp[0] = 1;
@@ -945,7 +978,7 @@ describe('SplashSim', () => {
         const hole0 = sim.holeCenters[0]!;
         sim.count = 1;
         sim.posX[0] = (hole0 + 0.5) / n;
-        sim.posY[0] = 0.5 / n;
+        sim.posY[0] = 0.42 / n;
         sim.velX[0] = 0;
         sim.velY[0] = 0;
         sim.Jp[0] = 1;

@@ -39,3 +39,74 @@ export function isHoleColumnX(
     }
     return false;
 }
+
+/** Continuous test: particle center is above the open gap (not the painted lip). */
+export function isOverHoleGap(
+    x: number,
+    n: number,
+    holeCenters: readonly number[],
+    holeRadiusCells: number
+): boolean {
+    const gx = x * n;
+    for (const cx of holeCenters) {
+        if (Math.abs(gx - (cx + 0.5)) <= holeRadiusCells + 0.2) return true;
+    }
+    return false;
+}
+
+/**
+ * In the hole mouth band: fall through and do not skim horizontally across the gap.
+ */
+export function applyHoleMouthFall(
+    px: number,
+    py: number,
+    vx: number,
+    vy: number,
+    n: number,
+    holeCenters: readonly number[],
+    holeRadiusCells: number
+): { vx: number; vy: number } {
+    if (py > holeFloorTopY(n) * 4 || !isOverHoleGap(px, n, holeCenters, holeRadiusCells)) {
+        return { vx, vy };
+    }
+    vx *= 0.45;
+    if (vy > -14) vy = Math.min(vy, -14);
+    return { vx, vy };
+}
+
+/**
+ * Pull soup on the solid floor lip toward the nearest hole mouth.
+ * MPM bottom slip is a discrete cliff at the gap edge; without inflow,
+ * piles sit on both sides and never enter the opening.
+ */
+export function applyHoleMouthInflow(
+    px: number,
+    py: number,
+    vx: number,
+    n: number,
+    holeCenters: readonly number[],
+    holeRadiusCells: number
+): number {
+    const lipBand = holeFloorTopY(n) * 3;
+    if (py > lipBand || isHoleColumnX(px, n, holeCenters, holeRadiusCells)) return vx;
+
+    const gx = px * n;
+    let nearestCx = holeCenters[0] ?? n / 2;
+    let bestDist = Infinity;
+    for (const cx of holeCenters) {
+        const dist = Math.abs(gx - (cx + 0.5));
+        if (dist < bestDist) {
+            bestDist = dist;
+            nearestCx = cx;
+        }
+    }
+
+    const lipReach = holeRadiusCells + 2;
+    if (bestDist > lipReach) return vx;
+
+    const targetX = (nearestCx + 0.5) / n;
+    const pull = 10 * (1 - bestDist / lipReach);
+    if (targetX > px) return Math.max(vx, pull);
+    if (targetX < px) return Math.min(vx, -pull);
+    return vx;
+}

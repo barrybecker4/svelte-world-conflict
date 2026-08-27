@@ -36,7 +36,11 @@ export class ParticleContact {
         this.dPy = new Float32Array(maxParticles);
     }
 
-    apply(soa: ParticleContactSoA, isBlocked: (x: number, y: number) => boolean): void {
+    apply(
+        soa: ParticleContactSoA,
+        isBlocked: (x: number, y: number) => boolean,
+        streamCohesion = 0
+    ): void {
         const restCells = this.params.contactRestCells;
         const stiffness = this.params.contactStiffness;
         if (restCells <= 0 || stiffness <= 0 || soa.count < 2) return;
@@ -49,7 +53,7 @@ export class ParticleContact {
         const topY = (n - this.params.topGutterCells) / n;
 
         this.buildSpatialHash(soa, n);
-        this.accumulatePushes(soa, n, rest, rest2, stiffness, topY);
+        this.accumulatePushes(soa, n, rest, rest2, stiffness, topY, streamCohesion);
         this.commitPushes(soa, maxPush, edge, isBlocked);
     }
 
@@ -78,7 +82,8 @@ export class ParticleContact {
         rest: number,
         rest2: number,
         stiffness: number,
-        topY: number
+        topY: number,
+        streamCohesion: number
     ): void {
         const head = this.head;
         const next = this.next;
@@ -112,6 +117,15 @@ export class ParticleContact {
                         if (pTop || qTop) {
                             if (d2 > rest2 * 0.04) continue;
                             target = rest * 0.2;
+                        } else if (
+                            streamCohesion > 0 &&
+                            soa.velY[p]! < -2 &&
+                            soa.velY[q]! < -2 &&
+                            Math.abs(dx) < rest * 0.55 &&
+                            Math.abs(dy) > Math.abs(dx) * 0.5
+                        ) {
+                            // Viscous falling column: closer vertical spacing (less bead breakup).
+                            target = rest * (1 - 0.48 * streamCohesion);
                         }
 
                         let nx: number;
