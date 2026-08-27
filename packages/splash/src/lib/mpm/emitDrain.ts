@@ -95,18 +95,18 @@ export function spawnParticle(state: EmitDrainState, colorIdx: number): void {
     const visc = viscosityAmount();
     const watery = (1 - visc) * (1 - visc);
     const spigotDepth = 2;
-    // Tighter jet so the stream drops more vertically from the spigot.
-    const xHalf = 0.4 + 1.8 * watery;
+    // Mild watery spray — enough to splash on impact, not enough to bead the free stream.
+    const xHalf = 0.35 + 0.9 * watery;
     const xOffset = (nextRandom() * 2 - 1) * (xHalf / n);
     const x = (cx + 0.5) / n + xOffset;
     const exitY = 1 - (spigotDepth - 0.3) / n;
-    const yJitter = (0.4 - 0.28 * visc) / n;
+    const yJitter = (0.3 - 0.18 * visc) / n;
     const y = exitY - nextRandom() * yJitter;
     const p = soa.count++;
     soa.posX[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, x));
     soa.posY[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, y));
-    soa.velX[p] = (nextRandom() - 0.5) * (0.3 + 6 * watery);
-    soa.velY[p] = -spawnSpeed - nextRandom() * (0.15 * spawnSpeed);
+    soa.velX[p] = (nextRandom() - 0.5) * (0.2 + 2.2 * watery);
+    soa.velY[p] = -spawnSpeed - nextRandom() * (0.12 * spawnSpeed);
     soa.Jp[p] = 1;
     soa.C00[p] = 0;
     soa.C01[p] = 0;

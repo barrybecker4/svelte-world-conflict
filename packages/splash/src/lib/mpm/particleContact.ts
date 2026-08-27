@@ -114,16 +114,18 @@ export class ParticleContact {
                         // Top overflow stays loose so the brim does not seal.
                         // Side gutters keep full rest spacing (same rest2 gate above).
                         let target = rest;
-                        if (pTop || qTop) {
-                            if (d2 > rest2 * 0.04) continue;
-                            target = rest * 0.2;
-                        } else if (
+                        const fallingColumn =
                             streamCohesion > 0 &&
+                            !pTop &&
+                            !qTop &&
                             soa.velY[p]! < -2 &&
                             soa.velY[q]! < -2 &&
                             Math.abs(dx) < rest * 0.55 &&
-                            Math.abs(dy) > Math.abs(dx) * 0.5
-                        ) {
+                            Math.abs(dy) > Math.abs(dx) * 0.5;
+                        if (pTop || qTop) {
+                            if (d2 > rest2 * 0.04) continue;
+                            target = rest * 0.2;
+                        } else if (fallingColumn) {
                             // Viscous falling column: closer vertical spacing (less bead breakup).
                             target = rest * (1 - 0.48 * streamCohesion);
                         }
@@ -158,6 +160,13 @@ export class ParticleContact {
                             soa.velY[p]! -= impulse * ny;
                             soa.velX[q]! += impulse * nx;
                             soa.velY[q]! += impulse * ny;
+                        }
+                        // Keep a falling column from shearing sideways into beads.
+                        if (fallingColumn) {
+                            const mix = 0.18 * streamCohesion;
+                            const mx = (soa.velX[p]! + soa.velX[q]!) * 0.5;
+                            soa.velX[p]! += (mx - soa.velX[p]!) * mix;
+                            soa.velX[q]! += (mx - soa.velX[q]!) * mix;
                         }
                     }
                 }

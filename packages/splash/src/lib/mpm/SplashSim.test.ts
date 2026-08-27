@@ -691,6 +691,43 @@ describe('SplashSim', () => {
         expect(out.x[0]!).toBeCloseTo(0.1, 2);
     });
 
+    it('low viscosity free-fall stays a narrow column (not a bead spray)', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 11,
+            params: {
+                maxParticles: 600,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 0,
+                dynamicViscosity: 0,
+                spawnSpeed: 3
+            }
+        });
+        const n = sim.params.n;
+        const cx = sim.holeCenters[0]!;
+        const colX = (cx + 0.5) / n;
+        for (let t = 0; t < 30; t++) sim.stepTick(0.1);
+
+        let mid = 0;
+        let within2 = 0;
+        let within4 = 0;
+        let sumDx = 0;
+        for (let p = 0; p < sim.count; p++) {
+            const j = Math.floor(sim.posY[p]! * n);
+            // Mid-fall band, below spigot / above floor.
+            if (j < 20 || j > n - 20) continue;
+            const dx = Math.abs(sim.posX[p]! - colX);
+            mid++;
+            sumDx += dx;
+            if (dx <= 2 / n) within2++;
+            if (dx <= 4 / n) within4++;
+        }
+        expect(mid).toBeGreaterThan(40);
+        expect(within2 / mid).toBeGreaterThan(0.55);
+        expect(within4 / mid).toBeGreaterThan(0.85);
+        expect(sumDx / mid).toBeLessThan(3.2 / n);
+    }, 15000);
+
     it('high viscosity piles on a ledge instead of spraying', () => {
         function ledgeStats(mu: number): { onLedge: number; pile: number; meanAbsVx: number } {
             const sim = new SplashSim({

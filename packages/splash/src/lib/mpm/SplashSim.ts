@@ -284,7 +284,8 @@ export class SplashSim {
         this.contact.apply(
             this,
             (x, y) => this.flow.isBlocked(x, y),
-            Math.max(0, Math.min(1, (this.viscosityAmount() - 0.35) / 0.45))
+            // Column packing starts a bit below mid-slider; watery stays splashy on ledges.
+            Math.max(0, Math.min(1, (this.viscosityAmount() - 0.22) / 0.55))
         );
         const drainState = this.emitDrainState();
         emitFromSpigots(drainState, emitSliceSec);
