@@ -10,6 +10,7 @@
 - **Own drained**: your own color drained through your hole (tiebreak — less is better).
 - **Power**: recharge meter spent to build or destroy cells.
 - **Paint mode**: `build` (add occupancy) or `destroy` (erase occupancy).
+- **Paint stroke**: one apply of build/destroy cells that spends Power, mutates Occupancy, and updates the paint indicator and paint SFX when cells actually change.
 - **Stream speed**: how fast soup leaves each spigot (lower is denser and slower).
 - **Viscosity**: how syrupy the soup is (higher sticks and piles like maple syrup; lower sprays and splashes like water).
 
@@ -26,7 +27,7 @@
 ## Technical
 
 - **SplashState**: `gameId`, `players` (stealVolume/ownDrained), `seats` (power/paintMode/paintIndicator), `fluid` `{soupB64, occupancyB64, particleCount}`, `settings` `{matchMinutes, renderMethod, spawnSpeed, viscosity}`, phase `countdown|playing|finished`, `winnerSlotIndices`. Host SplashSim is keyed by `gameId` (off-state; not persisted as `simPersist`). Occupancy cells store builder as 1-based compact player index (nibble-packed on the wire).
-- **Actions**: `paint`, `setPaintMode`, `tickFrame` (optional soup snapshot), `resign`, `idleTimeout`.
+- **Actions**: `paint` (Paint stroke), `setPaintMode`, `tickFrame` (optional soup snapshot), `resign`, `idleTimeout`.
 - **Grid**: `GRID_N=80`, `TICK_MS=100` (10 Hz), `MAX_PLAYERS=4`.
 - Particle contact keeps soup at ~1-cell rest spacing so piles occupy volume and overflow (Jp-based Tait pressure does not see packing density). Side gutters use the same rest. A wall window next to a packed gutter flows into the emptier room; seepage still pulls a full basin into an empty gutter. Open basins are not vacuumed into the gutter. Only a floor that seals continuously to a gutter is blocked underneath, so a thick wall lip or staircase is not treated as a sealed crawlspace.
 - **MPM modules**: MLS-MPM loop in `SplashSim.ts`; Occupancy under `mpm/occupancy/` (`grid`, `flow`, `collide`, `overflowSpill`, `overflowSeepage`); emit/drain in `emitDrain.ts`; particle contact in `particleContact.ts`.

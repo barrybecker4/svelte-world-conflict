@@ -11,6 +11,7 @@ import {
 } from '$lib/mpm/occupancy';
 import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
 import { pushPaintSfx } from '$lib/game/simulation/paintSfx';
+import { getHostSim } from '$lib/game/simulation/simHost';
 
 export function canPaintSplashCell(
     i: number,
@@ -77,22 +78,34 @@ function builderIdForSlot(state: SplashState, slotIndex: number): number | null 
     return playerIndex >= 0 ? playerIndex + 1 : null;
 }
 
-export function applyPaintToOccupancyState(
+/**
+ * Apply one Paint stroke to a live occupancy buffer.
+ * Owns Power spend, builder nibbles, paintMode, indicator, and paint SFX.
+ * Does not pack occupancyB64. No-ops unless phase is playing.
+ */
+export function applyOccupancyPaint(
     state: SplashState,
+    occupancy: Uint8Array,
+    holeCenters: readonly number[],
     slotIndex: number,
     mode: PaintMode,
-    cells: number[]
+    cells: number[],
+    gridN: number = state.settings.gridN
 ): number {
+    if (state.phase !== 'playing') return 0;
     const seat = state.seats.find(s => s.slotIndex === slotIndex);
     const builderId = builderIdForSlot(state, slotIndex);
     if (!seat || builderId == null) return 0;
-    const n = state.settings.gridN;
-    const occ = state.fluid.occupancyB64
-        ? unpackOccupancyBase64(state.fluid.occupancyB64, n)
-        : createEmptyOccupancy(n);
-    const holeCenters = holeCentersForPlayers(state.players.length, n);
-    const painted = paintOccupancyCells(occ, seat, mode, cells, holeCenters, n, builderId);
-    state.fluid.occupancyB64 = packOccupancyBase64(occ);
+
+    const painted = paintOccupancyCells(
+        occupancy,
+        seat,
+        mode,
+        cells,
+        holeCenters,
+        gridN,
+        builderId
+    );
     if (painted > 0 && cells.length > 0) {
         seat.paintMode = mode;
         seat.paintIndicator = {
@@ -101,6 +114,54 @@ export function applyPaintToOccupancyState(
             active: true
         };
         pushPaintSfx(state, mode, painted);
+    }
+    return painted;
+}
+
+/**
+ * Paint stroke on SplashState: live host buffer when a SplashSim exists,
+ * otherwise unpack/pack Occupancy B64. Host path packs Occupancy after the stroke.
+ */
+export function paintOnState(
+    state: SplashState,
+    slotIndex: number,
+    mode: PaintMode,
+    cells: number[]
+): number {
+    const sim = getHostSim(state);
+    if (sim) {
+        const painted = applyOccupancyPaint(
+            state,
+            sim.occupancy,
+            sim.holeCenters,
+            slotIndex,
+            mode,
+            cells,
+            sim.params.n
+        );
+        if (painted > 0) {
+            const packed = sim.packRenderSnapshot();
+            state.fluid.occupancyB64 = packed.occupancyB64;
+        }
+        return painted;
+    }
+
+    const n = state.settings.gridN;
+    const occ = state.fluid.occupancyB64
+        ? unpackOccupancyBase64(state.fluid.occupancyB64, n)
+        : createEmptyOccupancy(n);
+    const holeCenters = holeCentersForPlayers(state.players.length, n);
+    const painted = applyOccupancyPaint(
+        state,
+        occ,
+        holeCenters,
+        slotIndex,
+        mode,
+        cells,
+        n
+    );
+    if (painted > 0) {
+        state.fluid.occupancyB64 = packOccupancyBase64(occ);
     }
     return painted;
 }

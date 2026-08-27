@@ -1,8 +1,7 @@
 import type { SplashState } from '$lib/game/entities/gameTypes';
 import type { SplashSim } from '$lib/mpm/SplashSim';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { applyPaintToSim } from '$lib/game/simulation/simHost';
-import { canPaintSplashCell } from '$lib/game/simulation/paintOccupancy';
+import { applyOccupancyPaint, canPaintSplashCell } from '$lib/game/simulation/paintOccupancy';
 import { cellIndex, isSolid } from '$lib/mpm/occupancy';
 import { nextStateRandom } from '$lib/game/ai/stateRng';
 import { DIFFICULTY, type AiDifficultyConfig } from '$lib/game/ai/aiDifficultyConfig';
@@ -159,7 +158,7 @@ function eraseOwnStreamThreat(
     }
     const threats = collectOwnStreamThreats(sim, color, myHole, cfg.catchLipHalfWidth);
     const cells = threats.slice(0, cfg.cellsPerTick);
-    applyPaintToSim(state, sim, slotIndex, 'destroy', cells);
+    applyOccupancyPaint(state, sim.occupancy, sim.holeCenters, slotIndex, 'destroy', cells);
 }
 
 export function processSplashAI(state: SplashState, sim: SplashSim): void {
@@ -255,7 +254,7 @@ function defendColumn(
         const i = cx + (k % 2 === 0 ? -1 : 1);
         pushIfPaintable(cells, i, j, sim.holeCenters, n);
     }
-    applyPaintToSim(state, sim, slotIndex, 'build', cells);
+    applyOccupancyPaint(state, sim.occupancy, sim.holeCenters, slotIndex, 'build', cells);
 }
 
 function spineXAt(
@@ -330,7 +329,7 @@ function buildSealedStealRamp(
     for (const idx of ordered) {
         if (!isSolid(sim.occupancy[idx]!)) empty.push(idx);
     }
-    applyPaintToSim(state, sim, slotIndex, 'build', empty.slice(0, cfg.cellsPerTick));
+    applyOccupancyPaint(state, sim.occupancy, sim.holeCenters, slotIndex, 'build', empty.slice(0, cfg.cellsPerTick));
 }
 
 function buildDiagonalSteal(
@@ -409,7 +408,7 @@ function buildDiagonalSteal(
             pushUnique(i, j - 1);
         }
     }
-    applyPaintToSim(state, sim, slotIndex, 'build', cells);
+    applyOccupancyPaint(state, sim.occupancy, sim.holeCenters, slotIndex, 'build', cells);
 }
 
 function eraseTowardStolen(
@@ -470,5 +469,5 @@ function eraseTowardStolen(
             }
         }
     }
-    applyPaintToSim(state, sim, slotIndex, 'destroy', cells);
+    applyOccupancyPaint(state, sim.occupancy, sim.holeCenters, slotIndex, 'destroy', cells);
 }

@@ -1,12 +1,7 @@
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { SplashState } from '$lib/game/entities/gameTypes';
 import { processSplashAI } from '$lib/game/ai/SplashAI';
-import {
-    applyPaintToSim,
-    clearHostSim,
-    ensureHostSim,
-    syncScoresFromSim
-} from '$lib/game/simulation/simHost';
+import { clearHostSim, ensureHostSim, syncScoresFromSim } from '$lib/game/simulation/simHost';
 import { sfxEventsFromAudioMetrics } from '$lib/game/simulation/sfxFromMetrics';
 import { resolveWinners } from '$lib/game/simulation/winCondition';
 
@@ -59,17 +54,4 @@ export function simulateHostTick(state: SplashState, nowMs: number): void {
         state.sfxEvents = [];
         clearHostSim(state);
     }
-}
-
-export function paintOnHost(
-    state: SplashState,
-    slotIndex: number,
-    mode: 'build' | 'destroy',
-    cells: number[]
-): void {
-    if (state.phase !== 'playing') return;
-    const sim = ensureHostSim(state);
-    applyPaintToSim(state, sim, slotIndex, mode, cells);
-    const packed = sim.packRenderSnapshot();
-    state.fluid.occupancyB64 = packed.occupancyB64;
 }
