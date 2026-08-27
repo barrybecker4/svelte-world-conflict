@@ -3,14 +3,14 @@ import type { SplashSim } from '$lib/mpm/SplashSim';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { applyPaintToSim } from '$lib/game/simulation/simHost';
 import { canPaintSplashCell } from '$lib/game/simulation/paintOccupancy';
-import { cellIndex } from '$lib/mpm/occupancy';
+import { cellIndex, isSolid } from '$lib/mpm/occupancy';
 import { nextStateRandom } from '$lib/game/ai/stateRng';
 import { DIFFICULTY, type AiDifficultyConfig } from '$lib/game/ai/aiDifficultyConfig';
 
-/** Tracks per-seat rebuild state: cooldown, occupancy trend, and ramp variation seed. */
+/** Tracks per-seat rebuild state: cooldown, own-wall count, and ramp variation seed. */
 const rebuildState = new Map<
     string,
-    { cooldownUntil: number; lastOccupancy: number; rampOffset: number; rampPhase: number }
+    { cooldownUntil: number; lastOwnOccupancy: number; rampOffset: number; rampPhase: number }
 >();
 
 function seatKey(gameId: string, slotIndex: number): string {
@@ -23,6 +23,14 @@ export function colorIndexForSlot(state: SplashState, slotIndex: number): number
         throw new Error(`No player for slotIndex ${slotIndex}`);
     }
     return idx;
+}
+
+function countOwnOccupancy(sim: SplashSim, builderId: number): number {
+    let n = 0;
+    for (let i = 0; i < sim.occupancy.length; i++) {
+        if (sim.occupancy[i] === builderId) n++;
+    }
+    return n;
 }
 
 function pushIfPaintable(
@@ -78,9 +86,83 @@ function rampBand(n: number): { topY: number; bottomY: number; rampLen: number }
     return { topY, bottomY, rampLen: Math.max(1, topY - bottomY) };
 }
 
-export function processSplashAI(state: SplashState, sim: SplashSim): void {
-    const totalOccupancy = sim.occupancy.reduce((s, v) => s + (v ? 1 : 0), 0);
+/** Collect foreign-owned solid cells that threaten diverting the AI's own stream. */
+function collectOwnStreamThreats(
+    sim: SplashSim,
+    myColor: number,
+    myHole: number,
+    halfWidth: number
+): number[] {
+    const n = sim.params.n;
+    const myBuilderId = myColor + 1;
+    const { topY, rampLen } = rampBand(n);
+    const midLo = Math.floor(n * 0.25);
+    const midHi = Math.floor(n * 0.7);
+    const bandHalf = halfWidth + 2;
+    const seen = new Set<number>();
+    const threats: number[] = [];
 
+    const pushThreat = (i: number, j: number): void => {
+        if (!canPaintSplashCell(i, j, sim.holeCenters, n)) return;
+        const idx = cellIndex(i, j, n);
+        if (seen.has(idx)) return;
+        const owner = sim.occupancy[idx]!;
+        if (owner === 0 || owner === myBuilderId) return;
+        seen.add(idx);
+        threats.push(idx);
+    };
+
+    // Prefer catch-lip row under own spigot, then work downward.
+    for (let j = topY; j >= midLo; j--) {
+        for (let dx = -bandHalf; dx <= bandHalf; dx++) {
+            pushThreat(myHole + dx, j);
+        }
+    }
+
+    // Short diagonal toward nearest rival (divert corridor originating at own spigot).
+    const nearestRival = selectStealTarget(sim.holeCenters, myColor, myHole, false, 0, 0);
+    const rivalX = sim.holeCenters[nearestRival];
+    if (rivalX !== undefined) {
+        for (let t = 0; t < rampLen; t++) {
+            const j = topY - t;
+            if (j < midLo || j > midHi) continue;
+            const frac = (topY - j) / rampLen;
+            const i = Math.round(myHole + (rivalX - myHole) * frac);
+            for (let di = -2; di <= 2; di++) {
+                pushThreat(i + di, j);
+            }
+        }
+    }
+
+    return threats;
+}
+
+export function hasOwnStreamThreat(
+    sim: SplashSim,
+    myColor: number,
+    myHole: number,
+    halfWidth: number
+): boolean {
+    return collectOwnStreamThreats(sim, myColor, myHole, halfWidth).length > 0;
+}
+
+function eraseOwnStreamThreat(
+    state: SplashState,
+    sim: SplashSim,
+    slotIndex: number,
+    cfg: AiDifficultyConfig
+): void {
+    const color = colorIndexForSlot(state, slotIndex);
+    const myHole = sim.holeCenters[color];
+    if (myHole === undefined) {
+        throw new Error(`Missing hole center for color ${color}`);
+    }
+    const threats = collectOwnStreamThreats(sim, color, myHole, cfg.catchLipHalfWidth);
+    const cells = threats.slice(0, cfg.cellsPerTick);
+    applyPaintToSim(state, sim, slotIndex, 'destroy', cells);
+}
+
+export function processSplashAI(state: SplashState, sim: SplashSim): void {
     for (const player of state.players) {
         if (!player.isAI || state.phase !== 'playing') continue;
         if (!player.difficulty) {
@@ -91,21 +173,25 @@ export function processSplashAI(state: SplashState, sim: SplashSim): void {
             throw new Error(`Unknown AI difficulty: ${player.difficulty}`);
         }
 
+        const color = colorIndexForSlot(state, player.slotIndex);
+        const builderId = color + 1;
+        const ownOccupancy = countOwnOccupancy(sim, builderId);
+
         const seat = state.seats.find(s => s.slotIndex === player.slotIndex);
         const key = seatKey(state.gameId, player.slotIndex);
         let rs = rebuildState.get(key);
         if (!rs) {
-            rs = { cooldownUntil: 0, lastOccupancy: totalOccupancy, rampOffset: 0, rampPhase: 0 };
+            rs = { cooldownUntil: 0, lastOwnOccupancy: ownOccupancy, rampOffset: 0, rampPhase: 0 };
             rebuildState.set(key, rs);
         }
 
-        // Detect occupancy drop (player destroyed AI cells) → start cooldown + pick new ramp jitter.
-        if (totalOccupancy < rs.lastOccupancy && cfg.rebuildCooldownTicks > 0) {
+        // Only pause when the AI's own walls were erased — not when anyone destroys anything.
+        if (ownOccupancy < rs.lastOwnOccupancy && cfg.rebuildCooldownTicks > 0) {
             rs.cooldownUntil = state.tick + cfg.rebuildCooldownTicks;
             rs.rampOffset = Math.round((nextStateRandom(state) * 2 - 1) * cfg.rampJitter);
             rs.rampPhase = Math.floor(nextStateRandom(state) * 1024);
         }
-        rs.lastOccupancy = totalOccupancy;
+        rs.lastOwnOccupancy = ownOccupancy;
 
         // During cooldown, hide the indicator and skip painting.
         if (state.tick < rs.cooldownUntil) {
@@ -126,6 +212,17 @@ export function processSplashAI(state: SplashState, sim: SplashSim): void {
         if (cfg.rampJitter > 0 && state.tick % 40 === 0) {
             rs.rampOffset = Math.round((nextStateRandom(state) * 2 - 1) * cfg.rampJitter);
             rs.rampPhase = Math.floor(nextStateRandom(state) * 1024);
+        }
+
+        if (cfg.defendOwnStream) {
+            const myHole = sim.holeCenters[color];
+            if (myHole === undefined) {
+                throw new Error(`Missing hole center for color ${color}`);
+            }
+            if (hasOwnStreamThreat(sim, color, myHole, cfg.catchLipHalfWidth)) {
+                eraseOwnStreamThreat(state, sim, player.slotIndex, cfg);
+                continue;
+            }
         }
 
         const destroy = nextStateRandom(state) < cfg.destroyChance;
@@ -161,6 +258,81 @@ function defendColumn(
     applyPaintToSim(state, sim, slotIndex, 'build', cells);
 }
 
+function spineXAt(
+    fromX: number,
+    myHole: number,
+    safeRampOffset: number,
+    topY: number,
+    rampLen: number,
+    j: number
+): number {
+    const frac = (topY - j) / rampLen;
+    return Math.round(fromX + safeRampOffset * (1 - frac) + (myHole - fromX) * frac);
+}
+
+/**
+ * Hard path: enumerate the full catch lip + sealed diagonal, then paint empty
+ * cells top-first so the divert wall stays continuous (no leaky dashed spine).
+ */
+function buildSealedStealRamp(
+    state: SplashState,
+    sim: SplashSim,
+    slotIndex: number,
+    cfg: AiDifficultyConfig,
+    fromX: number,
+    myHole: number,
+    safeRampOffset: number,
+    rampSide: number
+): void {
+    const n = sim.params.n;
+    const { topY, bottomY, rampLen } = rampBand(n);
+    const ordered: number[] = [];
+    const seen = new Set<number>();
+
+    const push = (i: number, j: number): void => {
+        if (!canPaintSplashCell(i, j, sim.holeCenters, n)) return;
+        const idx = cellIndex(i, j, n);
+        if (seen.has(idx)) return;
+        seen.add(idx);
+        ordered.push(idx);
+    };
+
+    const lip = cfg.catchLipHalfWidth;
+    for (let dx = -lip; dx <= lip; dx++) {
+        push(fromX + dx + safeRampOffset, topY);
+    }
+    const lip2 = Math.max(0, lip - 1);
+    for (let dx = -lip2; dx <= lip2; dx++) {
+        push(fromX + dx + safeRampOffset, topY - 1);
+    }
+    // Third lip row seals overflow over the catch shelf.
+    const lip3 = Math.max(0, lip - 2);
+    for (let dx = -lip3; dx <= lip3; dx++) {
+        push(fromX + dx + safeRampOffset, topY - 2);
+    }
+
+    let prevI = spineXAt(fromX, myHole, safeRampOffset, topY, rampLen, topY);
+    for (let j = topY; j >= bottomY; j--) {
+        const i = spineXAt(fromX, myHole, safeRampOffset, topY, rampLen, j);
+        push(i, j);
+        for (let w = 1; w <= cfg.rampHalfWidth; w++) {
+            push(i - rampSide * w, j);
+        }
+        // Seal diagonal staircase corners between consecutive spine cells.
+        if (i !== prevI) {
+            push(i, j + 1);
+            push(prevI, j);
+        }
+        prevI = i;
+    }
+
+    const empty: number[] = [];
+    for (const idx of ordered) {
+        if (!isSolid(sim.occupancy[idx]!)) empty.push(idx);
+    }
+    applyPaintToSim(state, sim, slotIndex, 'build', empty.slice(0, cfg.cellsPerTick));
+}
+
 function buildDiagonalSteal(
     state: SplashState,
     sim: SplashSim,
@@ -187,12 +359,27 @@ function buildDiagonalSteal(
     if (fromX === undefined) {
         throw new Error(`Missing hole center for target ${targetSpigot}`);
     }
-    const cells: number[] = [];
-    const seen = new Set<number>();
     const { topY, rampLen } = rampBand(n);
     const rampSide = Math.sign(myHole - fromX) || 1;
     // Never shift the catch point toward our own stream side (prevents self-sabotage).
     const safeRampOffset = rampSide > 0 ? Math.min(0, rampOffset) : Math.max(0, rampOffset);
+
+    if (cfg.sealStealRamp) {
+        buildSealedStealRamp(
+            state,
+            sim,
+            slotIndex,
+            cfg,
+            fromX,
+            myHole,
+            safeRampOffset,
+            rampSide
+        );
+        return;
+    }
+
+    const cells: number[] = [];
+    const seen = new Set<number>();
     const pushUnique = (i: number, j: number): void => {
         if (!canPaintSplashCell(i, j, sim.holeCenters, n)) return;
         const idx = cellIndex(i, j, n);
@@ -213,9 +400,7 @@ function buildDiagonalSteal(
     for (let k = 0; k < cfg.cellsPerTick; k++) {
         const t = (state.tick + rampPhase + k) % rampLen;
         const j = topY - t;
-        // fromX (opponent spigot) is at the top; myHole is at the bottom
-        const frac = (topY - j) / rampLen;
-        const i = Math.round(fromX + safeRampOffset * (1 - frac) + (myHole - fromX) * frac);
+        const i = spineXAt(fromX, myHole, safeRampOffset, topY, rampLen, j);
         pushUnique(i, j);
         for (let w = 1; w <= cfg.rampHalfWidth; w++) {
             pushUnique(i - rampSide * w, j);

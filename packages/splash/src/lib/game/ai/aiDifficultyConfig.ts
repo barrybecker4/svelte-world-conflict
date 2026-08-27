@@ -15,6 +15,13 @@ export interface AiDifficultyConfig {
     cycleRivalTargets: boolean;
     /** Destroy along the divert corridor instead of near-hole scatter. */
     eraseDivertCorridor: boolean;
+    /** Clear foreign walls under own spigot before stealing. */
+    defendOwnStream: boolean;
+    /**
+     * Fill empty cells along a continuous sealed ramp (top-first) instead of
+     * sparsely sampling spine points — prevents leaky dashed diagonals.
+     */
+    sealStealRamp: boolean;
 }
 
 export const DIFFICULTY: Record<'easy' | 'medium' | 'hard', AiDifficultyConfig> = {
@@ -28,7 +35,9 @@ export const DIFFICULTY: Record<'easy' | 'medium' | 'hard', AiDifficultyConfig> 
         catchLipHalfWidth: 1,
         rampHalfWidth: 0,
         cycleRivalTargets: false,
-        eraseDivertCorridor: false
+        eraseDivertCorridor: false,
+        defendOwnStream: false,
+        sealStealRamp: false
     },
     medium: {
         paintChance: 0.55,
@@ -40,18 +49,22 @@ export const DIFFICULTY: Record<'easy' | 'medium' | 'hard', AiDifficultyConfig> 
         catchLipHalfWidth: 2,
         rampHalfWidth: 1,
         cycleRivalTargets: false,
-        eraseDivertCorridor: false
+        eraseDivertCorridor: false,
+        defendOwnStream: false,
+        sealStealRamp: false
     },
     hard: {
-        paintChance: 0.9,
-        destroyChance: 0.3,
-        cellsPerTick: 8,
+        paintChance: 1,
+        destroyChance: 0.12,
+        cellsPerTick: 14,
         preferSteal: true,
         rebuildCooldownTicks: 8,
-        rampJitter: 2,
-        catchLipHalfWidth: 3,
-        rampHalfWidth: 2,
+        rampJitter: 0,
+        catchLipHalfWidth: 4,
+        rampHalfWidth: 3,
         cycleRivalTargets: true,
-        eraseDivertCorridor: true
+        eraseDivertCorridor: true,
+        defendOwnStream: true,
+        sealStealRamp: true
     }
 };

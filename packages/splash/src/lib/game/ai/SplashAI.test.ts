@@ -5,7 +5,7 @@ import { DIFFICULTY } from '$lib/game/ai/aiDifficultyConfig';
 import { clearHostSim, ensureHostSim } from '$lib/game/simulation/simHost';
 import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
-import { cellIndex } from '$lib/mpm/occupancy';
+import { cellIndex, isSolid } from '$lib/mpm/occupancy';
 import { canPaintSplashCell } from '$lib/game/simulation/paintOccupancy';
 import type { Player } from '$lib/game/entities/gameTypes';
 
@@ -144,7 +144,7 @@ describe('SplashAI', () => {
         const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
         let farLip = false;
         let nearestLip = false;
-        for (let dx = -3; dx <= 3; dx++) {
+        for (let dx = -4; dx <= 4; dx++) {
             const farIdx = cellIndex(far + dx, topY, n);
             const nearIdx = cellIndex(nearest + dx, topY, n);
             if (sim.occupancy[farIdx]) farLip = true;
@@ -152,6 +152,60 @@ describe('SplashAI', () => {
         }
         expect(farLip).toBe(true);
         expect(nearestLip).toBe(false);
+        clearHostSim(state);
+    });
+
+    it('hard sealed ramp fills a continuous spine without large gaps', () => {
+        Object.assign(DIFFICULTY.hard, {
+            paintChance: 1,
+            destroyChance: 0,
+            rampJitter: 0,
+            cycleRivalTargets: false,
+            cellsPerTick: 20
+        });
+
+        const players: Player[] = [
+            ai(0, 'HardCPU', '#51B8FF', 'hard'),
+            human(1, 'B', '#FF6B6B')
+        ];
+        const state = createInitialState('ai-sealed-ramp', players, { matchMinutes: 1 });
+        state.phase = 'playing';
+        state.rngState = 1;
+        const sim = ensureHostSim(state);
+        const n = sim.params.n;
+        const myHole = sim.holeCenters[0]!;
+        const fromX = sim.holeCenters[1]!;
+        const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+        const bottomY = 4;
+        const rampLen = Math.max(1, topY - bottomY);
+
+        for (let t = 0; t < 40; t++) {
+            state.tick = t;
+            const seat = state.seats.find(s => s.slotIndex === 0)!;
+            seat.power = SPLASH_CONSTANTS.POWER_MAX;
+            processSplashAI(state, sim);
+        }
+
+        let spineSolid = 0;
+        let spinePaintable = 0;
+        let maxGap = 0;
+        let gap = 0;
+        for (let j = topY; j >= bottomY; j--) {
+            const frac = (topY - j) / rampLen;
+            const i = Math.round(fromX + (myHole - fromX) * frac);
+            if (!canPaintSplashCell(i, j, sim.holeCenters, n)) continue;
+            spinePaintable++;
+            if (isSolid(sim.occupancy[cellIndex(i, j, n)]!)) {
+                spineSolid++;
+                gap = 0;
+            } else {
+                gap++;
+                if (gap > maxGap) maxGap = gap;
+            }
+        }
+        expect(spinePaintable).toBeGreaterThan(20);
+        expect(spineSolid / spinePaintable).toBeGreaterThan(0.85);
+        expect(maxGap).toBeLessThanOrEqual(2);
         clearHostSim(state);
     });
 
@@ -183,12 +237,13 @@ describe('SplashAI', () => {
         const midI = Math.round(fromX + (myHole - fromX) * frac);
         expect(canPaintSplashCell(midI, midJ, sim.holeCenters, n)).toBe(true);
         const planted = cellIndex(midI, midJ, n);
-        sim.occupancy[planted] = 1;
+        // Foreign owner (human color 1 → builder id 2). Mid-corridor cell is also on the
+        // own-stream diagonal, so hard may clear it via defend-first or corridor erase.
+        sim.occupancy[planted] = 2;
 
-        // Retry a few rng seeds until corridor sample hits the planted cell.
         let cleared = false;
         for (let seed = 1; seed <= 80 && !cleared; seed++) {
-            sim.occupancy[planted] = 1;
+            sim.occupancy[planted] = 2;
             state.rngState = seed;
             const seat = state.seats.find(s => s.slotIndex === 0)!;
             seat.power = SPLASH_CONSTANTS.POWER_MAX;
@@ -196,6 +251,142 @@ describe('SplashAI', () => {
             if (sim.occupancy[planted] === 0) cleared = true;
         }
         expect(cleared).toBe(true);
+        clearHostSim(state);
+    });
+
+    it('hard clears foreign lip under its own spigot', () => {
+        Object.assign(DIFFICULTY.hard, {
+            paintChance: 1,
+            destroyChance: 0,
+            rampJitter: 0
+        });
+
+        const players: Player[] = [
+            ai(0, 'HardCPU', '#51B8FF', 'hard'),
+            human(1, 'B', '#FF6B6B')
+        ];
+        const state = createInitialState('ai-defend-lip', players, { matchMinutes: 1 });
+        state.phase = 'playing';
+        state.rngState = 1;
+        state.tick = 0;
+        const sim = ensureHostSim(state);
+        const n = sim.params.n;
+        const myHole = sim.holeCenters[0]!;
+        const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+        const planted = cellIndex(myHole, topY, n);
+        expect(canPaintSplashCell(myHole, topY, sim.holeCenters, n)).toBe(true);
+        sim.occupancy[planted] = 2; // human builder
+
+        const seat = state.seats.find(s => s.slotIndex === 0)!;
+        seat.power = SPLASH_CONSTANTS.POWER_MAX;
+        processSplashAI(state, sim);
+
+        expect(sim.occupancy[planted]).toBe(0);
+        expect(seat.paintIndicator.active).toBe(true);
+        expect(seat.paintIndicator.mode).toBe('destroy');
+        clearHostSim(state);
+    });
+
+    it('hard steals when own stream band is clean', () => {
+        Object.assign(DIFFICULTY.hard, {
+            paintChance: 1,
+            destroyChance: 0,
+            rampJitter: 0,
+            cycleRivalTargets: false
+        });
+
+        const players: Player[] = [
+            ai(0, 'HardCPU', '#51B8FF', 'hard'),
+            human(1, 'B', '#FF6B6B'),
+            human(2, 'C', '#7CFF6B')
+        ];
+        const state = createInitialState('ai-steal-clean', players, { matchMinutes: 1 });
+        state.phase = 'playing';
+        state.rngState = 1;
+        state.tick = 0;
+        const sim = ensureHostSim(state);
+        const n = sim.params.n;
+        const nearest = sim.holeCenters[1]!;
+
+        processSplashAI(state, sim);
+
+        const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+        let nearLip = false;
+        for (let dx = -4; dx <= 4; dx++) {
+            if (sim.occupancy[cellIndex(nearest + dx, topY, n)]) nearLip = true;
+        }
+        expect(nearLip).toBe(true);
+        clearHostSim(state);
+    });
+
+    it('destroying foreign walls does not start rebuild cooldown', () => {
+        Object.assign(DIFFICULTY.hard, {
+            paintChance: 1,
+            destroyChance: 0,
+            rampJitter: 0,
+            cycleRivalTargets: false,
+            rebuildCooldownTicks: 8
+        });
+
+        const players: Player[] = [
+            ai(0, 'HardCPU', '#51B8FF', 'hard'),
+            human(1, 'B', '#FF6B6B')
+        ];
+        const state = createInitialState('ai-no-self-pause', players, { matchMinutes: 1 });
+        state.phase = 'playing';
+        state.rngState = 1;
+        state.tick = 0;
+        const sim = ensureHostSim(state);
+        const n = sim.params.n;
+        const myHole = sim.holeCenters[0]!;
+        const rival = sim.holeCenters[1]!;
+        const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+        const threat = cellIndex(myHole, topY, n);
+        sim.occupancy[threat] = 2;
+
+        const seat = state.seats.find(s => s.slotIndex === 0)!;
+        seat.power = SPLASH_CONSTANTS.POWER_MAX;
+        processSplashAI(state, sim);
+        expect(sim.occupancy[threat]).toBe(0);
+
+        // Next tick must still paint (steal), not sit in rebuild cooldown from the erase.
+        state.tick = 1;
+        seat.power = SPLASH_CONSTANTS.POWER_MAX;
+        processSplashAI(state, sim);
+
+        let rivalLip = false;
+        for (let dx = -4; dx <= 4; dx++) {
+            if (sim.occupancy[cellIndex(rival + dx, topY, n)]) rivalLip = true;
+        }
+        expect(rivalLip).toBe(true);
+        clearHostSim(state);
+    });
+
+    it('medium does not clear foreign walls under its own spigot', () => {
+        Object.assign(DIFFICULTY.medium, {
+            paintChance: 1,
+            destroyChance: 0,
+            rampJitter: 0
+        });
+
+        const players: Player[] = [
+            ai(0, 'MedCPU', '#51B8FF', 'medium'),
+            human(1, 'B', '#FF6B6B')
+        ];
+        const state = createInitialState('ai-medium-no-defend', players, { matchMinutes: 1 });
+        state.phase = 'playing';
+        state.rngState = 1;
+        state.tick = 0;
+        const sim = ensureHostSim(state);
+        const n = sim.params.n;
+        const myHole = sim.holeCenters[0]!;
+        const topY = n - SPLASH_CONSTANTS.TOP_GUTTER_CELLS - 3;
+        const planted = cellIndex(myHole, topY, n);
+        sim.occupancy[planted] = 2;
+
+        processSplashAI(state, sim);
+
+        expect(sim.occupancy[planted]).toBe(2);
         clearHostSim(state);
     });
 
