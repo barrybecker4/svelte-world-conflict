@@ -29,6 +29,11 @@ export interface SoupView {
     x: ArrayLike<number>;
     y: ArrayLike<number>;
     color: ArrayLike<number>;
+    /**
+     * Optional physics Y for occupancy occlusion. When display `y` is warped for
+     * hole mouths, pass the real sim Y here so walls still block correctly.
+     */
+    occlusionY?: ArrayLike<number>;
 }
 
 export interface Rgb {
@@ -79,7 +84,7 @@ export function depositColoredKernels(
     for (let i = 0; i < soup.count; i++) {
         const rgb = palette[soup.color[i]! % palLen] ?? DEFAULT_WATER_COLOR;
         const gx = soup.x[i]! * gridN;
-        const gy = soup.y[i]! * gridN;
+        const gy = (soup.occlusionY?.[i] ?? soup.y[i]!) * gridN;
         const x = soup.x[i]! * width;
         const y = (1 - soup.y[i]!) * height;
         const x0 = Math.max(0, Math.floor(x - radius));

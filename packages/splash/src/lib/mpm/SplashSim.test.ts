@@ -33,6 +33,85 @@ describe('SplashSim', () => {
         expect(steal).toBeLessThanOrEqual(own);
     });
 
+    it('keeps drain throughput with emit so the floor does not flood', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 11,
+            params: {
+                maxParticles: 2500,
+                emitPerColorPerSec: 70,
+                drainPerColorPerSec: 70,
+                spawnSpeed: 8
+            }
+        });
+        for (let t = 0; t < 120; t++) sim.stepTick(0.1);
+        // ~12s at 70/s → ~840 emitted; matching drain should leave only in-flight stream.
+        expect(sim.ownDrainedByColor[0]!).toBeGreaterThan(400);
+        expect(sim.count).toBeLessThan(450);
+        const n = sim.params.n;
+        let deepPool = 0;
+        for (let p = 0; p < sim.count; p++) {
+            const j = Math.floor(sim.posY[p]! * n);
+            if (j >= 2 && j <= 18) deepPool++;
+        }
+        expect(deepPool).toBeLessThan(250);
+    }, 15000);
+
+    it('lets soup fall into a hole mouth instead of resting on an invisible floor', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 3,
+            params: {
+                maxParticles: 20,
+                emitPerColorPerSec: 0,
+                drainPerColorPerSec: 0,
+                spawnSpeed: 8
+            }
+        });
+        const n = sim.params.n;
+        const cx = sim.holeCenters[0]!;
+        sim.count = 1;
+        sim.posX[0] = (cx + 0.5) / n;
+        sim.posY[0] = 3.5 / n;
+        sim.velX[0] = 0;
+        sim.velY[0] = -20;
+        sim.Jp[0] = 1;
+        sim.color[0] = 0;
+        sim.age[0] = 0;
+        for (let t = 0; t < 40; t++) sim.stepTick(0.1);
+        expect(sim.count).toBe(1);
+        expect(sim.posY[0]!).toBeLessThan(1 / n);
+    });
+
+    it('keeps soup on the solid floor outside hole mouths', () => {
+        const sim = new SplashSim({
+            colorCount: 1,
+            seed: 3,
+            params: {
+                maxParticles: 20,
+                emitPerColorPerSec: 0,
+                drainPerColorPerSec: 0,
+                spawnSpeed: 8
+            }
+        });
+        const n = sim.params.n;
+        const cx = sim.holeCenters[0]!;
+        const holeR = sim.params.holeRadiusCells;
+        const solidI = Math.min(n - sim.params.gutterCells - 1, cx + holeR + 3);
+        sim.count = 1;
+        sim.posX[0] = (solidI + 0.5) / n;
+        sim.posY[0] = 3.5 / n;
+        sim.velX[0] = 0;
+        sim.velY[0] = -20;
+        sim.Jp[0] = 1;
+        sim.color[0] = 0;
+        sim.age[0] = 0;
+        for (let t = 0; t < 40; t++) sim.stepTick(0.1);
+        expect(sim.count).toBe(1);
+        expect(sim.posY[0]!).toBeGreaterThanOrEqual(sim.params.boundary * 0.95);
+        expect(isHoleMouth(solidI, 0, sim.holeCenters, holeR)).toBe(false);
+    });
+
     it('keeps mid-air streams coherent (no explosion)', () => {
         const sim = new SplashSim({
             colorCount: 2,
@@ -704,24 +783,43 @@ describe('SplashSim', () => {
             seed: 3,
             params: {
                 maxParticles: 800,
-                emitPerColorPerSec: 70,
+                emitPerColorPerSec: 0,
                 drainPerColorPerSec: 0,
-                spawnSpeed: 3,
                 dynamicViscosity: 0
             }
         });
         const n = sim.params.n;
-        for (let j = 0; j < n; j++) sim.stampCell(4, j, 1);
-        for (let i = 4; i < 22; i++) sim.stampCell(i, 4, 1);
-        for (let t = 0; t < 80; t++) sim.stepTick(0.1);
+        const side = sim.params.gutterCells;
+        const wallI = 22;
+        const floor = 4;
+        // Seal floor to the gutter so the pile cannot crawl underneath.
+        for (let j = floor; j < n - sim.params.topGutterCells; j++) sim.stampCell(wallI, j, 1);
+        for (let i = side; i <= wallI; i++) sim.stampCell(i, floor, 1);
+        let p = 0;
+        for (let row = 0; row < 8; row++) {
+            for (let col = 0; col < 10; col++) {
+                sim.posX[p] = (side + 1.5 + col * 0.95) / n;
+                sim.posY[p] = (floor + 1.5 + row * 0.95) / n;
+                sim.velX[p] = 0;
+                sim.velY[p] = 0;
+                sim.Jp[p] = 1;
+                sim.color[p] = 0;
+                sim.age[p] = 0;
+                p++;
+            }
+        }
+        sim.count = p;
+        for (let t = 0; t < 50; t++) sim.stepTick(0.1);
 
         const rest = sim.params.contactRestCells / n;
         const xs: number[] = [];
         const ys: number[] = [];
-        for (let p = 0; p < sim.count; p++) {
-            if (sim.posX[p]! >= 0.28 || sim.posY[p]! >= 0.28) continue;
-            xs.push(sim.posX[p]!);
-            ys.push(sim.posY[p]!);
+        for (let i = 0; i < sim.count; i++) {
+            const xi = Math.floor(sim.posX[i]! * n);
+            const yj = Math.floor(sim.posY[i]! * n);
+            if (xi <= side || xi >= wallI || yj <= floor) continue;
+            xs.push(sim.posX[i]!);
+            ys.push(sim.posY[i]!);
         }
         expect(xs.length).toBeGreaterThan(40);
         const dists: number[] = [];
@@ -817,7 +915,7 @@ describe('SplashSim', () => {
         // Plant one opponent particle (color 1) in hole 0.
         sim.count = 1;
         sim.posX[0] = (hole0 + 0.5) / n;
-        sim.posY[0] = 0.02;
+        sim.posY[0] = 0.5 / n;
         sim.velX[0] = 0;
         sim.velY[0] = 0;
         sim.Jp[0] = 1;
@@ -847,7 +945,7 @@ describe('SplashSim', () => {
         const hole0 = sim.holeCenters[0]!;
         sim.count = 1;
         sim.posX[0] = (hole0 + 0.5) / n;
-        sim.posY[0] = 0.02;
+        sim.posY[0] = 0.5 / n;
         sim.velX[0] = 0;
         sim.velY[0] = 0;
         sim.Jp[0] = 1;

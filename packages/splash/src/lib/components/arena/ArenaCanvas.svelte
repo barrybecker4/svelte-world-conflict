@@ -19,6 +19,13 @@
     } from '$lib/game/rendering/playerVisuals';
     import { drawOwnedOccupancy } from '$lib/game/rendering/occupancyRender';
     import {
+        floorBand,
+        fluidRenderHeight,
+        holeFloorGaps,
+        warpSoupYForHoleDisplay
+    } from '$lib/game/rendering/arenaFloor';
+    import { isHoleColumnX } from '$lib/mpm/holeMouth';
+    import {
         drawPaintIndicators,
         visiblePaintIndicators
     } from '$lib/game/rendering/paintIndicators';
@@ -171,16 +178,10 @@
         const spigotHalf = SPLASH_CONSTANTS.SPIGOT_HALF_WIDTH_CELLS;
         const spigotW = spigotHalf * 2 + 1;
 
-        // Floor stays at the true bottom row; only hole gaps should pass fluid.
-        const floorH = cellH;
-        const floorY = h - floorH;
+        // Floor at the true bottom row; only hole gaps pass fluid.
+        const { floorY, floorH } = floorBand(h, n);
         const lineW = Math.max(1, cellW * 0.5);
-
-        // Compute gap regions — width matches the drain radius used by the sim.
-        const gaps = centers.map(cx => ({
-            left: (cx - holeR) * cellW,
-            right: (cx + holeR + 1) * cellW
-        }));
+        const gaps = holeFloorGaps(centers, holeR, cellW);
 
         // Draw floor solid sections (avoiding gaps) BEFORE fluid so liquid shows through gaps.
         ctx.fillStyle = '#f8fafc';
@@ -194,15 +195,24 @@
         const method = state.settings.renderMethod ?? SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default;
         if (state.fluid.soupB64 && state.fluid.particleCount > 0) {
             const soup = unpackSoupBase64(state.fluid.soupB64);
-            // Extend render height by a few cells so particles visibly enter hole gaps
-            // before the floor and drain threshold remove them.
-            const renderH = h + cellH * 3;
+            // Hole-column only: stretch MPM settle depth across the floor gap.
+            const displayY = new Float32Array(soup.count);
+            for (let i = 0; i < soup.count; i++) {
+                const inHole = isHoleColumnX(soup.x[i]!, n, centers, holeR);
+                displayY[i] = warpSoupYForHoleDisplay(soup.y[i]!, n, inHole);
+            }
             renderBuffers = renderFluid(
                 ctx,
-                soup,
+                {
+                    count: soup.count,
+                    x: soup.x,
+                    y: displayY,
+                    color: soup.color,
+                    occlusionY: soup.y
+                },
                 soupPaletteFromPlayers(state.players),
                 w,
-                renderH,
+                fluidRenderHeight(h),
                 method,
                 renderBuffers,
                 occ,

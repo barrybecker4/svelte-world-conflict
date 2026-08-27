@@ -9,6 +9,7 @@
 
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { drainHoles, emitFromSpigots, type EmitDrainState } from './emitDrain';
+import { holeFloorTopY, isHoleColumnX } from './holeMouth';
 import { clampJ, taitPressure } from './math';
 import {
     cellIndex,
@@ -480,7 +481,7 @@ export class SplashSim {
 
                 const x = i / n;
                 const y = j / n;
-                ({ vx, vy } = this.applyOuterSlip(vx, vy, x, y, boundary));
+                ({ vx, vy } = this.applyOuterSlip(vx, vy, x, y, boundary, i));
 
                 const ci = Math.min(n - 1, Math.max(0, i));
                 const cj = Math.min(n - 1, Math.max(0, j));
@@ -499,16 +500,29 @@ export class SplashSim {
         }
     }
 
+    /** True when this grid column is inside a hole mouth (soup may fall through). */
+    private isHoleColumn(i: number): boolean {
+        const r = this.params.holeRadiusCells;
+        for (const cx of this.holeCenters) {
+            const di = i - cx;
+            if (di * di <= r * r) return true;
+        }
+        return false;
+    }
+
     private applyOuterSlip(
         vx: number,
         vy: number,
         x: number,
         y: number,
-        boundary: number
+        boundary: number,
+        gridI: number
     ): { vx: number; vy: number } {
         if (x < boundary) vx = Math.max(0, vx);
         if (x > 1 - boundary) vx = Math.min(0, vx);
-        if (y < boundary) vy = Math.max(0, vy);
+        // Solid floor only outside hole mouths — otherwise soup rests on an invisible
+        // lid across the gap and never enters the drain opening.
+        if (y < boundary && !this.isHoleColumn(gridI)) vy = Math.max(0, vy);
         if (y > 1 - boundary) vy = Math.min(0, vy);
         return { vx, vy };
     }
@@ -559,6 +573,15 @@ export class SplashSim {
                 vy,
                 (i, j) => (this.sampleGridMass(i, j) > 0 ? 1 : 0)
             ));
+
+            // Pull soup down through hole mouths so it reaches drain depth
+            // (and the visible gap) instead of hovering on the floor line.
+            if (
+                py < holeFloorTopY(n) * 3 &&
+                isHoleColumnX(px, n, this.holeCenters, this.params.holeRadiusCells)
+            ) {
+                if (vy > -12) vy = Math.min(vy, -12);
+            }
 
             const speed = Math.hypot(vx, vy);
             if (speed > maxSpeed) {

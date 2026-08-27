@@ -2,6 +2,7 @@
  * Spigot emit and hole drain for Splash Soup.
  */
 
+import { holeDrainYMax } from './holeMouth';
 import type { OccupancyFlow } from './occupancy';
 
 export interface EmitDrainParams {
@@ -94,7 +95,8 @@ export function spawnParticle(state: EmitDrainState, colorIdx: number): void {
     const visc = viscosityAmount();
     const watery = (1 - visc) * (1 - visc);
     const spigotDepth = 2;
-    const xHalf = 0.45 + 2.2 * watery;
+    // Tighter jet so the stream drops more vertically from the spigot.
+    const xHalf = 0.4 + 1.8 * watery;
     const xOffset = (nextRandom() * 2 - 1) * (xHalf / n);
     const x = (cx + 0.5) / n + xOffset;
     const exitY = 1 - (spigotDepth - 0.3) / n;
@@ -102,7 +104,7 @@ export function spawnParticle(state: EmitDrainState, colorIdx: number): void {
     const p = soa.count++;
     soa.posX[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, x));
     soa.posY[p] = Math.max(0.4 / n, Math.min(1 - 0.4 / n, y));
-    soa.velX[p] = (nextRandom() - 0.5) * (0.35 + 8 * watery);
+    soa.velX[p] = (nextRandom() - 0.5) * (0.3 + 6 * watery);
     soa.velY[p] = -spawnSpeed - nextRandom() * (0.15 * spawnSpeed);
     soa.Jp[p] = 1;
     soa.C00[p] = 0;
@@ -133,13 +135,16 @@ export function emitFromSpigots(state: EmitDrainState, sliceSec: number): void {
     }
 }
 
+/**
+ * Hole-mouth helpers (drain depth, column test).
+ */
+export { holeDrainYMax, isHoleColumnX, mpmEdgeY } from './holeMouth';
+
 function particleAtHole(state: EmitDrainState, p: number): number {
     const { params, holeCenters, flow, soa } = state;
     const { n, holeRadiusCells, boundary } = params;
     const py = soa.posY[p]!;
-    // Drain close to the bottom opening so particles visibly enter hole gaps first.
-    const holeYMax = Math.max(boundary + 0.02, boundary + 1.25 / n);
-    if (py > holeYMax) return -1;
+    if (py > holeDrainYMax(n, boundary)) return -1;
 
     const { i: ci } = flow.cellAt(soa.posX[p]!, py);
     for (let h = 0; h < holeCenters.length; h++) {
