@@ -73,6 +73,8 @@ describe('reduceSplash', () => {
     it('decorateTickAction attaches soup and scores', () => {
         const state = createInitialState('t3', players(), { matchMinutes: 1 });
         state.phase = 'playing';
+        state.matchStartedAt = 1_000;
+        state.matchEndsAt = 61_000;
         state.players[0]!.stealVolume = 5;
         state.fluid.soupB64 = 'abc';
         state.sfxEvents = [{ kind: 'splash', intensity: 0.7 }];
@@ -82,6 +84,8 @@ describe('reduceSplash', () => {
         if (decorated.type === 'tickFrame') {
             expect(decorated.soupB64).toBe('abc');
             expect(decorated.stealByColor?.[0]).toBe(5);
+            expect(decorated.matchStartedAt).toBe(1_000);
+            expect(decorated.matchEndsAt).toBe(61_000);
             expect(decorated.sfxEvents).toEqual([{ kind: 'splash', intensity: 0.7 }]);
             expect(decorated.paintIndicators?.[1]).toEqual({
                 cell: 99,
@@ -106,7 +110,9 @@ describe('reduceSplash', () => {
                 { cell: 0, mode: 'build', active: false },
                 { cell: 55, mode: 'build', active: true }
             ],
-            phase: 'playing'
+            phase: 'playing',
+            matchStartedAt: 2_000,
+            matchEndsAt: 62_000
         });
         expect(state.players[0]!.stealVolume).toBe(9);
         expect(state.seats[0]!.power).toBe(80);
@@ -115,6 +121,8 @@ describe('reduceSplash', () => {
             mode: 'build',
             active: true
         });
+        expect(state.matchStartedAt).toBe(2_000);
+        expect(state.matchEndsAt).toBe(62_000);
     });
 
     it('resolves winners by steal then own-drained', () => {

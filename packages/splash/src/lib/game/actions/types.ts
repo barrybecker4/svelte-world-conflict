@@ -17,6 +17,8 @@ export type SplashAction =
               active: boolean;
           }>;
           phase?: 'countdown' | 'playing' | 'finished';
+          matchStartedAt?: number | null;
+          matchEndsAt?: number | null;
           winnerSlotIndices?: number[];
           /** Host-authored fluid SFX cues for this tick. */
           sfxEvents?: SfxEvent[];

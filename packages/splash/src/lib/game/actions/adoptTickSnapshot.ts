@@ -3,10 +3,16 @@ import type { SplashState } from '$lib/game/entities/gameTypes';
 
 type TickFrameAction = Extract<SplashAction, { type: 'tickFrame' }>;
 
-/** Room clients: adopt host soup snapshot. No local countdown clock. */
+/** Room clients: adopt host soup snapshot (incl. match clock). */
 export function adoptTickSnapshot(state: SplashState, action: TickFrameAction): void {
     if (action.phase) {
         state.phase = action.phase;
+    }
+    if (action.matchStartedAt !== undefined) {
+        state.matchStartedAt = action.matchStartedAt;
+    }
+    if (action.matchEndsAt !== undefined) {
+        state.matchEndsAt = action.matchEndsAt;
     }
 
     if (action.soupB64 != null) {
