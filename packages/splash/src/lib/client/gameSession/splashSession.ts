@@ -1,5 +1,5 @@
 import type { GamePhase } from '$lib/game/constants/gameConstants';
-import type { SplashState } from '$lib/game/entities/gameTypes';
+import type { SfxEvent, SplashState } from '$lib/game/entities/gameTypes';
 
 /** Splash has no respawn/spectate — humans always paint during play. */
 export function isPlayerSpectating(_localSlotIndex: number | null, _phase?: GamePhase): boolean {
@@ -28,6 +28,7 @@ export function formatMatchClock(matchEndsAt: number | null, now = Date.now()): 
 
 export interface StateUpdateEffects {
     justFinished: boolean;
+    sfxEvents: SfxEvent[];
 }
 
 export function computeStateUpdateEffects(
@@ -35,6 +36,7 @@ export function computeStateUpdateEffects(
     newState: SplashState
 ): StateUpdateEffects {
     return {
-        justFinished: newState.phase === 'finished' && prevState.phase !== 'finished'
+        justFinished: newState.phase === 'finished' && prevState.phase !== 'finished',
+        sfxEvents: newState.sfxEvents?.length ? [...newState.sfxEvents] : []
     };
 }

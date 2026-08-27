@@ -240,6 +240,16 @@
         saveLastGameplaySettings(state.settings);
     }
 
+    function playSfxEvents(events: import('$lib/game/entities/gameTypes').SfxEvent[]) {
+        for (const ev of events) {
+            if (ev.kind === 'splash') {
+                audioSystem.playScaled(SOUNDS.SPLASH, ev.intensity);
+            } else if (ev.kind === 'flow') {
+                audioSystem.playScaled(SOUNDS.FLOW, ev.intensity);
+            }
+        }
+    }
+
     function handleAuthoritativeUpdate(newState: SplashState, prev: SplashState | null) {
         latestState = newState;
         stealFeedback.observe(newState);
@@ -251,8 +261,10 @@
             return;
         }
         const effects = computeStateUpdateEffects(prev, newState);
+        playSfxEvents(effects.sfxEvents);
         if (effects.justFinished) {
             rememberMatchSettings(newState);
+            audioSystem.stopFlowLoop();
             scheduleResultOverlay();
         }
     }
@@ -269,6 +281,7 @@
         }
 
         await audioSystem.enable();
+        void audioSystem.preloadWaterSamples();
 
         if (initialState.phase === 'finished') {
             rememberMatchSettings(initialState);
@@ -341,6 +354,7 @@
         if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
         localSession?.destroy();
         matchSession?.destroy();
+        audioSystem.stopFlowLoop();
     });
 
     function handleNewGame() {

@@ -1,4 +1,5 @@
 import type { PaintMode } from '$lib/game/constants/gameConstants';
+import type { SfxEvent } from '$lib/game/entities/gameTypes';
 
 export type SplashAction =
     | {
@@ -17,6 +18,8 @@ export type SplashAction =
           }>;
           phase?: 'countdown' | 'playing' | 'finished';
           winnerSlotIndices?: number[];
+          /** Host-authored fluid SFX cues for this tick. */
+          sfxEvents?: SfxEvent[];
       }
     | { type: 'paint'; slotIndex: number; mode: PaintMode; cells: number[] }
     | { type: 'setPaintMode'; slotIndex: number; mode: PaintMode }

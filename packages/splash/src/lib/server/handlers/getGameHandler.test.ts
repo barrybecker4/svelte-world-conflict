@@ -65,6 +65,7 @@ function active(playMode: 'local' | 'room'): GameRecord {
             countdownEndsAt: null,
             winnerSlotIndices: [],
             fluid: { soupB64: '', occupancyB64: '', particleCount: 0 },
+            sfxEvents: [],
             rngSeed: 1,
             rngState: 1
         }

@@ -107,6 +107,7 @@ function createSplashState(
         countdownEndsAt: now + SPLASH_CONSTANTS.COUNTDOWN_SECONDS * 1000,
         winnerSlotIndices: [],
         fluid: emptyFluid(settings.gridN),
+        sfxEvents: [],
         rngSeed: seed,
         rngState: seed
     };

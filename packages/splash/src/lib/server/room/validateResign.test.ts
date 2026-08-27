@@ -55,6 +55,7 @@ function record(phase: SplashState['phase'], withPlayer = true): GameRecord {
             countdownEndsAt: null,
             winnerSlotIndices: [],
             fluid: { soupB64: '', occupancyB64: '', particleCount: 0 },
+            sfxEvents: [],
             rngSeed: 1,
             rngState: 1
         }

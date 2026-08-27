@@ -77,7 +77,18 @@ export const SPLASH_CONSTANTS = {
     INPUT_SEND_INTERVAL_MS: 50,
 
     /** Per-slot identity colors (hex). Soup uses each active player's color in compact order. */
-    PLAYER_COLORS: ['#51B8FF', '#FF6B6B', '#7CFF6B', '#FFD56B'] as const
+    PLAYER_COLORS: ['#51B8FF', '#FF6B6B', '#7CFF6B', '#FFD56B'] as const,
+
+    /** Wall-impact speed below this is ignored for splash SFX (unit-square / sim-sec). */
+    SPLASH_SFX_MIN_IMPACT: 3.5,
+    /** Minimum hard wall hits in a tick before a glob splash one-shot fires. */
+    SPLASH_SFX_MIN_HITS: 18,
+    /** Single-particle impact that maps to full splash intensity. */
+    SPLASH_SFX_FULL_IMPACT: 28,
+    /** Sum of wall impacts that maps to full splash intensity (cluster energy). */
+    SPLASH_SFX_FULL_ENERGY: 220,
+    /** Mean particle speed that maps to full flow-bed volume. */
+    FLOW_SFX_FULL_SPEED: 12
 } as const;
 
 /**

@@ -7,6 +7,7 @@ import {
     ensureHostSim,
     syncScoresFromSim
 } from '$lib/game/simulation/simHost';
+import { sfxEventsFromAudioMetrics } from '$lib/game/simulation/sfxFromMetrics';
 import { resolveWinners } from '$lib/game/simulation/winCondition';
 
 function rechargePower(state: SplashState, dt: number): void {
@@ -19,6 +20,8 @@ function rechargePower(state: SplashState, dt: number): void {
 }
 
 export function simulateHostTick(state: SplashState, nowMs: number): void {
+    state.sfxEvents = [];
+
     if (state.phase === 'countdown') {
         if (state.countdownEndsAt != null && nowMs >= state.countdownEndsAt) {
             state.phase = 'playing';
@@ -45,12 +48,14 @@ export function simulateHostTick(state: SplashState, nowMs: number): void {
         occupancyB64: packed.occupancyB64,
         particleCount: packed.particleCount
     };
+    state.sfxEvents = sfxEventsFromAudioMetrics(sim.audioMetrics());
 
     state.tick += 1;
 
     if (state.matchEndsAt != null && nowMs >= state.matchEndsAt) {
         state.phase = 'finished';
         state.winnerSlotIndices = resolveWinners(state);
+        state.sfxEvents = [];
         clearHostSim(state);
     }
 }

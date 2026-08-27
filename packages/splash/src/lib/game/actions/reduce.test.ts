@@ -75,12 +75,14 @@ describe('reduceSplash', () => {
         state.phase = 'playing';
         state.players[0]!.stealVolume = 5;
         state.fluid.soupB64 = 'abc';
+        state.sfxEvents = [{ kind: 'splash', intensity: 0.7 }];
         state.seats[1]!.paintIndicator = { cell: 99, mode: 'destroy', active: true };
         const decorated = decorateSplashTickAction(state, { type: 'tickFrame' });
         expect(decorated.type).toBe('tickFrame');
         if (decorated.type === 'tickFrame') {
             expect(decorated.soupB64).toBe('abc');
             expect(decorated.stealByColor?.[0]).toBe(5);
+            expect(decorated.sfxEvents).toEqual([{ kind: 'splash', intensity: 0.7 }]);
             expect(decorated.paintIndicators?.[1]).toEqual({
                 cell: 99,
                 mode: 'destroy',

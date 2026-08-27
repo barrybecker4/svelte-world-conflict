@@ -82,5 +82,9 @@ export function adoptTickSnapshot(state: SplashState, action: TickFrameAction): 
         state.winnerSlotIndices = action.winnerSlotIndices;
     }
 
+    state.sfxEvents = action.sfxEvents?.length
+        ? action.sfxEvents.map(e => ({ ...e }))
+        : [];
+
     state.tick += 1;
 }

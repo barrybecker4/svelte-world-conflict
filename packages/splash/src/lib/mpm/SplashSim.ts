@@ -134,6 +134,13 @@ export class SplashSim {
         [0, 0]
     ];
 
+    /** Per-tick wall-hit accumulators for procedural SFX (reset in stepTick). */
+    private audioImpactSum = 0;
+    private audioImpactMax = 0;
+    private audioHitCount = 0;
+    private audioSpeedSum = 0;
+    private audioSpeedSamples = 0;
+
     constructor(opts: { colorCount: number; seed?: number; params?: Partial<SplashSimParams> }) {
         this.params = { ...DEFAULT_SPLASH_SIM_PARAMS, ...opts.params };
         if (opts.params?.boundary === undefined) {
@@ -210,6 +217,11 @@ export class SplashSim {
      * Host reads steal / own-drained accumulators after the tick.
      */
     stepTick(tickSeconds: number): void {
+        this.audioImpactSum = 0;
+        this.audioImpactMax = 0;
+        this.audioHitCount = 0;
+        this.audioSpeedSum = 0;
+        this.audioSpeedSamples = 0;
         const sub = this.params.fixedSubsteps;
         const subDt = this.params.dt;
         const slice = tickSeconds / sub;
@@ -217,6 +229,29 @@ export class SplashSim {
             this.advanceSubstep(subDt, slice);
         }
         this.tick++;
+    }
+
+    /** Snapshot of wall-hit / flow metrics from the last `stepTick` (host SFX). */
+    audioMetrics(): {
+        impactSum: number;
+        impactMax: number;
+        hitCount: number;
+        meanSpeed: number;
+    } {
+        return {
+            impactSum: this.audioImpactSum,
+            impactMax: this.audioImpactMax,
+            hitCount: this.audioHitCount,
+            meanSpeed:
+                this.audioSpeedSamples > 0 ? this.audioSpeedSum / this.audioSpeedSamples : 0
+        };
+    }
+
+    private recordWallImpact(impact: number): void {
+        if (impact < SPLASH_CONSTANTS.SPLASH_SFX_MIN_IMPACT) return;
+        this.audioImpactSum += impact;
+        this.audioHitCount += 1;
+        if (impact > this.audioImpactMax) this.audioImpactMax = impact;
     }
 
     private emitDrainState(): EmitDrainState {
@@ -552,7 +587,7 @@ export class SplashSim {
             this.C10[p] = c10;
             this.C11[p] = c11;
 
-            collideParticleWithOccupancy(
+            const impact = collideParticleWithOccupancy(
                 this,
                 p,
                 this.flow,
@@ -565,6 +600,9 @@ export class SplashSim {
                 this.syrupAmount(),
                 () => this.nextRandom()
             );
+            this.recordWallImpact(impact);
+            this.audioSpeedSum += Math.hypot(this.velX[p]!, this.velY[p]!);
+            this.audioSpeedSamples += 1;
             this.advectJp(p, c00, c11, dt, minJ, maxJ);
             this.age[p]!++;
         }

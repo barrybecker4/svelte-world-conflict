@@ -78,4 +78,31 @@ describe('collideParticleWithOccupancy', () => {
         );
         expect(soa.posX[0]!).toBeLessThan(gutter / n);
     });
+
+    it('reports floor impact when soup hits a solid top face', () => {
+        const occ = createEmptyOccupancy(n);
+        for (let i = gutter; i < n - gutter; i++) occ[cellIndex(i, 20, n)] = 1;
+        const flow = new OccupancyFlow(
+            occ,
+            { n, gutterCells: gutter, topGutterCells: top, holeRadiusCells: 4 },
+            holeCentersForColors(1, n, gutter)
+        );
+        const px = 40.5 / n;
+        const py = 21.05 / n;
+        const soa = makeSoa(px, py, 0, -40);
+        const impact = collideParticleWithOccupancy(
+            soa,
+            0,
+            flow,
+            { n, gutterCells: gutter, topGutterCells: top },
+            px,
+            py,
+            soa.velX[0]!,
+            soa.velY[0]!,
+            1.5e-4,
+            0,
+            () => 0.5
+        );
+        expect(impact).toBeGreaterThan(30);
+    });
 });

@@ -106,6 +106,7 @@ export function decorateSplashTickAction(
             );
         }),
         phase: state.phase,
-        winnerSlotIndices: state.winnerSlotIndices
+        winnerSlotIndices: state.winnerSlotIndices,
+        sfxEvents: state.sfxEvents.length ? state.sfxEvents.map(e => ({ ...e })) : []
     };
 }

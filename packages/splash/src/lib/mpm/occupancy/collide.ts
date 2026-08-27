@@ -17,6 +17,10 @@ export interface OccupancyCollideSoA {
     velY: Float32Array;
 }
 
+/**
+ * Resolve occupancy collision. Returns wall-impact speed (unit-square/sim-sec)
+ * when a play-area particle hits a solid face; 0 otherwise.
+ */
 export function collideParticleWithOccupancy(
     soa: OccupancyCollideSoA,
     p: number,
@@ -29,7 +33,7 @@ export function collideParticleWithOccupancy(
     dt: number,
     syrupAmount: number,
     nextRandom: () => number
-): void {
+): number {
     const { n, gutterCells: sideGutter, topGutterCells: topGutter } = params;
     const inTopGutter = py >= (n - topGutter) / n;
     const inLeftGutter = px < sideGutter / n;
@@ -37,6 +41,7 @@ export function collideParticleWithOccupancy(
     const edge = 0.4 / n;
     let nx = Math.max(edge, Math.min(1 - edge, px + vx * dt));
     let ny = Math.max(edge, Math.min(1 - edge, py + vy * dt));
+    let wallImpact = 0;
 
     const { i: ci, j: cj } = flow.cellAt(nx, ny);
     const gutterBottomY = (n - topGutter) / n;
@@ -59,6 +64,7 @@ export function collideParticleWithOccupancy(
             const { j: pyJ } = flow.cellAt(px, py);
             if (!flow.isOccupied(pxI, cj)) {
                 nx = px;
+                wallImpact = Math.abs(soa.velX[p]!);
                 if (
                     syrupAmount < 0.4 &&
                     cj > 0 &&
@@ -76,6 +82,7 @@ export function collideParticleWithOccupancy(
             } else if (!flow.isOccupied(ci, pyJ)) {
                 ny = py;
                 const impact = Math.abs(soa.velY[p]!);
+                wallImpact = impact;
                 if (soa.velY[p]! < 0) soa.velY[p] = 0;
                 if (syrupAmount < 0.08) {
                     soa.velX[p]! += (nextRandom() * 2 - 1) * impact * 0.8;
@@ -85,6 +92,7 @@ export function collideParticleWithOccupancy(
             } else {
                 nx = px;
                 ny = py;
+                wallImpact = Math.hypot(soa.velX[p]!, soa.velY[p]!);
                 soa.velX[p] = 0;
                 soa.velY[p] = 0;
             }
@@ -100,6 +108,8 @@ export function collideParticleWithOccupancy(
         const brimJ = n - topGutter - 1;
         if (brimJ >= 0 && flow.isOccupied(ci, brimJ)) {
             ny = gutterBottomY + 0.2 / n;
+            const down = Math.max(0, -soa.velY[p]!);
+            if (down > 0) wallImpact = down;
             soa.velY[p] = Math.max(soa.velY[p]!, 0);
         }
     }
@@ -131,6 +141,7 @@ export function collideParticleWithOccupancy(
         applyTreadHop(soa, p, flow, n, soa.posX[p]!, soa.posY[p]!, syrupAmount);
     }
     applyAdjacentWallSlip(soa, p, flow, n, soa.posX[p]!, soa.posY[p]!);
+    return wallImpact;
 }
 
 /** Kill velocity into an orthogonally adjacent wall; does not reach across a gap. */

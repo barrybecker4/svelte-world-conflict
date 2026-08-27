@@ -50,6 +50,7 @@ function game(winnerSlotIndices: number[], includePlayers = true): GameRecord {
             matchEndsAt: null,
             countdownEndsAt: null,
             fluid: { soupB64: '', occupancyB64: '', particleCount: 0 },
+            sfxEvents: [],
             rngSeed: 1,
             rngState: 1
         }

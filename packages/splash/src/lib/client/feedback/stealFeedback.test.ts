@@ -67,6 +67,7 @@ function makeState(overrides: {
             gridN: SPLASH_CONSTANTS.GRID_N
         },
         fluid: { soupB64, occupancyB64: '', particleCount },
+        sfxEvents: [],
         tick: 0,
         winnerSlotIndices: [],
         countdownEndsAt: null,

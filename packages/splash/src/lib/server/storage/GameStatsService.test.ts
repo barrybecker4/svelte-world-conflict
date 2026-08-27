@@ -63,6 +63,7 @@ function createCompletedGame(winnerSlot: number, winnerIsAi: boolean): GameRecor
             matchEndsAt: null,
             countdownEndsAt: null,
             fluid: { soupB64: '', occupancyB64: '', particleCount: 0 },
+            sfxEvents: [],
             rngSeed: 1,
             rngState: 1
         } as GameRecord['gameState']
