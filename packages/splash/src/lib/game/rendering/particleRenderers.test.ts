@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SPLASH_CONSTANTS } from '$lib/game/constants/gameConstants';
+import { floorBand, warpSoupYForHoleDisplay } from '$lib/game/rendering/arenaFloor';
 import { DEFAULT_SPLASH_SIM_PARAMS } from '$lib/mpm/SplashSim';
+import { holeFloorTopY } from '$lib/mpm/holeMouth';
+import { holeCentersForColors } from '$lib/mpm/occupancy';
 import {
     createRenderBuffers,
     depositColoredKernels,
@@ -87,6 +90,47 @@ describe('particleRenderers', () => {
         const o = (midY * width + midX) * 4;
         expect(data[o]).toBe(BLUE.r);
         expect(data[o + 3]).toBe(255);
+    });
+
+    it('paints hole-gap pixels for soup sitting on the floor line over a drain', () => {
+        const n = SPLASH_CONSTANTS.GRID_N;
+        const width = 800;
+        const height = 800;
+        const holeR = SPLASH_CONSTANTS.HOLE_RADIUS_CELLS;
+        const centers = holeCentersForColors(2, n, SPLASH_CONSTANTS.GUTTER_CELLS);
+        const cx = centers[0]!;
+        const x = (cx + 0.5) / n;
+        const simY = holeFloorTopY(n);
+        const displayY = warpSoupYForHoleDisplay(simY, n, true);
+        const { floorY, floorH } = floorBand(height, n);
+        const cellW = width / n;
+        const gapLeft = (cx - holeR) * cellW;
+        const gapRight = (cx + holeR + 1) * cellW;
+        const midX = Math.floor((gapLeft + gapRight) / 2);
+        const midY = Math.floor(floorY + floorH * 0.55);
+
+        const buf = createRenderBuffers(width, height);
+        depositColoredKernels(
+            buf.density,
+            buf.colorR,
+            buf.colorG,
+            buf.colorB,
+            {
+                count: 1,
+                x: [x],
+                y: [displayY],
+                color: [0],
+                occlusionY: [simY]
+            },
+            [BLUE],
+            width,
+            height,
+            splatRadiusForCanvas(width, height, n),
+            null,
+            n
+        );
+
+        expect(buf.density[midY * width + midX]!).toBeGreaterThan(SPLAT_THRESHOLD);
     });
 
     it('does not splat through a one-cell diagonal wall', () => {

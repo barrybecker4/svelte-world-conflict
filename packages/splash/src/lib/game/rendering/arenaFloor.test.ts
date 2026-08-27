@@ -37,11 +37,26 @@ describe('arenaFloor', () => {
         const drainY = holeDrainYMax(n, 1 / n);
         expect(drainY).toBeLessThan(floorTop);
         expect(drainY).toBeGreaterThan(mpmEdgeY(n));
-        expect(soupCanvasY(floorTop, h, n, true)).toBeCloseTo(floorY, 5);
+        // Soup on the floor line over a hole must already sit inside the gap —
+        // otherwise snapshots clip flat on the white lip (fall+drain clear the
+        // thin below-floor band within one tick).
+        expect(soupCanvasY(floorTop, h, n, true)).toBeGreaterThan(floorY + floorH * 0.35);
+        expect(soupCanvasY(floorTop, h, n, true)).toBeLessThan(floorY + floorH);
         expect(soupCanvasY(drainY, h, n, true)).toBeCloseTo(floorY + floorH, 5);
-        // Mid-gap sim Y → mid-gap pixels
         const mid = (floorTop + drainY) / 2;
-        expect(soupCanvasY(mid, h, n, true)).toBeCloseTo(floorY + floorH / 2, 5);
+        expect(soupCanvasY(mid, h, n, true)).toBeGreaterThan(soupCanvasY(floorTop, h, n, true));
+    });
+
+    it('starts hole warping above the floor so approaching soup stretches into the gap', () => {
+        const { floorY, floorH } = floorBand(h, n);
+        const above = 2 / n;
+        const atFloor = holeFloorTopY(n);
+        const linearAbove = (1 - above) * h;
+        // Still above the floor in sim space, but stretched downward toward/into the gap.
+        expect(soupCanvasY(above, h, n, true)).toBeGreaterThan(linearAbove);
+        expect(soupCanvasY(above, h, n, true)).toBeLessThan(floorY + floorH);
+        expect(soupCanvasY(atFloor, h, n, true)).toBeGreaterThan(soupCanvasY(above, h, n, true));
+        expect(soupCanvasY(atFloor, h, n, true)).toBeGreaterThan(floorY);
     });
 
     it('does not remap non-hole soup below the floor line', () => {

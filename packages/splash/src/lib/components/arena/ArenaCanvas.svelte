@@ -195,7 +195,7 @@
         const method = state.settings.renderMethod ?? SPLASH_CONSTANTS.CONFIG.RENDER_METHOD.default;
         if (state.fluid.soupB64 && state.fluid.particleCount > 0) {
             const soup = unpackSoupBase64(state.fluid.soupB64);
-            // Hole-column only: stretch MPM settle depth across the floor gap.
+            // Hole-column only: stretch approach+settle depth across the floor gap.
             const displayY = new Float32Array(soup.count);
             for (let i = 0; i < soup.count; i++) {
                 const inHole = isHoleColumnX(soup.x[i]!, n, centers, holeR);

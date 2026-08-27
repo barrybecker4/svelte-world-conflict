@@ -1,9 +1,9 @@
 /**
  * Hole-mouth vertical bounds and column test.
  *
- * Drain depth and display mapping share {@link holeDrainYMax}: soup must enter
- * the floor gap (below 1/n) and reach this Y so it appears to clear the opening
- * before removal, while staying high enough for drain to keep up with emit.
+ * Display warp starts at {@link holeWarpStartY} (above the floor) so approaching
+ * soup is already drawn through the gap while still present in 10 Hz snapshots.
+ * Drain at {@link holeDrainYMax} removes particles at the bottom of that mapping.
  */
 
 /** MPM domain edge — particles cannot stably go below this. */
@@ -23,6 +23,15 @@ export function holeDrainYMax(n: number, _boundary: number): number {
 /** Top of the floor / hole-gap band in sim Y. */
 export function holeFloorTopY(n: number): number {
     return 1 / n;
+}
+
+/**
+ * Where hole-column display warp begins (above the floor). Fall+drain clears the
+ * thin below-floor band within one tick, so soup must stretch into the gap while
+ * still above {@link holeFloorTopY} or snapshots clip flat on the white lip.
+ */
+export function holeWarpStartY(n: number): number {
+    return 3 / n;
 }
 
 /** True when unit-square x lies in a hole mouth column. */
