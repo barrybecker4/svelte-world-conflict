@@ -48,7 +48,8 @@ export function simulateHostTick(state: SplashState, nowMs: number): void {
         occupancyB64: packed.occupancyB64,
         particleCount: packed.particleCount
     };
-    state.sfxEvents = sfxEventsFromAudioMetrics(sim.audioMetrics());
+    // Keep any paint cues from AI strokes this tick, then add fluid bed/splash.
+    state.sfxEvents.push(...sfxEventsFromAudioMetrics(sim.audioMetrics()));
 
     state.tick += 1;
 

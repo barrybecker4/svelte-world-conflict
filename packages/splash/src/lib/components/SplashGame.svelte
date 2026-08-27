@@ -246,6 +246,10 @@
                 audioSystem.playScaled(SOUNDS.SPLASH, ev.intensity);
             } else if (ev.kind === 'flow') {
                 audioSystem.playScaled(SOUNDS.FLOW, ev.intensity);
+            } else if (ev.kind === 'build') {
+                audioSystem.playScaled(SOUNDS.BUILD, ev.intensity);
+            } else if (ev.kind === 'destroy') {
+                audioSystem.playScaled(SOUNDS.DESTROY, ev.intensity);
             }
         }
     }

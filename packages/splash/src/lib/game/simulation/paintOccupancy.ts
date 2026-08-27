@@ -10,6 +10,7 @@ import {
     unpackOccupancyBase64
 } from '$lib/mpm/occupancy';
 import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
+import { pushPaintSfx } from '$lib/game/simulation/paintSfx';
 
 export function canPaintSplashCell(
     i: number,
@@ -81,15 +82,25 @@ export function applyPaintToOccupancyState(
     slotIndex: number,
     mode: PaintMode,
     cells: number[]
-): void {
+): number {
     const seat = state.seats.find(s => s.slotIndex === slotIndex);
     const builderId = builderIdForSlot(state, slotIndex);
-    if (!seat || builderId == null) return;
+    if (!seat || builderId == null) return 0;
     const n = state.settings.gridN;
     const occ = state.fluid.occupancyB64
         ? unpackOccupancyBase64(state.fluid.occupancyB64, n)
         : createEmptyOccupancy(n);
     const holeCenters = holeCentersForPlayers(state.players.length, n);
-    paintOccupancyCells(occ, seat, mode, cells, holeCenters, n, builderId);
+    const painted = paintOccupancyCells(occ, seat, mode, cells, holeCenters, n, builderId);
     state.fluid.occupancyB64 = packOccupancyBase64(occ);
+    if (painted > 0 && cells.length > 0) {
+        seat.paintMode = mode;
+        seat.paintIndicator = {
+            cell: cells[cells.length - 1]!,
+            mode,
+            active: true
+        };
+        pushPaintSfx(state, mode, painted);
+    }
+    return painted;
 }

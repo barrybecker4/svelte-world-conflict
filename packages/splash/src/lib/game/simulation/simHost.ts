@@ -4,6 +4,7 @@ import type { PaintMode } from '$lib/game/constants/gameConstants';
 import type { SplashState } from '$lib/game/entities/gameTypes';
 import { unpackOccupancyBase64 } from '$lib/mpm/occupancy';
 import { paintOccupancyCells } from '$lib/game/simulation/paintOccupancy';
+import { pushPaintSfx } from '$lib/game/simulation/paintSfx';
 
 const hostSims = new Map<string, SplashSim>();
 
@@ -98,6 +99,7 @@ export function applyPaintToSim(
             mode,
             active: true
         };
+        pushPaintSfx(state, mode, painted);
     }
     return painted;
 }

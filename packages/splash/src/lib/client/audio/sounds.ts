@@ -8,7 +8,11 @@ export const SOUNDS = {
     /** Large glob / wall splash (Mixkit samples + intensity distort). */
     SPLASH: 'splash',
     /** Continuous flow bed (Mixkit running water). */
-    FLOW: 'flow'
+    FLOW: 'flow',
+    /** Occupancy wall build stroke. */
+    BUILD: 'build',
+    /** Occupancy wall erase stroke. */
+    DESTROY: 'destroy'
 } as const;
 
 export type SoundType = (typeof SOUNDS)[keyof typeof SOUNDS];
@@ -57,5 +61,17 @@ export const SOUND_CONFIGS: Partial<Record<SoundType, SoundConfig>> = {
         volume: EFFECT_VOLUME * 0.3,
         length: 0.2,
         rumble: 0.7
+    },
+    [SOUNDS.BUILD]: {
+        type: 'sliding',
+        startFreq: 280,
+        endFreq: 620,
+        volume: EFFECT_VOLUME * 0.55,
+        length: 0.09
+    },
+    [SOUNDS.DESTROY]: {
+        type: 'crunch',
+        volume: EFFECT_VOLUME * 0.65,
+        length: 0.12
     }
 };

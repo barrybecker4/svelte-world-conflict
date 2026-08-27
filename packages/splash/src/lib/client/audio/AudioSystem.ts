@@ -16,6 +16,7 @@ import { ConfigDrivenAudioSystem, VOLUME_LEVELS } from 'multiplayer-framework/sh
 const FLOW_BASE_GAIN = VOLUME_LEVELS.EFFECT * 0.5;
 const SPLASH_MIN_INTERVAL_MS = 140;
 const SPLASH_MAX_VOICES = 3;
+const PAINT_MIN_INTERVAL_MS = 70;
 
 /**
  * Mixkit sample playback with intensity-scaled rate / filter / gain,
@@ -28,6 +29,8 @@ export class AudioSystem extends ConfigDrivenAudioSystem<SoundType> {
     private lastFlowIntensity = 0;
     private lastSplashAt = 0;
     private activeSplashVoices = 0;
+    private lastBuildAt = 0;
+    private lastDestroyAt = 0;
 
     constructor() {
         super(SOUND_CONFIGS, { resumeIfSuspended: true });
@@ -66,7 +69,26 @@ export class AudioSystem extends ConfigDrivenAudioSystem<SoundType> {
             void this.setFlowIntensity(intensity);
             return;
         }
+        if (soundType === SOUNDS.BUILD || soundType === SOUNDS.DESTROY) {
+            void this.playPaintStroke(soundType, intensity);
+            return;
+        }
         void this.playSound(soundType);
+    }
+
+    private async playPaintStroke(
+        soundType: typeof SOUNDS.BUILD | typeof SOUNDS.DESTROY,
+        _intensity: number
+    ): Promise<void> {
+        const nowMs = performance.now();
+        if (soundType === SOUNDS.BUILD) {
+            if (nowMs - this.lastBuildAt < PAINT_MIN_INTERVAL_MS) return;
+            this.lastBuildAt = nowMs;
+        } else {
+            if (nowMs - this.lastDestroyAt < PAINT_MIN_INTERVAL_MS) return;
+            this.lastDestroyAt = nowMs;
+        }
+        await this.playSound(soundType);
     }
 
     override async playSound(soundType: SoundType | string): Promise<void> {

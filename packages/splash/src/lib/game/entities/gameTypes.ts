@@ -84,7 +84,9 @@ export interface FluidRenderState {
 /** Transient audio cues attached to authoritative state for one tick. */
 export type SfxEvent =
     | { kind: 'splash'; intensity: number }
-    | { kind: 'flow'; intensity: number };
+    | { kind: 'flow'; intensity: number }
+    | { kind: 'build'; intensity: number }
+    | { kind: 'destroy'; intensity: number };
 
 export interface SplashState {
     gameId: string;
