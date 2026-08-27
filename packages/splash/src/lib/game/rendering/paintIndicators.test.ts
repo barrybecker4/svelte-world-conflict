@@ -105,7 +105,9 @@ describe('drawPaintIndicators', () => {
             arc: () => undefined,
             fillStyle: '',
             strokeStyle: '',
-            lineWidth: 1
+            lineWidth: 1,
+            shadowColor: '',
+            shadowBlur: 0
         } as unknown as CanvasRenderingContext2D;
 
         drawPenIndicator(ctx, 10, 10, '#51B8FF', 16);

@@ -67,7 +67,39 @@ function roundedRectPath(
     ctx.closePath();
 }
 
-/** Compact pen glyph: neutral body + player-colored tip. */
+/** Dark disc + neon ring so the glyph pops over bright soup / walls. */
+function drawIndicatorHalo(
+    ctx: CanvasRenderingContext2D,
+    playerColor: string,
+    size: number
+): void {
+    const s = size;
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.85, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, s * 0.78, 0, Math.PI * 2);
+    ctx.strokeStyle = playerColor;
+    ctx.lineWidth = Math.max(2, s * 0.12);
+    ctx.shadowColor = playerColor;
+    ctx.shadowBlur = s * 0.55;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+}
+
+function withNeonGlow(ctx: CanvasRenderingContext2D, playerColor: string, size: number): void {
+    ctx.shadowColor = playerColor;
+    ctx.shadowBlur = size * 0.45;
+}
+
+function clearGlow(ctx: CanvasRenderingContext2D): void {
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+}
+
+/** Compact pen glyph: bright body + neon player-colored tip. */
 export function drawPenIndicator(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -80,39 +112,41 @@ export function drawPenIndicator(
     ctx.translate(x, y);
     ctx.rotate((-35 * Math.PI) / 180);
 
-    // Soft halo so the icon reads over bright soup / walls
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
-    ctx.fill();
+    drawIndicatorHalo(ctx, playerColor, s);
 
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.95)';
-    ctx.lineWidth = Math.max(1.5, s * 0.09);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = Math.max(1.75, s * 0.1);
 
-    // Barrel (neutral)
-    ctx.fillStyle = '#e2e8f0';
+    // Barrel (bright so it reads against dark halo)
+    ctx.fillStyle = '#f8fafc';
     roundedRectPath(ctx, -s * 0.18, -s * 0.55, s * 0.36, s * 0.7, s * 0.08);
     ctx.fill();
     ctx.stroke();
 
-    // Colored grip band
+    // Neon grip band
+    withNeonGlow(ctx, playerColor, s);
     ctx.fillStyle = playerColor;
     ctx.fillRect(-s * 0.18, -s * 0.12, s * 0.36, s * 0.22);
+    clearGlow(ctx);
 
-    // Nib (player color tip)
+    // Nib (neon tip)
     ctx.beginPath();
     ctx.moveTo(-s * 0.14, s * 0.15);
     ctx.lineTo(s * 0.14, s * 0.15);
     ctx.lineTo(0, s * 0.55);
     ctx.closePath();
+    withNeonGlow(ctx, playerColor, s);
     ctx.fillStyle = playerColor;
     ctx.fill();
+    clearGlow(ctx);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.lineWidth = Math.max(1.25, s * 0.07);
     ctx.stroke();
 
     ctx.restore();
 }
 
-/** Compact eraser glyph: neutral body + player-colored band. */
+/** Compact eraser glyph: bright body + neon player-colored band. */
 export function drawEraserIndicator(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -125,26 +159,25 @@ export function drawEraserIndicator(
     ctx.translate(x, y);
     ctx.rotate((-20 * Math.PI) / 180);
 
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 0.72, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
-    ctx.fill();
+    drawIndicatorHalo(ctx, playerColor, s);
 
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.95)';
-    ctx.lineWidth = Math.max(1.5, s * 0.09);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = Math.max(1.75, s * 0.1);
 
-    // Main block (neutral)
-    ctx.fillStyle = '#f1f5f9';
+    // Main block (bright)
+    ctx.fillStyle = '#f8fafc';
     roundedRectPath(ctx, -s * 0.45, -s * 0.28, s * 0.9, s * 0.56, s * 0.1);
     ctx.fill();
     ctx.stroke();
 
-    // Colored band across the eraser
+    // Neon band across the eraser
+    withNeonGlow(ctx, playerColor, s);
     ctx.fillStyle = playerColor;
     ctx.fillRect(-s * 0.45, -s * 0.08, s * 0.9, s * 0.2);
+    clearGlow(ctx);
 
     // Soft end hint
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.7)';
     ctx.fillRect(s * 0.22, -s * 0.28, s * 0.23, s * 0.56);
 
     ctx.restore();
@@ -159,7 +192,7 @@ export function drawPaintIndicators(
 ): void {
     if (indicators.length === 0) return;
     const cellSize = Math.min(width, height) / gridN;
-    const iconSize = Math.max(18, Math.min(36, cellSize * 4.5));
+    const iconSize = Math.max(22, Math.min(42, cellSize * 5.25));
 
     for (const ind of indicators) {
         const { x, y } = cellCenterCss(ind.cell, width, height, gridN);
