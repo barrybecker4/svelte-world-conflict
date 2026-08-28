@@ -33,10 +33,10 @@
 
     let checkoutLoading = $state<'lifetime' | 'monthly' | null>(null);
     let error = $state<string | null>(null);
+    let savedMessage = $state<string | null>(null);
     let displayName = $state('');
     let newsletterOptIn = $state(false);
-    let savingProfile = $state(false);
-    let savingNewsletter = $state(false);
+    let saving = $state(false);
 
     $effect(() => {
         displayName = user?.displayName ?? '';
@@ -94,51 +94,48 @@
         }
     }
 
-    async function saveDisplayName(e: Event) {
+    async function saveProfile(e: Event) {
         e.preventDefault();
-        if (!user || savingProfile) return;
-        savingProfile = true;
+        if (!user || saving) return;
+        const name = displayName.trim();
+        if (!name) {
+            error = 'Display name is required';
+            return;
+        }
+
+        saving = true;
         error = null;
+        savedMessage = null;
         try {
-            const res = await fetch(profileUrl, {
+            const profileRes = await fetch(profileUrl, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ displayName: displayName.trim() })
+                body: JSON.stringify({ displayName: name })
             });
-            const data = (await res.json()) as { user?: AccountUser; error?: string };
-            if (!res.ok || !data.user) {
-                error = data.error ?? 'Could not save display name';
+            const profileData = (await profileRes.json()) as { user?: AccountUser; error?: string };
+            if (!profileRes.ok || !profileData.user) {
+                error = profileData.error ?? 'Could not save display name';
                 return;
             }
-            onProfileSaved?.(data.user);
-        } catch {
-            error = 'Network error';
-        } finally {
-            savingProfile = false;
-        }
-    }
 
-    async function saveNewsletter(e: Event) {
-        e.preventDefault();
-        if (!user || savingNewsletter) return;
-        savingNewsletter = true;
-        error = null;
-        try {
-            const res = await fetch(newsletterUrl, {
+            const newsletterRes = await fetch(newsletterUrl, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ optIn: newsletterOptIn, source: 'account-platform' })
             });
-            const data = (await res.json()) as { user?: AccountUser; error?: string };
-            if (!res.ok || !data.user) {
-                error = data.error ?? 'Could not update newsletter preference';
+            const newsletterData = (await newsletterRes.json()) as { user?: AccountUser; error?: string };
+            if (!newsletterRes.ok || !newsletterData.user) {
+                onProfileSaved?.(profileData.user);
+                error = newsletterData.error ?? 'Display name saved, but newsletter preference failed';
                 return;
             }
-            onProfileSaved?.(data.user);
+
+            onProfileSaved?.(newsletterData.user);
+            savedMessage = 'Saved';
         } catch {
             error = 'Network error';
         } finally {
-            savingNewsletter = false;
+            saving = false;
         }
     }
 </script>
@@ -159,9 +156,12 @@
         {#if error}
             <p class="account-error">{error}</p>
         {/if}
+        {#if savedMessage}
+            <p class="account-saved">{savedMessage}</p>
+        {/if}
 
         {#if showProfileEditors}
-            <form class="profile-form" onsubmit={saveDisplayName}>
+            <form class="profile-form" onsubmit={saveProfile}>
                 <label class="field-label" for="account-display-name">Display name</label>
                 <p class="field-hint">Shown in game lobbies. Other players never see your email.</p>
                 <input
@@ -173,19 +173,13 @@
                     bind:value={displayName}
                     placeholder="Your name"
                 />
-                <Button type="submit" loading={savingProfile} disabled={savingProfile || !displayName.trim()}>
-                    Save display name
-                </Button>
-            </form>
 
-            <form class="profile-form" onsubmit={saveNewsletter}>
                 <label class="newsletter-label">
                     <input type="checkbox" bind:checked={newsletterOptIn} />
                     Email me product updates (newsletter). Separate from sign-in emails.
                 </label>
-                <Button type="submit" variant="secondary" loading={savingNewsletter} disabled={savingNewsletter}>
-                    Save newsletter preference
-                </Button>
+
+                <Button type="submit" loading={saving} disabled={saving || !displayName.trim()}>Save</Button>
             </form>
         {/if}
 
@@ -213,7 +207,7 @@
         {/if}
 
         {#if onLogout}
-            <Button variant="ghost" onclick={() => onLogout()}>Sign out</Button>
+            <button type="button" class="sign-out-link" onclick={() => onLogout()}>Sign out</button>
         {/if}
     </div>
 {/if}
@@ -229,6 +223,11 @@
         color: var(--text-error);
         font-size: 0.9rem;
     }
+    .account-saved {
+        color: var(--text-success, #4ade80);
+        font-size: 0.9rem;
+        margin: 0;
+    }
     .upgrade-actions {
         display: flex;
         flex-direction: column;
@@ -243,7 +242,7 @@
     .profile-form {
         display: flex;
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 0.75rem;
         padding-top: 0.5rem;
         border-top: 1px solid var(--color-border, #44403c);
     }
@@ -273,5 +272,24 @@
     }
     .newsletter-label input {
         margin-top: 0.2rem;
+    }
+    .sign-out-link {
+        align-self: flex-start;
+        margin-top: 0.5rem;
+        padding: 0;
+        border: none;
+        background: none;
+        color: var(--color-text-muted, #94a3b8);
+        font-size: 0.9rem;
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+        cursor: pointer;
+    }
+    .sign-out-link:hover {
+        color: var(--color-text, #e2e8f0);
+    }
+    .sign-out-link:focus-visible {
+        outline: 2px solid var(--game-accent-primary, #38bdf8);
+        outline-offset: 2px;
     }
 </style>
