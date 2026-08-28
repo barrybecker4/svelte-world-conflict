@@ -52,4 +52,4 @@ These ADRs record *why* the platform is shaped this way; they are not duplicated
 | 0011 | [waiting-room-notify-contract](docs/adr/0011-waiting-room-notify-contract.md) | Dual-channel notify for waiting room roster sync |
 | 0013 | [tick-room-host](docs/adr/0013-tick-room-host.md) | Shared alarm-driven Tick Room Host for arena games |
 | 0015 | [pending-lobby-on-shared-game-state-do](docs/adr/0015-pending-lobby-on-shared-game-state-do.md) | PENDING lobby authority on SharedGameStateDO (cross-region) |
-| 0016 | [platform-player-accounts](docs/adr/0016-platform-player-accounts.md) | Optional Platform Accounts, SSO cookie, Resend newsletter (proposed) |
+| 0016 | [platform-player-accounts](docs/adr/0016-platform-player-accounts.md) | Optional Platform Accounts, SSO cookie, Resend newsletter |

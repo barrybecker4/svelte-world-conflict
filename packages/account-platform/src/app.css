@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+@import '../../shared-ui/src/styles/tokens.css';
+@import '../../shared-ui/src/styles/base.css';
+
+:root {
+    --game-accent-primary: #38bdf8;
+    --game-accent-secondary: #818cf8;
+}
+
+html {
+    background-color: #0f172a;
+}

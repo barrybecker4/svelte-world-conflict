@@ -39,13 +39,26 @@ function rateLimitKey(scope: string, id: string): string {
     return `auth:ratelimit:${scope}:${id}`;
 }
 
+/** Normalize legacy KV records that predate displayName / newsletter fields. */
+export function normalizeUserRecord(raw: User): User {
+    return {
+        id: raw.id,
+        email: raw.email,
+        emailVerifiedAt: raw.emailVerifiedAt ?? null,
+        createdAt: raw.createdAt,
+        displayName: raw.displayName ?? null,
+        newsletterOptInAt: raw.newsletterOptInAt ?? null,
+        newsletterOptInSource: raw.newsletterOptInSource ?? null
+    };
+}
+
 export class AuthStorage {
     constructor(private readonly kv: AuthKV) {}
 
     async getUser(userId: string): Promise<User | null> {
         const raw = await this.kv.get(userKey(userId));
         if (!raw) return null;
-        return JSON.parse(raw) as User;
+        return normalizeUserRecord(JSON.parse(raw) as User);
     }
 
     async getUserIdByEmail(normalizedEmail: string): Promise<string | null> {
@@ -53,8 +66,9 @@ export class AuthStorage {
     }
 
     async saveUser(user: User): Promise<void> {
-        await this.kv.put(userKey(user.id), JSON.stringify(user));
-        await this.kv.put(emailKey(normalizeEmail(user.email)), user.id);
+        const normalized = normalizeUserRecord(user);
+        await this.kv.put(userKey(normalized.id), JSON.stringify(normalized));
+        await this.kv.put(emailKey(normalizeEmail(normalized.email)), normalized.id);
     }
 
     async findOrCreateUserByEmail(email: string): Promise<User> {
@@ -68,7 +82,10 @@ export class AuthStorage {
             id: crypto.randomUUID(),
             email: normalized,
             emailVerifiedAt: null,
-            createdAt: Date.now()
+            createdAt: Date.now(),
+            displayName: null,
+            newsletterOptInAt: null,
+            newsletterOptInSource: null
         };
         await this.saveUser(user);
         return user;
@@ -83,13 +100,40 @@ export class AuthStorage {
         return updated;
     }
 
+    async updateDisplayName(userId: string, displayName: string | null): Promise<User | null> {
+        const user = await this.getUser(userId);
+        if (!user) return null;
+        const updated: User = { ...user, displayName };
+        await this.saveUser(updated);
+        return updated;
+    }
+
+    async updateNewsletterOptIn(
+        userId: string,
+        optIn: boolean,
+        source?: string | null
+    ): Promise<User | null> {
+        const user = await this.getUser(userId);
+        if (!user) return null;
+        const updated: User = {
+            ...user,
+            newsletterOptInAt: optIn ? Date.now() : null,
+            newsletterOptInSource: optIn ? (source ?? user.newsletterOptInSource ?? null) : null
+        };
+        await this.saveUser(updated);
+        return updated;
+    }
+
     async getSession(sessionId: string): Promise<AuthSessionRecord | null> {
         const raw = await this.kv.get(sessionKey(sessionId));
         if (!raw) return null;
         return JSON.parse(raw) as AuthSessionRecord;
     }
 
-    async createSession(userId: string, ttlSeconds: number): Promise<{ sessionId: string; record: AuthSessionRecord }> {
+    async createSession(
+        userId: string,
+        ttlSeconds: number
+    ): Promise<{ sessionId: string; record: AuthSessionRecord }> {
         const sessionId = crypto.randomUUID();
         const expiresAt = Date.now() + ttlSeconds * 1000;
         const record: AuthSessionRecord = { userId, expiresAt };

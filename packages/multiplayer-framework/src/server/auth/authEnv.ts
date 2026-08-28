@@ -15,14 +15,19 @@ export function parseAuthConfigFromEnv(env: Record<string, unknown>, defaults: P
 
     const requirePaid = env.REQUIRE_PAID_SUBSCRIPTION === 'true' || env.REQUIRE_PAID_SUBSCRIPTION === true;
 
+    const cookieDomainRaw =
+        (env.AUTH_COOKIE_DOMAIN as string | undefined) ?? defaults.cookieDomain ?? undefined;
+    const cookieDomain = cookieDomainRaw?.trim() ? cookieDomainRaw.trim() : undefined;
+
     return {
-        cookieName: (env.AUTH_COOKIE_NAME as string) ?? defaults.cookieName ?? 'auth_session',
+        cookieName: (env.AUTH_COOKIE_NAME as string) ?? defaults.cookieName ?? 'bb4_auth_session',
         sessionTtlSeconds: Number(env.AUTH_SESSION_TTL_SECONDS ?? defaults.sessionTtlSeconds ?? 60 * 60 * 24 * 30),
         magicLinkTtlSeconds: Number(env.AUTH_MAGIC_LINK_TTL_SECONDS ?? defaults.magicLinkTtlSeconds ?? 900),
         appBaseUrl: (env.AUTH_APP_BASE_URL as string) ?? defaults.appBaseUrl ?? 'http://localhost:5177',
         appName: (env.AUTH_APP_NAME as string) ?? defaults.appName ?? 'Game',
         requirePaidSubscription: requirePaid ?? defaults.requirePaidSubscription ?? false,
-        entitlementAllowlistEmails: allowlist
+        entitlementAllowlistEmails: allowlist,
+        cookieDomain
     };
 }
 

@@ -27,8 +27,19 @@ The deployment consists of:
    - Fermi Showdown: `https://fermi-showdown.barrybecker4.org/`
    - Depths & Dragons: `https://depths-and-dragons.barrybecker4.org/`
    - Usage Stats: `https://usage-stats.barrybecker4.org/` (read-only dashboard — not a game)
+   - Account platform: `https://account.barrybecker4.org/` (optional Platform Accounts — not a game)
 
 Each game communicates with the worker via HTTP (for notifications) and WebSocket (for real-time updates).
+
+### Account platform
+
+The `account-platform` package is the optional auth/profile app for multiplayer games (magic-link login, display name, newsletter opt-in via Resend Audiences). Guests play without an account. See [ADR 0016](docs/adr/0016-platform-player-accounts.md) and [packages/account-platform/README.md](packages/account-platform/README.md).
+
+- **Package**: `packages/account-platform`
+- **Local dev**: `npm run dev:wrangler -w account-platform` → `http://localhost:5191`
+- **Shared `AUTH_KV`**: same namespace as Depths & Mastery Quest (`f78b2e9e…`)
+- **Production**: set `AUTH_COOKIE_DOMAIN=.barrybecker4.org`, `AUTH_APP_BASE_URL=https://account.barrybecker4.org`, `RESEND_AUDIENCE_ID`, plus existing `SESSION_SIGNING_SECRET` / `RESEND_API_KEY` / `AUTH_FROM_EMAIL`
+- **Deploy**: create a Git-connected Pages project (watch `packages/account-platform/**`) or `npm run deploy -w account-platform`
 
 ### Usage Stats Dashboard
 

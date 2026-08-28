@@ -1,0 +1,39 @@
+{
+    "name": "account-platform",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite dev --port 5190",
+        "dev:wrangler": "concurrently -k -n VITE,WRANGLER -c cyan,magenta \"vite dev --port 5190\" \"wrangler pages dev --local --port 5191 --persist-to .wrangler/account-state --kv AUTH_KV --proxy 5190\"",
+        "prebuild": "cd ../multiplayer-framework && npm run build",
+        "build": "node ../../scripts/pages-build.mjs",
+        "preview": "wrangler pages dev dist",
+        "prepare": "svelte-kit sync || echo ''",
+        "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
+        "test": "vitest run",
+        "deploy": "npm run build:ci && wrangler pages deploy dist",
+        "build:ci": "VERIFY_BUILD=1 npm run build"
+    },
+    "devDependencies": {
+        "@sveltejs/adapter-cloudflare": "^7.2.9",
+        "@sveltejs/kit": "^2.70.2",
+        "@sveltejs/vite-plugin-svelte": "^7.3.0",
+        "@tailwindcss/vite": "^4.3.3",
+        "@types/node": "^24.0.1",
+        "concurrently": "^10.0.4",
+        "svelte": "^5.56.9",
+        "svelte-check": "^4.7.6",
+        "tailwindcss": "^4.3.3",
+        "typescript": "6.0.3",
+        "vite": "8.2.1",
+        "vitest": "4.1.10"
+    },
+    "dependencies": {
+        "@cloudflare/workers-types": "^5.20260816.1",
+        "multiplayer-framework": "*",
+        "shared-ui": "*",
+        "wrangler": "^4.120.1"
+    },
+    "license": "AGPL-3.0-only"
+}

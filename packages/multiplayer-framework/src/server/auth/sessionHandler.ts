@@ -27,12 +27,20 @@ export function buildSessionCookie(
 ): string {
     const value = `${sessionId}.${signature}`;
     const secure = config.appBaseUrl.startsWith('https') ? '; Secure' : '';
-    return `${config.cookieName}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}`;
+    const domain =
+        config.cookieDomain && config.cookieDomain.trim()
+            ? `; Domain=${config.cookieDomain.trim()}`
+            : '';
+    return `${config.cookieName}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}${domain}`;
 }
 
 export function buildClearSessionCookie(config: AuthConfig): string {
     const secure = config.appBaseUrl.startsWith('https') ? '; Secure' : '';
-    return `${config.cookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
+    const domain =
+        config.cookieDomain && config.cookieDomain.trim()
+            ? `; Domain=${config.cookieDomain.trim()}`
+            : '';
+    return `${config.cookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}${domain}`;
 }
 
 export async function parseSessionFromRequest(
@@ -125,7 +133,9 @@ export function authContextToMeBody(ctx: AuthContext): Record<string, unknown> {
             ? {
                   id: ctx.user.id,
                   email: ctx.user.email,
-                  emailVerified: !!ctx.user.emailVerifiedAt
+                  emailVerified: !!ctx.user.emailVerifiedAt,
+                  displayName: ctx.user.displayName,
+                  newsletterOptIn: !!ctx.user.newsletterOptInAt
               }
             : null,
         entitlement: ctx.entitlement,

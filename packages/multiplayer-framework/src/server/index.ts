@@ -40,7 +40,7 @@ export { normalizeVerifyRedirectLocation } from './auth/normalizeVerifyRedirect'
 export * from './routes';
 
 export * from '../shared/auth/types';
-export { AuthStorage, type AuthKV } from './auth/AuthStorage';
+export { AuthStorage, type AuthKV, normalizeUserRecord } from './auth/AuthStorage';
 export {
     getEntitlementForUser,
     isEntitlementActive,
@@ -60,4 +60,13 @@ export {
 export { type AuthPlatform } from './auth/authPlatform';
 export { handleRequestMagicLink, handleVerifyMagicLink, resolveAppBaseUrl } from './auth/magicLinkHandler';
 export { parseAuthConfigFromEnv, isAuthDevBypass } from './auth/authEnv';
+export { handleUpdateDisplayName, handleUpdateNewsletterOptIn } from './auth/profileHandler';
+export { resolveAuthRedirect, isAbsoluteAuthRedirect } from './auth/safeAuthRedirect';
+export {
+    createResendAudienceClient,
+    syncNewsletterOptInBestEffort,
+    NoopResendAudienceClient,
+    type ResendAudienceClient,
+    type NewsletterContact
+} from './email/resendAudiences';
 export { handleCheckout, handleStripeWebhook, handleBillingPortal } from './billing/stripeHandlers';

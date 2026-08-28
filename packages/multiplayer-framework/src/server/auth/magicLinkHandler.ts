@@ -9,8 +9,9 @@ import { logger } from '../../shared';
 import type { AuthConfig, HandlerResult } from '../../shared';
 import { AuthStorage } from './AuthStorage';
 import { randomToken, sha256Hex, isValidEmail, normalizeEmail } from './crypto';
-import { createSignedSession, buildClearSessionCookie } from './sessionHandler';
+import { createSignedSession } from './sessionHandler';
 import { type AuthPlatform, getAuthKv, isLocalDevHostname, isLocalDevRequest } from './authPlatform';
+import { isAbsoluteAuthRedirect, resolveAuthRedirect } from './safeAuthRedirect';
 
 export type { AuthPlatform };
 
@@ -25,13 +26,6 @@ function isLocalDevBaseUrl(url: string): boolean {
 function formatExpiryLabel(ttlSeconds: number): string {
     const minutes = Math.max(1, Math.round(ttlSeconds / 60));
     return minutes === 1 ? '1 minute' : `${minutes} minutes`;
-}
-
-function safeRedirectPath(next: string | null, fallback: string): string {
-    if (next && /^\/[^/]/.test(next)) {
-        return next;
-    }
-    return fallback;
 }
 
 /**
@@ -67,7 +61,7 @@ export async function handleRequestMagicLink(
     }
 
     try {
-        const payload = (await request.json()) as { email?: string };
+        const payload = (await request.json()) as { email?: string; next?: string };
         const email = normalizeEmail(payload.email ?? '');
         if (!isValidEmail(email)) {
             return { status: 400, body: { error: 'Valid email is required' } };
@@ -89,7 +83,11 @@ export async function handleRequestMagicLink(
         await storage.saveMagicLink(tokenHash, user.id, config.magicLinkTtlSeconds);
 
         const baseUrl = resolveAppBaseUrl(request, config);
-        const verifyUrl = `${baseUrl}/auth/verify?token=${encodeURIComponent(token)}`;
+        const nextParam = resolveAuthRedirect(payload.next ?? null, '');
+        let verifyUrl = `${baseUrl}/auth/verify?token=${encodeURIComponent(token)}`;
+        if (nextParam) {
+            verifyUrl += `&next=${encodeURIComponent(nextParam)}`;
+        }
         const expiryLabel = formatExpiryLabel(config.magicLinkTtlSeconds);
         const emailService = createEmailService({
             ...env,
@@ -173,9 +171,9 @@ export async function handleVerifyMagicLink(
     }
 
     const { cookie } = await createSignedSession(kv, userId, config, secret);
-    const redirectTo = safeRedirectPath(url.searchParams.get('next'), redirectPath);
+    const redirectTo = resolveAuthRedirect(url.searchParams.get('next'), redirectPath);
     const baseUrl = resolveAppBaseUrl(request, config);
-    const location = `${baseUrl}${redirectTo}`;
+    const location = isAbsoluteAuthRedirect(redirectTo) ? redirectTo : `${baseUrl}${redirectTo}`;
 
     return {
         status: 302,

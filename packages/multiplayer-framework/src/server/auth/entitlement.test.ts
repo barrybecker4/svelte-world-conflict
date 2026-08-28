@@ -15,7 +15,9 @@ const verifiedUser: User = {
     id: 'u1',
     email: 'a@b.com',
     emailVerifiedAt: Date.now(),
-    createdAt: Date.now()
+    createdAt: Date.now(),
+    displayName: null,
+    newsletterOptInAt: null
 };
 
 describe('isEntitlementActive', () => {

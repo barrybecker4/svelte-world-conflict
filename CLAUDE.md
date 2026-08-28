@@ -33,6 +33,7 @@ npm run dev -w web-hockey                            # Web Hockey puck arena (Vi
 npm run dev -w splash                                # MLS-MPM fluid arena (Vite 5189 + room worker 8796)
 npm run dev -w mastery-quest                         # Mastery Quest AI teaching game (port 5178)
 npm run dev -w capablanca-shogi                      # Capablanca Shogi Chess (port 5179)
+npm run dev:wrangler -w account-platform             # Optional Platform Accounts (port 5191)
 
 # Alternative development with Cloudflare bindings
 npm run dev:wrangler -w world-conflict              # Run with KV bindings
@@ -170,6 +171,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **dnd-game-core/**: Pure rules, maps, and validated diff schemas for Depths & Dragons
 - **e2e-shared/**: Shared Playwright config, fixtures, and helpers
 - **usage-stats/**: Internal usage statistics app
+- **account-platform/**: Optional Platform Accounts at `account.barrybecker4.org` (magic-link, display name, newsletter)
 
 ### Framework Components
 - **client/**: WebSocket client with reconnection handling

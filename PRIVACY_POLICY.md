@@ -104,9 +104,16 @@ Cloudflare's data practices are governed by [Cloudflare's Privacy Policy](https:
 
 If you sign in to host a paid game, we store your email address and session data to operate magic-link login and subscriptions. Payment processing is handled by Stripe; we do not store full card numbers.
 
-### Platform player accounts (planned)
+### Platform player accounts (`account.barrybecker4.org`)
 
-We plan to offer optional registration at `account.barrybecker4.org` for a persistent display name, cross-game sign-in, and an opt-in newsletter. Before that feature ships to production, this policy will be updated to describe what we store (verified email, display name, newsletter preference), how magic-link login works across games, and how to unsubscribe. Until then, account email applies only as described above. See [ADR 0016](docs/adr/0016-platform-player-accounts.md).
+Optional free registration is available at [account.barrybecker4.org](https://account.barrybecker4.org). Creating an account is never required to play. When you register we store:
+
+- **Verified email** — for magic-link sign-in (transactional mail only)
+- **Display name** — the public name shown in lobbies; other players do not see your email
+- **Newsletter preference** — only if you explicitly opt in on your profile; separate from account creation
+- **Session cookies** — signed HttpOnly cookies so you stay signed in across `*.barrybecker4.org` games
+
+Newsletter messages are sent with Resend. You can turn off the newsletter anytime on your profile or via unsubscribe links in those emails. See [ADR 0016](docs/adr/0016-platform-player-accounts.md).
 
 We do not sell your personal information. We may share information only in the following circumstances:
 
@@ -135,6 +142,8 @@ You can request deletion of game data by contacting us. Note that:
 
 - **Ad Personalization**: Opt out via [Google Ad Settings](https://adssettings.google.com/)
 - **Cookies**: Manage through your browser settings
+- **Newsletter**: Turn off on [your account profile](https://account.barrybecker4.org/profile) or use the unsubscribe link in any newsletter email
+- **Platform account**: Sign out on your profile; contact us to request deletion of account data
 
 ## 9. Children's Privacy
 

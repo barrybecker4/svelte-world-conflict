@@ -83,6 +83,8 @@ export interface AccountUser {
     id: string;
     email: string;
     emailVerified: boolean;
+    displayName?: string | null;
+    newsletterOptIn?: boolean;
 }
 
 export interface AccountEntitlement {

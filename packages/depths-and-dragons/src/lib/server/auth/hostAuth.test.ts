@@ -57,7 +57,9 @@ describe('requireVerifiedHost', () => {
                 id: 'u1',
                 email: 'host@test.com',
                 emailVerifiedAt: Date.now(),
-                createdAt: Date.now()
+                createdAt: Date.now(),
+                displayName: null,
+                newsletterOptInAt: null
             },
             entitlement: null,
             isEntitled: false
@@ -76,7 +78,9 @@ describe('requireVerifiedHost', () => {
                 id: 'u1',
                 email: 'host@test.com',
                 emailVerifiedAt: Date.now(),
-                createdAt: Date.now()
+                createdAt: Date.now(),
+                displayName: null,
+                newsletterOptInAt: null
             },
             entitlement: null,
             isEntitled: true

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Platform player accounts at account.barrybecker4.org
@@ -23,8 +23,8 @@ Players today identify with per-browser localStorage names. Magic-link auth exis
 
 ## Consequences
 
-- Migrate Depths & Mastery Quest from host-only cookies via dual-read, then cutover to `bb4_auth_session`.
+- Migrate Depths & Mastery Quest from host-only cookies via dual-read, then cutover to `bb4_auth_session` (Phase 2).
 - Games that recognize SSO need `AUTH_KV` + the shared signing secret (thin hooks; login UI lives on the account app).
-- Update [PRIVACY_POLICY.md](../../PRIVACY_POLICY.md) for player accounts and marketing consent **before** production launch of the account app (Phase 1).
+- Privacy policy covers player accounts and marketing consent ([PRIVACY_POLICY.md](../../PRIVACY_POLICY.md)).
 - The public catalog (`barrybecker4.org/multiplayer-games/`) only deep-links; it does not host auth.
 - Glossary: [packages/account-platform/CONTEXT.md](../../packages/account-platform/CONTEXT.md). Pilot in-game adoption: Galactic Conflict.

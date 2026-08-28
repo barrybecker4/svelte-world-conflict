@@ -11,6 +11,12 @@ export interface User {
     email: string;
     emailVerifiedAt: number | null;
     createdAt: number;
+    /** Public name for lobbies; never the email. Null until the player sets one. */
+    displayName: string | null;
+    /** Epoch ms when marketing consent was granted; null when opted out / never opted in. */
+    newsletterOptInAt: number | null;
+    /** Where newsletter consent was recorded (e.g. account-platform, catalog). */
+    newsletterOptInSource?: string | null;
 }
 
 export interface Entitlement {
@@ -47,6 +53,11 @@ export interface AuthConfig {
     requirePaidSubscription: boolean;
     /** Comma-separated allowlist from env, or explicit list */
     entitlementAllowlistEmails?: string[];
+    /**
+     * Cookie Domain attribute for cross-subdomain SSO (e.g. `.barrybecker4.org`).
+     * Omit / empty for host-only cookies (local wrangler ports).
+     */
+    cookieDomain?: string;
 }
 
 export interface AuthContext {
