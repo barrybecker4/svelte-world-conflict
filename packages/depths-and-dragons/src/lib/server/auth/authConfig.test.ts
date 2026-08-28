@@ -26,9 +26,17 @@ describe('authConfig', () => {
         expect(getAuthKv(platform)).toBe(kv);
     });
 
-    it('getMergedServerEnv overlays dev vars onto platform env', async () => {
+    it('getMergedServerEnv lets platform env override dev vars', async () => {
         const merged = await getMergedServerEnv({
             env: { DND_KV: 'kv', SESSION_SIGNING_SECRET: 'platform' }
+        } as unknown as App.Platform);
+        expect(merged.SESSION_SIGNING_SECRET).toBe('platform');
+        expect(merged.DND_KV).toBe('kv');
+    });
+
+    it('getMergedServerEnv fills from dev vars when platform omits keys', async () => {
+        const merged = await getMergedServerEnv({
+            env: { DND_KV: 'kv' }
         } as unknown as App.Platform);
         expect(merged.SESSION_SIGNING_SECRET).toBe('from-dev-vars');
         expect(merged.DND_KV).toBe('kv');
