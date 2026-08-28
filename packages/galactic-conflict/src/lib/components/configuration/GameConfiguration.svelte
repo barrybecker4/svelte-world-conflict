@@ -9,12 +9,20 @@
         saveGameConfiguration,
         loadGameConfiguration
     } from '$lib/client/stores/clientStorage';
+    import { resolveLobbyPlayerName, withCreatorPlayerName } from '$lib/client/lobbyPlayerName';
     import { AudioButton, NameInput, SoundTestModal } from 'shared-ui';
     import { audioSystem, SOUNDS, SOUND_ICONS } from '$lib/client/audio';
     import GalaxySettingsPanel from './GalaxySettingsPanel.svelte';
     import PlayerSlotsManager from './PlayerSlotsManager.svelte';
 
     const dispatch = createEventDispatcher();
+
+    let {
+        platformDisplayName = null
+    }: {
+        /** SSO display name from account platform (optional). */
+        platformDisplayName?: string | null;
+    } = $props();
 
     let showSoundTestModal = $state(false);
     let showNamePrompt = $state(false);
@@ -66,9 +74,12 @@
 
     // Initialize slots and load saved configuration on mount
     onMount(() => {
-        const storedName = loadPlayerName();
-        showNamePrompt = !storedName || storedName.trim() === '';
-        const currentName = storedName?.trim() || '';
+        const resolved = resolveLobbyPlayerName(loadPlayerName(), platformDisplayName);
+        if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+            savePlayerName(resolved.playerName);
+        }
+        showNamePrompt = !resolved.nameConfirmed;
+        const currentName = resolved.playerName;
 
         // Load saved game configuration
         const savedConfig = loadGameConfiguration();
@@ -83,7 +94,7 @@
 
             // Load saved player slots if available
             if (savedConfig.playerSlots && savedConfig.playerSlots.length > 0) {
-                playerSlots = savedConfig.playerSlots;
+                playerSlots = withCreatorPlayerName(savedConfig.playerSlots, currentName);
                 // Find the highest slot index to set nextSlotIndex
                 nextSlotIndex = Math.max(...playerSlots.map(s => s.slotIndex), -1) + 1;
             } else {

@@ -30,6 +30,22 @@ Open `http://localhost:5191` (wrangler proxy). Vite alone is on `5190` without K
 
 Depths & Mastery Quest host sign-in redirects here (Phase 2). After magic-link verify, `next` returns the player to the game origin with the shared session cookie.
 
+## Magic-link email troubleshooting
+
+Production needs both:
+
+1. **Secret** `RESEND_API_KEY` — `npx wrangler pages secret put RESEND_API_KEY --project-name=account-platform`
+2. **Var** `AUTH_FROM_EMAIL=noreply@barrybecker4.org` (in `wrangler.toml`) on a **verified Resend domain**
+
+If the UI says “check your inbox” but nothing arrives:
+
+1. Spam/junk for `noreply@barrybecker4.org`
+2. [Resend → Emails](https://resend.com/emails) — look for Delivered / Bounced / Delayed
+3. [Resend → Domains](https://resend.com/domains) — `barrybecker4.org` must show DKIM/SPF verified (not “pending”)
+4. Rate limit: 5 requests per email per hour (`Too many requests`)
+
+Without a verified domain, Resend only delivers to the account owner’s email.
+
 ## Deploy
 
 1. Create Cloudflare Pages project `account-platform` (watch path `packages/account-platform/**` + framework/shared-ui).

@@ -226,6 +226,7 @@
 
         {#if currentView === 'configure'}
             <GameConfiguration
+                platformDisplayName={data.user?.displayName ?? null}
                 on:backHome={() => (currentView = 'home')}
                 on:gameCreated={(event: CustomEvent<{ playerSlots: any[]; settings: any }>) =>
                     handleGameCreated(event.detail)}

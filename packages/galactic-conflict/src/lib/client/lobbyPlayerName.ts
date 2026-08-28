@@ -4,20 +4,47 @@ export type LobbyPlayerNameResolution = {
     prefilledFromPlatform: boolean;
 };
 
-/** Local lobby name wins; otherwise prefill from platform display name. */
+/** Placeholder labels from the UI (`Player 1`, etc.) are not real chosen names. */
+export function isGenericPlayerLabel(name: string | null | undefined): boolean {
+    const trimmed = name?.trim() ?? '';
+    if (!trimmed) return true;
+    return /^player\s*\d+$/i.test(trimmed);
+}
+
+/**
+ * Resolve lobby / configure creator name.
+ * Real local names win; empty or generic `Player N` yields to platform display name.
+ */
 export function resolveLobbyPlayerName(
     storedName: string | null | undefined,
     platformDisplayName: string | null | undefined
 ): LobbyPlayerNameResolution {
-    const stored = storedName?.trim();
-    if (stored) {
+    const stored = storedName?.trim() ?? '';
+    const platform = platformDisplayName?.trim() ?? '';
+
+    if (stored && !isGenericPlayerLabel(stored)) {
         return { playerName: stored, nameConfirmed: true, prefilledFromPlatform: false };
     }
 
-    const platform = platformDisplayName?.trim();
     if (platform) {
         return { playerName: platform, nameConfirmed: true, prefilledFromPlatform: true };
     }
 
+    if (stored) {
+        return { playerName: stored, nameConfirmed: true, prefilledFromPlatform: false };
+    }
+
     return { playerName: '', nameConfirmed: false, prefilledFromPlatform: false };
+}
+
+/** Apply resolved creator name onto the YOU (slot 0 Set) entry. */
+export function withCreatorPlayerName<T extends { slotIndex: number; type: string; name?: string }>(
+    slots: T[],
+    creatorName: string
+): T[] {
+    const name = creatorName.trim();
+    if (!name) return slots;
+    return slots.map(slot =>
+        slot.slotIndex === 0 && slot.type === 'Set' ? { ...slot, name } : slot
+    );
 }
