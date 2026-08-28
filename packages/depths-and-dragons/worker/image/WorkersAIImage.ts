@@ -17,10 +17,6 @@ export function buildKleinFormData(
     form.append('width', String(width));
     form.append('height', String(height));
 
-    if (options.seed != null) {
-        form.append('seed', String(options.seed));
-    }
-
     const guidance = options.guidance ?? defaultGuidance;
     form.append('guidance', String(guidance));
 
@@ -87,12 +83,11 @@ export class WorkersAIImageProvider implements ImageProvider {
         return publicUrl;
     }
 
-    private async generateSchnell(prompt: string, options?: ImageGenerateOptions): Promise<string> {
-        const input: { prompt: string; steps: number; seed?: number } = { prompt, steps: 4 };
-        if (options?.seed != null) {
-            input.seed = options.seed;
-        }
-        const response = await runWorkersAi<{ image?: string }>(this.ai, FLUX_SCHNELL_MODEL, input);
+    private async generateSchnell(prompt: string, _options?: ImageGenerateOptions): Promise<string> {
+        const response = await runWorkersAi<{ image?: string }>(this.ai, FLUX_SCHNELL_MODEL, {
+            prompt,
+            steps: 4
+        });
         if (!response?.image || typeof response.image !== 'string') {
             throw new Error('Workers AI Flux Schnell returned no image payload');
         }
