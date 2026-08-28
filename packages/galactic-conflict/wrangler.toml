@@ -5,13 +5,13 @@ pages_build_output_dir = "dist"
 # Add nodejs compatibility for SvelteKit
 compatibility_flags = ["nodejs_compat"]
 
-# Environment variables for build-time (VITE_ prefixed)
-# These are available during the build process
+# Local / default (wrangler pages dev). Do not set AUTH_COOKIE_DOMAIN locally —
+# omit so session cookies stay host-only. SESSION_SIGNING_SECRET comes from
+# root `.dev.vars` (same secret as account-platform); never commit it here.
 [vars]
 VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id"
 PUBLIC_CF_BEACON_TOKEN = "cc85f9617c014cb883e60c7ce7f53c5b"
 
-# Local development KV namespace
 [[kv_namespaces]]
 binding = "GALACTIC_CONFLICT_KV"
 id = "local-dev-storage"
@@ -23,18 +23,36 @@ id = "local-dev-auth-kv"
 preview_id = "local-dev-auth-kv"
 
 [env.preview]
-vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id", PUBLIC_CF_BEACON_TOKEN = "cc85f9617c014cb883e60c7ce7f53c5b", AUTH_COOKIE_DOMAIN = ".barrybecker4.org" }
 kv_namespaces = [
     { binding = "GALACTIC_CONFLICT_KV", id = "2e0584ff1854476ba6bdecd5bd0a9daf" },
     { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 
+[env.preview.vars]
+VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id"
+PUBLIC_CF_BEACON_TOKEN = "cc85f9617c014cb883e60c7ce7f53c5b"
+AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
+AUTH_COOKIE_NAME = "bb4_auth_session"
+ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
+AUTH_APP_BASE_URL = "https://galactic-conflict.barrybecker4.org"
+
 [env.production]
-vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id", PUBLIC_CF_BEACON_TOKEN = "cc85f9617c014cb883e60c7ce7f53c5b", AUTH_COOKIE_DOMAIN = ".barrybecker4.org" }
 kv_namespaces = [
     { binding = "GALACTIC_CONFLICT_KV", id = "45d22a743168411f8abe7d8819ea0881" },
     { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 
+[env.production.vars]
+VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id"
+PUBLIC_CF_BEACON_TOKEN = "cc85f9617c014cb883e60c7ce7f53c5b"
+AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
+AUTH_COOKIE_NAME = "bb4_auth_session"
+ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
+AUTH_APP_BASE_URL = "https://galactic-conflict.barrybecker4.org"
+
 # Note: WebSocket worker runs separately - no Durable Object binding needed
 # The game connects to the worker via WebSocket URLs configured in src/lib/websocket-config.ts
+#
+# Secrets (not in this file): SESSION_SIGNING_SECRET must match account-platform.
+# Local: repo-root `.dev.vars`. Production/preview: `npx wrangler pages secret put SESSION_SIGNING_SECRET`
+# (or Cloudflare Secrets Store) — never commit the value.

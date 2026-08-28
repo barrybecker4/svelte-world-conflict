@@ -769,17 +769,21 @@ Each Pages project needs its KV namespace bound in the dashboard.
 
 #### For Galactic Conflict:
 
-1. Go to **galactic-conflict** Pages project
-2. Navigate to **Settings** → **Functions** → **KV Namespace Bindings**
-3. Add bindings:
-   - **Variable name**: `GALACTIC_CONFLICT_KV` — game state KV namespace
-   - **Variable name**: `AUTH_KV` — shared platform accounts namespace (`f78b2e9e01e44b6880b8ec6b703193a1`; same as Depths / Mastery Quest / account-platform)
-4. Set production vars: `AUTH_COOKIE_DOMAIN=.barrybecker4.org` and the same `SESSION_SIGNING_SECRET` as account-platform (see [Account platform](#account-platform))
-5. If you don't have the game KV namespace yet, create it first:
-     ```bash
-     npx wrangler kv namespace create "GALACTIC_CONFLICT_KV"
-     ```
-6. Click **Save**
+Bindings and non-secret vars are declared in [`packages/galactic-conflict/wrangler.toml`](packages/galactic-conflict/wrangler.toml) (Git-connected Pages / Wrangler deploy picks them up — do not also add them in the dashboard).
+
+- **KV**: `GALACTIC_CONFLICT_KV` (game) + `AUTH_KV` (shared `f78b2e9e…`, same as Depths / Mastery Quest / account-platform)
+- **Vars (preview/production)**: `AUTH_COOKIE_DOMAIN=.barrybecker4.org`, `AUTH_COOKIE_NAME=bb4_auth_session`, `ACCOUNT_PLATFORM_URL`, `AUTH_APP_BASE_URL`
+- **Secret**: `SESSION_SIGNING_SECRET` — same value as account-platform; set once with  
+  `npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name=galactic-conflict`  
+  (local: root `.dev.vars`). Do not put the secret in `wrangler.toml`.
+
+If the game KV namespace is missing:
+
+```bash
+npx wrangler kv namespace create "GALACTIC_CONFLICT_KV"
+```
+
+Then put the production id into `wrangler.toml` under `[env.production]` for `GALACTIC_CONFLICT_KV`.
 
 #### For Quantum Tic-Tac-Toe:
 
