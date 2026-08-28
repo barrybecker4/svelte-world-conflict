@@ -104,6 +104,10 @@ Cloudflare's data practices are governed by [Cloudflare's Privacy Policy](https:
 
 If you sign in to host a paid game, we store your email address and session data to operate magic-link login and subscriptions. Payment processing is handled by Stripe; we do not store full card numbers.
 
+### Platform player accounts (planned)
+
+We plan to offer optional registration at `account.barrybecker4.org` for a persistent display name, cross-game sign-in, and an opt-in newsletter. Before that feature ships to production, this policy will be updated to describe what we store (verified email, display name, newsletter preference), how magic-link login works across games, and how to unsubscribe. Until then, account email applies only as described above. See [ADR 0016](docs/adr/0016-platform-player-accounts.md).
+
 We do not sell your personal information. We may share information only in the following circumstances:
 
 - **With Other Players**: Your player name and game actions are visible to other players in the same game

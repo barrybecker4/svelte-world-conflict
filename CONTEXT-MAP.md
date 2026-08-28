@@ -5,6 +5,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 ## Contexts
 
 - [Multiplayer platform](./packages/multiplayer-framework/CONTEXT.md) — real-time sync, persisted game state, WebSocket worker, storage seams used by every game package
+- [Account platform](./packages/account-platform/CONTEXT.md) — optional **Platform Account**, **Display Name**, newsletter consent, cross-game **SSO Session** (`account.barrybecker4.org`)
 - [World Conflict](./packages/world-conflict/CONTEXT.md) — territorial strategy, faith, temples, turns
 - [Tic-Tac-Toe](./packages/tic-tac-toe/CONTEXT.md) — minimal grid template game
 - [Galactic Conflict](./packages/galactic-conflict/CONTEXT.md) — real-time space conquest
@@ -28,9 +29,11 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 ## Relationships
 
 - **Game package → Multiplayer platform**: Each game package (SvelteKit app under `packages/`) depends on `multiplayer-framework` for WebSockets, notify, and authoritative state storage; it owns rules, UI, and the shape of **Game state**.
+- **Account platform → Multiplayer platform**: Account storage and magic-link helpers live in `multiplayer-framework`; the account app owns login/profile UX. ADR: [0016](docs/adr/0016-platform-player-accounts.md).
+- **Game package → Account platform**: Games may recognize an **SSO Session** to pre-fill a **Display Name** or unlock registered perks; **Guests** always remain able to play. Pilot: Galactic Conflict.
 - **Open lobby → Lobby update**: Games with joinable slots use shared lobby primitives (`createLobbyNotifier`, `reduceLobbyGames` in `multiplayer-framework/shared`) so roster changes close slots for other viewers in real time. See [Multiplayer platform CONTEXT](./packages/multiplayer-framework/CONTEXT.md) — **Lobby update** and **Lobby lifecycle**.
 - **Game → gameId**: Every **Game** is addressed by a stable `gameId` across Pages API routes, KV metadata, the shared game-state store, and **WebSocket session** routing (production).
-- **Player / Host → Game**: **Players** join a **Game**; the **Host** is the signed-in account that created it (where the game requires hosting entitlement).
+- **Player / Host → Game**: **Players** join a **Game**; the **Host** is the signed-in **Platform Account** that created it (where the game requires hosting entitlement).
 - **World Conflict ↔ Galactic Conflict**: Both are conquest strategy games; World Conflict uses turns and regions, Galactic Conflict uses real-time **Planets** and **Armadas** (see each package `CONTEXT.md`).
 - **Tic-Tac-Toe ↔ Quantum Tic-Tac-Toe**: Shared multiplayer shell; quantum game extends the grid glossary with spooky/collapse terms and cross-references tic-tac-toe for shared board words.
 - **Depths & Dragons → @dnd/game-core**: Pure rules and scenario data live in `packages/dnd-game-core` ([CONTEXT.md](./packages/dnd-game-core/CONTEXT.md)); product and structured-turn vocabulary live in [Depths CONTEXT.md](./packages/depths-and-dragons/CONTEXT.md) and `AGENTS.md`.
@@ -49,3 +52,4 @@ These ADRs record *why* the platform is shaped this way; they are not duplicated
 | 0011 | [waiting-room-notify-contract](docs/adr/0011-waiting-room-notify-contract.md) | Dual-channel notify for waiting room roster sync |
 | 0013 | [tick-room-host](docs/adr/0013-tick-room-host.md) | Shared alarm-driven Tick Room Host for arena games |
 | 0015 | [pending-lobby-on-shared-game-state-do](docs/adr/0015-pending-lobby-on-shared-game-state-do.md) | PENDING lobby authority on SharedGameStateDO (cross-region) |
+| 0016 | [platform-player-accounts](docs/adr/0016-platform-player-accounts.md) | Optional Platform Accounts, SSO cookie, Resend newsletter (proposed) |

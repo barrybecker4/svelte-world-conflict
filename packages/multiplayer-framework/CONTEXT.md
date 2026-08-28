@@ -19,7 +19,7 @@ A participant in a **Game**, usually bound to a slot or name in that game's lobb
 _Avoid_: user (unless discussing auth account), client
 
 **Host**:
-The signed-in account that creates or owns a **Game** when the **Game package** requires hosting entitlement; guests may join without an account.
+The signed-in **Platform Account** that creates or owns a **Game** when the **Game package** requires hosting entitlement; **Guests** may join without an account. See [Account platform CONTEXT](../account-platform/CONTEXT.md).
 _Avoid_: admin, owner (unless the game UI uses those words consistently)
 
 **Game state**:
