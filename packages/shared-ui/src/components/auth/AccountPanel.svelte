@@ -207,7 +207,20 @@
         {/if}
 
         {#if onLogout}
-            <button type="button" class="sign-out-link" onclick={() => onLogout()}>Sign out</button>
+            <div class="sign-out-block">
+                <p class="sign-out-hint">
+                    Stay signed in for normal play. Sign out only on a shared device, or when switching accounts —
+                    you can sign back in anytime with a magic link.
+                </p>
+                <button
+                    type="button"
+                    class="sign-out-link"
+                    title="Clears your login on this browser. Your account and newsletter preference are kept."
+                    onclick={() => onLogout()}
+                >
+                    Sign out
+                </button>
+            </div>
         {/if}
     </div>
 {/if}
@@ -273,9 +286,22 @@
     .newsletter-label input {
         margin-top: 0.2rem;
     }
+    .sign-out-block {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.35rem;
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--color-border, #44403c);
+    }
+    .sign-out-hint {
+        margin: 0;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        color: var(--color-text-muted, #94a3b8);
+    }
     .sign-out-link {
-        align-self: flex-start;
-        margin-top: 0.5rem;
         padding: 0;
         border: none;
         background: none;
