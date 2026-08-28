@@ -22,9 +22,9 @@
         floorBand,
         fluidRenderHeight,
         holeFloorGaps,
+        isHoleColumnX,
         warpSoupYForHoleDisplay
     } from '$lib/game/rendering/arenaFloor';
-    import { isHoleColumnX } from '$lib/mpm/holeMouth';
     import {
         drawPaintIndicators,
         visiblePaintIndicators

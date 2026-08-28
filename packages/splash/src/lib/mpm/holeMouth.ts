@@ -1,9 +1,11 @@
 /**
- * Hole-mouth vertical bounds and column test.
+ * Hole mouth: column test, drain removal Y, display warp, fall/inflow.
  *
  * Display warp starts at {@link holeWarpStartY} (above the floor) so approaching
  * soup is already drawn through the gap while still present in 10 Hz snapshots.
  * Drain at {@link holeDrainYMax} removes particles at the bottom of that mapping.
+ * Presentation should use {@link soupCanvasY} / {@link warpSoupYForHoleDisplay}
+ * rather than importing drain/warp constants.
  */
 
 /** MPM domain edge — particles cannot stably go below this. */
@@ -32,6 +34,39 @@ export function holeFloorTopY(n: number): number {
  */
 export function holeWarpStartY(n: number): number {
     return 3 / n;
+}
+
+/**
+ * Canvas Y (origin top) for soup. Play area is linear; in a hole column, Y
+ * stretches from the linear position at {@link holeWarpStartY} down through the
+ * floor gap as sim Y goes to {@link holeDrainYMax}.
+ */
+export function soupCanvasY(
+    simY: number,
+    arenaHeight: number,
+    gridN: number,
+    inHoleColumn: boolean
+): number {
+    const warpStart = holeWarpStartY(gridN);
+    if (!inHoleColumn || simY >= warpStart) {
+        return (1 - simY) * arenaHeight;
+    }
+
+    const drainBottom = holeDrainYMax(gridN, 1 / gridN);
+    const span = warpStart - drainBottom;
+    const t = span > 1e-12 ? (warpStart - simY) / span : 1;
+    const yStart = (1 - warpStart) * arenaHeight;
+    const yEnd = arenaHeight;
+    return yStart + Math.max(0, Math.min(1, t)) * (yEnd - yStart);
+}
+
+/** Unit-square display Y (origin bottom) matching {@link soupCanvasY}. */
+export function warpSoupYForHoleDisplay(
+    simY: number,
+    gridN: number,
+    inHoleColumn: boolean
+): number {
+    return 1 - soupCanvasY(simY, 1, gridN, inHoleColumn);
 }
 
 /** True when unit-square x lies in a hole mouth column. */

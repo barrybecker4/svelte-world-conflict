@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { applyHoleMouthFall, applyHoleMouthInflow, isHoleColumnX, isOverHoleGap } from './holeMouth';
+import {
+    applyHoleMouthFall,
+    applyHoleMouthInflow,
+    holeDrainYMax,
+    holeFloorTopY,
+    holeWarpStartY,
+    isHoleColumnX,
+    isOverHoleGap,
+    mpmEdgeY,
+    soupCanvasY,
+    warpSoupYForHoleDisplay
+} from './holeMouth';
 
 describe('holeMouth', () => {
     const n = 80;
@@ -32,5 +43,17 @@ describe('holeMouth', () => {
     it('isOverHoleGap is true above the gap center', () => {
         expect(isOverHoleGap((40 + 0.5) / n, n, centers, holeR)).toBe(true);
         expect(isOverHoleGap((40 - holeR - 2 + 0.5) / n, n, centers, holeR)).toBe(false);
+    });
+
+    it('display warp is linear above warp start and clears the gap at drain Y', () => {
+        const h = 800;
+        const warpStart = holeWarpStartY(n);
+        const drainY = holeDrainYMax(n, 1 / n);
+        expect(drainY).toBeLessThan(holeFloorTopY(n));
+        expect(drainY).toBeGreaterThan(mpmEdgeY(n));
+        expect(soupCanvasY(warpStart, h, n, true)).toBeCloseTo((1 - warpStart) * h, 5);
+        expect(soupCanvasY(drainY, h, n, true)).toBeCloseTo(h, 5);
+        expect(soupCanvasY(0.5, h, n, false)).toBeCloseTo((1 - 0.5) * h, 5);
+        expect(warpSoupYForHoleDisplay(drainY, n, true)).toBeCloseTo(0, 5);
     });
 });

@@ -136,11 +136,6 @@ export function emitFromSpigots(state: EmitDrainState, sliceSec: number): void {
     }
 }
 
-/**
- * Hole-mouth helpers (drain depth, column test).
- */
-export { holeDrainYMax, isHoleColumnX, mpmEdgeY } from './holeMouth';
-
 function particleAtHole(state: EmitDrainState, p: number): number {
     const { params, holeCenters, flow, soa } = state;
     const { n, holeRadiusCells, boundary } = params;

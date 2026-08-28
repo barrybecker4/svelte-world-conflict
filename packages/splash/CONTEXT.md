@@ -5,7 +5,8 @@
 - **Soup**: the packed particle fluid rendered on the arena (colored drops falling from spigots).
 - **Occupancy**: fixed structures players paint (tinted + bordered in the builder's color); water flows around them with slip.
 - **Spigot**: top-of-grid emitter for each player's color.
-- **Hole**: bottom drain mouth for each player; opponent-color fluid through your hole scores.
+- **Hole**: bottom drain for each player; opponent-color fluid through your hole scores.
+- **Hole mouth**: the shared physics+display band of a Hole — column test, drain removal Y, and the Soup Y remap so snapshots show liquid clearing the gap.
 - **Steal volume**: opponent fluid drained through your hole (primary score).
 - **Own drained**: your own color drained through your hole (tiebreak — less is better).
 - **Power**: recharge meter spent to build or destroy cells.
