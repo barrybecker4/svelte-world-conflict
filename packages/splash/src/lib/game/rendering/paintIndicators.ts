@@ -67,28 +67,6 @@ function roundedRectPath(
     ctx.closePath();
 }
 
-/** Dark disc + neon ring so the glyph pops over bright soup / walls. */
-function drawIndicatorHalo(
-    ctx: CanvasRenderingContext2D,
-    playerColor: string,
-    size: number
-): void {
-    const s = size;
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 0.85, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(0, 0, s * 0.78, 0, Math.PI * 2);
-    ctx.strokeStyle = playerColor;
-    ctx.lineWidth = Math.max(2, s * 0.12);
-    ctx.shadowColor = playerColor;
-    ctx.shadowBlur = s * 0.55;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-}
-
 function withNeonGlow(ctx: CanvasRenderingContext2D, playerColor: string, size: number): void {
     ctx.shadowColor = playerColor;
     ctx.shadowBlur = size * 0.45;
@@ -99,7 +77,14 @@ function clearGlow(ctx: CanvasRenderingContext2D): void {
     ctx.shadowColor = 'transparent';
 }
 
-/** Compact pen glyph: bright body + neon player-colored tip. */
+/** Rotate local glyph point so the contact tip/end can be anchored at (x, y). */
+function rotatedOffset(localX: number, localY: number, angleRad: number): { x: number; y: number } {
+    const c = Math.cos(angleRad);
+    const s = Math.sin(angleRad);
+    return { x: localX * c - localY * s, y: localX * s + localY * c };
+}
+
+/** Compact pen glyph: bright body + neon tip anchored at the paint cell. */
 export function drawPenIndicator(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -108,16 +93,18 @@ export function drawPenIndicator(
     size: number
 ): void {
     const s = size;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate((-35 * Math.PI) / 180);
+    const angle = (-35 * Math.PI) / 180;
+    // Nib tip in local glyph space (see path below).
+    const tip = rotatedOffset(0, s * 0.55, angle);
 
-    drawIndicatorHalo(ctx, playerColor, s);
+    ctx.save();
+    ctx.translate(x - tip.x, y - tip.y);
+    ctx.rotate(angle);
 
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.lineWidth = Math.max(1.75, s * 0.1);
 
-    // Barrel (bright so it reads against dark halo)
+    // Barrel
     ctx.fillStyle = '#f8fafc';
     roundedRectPath(ctx, -s * 0.18, -s * 0.55, s * 0.36, s * 0.7, s * 0.08);
     ctx.fill();
@@ -146,7 +133,7 @@ export function drawPenIndicator(
     ctx.restore();
 }
 
-/** Compact eraser glyph: bright body + neon player-colored band. */
+/** Compact eraser glyph: soft end anchored at the erase cell. */
 export function drawEraserIndicator(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -155,16 +142,18 @@ export function drawEraserIndicator(
     size: number
 ): void {
     const s = size;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate((-20 * Math.PI) / 180);
+    const angle = (-20 * Math.PI) / 180;
+    // Soft-end face center in local glyph space (see soft-end rect below).
+    const end = rotatedOffset(s * 0.45, 0, angle);
 
-    drawIndicatorHalo(ctx, playerColor, s);
+    ctx.save();
+    ctx.translate(x - end.x, y - end.y);
+    ctx.rotate(angle);
 
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
     ctx.lineWidth = Math.max(1.75, s * 0.1);
 
-    // Main block (bright)
+    // Main block
     ctx.fillStyle = '#f8fafc';
     roundedRectPath(ctx, -s * 0.45, -s * 0.28, s * 0.9, s * 0.56, s * 0.1);
     ctx.fill();
