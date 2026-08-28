@@ -19,6 +19,16 @@ export function parseAuthConfigFromEnv(env: Record<string, unknown>, defaults: P
         (env.AUTH_COOKIE_DOMAIN as string | undefined) ?? defaults.cookieDomain ?? undefined;
     const cookieDomain = cookieDomainRaw?.trim() ? cookieDomainRaw.trim() : undefined;
 
+    const legacyRaw =
+        (env.LEGACY_AUTH_COOKIE_NAMES as string | undefined) ??
+        (defaults.legacyCookieNames ? defaults.legacyCookieNames.join(',') : undefined);
+    const legacyCookieNames = legacyRaw
+        ? legacyRaw
+              .split(',')
+              .map(e => e.trim())
+              .filter(Boolean)
+        : undefined;
+
     return {
         cookieName: (env.AUTH_COOKIE_NAME as string) ?? defaults.cookieName ?? 'bb4_auth_session',
         sessionTtlSeconds: Number(env.AUTH_SESSION_TTL_SECONDS ?? defaults.sessionTtlSeconds ?? 60 * 60 * 24 * 30),
@@ -27,7 +37,8 @@ export function parseAuthConfigFromEnv(env: Record<string, unknown>, defaults: P
         appName: (env.AUTH_APP_NAME as string) ?? defaults.appName ?? 'Game',
         requirePaidSubscription: requirePaid ?? defaults.requirePaidSubscription ?? false,
         entitlementAllowlistEmails: allowlist,
-        cookieDomain
+        cookieDomain,
+        legacyCookieNames: legacyCookieNames?.length ? legacyCookieNames : defaults.legacyCookieNames
     };
 }
 

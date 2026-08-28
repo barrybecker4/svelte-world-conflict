@@ -23,7 +23,7 @@ Players today identify with per-browser localStorage names. Magic-link auth exis
 
 ## Consequences
 
-- Migrate Depths & Mastery Quest from host-only cookies via dual-read, then cutover to `bb4_auth_session` (Phase 2).
+- Migrated Depths & Mastery Quest from host-only cookies via dual-read, then cutover to `bb4_auth_session` (Phase 2).
 - Games that recognize SSO need `AUTH_KV` + the shared signing secret (thin hooks; login UI lives on the account app).
 - Privacy policy covers player accounts and marketing consent ([PRIVACY_POLICY.md](../../PRIVACY_POLICY.md)).
 - The public catalog (`barrybecker4.org/multiplayer-games/`) only deep-links; it does not host auth.

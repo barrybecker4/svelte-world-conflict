@@ -42,12 +42,16 @@
     });
 
     function goConfigureNewGame() {
-        void goto(
-            resolveHomeNewGameNavigation({
-                emailVerified: !!data.user?.emailVerified,
-                isEntitled: data.isEntitled
-            })
-        );
+        const dest = resolveHomeNewGameNavigation({
+            emailVerified: !!data.user?.emailVerified,
+            isEntitled: data.isEntitled,
+            signInToConfigureUrl: data.signInToConfigureUrl
+        });
+        if (/^https?:\/\//i.test(dest)) {
+            window.location.href = dest;
+            return;
+        }
+        void goto(dest);
     }
 
     async function handleJoinByGameId(gameId: string) {
@@ -130,7 +134,7 @@
             <HistoricalStatsModal bind:isOpen={showStats} />
         {/snippet}
     </Home>
-    <HostAuthStatus user={data.user} />
+    <HostAuthStatus user={data.user} loginPath={data.signInToConfigureUrl} />
     {#if lobby.error}
         <p class="home-err">{lobby.error}</p>
     {/if}

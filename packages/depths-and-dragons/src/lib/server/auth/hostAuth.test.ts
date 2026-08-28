@@ -10,7 +10,8 @@ vi.mock('./authConfig', () => ({
     getAuthKv: vi.fn(() => ({})),
     isHostAuthReady: vi.fn(() => true),
     getDepthsAuthConfig: vi.fn(() => ({
-        cookieName: 'dnd_auth_session',
+        cookieName: 'bb4_auth_session',
+        legacyCookieNames: ['dnd_auth_session'],
         sessionTtlSeconds: 3600,
         magicLinkTtlSeconds: 900,
         appBaseUrl: 'http://localhost:5177',

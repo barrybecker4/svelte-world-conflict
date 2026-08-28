@@ -24,7 +24,7 @@ Default ports: framework worker `8787`, session worker `8790`, **Mastery Quest a
 
 **Hosting vs joining:** Only the **host** must sign in with a **verified email** (magic link). Students join with a display name only — no account needed. Phase 1 (`REQUIRE_PAID_SUBSCRIPTION=false`) treats a verified email as enough to host.
 
-**Local sign-in:** Without `RESEND_API_KEY`, the login API returns a one-time **Complete sign-in** link directly on the page (no inbox needed). You still must enter an email and click that link — `/configure` and `POST /api/game/new` reject unauthenticated requests server-side.
+**Local sign-in:** Host auth is owned by the account platform (`npm run dev:wrangler -w account-platform` → `http://localhost:5191`). Depths/MQ `/login` redirects there with `next` back to this game. Without `RESEND_API_KEY`, the account app shows a one-time **Complete sign-in** link on the page. `/configure` and `POST /api/game/new` still reject unauthenticated requests server-side. Use the same `SESSION_SIGNING_SECRET` in root `.dev.vars` for both apps (and shared local `AUTH_KV` when testing SSO).
 
 Wrangler reads `.dev.vars` from **this package directory** (next to `wrangler.toml`), not only the repo root. Create a symlink `packages/mastery-quest/.dev.vars` → `../../.dev.vars`, which must contain:
 

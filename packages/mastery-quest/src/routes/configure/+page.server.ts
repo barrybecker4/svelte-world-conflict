@@ -1,12 +1,25 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
+import {
+    absoluteReturnUrl,
+    buildAccountPlatformLoginUrl,
+    getAccountPlatformBaseUrl
+} from 'multiplayer-framework/server';
 import { requireVerifiedHost } from '$lib/server/auth/hostAuth';
+import { getMergedServerEnv } from '$lib/server/auth/authConfig';
 
-export const load: PageServerLoad = async ({ request, platform }) => {
+export const load: PageServerLoad = async ({ request, platform, url }) => {
     const result = await requireVerifiedHost(request, platform);
     if (!result.ok) {
-        if (result.status === 401) throw redirect(303, '/login?next=/configure');
-        if (result.status === 503) throw redirect(303, '/login?reason=auth-setup&next=/configure');
+        const env = await getMergedServerEnv(platform);
+        const accountBase = getAccountPlatformBaseUrl(env, url.origin);
+        const next = absoluteReturnUrl(url.origin, '/configure');
+        if (result.status === 401) {
+            throw redirect(303, buildAccountPlatformLoginUrl(accountBase, next));
+        }
+        if (result.status === 503) {
+            throw redirect(303, buildAccountPlatformLoginUrl(accountBase, next, { reason: 'auth-setup' }));
+        }
         throw redirect(303, '/account');
     }
     return { hostEmail: result.user.email };

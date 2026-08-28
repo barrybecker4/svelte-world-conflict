@@ -29,7 +29,8 @@ vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
 vi.mock('$lib/server/auth/authConfig', () => ({
     getAuthKv: vi.fn(() => null),
     getDepthsAuthConfig: vi.fn(() => ({
-        cookieName: 'dnd_auth_session',
+        cookieName: 'bb4_auth_session',
+        legacyCookieNames: ['dnd_auth_session'],
         sessionTtlSeconds: 3600,
         magicLinkTtlSeconds: 900,
         appBaseUrl: 'http://localhost:5177',

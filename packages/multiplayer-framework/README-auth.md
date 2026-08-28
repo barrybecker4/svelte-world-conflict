@@ -16,9 +16,13 @@ Use a dedicated **`AUTH_KV`** binding (not per-game game KV). Keys use the `auth
 
 ## Platform account app
 
-Prefer the shared app at [`packages/account-platform`](../account-platform) (`account.barrybecker4.org`) for login/profile. Games that only need to *recognize* SSO bind `AUTH_KV` + `SESSION_SIGNING_SECRET` and call `getAuthContext` (Phase 2+). Hosting entitlement (Depths / Mastery Quest) can keep thin local routes until cookie cutover.
+Prefer the shared app at [`packages/account-platform`](../account-platform) (`account.barrybecker4.org`) for login/profile. Games that only need to *recognize* SSO bind `AUTH_KV` + `SESSION_SIGNING_SECRET` and call `getAuthContext`.
 
-SSO cookie: `bb4_auth_session` with optional `AUTH_COOKIE_DOMAIN=.barrybecker4.org`.
+**Phase 2 (Depths & Mastery Quest):** primary cookie is `bb4_auth_session` (dual-read still accepts `dnd_auth_session` / `mq_auth_session`). Host “Sign in” deep-links to the account app via `buildAccountPlatformLoginUrl` / `ACCOUNT_PLATFORM_URL`. Logout clears primary + legacy cookies (`appendSetCookieHeaders`).
+
+SSO cookie: `bb4_auth_session` with `AUTH_COOKIE_DOMAIN=.barrybecker4.org` in production (omit locally for host-only cookies).
+
+Catalog deep-links (`barrybecker4.org/multiplayer-games/`) are outside this monorepo — point “Account” / “Sign in” at `https://account.barrybecker4.org/login?next=<absolute return URL>`.
 
 ## Adopting host auth in a game (legacy thin routes)
 

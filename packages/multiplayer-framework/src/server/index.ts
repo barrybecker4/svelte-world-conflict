@@ -55,6 +55,8 @@ export {
     requireAuthUser,
     buildSessionCookie,
     buildClearSessionCookie,
+    buildClearSessionCookies,
+    appendSetCookieHeaders,
     createSignedSession
 } from './auth/sessionHandler';
 export { type AuthPlatform } from './auth/authPlatform';
@@ -62,6 +64,11 @@ export { handleRequestMagicLink, handleVerifyMagicLink, resolveAppBaseUrl } from
 export { parseAuthConfigFromEnv, isAuthDevBypass } from './auth/authEnv';
 export { handleUpdateDisplayName, handleUpdateNewsletterOptIn } from './auth/profileHandler';
 export { resolveAuthRedirect, isAbsoluteAuthRedirect } from './auth/safeAuthRedirect';
+export {
+    getAccountPlatformBaseUrl,
+    buildAccountPlatformLoginUrl,
+    absoluteReturnUrl
+} from './auth/accountPlatformUrl';
 export {
     createResendAudienceClient,
     syncNewsletterOptInBestEffort,

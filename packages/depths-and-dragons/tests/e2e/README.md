@@ -52,7 +52,7 @@ npm run test:e2e:smoke -w depths-and-dragons
 | Secret                   | Purpose                                                   |
 | ------------------------ | --------------------------------------------------------- |
 | `E2E_DND_HOST_EMAIL`     | Allowlisted host email for game creation                  |
-| `SESSION_SIGNING_SECRET` | Signs `dnd_auth_session` cookie via `/api/e2e/setup-auth` |
+| `SESSION_SIGNING_SECRET` | Signs `bb4_auth_session` cookie via `/api/e2e/setup-auth` (legacy `dnd_auth_session` still dual-read) |
 
 The setup-auth route only responds when `E2E_TEST_MODE=true` (merged into `.dev.vars` by `e2e:prepare`; loaded by wrangler pages dev locally).
 

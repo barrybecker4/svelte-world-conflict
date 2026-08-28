@@ -58,6 +58,11 @@ export interface AuthConfig {
      * Omit / empty for host-only cookies (local wrangler ports).
      */
     cookieDomain?: string;
+    /**
+     * Prior per-game cookie names to accept during SSO migration (e.g. `dnd_auth_session`).
+     * New sessions are always written to `cookieName`.
+     */
+    legacyCookieNames?: string[];
 }
 
 export interface AuthContext {
@@ -70,4 +75,7 @@ export interface HandlerResult {
     status: number;
     body: unknown;
     headers?: Record<string, string>;
+    /** Additional Set-Cookie values (use with appendSetCookieHeaders). */
+    setCookies?: string[];
 }
+

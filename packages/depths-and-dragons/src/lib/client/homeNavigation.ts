@@ -16,10 +16,15 @@ export function resolveJoinByGameIdStatus(gameStatus: string, openSlotIndex: num
     return { type: 'openJoinDialog', slotIndex: openSlotIndex };
 }
 
-export type NewGameNavigation = '/login?next=/configure' | '/account' | '/configure';
+export type NewGameNavigation = string;
 
-export function resolveHomeNewGameNavigation(opts: { emailVerified: boolean; isEntitled: boolean }): NewGameNavigation {
-    if (!opts.emailVerified) return '/login?next=/configure';
+export function resolveHomeNewGameNavigation(opts: {
+    emailVerified: boolean;
+    isEntitled: boolean;
+    /** Absolute account-platform login URL with next=…/configure */
+    signInToConfigureUrl: string;
+}): NewGameNavigation {
+    if (!opts.emailVerified) return opts.signInToConfigureUrl;
     if (!opts.isEntitled) return '/account';
     return '/configure';
 }

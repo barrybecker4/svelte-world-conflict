@@ -26,7 +26,7 @@ Default ports: framework worker `8787`, session worker `8788`, **Depths app `htt
 
 **Hosting vs joining:** Only the **host** must sign in with a **verified email** (magic link). Guests join with a display name only — no account. Phase 1 (`REQUIRE_PAID_SUBSCRIPTION=false`) treats a verified email as enough to host; Stripe is optional until you enable paid hosting.
 
-**Local sign-in:** Without `RESEND_API_KEY`, the login API returns a one-time **Complete sign-in** link on the page (no inbox). You still must enter an email and open that link; `/configure` and `POST /api/game/new` reject unauthenticated requests server-side.
+**Local sign-in:** Host auth is owned by the account platform (`npm run dev:wrangler -w account-platform` → `http://localhost:5191`). `/login` redirects there with `next` back to this game. Without `RESEND_API_KEY`, the account app shows a one-time **Complete sign-in** link on the page. `/configure` and `POST /api/game/new` reject unauthenticated requests server-side. Use the same `SESSION_SIGNING_SECRET` in root `.dev.vars` for both apps.
 
 Wrangler reads `.dev.vars` from **this package directory** (next to `wrangler.toml`), not only the repo root. This repo uses a symlink `packages/depths-and-dragons/.dev.vars` → `../../.dev.vars`.
 

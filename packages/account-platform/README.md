@@ -28,6 +28,8 @@ Open `http://localhost:5191` (wrangler proxy). Vite alone is on `5190` without K
 | `AUTH_COOKIE_DOMAIN` | `.barrybecker4.org` (SSO across game subdomains) |
 | `AUTH_COOKIE_NAME` | Optional; default `bb4_auth_session` |
 
+Depths & Mastery Quest host sign-in redirects here (Phase 2). After magic-link verify, `next` returns the player to the game origin with the shared session cookie.
+
 ## Deploy
 
 1. Create Cloudflare Pages project `account-platform` (watch path `packages/account-platform/**` + framework/shared-ui).

@@ -39,6 +39,8 @@ The `account-platform` package is the optional auth/profile app for multiplayer 
 - **Local dev**: `npm run dev:wrangler -w account-platform` → `http://localhost:5191`
 - **Shared `AUTH_KV`**: same namespace as Depths & Mastery Quest (`f78b2e9e…`)
 - **Production**: set `AUTH_COOKIE_DOMAIN=.barrybecker4.org`, `AUTH_APP_BASE_URL=https://account.barrybecker4.org`, `RESEND_AUDIENCE_ID`, plus existing `SESSION_SIGNING_SECRET` / `RESEND_API_KEY` / `AUTH_FROM_EMAIL`
+- **SSO cutover (Depths / Mastery Quest)**: games dual-read legacy host cookies then issue/clear `bb4_auth_session`. Production Pages vars must include `AUTH_COOKIE_DOMAIN=.barrybecker4.org` and the **same** `SESSION_SIGNING_SECRET` as account-platform. Optional `ACCOUNT_PLATFORM_URL` overrides the default account origin used for host sign-in deep-links.
+- **Catalog**: the static site at `barrybecker4.org/multiplayer-games/` only deep-links to `https://account.barrybecker4.org/login?next=…` (not hosted in this repo).
 - **Deploy**: create a Git-connected Pages project (watch `packages/account-platform/**`) or `npm run deploy -w account-platform`
 
 ### Usage Stats Dashboard

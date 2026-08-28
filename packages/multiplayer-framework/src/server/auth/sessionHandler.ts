@@ -1,5 +1,5 @@
 /**
- * Session cookie parsing and lifecycle
+ * Session cookie parsing and lifecycle (SSO + legacy dual-read)
  */
 
 import type { AuthConfig, AuthContext, HandlerResult, User, Entitlement } from '../../shared';
@@ -19,6 +19,12 @@ export function parseCookieHeader(cookieHeader: string | null, name: string): st
     return null;
 }
 
+function cookieDomainAttr(config: AuthConfig): string {
+    return config.cookieDomain && config.cookieDomain.trim()
+        ? `; Domain=${config.cookieDomain.trim()}`
+        : '';
+}
+
 export function buildSessionCookie(
     sessionId: string,
     signature: string,
@@ -27,30 +33,49 @@ export function buildSessionCookie(
 ): string {
     const value = `${sessionId}.${signature}`;
     const secure = config.appBaseUrl.startsWith('https') ? '; Secure' : '';
-    const domain =
-        config.cookieDomain && config.cookieDomain.trim()
-            ? `; Domain=${config.cookieDomain.trim()}`
-            : '';
-    return `${config.cookieName}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}${domain}`;
+    return `${config.cookieName}=${encodeURIComponent(value)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSeconds}${secure}${cookieDomainAttr(config)}`;
 }
 
 export function buildClearSessionCookie(config: AuthConfig): string {
     const secure = config.appBaseUrl.startsWith('https') ? '; Secure' : '';
-    const domain =
-        config.cookieDomain && config.cookieDomain.trim()
-            ? `; Domain=${config.cookieDomain.trim()}`
-            : '';
-    return `${config.cookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}${domain}`;
+    return `${config.cookieName}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}${cookieDomainAttr(config)}`;
 }
 
-export async function parseSessionFromRequest(
-    request: Request,
+/** Clear primary + legacy cookies (with and without Domain) so host-only leftovers are removed. */
+export function buildClearSessionCookies(config: AuthConfig): string[] {
+    const names = [config.cookieName, ...(config.legacyCookieNames ?? [])];
+    const unique = [...new Set(names.filter(Boolean))];
+    const cookies: string[] = [];
+    for (const cookieName of unique) {
+        cookies.push(buildClearSessionCookie({ ...config, cookieName, cookieDomain: undefined }));
+        if (config.cookieDomain?.trim()) {
+            cookies.push(buildClearSessionCookie({ ...config, cookieName }));
+        }
+    }
+    return cookies;
+}
+
+/** Apply HandlerResult cookie fields onto a Headers instance (supports multiple Set-Cookie). */
+export function appendSetCookieHeaders(headers: Headers, result: HandlerResult): void {
+    if (result.headers) {
+        for (const [k, v] of Object.entries(result.headers)) {
+            if (k.toLowerCase() === 'set-cookie') {
+                headers.append('Set-Cookie', v);
+            } else {
+                headers.set(k, v);
+            }
+        }
+    }
+    for (const cookie of result.setCookies ?? []) {
+        headers.append('Set-Cookie', cookie);
+    }
+}
+
+async function parseOneSessionCookie(
+    raw: string,
     kv: AuthKV,
-    config: AuthConfig,
     signingSecret: string
 ): Promise<{ sessionId: string; userId: string } | null> {
-    const raw = parseCookieHeader(request.headers.get('Cookie'), config.cookieName);
-    if (!raw) return null;
     const dot = raw.lastIndexOf('.');
     if (dot <= 0) return null;
     const sessionId = raw.slice(0, dot);
@@ -64,6 +89,26 @@ export async function parseSessionFromRequest(
         return null;
     }
     return { sessionId, userId: session.userId };
+}
+
+function sessionCookieNames(config: AuthConfig): string[] {
+    return [config.cookieName, ...(config.legacyCookieNames ?? [])].filter(Boolean);
+}
+
+export async function parseSessionFromRequest(
+    request: Request,
+    kv: AuthKV,
+    config: AuthConfig,
+    signingSecret: string
+): Promise<{ sessionId: string; userId: string } | null> {
+    const cookieHeader = request.headers.get('Cookie');
+    for (const name of sessionCookieNames(config)) {
+        const raw = parseCookieHeader(cookieHeader, name);
+        if (!raw) continue;
+        const parsed = await parseOneSessionCookie(raw, kv, signingSecret);
+        if (parsed) return parsed;
+    }
+    return null;
 }
 
 export async function createSignedSession(
@@ -120,10 +165,11 @@ export async function handleLogout(
             await storage.deleteSession(session.sessionId);
         }
     }
+    const clearCookies = buildClearSessionCookies(config);
     return {
         status: 200,
         body: { success: true },
-        headers: { 'Set-Cookie': buildClearSessionCookie(config) }
+        setCookies: clearCookies
     };
 }
 

@@ -247,7 +247,7 @@
                     {:else}
                         <HostSignInPrompt
                             message="Sign in with email to host a classroom"
-                            loginPath="/login?next=/configure"
+                            loginPath={data.signInToConfigureUrl}
                         />
                     {/if}
 

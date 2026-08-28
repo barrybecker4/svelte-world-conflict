@@ -64,8 +64,15 @@ describe('syncPollIntervalMs', () => {
 });
 
 describe('home navigation helpers', () => {
-    it('routes unverified users to login', () => {
-        expect(resolveHomeNewGameNavigation({ emailVerified: false, isEntitled: true })).toBe('/login?next=/configure');
+    it('routes unverified users to account-platform login', () => {
+        const signIn = 'https://account.barrybecker4.org/login?next=https%3A%2F%2Fx%2Fconfigure';
+        expect(
+            resolveHomeNewGameNavigation({
+                emailVerified: false,
+                isEntitled: true,
+                signInToConfigureUrl: signIn
+            })
+        ).toBe(signIn);
     });
 
     it('routes active games directly to game page', () => {

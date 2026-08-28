@@ -23,11 +23,35 @@ describe('resolveJoinByGameIdStatus', () => {
 });
 
 describe('resolveHomeNewGameNavigation', () => {
+    const signIn = 'https://account.barrybecker4.org/login?next=https%3A%2F%2Fdepths%2Fconfigure';
+
     it('routes entitled verified users to configure', () => {
-        expect(resolveHomeNewGameNavigation({ emailVerified: true, isEntitled: true })).toBe('/configure');
+        expect(
+            resolveHomeNewGameNavigation({
+                emailVerified: true,
+                isEntitled: true,
+                signInToConfigureUrl: signIn
+            })
+        ).toBe('/configure');
     });
 
     it('routes unentitled users to account', () => {
-        expect(resolveHomeNewGameNavigation({ emailVerified: true, isEntitled: false })).toBe('/account');
+        expect(
+            resolveHomeNewGameNavigation({
+                emailVerified: true,
+                isEntitled: false,
+                signInToConfigureUrl: signIn
+            })
+        ).toBe('/account');
+    });
+
+    it('routes unverified users to account-platform login', () => {
+        expect(
+            resolveHomeNewGameNavigation({
+                emailVerified: false,
+                isEntitled: true,
+                signInToConfigureUrl: signIn
+            })
+        ).toBe(signIn);
     });
 });
