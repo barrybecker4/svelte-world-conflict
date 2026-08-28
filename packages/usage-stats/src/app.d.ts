@@ -20,6 +20,7 @@ declare global {
                 WARFRONT_KV: import('@cloudflare/workers-types').KVNamespace;
                 SNAKE_KV: import('@cloudflare/workers-types').KVNamespace;
                 WEB_HOCKEY_KV: import('@cloudflare/workers-types').KVNamespace;
+                SPLASH_KV: import('@cloudflare/workers-types').KVNamespace;
                 MQ_KV: import('@cloudflare/workers-types').KVNamespace;
             };
         }

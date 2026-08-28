@@ -16,6 +16,7 @@ export type GameKvBinding =
     | 'WARFRONT_KV'
     | 'SNAKE_KV'
     | 'WEB_HOCKEY_KV'
+    | 'SPLASH_KV'
     | 'MQ_KV';
 
 export interface GameStatsConfigEntry {
@@ -162,6 +163,14 @@ export const GAME_STATS_CONFIG: GameStatsConfigEntry[] = [
         kvBinding: 'WEB_HOCKEY_KV',
         statsPrefix: 'wh_stats:',
         color: '#0ea5e9',
+        mergeStartedNames: false
+    },
+    {
+        id: 'splash',
+        label: 'Splash',
+        kvBinding: 'SPLASH_KV',
+        statsPrefix: 'splash_stats:',
+        color: '#0891b2',
         mergeStartedNames: false
     },
     {
