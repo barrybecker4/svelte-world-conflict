@@ -771,15 +771,15 @@ Each Pages project needs its KV namespace bound in the dashboard.
 
 1. Go to **galactic-conflict** Pages project
 2. Navigate to **Settings** → **Functions** → **KV Namespace Bindings**
-3. Click **Add binding**
-4. Configure:
-   - **Variable name**: `GALACTIC_CONFLICT_KV`
-   - **KV namespace**: Select your `GALACTIC_CONFLICT_KV` namespace
-   - If you don't have the namespace yet, create it first:
+3. Add bindings:
+   - **Variable name**: `GALACTIC_CONFLICT_KV` — game state KV namespace
+   - **Variable name**: `AUTH_KV` — shared platform accounts namespace (`f78b2e9e01e44b6880b8ec6b703193a1`; same as Depths / Mastery Quest / account-platform)
+4. Set production vars: `AUTH_COOKIE_DOMAIN=.barrybecker4.org` and the same `SESSION_SIGNING_SECRET` as account-platform (see [Account platform](#account-platform))
+5. If you don't have the game KV namespace yet, create it first:
      ```bash
      npx wrangler kv namespace create "GALACTIC_CONFLICT_KV"
      ```
-5. Click **Save**
+6. Click **Save**
 
 #### For Quantum Tic-Tac-Toe:
 

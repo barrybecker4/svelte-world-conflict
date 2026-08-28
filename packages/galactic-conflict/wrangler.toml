@@ -17,16 +17,23 @@ binding = "GALACTIC_CONFLICT_KV"
 id = "local-dev-storage"
 preview_id = "local-dev-storage"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
-vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id", PUBLIC_CF_BEACON_TOKEN = "cc85f9617c014cb883e60c7ce7f53c5b" }
+vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id", PUBLIC_CF_BEACON_TOKEN = "cc85f9617c014cb883e60c7ce7f53c5b", AUTH_COOKIE_DOMAIN = ".barrybecker4.org" }
 kv_namespaces = [
-    { binding = "GALACTIC_CONFLICT_KV", id = "2e0584ff1854476ba6bdecd5bd0a9daf" }
+    { binding = "GALACTIC_CONFLICT_KV", id = "2e0584ff1854476ba6bdecd5bd0a9daf" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 
 [env.production]
-vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id", PUBLIC_CF_BEACON_TOKEN = "cc85f9617c014cb883e60c7ce7f53c5b" }
+vars = { VITE_ADSENSE_AD_UNIT_ID = "your-ad-unit-id", PUBLIC_CF_BEACON_TOKEN = "cc85f9617c014cb883e60c7ce7f53c5b", AUTH_COOKIE_DOMAIN = ".barrybecker4.org" }
 kv_namespaces = [
-    { binding = "GALACTIC_CONFLICT_KV", id = "45d22a743168411f8abe7d8819ea0881" }
+    { binding = "GALACTIC_CONFLICT_KV", id = "45d22a743168411f8abe7d8819ea0881" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 
 # Note: WebSocket worker runs separately - no Durable Object binding needed

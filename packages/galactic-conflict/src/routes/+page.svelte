@@ -5,9 +5,11 @@
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import GameCard from '$lib/components/lobby/GameCard.svelte';
+    import PlatformAuthStatus from '$lib/components/lobby/PlatformAuthStatus.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
+    import { resolveLobbyPlayerName } from '$lib/client/lobbyPlayerName';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { logger, type LobbyUpdateMessage } from 'multiplayer-framework/shared';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
@@ -18,6 +20,8 @@
         type GalacticLobbyGame
     } from '$lib/client/lobby/lobbyState';
     import { playWindows } from '$lib/config/playWindows';
+
+    let { data } = $props();
 
     const galacticLobbyMergeOptions = createGalacticLobbyMergeOptions();
 
@@ -38,10 +42,11 @@
     let mobileAdVisible = $state(false);
 
     onMount(async () => {
-        const storedName = loadPlayerName();
-        if (storedName) {
-            playerName = storedName;
-            showNameInput = false;
+        const resolved = resolveLobbyPlayerName(loadPlayerName(), data.user?.displayName);
+        playerName = resolved.playerName;
+        showNameInput = !resolved.nameConfirmed;
+        if (resolved.prefilledFromPlatform) {
+            savePlayerName(resolved.playerName);
         }
         await loadGames();
     });
@@ -180,6 +185,11 @@
         {/if}
 
         {#if currentView === 'home'}
+            <PlatformAuthStatus
+                user={data.user}
+                signInUrl={data.signInUrl}
+                accountProfileUrl={data.accountProfileUrl}
+            />
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}

@@ -60,6 +60,24 @@ npm run dev:all
 
 Open [http://localhost:5173](http://localhost:5173)
 
+### Optional platform account (SSO)
+
+Galactic Conflict recognizes the shared `bb4_auth_session` cookie when `AUTH_KV` is bound (see `wrangler.toml`). Signed-in players get their **display name** prefilled in the lobby; guests always play without an account. Sign-in UI lives on `account.barrybecker4.org`.
+
+Local SSO testing:
+
+```bash
+# Terminal: account app (port 5191)
+npm run dev:wrangler -w account-platform
+
+# Terminal: galactic with KV + AUTH_KV (from repo root)
+npm run build -w multiplayer-framework
+cd packages/galactic-conflict && npx wrangler pages dev --local dist --kv GALACTIC_CONFLICT_KV --kv AUTH_KV --proxy 5173
+npm run dev   # separate terminal for Vite on 5173, or use wrangler proxy only after build
+```
+
+Use the same `SESSION_SIGNING_SECRET` in root `.dev.vars` as account-platform.
+
 > **Note:** The game will fail fast if the WebSocket worker is not running. This is intentional - there is no HTTP polling fallback. Real-time WebSocket communication is required for gameplay.
 
 ### With Cloudflare KV (for persistent storage and cron triggers)
