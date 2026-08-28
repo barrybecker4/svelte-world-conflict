@@ -38,13 +38,22 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: email.trim(), next: nextPath || undefined })
             });
-            const data = (await res.json()) as { error?: string; verifyUrl?: string };
+            const data = (await res.json()) as {
+                error?: string;
+                verifyUrl?: string;
+                emailSent?: boolean;
+                message?: string;
+            };
             if (!res.ok) {
                 error = data.error ?? 'Could not send sign-in link';
                 return;
             }
             if (data.verifyUrl) {
                 devVerifyUrl = data.verifyUrl;
+                return;
+            }
+            if (data.emailSent === false) {
+                error = data.message ?? 'Email was not sent. Try again later.';
                 return;
             }
             sent = true;
@@ -70,7 +79,10 @@
         </p>
         <a class="login-dev-link" href={devVerifyUrl}>Complete sign-in</a>
     {:else if sent}
-        <p class="login-sent">Check your inbox for a sign-in link. It expires in about 15 minutes.</p>
+        <p class="login-sent">
+            Check your inbox for a sign-in link. It expires in about 15 minutes. If nothing arrives, check spam/junk —
+            the sender is <code>noreply@barrybecker4.org</code>.
+        </p>
     {:else}
         <form onsubmit={submit}>
             <label class="login-label" for="auth-email">Email</label>

@@ -81,6 +81,16 @@ class ResendEmailService implements EmailService {
             const errorMessage = await extractErrorMessage(response, 'Resend API');
             throw new Error(errorMessage);
         }
+
+        try {
+            const body = (await response.json()) as { id?: string };
+            if (body.id) {
+                // Helps correlate inbox delivery with Resend dashboard logs.
+                console.info(`[Email] Resend accepted id=${body.id} to=${options.to}`);
+            }
+        } catch {
+            // Response body optional; send already succeeded.
+        }
     }
 }
 

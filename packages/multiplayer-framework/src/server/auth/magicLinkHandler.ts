@@ -90,10 +90,16 @@ export async function handleRequestMagicLink(
             verifyUrl += `&next=${encodeURIComponent(nextParam)}`;
         }
         const expiryLabel = formatExpiryLabel(config.magicLinkTtlSeconds);
-        const fromEmail =
+        const fromRaw =
             (typeof env.AUTH_FROM_EMAIL === 'string' && env.AUTH_FROM_EMAIL.trim()) ||
             (typeof env.FEEDBACK_FROM_EMAIL === 'string' && env.FEEDBACK_FROM_EMAIL.trim()) ||
             undefined;
+        // Resend prefers "Display Name <addr@domain>" when the domain is verified.
+        const fromEmail = fromRaw
+            ? fromRaw.includes('<')
+                ? fromRaw
+                : `${config.appName} <${fromRaw}>`
+            : undefined;
         const emailService = createEmailService({
             ...env,
             ...(fromEmail ? { AUTH_FROM_EMAIL: fromEmail, FEEDBACK_FROM_EMAIL: fromEmail } : {})
@@ -106,25 +112,36 @@ export async function handleRequestMagicLink(
                 text: `Click to sign in to ${config.appName}:\n\n${verifyUrl}\n\nThis link expires in ${expiryLabel}.`,
                 html: `<p>Click to sign in to <strong>${escapeHtml(config.appName)}</strong>:</p><p><a href="${escapeHtml(verifyUrl)}">Sign in</a></p><p>This link expires in ${expiryLabel}.</p>`
             });
-        } else if (isLocalDevRequest(request)) {
+            return {
+                status: 200,
+                body: {
+                    success: true,
+                    emailSent: true,
+                    message:
+                        'Check your inbox for a sign-in link. It expires in about 15 minutes. If it is missing, check spam/junk.'
+                }
+            };
+        }
+
+        if (isLocalDevRequest(request)) {
             logger.warn('[Auth] Email service not configured; magic link not sent (local dev only)');
-        } else {
-            logger.warn('[Auth] Email service not configured; magic link not sent');
+            return {
+                status: 200,
+                body: {
+                    success: true,
+                    emailSent: false,
+                    message: 'Email is not configured. Use the sign-in link below (local dev only).',
+                    verifyUrl
+                }
+            };
         }
 
-        const responseBody: Record<string, unknown> = {
-            success: true,
-            message: emailService
-                ? 'If that email is registered, we sent a sign-in link.'
-                : 'Email is not configured. Use the sign-in link below (local dev only).'
-        };
-        if (!emailService && isLocalDevRequest(request)) {
-            responseBody.verifyUrl = verifyUrl;
-        }
-
+        logger.error('[Auth] Email service not configured; refusing to pretend a link was emailed');
         return {
-            status: 200,
-            body: responseBody
+            status: 503,
+            body: {
+                error: 'Email delivery is not configured on this server (missing RESEND_API_KEY).'
+            }
         };
     } catch (error) {
         logger.error('[Auth] request-link failed:', error);
