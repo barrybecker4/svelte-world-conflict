@@ -156,6 +156,66 @@
         return fallback;
     }
 
+    function withAlpha(color: string, alpha: number): string {
+        const hex = color.replace('#', '');
+        const full =
+            hex.length === 3
+                ? hex
+                      .split('')
+                      .map(c => c + c)
+                      .join('')
+                : hex;
+        if (full.length !== 6) return color;
+        const r = parseInt(full.slice(0, 2), 16);
+        const g = parseInt(full.slice(2, 4), 16);
+        const b = parseInt(full.slice(4, 6), 16);
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    type PlainDataset = ReturnType<typeof toPlainValues>['datasets'][number];
+
+    function buildDatasetStyle(
+        ds: PlainDataset,
+        index: number,
+        hoveredIndex: number | null,
+        tension: number
+    ) {
+        const hoverActive = hoveredIndex !== null;
+        const isHighlighted = !hoverActive || hoveredIndex === index;
+        const lineColor = isHighlighted ? ds.color : withAlpha(ds.color, 0.12);
+
+        return {
+            label: ds.label,
+            data: ds.data,
+            borderColor: lineColor,
+            backgroundColor: withAlpha(ds.color, isHighlighted ? 0.12 : 0.04),
+            borderWidth: isHighlighted ? (hoverActive ? 3.5 : 2) : 1,
+            pointRadius: isHighlighted ? (hoverActive ? 5 : 3) : 0,
+            pointHoverRadius: isHighlighted ? 6 : 3,
+            pointBackgroundColor: ((context: { parsed?: { y?: number | null } }) => {
+                const valueColor = colorForValue(context?.parsed?.y, ds.thresholds, ds.color);
+                return isHighlighted ? valueColor : withAlpha(valueColor, 0.12);
+            }) as any,
+            pointBorderColor: ((context: { parsed?: { y?: number | null } }) => {
+                const valueColor = colorForValue(context?.parsed?.y, ds.thresholds, ds.color);
+                return isHighlighted ? valueColor : withAlpha(valueColor, 0.12);
+            }) as any,
+            segment: {
+                borderColor: ((context: {
+                    p0?: { parsed?: { y?: number | null } };
+                    p1?: { parsed?: { y?: number | null } };
+                }) => {
+                    const p1y = context?.p1?.parsed?.y;
+                    const valueColor = colorForValue(p1y, ds.thresholds, ds.color);
+                    return isHighlighted ? valueColor : withAlpha(valueColor, 0.12);
+                }) as any
+            },
+            tension,
+            fill: false,
+            yAxisID: ds.yAxisID ?? 'y'
+        };
+    }
+
     function buildAnnotationOptions(plain: ReturnType<typeof toPlainValues>) {
         const markers = plain.markers;
         if (markers.length === 0) {
@@ -202,34 +262,9 @@
         const useDualAxis = Boolean(rightFormatFn && plain.datasets.some(d => d.yAxisID === 'y1'));
 
         // Create Chart.js dataset format from plain values (null in data = gap; spanGaps: false by default)
-        const chartJsDatasets = plain.datasets.map((ds, index) => {
-            const isHighlighted = plain.hoveredIndex === null || plain.hoveredIndex === index;
-            return {
-                label: ds.label,
-                data: ds.data,
-                borderColor: ds.color,
-                backgroundColor: ds.color + '20',
-                borderWidth: isHighlighted ? 3 : 2,
-                pointRadius: 3,
-                pointHoverRadius: 5,
-                pointBackgroundColor: ((context: { parsed?: { y?: number | null } }) =>
-                    colorForValue(context?.parsed?.y, ds.thresholds, ds.color)) as any,
-                pointBorderColor: ((context: { parsed?: { y?: number | null } }) =>
-                    colorForValue(context?.parsed?.y, ds.thresholds, ds.color)) as any,
-                segment: {
-                    borderColor: ((context: {
-                        p0?: { parsed?: { y?: number | null } };
-                        p1?: { parsed?: { y?: number | null } };
-                    }) => {
-                        const p1y = context?.p1?.parsed?.y;
-                        return colorForValue(p1y, ds.thresholds, ds.color);
-                    }) as any
-                },
-                tension: plain.tension,
-                fill: false,
-                yAxisID: ds.yAxisID ?? 'y'
-            };
-        });
+        const chartJsDatasets = plain.datasets.map((ds, index) =>
+            buildDatasetStyle(ds, index, plain.hoveredIndex, plain.tension)
+        );
 
         // Create completely plain options object - no reactive references anywhere
         const plainOptions: any = {
@@ -413,20 +448,24 @@
         chart.update('none');
     }
 
+    function updateHoverHighlightInPlace(plain: ReturnType<typeof toPlainValues>) {
+        if (!chart) return;
+        for (let i = 0; i < plain.datasets.length; i++) {
+            if (!chart.data.datasets[i]) continue;
+            Object.assign(
+                chart.data.datasets[i],
+                buildDatasetStyle(plain.datasets[i], i, plain.hoveredIndex, plain.tension)
+            );
+        }
+        chart.update('none');
+    }
+
     function handleLegendHover(index: number) {
         hoveredDatasetIndex = index;
-        // Trigger chart recreation with new highlight state
-        if (chart) {
-            syncChartData();
-        }
     }
 
     function handleLegendLeave() {
         hoveredDatasetIndex = null;
-        // Trigger chart recreation without highlight
-        if (chart) {
-            syncChartData();
-        }
     }
 
     onMount(() => {
@@ -504,7 +543,19 @@
                 plain.labels.length === prevLabels.length &&
                 plain.datasets.length === prevDatasets.length;
 
-            if (labelsAndStructureSame && datasetsChanged) {
+            const hoverOnlyChange =
+                hoverChanged &&
+                !labelsChanged &&
+                !datasetsChanged &&
+                !titleChanged &&
+                !animateChanged &&
+                !tensionChanged &&
+                !markersChanged &&
+                !yBoundsChanged;
+
+            if (hoverOnlyChange) {
+                updateHoverHighlightInPlace(plain);
+            } else if (labelsAndStructureSame && datasetsChanged) {
                 // Only data values changed (e.g. latest price tick) - update in place to avoid
                 // destroy/recreate flicker and x-axis tick recalculation
                 updateChartDataInPlace(plain);
@@ -540,14 +591,15 @@
     </div>
 
     {#if showLegend}
-        <div class="legend">
+        <div class="legend" role="group" aria-label="Chart legend" onmouseleave={handleLegendLeave}>
             {#each datasets as dataset, index}
                 <div
                     class="legend-item"
                     class:highlighted={hoveredDatasetIndex === index}
                     class:dimmed={hoveredDatasetIndex !== null && hoveredDatasetIndex !== index}
                     onmouseenter={() => handleLegendHover(index)}
-                    onmouseleave={handleLegendLeave}
+                    onfocus={() => handleLegendHover(index)}
+                    onblur={handleLegendLeave}
                     role="button"
                     tabindex="0"
                     onkeydown={e => e.key === 'Enter' && handleLegendHover(index)}
@@ -624,11 +676,17 @@
 
     .legend-item:hover,
     .legend-item.highlighted {
-        background: rgba(59, 130, 246, 0.2);
+        background: rgba(59, 130, 246, 0.25);
+        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
     }
 
     .legend-item.dimmed {
-        opacity: 0.4;
+        opacity: 0.35;
+    }
+
+    .legend-item.highlighted .legend-label {
+        color: var(--text-primary);
+        font-weight: 600;
     }
 
     .legend-color {
@@ -636,11 +694,18 @@
         height: 8px;
         border-radius: 1px;
         flex-shrink: 0;
+        transition: transform 0.15s ease;
+    }
+
+    .legend-item.highlighted .legend-color {
+        transform: scale(1.35);
+        box-shadow: 0 0 4px currentColor;
     }
 
     .legend-label {
         font-size: 0.65rem;
         color: var(--text-secondary);
         white-space: nowrap;
+        transition: color 0.15s ease;
     }
 </style>
