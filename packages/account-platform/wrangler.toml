@@ -12,8 +12,10 @@ preview_id = "local-dev-auth-kv"
 kv_namespaces = [
     { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
+vars = { AUTH_APP_BASE_URL = "https://account.barrybecker4.org", AUTH_FROM_EMAIL = "noreply@barrybecker4.org", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session" }
 
 [env.production]
 kv_namespaces = [
     { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
+vars = { AUTH_APP_BASE_URL = "https://account.barrybecker4.org", AUTH_FROM_EMAIL = "noreply@barrybecker4.org", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session" }

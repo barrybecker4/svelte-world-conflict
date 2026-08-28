@@ -6,7 +6,7 @@ import { getMqAuthConfig, getMergedServerEnv } from '$lib/server/auth/authConfig
 export const POST: RequestHandler = async ({ request, platform }) => {
     const env = await getMergedServerEnv(platform);
     const config = getMqAuthConfig(env);
-    const result = await handleRequestMagicLink(request, platform, config);
+    const result = await handleRequestMagicLink(request, platform, config, env);
     const headers = result.headers ? new Headers(result.headers) : undefined;
     return json(result.body, { status: result.status, headers });
 };

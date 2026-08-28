@@ -6,7 +6,7 @@ import { getDepthsAuthConfig, getMergedServerEnv } from '$lib/server/auth/authCo
 export const POST: RequestHandler = async ({ request, platform }) => {
     const env = await getMergedServerEnv(platform);
     const config = getDepthsAuthConfig(env);
-    const result = await handleRequestMagicLink(request, platform, config);
+    const result = await handleRequestMagicLink(request, platform, config, env);
     const headers = result.headers ? new Headers(result.headers) : undefined;
     return json(result.body, { status: result.status, headers });
 };

@@ -4,7 +4,8 @@ import type { AuthConfig } from 'multiplayer-framework/shared';
 export async function getMergedServerEnv(platform: App.Platform | undefined): Promise<Record<string, unknown>> {
     const platformEnv = (platform?.env ?? {}) as Record<string, unknown>;
     const devVars = await getEnv(undefined);
-    return { ...platformEnv, ...devVars };
+    // Platform/runtime bindings and secrets win over local .dev.vars.
+    return { ...devVars, ...platformEnv };
 }
 
 export function isAuthReady(kv: AuthKV | undefined, env: Record<string, unknown>): boolean {

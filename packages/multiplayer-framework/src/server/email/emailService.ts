@@ -136,7 +136,12 @@ class GenericEmailService implements EmailService {
 export function createEmailService(env: Record<string, unknown>): EmailService | null {
     // Check for Resend API key
     const resendApiKey = env.RESEND_API_KEY as string | undefined;
-    const fromEmail = (env.FEEDBACK_FROM_EMAIL as string | undefined) || 'feedback@example.com';
+    // Prefer AUTH_FROM_EMAIL (magic-link / account platform); fall back to feedback sender.
+    const fromRaw =
+        (typeof env.AUTH_FROM_EMAIL === 'string' && env.AUTH_FROM_EMAIL.trim()) ||
+        (typeof env.FEEDBACK_FROM_EMAIL === 'string' && env.FEEDBACK_FROM_EMAIL.trim()) ||
+        '';
+    const fromEmail = fromRaw || 'feedback@example.com';
 
     if (resendApiKey) {
         return new ResendEmailService(resendApiKey, fromEmail);

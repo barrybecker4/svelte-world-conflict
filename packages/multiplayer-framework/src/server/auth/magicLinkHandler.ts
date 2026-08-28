@@ -53,7 +53,8 @@ export function resolveAppBaseUrl(request: Request, config: AuthConfig): string 
 export async function handleRequestMagicLink(
     request: Request,
     platform: AuthPlatform | undefined,
-    config: AuthConfig
+    config: AuthConfig,
+    serverEnv?: Record<string, unknown>
 ): Promise<HandlerResult> {
     const kv = getAuthKv(platform);
     if (!kv) {
@@ -67,7 +68,7 @@ export async function handleRequestMagicLink(
             return { status: 400, body: { error: 'Valid email is required' } };
         }
 
-        const env = await getEnv(platform?.env);
+        const env = serverEnv ?? (await getEnv(platform?.env));
         const ip = request.headers.get('CF-Connecting-IP') ?? request.headers.get('X-Forwarded-For') ?? 'unknown';
         const storage = new AuthStorage(kv);
 
@@ -89,9 +90,13 @@ export async function handleRequestMagicLink(
             verifyUrl += `&next=${encodeURIComponent(nextParam)}`;
         }
         const expiryLabel = formatExpiryLabel(config.magicLinkTtlSeconds);
+        const fromEmail =
+            (typeof env.AUTH_FROM_EMAIL === 'string' && env.AUTH_FROM_EMAIL.trim()) ||
+            (typeof env.FEEDBACK_FROM_EMAIL === 'string' && env.FEEDBACK_FROM_EMAIL.trim()) ||
+            undefined;
         const emailService = createEmailService({
             ...env,
-            FEEDBACK_FROM_EMAIL: (env.AUTH_FROM_EMAIL as string) ?? (env.FEEDBACK_FROM_EMAIL as string)
+            ...(fromEmail ? { AUTH_FROM_EMAIL: fromEmail, FEEDBACK_FROM_EMAIL: fromEmail } : {})
         });
 
         if (emailService) {

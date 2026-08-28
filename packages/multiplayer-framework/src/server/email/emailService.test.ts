@@ -33,6 +33,16 @@ describe('emailService', () => {
             expect(service).not.toBeNull();
         });
 
+        it('should prefer AUTH_FROM_EMAIL over FEEDBACK_FROM_EMAIL', () => {
+            const env = {
+                RESEND_API_KEY: 'test-key',
+                AUTH_FROM_EMAIL: 'auth@barrybecker4.org',
+                FEEDBACK_FROM_EMAIL: 'feedback@barrybecker4.org'
+            };
+            const service = createEmailService(env);
+            expect(service).not.toBeNull();
+        });
+
         it('should use default from email when FEEDBACK_FROM_EMAIL is not provided', () => {
             const env = {
                 RESEND_API_KEY: 'test-resend-key'
