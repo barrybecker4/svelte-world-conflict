@@ -25,6 +25,7 @@
         "test:e2e:deep": "playwright test --grep-invert @smoke",
         "test:e2e:headed": "playwright test --headed",
         "test:e2e:debug": "playwright test --debug",
+        "compress:images": "node scripts/compress-static-images.mjs",
         "simulate:singularity-report": "tsx scripts/singularity-batch-report.ts",
         "deploy": "npm run deploy:room && npm run build:ci && wrangler pages deploy dist",
         "deploy:room": "wrangler deploy --env production -c worker/wrangler.toml",

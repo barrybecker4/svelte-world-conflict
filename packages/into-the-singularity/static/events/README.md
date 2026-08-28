@@ -2,6 +2,8 @@
 
 Images in this directory are shown in the Black Swan event dialog. Each catalog event uses **`static/events/<event-id>.jpg`**. Prefer **bespoke artwork** per id; when a new event is added, you may **temporarily copy** a thematically related existing `.jpg` under a new filename so dialogs always resolve (see Vitest below), then replace with final art.
 
+**Size:** keep files as real JPEG (not PNG-in-`.jpg`), max ~1600px wide, ~200–500 KB typical. Re-compress with `npm run compress:images -w into-the-singularity`.
+
 Consistency check: **`src/lib/game/events/__tests__/eventStaticImages.test.ts`** (Vitest) asserts every `BLACK_SWAN_EVENT` id has a matching `.jpg`.
 
 Required for singularity flow:
