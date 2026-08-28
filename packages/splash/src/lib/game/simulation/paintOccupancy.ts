@@ -10,7 +10,7 @@ import {
     unpackOccupancyBase64
 } from '$lib/mpm/occupancy';
 import { holeCentersForPlayers } from '$lib/game/simulation/arenaLayout';
-import { pushPaintSfx } from '$lib/game/simulation/paintSfx';
+import { recordPaintCue } from '$lib/game/simulation/matchCues';
 import { getHostSim } from '$lib/game/simulation/simHost';
 
 export function canPaintSplashCell(
@@ -113,7 +113,7 @@ export function applyOccupancyPaint(
             mode,
             active: true
         };
-        pushPaintSfx(state, mode, painted);
+        recordPaintCue(state, mode, painted);
     }
     return painted;
 }

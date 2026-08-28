@@ -81,7 +81,7 @@ export interface FluidRenderState {
     particleCount: number;
 }
 
-/** Transient audio cues attached to authoritative state for one tick. */
+/** Transient Match cues attached to authoritative state for one tick. */
 export type SfxEvent =
     | { kind: 'splash'; intensity: number }
     | { kind: 'flow'; intensity: number }
@@ -101,7 +101,7 @@ export interface SplashState {
     countdownEndsAt: number | null;
     winnerSlotIndices: number[];
     fluid: FluidRenderState;
-    /** One-tick SFX cues for clients (replaced each host tick). */
+    /** One-tick Match cues for clients (replaced each host tick). */
     sfxEvents: SfxEvent[];
     rngSeed: number;
     rngState: number;

@@ -10,7 +10,8 @@
 - **Own drained**: your own color drained through your hole (tiebreak — less is better).
 - **Power**: recharge meter spent to build or destroy cells.
 - **Paint mode**: `build` (add occupancy) or `destroy` (erase occupancy).
-- **Paint stroke**: one apply of build/destroy cells that spends Power, mutates Occupancy, and updates the paint indicator and paint SFX when cells actually change.
+- **Paint stroke**: one apply of build/destroy cells that spends Power, mutates Occupancy, and updates the paint indicator and Match cues when cells actually change.
+- **Match cue**: one-tick authoritative sound event on match state for clients to play (flow, splash, build, destroy). Not Steal volume popups or victory fanfare.
 - **Stream speed**: how fast soup leaves each spigot (lower is denser and slower).
 - **Viscosity**: how syrupy the soup is (higher sticks and piles like maple syrup; lower sprays and splashes like water).
 
