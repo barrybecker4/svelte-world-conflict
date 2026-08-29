@@ -809,6 +809,7 @@ Bindings and non-secret vars are declared in [`packages/sudoku-race/wrangler.tom
   ```bash
   npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name=sudoku-race
   ```
+  Cloudflare Pages only attaches secrets to **new deployments** — redeploy (or wait for the next Git deploy) after putting the secret.
 - **WebSocket URL**: already set in [`packages/sudoku-race/src/lib/websocket-config.ts`](packages/sudoku-race/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
 
 If the game KV namespace is missing:
