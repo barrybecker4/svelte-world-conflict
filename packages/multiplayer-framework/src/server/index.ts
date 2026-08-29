@@ -40,7 +40,7 @@ export { normalizeVerifyRedirectLocation } from './auth/normalizeVerifyRedirect'
 export * from './routes';
 
 export * from '../shared/auth/types';
-export { AuthStorage, type AuthKV, normalizeUserRecord } from './auth/AuthStorage';
+export { AuthStorage, type AuthKV, normalizeUserRecord, emptyPlatformActivity, normalizePlatformActivity } from './auth/AuthStorage';
 export {
     getEntitlementForUser,
     isEntitlementActive,
@@ -69,6 +69,14 @@ export {
     buildAccountPlatformLoginUrl,
     absoluteReturnUrl
 } from './auth/accountPlatformUrl';
+export {
+    createThinGameAuthConfig,
+    buildPlatformSsoLayoutData,
+    type PlatformSsoLayoutData,
+    type PlatformSsoLayoutUser
+} from './auth/thinPlatformSso';
+export { recordPlatformPlay, recordPlatformPlayForUsers } from './auth/platformActivity';
+export { derivePlatformMilestones, type PlatformMilestone, type PlatformMilestoneId } from '../shared/auth/platformMilestones';
 export {
     createResendAudienceClient,
     syncNewsletterOptInBestEffort,

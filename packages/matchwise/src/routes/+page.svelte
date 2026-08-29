@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Lobby, Home, Button, useLobbyHomePage, NameGateScreen } from 'shared-ui';
+    import { Lobby, Home, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
     import {
         DEFAULT_END_CONDITION,
         DEFAULT_FIRST_TO_N,
@@ -28,13 +28,16 @@
     import { playWindows } from '$lib/config/playWindows';
     import type { EndCondition, FirstToNTarget, HintLevel, TimedSeconds } from '$lib/game/types';
 
+    let { data } = $props();
+
     const storage = createClientStorage({ prefix: 'matchwise_' });
 
     const lobby = useLobbyHomePage<OpenGameDisplay>({
         storage,
         gameIdentifier: GAME_IDENTIFIER,
         websocketConfig: WEBSOCKET_CONFIG,
-        createGamesManager: () => new OpenGamesManager()
+        createGamesManager: () => new OpenGamesManager(),
+        platformDisplayName: data.user?.displayName
     });
 
     let showInstructionsModal = $state(false);
@@ -110,6 +113,11 @@
     </div>
 {:else if lobby.view === 'home'}
     <div class="home-wrap">
+        <PlatformAuthChip
+            user={data.user}
+            signInUrl={data.signInUrl}
+            accountProfileUrl={data.accountProfileUrl}
+        />
         <Home
             gameTitle={GAME_TITLE}
             tagline={GAME_HOME_TAGLINE}

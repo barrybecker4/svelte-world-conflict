@@ -1,11 +1,10 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { AdBanner, applyLobbyUpdate, GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
+    import { AdBanner, applyLobbyUpdate, GameInstructionsModal, Lobby, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import GameCard from '$lib/components/lobby/GameCard.svelte';
-    import PlatformAuthStatus from '$lib/components/lobby/PlatformAuthStatus.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
     import { VERSION } from '$lib/version';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
@@ -185,7 +184,7 @@
         {/if}
 
         {#if currentView === 'home'}
-            <PlatformAuthStatus
+            <PlatformAuthChip
                 user={data.user}
                 signInUrl={data.signInUrl}
                 accountProfileUrl={data.accountProfileUrl}

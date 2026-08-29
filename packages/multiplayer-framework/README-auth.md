@@ -24,6 +24,8 @@ Prefer the shared app at [`packages/account-platform`](../account-platform) (`ac
 
 **Phase 4 (tracking + perk):** Galactic Conflict daily stats store `userId` / registered display names (no email). Usage-stats shows registered display names (★) and registered user-day KPIs. First registered perk: **Expert** AI difficulty (guests keep easy/medium/hard). Newsletter campaigns: Resend dashboard only — see [account-platform README](../account-platform/README.md#newsletter-campaigns-resend-dashboard).
 
+**Phase 5 (rollout + light community):** Shared-ui `PlatformAuthChip` deep-links to the account app. Thin AUTH_KV SSO (chip + display-name prefill + optional `userId` / Play Activity) on World Conflict, Sudoku Race, Snake, and Matchwise (plus Galactic Conflict). Account profile shows Play Activity counters, milestone badges, invite-link guidance, and newsletter-as-launch-notify copy. `SESSION_SIGNING_SECRET` must match account-platform on every SSO consumer.
+
 SSO cookie: `bb4_auth_session` with `AUTH_COOKIE_DOMAIN=.barrybecker4.org` in production (omit locally for host-only cookies).
 
 Catalog deep-links (`barrybecker4.org/multiplayer-games/`) are outside this monorepo — point “Account” / “Sign in” at `https://account.barrybecker4.org/login?next=<absolute return URL>`.

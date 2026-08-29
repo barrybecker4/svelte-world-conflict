@@ -7,14 +7,21 @@ import type { GameRecord } from './types';
 import type { GameCacheCoordinator } from './GameCacheCoordinator';
 import type { GameStatsService } from './GameStatsService';
 import { logger } from 'multiplayer-framework/shared';
+import { recordPlatformPlayForUsers, type AuthKV } from 'multiplayer-framework/server';
 
 export class GameStatusHandler {
     private cacheCoordinator: GameCacheCoordinator;
     private statsService: GameStatsService | null;
+    private authKv: AuthKV | undefined;
 
-    constructor(cacheCoordinator: GameCacheCoordinator, statsService: GameStatsService | null) {
+    constructor(
+        cacheCoordinator: GameCacheCoordinator,
+        statsService: GameStatsService | null,
+        authKv?: AuthKV
+    ) {
         this.cacheCoordinator = cacheCoordinator;
         this.statsService = statsService;
+        this.authKv = authKv;
     }
 
     /**
@@ -34,6 +41,12 @@ export class GameStatusHandler {
             } else {
                 logger.warn(`No stats service available for game ${game.gameId}`);
             }
+            void recordPlatformPlayForUsers(
+                this.authKv,
+                (game.players ?? []).filter(p => !p.isAI).map(p => p.userId),
+                'galactic-conflict',
+                'completed'
+            );
         }
     }
 }

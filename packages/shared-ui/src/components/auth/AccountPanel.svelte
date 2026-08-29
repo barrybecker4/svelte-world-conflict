@@ -176,7 +176,8 @@
 
                 <label class="newsletter-label">
                     <input type="checkbox" bind:checked={newsletterOptIn} />
-                    Email me product updates (newsletter). Separate from sign-in emails.
+                    Email me product updates, including new game launches. Separate from sign-in
+                    emails. Guests can always play without an account.
                 </label>
 
                 <Button type="submit" loading={saving} disabled={saving || !displayName.trim()}>Save</Button>

@@ -145,6 +145,14 @@ export class GameStorage {
                     logger.warn(`No stats service available for game ${game.gameId}`);
                 }
 
+                const { recordPlatformPlayForUsers } = await import('multiplayer-framework/server');
+                void recordPlatformPlayForUsers(
+                    this.platform?.env?.AUTH_KV,
+                    game.players.filter(p => !p.isAI).map(p => p.userId),
+                    'world-conflict',
+                    'completed'
+                );
+
                 // Fire-and-forget cleanup of old games (14+ days old)
                 if (this.platform) {
                     cleanupOldGames(this.platform, FOURTEEN_DAYS_MS, false).catch(error => {

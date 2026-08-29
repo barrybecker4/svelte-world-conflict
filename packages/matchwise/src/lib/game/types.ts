@@ -30,6 +30,8 @@ export interface Player {
     name: string;
     color: string;
     isAI?: boolean;
+    /** Platform account id when the seat is a signed-in human. */
+    userId?: string | null;
 }
 
 export interface MatchwiseClaimEvent {

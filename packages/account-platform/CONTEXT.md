@@ -25,3 +25,7 @@ _Avoid_: subscribed (ambiguous), mailing list signup (when you mean the consent 
 **SSO Session**:
 A signed browser session for a **Platform Account** that game subdomains under `barrybecker4.org` can read so the player need not sign in per game.
 _Avoid_: cookie (implementation), auth token (generic), Host session (entitlement-only wording)
+
+**Play Activity**:
+Per-account counters of games started and completed while signed in (stored in AUTH_KV, shown on the account profile); never includes email and does not reverse-lookup admin daily stats.
+_Avoid_: usage-stats (admin dashboard), achievements store (milestones are derived from these counters)

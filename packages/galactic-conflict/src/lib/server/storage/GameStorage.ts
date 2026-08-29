@@ -57,7 +57,11 @@ export class GameStorage {
         // Initialize cache coordinator and status handler
         this.cacheCoordinator = new GameCacheCoordinator(this.storage);
         const statsService = this.getStatsService();
-        this.statusHandler = new GameStatusHandler(this.cacheCoordinator, statsService);
+        this.statusHandler = new GameStatusHandler(
+            this.cacheCoordinator,
+            statsService,
+            this.platform.env?.AUTH_KV
+        );
     }
 
     static create(platform: App.Platform): GameStorage {

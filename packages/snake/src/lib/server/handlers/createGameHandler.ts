@@ -8,7 +8,8 @@ import { requirePlatform } from 'multiplayer-framework/server';
 
 export async function createGameFromRequest(
     body: CreateGameRequest,
-    platform: App.Platform | undefined
+    platform: App.Platform | undefined,
+    creatorUserId: string | null = null
 ): Promise<Response> {
     const { playerName } = body;
 
@@ -18,8 +19,20 @@ export async function createGameFromRequest(
 
     const trimmedName = playerName.trim();
     const gameRecord = createGameRecord({ ...body, playerName: trimmedName });
+    if (creatorUserId) {
+        const human = gameRecord.players.find(p => !p.isAI);
+        if (human) human.userId = creatorUserId;
+    }
     const gameStorage = GameStorage.create(requirePlatform(platform));
     await gameStorage.saveGame(gameRecord);
+
+    const { recordPlatformPlay } = await import('multiplayer-framework/server');
+    void recordPlatformPlay(
+        requirePlatform(platform).env?.AUTH_KV,
+        creatorUserId,
+        'snake',
+        'started'
+    );
 
     if (gameRecord.status === 'PENDING') {
         try {

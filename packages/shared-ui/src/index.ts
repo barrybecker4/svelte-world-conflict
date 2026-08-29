@@ -49,6 +49,7 @@ export { default as AudioButton } from './components/audio/AudioButton.svelte';
 export { default as LoginForm } from './components/auth/LoginForm.svelte';
 export { default as AccountPanel } from './components/auth/AccountPanel.svelte';
 export { default as HostSignInPrompt } from './components/auth/HostSignInPrompt.svelte';
+export { default as PlatformAuthChip } from './components/auth/PlatformAuthChip.svelte';
 
 // Modals
 export { default as SoundTestModal } from './components/modals/SoundTestModal.svelte';
@@ -119,6 +120,12 @@ export * from './utils/gameInfo';
 export * from './utils/gameId';
 export * from './utils/inviteLink';
 export * from './utils/playerHistory';
+export {
+    isGenericPlayerLabel,
+    resolveLobbyPlayerName,
+    withCreatorPlayerName,
+    type LobbyPlayerNameResolution
+} from './utils/lobbyPlayerName';
 
 // Types
 export type {

@@ -6,10 +6,11 @@ import { bindOpenGamesManager, type OpenGamesBindings } from '$lib/routes/home/b
 import type { HomeView } from '$lib/routes/home/homeView';
 import { shouldEnableLobbyWs } from '$lib/routes/home/lobbyEnablement';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
+import { resolveLobbyPlayerName } from 'shared-ui';
 
 export type { HomeView };
 
-export function useHomeLobbyPage() {
+export function useHomeLobbyPage(platformDisplayName: string | null = null) {
     let currentView = $state<HomeView>('home');
     let showInstructionsModal = $state(false);
     let playerName = $state('');
@@ -53,10 +54,13 @@ export function useHomeLobbyPage() {
     }
 
     onMount(() => {
-        const storedName = loadPlayerName();
-        if (storedName) {
-            playerName = storedName;
+        const resolved = resolveLobbyPlayerName(loadPlayerName(), platformDisplayName);
+        if (resolved.playerName) {
+            playerName = resolved.playerName;
             showNameInput = false;
+            if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+                savePlayerName(resolved.playerName);
+            }
             initializeGamesManager();
         }
     });

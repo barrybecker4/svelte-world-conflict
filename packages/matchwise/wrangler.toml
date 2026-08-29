@@ -3,6 +3,7 @@ compatibility_date = "2024-05-15"
 pages_build_output_dir = "dist"
 compatibility_flags = ["nodejs_compat"]
 
+# Local: omit AUTH_COOKIE_DOMAIN. SESSION_SIGNING_SECRET from root `.dev.vars`.
 [vars]
 PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a"
 
@@ -11,16 +12,33 @@ binding = "MATCHWISE_KV"
 id = "local-dev-matchwise-kv"
 preview_id = "local-dev-matchwise-kv"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
-vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
 kv_namespaces = [
-    { binding = "MATCHWISE_KV", id = "a0b3ddbda7cc4b22bf7546aeb274f9ee" }
+    { binding = "MATCHWISE_KV", id = "a0b3ddbda7cc4b22bf7546aeb274f9ee" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
+
+[env.preview.vars]
+PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a"
+AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
+AUTH_COOKIE_NAME = "bb4_auth_session"
+ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
+AUTH_APP_BASE_URL = "https://matchwise.barrybecker4.org"
 
 [env.production]
-vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
-
-# production namespace id: npx wrangler kv namespace create "MATCHWISE_KV"
 kv_namespaces = [
-    { binding = "MATCHWISE_KV", id = "cd4266faa8314206843c5a53bd6355b8" }
+    { binding = "MATCHWISE_KV", id = "cd4266faa8314206843c5a53bd6355b8" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
+
+[env.production.vars]
+PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a"
+AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
+AUTH_COOKIE_NAME = "bb4_auth_session"
+ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
+AUTH_APP_BASE_URL = "https://matchwise.barrybecker4.org"

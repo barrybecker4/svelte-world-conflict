@@ -9,9 +9,9 @@ import { PLAYER_COLORS } from '$lib/game/constants';
 import { resolveCreateGameOptions } from '$lib/game/gameOptions';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/lifecycle/startFromLobby';
 import { redactGameForApi } from '$lib/game/wire/redact';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const body = (await request.json()) as {
             playerName?: string;
@@ -30,6 +30,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
         const opts = resolveCreateGameOptions(body);
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerName, opts.maxPlayers, PLAYER_COLORS, {
@@ -42,6 +43,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             allowCellNotes: opts.allowCellNotes,
             mistakeLimit: opts.mistakeLimit
         });
+        if (creatorUserId && game.players[0]) {
+            game.players[0].userId = creatorUserId;
+        }
 
         const storage = GameStorage.create(requirePlatform(platform));
         if (isLobbyReadyToStart(game)) {
@@ -49,6 +53,12 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         }
         await storage.saveGame(game);
         await GameStatsService.create(requirePlatform(platform)).recordGameStarted(game);
+        void recordPlatformPlay(
+            requirePlatform(platform).env?.AUTH_KV,
+            creatorUserId,
+            'sudoku-race',
+            'started'
+        );
 
         if (game.status === 'PENDING') {
             await WebSocketNotifications.lobbyGameCreated(game);

@@ -10,18 +10,22 @@ import { resolveCreateGameOptions } from '$lib/game/gameOptions';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 import { redactGameForApi } from '$lib/game/redact';
 import { parseCreateGameBody } from '$lib/server/requestBodies';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const parsed = parseCreateGameBody(await request.json());
         if (!parsed.ok) {
             return json({ error: parsed.error }, { status: parsed.status });
         }
 
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
         const { maxPlayers, settings } = resolveCreateGameOptions(parsed.value);
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, parsed.value.playerName, maxPlayers, PLAYER_COLORS, settings);
+        if (creatorUserId && game.players[0]) {
+            game.players[0].userId = creatorUserId;
+        }
 
         if (isLobbyReadyToStart(game)) {
             activateGameFromLobby(game, Date.now());
@@ -31,6 +35,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const storage = GameStorage.create(plat);
         await storage.saveGame(game);
         await GameStatsService.create(plat).recordGameStarted(game);
+        void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'matchwise', 'started');
 
         if (game.status === 'PENDING') {
             await WebSocketNotifications.lobbyGameCreated(game);

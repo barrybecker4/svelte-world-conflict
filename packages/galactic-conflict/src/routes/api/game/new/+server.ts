@@ -60,6 +60,14 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
         await GameStatsService.create(plat).recordGameStarted(gameRecord);
 
+        const { recordPlatformPlayForUsers } = await import('multiplayer-framework/server');
+        void recordPlatformPlayForUsers(
+            plat.env?.AUTH_KV,
+            gameRecord.players.filter(p => !p.isAI).map(p => p.userId),
+            'galactic-conflict',
+            'started'
+        );
+
         // Notify lobby clients if game has open slots (PENDING status)
         if (gameRecord.status === 'PENDING') {
             try {

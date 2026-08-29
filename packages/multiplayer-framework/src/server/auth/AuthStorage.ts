@@ -2,7 +2,14 @@
  * KV-backed auth storage (auth:* key prefix)
  */
 
-import type { AuthSessionRecord, Entitlement, MagicLinkRecord, User } from '../../shared';
+import type {
+    AuthSessionRecord,
+    Entitlement,
+    MagicLinkRecord,
+    PlatformActivity,
+    PlatformPlayEvent,
+    User
+} from '../../shared';
 import { normalizeEmail } from './crypto';
 
 export interface AuthKV {
@@ -37,6 +44,32 @@ function stripeEventKey(eventId: string): string {
 
 function rateLimitKey(scope: string, id: string): string {
     return `auth:ratelimit:${scope}:${id}`;
+}
+
+function activityKey(userId: string): string {
+    return `auth:activity:${userId}`;
+}
+
+export function emptyPlatformActivity(now = Date.now()): PlatformActivity {
+    return {
+        gamesStarted: 0,
+        gamesCompleted: 0,
+        byGame: {},
+        lastPlayedAt: null,
+        updatedAt: now
+    };
+}
+
+export function normalizePlatformActivity(raw: Partial<PlatformActivity> | null | undefined): PlatformActivity {
+    const base = emptyPlatformActivity(raw?.updatedAt ?? Date.now());
+    if (!raw) return base;
+    return {
+        gamesStarted: raw.gamesStarted ?? 0,
+        gamesCompleted: raw.gamesCompleted ?? 0,
+        byGame: raw.byGame ?? {},
+        lastPlayedAt: raw.lastPlayedAt ?? null,
+        updatedAt: raw.updatedAt ?? Date.now()
+    };
 }
 
 /** Normalize legacy KV records that predate displayName / newsletter fields. */
@@ -122,6 +155,41 @@ export class AuthStorage {
         };
         await this.saveUser(updated);
         return updated;
+    }
+
+    async getActivity(userId: string): Promise<PlatformActivity> {
+        const raw = await this.kv.get(activityKey(userId));
+        if (!raw) return emptyPlatformActivity();
+        try {
+            return normalizePlatformActivity(JSON.parse(raw) as Partial<PlatformActivity>);
+        } catch {
+            return emptyPlatformActivity();
+        }
+    }
+
+    async incrementActivity(
+        userId: string,
+        gameId: string,
+        event: PlatformPlayEvent
+    ): Promise<PlatformActivity> {
+        const now = Date.now();
+        const activity = await this.getActivity(userId);
+        const gameKey = gameId.trim() || 'unknown';
+        const prior = activity.byGame[gameKey] ?? { started: 0, completed: 0 };
+
+        if (event === 'started') {
+            activity.gamesStarted += 1;
+            prior.started += 1;
+        } else {
+            activity.gamesCompleted += 1;
+            prior.completed += 1;
+        }
+
+        activity.byGame[gameKey] = prior;
+        activity.lastPlayedAt = now;
+        activity.updatedAt = now;
+        await this.kv.put(activityKey(userId), JSON.stringify(activity));
+        return activity;
     }
 
     async getSession(sessionId: string): Promise<AuthSessionRecord | null> {

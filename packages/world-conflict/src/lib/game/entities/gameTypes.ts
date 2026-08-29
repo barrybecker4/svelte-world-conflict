@@ -45,6 +45,8 @@ export interface Player {
     color: string;
     isAI: boolean;
     personality?: string; // AI personality type if AI player
+    /** Platform account id when the seat is a signed-in human. */
+    userId?: string | null;
 }
 
 export interface Soldier {

@@ -4,6 +4,7 @@ import type { WebSocketConfig, LobbyUpdateMessage } from 'multiplayer-framework/
 import type { ClientStorage } from 'multiplayer-framework/shared';
 import { useLobbyWebSocket } from './useLobbyWebSocket';
 import type { LobbyGameRow, LobbyGamesManagerLike } from '../lobby/types';
+import { resolveLobbyPlayerName } from '../utils/lobbyPlayerName';
 
 export type LobbyHomeView = 'name' | 'home' | 'lobby';
 
@@ -23,10 +24,19 @@ export interface UseLobbyHomePageOptions<TGame extends LobbyGameRow> {
     websocketConfig: WebSocketConfig;
     createGamesManager: () => LobbyGamesManager<TGame>;
     initialView?: LobbyHomeView;
+    /** Platform account display name for prefill when local name is empty/generic. */
+    platformDisplayName?: string | null;
 }
 
 export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHomePageOptions<TGame>) {
-    const { storage, gameIdentifier, websocketConfig, createGamesManager, initialView = 'name' } = options;
+    const {
+        storage,
+        gameIdentifier,
+        websocketConfig,
+        createGamesManager,
+        initialView = 'name',
+        platformDisplayName = null
+    } = options;
 
     let view = $state<LobbyHomeView>(initialView);
     let showNameInput = $state(true);
@@ -70,9 +80,12 @@ export function useLobbyHomePage<TGame extends LobbyGameRow>(options: UseLobbyHo
     }
 
     onMount(() => {
-        const name = storage.loadPlayerName();
-        if (name?.trim()) {
-            playerName = name.trim();
+        const resolved = resolveLobbyPlayerName(storage.loadPlayerName(), platformDisplayName);
+        if (resolved.playerName) {
+            playerName = resolved.playerName;
+            if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+                storage.savePlayerName(resolved.playerName);
+            }
             showNameInput = false;
             view = 'home';
             initGamesManager();

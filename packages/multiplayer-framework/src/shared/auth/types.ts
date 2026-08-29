@@ -71,6 +71,22 @@ export interface AuthContext {
     isEntitled: boolean;
 }
 
+export type PlatformPlayEvent = 'started' | 'completed';
+
+/** Per-user play counters in AUTH_KV (not daily admin stats). */
+export interface PlatformGameActivityCounts {
+    started: number;
+    completed: number;
+}
+
+export interface PlatformActivity {
+    gamesStarted: number;
+    gamesCompleted: number;
+    byGame: Record<string, PlatformGameActivityCounts>;
+    lastPlayedAt: number | null;
+    updatedAt: number;
+}
+
 export interface HandlerResult {
     status: number;
     body: unknown;

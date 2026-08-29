@@ -13,6 +13,8 @@ export interface Player {
     color: string;
     isAI: boolean;
     difficulty?: AiDifficulty;
+    /** Platform account id when the seat is a signed-in human. */
+    userId?: string | null;
 }
 
 export interface PlayerSlot {

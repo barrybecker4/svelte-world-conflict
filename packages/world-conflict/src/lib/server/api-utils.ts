@@ -93,7 +93,8 @@ export function createPlayer(
     slotIndex: number,
     isAI: boolean = false,
     aiDifficulty?: string,
-    personality?: string
+    personality?: string,
+    userId?: string | null
 ): Player {
     if (slotIndex < 0 || slotIndex > 3) {
         throw new Error(`Invalid player slot index: ${slotIndex}. Must be 0-3.`);
@@ -103,7 +104,8 @@ export function createPlayer(
         slotIndex,
         name: name.trim(),
         color: getPlayerColor(slotIndex),
-        isAI
+        isAI,
+        userId: userId ?? null
     };
 
     // If AI player, assign personality based on difficulty or explicit value

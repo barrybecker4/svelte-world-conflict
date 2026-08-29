@@ -7,7 +7,7 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { redactGameForApi } from '$lib/game/wire/redact';
 import { applySetCell } from '$lib/game/play/setCell';
 import type { GameRecord } from '$lib/game/types';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlayForUsers } from 'multiplayer-framework/server';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 
 export const POST: RequestHandler = async ({ params, request, platform }) => {
@@ -76,6 +76,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
 
         if (outcome.data.gameEnded) {
             await GameStatsService.create(plat).recordGameCompleted(outcome.game);
+            void recordPlatformPlayForUsers(
+                plat.env?.AUTH_KV,
+                outcome.game.players.filter(p => !p.isAI).map(p => p.userId),
+                'sudoku-race',
+                'completed'
+            );
         }
 
         await WebSocketNotifications.gameUpdate(outcome.game);

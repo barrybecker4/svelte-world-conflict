@@ -3,6 +3,7 @@ compatibility_date = "2024-05-15"
 pages_build_output_dir = "dist"
 compatibility_flags = ["nodejs_compat"]
 
+# Local: omit AUTH_COOKIE_DOMAIN. SESSION_SIGNING_SECRET from root `.dev.vars`.
 [vars]
 ROOM_WORKER_URL = "http://127.0.0.1:8794"
 
@@ -11,12 +12,17 @@ binding = "SNAKE_KV"
 id = "local-dev-storage"
 preview_id = "local-dev-storage"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [[services]]
 binding = "SNAKE_ROOM_SERVICE"
 service = "snake-room"
 
 [env.preview]
-vars = { ROOM_WORKER_URL = "https://snake-room.barrybecker4.workers.dev" }
+vars = { ROOM_WORKER_URL = "https://snake-room.barrybecker4.workers.dev", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://snake.barrybecker4.org" }
 
 [[env.preview.services]]
 binding = "SNAKE_ROOM_SERVICE"
@@ -26,8 +32,12 @@ service = "snake-room"
 binding = "SNAKE_KV"
 id = "e23cf91af0e244fc8acf4d60672d444e"
 
+[[env.preview.kv_namespaces]]
+binding = "AUTH_KV"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"
+
 [env.production]
-vars = { ROOM_WORKER_URL = "https://snake-room.barrybecker4.workers.dev" }
+vars = { ROOM_WORKER_URL = "https://snake-room.barrybecker4.workers.dev", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://snake.barrybecker4.org" }
 
 [[env.production.services]]
 binding = "SNAKE_ROOM_SERVICE"
@@ -36,3 +46,7 @@ service = "snake-room"
 [[env.production.kv_namespaces]]
 binding = "SNAKE_KV"
 id = "85557616a98c4fc08b50d5aa99cfad66"
+
+[[env.production.kv_namespaces]]
+binding = "AUTH_KV"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"

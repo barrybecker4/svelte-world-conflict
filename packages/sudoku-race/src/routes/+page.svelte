@@ -1,6 +1,7 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, Home, GameInstructionsModal, Panel, Button, Spinner, useLobbyHomePage, NameGateScreen } from 'shared-ui';
+    import { Lobby, Home, GameInstructionsModal, Panel, Button, Spinner, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
     import type { LobbyGameRow } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import {
@@ -33,13 +34,16 @@
     import { getErrorMessage } from '$lib/errorMessage';
     import { playWindows } from '$lib/config/playWindows';
 
+    let { data } = $props();
+
     const storage = createClientStorage({ prefix: 'sudoku_race_' });
 
     const lobby = useLobbyHomePage<OpenGameDisplay>({
         storage,
         gameIdentifier: GAME_IDENTIFIER,
         websocketConfig: WEBSOCKET_CONFIG,
-        createGamesManager: () => new OpenGamesManager()
+        createGamesManager: () => new OpenGamesManager(),
+        platformDisplayName: untrack(() => data.user?.displayName)
     });
 
     let showInstructionsModal = $state(false);
@@ -210,6 +214,11 @@
     </div>
 {:else if lobby.view === 'home'}
     <div class="home-wrap">
+        <PlatformAuthChip
+            user={data.user}
+            signInUrl={data.signInUrl}
+            accountProfileUrl={data.accountProfileUrl}
+        />
         <Home
             gameTitle={GAME_TITLE}
             tagline={GAME_HOME_TAGLINE}

@@ -17,3 +17,4 @@ export * from './storage';
 export * from './tickRoom';
 export * from './playWindows';
 export * from './auth/types';
+export * from './auth/platformMilestones';

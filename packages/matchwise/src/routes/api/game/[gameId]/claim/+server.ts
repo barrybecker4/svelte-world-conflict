@@ -8,7 +8,7 @@ import { redactGameForApi } from '$lib/game/redact';
 import { claimMatch, expireTimedGameIfNeeded, type ClaimResult } from '$lib/game/logic';
 import type { GameRecord } from '$lib/game/types';
 import { parseClaimBody } from '$lib/server/requestBodies';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlayForUsers } from 'multiplayer-framework/server';
 import { mutateGameRecordWithRetry } from 'multiplayer-framework/shared';
 
 type ClaimData = { result: ClaimResult; completed: boolean };
@@ -78,6 +78,12 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         await WebSocketNotifications.gameUpdate(outcome.game);
         if (completed) {
             await GameStatsService.create(plat).recordGameCompleted(outcome.game);
+            void recordPlatformPlayForUsers(
+                plat.env?.AUTH_KV,
+                outcome.game.players.filter(p => !p.isAI).map(p => p.userId),
+                'matchwise',
+                'completed'
+            );
             await WebSocketNotifications.lobbyGameRemoved(gameId!);
         }
 

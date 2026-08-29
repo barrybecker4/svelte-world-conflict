@@ -5,21 +5,32 @@ import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { createGameRecord } from '$lib/server/gameCreation';
 import { handleApiError } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { recordPlatformPlay, requirePlatform } from 'multiplayer-framework/server';
 
 /**
  * Create a new game
  */
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const body = (await request.json()) as {
             playerName?: string;
             [key: string]: any;
         };
         const { playerName } = body;
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
 
         const gameRecord = createGameRecord(body, requirePlatform(platform));
+        if (creatorUserId) {
+            const human = gameRecord.players.find(p => !p.isAI);
+            if (human) human.userId = creatorUserId;
+        }
         await save(gameRecord, requirePlatform(platform));
+        void recordPlatformPlay(
+            requirePlatform(platform).env?.AUTH_KV,
+            creatorUserId,
+            'world-conflict',
+            'started'
+        );
 
         // Must await on Cloudflare Pages — fire-and-forget is dropped after the response.
         if (gameRecord.status === 'PENDING') {

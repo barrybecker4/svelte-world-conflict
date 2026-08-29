@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { AdBanner, GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
+    import { AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { useAudio } from '$lib/client/audio/useAudio';
@@ -14,6 +14,8 @@
     import { logger } from 'multiplayer-framework/shared';
     import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+
+    let { data } = $props();
 
     type View = 'home' | 'lobby' | 'configure';
 
@@ -54,11 +56,14 @@
 
     onMount(async () => {
         await initializeAudio();
-        userName = loadPlayerName();
-        const storedName = loadPlayerName();
-        if (storedName && storedName.trim()) {
-            playerName = storedName.trim();
+        const resolved = resolveLobbyPlayerName(loadPlayerName(), data.user?.displayName);
+        if (resolved.playerName) {
+            playerName = resolved.playerName;
+            userName = resolved.playerName;
             showNameInput = false;
+            if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+                savePlayerName(resolved.playerName);
+            }
         }
         initializeGamesManager();
     });
@@ -187,6 +192,11 @@
 <div class="page-container">
     <div class="main-content">
         {#if currentView === 'home'}
+            <PlatformAuthChip
+                user={data.user}
+                signInUrl={data.signInUrl}
+                accountProfileUrl={data.accountProfileUrl}
+            />
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}

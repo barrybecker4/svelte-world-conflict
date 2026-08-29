@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button } from 'shared-ui';
+    import Button from '../ui/Button.svelte';
 
     let {
         user,
@@ -14,7 +14,7 @@
     const displayLabel = $derived(user?.displayName?.trim() || null);
 </script>
 
-<div class="platform-auth-status" data-testid="platform-auth-status">
+<div class="platform-auth-chip" data-testid="platform-auth-chip">
     {#if user?.emailVerified}
         <p class="signed-in">
             {#if displayLabel}
@@ -35,7 +35,7 @@
 </div>
 
 <style>
-    .platform-auth-status {
+    .platform-auth-chip {
         max-width: 42rem;
         margin: 0 auto 1.5rem;
         padding: 0 1rem;
@@ -46,12 +46,12 @@
     .guest-hint {
         margin: 0 0 0.75rem;
         font-size: 0.85rem;
-        color: #a8a29e;
+        color: var(--color-text-muted, #a8a29e);
         line-height: 1.45;
     }
 
     .signed-in a {
-        color: #c4b5fd;
+        color: var(--game-accent-primary, #c4b5fd);
         margin-left: 0.35rem;
     }
 </style>
