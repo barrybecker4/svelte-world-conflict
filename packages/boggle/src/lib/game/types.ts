@@ -7,6 +7,7 @@ export interface Player {
     name: string;
     color: string;
     isAI?: boolean;
+    userId?: string | null;
 }
 
 export interface WordResult {

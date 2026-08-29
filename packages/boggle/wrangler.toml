@@ -11,15 +11,22 @@ binding = "BOGGLE_KV"
 id = "local-dev-boggle-kv"
 preview_id = "local-dev-boggle-kv"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
-vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://word-shake.barrybecker4.org" }
 kv_namespaces = [
-    { binding = "BOGGLE_KV", id = "d07db895fddd48eca11ce2f5ea4be83f" }
+    { binding = "BOGGLE_KV", id = "d07db895fddd48eca11ce2f5ea4be83f" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 
 [env.production]
-vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://word-shake.barrybecker4.org" }
 
 kv_namespaces = [
-    { binding = "BOGGLE_KV", id = "5cd4c61058c041a58101d894157a652b" }
+    { binding = "BOGGLE_KV", id = "5cd4c61058c041a58101d894157a652b" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]

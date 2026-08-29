@@ -5,6 +5,8 @@
         GameInstructionsModal,
         Lobby,
         NameInput,
+        PlatformAuthChip,
+        resolveLobbyPlayerName,
         useLobbyPolling,
         useLobbyWebSocket,
         Button
@@ -23,6 +25,8 @@
     import { SPLASH_COPY } from '$lib/game/constants/splashCopy';
 
     type View = 'home' | 'lobby' | 'configure';
+
+    let { data } = $props();
 
     let currentView = $state<View>('home');
     let showInstructionsModal = $state(false);
@@ -59,10 +63,13 @@
     }
 
     onMount(async () => {
-        const storedName = loadPlayerName();
-        if (storedName) {
-            playerName = storedName;
+        const resolved = resolveLobbyPlayerName(loadPlayerName(), data.user?.displayName ?? null);
+        if (resolved.playerName) {
+            playerName = resolved.playerName;
             showNameInput = false;
+            if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+                savePlayerName(resolved.playerName);
+            }
             initializeGamesManager();
         }
     });
@@ -173,6 +180,11 @@
 {:else}
     <div class="page">
         {#if currentView === 'home'}
+            <PlatformAuthChip
+                user={data.user}
+                signInUrl={data.signInUrl}
+                accountProfileUrl={data.accountProfileUrl}
+            />
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}

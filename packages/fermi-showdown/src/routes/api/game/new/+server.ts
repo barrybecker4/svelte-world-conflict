@@ -16,13 +16,13 @@ import {
 import type { Difficulty } from '$lib/game/types';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 import { redactGameForApi } from '$lib/game/redact';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
 function clamp(n: number, lo: number, hi: number): number {
     return Math.min(hi, Math.max(lo, n));
 }
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const body = (await request.json()) as {
             playerName?: string;
@@ -34,6 +34,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         if (!playerName) {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
+
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
 
         const diff: Difficulty =
             body.difficulty === 'easy' || body.difficulty === 'medium' || body.difficulty === 'hard'
@@ -54,15 +56,20 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, diff, totalRounds);
+        if (creatorUserId && game.players[0]) {
+            game.players[0].userId = creatorUserId;
+        }
 
-        const storage = GameStorage.create(requirePlatform(platform));
+        const plat = requirePlatform(platform);
+        const storage = GameStorage.create(plat);
         if (isLobbyReadyToStart(game)) {
             activateGameFromLobby(game, Date.now());
         }
         await storage.saveGame(game);
 
-        const statsService = GameStatsService.create(requirePlatform(platform));
+        const statsService = GameStatsService.create(plat);
         await statsService.recordGameStarted();
+        void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'fermi-showdown', 'started');
 
         if (game.status === 'PENDING') {
             try {

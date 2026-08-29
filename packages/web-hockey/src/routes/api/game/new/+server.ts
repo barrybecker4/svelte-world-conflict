@@ -7,7 +7,7 @@ import { WEB_HOCKEY_CONSTANTS, isFrictionOption } from '$lib/game/constants/game
 import { logger, findDuplicatePlayerName } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { createInitialState } from '$lib/game/state/WebHockeyStateFactory';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 import { resolvePlayMode, type WebHockeyPlayMode } from '$lib/game/playMode';
 import type { ScoreToOption } from '$lib/game/constants/gameConstants';
 
@@ -18,7 +18,7 @@ interface CreateGameRequest {
     settings?: Partial<GameSettings>;
 }
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const body = (await request.json()) as CreateGameRequest;
         const { playerName } = body;
@@ -27,9 +27,16 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
         const gameRecord = createGameRecord({ ...body, playerName: playerName.trim() });
-        const gameStorage = GameStorage.create(requirePlatform(platform));
+        if (creatorUserId) {
+            const human = gameRecord.players.find(p => !p.isAI);
+            if (human) human.userId = creatorUserId;
+        }
+        const plat = requirePlatform(platform);
+        const gameStorage = GameStorage.create(plat);
         await gameStorage.saveGame(gameRecord);
+        void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'web-hockey', 'started');
 
         if (gameRecord.status === 'PENDING') {
             try {

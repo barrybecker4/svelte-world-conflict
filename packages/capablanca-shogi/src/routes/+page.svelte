@@ -1,7 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, BackToGamesLink } from 'shared-ui';
+    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, BackToGamesLink, PlatformAuthChip, resolveLobbyPlayerName } from 'shared-ui';
+
+    let { data } = $props();
     import { Button } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
@@ -59,10 +61,13 @@
     }
 
     onMount(() => {
-        const name = storage.loadPlayerName();
-        if (name?.trim()) {
-            playerName = name.trim();
+        const resolved = resolveLobbyPlayerName(storage.loadPlayerName(), data.user?.displayName);
+        if (resolved.playerName) {
+            playerName = resolved.playerName;
             showNameInput = false;
+            if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+                storage.savePlayerName(resolved.playerName);
+            }
             view = 'home';
             initGamesManager();
         }
@@ -167,27 +172,34 @@
         </form>
     </div>
 {:else if view === 'home'}
-    {#if error}
-        <p class="page-err">{error}</p>
-    {/if}
-    <Home
-        gameTitle="Capablanca Shogi Chess"
-        tagline="Drop captured pieces anywhere. Capture the King to win."
-        titleGradient={['#d4a853', '#7c9f6e']}
-        backgroundImageSrc="/images/capablanca-home-bg.png"
-        openGamesCount={games.length}
-        onPlayLobby={goToLobby}
-        onConfigureNewGame={goToConfigure}
-        onHowToPlay={() => (showInstructions = true)}
-        onJoin={handleJoinByGameId}
-    >
-        {#snippet statsButton()}
-            <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
-        {/snippet}
-        {#snippet statsModal()}
-            <HistoricalStatsModal bind:isOpen={showStats} />
-        {/snippet}
-    </Home>
+    <div class="home-wrap">
+        <PlatformAuthChip
+            user={data.user}
+            signInUrl={data.signInUrl}
+            accountProfileUrl={data.accountProfileUrl}
+        />
+        {#if error}
+            <p class="page-err">{error}</p>
+        {/if}
+        <Home
+            gameTitle="Capablanca Shogi Chess"
+            tagline="Drop captured pieces anywhere. Capture the King to win."
+            titleGradient={['#d4a853', '#7c9f6e']}
+            backgroundImageSrc="/images/capablanca-home-bg.png"
+            openGamesCount={games.length}
+            onPlayLobby={goToLobby}
+            onConfigureNewGame={goToConfigure}
+            onHowToPlay={() => (showInstructions = true)}
+            onJoin={handleJoinByGameId}
+        >
+            {#snippet statsButton()}
+                <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
+            {/snippet}
+            {#snippet statsModal()}
+                <HistoricalStatsModal bind:isOpen={showStats} />
+            {/snippet}
+        </Home>
+    </div>
 {:else if view === 'configure'}
     <GameConfiguration
         {playerName}
@@ -239,6 +251,11 @@
             linear-gradient(135deg, rgba(2, 6, 23, 0.72), rgba(15, 23, 42, 0.5)), url('/images/capablanca-home-bg.png');
         background-size: cover;
         background-position: center;
+    }
+
+    .home-wrap {
+        position: relative;
+        min-height: 100dvh;
     }
 
     .title {

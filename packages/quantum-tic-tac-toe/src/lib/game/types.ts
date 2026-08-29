@@ -59,6 +59,7 @@ export interface Player {
     color: string;
     isAI: boolean;
     aiDifficulty?: AiDifficulty;
+    userId?: string;
 }
 
 export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';

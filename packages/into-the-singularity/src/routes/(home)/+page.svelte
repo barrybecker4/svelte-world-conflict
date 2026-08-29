@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
+    import { GameInstructionsModal, Lobby, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import JoinGameDialog from '$lib/components/lobby/JoinGameDialog.svelte';
@@ -13,6 +13,8 @@
     import { VERSION } from '$lib/version';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { logger } from 'multiplayer-framework/shared';
+
+    let { data } = $props();
 
     let currentView = $state<View>('home');
     let previousView = $state<View>('home');
@@ -35,6 +37,7 @@
     }
 
     const lobby = useLobbyPage({
+        platformDisplayName: data.user?.displayName ?? null,
         setView,
         getPlayerName: () => playerName,
         setPlayerName: name => {
@@ -94,6 +97,11 @@
 {/if}
 
 {#if currentView === 'home'}
+    <PlatformAuthChip
+        user={data.user}
+        signInUrl={data.signInUrl}
+        accountProfileUrl={data.accountProfileUrl}
+    />
     <Home
         openGamesCount={games.length}
         onPlayLobby={() => lobby.setView('lobby')}

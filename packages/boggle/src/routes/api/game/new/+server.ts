@@ -9,9 +9,9 @@ import { PLAYER_COLORS } from '$lib/game/constants';
 import { resolveCreateGameOptions } from '$lib/game/gameOptions';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/startFromLobby';
 import { redactGameForApi } from '$lib/game/redact';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const body = (await request.json()) as {
             playerName?: string;
@@ -24,16 +24,22 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
         const { maxPlayers, roundDurationMs, boardSize } = resolveCreateGameOptions(body);
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerName, maxPlayers, PLAYER_COLORS, roundDurationMs, boardSize);
+        if (creatorUserId && game.players[0]) {
+            game.players[0].userId = creatorUserId;
+        }
 
-        const storage = GameStorage.create(requirePlatform(platform));
+        const plat = requirePlatform(platform);
+        const storage = GameStorage.create(plat);
         if (isLobbyReadyToStart(game)) {
             activateGameFromLobby(game, Date.now());
         }
         await storage.saveGame(game);
-        await GameStatsService.create(requirePlatform(platform)).recordGameStarted(game);
+        await GameStatsService.create(plat).recordGameStarted(game);
+        void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'boggle', 'started');
 
         if (game.status === 'PENDING') {
             await WebSocketNotifications.lobbyGameCreated(game);

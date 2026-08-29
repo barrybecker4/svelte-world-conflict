@@ -6,9 +6,9 @@ import type { GameRecord, Player } from '$lib/game/types';
 import { generateGameId, handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const body = (await request.json()) as { playerName?: string; maxPlayers?: number };
         const playerName = (body.playerName ?? '').trim();
@@ -16,13 +16,15 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
         const maxPlayers = body.maxPlayers === 3 ? 3 : 2;
         const gameId = generateGameId();
         const creator: Player = {
             slotIndex: 0,
             name: playerName,
             color: PLAYER_COLORS[0],
-            isAI: false
+            isAI: false,
+            userId: creatorUserId
         };
         const players: Player[] = [creator];
         for (let slot = 1; slot < maxPlayers; slot++) {
@@ -45,8 +47,10 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             currentPlayerSlot: 0
         };
 
-        const storage = GameStorage.create(requirePlatform(platform));
+        const plat = requirePlatform(platform);
+        const storage = GameStorage.create(plat);
         await storage.saveGame(game);
+        void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'tic-tac-toe', 'started');
 
         try {
             await WebSocketNotifications.lobbyGameCreated(game);

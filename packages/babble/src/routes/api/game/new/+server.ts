@@ -8,9 +8,9 @@ import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { resolveCreateGameOptions } from '$lib/game/lobby/gameOptions';
 import { activateGameFromLobby, isLobbyReadyToStart } from '$lib/game/lobby/startFromLobby';
 import { redactGameForSlot } from '$lib/game/redact';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const body = (await request.json()) as Record<string, unknown> & { playerName?: string };
         const playerName = (body.playerName ?? '').trim();
@@ -18,18 +18,24 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
         const opts = resolveCreateGameOptions(body);
         const gameId = generateGameId();
         const game = createNewGameRecord(gameId, playerName, opts);
+        if (creatorUserId && game.players[0]) {
+            game.players[0].userId = creatorUserId;
+        }
 
-        const storage = GameStorage.create(requirePlatform(platform));
+        const plat = requirePlatform(platform);
+        const storage = GameStorage.create(plat);
         if (isLobbyReadyToStart(game)) {
             activateGameFromLobby(game, Date.now());
         }
         await storage.saveGame(game);
         if (game.status === 'ACTIVE') {
-            await GameStatsService.create(requirePlatform(platform)).recordGameStarted(game);
+            await GameStatsService.create(plat).recordGameStarted(game);
         }
+        void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'babble', 'started');
 
         if (game.status === 'PENDING') {
             await WebSocketNotifications.lobbyGameCreated(game);

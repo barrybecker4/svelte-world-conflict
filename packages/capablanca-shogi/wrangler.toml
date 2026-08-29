@@ -9,8 +9,22 @@ id = "local-dev-storage-capablanca-shogi"
 preview_id = "local-dev-storage-capablanca-shogi"
 
 # No separate preview namespace — reuse production for Pages PR/preview deploys.
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
-kv_namespaces = [{ binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" }]
+kv_namespaces = [
+    { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
+]
+vars = { AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://capablanca-shogi.barrybecker4.org" }
 
 [env.production]
-kv_namespaces = [{ binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" }]
+kv_namespaces = [
+    { binding = "CAPABLANCA_SHOGI_KV", id = "ad5b8960d96441c0ae96a2fdf2cb92ec" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
+]
+vars = { AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://capablanca-shogi.barrybecker4.org" }

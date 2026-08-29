@@ -29,4 +29,4 @@ Players today identify with per-browser localStorage names. Magic-link auth exis
 - The public catalog (`barrybecker4.org/multiplayer-games/`) only deep-links; it does not host auth.
 - Glossary: [packages/account-platform/CONTEXT.md](../../packages/account-platform/CONTEXT.md). Pilot in-game adoption: Galactic Conflict.
 - Phase 4: daily stats may record platform `userId` + display name; usage-stats never shows email. First registered perk on Galactic Conflict is Expert AI. Newsletter broadcasts use the Resend dashboard against the synced Audience (unsubscribe verified manually).
-- Phase 5: `PlatformAuthChip` in shared-ui; thin SSO on World Conflict, Sudoku Race, Snake, Matchwise; **Play Activity** + derived milestones on the account profile; invites remain lobby share links; launch notify reuses newsletter opt-in.
+- Phase 5: `PlatformAuthChip` in shared-ui; thin SSO on all multiplayer games (AUTH_KV + matching `SESSION_SIGNING_SECRET` + chip / display-name prefill / optional Play Activity); **Play Activity** + derived milestones on the account profile; invites remain lobby share links; launch notify reuses newsletter opt-in.

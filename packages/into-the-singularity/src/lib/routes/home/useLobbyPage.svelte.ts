@@ -13,10 +13,12 @@ import { loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage
 import type { PlayerSetup } from '$lib/game/types';
 import type { LobbyUpdateMessage } from 'multiplayer-framework/shared';
 import { logger } from 'multiplayer-framework/shared';
+import { resolveLobbyPlayerName } from 'shared-ui';
 
 export type View = 'home' | 'lobby' | 'configure';
 
 export interface UseLobbyPageOptions {
+    platformDisplayName?: string | null;
     setView: (next: View) => void;
     getPlayerName: () => string;
     setPlayerName: (name: string) => void;
@@ -33,6 +35,7 @@ export interface UseLobbyPageOptions {
 
 export function useLobbyPage(options: UseLobbyPageOptions) {
     const {
+        platformDisplayName = null,
         setView,
         getPlayerName,
         setPlayerName,
@@ -54,11 +57,14 @@ export function useLobbyPage(options: UseLobbyPageOptions) {
     });
 
     function applyStoredName() {
-        const storedName = loadPlayerName();
-        setUserName(storedName ?? '');
-        if (storedName) {
-            setPlayerName(storedName);
+        const resolved = resolveLobbyPlayerName(loadPlayerName(), platformDisplayName);
+        setUserName(resolved.playerName ?? '');
+        if (resolved.playerName) {
+            setPlayerName(resolved.playerName);
             setShowNameInput(false);
+            if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+                savePlayerName(resolved.playerName);
+            }
         }
         loadGames();
     }

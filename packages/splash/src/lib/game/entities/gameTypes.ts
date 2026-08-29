@@ -7,6 +7,7 @@ export interface Player {
     name: string;
     color: string;
     isAI: boolean;
+    userId?: string | null;
     difficulty?: AiDifficulty;
     /** Opponent fluid drained through this player's hole. */
     stealVolume: number;

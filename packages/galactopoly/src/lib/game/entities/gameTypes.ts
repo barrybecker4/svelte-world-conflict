@@ -29,6 +29,7 @@ export interface Player {
     isAI: boolean;
     difficulty?: 'easy' | 'medium' | 'hard';
     token: TokenType;
+    userId?: string;
 }
 
 export type TokenType = 'crescent-moon' | 'star-4' | 'star-5' | 'rocket' | 'astronaut' | 'alien';

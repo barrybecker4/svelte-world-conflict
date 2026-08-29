@@ -832,6 +832,25 @@ Bindings and non-secret vars are declared in [`packages/matchwise/wrangler.toml`
   ```
 - **WebSocket URL**: already set in [`packages/matchwise/src/lib/websocket-config.ts`](packages/matchwise/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
 
+#### Thin platform SSO (remaining games)
+
+Every multiplayer Pages app binds shared **`AUTH_KV`** (`f78b2e9e…`) and auth vars in its `wrangler.toml`, then needs the **same** `SESSION_SIGNING_SECRET` as account-platform. Without the secret (or without a redeploy after putting it), the chip stays on “Guest” even when the catalog shows “Your Account”.
+
+Already documented above: `galactic-conflict`, `world-conflict`, `sudoku-race`, `matchwise`, `snake`.
+
+Also set for: `babble`, `boggle` (custom domain `word-shake.barrybecker4.org`), `capablanca-shogi`, `fermi-showdown`, `galactopoly`, `into-the-singularity`, `quantum-tic-tac-toe`, `space-war`, `splash`, `tank-battle`, `tic-tac-toe`, `warfront`, `web-hockey`.
+
+```bash
+# From repo root — value must match account-platform (e.g. root .dev.vars)
+SECRET=$(grep '^SESSION_SIGNING_SECRET=' .dev.vars | cut -d= -f2-)
+for project in babble boggle capablanca-shogi fermi-showdown galactopoly into-the-singularity \
+  quantum-tic-tac-toe space-war splash tank-battle tic-tac-toe warfront web-hockey; do
+  printf '%s' "$SECRET" | npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name="$project"
+done
+```
+
+Redeploy each project (or wait for the next Git deploy) so Functions pick up the secret. Auth vars (`AUTH_COOKIE_DOMAIN`, `AUTH_COOKIE_NAME`, `ACCOUNT_PLATFORM_URL`, `AUTH_APP_BASE_URL`) ship via each package’s `wrangler.toml` `[env.preview]` / `[env.production]`.
+
 #### For Babble:
 
 1. Create KV namespaces if needed:
@@ -843,7 +862,8 @@ Bindings and non-secret vars are declared in [`packages/matchwise/wrangler.toml`
 3. In the **babble** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**
 4. **Variable name**: `BABBLE_KV` (must match [`packages/babble/src/lib/server/KVStorage.ts`](packages/babble/src/lib/server/KVStorage.ts))
 5. **KV namespace**: select `BABBLE_KV` for Production (and `BABBLE_KV_preview` for Preview if you use preview deployments)
-6. **WebSocket URL**: already set in [`packages/babble/src/lib/websocket-config.ts`](packages/babble/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
+6. **AUTH_KV** + auth vars + `SESSION_SIGNING_SECRET`: see [Thin platform SSO (remaining games)](#thin-platform-sso-remaining-games).
+7. **WebSocket URL**: already set in [`packages/babble/src/lib/websocket-config.ts`](packages/babble/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
 
 #### For Warfront:
 

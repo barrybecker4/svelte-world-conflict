@@ -15,8 +15,13 @@ preview_id = "local-dev-storage"
 binding = "WEB_HOCKEY_ROOM_SERVICE"
 service = "web-hockey-room"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
-vars = { ROOM_WORKER_URL = "https://web-hockey-room.barrybecker4.workers.dev" }
+vars = { ROOM_WORKER_URL = "https://web-hockey-room.barrybecker4.workers.dev", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://web-hockey.barrybecker4.org" }
 
 [[env.preview.services]]
 binding = "WEB_HOCKEY_ROOM_SERVICE"
@@ -26,8 +31,12 @@ service = "web-hockey-room"
 binding = "WEB_HOCKEY_KV"
 id = "59df2f82beae42aabbe81991238f16b8"
 
+[[env.preview.kv_namespaces]]
+binding = "AUTH_KV"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"
+
 [env.production]
-vars = { ROOM_WORKER_URL = "https://web-hockey-room.barrybecker4.workers.dev" }
+vars = { ROOM_WORKER_URL = "https://web-hockey-room.barrybecker4.workers.dev", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://web-hockey.barrybecker4.org" }
 
 [[env.production.services]]
 binding = "WEB_HOCKEY_ROOM_SERVICE"
@@ -36,3 +45,7 @@ service = "web-hockey-room"
 [[env.production.kv_namespaces]]
 binding = "WEB_HOCKEY_KV"
 id = "ba7b13c82c2e4dd09719cf00cf44b1f8"
+
+[[env.production.kv_namespaces]]
+binding = "AUTH_KV"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"

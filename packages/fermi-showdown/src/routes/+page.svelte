@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen } from 'shared-ui';
+    import { Lobby, Home, GameInstructionsModal, Panel, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { MAX_PLAYERS, MIN_PLAYERS } from '$lib/game/constants';
     import { createClientStorage } from 'multiplayer-framework/shared';
@@ -11,6 +11,8 @@
     import { VERSION } from '$lib/version';
     import type { Difficulty } from '$lib/game/types';
 
+    let { data } = $props();
+
     const GAME_IDENTIFIER = 'fermi-showdown';
     const storage = createClientStorage({ prefix: 'fermi_' });
 
@@ -18,7 +20,8 @@
         storage,
         gameIdentifier: GAME_IDENTIFIER,
         websocketConfig: WEBSOCKET_CONFIG,
-        createGamesManager: () => new OpenGamesManager()
+        createGamesManager: () => new OpenGamesManager(),
+        platformDisplayName: data.user?.displayName
     });
 
     let showInstructionsModal = $state(false);
@@ -148,7 +151,13 @@
         />
     </div>
 {:else if lobby.view === 'home'}
-    <Home
+    <div class="home-wrap">
+        <PlatformAuthChip
+            user={data.user}
+            signInUrl={data.signInUrl}
+            accountProfileUrl={data.accountProfileUrl}
+        />
+        <Home
         gameTitle="Fermi Estimate Showdown"
         tagline="Order-of-magnitude reasoning with honest uncertainty"
         titleGradient={['#22d3ee', '#a78bfa']}
@@ -170,6 +179,7 @@
             <HistoricalStatsModal bind:isOpen={showStats} />
         {/snippet}
     </Home>
+    </div>
 {:else}
     <div class="lobby-page">
         <div class="lobby-header">
@@ -219,6 +229,11 @@
 {/if}
 
 <style>
+    .home-wrap {
+        position: relative;
+        min-height: 100dvh;
+    }
+
     .lobby-page {
         min-height: 100vh;
         padding: 1rem;

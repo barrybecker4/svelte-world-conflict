@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { GameInstructionsModal, Lobby, NameInput, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
+    import { GameInstructionsModal, Lobby, NameInput, PlatformAuthChip, resolveLobbyPlayerName, useLobbyPolling, useLobbyWebSocket } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { OpenGamesManager, type OpenGame } from '$lib/components/lobby/OpenGamesManager';
@@ -15,6 +15,8 @@
     import { playWindows } from '$lib/config/playWindows';
 
     type View = 'home' | 'lobby' | 'configure';
+
+    let { data } = $props();
 
     let currentView = $state<View>('home');
     let showInstructionsModal = $state(false);
@@ -50,10 +52,13 @@
     }
 
     onMount(async () => {
-        const storedName = loadPlayerName();
-        if (storedName) {
-            playerName = storedName;
+        const resolved = resolveLobbyPlayerName(loadPlayerName(), data.user?.displayName ?? null);
+        if (resolved.playerName) {
+            playerName = resolved.playerName;
             showNameInput = false;
+            if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+                savePlayerName(resolved.playerName);
+            }
             initializeGamesManager();
         }
     });
@@ -157,6 +162,11 @@
 {:else}
     <div class="page">
         {#if currentView === 'home'}
+            <PlatformAuthChip
+                user={data.user}
+                signInUrl={data.signInUrl}
+                accountProfileUrl={data.accountProfileUrl}
+            />
             <Home
                 openGamesCount={games.length}
                 onPlayLobby={() => (currentView = 'lobby')}

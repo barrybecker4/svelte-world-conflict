@@ -6,7 +6,7 @@ import type { AiDifficulty, GameRecord, Player_ } from '$lib/game/types';
 import { generateGameId, handleApiError } from '$lib/server/api-utils';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
 type SeatBody = { kind: 'human'; name: string } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
 
@@ -40,8 +40,9 @@ function seatToPlayer(seat: SeatBody, slotIndex: 0 | 1): Player_ {
     return { slotIndex, name: aiDisplayName(seat.difficulty), color, isAI: true, aiDifficulty: seat.difficulty };
 }
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
         const body = (await request.json()) as Record<string, unknown>;
         const seatsRaw = body.seats;
         if (!Array.isArray(seatsRaw) || seatsRaw.length !== 2) {
@@ -57,6 +58,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const players: Player_[] = [seatToPlayer(seat0, 0), seatToPlayer(seat1, 1)];
         const hostSlotIndex = (seat0.kind === 'human' ? 0 : 1) as 0 | 1;
         const hostPlayer = players[hostSlotIndex];
+        if (creatorUserId && !hostPlayer.isAI) {
+            hostPlayer.userId = creatorUserId;
+        }
         const allFilled = players.every(p => p.name.length > 0);
         const status = allFilled ? ('ACTIVE' as const) : ('PENDING' as const);
         const now = Date.now();
@@ -75,6 +79,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         const storage = GameStorage.create(requirePlatform(platform));
         await storage.saveGame(game);
+        void recordPlatformPlay(requirePlatform(platform).env?.AUTH_KV, creatorUserId, 'capablanca-shogi', 'started');
 
         if (status === 'PENDING') {
             try {

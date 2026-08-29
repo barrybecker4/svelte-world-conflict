@@ -15,8 +15,13 @@ preview_id = "local-dev-storage"
 binding = "SPLASH_ROOM_SERVICE"
 service = "splash-room"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
-vars = { ROOM_WORKER_URL = "https://splash-room.barrybecker4.workers.dev" }
+vars = { ROOM_WORKER_URL = "https://splash-room.barrybecker4.workers.dev", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://splash.barrybecker4.org" }
 
 [[env.preview.services]]
 binding = "SPLASH_ROOM_SERVICE"
@@ -26,8 +31,12 @@ service = "splash-room"
 binding = "SPLASH_KV"
 id = "bf1d807c4e784f80ba74bc88a90c8244"
 
+[[env.preview.kv_namespaces]]
+binding = "AUTH_KV"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"
+
 [env.production]
-vars = { ROOM_WORKER_URL = "https://splash-room.barrybecker4.workers.dev" }
+vars = { ROOM_WORKER_URL = "https://splash-room.barrybecker4.workers.dev", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://splash.barrybecker4.org" }
 
 [[env.production.services]]
 binding = "SPLASH_ROOM_SERVICE"
@@ -36,3 +45,7 @@ service = "splash-room"
 [[env.production.kv_namespaces]]
 binding = "SPLASH_KV"
 id = "d148bcdda7324825b9f5a3cba7851186"
+
+[[env.production.kv_namespaces]]
+binding = "AUTH_KV"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"

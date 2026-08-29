@@ -8,6 +8,7 @@ export interface Player {
     name: string;
     color: string;
     isAI: boolean;
+    userId?: string | null;
     difficulty?: AiDifficulty;
     kills: number;
     deaths: number;

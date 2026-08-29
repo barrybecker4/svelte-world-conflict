@@ -11,11 +11,22 @@ binding = "QUANTUM_TTT_KV"
 id = "local-dev-storage-quantum"
 preview_id = "local-dev-storage-quantum"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
-vars = { PUBLIC_CF_BEACON_TOKEN = "275c4b424df842c393449a2e593a4c4a" }
+vars = { PUBLIC_CF_BEACON_TOKEN = "275c4b424df842c393449a2e593a4c4a", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://quantum-tic-tac-toe.barrybecker4.org" }
 # No separate preview namespace — reuse production for Pages PR/preview deploys.
-kv_namespaces = [{ binding = "QUANTUM_TTT_KV", id = "49df8e734ddd4899aad96d899c83c79a" }]
+kv_namespaces = [
+    { binding = "QUANTUM_TTT_KV", id = "49df8e734ddd4899aad96d899c83c79a" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
+]
 
 [env.production]
-vars = { PUBLIC_CF_BEACON_TOKEN = "275c4b424df842c393449a2e593a4c4a" }
-kv_namespaces = [{ binding = "QUANTUM_TTT_KV", id = "49df8e734ddd4899aad96d899c83c79a" }]
+vars = { PUBLIC_CF_BEACON_TOKEN = "275c4b424df842c393449a2e593a4c4a", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://quantum-tic-tac-toe.barrybecker4.org" }
+kv_namespaces = [
+    { binding = "QUANTUM_TTT_KV", id = "49df8e734ddd4899aad96d899c83c79a" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
+]

@@ -1,12 +1,14 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { Lobby, Home, GameInstructionsModal, Button, useLobbyHomePage, NameGateScreen } from 'shared-ui';
+    import { Lobby, Home, GameInstructionsModal, Button, useLobbyHomePage, NameGateScreen, PlatformAuthChip } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { OpenGamesManager, type OpenGameDisplay } from '$lib/OpenGamesManager';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { TUTORIAL_CARDS } from '$lib/tutorialContent';
     import { VERSION } from '$lib/version';
+
+    let { data } = $props();
 
     const GAME_IDENTIFIER = 'tic-tac-toe';
     const storage = createClientStorage({ prefix: 'ttt_' });
@@ -15,7 +17,8 @@
         storage,
         gameIdentifier: GAME_IDENTIFIER,
         websocketConfig: WEBSOCKET_CONFIG,
-        createGamesManager: () => new OpenGamesManager()
+        createGamesManager: () => new OpenGamesManager(),
+        platformDisplayName: data.user?.displayName
     });
 
     let showInstructionsModal = $state(false);
@@ -74,6 +77,11 @@
         />
     </div>
 {:else if lobby.view === 'home'}
+    <PlatformAuthChip
+        user={data.user}
+        signInUrl={data.signInUrl}
+        accountProfileUrl={data.accountProfileUrl}
+    />
     <Home
         gameTitle="Tic-Tac-Toe"
         tagline="Two-player game"

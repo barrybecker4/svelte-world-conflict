@@ -12,12 +12,13 @@ import { logger, findDuplicatePlayerName, type PlayerLike } from 'multiplayer-fr
 import { generateGameId } from '$lib/server/api-utils';
 import { processAiTurns } from '$lib/server/ai/aiTurnProcessingUtils';
 import type { GalactopolyActionPresentation } from '$lib/game/actions/types';
+import { recordPlatformPlay } from 'multiplayer-framework/server';
 
 function createPlayer(name: string, slotIndex: number, isAI: boolean = false, difficulty?: 'easy' | 'medium' | 'hard') {
     return createPlayerWithConfig(name, slotIndex, isAI, difficulty);
 }
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         if (!platform?.env?.GALACTOPOLY_KV) {
             return json(
@@ -35,6 +36,8 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         };
 
         const { playerName, playerSlots, settings } = body;
+
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
 
         if (!playerName?.trim()) {
             return json({ error: 'Player name is required' }, { status: 400 });
@@ -72,6 +75,11 @@ export const POST: RequestHandler = async ({ request, platform }) => {
                     )
                 );
             }
+        }
+
+        if (creatorUserId) {
+            const human = players.find(p => !p.isAI && p.name === playerName.trim());
+            if (human) human.userId = creatorUserId;
         }
 
         // Validate no duplicate player names in created players
@@ -121,6 +129,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
         // Save game
         const gameStorage = GameStorage.create(platform);
+        void recordPlatformPlay(platform.env?.AUTH_KV, creatorUserId, 'galactopoly', 'started');
         if (gameRecord.status === 'ACTIVE' && gameRecord.gameState) {
             await gameStorage.saveGameStrong(gameRecord);
 

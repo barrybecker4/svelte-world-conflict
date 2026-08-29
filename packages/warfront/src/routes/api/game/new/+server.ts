@@ -3,10 +3,11 @@ import { handleApiError } from '$lib/server/api-utils';
 import { createGameFromRequest } from '$lib/server/handlers/createGameHandler';
 import type { CreateGameRequest } from '$lib/server/gameCreation';
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const body = (await request.json()) as CreateGameRequest;
-        return await createGameFromRequest(body, platform);
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
+        return await createGameFromRequest(body, platform, creatorUserId);
     } catch (error) {
         return handleApiError(error, 'creating game');
     }

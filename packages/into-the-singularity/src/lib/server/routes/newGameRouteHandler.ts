@@ -30,7 +30,11 @@ import {
 
 export type { NewGameBody } from './newGameRouteLogic';
 
-export async function handleCreateNewGame(body: NewGameBody, platform: App.Platform): Promise<Response> {
+export async function handleCreateNewGame(
+    body: NewGameBody,
+    platform: App.Platform,
+    creatorUserId: string | null = null
+): Promise<Response> {
     const validationError = validateNewGameBody(body);
     if (validationError) {
         return validationError;
@@ -42,6 +46,10 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     const playerId = generatePlayerId();
     const { gameStatus, gameType } = computeGameStatusAndType(body.playerSlots);
     const players = createPlayersFromSlots(body.playerSlots, body.playerName, playerId);
+    if (creatorUserId) {
+        const human = players.find(p => !p.isAI);
+        if (human) human.userId = creatorUserId;
+    }
 
     const duplicateError = validateNoDuplicatePlayerNames(players);
     if (duplicateError) {
@@ -92,6 +100,10 @@ export async function handleCreateNewGame(body: NewGameBody, platform: App.Platf
     await storage.saveGame(gameRecord);
     await notifyLobbyIfPending(gameRecord);
     await recordStats(platform, gameRecord);
+
+    const { recordPlatformPlay } = await import('multiplayer-framework/server');
+    void recordPlatformPlay(platform.env?.AUTH_KV, creatorUserId, 'into-the-singularity', 'started');
+
     if (gameRecord.status === 'ACTIVE' && gameState) {
         await tryStartGameRoom(gameRecord, platform);
     }

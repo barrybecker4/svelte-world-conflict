@@ -1,7 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
-    import { AdBanner, GameInstructionsModal, Lobby, useLobbyWebSocket } from 'shared-ui';
+    import { AdBanner, GameInstructionsModal, Lobby, PlatformAuthChip, resolveLobbyPlayerName, useLobbyWebSocket } from 'shared-ui';
+
+    let { data } = $props();
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { saveGameCreator, loadPlayerName, savePlayerName } from '$lib/client/stores/clientStorage';
@@ -50,11 +52,14 @@
     }
 
     onMount(() => {
-        userName = loadPlayerName() || '';
-        const storedName = loadPlayerName();
-        if (storedName && storedName.trim()) {
-            playerName = storedName.trim();
+        const resolved = resolveLobbyPlayerName(loadPlayerName(), data.user?.displayName);
+        userName = resolved.playerName || '';
+        if (resolved.playerName) {
+            playerName = resolved.playerName;
             showNameInput = false;
+            if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+                savePlayerName(resolved.playerName);
+            }
         }
         initializeGamesManager();
     });
@@ -209,13 +214,20 @@
 <div class="page-container">
     <div class="main-content">
         {#if currentView === 'home'}
-            <Home
-                openGamesCount={games.length}
-                onPlayLobby={() => setView('lobby')}
-                onConfigureNewGame={() => setView('configure')}
-                onHowToPlay={openHowToPlay}
-                playWindowSchedule={playWindows}
-            />
+            <div class="home-wrap">
+                <PlatformAuthChip
+                    user={data.user}
+                    signInUrl={data.signInUrl}
+                    accountProfileUrl={data.accountProfileUrl}
+                />
+                <Home
+                    openGamesCount={games.length}
+                    onPlayLobby={() => setView('lobby')}
+                    onConfigureNewGame={() => setView('configure')}
+                    onHowToPlay={openHowToPlay}
+                    playWindowSchedule={playWindows}
+                />
+            </div>
         {/if}
 
         {#if currentView === 'lobby'}
@@ -264,6 +276,11 @@
     .page-container {
         position: relative;
         min-height: 100vh;
+    }
+
+    .home-wrap {
+        position: relative;
+        min-height: 100dvh;
     }
 
     .main-content {

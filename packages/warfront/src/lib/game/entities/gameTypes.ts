@@ -19,6 +19,7 @@ export interface Player {
     name: string;
     color: string;
     isAI: boolean;
+    userId?: string | null;
     difficulty?: AiDifficulty;
     eliminated: boolean;
     /** Index into arena.spawns; used at match start then unused. */

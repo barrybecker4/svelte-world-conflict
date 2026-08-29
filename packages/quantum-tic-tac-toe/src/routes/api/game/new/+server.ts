@@ -7,7 +7,7 @@ import { generateGameId, handleApiError } from '$lib/server/api-utils';
 import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
 import { PLAYER_COLORS } from '$lib/game/constants';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { requirePlatform, recordPlatformPlay } from 'multiplayer-framework/server';
 
 type SeatBody = { kind: 'human'; name: string } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
 
@@ -94,8 +94,9 @@ function validateSeats(seats: SeatBody[]): string | null {
     return 'Second seat must be either open or an AI player';
 }
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
         const body = (await request.json()) as Record<string, unknown>;
         const seats = parseSeats(body);
         if (!seats) {
@@ -113,6 +114,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
         const players: Player[] = [seatToPlayer(seats[0], 0), seatToPlayer(seats[1], 1)];
         const hostSlotIndex = (seats[0].kind === 'human' ? 0 : 1) as 0 | 1;
         const hostPlayer = players[hostSlotIndex];
+        if (creatorUserId && !hostPlayer.isAI) {
+            hostPlayer.userId = creatorUserId;
+        }
 
         const allFilled = players.every(p => p.name.length > 0);
         const status = allFilled ? ('ACTIVE' as const) : ('PENDING' as const);
@@ -129,11 +133,13 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             hostSlotIndex
         };
 
-        const storage = GameStorage.create(requirePlatform(platform));
+        const plat = requirePlatform(platform);
+        const storage = GameStorage.create(plat);
         await storage.saveGame(game);
 
-        const statsService = GameStatsService.create(requirePlatform(platform));
+        const statsService = GameStatsService.create(plat);
         await statsService.recordGameStarted();
+        void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'quantum-tic-tac-toe', 'started');
 
         if (status === 'PENDING') {
             try {

@@ -15,8 +15,13 @@ preview_id = "local-dev-storage"
 binding = "WARFRONT_ROOM_SERVICE"
 service = "warfront-room"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
-vars = { ROOM_WORKER_URL = "https://warfront-room.barrybecker4.workers.dev" }
+vars = { ROOM_WORKER_URL = "https://warfront-room.barrybecker4.workers.dev", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://warfront.barrybecker4.org" }
 
 [[env.preview.services]]
 binding = "WARFRONT_ROOM_SERVICE"
@@ -26,8 +31,12 @@ service = "warfront-room"
 binding = "WARFRONT_KV"
 id = "c0496e6f284943ada8051d4beb2d5189"
 
+[[env.preview.kv_namespaces]]
+binding = "AUTH_KV"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"
+
 [env.production]
-vars = { ROOM_WORKER_URL = "https://warfront-room.barrybecker4.workers.dev" }
+vars = { ROOM_WORKER_URL = "https://warfront-room.barrybecker4.workers.dev", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://warfront.barrybecker4.org" }
 
 [[env.production.services]]
 binding = "WARFRONT_ROOM_SERVICE"
@@ -36,3 +45,7 @@ service = "warfront-room"
 [[env.production.kv_namespaces]]
 binding = "WARFRONT_KV"
 id = "dcb4d3a79f30455daed828c5d46d3874"
+
+[[env.production.kv_namespaces]]
+binding = "AUTH_KV"
+id = "f78b2e9e01e44b6880b8ec6b703193a1"

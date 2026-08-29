@@ -11,16 +11,23 @@ binding = "BABBLE_KV"
 id = "local-dev-babble-kv"
 preview_id = "local-dev-babble-kv"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
-vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://babble.barrybecker4.org" }
 kv_namespaces = [
-    { binding = "BABBLE_KV", id = "8fbb6da75e8a438283857314e394c9be" }
+    { binding = "BABBLE_KV", id = "8fbb6da75e8a438283857314e394c9be" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 
 [env.production]
-vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a" }
+vars = { PUBLIC_CF_BEACON_TOKEN = "e55e7e9ad4c040adb66fc93acb954a7a", AUTH_COOKIE_DOMAIN = ".barrybecker4.org", AUTH_COOKIE_NAME = "bb4_auth_session", ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org", AUTH_APP_BASE_URL = "https://babble.barrybecker4.org" }
 
 # production namespace id: npx wrangler kv namespace create "BABBLE_KV"
 kv_namespaces = [
-    { binding = "BABBLE_KV", id = "5cee34333b32437f9a12c83d5de639a5" }
+    { binding = "BABBLE_KV", id = "5cee34333b32437f9a12c83d5de639a5" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]

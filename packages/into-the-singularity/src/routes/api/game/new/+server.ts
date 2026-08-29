@@ -10,11 +10,12 @@ type NewGameRequestBody = {
     playerSlots: PlayerSlot[];
 };
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const validPlatform = requirePlatform(platform);
         const body = (await request.json()) as NewGameRequestBody;
-        return await handleCreateNewGame(body, validPlatform);
+        const creatorUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
+        return await handleCreateNewGame(body, validPlatform, creatorUserId);
     } catch (error) {
         return handleApiError(error, 'creating game', { platform });
     }

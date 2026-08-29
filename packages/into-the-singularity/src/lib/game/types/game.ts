@@ -173,6 +173,7 @@ export interface GameRecord {
 
 export interface PlayerRecord {
     playerId: string;
+    userId?: string | null;
     companyId?: string; // May not exist for PENDING games
     name: string;
     isAI: boolean;

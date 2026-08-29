@@ -10,6 +10,10 @@ compatibility_flags = ["nodejs_compat"]
 VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
 PUBLIC_CF_BEACON_TOKEN = "f3829cc7870943f7bac062bb0b9cb6e9"
 GAME_ROOM_WORKER_URL = "http://127.0.0.1:8791"
+AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
+AUTH_COOKIE_NAME = "bb4_auth_session"
+ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
+AUTH_APP_BASE_URL = "https://into-the-singularity.barrybecker4.org"
 
 [[kv_namespaces]]
 binding = "INTO_THE_SINGULARITY_KV"
@@ -20,10 +24,16 @@ preview_id = "local-dev-storage"
 binding = "GAME_ROOM_SERVICE"
 service = "into-the-singularity-game-room"
 
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"
+
 [env.preview]
 # No separate preview namespace — reuse production for Pages PR/preview deploys.
 kv_namespaces = [
-    { binding = "INTO_THE_SINGULARITY_KV", id = "b59c3d4904ba473fbc4e4e781f8ecc78" }
+    { binding = "INTO_THE_SINGULARITY_KV", id = "b59c3d4904ba473fbc4e4e781f8ecc78" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 
 [[env.preview.services]]
@@ -34,10 +44,15 @@ service = "into-the-singularity-game-room"
 VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
 PUBLIC_CF_BEACON_TOKEN = "f3829cc7870943f7bac062bb0b9cb6e9"
 GAME_ROOM_WORKER_URL = "http://127.0.0.1:8791"
+AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
+AUTH_COOKIE_NAME = "bb4_auth_session"
+ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
+AUTH_APP_BASE_URL = "https://into-the-singularity.barrybecker4.org"
 
 [env.production]
 kv_namespaces = [
-    { binding = "INTO_THE_SINGULARITY_KV", id = "b59c3d4904ba473fbc4e4e781f8ecc78" }
+    { binding = "INTO_THE_SINGULARITY_KV", id = "b59c3d4904ba473fbc4e4e781f8ecc78" },
+    { binding = "AUTH_KV", id = "f78b2e9e01e44b6880b8ec6b703193a1" }
 ]
 
 [[env.production.services]]
@@ -48,4 +63,8 @@ service = "into-the-singularity-game-room"
 VITE_DISCORD_INVITE_URL = "https://discord.gg/jRBq263xqs"
 PUBLIC_CF_BEACON_TOKEN = "f3829cc7870943f7bac062bb0b9cb6e9"
 GAME_ROOM_WORKER_URL = "https://into-the-singularity-game-room.barrybecker4.workers.dev"
+AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
+AUTH_COOKIE_NAME = "bb4_auth_session"
+ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
+AUTH_APP_BASE_URL = "https://into-the-singularity.barrybecker4.org"
 

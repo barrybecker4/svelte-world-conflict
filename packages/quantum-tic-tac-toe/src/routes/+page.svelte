@@ -2,7 +2,9 @@
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation';
     import { base } from '$app/paths';
-    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, NameGateScreen } from 'shared-ui';
+    import { Lobby, useLobbyWebSocket, Home, GameInstructionsModal, NameGateScreen, PlatformAuthChip, resolveLobbyPlayerName } from 'shared-ui';
+
+    let { data } = $props();
     import { Button } from 'shared-ui';
     import HistoricalStatsModal from '$lib/components/modals/HistoricalStatsModal.svelte';
     import { createClientStorage } from 'multiplayer-framework/shared';
@@ -66,10 +68,13 @@
     }
 
     onMount(() => {
-        const name = storage.loadPlayerName();
-        if (name?.trim()) {
-            playerName = name.trim();
+        const resolved = resolveLobbyPlayerName(storage.loadPlayerName(), data.user?.displayName);
+        if (resolved.playerName) {
+            playerName = resolved.playerName;
             showNameInput = false;
+            if (resolved.prefilledFromPlatform || resolved.nameConfirmed) {
+                storage.savePlayerName(resolved.playerName);
+            }
             view = 'home';
             initGamesManager();
         }
@@ -165,27 +170,34 @@
         />
     </div>
 {:else if view === 'home'}
-    {#if error}
-        <p class="page-err">{error}</p>
-    {/if}
-    <Home
-        gameTitle="Quantum tic-tac-toe"
-        tagline="Try this if you think regular tic-Tac-Toe is too easy"
-        titleGradient={['#a78bfa', '#38bdf8']}
-        openGamesCount={games.length}
-        onPlayLobby={goToLobby}
-        onConfigureNewGame={goToConfigure}
-        onHowToPlay={() => (showInstructionsModal = true)}
-        onJoin={handleJoinByGameId}
-    >
-        {#snippet statsButton()}
-            <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
-        {/snippet}
+    <div class="home-wrap">
+        <PlatformAuthChip
+            user={data.user}
+            signInUrl={data.signInUrl}
+            accountProfileUrl={data.accountProfileUrl}
+        />
+        {#if error}
+            <p class="page-err">{error}</p>
+        {/if}
+        <Home
+            gameTitle="Quantum tic-tac-toe"
+            tagline="Try this if you think regular tic-Tac-Toe is too easy"
+            titleGradient={['#a78bfa', '#38bdf8']}
+            openGamesCount={games.length}
+            onPlayLobby={goToLobby}
+            onConfigureNewGame={goToConfigure}
+            onHowToPlay={() => (showInstructionsModal = true)}
+            onJoin={handleJoinByGameId}
+        >
+            {#snippet statsButton()}
+                <Button variant="ghost" size="sm" onclick={() => (showStats = true)}>Historical stats</Button>
+            {/snippet}
 
-        {#snippet statsModal()}
-            <HistoricalStatsModal bind:isOpen={showStats} />
-        {/snippet}
-    </Home>
+            {#snippet statsModal()}
+                <HistoricalStatsModal bind:isOpen={showStats} />
+            {/snippet}
+        </Home>
+    </div>
 {:else if view === 'configure'}
     <GameConfiguration
         {playerName}
@@ -224,6 +236,11 @@
 {/if}
 
 <style>
+    .home-wrap {
+        position: relative;
+        min-height: 100dvh;
+    }
+
     .lobby-page {
         min-height: 100vh;
         padding: 1rem;
