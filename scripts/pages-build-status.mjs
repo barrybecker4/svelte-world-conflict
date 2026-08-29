@@ -26,7 +26,7 @@ const PAGE_SIZE = 10;
 
 function parseArgs(argv) {
     const opts = {
-        failHours: 24,
+        failHours: 4,
         stuckMinutes: 30,
         deployLimit: 10,
         json: false,
