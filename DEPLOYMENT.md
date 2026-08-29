@@ -759,13 +759,14 @@ Each Pages project needs its KV namespace bound in the dashboard.
 
 #### For World Conflict:
 
-1. Go to **svelte-world-conflict** Pages project
-2. Navigate to **Settings** → **Functions** → **KV Namespace Bindings**
-3. Click **Add binding**
-4. Configure:
-   - **Variable name**: `WORLD_CONFLICT_KV`
-   - **KV namespace**: Select your `WORLD_CONFLICT_KV` namespace
-5. Click **Save**
+Bindings and non-secret vars are declared in [`packages/world-conflict/wrangler.toml`](packages/world-conflict/wrangler.toml) (Pages project name: `world-conflict`).
+
+- **KV**: `WORLD_CONFLICT_KV` (game) + `AUTH_KV` (shared `f78b2e9e…`)
+- **Vars (preview/production)**: `AUTH_COOKIE_DOMAIN=.barrybecker4.org`, `AUTH_COOKIE_NAME=bb4_auth_session`, `ACCOUNT_PLATFORM_URL`, `AUTH_APP_BASE_URL`
+- **Secret (required for SSO)**: `SESSION_SIGNING_SECRET` — same value as account-platform:
+  ```bash
+  npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name=world-conflict
+  ```
 
 #### For Galactic Conflict:
 
@@ -800,29 +801,35 @@ Then put the production id into `wrangler.toml` under `[env.production]` for `GA
 
 #### For Sudoku Race:
 
-1. Create KV namespaces if needed:
-   ```bash
-   npx wrangler kv namespace create "SUDOKU_RACE_KV"
-   npx wrangler kv namespace create "SUDOKU_RACE_KV" --preview
-   ```
-2. Put the production namespace id into [`packages/sudoku-race/wrangler.toml`](packages/sudoku-race/wrangler.toml) under `[env.production]` (replace `REPLACE_WITH_PRODUCTION_KV_ID`).
-3. In the **sudoku-race** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**
-4. **Variable name**: `SUDOKU_RACE_KV` (must match [`packages/sudoku-race/src/lib/server/KVStorage.ts`](packages/sudoku-race/src/lib/server/KVStorage.ts))
-5. **KV namespace**: select the production namespace (repeat for Preview with the preview namespace if you use preview deployments)
-6. **WebSocket URL**: already set in [`packages/sudoku-race/src/lib/websocket-config.ts`](packages/sudoku-race/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
+Bindings and non-secret vars are declared in [`packages/sudoku-race/wrangler.toml`](packages/sudoku-race/wrangler.toml).
+
+- **KV**: `SUDOKU_RACE_KV` (game) + `AUTH_KV` (shared `f78b2e9e…`, same as account-platform / Galactic Conflict)
+- **Vars (preview/production)**: `AUTH_COOKIE_DOMAIN=.barrybecker4.org`, `AUTH_COOKIE_NAME=bb4_auth_session`, `ACCOUNT_PLATFORM_URL`, `AUTH_APP_BASE_URL=https://sudoku-race.barrybecker4.org`
+- **Secret (required for SSO)**: `SESSION_SIGNING_SECRET` — **same value as account-platform**. Without it, games always treat players as guests even when the catalog shows “Your Account”.
+  ```bash
+  npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name=sudoku-race
+  ```
+- **WebSocket URL**: already set in [`packages/sudoku-race/src/lib/websocket-config.ts`](packages/sudoku-race/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
+
+If the game KV namespace is missing:
+
+```bash
+npx wrangler kv namespace create "SUDOKU_RACE_KV"
+```
+
+Then put the production id into `wrangler.toml` under `[env.production]` for `SUDOKU_RACE_KV`.
 
 #### For Matchwise:
 
-1. Create KV namespaces if needed:
-   ```bash
-   npx wrangler kv namespace create "MATCHWISE_KV"
-   npx wrangler kv namespace create "MATCHWISE_KV" --preview
-   ```
-2. Put the production namespace id into [`packages/matchwise/wrangler.toml`](packages/matchwise/wrangler.toml) under `[env.production]`.
-3. In the **matchwise** Pages project → **Settings** → **Functions** → **KV Namespace Bindings**
-4. **Variable name**: `MATCHWISE_KV` (must match [`packages/matchwise/src/lib/server/KVStorage.ts`](packages/matchwise/src/lib/server/KVStorage.ts))
-5. **KV namespace**: select the production namespace (repeat for Preview with the preview namespace if you use preview deployments)
-6. **WebSocket URL**: already set in [`packages/matchwise/src/lib/websocket-config.ts`](packages/matchwise/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
+Bindings and non-secret vars are declared in [`packages/matchwise/wrangler.toml`](packages/matchwise/wrangler.toml).
+
+- **KV**: `MATCHWISE_KV` (game) + `AUTH_KV` (shared `f78b2e9e…`)
+- **Vars (preview/production)**: `AUTH_COOKIE_DOMAIN=.barrybecker4.org`, `AUTH_COOKIE_NAME=bb4_auth_session`, `ACCOUNT_PLATFORM_URL`, `AUTH_APP_BASE_URL=https://matchwise.barrybecker4.org`
+- **Secret (required for SSO)**: `SESSION_SIGNING_SECRET` — same value as account-platform:
+  ```bash
+  npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name=matchwise
+  ```
+- **WebSocket URL**: already set in [`packages/matchwise/src/lib/websocket-config.ts`](packages/matchwise/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
 
 #### For Babble:
 
@@ -860,6 +867,13 @@ Then put the production id into `wrangler.toml` under `[env.production]` for `GA
 6. **Client WebSocket URLs** are already set in [`packages/warfront/src/lib/room-config.ts`](packages/warfront/src/lib/room-config.ts) (shared lobby worker + `warfront-room`).
 
 #### For Snake:
+
+Bindings and non-secret auth vars are in [`packages/snake/wrangler.toml`](packages/snake/wrangler.toml).
+
+- **AUTH_KV** (shared `f78b2e9e…`) + **Secret**: `SESSION_SIGNING_SECRET` (same as account-platform):
+  ```bash
+  npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name=snake
+  ```
 
 1. Deploy the room worker if it is not already live:
    ```bash

@@ -13,10 +13,18 @@ describe('lobbyPlayerName', () => {
         expect(isGenericPlayerLabel('')).toBe(true);
     });
 
-    it('prefers real stored names over platform display name', () => {
-        const resolved = resolveLobbyPlayerName('Barry', 'Platform');
+    it('prefers platform display name over stored local names when signed in', () => {
+        const resolved = resolveLobbyPlayerName('bgb', 'BarryB');
         expect(resolved).toEqual({
-            playerName: 'Barry',
+            playerName: 'BarryB',
+            nameConfirmed: true,
+            prefilledFromPlatform: true
+        });
+    });
+
+    it('uses stored name for guests when platform display name is absent', () => {
+        expect(resolveLobbyPlayerName('bgb', null)).toEqual({
+            playerName: 'bgb',
             nameConfirmed: true,
             prefilledFromPlatform: false
         });

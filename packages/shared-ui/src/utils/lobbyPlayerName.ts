@@ -13,7 +13,8 @@ export function isGenericPlayerLabel(name: string | null | undefined): boolean {
 
 /**
  * Resolve lobby / configure creator name.
- * Real local names win; empty or generic `Player N` yields to platform display name.
+ * When a platform display name is present (signed-in), it wins so SSO identity
+ * is consistent across games. Guests still use a real localStorage name.
  */
 export function resolveLobbyPlayerName(
     storedName: string | null | undefined,
@@ -22,12 +23,12 @@ export function resolveLobbyPlayerName(
     const stored = storedName?.trim() ?? '';
     const platform = platformDisplayName?.trim() ?? '';
 
-    if (stored && !isGenericPlayerLabel(stored)) {
-        return { playerName: stored, nameConfirmed: true, prefilledFromPlatform: false };
-    }
-
     if (platform) {
         return { playerName: platform, nameConfirmed: true, prefilledFromPlatform: true };
+    }
+
+    if (stored && !isGenericPlayerLabel(stored)) {
+        return { playerName: stored, nameConfirmed: true, prefilledFromPlatform: false };
     }
 
     if (stored) {

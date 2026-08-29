@@ -11,11 +11,11 @@ describe('isGenericPlayerLabel', () => {
 });
 
 describe('resolveLobbyPlayerName', () => {
-    it('prefers stored local name over platform display name', () => {
+    it('prefers platform display name over stored local name when signed in', () => {
         expect(resolveLobbyPlayerName('Local Hero', 'Platform Name')).toEqual({
-            playerName: 'Local Hero',
+            playerName: 'Platform Name',
             nameConfirmed: true,
-            prefilledFromPlatform: false
+            prefilledFromPlatform: true
         });
     });
 
@@ -32,6 +32,14 @@ describe('resolveLobbyPlayerName', () => {
             playerName: 'BarryB',
             nameConfirmed: true,
             prefilledFromPlatform: true
+        });
+    });
+
+    it('uses stored name for guests when platform is absent', () => {
+        expect(resolveLobbyPlayerName('bgb', null)).toEqual({
+            playerName: 'bgb',
+            nameConfirmed: true,
+            prefilledFromPlatform: false
         });
     });
 
