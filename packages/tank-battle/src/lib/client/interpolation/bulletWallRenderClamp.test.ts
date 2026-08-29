@@ -89,6 +89,7 @@ describe('bullet render vs walls under late ticks', () => {
         const a = timedAt(60, 1000);
         const b = timedAt(80, 1000);
         // 50ms lerp window + 200ms overdue would otherwise coast ~4 ticks past the slab.
+        // sampleRenderSnapshot clamps B→extrapolated against walls before coast.
         const { snapshot } = sampleRenderSnapshot(a, b, 1250, tickMs, smoother, [wall]);
         const tip = snapshot.projectiles[0]!;
         expect(tip.x).toBeCloseTo(wall.x - r, 5);
