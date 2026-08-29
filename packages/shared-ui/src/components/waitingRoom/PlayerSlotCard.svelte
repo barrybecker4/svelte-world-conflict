@@ -13,6 +13,14 @@
     }
 
     let { slotIndex, slotInfo, slotLabel = (i: number) => `Player ${i + 1}` }: Props = $props();
+
+    /** Soft cap so crowded flex rows still show a readable name (full name in title). */
+    const NAME_DISPLAY_MAX = 10;
+    const displayName = $derived.by(() => {
+        const name = slotInfo.name?.trim() ?? '';
+        if (name.length <= NAME_DISPLAY_MAX) return name;
+        return `${name.slice(0, NAME_DISPLAY_MAX)}…`;
+    });
 </script>
 
 <div
@@ -63,7 +71,7 @@
             <span class="waiting-dot"></span>Waiting
         </span>
     {:else}
-        <span class="player-name" title={slotInfo.name}>{slotInfo.name}</span>
+        <span class="player-name" title={slotInfo.name}>{displayName}</span>
     {/if}
 
     {#if slotInfo.isCurrentPlayer}
@@ -122,9 +130,10 @@
     }
 
     .player-name {
+        flex: 1 1 auto;
         font-weight: 600;
         font-size: 0.9rem;
-        min-width: 0;
+        min-width: 4.5rem;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
