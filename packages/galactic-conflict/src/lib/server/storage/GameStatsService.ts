@@ -21,6 +21,9 @@ function createEmptyStats(date: string): DailyGameStats {
         totalHumanPlayers: 0,
         totalAiPlayers: 0,
         uniquePlayerNames: [],
+        uniqueRegisteredUserIds: [],
+        uniqueRegisteredDisplayNames: [],
+        registeredHumanPlayers: 0,
         totalDurationMinutes: 0,
         minDurationMinutes: Infinity,
         maxDurationMinutes: 0,
@@ -55,7 +58,31 @@ function getDateKeyNDaysAgo(daysAgo: number): string {
 }
 
 /**
- * Update player counts in stats
+ * Merge seat names / registered ids into daily unique sets (no counters).
+ */
+function mergeUniquePlayerIdentity(stats: DailyGameStats, game: GameRecord): void {
+    const humanPlayers = game.players.filter(p => !p.isAI);
+    const namesSet = new Set(stats.uniquePlayerNames);
+    const registeredIds = new Set(stats.uniqueRegisteredUserIds);
+    const registeredNames = new Set(stats.uniqueRegisteredDisplayNames);
+
+    for (const player of humanPlayers) {
+        namesSet.add(player.name);
+        if (player.userId) {
+            registeredIds.add(player.userId);
+            if (player.name.trim()) {
+                registeredNames.add(player.name.trim());
+            }
+        }
+    }
+
+    stats.uniquePlayerNames = Array.from(namesSet);
+    stats.uniqueRegisteredUserIds = Array.from(registeredIds);
+    stats.uniqueRegisteredDisplayNames = Array.from(registeredNames);
+}
+
+/**
+ * Update player counts in stats (names + optional registered user ids).
  */
 function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
     const humanPlayers = game.players.filter(p => !p.isAI);
@@ -63,17 +90,13 @@ function updatePlayerCounts(stats: DailyGameStats, game: GameRecord): void {
 
     stats.totalHumanPlayers += humanPlayers.length;
     stats.totalAiPlayers += aiPlayers.length;
+    stats.registeredHumanPlayers += humanPlayers.filter(p => !!p.userId).length;
 
     if (humanPlayers.length >= 2) {
         stats.gamesWithMultipleHumans++;
     }
 
-    // Add unique player names (using Set for deduplication)
-    const namesSet = new Set(stats.uniquePlayerNames);
-    for (const player of humanPlayers) {
-        namesSet.add(player.name);
-    }
-    stats.uniquePlayerNames = Array.from(namesSet);
+    mergeUniquePlayerIdentity(stats, game);
 }
 
 /**
@@ -262,13 +285,16 @@ export class GameStatsService {
     }
 
     /**
-     * Record when a game is started
+     * Record when a game is started (optionally merge early player identity).
      */
-    async recordGameStarted(): Promise<void> {
+    async recordGameStarted(game?: GameRecord): Promise<void> {
         try {
             const date = getTodayDateKey();
             const stats = await this.getOrCreateStats(date);
             stats.gamesStarted++;
+            if (game) {
+                mergeUniquePlayerIdentity(stats, game);
+            }
             await this.saveStats(stats);
             logger.debug(`Recorded game started for ${date}`);
         } catch (error) {

@@ -82,6 +82,22 @@ export function getAIDifficultyConfig(difficulty: AiDifficulty): AIDifficultyCon
                     maxBuildAtOnce: 20 // build more aggressively
                 }
             };
+        case 'expert':
+            // Registered perk: faster and more aggressive than hard.
+            return {
+                cooldown: 1200,
+                attack: {
+                    minSourceShips: 1,
+                    minAdvantage: 0,
+                    minShipsToSend: 1,
+                    defenseBuffer: 1
+                },
+                build: {
+                    resourceMultiplier: 0.75,
+                    minShipsOnPlanet: 0,
+                    maxBuildAtOnce: 30
+                }
+            };
         default:
             // Default to medium
             return getAIDifficultyConfig('medium');

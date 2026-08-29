@@ -31,6 +31,9 @@ export function deserializeMinDuration(minDuration: number | null | undefined): 
 export function normalizeStats(stats: DailyGameStats): DailyGameStats {
     return {
         ...stats,
+        uniqueRegisteredUserIds: stats.uniqueRegisteredUserIds ?? [],
+        uniqueRegisteredDisplayNames: stats.uniqueRegisteredDisplayNames ?? [],
+        registeredHumanPlayers: stats.registeredHumanPlayers ?? 0,
         minDurationMinutes: deserializeMinDuration(stats.minDurationMinutes)
     };
 }

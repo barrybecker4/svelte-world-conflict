@@ -20,7 +20,10 @@ export function buildGameCountSeries(dayStats: Array<StoredDailyStats | null>): 
 
 export function computeUsageSummary(
     games: Array<
-        Pick<GameUsageSeries, 'gamesStarted' | 'gamesCompleted' | 'playerNames' | 'errorCounts'> & {
+        Pick<
+            GameUsageSeries,
+            'gamesStarted' | 'gamesCompleted' | 'playerNames' | 'registeredUserCounts' | 'errorCounts'
+        > & {
             totalGamesStarted: number;
             totalCompleted: number;
         }
@@ -31,18 +34,22 @@ export function computeUsageSummary(
     let totalGamesCompleted = 0;
     let totalErrors = 0;
     let uniquePlayerDays = 0;
+    let registeredUserDays = 0;
 
     for (let dayIndex = 0; dayIndex < dayCount; dayIndex++) {
         const namesToday = new Set<string>();
+        let registeredToday = 0;
 
         for (const game of games) {
             totalErrors += game.errorCounts[dayIndex] ?? 0;
+            registeredToday += game.registeredUserCounts[dayIndex] ?? 0;
 
             for (const name of game.playerNames[dayIndex] ?? []) {
                 namesToday.add(name);
             }
         }
         uniquePlayerDays += namesToday.size;
+        registeredUserDays += registeredToday;
     }
 
     for (const game of games) {
@@ -56,6 +63,7 @@ export function computeUsageSummary(
         completionRate:
             totalGamesStarted > 0 ? Math.round((totalGamesCompleted / totalGamesStarted) * 100) : 0,
         uniquePlayerDays,
+        registeredUserDays,
         totalErrors
     };
 }

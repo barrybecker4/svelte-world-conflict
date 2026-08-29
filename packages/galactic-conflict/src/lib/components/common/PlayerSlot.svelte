@@ -7,6 +7,8 @@
     export let showRemoveButton: boolean = false;
     export let onRemove: (() => void) | null = null;
     export let onDifficultyChange: ((difficulty: AiDifficulty) => void) | null = null;
+    /** When true, show Expert AI (registered perk). */
+    export let allowExpertDifficulty: boolean = false;
 
     // Always show the player's assigned color based on slotIndex
     $: slotColor = getPlayerColor(slot.slotIndex);
@@ -50,6 +52,11 @@
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
                 <option value="hard">Hard</option>
+                {#if allowExpertDifficulty}
+                    <option value="expert">Expert</option>
+                {:else}
+                    <option value="expert" disabled>Expert (sign in)</option>
+                {/if}
             </select>
         {/if}
     </div>

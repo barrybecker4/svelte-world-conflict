@@ -34,6 +34,7 @@ describe('usageSeries', () => {
                     gamesStarted: [2, 1],
                     gamesCompleted: [1, 0],
                     playerNames: [['Alice'], ['Bob']],
+                    registeredUserCounts: [1, 0],
                     errorCounts: [0, 1],
                     totalGamesStarted: 3,
                     totalCompleted: 1
@@ -42,6 +43,7 @@ describe('usageSeries', () => {
                     gamesStarted: [4, 0],
                     gamesCompleted: [3, 0],
                     playerNames: [['Alice', 'Carol'], []],
+                    registeredUserCounts: [2, 0],
                     errorCounts: [2, 0],
                     totalGamesStarted: 4,
                     totalCompleted: 3
@@ -54,6 +56,7 @@ describe('usageSeries', () => {
         expect(summary.totalGamesCompleted).toBe(4);
         expect(summary.completionRate).toBe(57);
         expect(summary.uniquePlayerDays).toBe(3);
+        expect(summary.registeredUserDays).toBe(3);
         expect(summary.totalErrors).toBe(3);
     });
 
@@ -64,6 +67,7 @@ describe('usageSeries', () => {
                     gamesStarted: [0],
                     gamesCompleted: [0],
                     playerNames: [[]],
+                    registeredUserCounts: [0],
                     errorCounts: [0],
                     totalGamesStarted: 0,
                     totalCompleted: 0
@@ -73,5 +77,6 @@ describe('usageSeries', () => {
         );
 
         expect(summary.completionRate).toBe(0);
+        expect(summary.registeredUserDays).toBe(0);
     });
 });

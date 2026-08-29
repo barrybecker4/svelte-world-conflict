@@ -227,6 +227,7 @@
         {#if currentView === 'configure'}
             <GameConfiguration
                 platformDisplayName={data.user?.displayName ?? null}
+                allowExpertDifficulty={!!data.user?.emailVerified}
                 on:backHome={() => (currentView = 'home')}
                 on:gameCreated={(event: CustomEvent<{ playerSlots: any[]; settings: any }>) =>
                     handleGameCreated(event.detail)}

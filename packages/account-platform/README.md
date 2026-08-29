@@ -56,3 +56,14 @@ Without a verified domain, Resend only delivers to the account owner’s email.
 ```bash
 npm run deploy -w account-platform
 ```
+
+## Newsletter campaigns (Resend dashboard)
+
+Opt-in contacts sync to the Resend Audience (`RESEND_AUDIENCE_ID`). There is **no in-app broadcast sender** — first (and ongoing) campaigns are sent from the Resend UI:
+
+1. Open [Resend → Audiences](https://resend.com/audiences) and confirm contacts match opted-in accounts.
+2. Create a broadcast / campaign to that audience (From: a verified `barrybecker4.org` address).
+3. After send, confirm unsubscribe: use Resend’s unsubscribe link (or opt out on `/profile`) and verify the contact leaves the audience / `newsletterOptInAt` clears on next sync.
+4. Do not invent a custom ESP path; transactional magic links stay on the existing Resend send API.
+
+Never put raw email addresses in public usage-stats or in-game lobbies — display names only.

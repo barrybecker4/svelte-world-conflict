@@ -6,9 +6,13 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { GameStorage, type GameRecord } from '$lib/server/storage/GameStorage';
 import { GalacticGameState } from '$lib/game/state/GalacticGameState';
-import type { Player, PlayerSlot, GameSettings } from '$lib/game/entities/gameTypes';
+import type { Player, PlayerSlot, GameSettings, AiDifficulty } from '$lib/game/entities/gameTypes';
 import { generateGameId, createPlayer, handleApiError } from '$lib/server/api-utils';
 import { GALACTIC_CONSTANTS } from '$lib/game/constants/gameConstants';
+import {
+    isRegisteredOnlyDifficulty,
+    normalizeAiDifficulty
+} from '$lib/game/ai/aiDifficulty';
 import { logger, findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
 import { requirePlatform } from 'multiplayer-framework/server';
@@ -20,7 +24,7 @@ interface CreateGameRequest {
     settings?: Partial<GameSettings>;
 }
 
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, locals }) => {
     try {
         const body = (await request.json()) as CreateGameRequest;
         const { playerName, playerSlots = [], settings } = body;
@@ -29,29 +33,42 @@ export const POST: RequestHandler = async ({ request, platform }) => {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
 
+        const isRegistered = !!locals.user?.emailVerifiedAt;
+        const creatorUserId = isRegistered ? locals.user!.id : null;
+
+        const expertSlots = playerSlots.filter(
+            slot => slot.type === 'AI' && isRegisteredOnlyDifficulty(normalizeAiDifficulty(slot.difficulty))
+        );
+        if (expertSlots.length > 0 && !isRegistered) {
+            return json(
+                {
+                    error: 'Expert AI is available to registered players. Create a free account to unlock it.'
+                },
+                { status: 403 }
+            );
+        }
+
         // After validation, we know playerName is defined
-        const gameRecord = createGameRecord({ ...body, playerName: playerName.trim() });
+        const gameRecord = createGameRecord(
+            { ...body, playerName: playerName.trim() },
+            creatorUserId
+        );
 
         const plat = requirePlatform(platform);
         await saveGame(gameRecord, plat);
 
         const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
-        await GameStatsService.create(plat).recordGameStarted();
+        await GameStatsService.create(plat).recordGameStarted(gameRecord);
 
         // Notify lobby clients if game has open slots (PENDING status)
-        // Cache update happens inside saveGame(), so notification is sent after cache is ready
-        // Await to ensure notification completes (or fails fast) before returning response
         if (gameRecord.status === 'PENDING') {
             try {
                 await WebSocketNotifications.lobbyGameCreated(gameRecord);
             } catch (err) {
-                // Log error but don't block response - game is created and cached
-                // If WebSocket fails, clients will see the game on next refresh or when KV consistency catches up
                 logger.warn('Failed to notify lobby of new game via WebSocket (game is cached and will appear):', err);
             }
         }
 
-        // Find the creator player
         const creatorPlayer = gameRecord.players.find(p => p.name === playerName.trim() && !p.isAI);
 
         if (!creatorPlayer) {
@@ -70,12 +87,14 @@ export const POST: RequestHandler = async ({ request, platform }) => {
     }
 };
 
-function createGameRecord(body: CreateGameRequest & { playerName: string }): GameRecord {
+function createGameRecord(
+    body: CreateGameRequest & { playerName: string },
+    creatorUserId: string | null
+): GameRecord {
     const { playerName, gameType = 'MULTIPLAYER', playerSlots = [], settings = {} } = body;
 
     const gameId = generateGameId();
 
-    // Merge settings with defaults
     const gameSettings: GameSettings = {
         neutralPlanetCount: settings.neutralPlanetCount ?? GALACTIC_CONSTANTS.DEFAULT_NEUTRAL_PLANET_COUNT,
         armadaSpeed: settings.armadaSpeed ?? GALACTIC_CONSTANTS.DEFAULT_ARMADA_SPEED,
@@ -95,10 +114,10 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         playerSlots,
         playerName,
         players,
-        gameSettings.aiDifficulty
+        gameSettings.aiDifficulty,
+        creatorUserId
     );
 
-    // Validate no duplicate player names in created players
     for (let i = 0; i < players.length; i++) {
         const duplicate = findDuplicatePlayerName(
             players[i].name,
@@ -109,7 +128,6 @@ function createGameRecord(body: CreateGameRequest & { playerName: string }): Gam
         }
     }
 
-    // Only create full game state for ACTIVE games
     let gameState;
     if (gameStatus === 'ACTIVE') {
         const state = GalacticGameState.createInitialState(
@@ -148,7 +166,6 @@ function createDefaultSlots(players: Player[], includeOpenSlots: boolean = false
         difficulty: p.difficulty
     }));
 
-    // Add open slots for multiplayer pending games
     if (includeOpenSlots && slots.length < 2) {
         for (let i = slots.length; i < 2; i++) {
             slots.push({
@@ -166,7 +183,8 @@ function determineGameAttributes(
     playerSlots: PlayerSlot[],
     playerName: string,
     players: Player[],
-    aiDifficulty?: string
+    aiDifficulty?: string,
+    creatorUserId: string | null = null
 ): { hasOpenSlots: boolean; gameStatus: 'PENDING' | 'ACTIVE'; finalGameType: 'MULTIPLAYER' | 'AI' } {
     let hasOpenSlots = false;
     let gameStatus: 'PENDING' | 'ACTIVE' = 'ACTIVE';
@@ -174,20 +192,17 @@ function determineGameAttributes(
 
     if (gameType === 'MULTIPLAYER') {
         if (playerSlots.length === 0) {
-            // Simple multiplayer game - just the creator
-            const creatorPlayer = createPlayer(playerName.trim(), 0, false);
+            const creatorPlayer = createPlayer(playerName.trim(), 0, false, undefined, undefined, creatorUserId);
             players.push(creatorPlayer);
             gameStatus = 'PENDING';
             finalGameType = 'MULTIPLAYER';
         } else {
-            // Configured game from GameConfiguration
             const activeSlots = playerSlots.filter(slot => slot.type !== 'Disabled');
 
             if (activeSlots.length < 2) {
                 throw new Error('At least 2 players are required');
             }
 
-            // Check for open slots
             hasOpenSlots = activeSlots.some(slot => slot.type === 'Open');
 
             if (hasOpenSlots) {
@@ -202,32 +217,34 @@ function determineGameAttributes(
             for (const slot of activeSlots) {
                 if (slot.type === 'Set') {
                     const name = !creatorAdded ? playerName.trim() : slot.name || `Player ${slot.slotIndex + 1}`;
-                    players.push(createPlayer(name, slot.slotIndex, false));
+                    const userId = !creatorAdded ? creatorUserId : null;
+                    players.push(createPlayer(name, slot.slotIndex, false, undefined, undefined, userId));
                     if (!creatorAdded) {
                         creatorAdded = true;
                     }
                 } else if (slot.type === 'AI') {
+                    const difficulty = normalizeAiDifficulty(slot.difficulty || 'easy') as AiDifficulty;
                     players.push(
                         createPlayer(
                             slot.name || `AI ${slot.slotIndex + 1}`,
                             slot.slotIndex,
                             true,
                             aiDifficulty,
-                            slot.difficulty || 'easy'
+                            difficulty
                         )
                     );
                 }
-                // Skip 'Open' slots - they'll be filled when players join
             }
 
             if (!creatorAdded && activeSlots.length > 0) {
                 const firstSlot = activeSlots[0];
-                players.push(createPlayer(playerName.trim(), firstSlot.slotIndex, false));
+                players.push(
+                    createPlayer(playerName.trim(), firstSlot.slotIndex, false, undefined, undefined, creatorUserId)
+                );
             }
         }
     } else {
-        // Default: 2-player AI game
-        const humanPlayer = createPlayer(playerName.trim(), 0, false);
+        const humanPlayer = createPlayer(playerName.trim(), 0, false, undefined, undefined, creatorUserId);
         const aiPlayer = createPlayer('AI Player', 1, true, aiDifficulty, 'easy');
         players.push(humanPlayer, aiPlayer);
         gameStatus = 'ACTIVE';

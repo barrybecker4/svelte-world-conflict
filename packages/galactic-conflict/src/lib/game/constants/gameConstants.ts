@@ -157,7 +157,8 @@ export const NEUTRAL_COLOR = '#6b7280';
 export const AI_DIFFICULTIES = {
     EASY: 'Easy',
     MEDIUM: 'Medium',
-    HARD: 'Hard'
+    HARD: 'Hard',
+    EXPERT: 'Expert'
 } as const;
 
 export type AIDifficulty = (typeof AI_DIFFICULTIES)[keyof typeof AI_DIFFICULTIES];

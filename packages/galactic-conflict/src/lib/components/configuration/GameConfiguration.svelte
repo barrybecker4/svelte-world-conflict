@@ -18,10 +18,13 @@
     const dispatch = createEventDispatcher();
 
     let {
-        platformDisplayName = null
+        platformDisplayName = null,
+        allowExpertDifficulty = false
     }: {
         /** SSO display name from account platform (optional). */
         platformDisplayName?: string | null;
+        /** Registered perk: Expert AI difficulty. */
+        allowExpertDifficulty?: boolean;
     } = $props();
 
     let showSoundTestModal = $state(false);
@@ -132,6 +135,12 @@
             nextSlotIndex = 2;
         }
 
+        if (!allowExpertDifficulty) {
+            playerSlots = playerSlots.map(slot =>
+                slot.type === 'AI' && slot.difficulty === 'expert' ? { ...slot, difficulty: 'hard' } : slot
+            );
+        }
+
         // Mark initial load as complete - now we can save on changes
         isInitialLoad = false;
     });
@@ -199,7 +208,8 @@
 
     // Update difficulty for an AI slot
     function updateDifficulty(slotIndex: number, difficulty: AiDifficulty) {
-        playerSlots = playerSlots.map(slot => (slot.slotIndex === slotIndex ? { ...slot, difficulty } : slot));
+        const next = difficulty === 'expert' && !allowExpertDifficulty ? 'hard' : difficulty;
+        playerSlots = playerSlots.map(slot => (slot.slotIndex === slotIndex ? { ...slot, difficulty: next } : slot));
     }
 
     // Remove a player slot (cannot remove creator at index 0)
@@ -316,11 +326,18 @@
                 <PlayerSlotsManager
                     bind:playerSlots
                     {canAddMorePlayers}
+                    {allowExpertDifficulty}
                     onAddOpenSlot={addOpenSlot}
                     onAddAIPlayer={addAIPlayer}
                     onRemoveSlot={removeSlot}
                     onUpdateDifficulty={updateDifficulty}
                 />
+
+                {#if !allowExpertDifficulty}
+                    <p class="registered-perk-hint">
+                        Sign in for a free account to unlock <strong>Expert</strong> AI difficulty.
+                    </p>
+                {/if}
 
                 <section class="audio-section">
                     <h2>Audio</h2>
@@ -535,5 +552,16 @@
         background: rgba(168, 85, 247, 0.25);
         border-color: #a855f7;
         color: #e9d5ff;
+    }
+
+    .registered-perk-hint {
+        margin: 0.5em 0 0;
+        font-size: 0.85em;
+        color: #a8a29e;
+        text-align: center;
+    }
+
+    .registered-perk-hint strong {
+        color: #c4b5fd;
     }
 </style>

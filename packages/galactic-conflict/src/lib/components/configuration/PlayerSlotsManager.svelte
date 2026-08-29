@@ -9,6 +9,7 @@
     export let onAddAIPlayer: () => void;
     export let onRemoveSlot: (slotIndex: number) => void;
     export let onUpdateDifficulty: (slotIndex: number, difficulty: AiDifficulty) => void;
+    export let allowExpertDifficulty: boolean = false;
 </script>
 
 <section class="players-section">
@@ -45,6 +46,7 @@
                 showRemoveButton={true}
                 onRemove={() => onRemoveSlot(slot.slotIndex)}
                 onDifficultyChange={difficulty => onUpdateDifficulty(slot.slotIndex, difficulty)}
+                {allowExpertDifficulty}
             />
         {/each}
     </div>

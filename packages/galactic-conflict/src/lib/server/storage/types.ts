@@ -37,6 +37,12 @@ export interface DailyGameStats {
     totalHumanPlayers: number; // Sum of human players across all games
     totalAiPlayers: number; // Sum of AI players across all games
     uniquePlayerNames: string[]; // Deduplicated list of human player names (uses Set internally for deduplication)
+    /** Deduplicated platform account ids seen in completed/started games (no email). */
+    uniqueRegisteredUserIds: string[];
+    /** Display names for registered seats (may overlap uniquePlayerNames). */
+    uniqueRegisteredDisplayNames: string[];
+    /** Sum of human seats that had a platform userId across recorded games. */
+    registeredHumanPlayers: number;
 
     // Duration/game details (in minutes)
     totalDurationMinutes: number; // Sum of durations (for average calculation)

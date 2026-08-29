@@ -6,7 +6,7 @@ import type { GameStatus } from '$lib/game/constants/gameConstants';
 
 // ==================== AI DIFFICULTY ====================
 
-export type AiDifficulty = 'easy' | 'medium' | 'hard';
+export type AiDifficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 // ==================== POSITION AND GEOMETRY ====================
 
@@ -24,6 +24,8 @@ export interface Player {
     isAI: boolean;
     personality?: string; // AI personality type if AI player
     difficulty?: AiDifficulty; // AI difficulty level
+    /** Platform account id when the seat was claimed by a signed-in player (never email). */
+    userId?: string | null;
 }
 
 export interface PlayerSlot {

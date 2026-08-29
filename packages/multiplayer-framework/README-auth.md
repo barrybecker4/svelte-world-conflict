@@ -22,6 +22,8 @@ Prefer the shared app at [`packages/account-platform`](../account-platform) (`ac
 
 **Phase 3 (Galactic Conflict pilot):** read-only SSO — bind `AUTH_KV`, resolve `getAuthContext` in `hooks.server.ts`, prefill lobby name from platform **Display Name**, show optional sign-in CTA. Play/join/host never requires an account.
 
+**Phase 4 (tracking + perk):** Galactic Conflict daily stats store `userId` / registered display names (no email). Usage-stats shows registered display names (★) and registered user-day KPIs. First registered perk: **Expert** AI difficulty (guests keep easy/medium/hard). Newsletter campaigns: Resend dashboard only — see [account-platform README](../account-platform/README.md#newsletter-campaigns-resend-dashboard).
+
 SSO cookie: `bb4_auth_session` with `AUTH_COOKIE_DOMAIN=.barrybecker4.org` in production (omit locally for host-only cookies).
 
 Catalog deep-links (`barrybecker4.org/multiplayer-games/`) are outside this monorepo — point “Account” / “Sign in” at `https://account.barrybecker4.org/login?next=<absolute return URL>`.

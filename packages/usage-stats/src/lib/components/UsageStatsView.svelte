@@ -81,6 +81,11 @@
             hint: 'Distinct names per day, summed'
         },
         {
+            label: 'Registered user-days',
+            value: String(data.summary.registeredUserDays),
+            hint: 'Distinct signed-in accounts per day (display names only)'
+        },
+        {
             label: 'Total errors',
             value: String(data.summary.totalErrors),
             hint: 'Logged stats errors (includes Abandoned cleanups)'
@@ -99,6 +104,18 @@
             return '-';
         }
         return names.join(', ');
+    }
+
+    function formatDayPlayers(game: GameUsageSeries, dayIndex: number): string {
+        const all = game.playerNames[dayIndex] ?? [];
+        if (all.length === 0) {
+            return '-';
+        }
+        const registered = new Set(game.registeredDisplayNames[dayIndex] ?? []);
+        if (registered.size === 0) {
+            return formatPlayers(all);
+        }
+        return all.map(name => (registered.has(name) ? `${name}★` : name)).join(', ');
     }
 
     function setColumnWidth(colIndex: number, width: number) {
@@ -187,6 +204,7 @@
 
     <div class="table-section">
         <h2>Who Played</h2>
+        <p class="errors-hint">★ marks a registered platform display name (never email).</p>
         <div class="player-table-wrapper">
             <table class="player-table">
                 <colgroup>
@@ -233,7 +251,7 @@
                             {#each data.games as game}
                                 <td class="players-cell">
                                     {#if game.playerNames[dayIndex]?.length}
-                                        {formatPlayers(game.playerNames[dayIndex])}
+                                        {formatDayPlayers(game, dayIndex)}
                                     {:else}
                                         <span class="no-players">-</span>
                                     {/if}

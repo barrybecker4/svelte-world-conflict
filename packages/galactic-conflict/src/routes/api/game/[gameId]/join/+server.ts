@@ -25,7 +25,7 @@ type JoinResult = {
     canStart: boolean;
 };
 
-export const POST: RequestHandler = async ({ params, request, platform }) => {
+export const POST: RequestHandler = async ({ params, request, platform, locals }) => {
     try {
         const { gameId } = params;
         const body = (await request.json()) as { playerName?: string };
@@ -34,6 +34,8 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         if (!playerName) {
             return json({ error: 'Player name is required' }, { status: 400 });
         }
+
+        const joinerUserId = locals.user?.emailVerifiedAt ? locals.user.id : null;
 
         const gameStorage = GameStorage.create(requirePlatform(platform));
 
@@ -70,7 +72,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                     return { outcome: 'retry', reason: 'slot_taken' };
                 }
 
-                const player = createPlayer(playerName, slotIndex, false);
+                const player = createPlayer(playerName, slotIndex, false, undefined, undefined, joinerUserId);
                 let success: boolean;
                 try {
                     success = await gameStorage.addPlayerToGameFromRecord(gameRecord, player, slotIndex);

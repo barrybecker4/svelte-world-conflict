@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, onDestroy } from 'svelte';
+    import { onMount, onDestroy, untrack } from 'svelte';
     import { get } from 'svelte/store';
     import { goto } from '$app/navigation';
     import { ConfirmationModal, ConnectionError, CollapsibleSidePanel, GameInstructionsModal } from 'shared-ui';
@@ -141,7 +141,7 @@
 
     // Seed from HTTP initialState during init (before paint / WebSocket). A blocked
     // WSS must not leave the UI on "Loading game...".
-    initializeSync(initialState);
+    initializeSync(untrack(() => initialState));
 
     let connectionError = $state<string | null>(null);
     let hasResigned = $state(false);

@@ -38,6 +38,17 @@ function extractPlayerNames(stats: StoredDailyStats | null, mergeStartedNames: b
     return stats.uniquePlayerNames ?? [];
 }
 
+function extractRegisteredDisplayNames(stats: StoredDailyStats | null): string[] {
+    if (!stats?.uniqueRegisteredDisplayNames?.length) {
+        return [];
+    }
+    return [...stats.uniqueRegisteredDisplayNames].sort((a, b) => a.localeCompare(b));
+}
+
+function registeredUserCount(stats: StoredDailyStats | null): number {
+    return stats?.uniqueRegisteredUserIds?.length ?? 0;
+}
+
 async function fetchGameSeries(
     platform: App.Platform,
     game: GameStatsConfigEntry,
@@ -73,6 +84,8 @@ async function fetchGameSeries(
         gamesStarted,
         gamesCompleted,
         playerNames: dayStats.map(stats => extractPlayerNames(stats, game.mergeStartedNames)),
+        registeredDisplayNames: dayStats.map(extractRegisteredDisplayNames),
+        registeredUserCounts: dayStats.map(registeredUserCount),
         errorCounts,
         errorsByType,
         totalGamesStarted,

@@ -31,7 +31,8 @@ export function createPlayer(
     slotIndex: number,
     isAI: boolean,
     personality?: string,
-    difficulty?: AiDifficulty
+    difficulty?: AiDifficulty,
+    userId?: string | null
 ): Player {
     return {
         slotIndex,
@@ -39,7 +40,8 @@ export function createPlayer(
         color: getPlayerColor(slotIndex),
         isAI,
         personality,
-        difficulty
+        difficulty,
+        userId: userId ?? null
     };
 }
 
