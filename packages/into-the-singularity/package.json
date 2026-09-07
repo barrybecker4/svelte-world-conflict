@@ -46,6 +46,7 @@
         "@types/leaflet": "^1.9.21",
         "@types/node": "^24.0.1",
         "concurrently": "^10.0.5",
+        "e2e-shared": "*",
         "eslint": "^9.18.0",
         "eslint-config-prettier": "^10.0.1",
         "eslint-plugin-svelte": "^3.22.0",
@@ -57,13 +58,12 @@
         "svelte": "^5.56.10",
         "svelte-check": "^4.7.6",
         "tailwindcss": "^4.3.3",
-        "tsx": "^4.21.0",
+        "tsx": "^4.23.13",
         "typescript": "6.0.3",
         "typescript-eslint": "^8.67.0",
         "vite": "8.2.2",
         "vite-plugin-devtools-json": "^1.1.0",
-        "vitest": "4.1.11",
-        "e2e-shared": "*"
+        "vitest": "4.1.11"
     },
     "dependencies": {
         "@cloudflare/workers-types": "^5.20260816.1",
