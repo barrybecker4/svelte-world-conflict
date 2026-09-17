@@ -8,6 +8,8 @@
         canViewPolicy: boolean;
         hasDealPending?: boolean;
         bannerCountdownLabel: string | null;
+        /** Wall-clock deal response countdown (m:ss), when a pending deal pauses time. */
+        dealCountdownLabel?: string | null;
         showPolicyModal: boolean;
         onOpenPolicyModal: () => void | Promise<void>;
         onOpenDeals?: () => void;
@@ -19,12 +21,24 @@
         canViewPolicy,
         hasDealPending = false,
         bannerCountdownLabel,
+        dealCountdownLabel = null,
         showPolicyModal,
         onOpenPolicyModal,
         onOpenDeals
     }: Props = $props();
 
     const hasTimePaused = $derived(hasPolicyVotePending || hasDealPending);
+    const policyCountdownUrgent = $derived(
+        !!bannerCountdownLabel &&
+            (() => {
+                const parts = bannerCountdownLabel.split(':');
+                if (parts.length !== 2) return false;
+                const minutes = Number(parts[0]);
+                const seconds = Number(parts[1]);
+                if (!Number.isFinite(minutes) || !Number.isFinite(seconds)) return false;
+                return minutes * 60 + seconds <= 10;
+            })()
+    );
 </script>
 
 {#if hasTimePaused}
@@ -35,7 +49,13 @@
     >
         {#if hasDealPending}
             <div class="flex flex-wrap items-center justify-between gap-4">
-                <p class="text-sm text-cyan-100">Time is paused while a deal is being proposed or negotiated.</p>
+                <p class="text-sm text-cyan-100">
+                    Time is paused while a deal is being proposed or negotiated.
+                    {#if dealCountdownLabel}
+                        Auto-expires in
+                        <strong class="font-mono tabular-nums text-cyan-50">{dealCountdownLabel}</strong>.
+                    {/if}
+                </p>
                 {#if onOpenDeals}
                     <button
                         type="button"
@@ -53,14 +73,22 @@
                     <p class="text-sm text-cyan-100">
                         Time is paused pending the policy decision vote.
                         {#if bannerCountdownLabel}
-                            Time resumes in <strong>{bannerCountdownLabel}</strong>.
+                            Time resumes in
+                            <strong
+                                class="font-mono text-base tabular-nums {policyCountdownUrgent
+                                    ? 'text-amber-300'
+                                    : 'text-cyan-50'}">{bannerCountdownLabel}</strong
+                            >.
                         {/if}
                     </p>
                 {:else}
                     <p class="text-sm text-cyan-100">
                         Time is paused until all human players vote on the policy decision.
                         {#if bannerCountdownLabel}
-                            Next deadline <strong>{bannerCountdownLabel}</strong>.
+                            Next deadline
+                            <strong class="font-mono text-base tabular-nums text-cyan-50"
+                                >{bannerCountdownLabel}</strong
+                            >.
                         {/if}
                     </p>
                 {/if}

@@ -142,6 +142,20 @@ export function createPolicyModalState(ctx: PolicyModalContext) {
         if (isSpectator) showPolicyModal = false;
     });
 
+    /**
+     * Auto-open the modal when this player has an unvoted pending question.
+     * Once per question id (same spirit as seenIncomingProposalIds for deals).
+     */
+    $effect(() => {
+        if (isSpectator) return;
+        if (showPolicyModal || policyVoteInFlight) return;
+        const q = pendingPolicyQuestion;
+        const qid = q?.question?.id;
+        if (!qid || policyQuestionsPrompted.has(qid)) return;
+        markQuestionPrompted(qid);
+        void openModal();
+    });
+
     function markQuestionPrompted(questionId: string): void {
         policyQuestionsPrompted = new Set(policyQuestionsPrompted).add(questionId);
     }

@@ -63,16 +63,21 @@
                 return '❓';
         }
     }
+
+    let acknowledgeButton = $state<HTMLButtonElement | null>(null);
+
+    $effect(() => {
+        if (!company || company.status !== 'bankrupt') return;
+        queueMicrotask(() => acknowledgeButton?.focus());
+    });
 </script>
 
 {#if company && company.status === 'bankrupt' && company.bankruptcyCause}
     <div
-        class="backdrop-none-sm fixed inset-0 z-[2000] flex items-center justify-center bg-black/45"
+        class="backdrop-none-sm fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/45"
         onclick={onClose}
         onkeydown={e => e.key === 'Escape' && onClose()}
-        role="button"
-        tabindex="0"
-        aria-label="Close dialog"
+        role="presentation"
     >
         <div
             class="mx-4 w-full max-w-2xl rounded-lg border-4 border-red-600 bg-gray-800 p-8 shadow-2xl"
@@ -81,7 +86,7 @@
             role="dialog"
             aria-modal="true"
             aria-labelledby="bankruptcy-title"
-            tabindex="0"
+            tabindex="-1"
         >
             <div class="mb-6 flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -270,8 +275,11 @@
 
                 <div class="flex justify-end pt-4">
                     <button
+                        bind:this={acknowledgeButton}
+                        type="button"
+                        data-testid="event-acknowledge"
                         onclick={onClose}
-                        class="rounded-lg bg-red-600 px-8 py-3 text-lg font-semibold transition-colors hover:bg-red-700"
+                        class="rounded-lg bg-red-600 px-8 py-3 text-lg font-semibold ring-2 ring-red-200/40 ring-offset-2 ring-offset-gray-800 transition-colors hover:bg-red-700"
                     >
                         Acknowledge
                     </button>

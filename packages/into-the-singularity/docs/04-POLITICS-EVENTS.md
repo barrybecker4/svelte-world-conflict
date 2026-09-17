@@ -4,6 +4,8 @@
 
 The game uses a **policy-question** system tied to tech milestones rather than a full election cycle. Political stability and regulatory environment are macro state; policy choices affect macro and humanity metrics.
 
+**Pause while voting:** simulation time freezes while any active human has an unvoted pending policy question. The wall-clock `voteDeadlineAt` resolves the question (recording **abstain** for non-voters) so a missed vote cannot pause the world indefinitely. Pending deals that involve humans also pause time; each deal has a wall-clock `respondDeadlineAt` (default 60s) that auto-expires the proposal even when game-days are frozen.
+
 **Macro political/regulatory state:** **`src/lib/game/types/macro/state.ts`** (`politicalStability`, `regulatoryEnvironment`).  
 **Policy questions (catalog, effects, resolution):** **`src/lib/game/policy/policyQuestions.ts`**, **`src/lib/game/policy/policyEffects.ts`**, **`src/lib/game/policy/policyQueue.ts`**.  
 **Lobbying and regulatory effects:** **`src/lib/game/company/formulas.ts`** and budget application (lobbying spend) in **`src/lib/server/game/WeeklyUpdateProcessor.ts`** or **`src/lib/game/constants/industryBudgetPreferences.ts`**.

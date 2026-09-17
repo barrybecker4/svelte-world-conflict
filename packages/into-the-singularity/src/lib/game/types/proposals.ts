@@ -57,7 +57,9 @@ export interface Proposal {
     terms: ProposalTerms;
     status: 'pending' | 'accepted' | 'declined' | 'countered' | 'expired';
     createdAt: Date;
-    expiresAt: Date; // 7 game-days to respond
+    expiresAt: Date; // 7 game-days to respond (backup when simulation is running)
+    /** Wall-clock response deadline (Unix ms). When passed, pending deal expires even if time is paused. */
+    respondDeadlineAt?: number;
 }
 
 export interface Alliance {

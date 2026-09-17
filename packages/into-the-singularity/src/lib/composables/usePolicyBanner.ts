@@ -5,5 +5,6 @@ export {
     getHasPolicyVotePending,
     hasPendingPolicyAwaitingActiveHumanVote,
     getHasDealPending,
-    getEarliestPolicyDeadlineAt
+    getEarliestPolicyDeadlineAt,
+    getEarliestDealRespondDeadlineAt
 } from '$lib/composables/policy/policyBanner';

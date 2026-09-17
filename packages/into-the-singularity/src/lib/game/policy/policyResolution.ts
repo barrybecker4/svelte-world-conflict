@@ -37,7 +37,8 @@ export function shouldResolvePendingQuestion(
     nowMs: number
 ): boolean {
     if (pq.resolved) return false;
-    const expired = pq.voteDeadlineAt != null && nowMs >= pq.voteDeadlineAt;
+    // Missing deadline is treated as already expired so a bad snapshot cannot freeze time forever.
+    const expired = pq.voteDeadlineAt == null || nowMs >= pq.voteDeadlineAt;
     return expired || allHumansVoted(pq, humanPlayerIds);
 }
 
@@ -157,6 +158,19 @@ export function commitPolicyResolutionOutcome(
     rollPolicyNarrativeCascades(state, pq.question.id, outcome, narrativeRng);
 }
 
+/**
+ * Record silent abstain for active humans who never voted (wall-clock expiry path).
+ * Abstain does not shift lobby odds; it only marks participation for the decision ledger.
+ */
+export function recordAbstainsForNonVoters(pq: PendingPolicyQuestion, humanPlayerIds: Set<string>): void {
+    assertPendingVotesMap(pq);
+    for (const id of humanPlayerIds) {
+        if (!pq.votes.has(id)) {
+            pq.votes.set(id, { vote: 'abstain', lobbyDollars: 0 });
+        }
+    }
+}
+
 export function resolveOneQuestion(
     state: GameState,
     macro: MacroState,
@@ -165,6 +179,7 @@ export function resolveOneQuestion(
     simulationRng: RandomNumberGenerator
 ): void {
     assertPendingVotesMap(pq);
+    recordAbstainsForNonVoters(pq, humanPlayerIds);
     const numPlayers = Math.max(1, humanPlayerIds.size);
     const effectiveProbability = calculateEffectiveProbability(pq.question.baseProbability, pq.votes, numPlayers);
     const roll = simulationRng.next();

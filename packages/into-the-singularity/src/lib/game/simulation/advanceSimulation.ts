@@ -13,7 +13,7 @@ import {
     hasUnvotedPendingPolicy,
     resolvePendingPolicyQuestionsByRealtimeDeadline
 } from '$lib/game/policy/policyQueue';
-import { hasPendingProposalsInvolvingHumans } from '$lib/game/proposals/proposals';
+import { hasPendingProposalsInvolvingHumans, expireProposalsByRespondDeadline } from '$lib/game/proposals/proposals';
 import { executeGameSimulationDay, type SimulationPhaseHooks } from '$lib/game/simulation/simulationDay';
 import type { SharePriceBroadcastState } from '$lib/game/simulation/companyDaily';
 import { applyGameEndChecks } from '$lib/game/lifecycle/gameEndChecks';
@@ -70,6 +70,8 @@ export function advanceSimulation(params: AdvanceSimulationParams): AdvanceSimul
             simulationRng
         );
 
+        const dealsExpired = expireProposalsByRespondDeadline(state, nowMs);
+
         const shouldPauseTime =
             hasUnvotedPendingPolicy(state.macro, activeHumanIds) || hasPendingProposalsInvolvingHumans(state, players);
 
@@ -79,7 +81,7 @@ export function advanceSimulation(params: AdvanceSimulationParams): AdvanceSimul
         }
         accumulatedDays = Math.max(0, accumulatedDays - daysToProcess);
 
-        let stateMutated = policyResolved;
+        let stateMutated = policyResolved || dealsExpired;
         if (daysToProcess > 0) {
             processDays(state, daysToProcess, activeHumanIds, simulationRng, broadcastState, hooks);
             stateMutated = true;

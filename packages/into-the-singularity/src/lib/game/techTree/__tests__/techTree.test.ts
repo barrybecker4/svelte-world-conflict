@@ -7,6 +7,7 @@ import {
     calculateTechTreeLayout,
     getMilestone,
     getMilestoneRamifications,
+    descriptionWithMilestoneRamifications,
     ramificationLineForEffect,
     TECH_MILESTONES
 } from '../techTree';
@@ -600,6 +601,24 @@ describe('getMilestoneRamifications and ramificationLineForEffect', () => {
         expect(text).toContain('Unlocks:');
         expect(text).toContain('Expands addressable market:');
         expect(text).toContain('Shifts macro:');
+        expect(text.startsWith('Ramifications:')).toBe(true);
+    });
+
+    it('joins description and ramifications with a single period', () => {
+        const mars = getMilestone('mars_colony');
+        expect(mars).toBeDefined();
+        const joined = descriptionWithMilestoneRamifications(mars!.description, mars!);
+        expect(joined).toMatch(/Mars\.\s+Ramifications:/);
+        expect(joined).not.toMatch(/Mars\s+Ramifications/);
+        expect(joined).not.toMatch(/\.\./);
+    });
+
+    it('does not double the period when description already ends with one', () => {
+        const mars = getMilestone('mars_colony');
+        expect(mars).toBeDefined();
+        const joined = descriptionWithMilestoneRamifications(`${mars!.description}.`, mars!);
+        expect(joined).toMatch(/Mars\.\s+Ramifications:/);
+        expect(joined).not.toMatch(/\.\./);
     });
 
     it('returns null for empty effect branches', () => {

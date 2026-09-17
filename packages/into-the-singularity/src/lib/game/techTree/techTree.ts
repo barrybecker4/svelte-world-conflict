@@ -22,6 +22,7 @@ export {
     TECH_CATEGORIES,
     getMilestone,
     getMilestoneRamifications,
+    descriptionWithMilestoneRamifications,
     ramificationLineForEffect,
     getMilestoneUnlockStatus,
     getMilestoneProgress,

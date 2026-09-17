@@ -78,6 +78,26 @@ describe('calculateEffectiveProbability', () => {
         expect(result).toBeCloseTo(0.45 + 2 / (2 * 3), 10);
     });
 
+    it('ignores abstain votes (same odds as if they never voted)', () => {
+        const withAbstain = new Map([
+            ['p1', { vote: 'yes' as const, lobbyDollars: 0 }],
+            ['p2', { vote: 'abstain' as const, lobbyDollars: 0 }],
+            ['p3', { vote: 'abstain' as const, lobbyDollars: 0 }]
+        ]);
+        const yesOnly = new Map([['p1', { vote: 'yes' as const, lobbyDollars: 0 }]]);
+        expect(calculateEffectiveProbability(0.4, withAbstain, 3)).toBe(
+            calculateEffectiveProbability(0.4, yesOnly, 3)
+        );
+    });
+
+    it('returns base probability when every recorded vote is abstain', () => {
+        const votes = new Map([
+            ['p1', { vote: 'abstain' as const, lobbyDollars: 0 }],
+            ['p2', { vote: 'abstain' as const, lobbyDollars: 0 }]
+        ]);
+        expect(calculateEffectiveProbability(0.55, votes, 2)).toBe(0.55);
+    });
+
     it('throws when baseProbability is not finite', () => {
         const votes = new Map([['p1', { vote: 'yes' as const, lobbyDollars: 1 }]]);
         expect(() => calculateEffectiveProbability(Number.NaN, votes, 1)).toThrow(RangeError);

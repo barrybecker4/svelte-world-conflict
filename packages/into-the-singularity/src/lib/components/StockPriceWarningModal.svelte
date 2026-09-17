@@ -6,16 +6,21 @@
         onClose = () => {},
         isBitcoinStandard = false
     }: { event?: GameEvent | null; onClose?: () => void; isBitcoinStandard?: boolean } = $props();
+
+    let acknowledgeButton = $state<HTMLButtonElement | null>(null);
+
+    $effect(() => {
+        if (!event || event.type !== 'share_price_warning') return;
+        queueMicrotask(() => acknowledgeButton?.focus());
+    });
 </script>
 
 {#if event && event.type === 'share_price_warning'}
     <div
-        class="backdrop-none-sm fixed inset-0 z-[2000] flex items-center justify-center bg-black/45"
+        class="backdrop-none-sm fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/45"
         onclick={onClose}
         onkeydown={e => e.key === 'Escape' && onClose()}
-        role="button"
-        tabindex="0"
-        aria-label="Close dialog"
+        role="presentation"
     >
         <div
             class="mx-4 w-full max-w-2xl rounded-lg border-4 border-amber-500 bg-gray-800 p-8 shadow-2xl"
@@ -24,7 +29,7 @@
             role="dialog"
             aria-modal="true"
             aria-labelledby="stock-warning-title"
-            tabindex="0"
+            tabindex="-1"
         >
             <div class="mb-6 flex items-center justify-between">
                 <div class="flex items-center gap-3">
@@ -85,8 +90,11 @@
 
                 <div class="flex justify-end pt-4">
                     <button
+                        bind:this={acknowledgeButton}
+                        type="button"
+                        data-testid="event-acknowledge"
                         onclick={onClose}
-                        class="rounded-lg bg-amber-600 px-8 py-3 text-lg font-semibold transition-colors hover:bg-amber-700"
+                        class="rounded-lg bg-amber-600 px-8 py-3 text-lg font-semibold ring-2 ring-amber-200/50 ring-offset-2 ring-offset-gray-800 transition-colors hover:bg-amber-700"
                     >
                         Acknowledge
                     </button>

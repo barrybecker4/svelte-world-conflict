@@ -73,7 +73,7 @@ export interface PolicyQuestion {
 }
 
 export interface PolicyVote {
-    vote: 'yes' | 'no';
+    vote: 'yes' | 'no' | 'abstain';
     lobbyDollars: number;
 }
 

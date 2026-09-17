@@ -81,13 +81,13 @@
         }
 
         if (hasBlackSwanPending) {
-            list.push({
-                id: 'black_swan',
-                label: 'React to black swan event',
-                done: false,
-                suggested: true,
-                page: 'events'
-            });
+        list.push({
+            id: 'black_swan',
+            label: 'Acknowledge the event dialog',
+            done: false,
+            suggested: true,
+            page: undefined
+        });
         }
 
         list.push({

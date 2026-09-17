@@ -1,5 +1,5 @@
 import type { GameEvent } from '$lib/game/types';
-import { getMilestone, getMilestoneRamifications } from '$lib/game/techTree/techTree';
+    import { getMilestone, descriptionWithMilestoneRamifications } from '$lib/game/techTree/techTree';
 import { BLACK_SWAN_EVENTS } from '$lib/game/events/definitions';
 import { POLICY_QUESTIONS } from '$lib/game/policy/policyQuestions';
 import {
@@ -43,7 +43,7 @@ export function getGameEventLogBodyDescription(event: GameEvent): string {
         case 'tech_unlock':
             if (d?.milestone && typeof d.milestone === 'string') {
                 const m = getMilestone(d.milestone);
-                if (m) return m.description + getMilestoneRamifications(m);
+                if (m) return descriptionWithMilestoneRamifications(m.description, m);
             }
             break;
         case 'patent_discovered':

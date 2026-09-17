@@ -48,7 +48,8 @@
     import { SingularitySyncClient } from '$lib/client/sync/SingularitySyncClient';
     import { useTimeRate } from '$lib/composables/useTimeRate';
     import { formatOtherPlayersTimeRateTooltip } from '$lib/composables/timeRateHelpers';
-    import { getHasDealPending } from '$lib/composables/usePolicyBanner';
+    import { getHasDealPending, getEarliestDealRespondDeadlineAt, formatPolicyCountdown } from '$lib/composables/usePolicyBanner';
+    import { setupPolicyCountdownTick } from '$lib/composables/policy/policyCountdown';
     import {
         computeWeWonLastStanding,
         computeWeWon,
@@ -346,6 +347,14 @@
     });
 
     let hasDealPending = $derived(getHasDealPending(gameStateData));
+    let earliestDealRespondDeadlineAt = $derived(getEarliestDealRespondDeadlineAt(gameStateData));
+    let dealCountdownNow = $state(0);
+    $effect(() => setupPolicyCountdownTick(earliestDealRespondDeadlineAt, n => (dealCountdownNow = n)));
+    let dealCountdownLabel = $derived.by(() => {
+        const at = earliestDealRespondDeadlineAt;
+        if (at == null) return null;
+        return formatPolicyCountdown(at, dealCountdownNow || Date.now());
+    });
 
     /** Auto-subscribed via `$` prefix; re-derives onboardingProgress whenever it bumps. */
     let onboardingProgress = $derived.by(() => {
@@ -706,6 +715,8 @@
         for (const item of plan) {
             seenToastEventIds.add(item.eventId);
         }
+        // Pausing overlays (policy vote / pending deal) must stay readable; still play sounds and headlines.
+        const suppressToasts = policyModal.showModal || hasDealPending;
         for (const item of plan) {
             if (item.sound) playSoundSafe(audioSystem, item.sound);
             if (item.milestoneHeadline) milestoneHeadline = item.milestoneHeadline;
@@ -713,7 +724,9 @@
             if (item.toast.message.includes('Industry rival')) {
                 bumpEngagementMetric('industry_rival_toast_seen');
             }
-            toast(item.toast);
+            if (!suppressToasts) {
+                toast(item.toast);
+            }
         }
     }
 
@@ -937,6 +950,7 @@
                 canViewPolicy={policyModal.showPolicyActionButton}
                 {hasDealPending}
                 bannerCountdownLabel={policyModal.bannerCountdownLabel}
+                {dealCountdownLabel}
                 showPolicyModal={policyModal.showModal}
                 onOpenPolicyModal={() => policyModal.openModal()}
                 onOpenDeals={() => (showDealModal = true)}

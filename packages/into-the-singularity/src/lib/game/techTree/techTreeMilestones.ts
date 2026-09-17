@@ -56,7 +56,7 @@ export function getMilestone(id: string): TechMilestone | undefined {
 
 /**
  * Build ramifications text from milestone effects (capabilities, markets, macro).
- * Returns empty string if no effects; otherwise " Ramifications: ..." for appending to description.
+ * Returns empty string if no effects; otherwise "Ramifications: ..." (no leading punctuation).
  */
 export function getMilestoneRamifications(milestone: TechMilestone): string {
     const effects = milestone.effects;
@@ -67,7 +67,18 @@ export function getMilestoneRamifications(milestone: TechMilestone): string {
         if (line) parts.push(line);
     }
     if (parts.length === 0) return '';
-    return ' Ramifications: ' + parts.join('; ') + '.';
+    return 'Ramifications: ' + parts.join('; ') + '.';
+}
+
+/**
+ * Append milestone ramifications to a description with a single period between them.
+ * Avoids "Mars Ramifications" (missing stop) and "Mars.. Ramifications" (double stop).
+ */
+export function descriptionWithMilestoneRamifications(description: string, milestone: TechMilestone): string {
+    const ramifications = getMilestoneRamifications(milestone);
+    if (!ramifications) return description;
+    const base = description.trimEnd().replace(/[.。]\s*$/u, '');
+    return `${base}. ${ramifications}`;
 }
 
 /**

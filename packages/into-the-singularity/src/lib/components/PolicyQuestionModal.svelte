@@ -1,6 +1,5 @@
 <script lang="ts">
     import type { PendingPolicyQuestion, MacroState, GameState } from '$lib/game/types';
-    import { formatGameDate } from '$lib/stores/gameState';
     import {
         getPolicyForecastMeterState,
         committedVotesExceptPlayer,
@@ -62,6 +61,12 @@
     let lastSpokenQuestionId = $state<string | null>(null);
     /** Collapsed by default so the dialog stays compact; holds timer, model effects, lobby, forecasts. */
     let policyDetailsOpen = $state(false);
+    let dialogEl = $state<HTMLDivElement | null>(null);
+    let yesButton = $state<HTMLButtonElement | null>(null);
+    /** Captured when deadline effect starts so the bar can show elapsed fraction of this window. */
+    let countdownWindowMs = $state(0);
+
+    const POLICY_COUNTDOWN_WARN_MS = 10_000;
 
     $effect(() => {
         const id = effectQuestionId;
@@ -92,9 +97,17 @@
     });
 
     $effect(() => {
+        // Depend on question id so chained votes with the same voteDeadlineAt still reset the bar.
+        void effectQuestionId;
         const deadline = effectVoteDeadlineAt;
-        if (deadline == null) return;
-        countdownNow = Date.now();
+        if (deadline == null) {
+            countdownWindowMs = 0;
+            countdownNow = 0;
+            return;
+        }
+        const now = Date.now();
+        countdownNow = now;
+        countdownWindowMs = Math.max(1, deadline - now);
         const id = setInterval(() => {
             countdownNow = Date.now();
         }, 1000);
@@ -107,7 +120,31 @@
         return formatPolicyCountdown(at, countdownNow || Date.now());
     });
 
+    const remainingMs = $derived.by(() => {
+        const at = effectVoteDeadlineAt ?? pendingQuestion?.voteDeadlineAt;
+        if (at == null) return null;
+        return Math.max(0, at - (countdownNow || Date.now()));
+    });
+
+    const countdownUrgent = $derived(remainingMs != null && remainingMs <= POLICY_COUNTDOWN_WARN_MS);
+
+    const countdownProgressPercent = $derived.by(() => {
+        if (remainingMs == null || countdownWindowMs <= 0) return 100;
+        return Math.max(0, Math.min(100, (remainingMs / countdownWindowMs) * 100));
+    });
+
     const hasVoted = $derived(pendingQuestion ? hasPlayerPolicyVote(pendingQuestion, playerId) : false);
+
+    $effect(() => {
+        if (!pendingQuestion) return;
+        queueMicrotask(() => {
+            if (!hasVoted) {
+                yesButton?.focus();
+            } else {
+                dialogEl?.focus();
+            }
+        });
+    });
 
     const maxLobby = $derived(getMaxLobbyDollars(companyCash));
     const lobbyStep = $derived(
@@ -218,26 +255,66 @@
 
 {#if pendingQuestion}
     <div
-        class="backdrop-none-sm fixed inset-0 z-[2000] overflow-y-auto overscroll-y-contain bg-black/45"
+        class="backdrop-none-sm fixed inset-0 z-[var(--z-modal)] overflow-y-auto overscroll-y-contain bg-black/45"
         onclick={hasVoted ? dismissReadOnly : undefined}
         role="presentation"
     >
         <div class="flex min-h-full items-center justify-center px-4 py-4 sm:py-8">
             <div
-                class="w-full max-w-2xl rounded-lg border border-gray-600 bg-gray-800 p-6"
+                bind:this={dialogEl}
+                class="w-full max-w-2xl rounded-lg border bg-gray-800 p-6 {countdownUrgent
+                    ? 'border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,0.35)]'
+                    : 'border-gray-600'}"
                 onclick={e => e.stopPropagation()}
                 onkeydown={e => e.stopPropagation()}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="policy-question-title"
                 tabindex="-1"
+                data-testid="policy-question-dialog"
             >
-                <div class="mb-4 flex min-w-0 items-center gap-2">
-                    <h2 id="policy-question-title" class="text-xl font-bold text-cyan-400">
-                        {pendingQuestion.question.questionText}
-                    </h2>
-                    <MetricTooltip text={policyHelpTooltipText} placement="bottom" />
+                <div class="mb-4 flex min-w-0 items-start justify-between gap-3">
+                    <div class="flex min-w-0 flex-1 items-center gap-2">
+                        <h2 id="policy-question-title" class="text-xl font-bold text-cyan-400">
+                            {pendingQuestion.question.questionText}
+                        </h2>
+                        <MetricTooltip text={policyHelpTooltipText} placement="bottom" />
+                    </div>
+                    {#if countdownLabel && !hasVoted}
+                        <div
+                            class="shrink-0 text-right"
+                            data-testid="policy-countdown"
+                            aria-live="polite"
+                        >
+                            <div
+                                class="font-mono text-lg font-semibold tabular-nums {countdownUrgent
+                                    ? 'text-amber-300'
+                                    : 'text-cyan-200'}"
+                            >
+                                {countdownLabel}
+                            </div>
+                            <div class="text-[10px] tracking-wide text-gray-500 uppercase">Time left</div>
+                        </div>
+                    {/if}
                 </div>
+
+                {#if countdownLabel && !hasVoted}
+                    <div
+                        class="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-gray-700"
+                        role="progressbar"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(countdownProgressPercent)}
+                        aria-label="Vote time remaining"
+                    >
+                        <div
+                            class="h-full rounded-full transition-[width] duration-1000 ease-linear {countdownUrgent
+                                ? 'bg-amber-400'
+                                : 'bg-cyan-500'}"
+                            style={`width: ${countdownProgressPercent}%`}
+                        ></div>
+                    </div>
+                {/if}
 
                 <div class="space-y-4">
                     {#if !policyImageLoadFailed}
@@ -267,11 +344,7 @@
                         >
                             <span class="shrink-0">Details</span>
                             <span class="min-w-0 flex-1 text-right text-xs leading-snug font-normal text-gray-400">
-                                {#if countdownLabel}
-                                    Remaining time to vote is <strong class="text-gray-300">{countdownLabel}</strong>
-                                {:else}
-                                    Vote by {formatGameDate(pendingQuestion.deadline)}
-                                {/if}
+                                Model effects, lobby, and forecasts
                             </span>
                             <span
                                 class="shrink-0 text-xs text-gray-500 transition-transform group-open:rotate-180"
@@ -469,6 +542,9 @@
                     {:else}
                         <div class="flex justify-end gap-2 pt-2">
                             <button
+                                bind:this={yesButton}
+                                type="button"
+                                data-testid="policy-vote-yes"
                                 class="rounded bg-gray-600 px-6 py-2 hover:bg-green-700 disabled:opacity-50"
                                 disabled={!!lobbyError || voteSubmitting}
                                 onclick={() => submitVote('yes')}
@@ -476,6 +552,8 @@
                                 Yes
                             </button>
                             <button
+                                type="button"
+                                data-testid="policy-vote-no"
                                 class="rounded bg-gray-600 px-6 py-2 hover:bg-red-700 disabled:opacity-50"
                                 disabled={!!lobbyError || voteSubmitting}
                                 onclick={() => submitVote('no')}

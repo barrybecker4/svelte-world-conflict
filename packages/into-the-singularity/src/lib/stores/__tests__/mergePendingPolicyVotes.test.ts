@@ -6,11 +6,7 @@ import {
 } from '../mergePendingPolicyVotes';
 import type { GameState, PendingPolicyQuestion, PolicyVote } from '$lib/game/types';
 
-function makePQ(
-    id: string,
-    votes: Map<string, { vote: 'yes' | 'no'; lobbyDollars: number }>,
-    resolved = false
-): PendingPolicyQuestion {
+function makePQ(id: string, votes: Map<string, PolicyVote>, resolved = false): PendingPolicyQuestion {
     return {
         question: {
             id,

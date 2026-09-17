@@ -130,3 +130,18 @@ export function getEarliestPolicyDeadlineAt(macro: MacroState | null): number | 
     }
     return earliest;
 }
+
+/** Earliest wall-clock respond deadline among pending proposals (for pause banner countdown). */
+export function getEarliestDealRespondDeadlineAt(gameState: {
+    proposals?: Map<string, { status: string; respondDeadlineAt?: number }> | Record<string, { status: string; respondDeadlineAt?: number }>;
+} | null): number | null {
+    const proposalValues = getProposalValues(gameState?.proposals);
+    let earliest: number | null = null;
+    for (const proposal of proposalValues) {
+        if (proposal.status !== 'pending') continue;
+        const at = proposal.respondDeadlineAt;
+        if (at == null) continue;
+        if (earliest == null || at < earliest) earliest = at;
+    }
+    return earliest;
+}

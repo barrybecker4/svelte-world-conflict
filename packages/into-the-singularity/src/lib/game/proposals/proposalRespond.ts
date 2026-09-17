@@ -39,6 +39,10 @@ function checkProposalPendingAndNotExpired(proposal: Proposal, gameState: GameSt
         proposal.status = 'expired';
         return 'Proposal has expired';
     }
+    if (proposal.respondDeadlineAt != null && Date.now() >= proposal.respondDeadlineAt) {
+        proposal.status = 'expired';
+        return 'Proposal has expired';
+    }
     return null;
 }
 

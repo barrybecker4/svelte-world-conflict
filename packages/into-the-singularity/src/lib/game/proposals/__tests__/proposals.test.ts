@@ -3,6 +3,7 @@ import {
     createProposal,
     respondToProposal,
     cleanupExpiredProposals,
+    expireProposalsByRespondDeadline,
     pruneOldProposals,
     hasPendingProposalsInvolvingHumans
 } from '../proposals';
@@ -34,6 +35,8 @@ describe('createProposal', () => {
         expect(proposal.type).toBe('alliance');
         expect(proposal.status).toBe('pending');
         expect(proposal.id).toBeDefined();
+        expect(typeof proposal.respondDeadlineAt).toBe('number');
+        expect(proposal.respondDeadlineAt!).toBeGreaterThan(Date.now() - 1000);
         expect(state.proposals.get(proposal.id)).toEqual(proposal);
     });
 });
@@ -188,6 +191,37 @@ describe('cleanupExpiredProposals', () => {
 
         cleanupExpiredProposals(state);
         expect(proposal.status).toBe('expired');
+    });
+});
+
+describe('expireProposalsByRespondDeadline', () => {
+    it('expires pending deals when wall-clock respond deadline passes even if game date has not moved', () => {
+        const state = gameStateForProposals();
+        const fromId = 'company-a';
+        const toId = 'company-b';
+        state.companies.set(fromId, minimalCompany({ id: fromId }));
+        state.companies.set(toId, minimalCompany({ id: toId }));
+        const frozenDate = new Date(state.currentDate);
+        const proposal = createProposal(fromId, toId, 'alliance', {}, state, Date.now() - 60_000);
+        expect(proposal.respondDeadlineAt).toBeLessThanOrEqual(Date.now());
+        expect(state.currentDate.getTime()).toBe(frozenDate.getTime());
+
+        const expired = expireProposalsByRespondDeadline(state, Date.now());
+        expect(expired).toBe(true);
+        expect(proposal.status).toBe('expired');
+        expect(hasPendingProposalsInvolvingHumans(state, [
+            { playerId: 'p1', companyId: fromId, isAI: false },
+            { playerId: 'p2', companyId: toId, isAI: false }
+        ])).toBe(false);
+    });
+
+    it('does not expire deals still within the wall-clock window', () => {
+        const state = gameStateForProposals();
+        state.companies.set('company-a', minimalCompany({ id: 'company-a' }));
+        state.companies.set('company-b', minimalCompany({ id: 'company-b' }));
+        const proposal = createProposal('company-a', 'company-b', 'alliance', {}, state, Date.now());
+        expect(expireProposalsByRespondDeadline(state, Date.now())).toBe(false);
+        expect(proposal.status).toBe('pending');
     });
 });
 

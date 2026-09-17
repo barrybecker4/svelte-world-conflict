@@ -19,7 +19,7 @@ import {
 import {
     advanceGlobalTech,
     getMilestone,
-    getMilestoneRamifications,
+    descriptionWithMilestoneRamifications,
     TECH_MILESTONES
 } from '$lib/game/techTree/techTree';
 import {
@@ -123,7 +123,9 @@ function appendTechMilestoneEvents(
         const milestoneInfo = getMilestone(milestone);
         const title = milestoneInfo?.name ?? milestone;
         const description = milestoneInfo?.description ?? `Global tech milestone "${title}" has been achieved.`;
-        const ramifications = milestoneInfo ? getMilestoneRamifications(milestoneInfo) : '';
+        const eventDescription = milestoneInfo
+            ? descriptionWithMilestoneRamifications(description, milestoneInfo)
+            : description;
         const alreadyLogged = state.eventLog.some(
             e => e.type === 'tech_unlock' && (e.data as { milestone?: string })?.milestone === milestone
         );
@@ -136,7 +138,7 @@ function appendTechMilestoneEvents(
                 type: 'tech_unlock',
                 timestamp: new Date(state.currentDate),
                 title,
-                description: description + ramifications,
+                description: eventDescription,
                 data: { milestone, multiplierEffects: multiplierEffects.length ? multiplierEffects : undefined }
             });
         }

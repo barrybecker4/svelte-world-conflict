@@ -1,4 +1,4 @@
-import type { GameState, PendingPolicyQuestion } from '$lib/game/types';
+import type { GameState, PendingPolicyQuestion, PolicyVote } from '$lib/game/types';
 import { ensureVotesMap, getPlayerPolicyVote, questionIdHasRecordedDecision } from '$lib/game/utils/policyShape';
 
 /** WebSocket/broadcast snapshots trim eventLog; policy_resolved often missing. Survives races until TTL. */
@@ -63,7 +63,7 @@ function questionIdInPolicyResolvedEventLog(state: GameState | null, questionId:
     return false;
 }
 
-type PolicyVoteEntry = { vote: 'yes' | 'no'; lobbyDollars: number };
+type PolicyVoteEntry = PolicyVote;
 
 function getPlayerVote(pq: PendingPolicyQuestion, playerId: string): PolicyVoteEntry | undefined {
     return getPlayerPolicyVote(pq, playerId);

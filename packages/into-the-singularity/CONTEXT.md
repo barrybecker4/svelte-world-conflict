@@ -32,6 +32,10 @@ _Avoid_: world state (platform sense), globals
 A milestone-linked decision that shifts macro or humanity metrics when resolved.
 _Avoid_: election, referendum (unless UI uses those words)
 
+**Abstain**:
+A silent recorded policy vote written on wall-clock expiry for humans who never voted; it does not shift lobby odds (same as not voting).
+_Avoid_: skip, timeout (UI may say “time resumes”; ledger still stores abstain)
+
 **Humanity score**:
 Aggregate social/outcome metric influenced by tech and **Policy** choices.
 _Avoid_: morale, happiness index

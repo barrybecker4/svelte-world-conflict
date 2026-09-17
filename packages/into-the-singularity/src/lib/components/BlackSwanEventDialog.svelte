@@ -12,6 +12,7 @@
     let eventImageLoadFailed = $state(false);
     let lastSpokenEventId = $state<string | null>(null);
     let followUpsExpanded = $state(false);
+    let acknowledgeButton = $state<HTMLButtonElement | null>(null);
 
     $effect(() => {
         const id = event?.id;
@@ -21,6 +22,11 @@
     $effect(() => {
         void event?.id;
         followUpsExpanded = false;
+    });
+
+    $effect(() => {
+        if (!event) return;
+        queueMicrotask(() => acknowledgeButton?.focus());
     });
 
     $effect(() => {
@@ -67,12 +73,10 @@
 
 {#if event}
     <div
-        class="backdrop-none-sm fixed inset-0 z-[2000] flex items-center justify-center bg-black/45"
+        class="backdrop-none-sm fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/45"
         onclick={handleClose}
         onkeydown={e => e.key === 'Escape' && handleClose()}
-        role="button"
-        tabindex="0"
-        aria-label="Close dialog"
+        role="presentation"
     >
         <div
             class="mx-4 w-full max-w-2xl rounded-lg border-2 bg-gray-800 p-6 {themeBorder}"
@@ -81,7 +85,7 @@
             role="dialog"
             aria-modal="true"
             aria-labelledby="black-swan-title"
-            tabindex="0"
+            tabindex="-1"
         >
             <div class="mb-4 flex items-center justify-between">
                 <h2 id="black-swan-title" class="text-2xl font-bold {themeTitle}">{event.name}</h2>
@@ -188,7 +192,13 @@
                             <span class="text-gray-300">{formatGameDate(event.startDate)}</span>
                         </div>
                     </div>
-                    <button onclick={handleClose} class="px-6 py-2 {themeButton} shrink-0 rounded font-medium">
+                    <button
+                        bind:this={acknowledgeButton}
+                        type="button"
+                        data-testid="event-acknowledge"
+                        onclick={handleClose}
+                        class="px-6 py-2 {themeButton} shrink-0 rounded font-medium ring-2 ring-white/40 ring-offset-2 ring-offset-gray-800"
+                    >
                         Acknowledge
                     </button>
                 </div>

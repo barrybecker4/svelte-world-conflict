@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { assertPendingVotesMap, shouldResolvePendingQuestion, collectQuestionsToResolve } from '../policyResolution';
+import {
+    assertPendingVotesMap,
+    shouldResolvePendingQuestion,
+    collectQuestionsToResolve,
+    recordAbstainsForNonVoters
+} from '../policyResolution';
 import type { PendingPolicyQuestion, PolicyQuestion } from '$lib/game/types/policy';
 
 function minimalPolicyQuestion(overrides: Partial<PolicyQuestion> = {}): PolicyQuestion {
@@ -47,7 +52,12 @@ describe('shouldResolvePendingQuestion', () => {
         expect(shouldResolvePendingQuestion(pq, new Set<string>(), Date.now())).toBe(true);
     });
 
-    it('returns false when no deadline and not all humans voted', () => {
+    it('returns true when vote deadline is missing (cannot freeze time)', () => {
+        const pq = pendingQuestion({ voteDeadlineAt: undefined });
+        expect(shouldResolvePendingQuestion(pq, new Set(['p1']), Date.now())).toBe(true);
+    });
+
+    it('returns false when deadline in future and not all humans voted', () => {
         const pq = pendingQuestion({ voteDeadlineAt: Date.now() + 60_000 });
         expect(shouldResolvePendingQuestion(pq, new Set(['p1', 'p2']), Date.now())).toBe(false);
     });
@@ -76,5 +86,16 @@ describe('collectQuestionsToResolve', () => {
         expect(out).toContain(expired);
         expect(out).toContain(allVoted);
         expect(out).not.toContain(open);
+    });
+});
+
+describe('recordAbstainsForNonVoters', () => {
+    it('fills abstain for humans who never voted and leaves existing votes', () => {
+        const pq = pendingQuestion();
+        pq.votes.set('p1', { vote: 'yes', lobbyDollars: 1000 });
+        recordAbstainsForNonVoters(pq, new Set(['p1', 'p2', 'p3']));
+        expect(pq.votes.get('p1')).toEqual({ vote: 'yes', lobbyDollars: 1000 });
+        expect(pq.votes.get('p2')).toEqual({ vote: 'abstain', lobbyDollars: 0 });
+        expect(pq.votes.get('p3')).toEqual({ vote: 'abstain', lobbyDollars: 0 });
     });
 });

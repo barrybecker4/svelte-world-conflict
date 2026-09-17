@@ -17,7 +17,7 @@
 
 {#if event && event.type === 'company_bankrupt'}
     <div
-        class="backdrop-none-sm fixed inset-0 z-[2000] flex items-center justify-center bg-black/45"
+        class="backdrop-none-sm fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-black/45"
         onclick={onClose}
         onkeydown={e => e.key === 'Escape' && onClose()}
         role="button"

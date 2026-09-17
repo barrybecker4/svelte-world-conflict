@@ -88,36 +88,50 @@ Exact milestone definitions live in the codebase under `src/lib/game/techTree/` 
 
 ## Local development
 
-Singularity needs **three local processes** for full gameplay (time advancing, actions, WebSocket sync):
+Singularity needs **four local processes** for full gameplay (time advancing, actions, WebSocket sync). Creating a game **requires** the shared WebSocket worker on **8787** — without it you get `Cannot connect to game server: fetch failed`.
 
 | Process                 | Port       | Role                                                       |
 | ----------------------- | ---------- | ---------------------------------------------------------- |
 | SvelteKit (Vite)        | 5175       | UI (proxied by Pages dev)                                  |
 | Pages dev               | (wrangler) | API routes, KV bindings                                    |
 | **GameRoom worker**     | **8791**   | 1 Hz simulation tick loop + authoritative ACTIVE mutations |
-| Shared WebSocket worker | 8787       | Push sync + shared game-state store                        |
+| Shared WebSocket worker | **8787**   | Game persistence + push sync (required to create a game)   |
 
-**Recommended** (from repo root):
+**Recommended** (from **repo root**, not the package folder):
 
 ```bash
 npm run dev -w into-the-singularity
 ```
 
-Starts the shared WebSocket worker (8787) plus the full Singularity stack (Vite + Pages/KV + GameRoom on 8791).
+This runs `dev:full`: shared WebSocket worker (8787) **and** the Singularity stack (Vite + Pages/KV + GameRoom on 8791). Wait until both health checks succeed before opening the UI.
 
-**Singularity stack only** (no WebSocket worker — game creation and realtime push will fail until you start it separately):
+**Verify both servers are up:**
+
+```bash
+curl -s http://127.0.0.1:8787/health
+# expect HTTP 200 (shared WebSocket / game-state worker)
+
+curl -s http://127.0.0.1:8791/health
+# {"ok":true,"service":"into-the-singularity-game-room"}
+```
+
+If create-game fails with `Cannot connect to game server` / `Restart the WebSocket worker`, **8787 is down**. In a second terminal from repo root:
+
+```bash
+npm run dev:websocket
+# or, if a stuck wrangler is holding the port:
+npm run dev:websocket:restart
+```
+
+Then retry create-game (keep your Singularity app terminal running).
+
+**Singularity stack only** (no WebSocket worker — create-game and realtime push will fail until 8787 is up):
 
 ```bash
 npm run dev:wrangler -w into-the-singularity
 ```
 
-Or start the WebSocket worker in another terminal:
-
-```bash
-npm run dev:websocket
-```
-
-This runs Vite, `wrangler pages dev`, and the GameRoom worker together. Do **not** use plain Vite alone for playtesting an ACTIVE game — simulation will not run.
+`dev:wrangler` starts Vite, `wrangler pages dev`, and the GameRoom worker together. Do **not** use plain Vite alone for playtesting an ACTIVE game — simulation will not run.
 
 ```bash
 # UI-only (no KV, no GameRoom — lobby shell only)
@@ -127,14 +141,7 @@ npm run dev:vite -w into-the-singularity
 npm run dev:worker -w into-the-singularity
 ```
 
-**Verify GameRoom** is the service on 8791 (not another app):
-
-```bash
-curl -s http://127.0.0.1:8791/health
-# {"ok":true,"service":"into-the-singularity-game-room"}
-```
-
-If time does not advance, check the terminal for `[gameRoomClient] GameRoom start failed` — usually the worker is not running or port 8791 is occupied. Port **8791** is used deliberately (8788 is the Depths session worker in this monorepo).
+If time does not advance, check the terminal for `[gameRoomClient] GameRoom start failed` — usually the GameRoom worker is not running or port 8791 is occupied. Port **8791** is used deliberately (8788 is the Depths session worker in this monorepo).
 
 Optional env (see root [`.env.example`](../../.env.example)): `VITE_LOG_LEVEL`, `LOG_LEVEL`, `FETCH_INITIAL_ASSET_PRICES`.
 

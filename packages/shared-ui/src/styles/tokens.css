@@ -136,6 +136,7 @@
 
     /* Z-index scale */
     --z-dropdown: 1000;
+    --z-toast: 1400;
     --z-modal: 1500;
     --z-tooltip: 2000;
 
