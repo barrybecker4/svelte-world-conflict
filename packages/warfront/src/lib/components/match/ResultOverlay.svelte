@@ -2,23 +2,40 @@
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
     import { resultHeadline } from '$lib/game/ui/battleResults';
     import BattleResultsTable from './BattleResultsTable.svelte';
+    import { RematchActions } from 'shared-ui';
 
     interface Props {
         gameState: WarfrontState;
         localSlotIndex: number | null;
         localWon: boolean;
         winnerName: string | undefined;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        hasRematch?: boolean;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
         onClose: () => void;
     }
 
-    let { gameState, localSlotIndex, localWon, winnerName, onClose }: Props = $props();
+    let {
+        gameState,
+        localSlotIndex,
+        localWon,
+        winnerName,
+        rematchBusy = false,
+        rematchError = null,
+        hasRematch = false,
+        onRematch,
+        onJoinRematch,
+        onClose
+    }: Props = $props();
 
     const headline = $derived(resultHeadline(localSlotIndex, localWon, gameState.endReason));
     const idleTimeout = $derived(gameState.endReason === 'idle_timeout');
 </script>
 
 <div class="result-overlay" data-testid="result-overlay">
-    <div class="result-card">
+    <div class="result-card" role="dialog" aria-label="Battle result">
         <h2 class:victory={localWon && !idleTimeout}>{headline}</h2>
         {#if winnerName && !idleTimeout}
             <p class="winner-line" data-testid="result-winner">
@@ -26,9 +43,18 @@
             </p>
         {/if}
         <BattleResultsTable {gameState} {localSlotIndex} />
-        <button class="result-btn" onclick={onClose} data-testid="result-close">
-            Close
-        </button>
+        <div class="actions">
+            <RematchActions
+                {hasRematch}
+                {rematchBusy}
+                {rematchError}
+                {onRematch}
+                {onJoinRematch}
+            />
+            <button class="result-btn" onclick={onClose} data-testid="result-close">
+                Close
+            </button>
+        </div>
     </div>
 </div>
 
@@ -67,8 +93,15 @@
         margin: 0;
         color: #94a3b8;
     }
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: center;
+        align-items: center;
+        margin-top: 0.25rem;
+    }
     .result-btn {
-        margin-top: 0.5rem;
         padding: 0.6rem 1.4rem;
         border-radius: 8px;
         border: 1px solid #38bdf8;

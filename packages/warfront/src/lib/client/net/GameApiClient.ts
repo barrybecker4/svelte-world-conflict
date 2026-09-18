@@ -25,6 +25,8 @@ export interface GetGameResponse {
     playMode?: WarfrontPlayMode;
     lastUpdateAt?: number;
     players?: Player[];
+    rematchGameId?: string;
+    rematchArrivedSlots?: number[];
     [key: string]: unknown;
 }
 
@@ -65,7 +67,10 @@ export class GameApiClient {
     }
 
     /** Wire-format JSON for WarfrontState (drops runtime-only arena grids). */
-    private static serializeWarfrontBody(body: { gameState: WarfrontState }): string {
+    private static serializeWarfrontBody(body: {
+        gameState: WarfrontState;
+        playerSlotIndex?: number;
+    }): string {
         return JSON.stringify(body, (key, value) =>
             key === 'walkableGrid' || key === 'waterGrid' ? undefined : value
         );
@@ -141,6 +146,37 @@ export class GameApiClient {
                 keepalive: options?.keepalive
             },
             'Failed to checkpoint local game'
+        );
+    }
+
+    static async rematch(
+        gameId: string,
+        playerSlotIndex: number,
+        gameState?: WarfrontState
+    ): Promise<{ rematchGameId: string; created: boolean }> {
+        const body: { playerSlotIndex: number; gameState?: WarfrontState } = { playerSlotIndex };
+        if (gameState) body.gameState = gameState;
+        return this.makeApiRequest(
+            `/api/game/${gameId}/rematch`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: gameState
+                    ? this.serializeWarfrontBody({ playerSlotIndex, gameState })
+                    : JSON.stringify(body)
+            },
+            'Failed to create rematch'
+        );
+    }
+
+    static async arrive(
+        gameId: string,
+        playerSlotIndex: number
+    ): Promise<{ started: boolean }> {
+        return this.postJson(
+            `/api/game/${gameId}/arrive`,
+            { playerSlotIndex },
+            'Failed to record rematch arrival'
         );
     }
 }

@@ -14,6 +14,8 @@ export type PendingGameLike = {
         }>;
         settings?: unknown;
     };
+    /** Present on rematch lobbies — WaitingRoomShell shows rematch waiting copy. */
+    rematchArrivedSlots?: number[];
 };
 
 export type WaitingRoomCreatorRecord = {

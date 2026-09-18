@@ -13,7 +13,8 @@ function asPending(data: Extract<GetGameResponse, { status: 'PENDING' }>, gameId
         gameId: data.gameId ?? gameId,
         players: data.players ?? [],
         pendingConfiguration: data.pendingConfiguration,
-        createdAt: data.createdAt
+        createdAt: data.createdAt,
+        rematchArrivedSlots: data.rematchArrivedSlots
     };
 }
 

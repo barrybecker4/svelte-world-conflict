@@ -5,9 +5,32 @@
     import WarfrontGame from '$lib/components/match/WarfrontGame.svelte';
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import { useGamePageLoad } from '$lib/routes/game/useGamePageLoad.svelte';
+    import { GameApiClient } from '$lib/client/net/GameApiClient';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
 
     let gameId = $derived(page.params.gameId);
     const load = useGamePageLoad(() => gameId);
+    let rematchArriveSentForGameId = $state<string | null>(null);
+
+    $effect(() => {
+        const g = load.pendingGame;
+        const id = gameId;
+        if (!g || !id || g.status !== 'PENDING') return;
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === id) return;
+        const creator = loadGameCreator(id);
+        if (creator == null || typeof creator.playerSlotIndex !== 'number') return;
+        rematchArriveSentForGameId = id;
+        void GameApiClient.arrive(id, creator.playerSlotIndex)
+            .then(result => {
+                if (result.started) {
+                    load.reloadQuiet();
+                }
+            })
+            .catch(() => {
+                rematchArriveSentForGameId = null;
+            });
+    });
 </script>
 
 <svelte:head>

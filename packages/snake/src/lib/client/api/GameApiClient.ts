@@ -35,6 +35,7 @@ export type GetGameResponse =
           gameId: string;
           gameState?: SnakeState;
           playMode?: SnakePlayMode;
+          rematchGameId?: string;
       }
     | { error: string; status?: undefined };
 
@@ -101,6 +102,24 @@ export class GameApiClient {
             `/api/game/${gameId}/complete`,
             { gameState },
             'Failed to complete local game'
+        );
+    }
+
+    static rematch(
+        gameId: string,
+        playerSlotIndex: number,
+        gameState?: SnakeState
+    ): Promise<{ rematchGameId: string; created: boolean }> {
+        const body: { playerSlotIndex: number; gameState?: SnakeState } = { playerSlotIndex };
+        if (gameState) body.gameState = gameState;
+        return this.postJson(`/api/game/${gameId}/rematch`, body, 'Failed to create rematch');
+    }
+
+    static arrive(gameId: string, playerSlotIndex: number): Promise<{ started: boolean }> {
+        return this.postJson(
+            `/api/game/${gameId}/arrive`,
+            { playerSlotIndex },
+            'Failed to record rematch arrival'
         );
     }
 }

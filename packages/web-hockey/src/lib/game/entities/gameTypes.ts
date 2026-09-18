@@ -135,4 +135,5 @@ export interface PendingGameData {
     players: Array<{ slotIndex: number; name: string }>;
     pendingConfiguration?: PendingGameConfiguration;
     createdAt?: number;
+    rematchArrivedSlots?: number[];
 }

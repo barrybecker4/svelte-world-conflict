@@ -39,7 +39,7 @@ Shared teaching setting for the table: `off`, `pulse` (match-exists affordance),
 Claimer-only feedback after an invalid claim: trait failure chips plus an example valid triad from the board (preferring overlap with the selected cards). Independent of hint level.
 
 **Rematch**:
-A new game created from a completed game that copies seats, host, `maxPlayers`, and settings. Idempotent via `rematchGameId` on the source game. Solo rematches auto-start. Multiplayer rematches open a short lobby; each seated player **arrives** when they open the rematch page, and the game auto-starts once every named seat has arrived (`rematchArrivedSlots`).
+A new game created from a completed game that copies seats, host, `maxPlayers`, and settings. Idempotent via `rematchGameId` on the source game. Solo rematches auto-start. Multiplayer rematches open a short lobby; each seated human **arrives** when they open the rematch page, and the game auto-starts once every named human seat has arrived (`rematchArrivedSlots`). Uses shared `createRematchRouteKit` (see multiplayer-framework **Rematch**).
 
 **Game summary**:
 End-of-game recap of the winner(s) and each player's valid claim count, invalid claim count, and final score.

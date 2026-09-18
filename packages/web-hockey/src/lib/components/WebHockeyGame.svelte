@@ -9,7 +9,8 @@
         FeedbackButton,
         FeedbackDialog,
         GameInstructionsModal,
-        IconButton
+        IconButton,
+        RematchActions
     } from 'shared-ui';
     import { logger } from 'multiplayer-framework/shared';
     import {
@@ -25,7 +26,9 @@
         resolveLocalSlotIndex,
         scheduleLocalGameCheckpoint,
         loadLocalGameCheckpoint,
-        clearLocalGameCheckpoint
+        clearLocalGameCheckpoint,
+        loadGameCreator,
+        saveGameCreator
     } from '$lib/client/stores/clientStorage';
     import { WEB_HOCKEY_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
@@ -89,6 +92,10 @@
     let hudView = $state<HudScoreView>(untrack(() => buildHudView(initialState)));
     let localSlotIndex = $state<number | null>(null);
     let showResultOverlay = $state(false);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    let rematchGameId = $state<string | undefined>(undefined);
+    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
     let showInstructionsModal = $state(false);
     let showResignConfirmModal = $state(false);
     let hasResigned = $state(false);
@@ -182,6 +189,16 @@
             await GameApiClient.completeLocalGame(gameId, state);
         } catch (error) {
             logger.error('[WebHockeyGame] Failed to complete local game:', error);
+            completeInFlight = false;
+        }
+    }
+
+    /** Ensure Pages record is COMPLETED before rematch (local finish is async; room may lag). */
+    async function ensureRecordCompletedForRematch() {
+        if (latestState.phase !== 'finished') return;
+        if (playMode === 'local') {
+            completeInFlight = false;
+            await persistLocalComplete(latestState);
         }
     }
 
@@ -299,9 +316,102 @@
 
     onDestroy(() => {
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (rematchPollTimer) {
+            clearInterval(rematchPollTimer);
+            rematchPollTimer = null;
+        }
         localSession?.destroy();
         matchSession?.destroy();
         roomClient.disconnect();
+    });
+
+    async function enterRematchGame(rematchId: string) {
+        const creator = loadGameCreator(gameId);
+        const seat =
+            localSlotIndex !== null
+                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
+                : undefined;
+        if (seat && !seat.isAI) {
+            saveGameCreator(rematchId, {
+                playerId: String(seat.slotIndex),
+                playerSlotIndex: seat.slotIndex,
+                playerName: seat.name,
+                isCreator: creator?.isCreator ?? seat.slotIndex === 0
+            });
+        }
+        if (playMode !== 'local') {
+            roomClient.disconnect();
+        }
+        rematchError = null;
+        showResultOverlay = false;
+        location.assign(`/game/${rematchId}`);
+    }
+
+    async function handleRematch() {
+        if (localSlotIndex === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            await ensureRecordCompletedForRematch();
+            const result = await GameApiClient.rematch(gameId, localSlotIndex, latestState);
+            rematchGameId = result.rematchGameId;
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+            showResultOverlay = true;
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (localSlotIndex === null || rematchBusy) {
+            if (!rematchGameId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        if (!rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            await ensureRecordCompletedForRematch();
+            const result = await GameApiClient.rematch(gameId, localSlotIndex, latestState);
+            rematchGameId = result.rematchGameId;
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to join rematch';
+            showResultOverlay = true;
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    $effect(() => {
+        if (!showResultOverlay || latestState.phase !== 'finished') {
+            if (rematchPollTimer) {
+                clearInterval(rematchPollTimer);
+                rematchPollTimer = null;
+            }
+            return;
+        }
+        const poll = async () => {
+            try {
+                const data = (await GameApiClient.getGame(gameId)) as { rematchGameId?: string };
+                if (data.rematchGameId) rematchGameId = data.rematchGameId;
+            } catch {
+                /* ignore poll errors */
+            }
+        };
+        void poll();
+        rematchPollTimer = setInterval(() => void poll(), 2000);
+        return () => {
+            if (rematchPollTimer) {
+                clearInterval(rematchPollTimer);
+                rematchPollTimer = null;
+            }
+        };
     });
 
     async function confirmResign() {
@@ -390,7 +500,7 @@
 
     {#if showResultOverlay}
         <div class="result-overlay" data-testid="result-overlay">
-            <div class="result-card">
+            <div class="result-card" role="dialog" aria-label="Game result">
                 {#if latestState.endReason === 'idle_timeout'}
                     <h2>Match ended (idle)</h2>
                 {:else if latestState.endReason === 'no_humans'}
@@ -407,7 +517,26 @@
                         </li>
                     {/each}
                 </ul>
-                <button type="button" class="btn primary" data-testid="back-home" onclick={() => goto('/')}>Home</button>
+                <div class="result-actions">
+                    <RematchActions
+                        hasRematch={!!rematchGameId}
+                        {rematchBusy}
+                        {rematchError}
+                        onRematch={localSlotIndex !== null ? handleRematch : undefined}
+                        onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
+                    />
+                    <button type="button" class="btn primary" data-testid="back-home" onclick={() => goto('/')}>
+                        Home
+                    </button>
+                    <button
+                        type="button"
+                        class="btn"
+                        data-testid="result-dismiss"
+                        onclick={() => (showResultOverlay = false)}
+                    >
+                        Close
+                    </button>
+                </div>
             </div>
         </div>
     {/if}
@@ -523,5 +652,12 @@
         display: flex;
         flex-direction: column;
         gap: 0.35rem;
+    }
+    .result-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: center;
+        align-items: center;
     }
 </style>

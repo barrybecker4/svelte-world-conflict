@@ -5,7 +5,8 @@
         NameInput,
         PlayerSlotCard,
         PlayWindowBanner,
-        WaitingRoomStatusMessage
+        WaitingRoomStatusMessage,
+        REMATCH_WAITING_TEXT
     } from 'shared-ui';
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import { getWaitingRoomSlotInfo } from 'shared-ui';
@@ -52,7 +53,9 @@
     <WaitingRoomStatusMessage
         openSlotsCount={game.maxPlayers - joinedCount}
         gameId={game.gameId}
-        waitingText="The host can start early, or the game auto-starts when every seat is filled."
+        waitingText={game.rematchArrivedSlots !== undefined
+            ? REMATCH_WAITING_TEXT
+            : 'The host can start early, or the game auto-starts when every seat is filled.'}
     />
     {#if playWindowSchedule && joinedCount === 1}
         <PlayWindowBanner schedule={playWindowSchedule} variant="waiting" />

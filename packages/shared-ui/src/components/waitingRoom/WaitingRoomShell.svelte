@@ -11,6 +11,7 @@
     import { countOpenSlots, countActivePlayers, countTotalActiveSlots } from '../../utils/slotUtils';
     import { useWaitingRoomSync } from '../../composables/useWaitingRoomSync';
     import type { PendingGameLike, WaitingRoomAdapter } from '../../waitingRoom/types';
+    import { REMATCH_WAITING_TEXT } from '../../composables/useRematchNavigation.svelte';
 
     interface Props {
         gameId: string;
@@ -226,7 +227,11 @@
                     </div>
                 </div>
 
-                <WaitingRoomStatusMessage {openSlotsCount} {gameId} />
+                <WaitingRoomStatusMessage
+                    {openSlotsCount}
+                    {gameId}
+                    waitingText={game?.rematchArrivedSlots !== undefined ? REMATCH_WAITING_TEXT : undefined}
+                />
 
                 {#if playWindowSchedule && activePlayersCount === 1}
                     <PlayWindowBanner schedule={playWindowSchedule} variant="waiting" />

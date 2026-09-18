@@ -2,16 +2,28 @@
     import type { GameRecord, Player } from '$lib/game/types';
     import { pickWinners } from '$lib/game/scoring';
     import AllWordsModal from './AllWordsModal.svelte';
-    import { Button, TruncatedName } from 'shared-ui';
+    import { Button, RematchActions, TruncatedName } from 'shared-ui';
 
     interface Props {
         game: GameRecord;
         players: Player[];
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
     }
 
-    let { game, players }: Props = $props();
+    let {
+        game,
+        players,
+        rematchBusy = false,
+        rematchError = null,
+        onRematch,
+        onJoinRematch
+    }: Props = $props();
 
     let showAllWords = $state(false);
+    const hasRematch = $derived(!!game.rematchGameId);
 
     const breakdown = $derived(game.boggle.breakdown);
     const scores = $derived(game.boggle.scores);
@@ -89,6 +101,16 @@
                 {/if}
             </section>
         {/each}
+
+        <div class="rematch-row">
+            <RematchActions
+                {hasRematch}
+                {rematchBusy}
+                {rematchError}
+                {onRematch}
+                {onJoinRematch}
+            />
+        </div>
     </div>
 
     {#if allPuzzleWords && allPuzzleWords.length > 0}
@@ -192,5 +214,11 @@
         color: #71717a;
         font-size: 1rem;
         margin: 0;
+    }
+
+    .rematch-row {
+        margin-top: 1rem;
+        display: flex;
+        justify-content: center;
     }
 </style>

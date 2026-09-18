@@ -12,3 +12,4 @@ export * from './pendingDisconnectPlayerEvent';
 export * from './leavePendingGame';
 export * from './joinPendingGame';
 export * from './arenaHostStart';
+export * from './rematchRouteKit';

@@ -1,0 +1,4 @@
+import type { RequestHandler } from './$types';
+import { spaceWarRematchRoutes } from '$lib/server/rematchRoutes';
+
+export const POST: RequestHandler = spaceWarRematchRoutes.rematch as unknown as RequestHandler;

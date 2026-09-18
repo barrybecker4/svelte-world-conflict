@@ -526,15 +526,21 @@
     }
 
     async function handleJoinRematch() {
-        const rematchId = room.game?.rematchGameId;
-        if (!rematchId || rematchBusy) {
-            if (!rematchId) rematchError = 'Rematch is not ready yet';
+        if (!room.game || room.mySlotIndex === null || rematchBusy) {
+            if (!room.game?.rematchGameId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        if (!room.game.rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
             return;
         }
         rematchBusy = true;
         rematchError = null;
         try {
-            await enterRematchGame(rematchId);
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(room.mySlotIndex);
+            room.game = { ...room.game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
         } catch (e) {
             rematchError = getErrorMessage(e) || 'Failed to join rematch';
             showGameSummary = true;

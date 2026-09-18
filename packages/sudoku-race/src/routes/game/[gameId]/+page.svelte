@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
+    import { untrack } from 'svelte';
     import {
         LoadingState,
         Button,
@@ -24,7 +24,7 @@
     import { playWindows } from '$lib/config/playWindows';
     import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import GameCompleteModal from '$lib/components/GameCompleteModal.svelte';
-    import { canEditBoard, joinSudokuGame } from '$lib/client/playerSession';
+    import { canEditBoard, joinSudokuGame, saveSudokuPlayerSession } from '$lib/client/playerSession';
     import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
     import {
         clearGameNotes,
@@ -61,6 +61,10 @@
     let mistakesGlow = $state(false);
     let lastRemainingMistakes = $state<number | null>(null);
     let glowTimer: ReturnType<typeof setTimeout> | null = null;
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
+    let loadedGameId: string | null = null;
 
     const gameId = $derived($page.params.gameId as string);
 
@@ -213,11 +217,24 @@
         lastRemainingMistakes = remaining;
     });
 
+    $effect(() => {
+        const g = room.game;
+        const slot = room.mySlotIndex;
+        if (!g || room.uiPhase !== 'waiting' || slot === null) return;
+        if (g.status !== 'PENDING') return;
+        // Rematch lobbies track arrival so the puzzle starts when everyone is present.
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === g.gameId) return;
+        rematchArriveSentForGameId = g.gameId;
+        void announceRematchArrival(slot);
+    });
+
     useWaitingRoomSync({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
-        enabled: () => room.uiPhase === 'waiting' || room.uiPhase === 'playing',
+        enabled: () =>
+            room.uiPhase === 'waiting' || room.uiPhase === 'playing' || room.uiPhase === 'completed',
         pollMode: () => room.syncPollMode(),
         fetchState: () => {
             void room.loadGame({ silent: true });
@@ -226,6 +243,115 @@
             wsConnected = connected;
         }
     });
+
+    async function announceRematchArrival(slot: number) {
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.arrive(slot);
+            if (result.game) {
+                room.game = result.game;
+                if (result.game.status === 'ACTIVE' || result.started) {
+                    room.uiPhase = 'playing';
+                    playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+                }
+            }
+        } catch {
+            rematchArriveSentForGameId = null;
+            await room.loadGame({ silent: true });
+        }
+    }
+
+    function resetClientPlayState() {
+        showCompleteModal = true;
+        wasCompleted = false;
+        rematchBusy = false;
+        rematchError = null;
+        rematchArriveSentForGameId = null;
+        actionError = null;
+        starting = false;
+        selectedRow = null;
+        selectedCol = null;
+        showCandidates = false;
+        cellNotes = {};
+        showNoteModal = false;
+        mistakesGlow = false;
+        lastRemainingMistakes = null;
+        if (glowTimer) {
+            clearTimeout(glowTimer);
+            glowTimer = null;
+        }
+    }
+
+    /** Same-route navigations (/game/a → /game/b) reuse this page; force a fresh load. */
+    async function enterRematchGame(rematchId: string) {
+        const seat =
+            room.mySlotIndex !== null
+                ? room.game?.players.find(p => p.slotIndex === room.mySlotIndex)
+                : undefined;
+        const named =
+            seat?.name.trim()
+                ? seat
+                : room.game?.players.find(
+                      p =>
+                          p.name.trim() &&
+                          p.name.trim() === (room.myPlayerName ?? storage.loadPlayerName() ?? '').trim()
+                  );
+        if (named?.name.trim()) {
+            saveSudokuPlayerSession(storage, rematchId, {
+                slotIndex: named.slotIndex,
+                name: named.name
+            });
+        }
+
+        showCompleteModal = false;
+        rematchError = null;
+        await goto(`/game/${rematchId}`);
+        loadedGameId = rematchId;
+        resetClientPlayState();
+        await room.loadGame();
+    }
+
+    async function handleRematch() {
+        if (!room.game || room.mySlotIndex === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(room.mySlotIndex);
+            // Keep rematchGameId on the completed record for other clients' Join rematch UI.
+            room.game = { ...room.game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = getErrorMessage(e) || 'Failed to start rematch';
+            showCompleteModal = true;
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (!room.game || room.mySlotIndex === null || rematchBusy) {
+            if (!room.game?.rematchGameId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        if (!room.game.rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(room.mySlotIndex);
+            room.game = { ...room.game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = getErrorMessage(e) || 'Failed to join rematch';
+            showCompleteModal = true;
+        } finally {
+            rematchBusy = false;
+        }
+    }
 
     async function handleStart() {
         if (!room.game || room.mySlotIndex === null || starting) return;
@@ -425,8 +551,14 @@
         }
     }
 
-    onMount(() => {
-        void room.loadGame();
+    $effect(() => {
+        const id = gameId;
+        if (!id || id === loadedGameId) return;
+        loadedGameId = id;
+        untrack(() => {
+            resetClientPlayState();
+            void room.loadGame();
+        });
     });
 </script>
 
@@ -516,7 +648,11 @@
                                     isOpen={showCompleteModal}
                                     game={g}
                                     mySlotIndex={room.mySlotIndex}
+                                    {rematchBusy}
+                                    {rematchError}
                                     onClose={() => (showCompleteModal = false)}
+                                    onRematch={handleRematch}
+                                    onJoinRematch={g.rematchGameId ? handleJoinRematch : undefined}
                                 />
                             </div>
                         {:else}

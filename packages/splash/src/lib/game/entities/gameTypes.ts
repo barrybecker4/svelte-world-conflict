@@ -58,6 +58,7 @@ export interface PendingGameData {
     players: Player[];
     pendingConfiguration?: PendingGameConfiguration;
     createdAt: number;
+    rematchArrivedSlots?: number[];
 }
 
 /** Transient build/destroy cursor shown to other human players. */

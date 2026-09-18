@@ -1,0 +1,34 @@
+import { GameStorage } from '$lib/server/GameStorage';
+import { GameStatsService } from '$lib/server/storage/GameStatsService';
+import { handleApiError, generateGameId } from '$lib/server/api-utils';
+import { WebSocketNotifications } from '$lib/server/WebSocketNotifier';
+import { redactGameForApi } from '$lib/game/wire/redact';
+import { createRematchRecord } from '$lib/game/rematch';
+import { activateGameFromLobby } from '$lib/game/lifecycle/startFromLobby';
+import type { GameRecord } from '$lib/game/types';
+import { createRematchRouteKit } from 'multiplayer-framework/server';
+
+export const sudokuRematchRoutes = createRematchRouteKit<App.Platform, GameRecord>({
+    createStorage: platform => GameStorage.create(platform),
+    generateGameId,
+    createRematchRecord,
+    redactGame: redactGameForApi,
+    getPlayPhase: game => game.sudoku.phase,
+    activate: (game, now) => {
+        activateGameFromLobby(game, now);
+    },
+    activateInPlace: true,
+    onCreated: async ({ rematchGame, platform }) => {
+        await GameStatsService.create(platform).recordGameStarted(rematchGame);
+        if (rematchGame.status === 'PENDING') {
+            await WebSocketNotifications.lobbyGameCreated(rematchGame);
+        }
+        if (rematchGame.status === 'ACTIVE') {
+            await WebSocketNotifications.gameStarted(rematchGame);
+            await WebSocketNotifications.gameUpdate(rematchGame);
+        }
+    },
+    notifySourceUpdated: game => WebSocketNotifications.gameUpdate(game),
+    notifyRosterChange: (game, started) => WebSocketNotifications.notifyLobbyRosterChange(game, started),
+    handleError: (error, operation) => handleApiError(error, operation)
+});

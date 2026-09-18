@@ -5,6 +5,7 @@ import {
     type NamedSeatGame
 } from 'multiplayer-framework/shared';
 import type { ClientStorage } from 'multiplayer-framework/shared';
+import { namedSeatSyncPollMode } from './namedSeatSyncPollMode';
 
 export type NamedSeatGameLoadedContext<TGame extends NamedSeatGame> = {
     game: TGame;
@@ -42,10 +43,8 @@ export function useNamedSeatGameRoom<TGame extends NamedSeatGame>(options: Named
     let joining = $state(false);
     let joinError = $state<string | null>(null);
 
-    function syncPollMode(): 'waiting' | 'playing' | 'none' {
-        if (uiPhase === 'waiting') return 'waiting';
-        if (uiPhase === 'playing') return 'playing';
-        return 'none';
+    function syncPollMode() {
+        return namedSeatSyncPollMode(uiPhase);
     }
 
     async function loadGame(opts?: { silent?: boolean }) {

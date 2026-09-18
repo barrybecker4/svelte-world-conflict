@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount, tick } from 'svelte';
+    import { tick } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import { base } from '$app/paths';
@@ -13,7 +13,8 @@
         useWaitingRoomSync,
         CollapsibleSidePanel,
         GameInstructionsModal,
-        ConfirmationModal
+        ConfirmationModal,
+        REMATCH_WAITING_TEXT
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
@@ -39,10 +40,19 @@
     let aiVeryHardThinking = $state(false);
     let joining = $state(false);
     let joinError = $state<string | null>(null);
+    let starting = $state(false);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
+    let loadedGameId: string | null = null;
     let sidePanelOpen = $state(false);
     let showInstructionsModal = $state(false);
     let showResignConfirm = $state(false);
     const gameId = $derived($page.params.gameId as string);
+
+    const isHost = $derived(
+        mySlotIndex !== null && game != null && mySlotIndex === (game.hostSlotIndex ?? 0)
+    );
 
     const activeSlot = $derived.by((): number | null => {
         if (!quantumState || quantumState.winner !== null || quantumState.phase === 'completed') {
@@ -56,15 +66,21 @@
 
     function syncPollMode(): 'waiting' | 'playing' | 'none' {
         if (phase === 'waiting') return 'waiting';
-        if (phase === 'playing') return 'playing';
+        if (phase === 'playing' || phase === 'completed') return 'playing';
         return 'none';
     }
 
-    function handleWsGameUpdate(raw: QuantumTTTState & { status?: string }) {
+    function handleWsGameUpdate(raw: QuantumTTTState & { status?: string; rematchGameId?: string }) {
         if (raw && typeof raw === 'object' && 'cells' in raw) {
-            const { status: _wsStatus, ...qs } = raw as QuantumTTTState & { status?: string };
+            const { status: _wsStatus, rematchGameId, ...qs } = raw as QuantumTTTState & {
+                status?: string;
+                rematchGameId?: string;
+            };
             const newState = qs as QuantumTTTState;
             quantumState = newState;
+            if (rematchGameId && game) {
+                game = { ...game, rematchGameId };
+            }
             if (
                 phase === 'playing' &&
                 newState.winner !== null &&
@@ -81,11 +97,11 @@
         }
     }
 
-    useWaitingRoomSync<QuantumTTTState & { status?: string }>({
+    useWaitingRoomSync<QuantumTTTState & { status?: string; rematchGameId?: string }>({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
-        enabled: () => phase === 'waiting' || phase === 'playing',
+        enabled: () => phase === 'waiting' || phase === 'playing' || phase === 'completed',
         pollMode: syncPollMode,
         fetchState: () => loadGame({ silent: true }),
         onGameUpdate: handleWsGameUpdate,
@@ -320,8 +336,137 @@
         }
     }
 
-    onMount(() => {
-        loadGame();
+    function resetClientPlayState() {
+        rematchBusy = false;
+        rematchError = null;
+        rematchArriveSentForGameId = null;
+        starting = false;
+        aiBusy = false;
+        aiVeryHardThinking = false;
+        joining = false;
+        joinError = null;
+        error = null;
+    }
+
+    function persistSeatForRematch(rematchId: string) {
+        const seat =
+            mySlotIndex !== null ? game?.players.find(p => p.slotIndex === mySlotIndex) : undefined;
+        const named =
+            seat?.name.trim()
+                ? seat
+                : game?.players.find(
+                      p =>
+                          p.name.trim() &&
+                          p.name.trim() === (storage.loadPlayerName() ?? '').trim()
+                  );
+        if (named?.name.trim()) {
+            storage.saveGameCreator(rematchId, {
+                playerId: String(named.slotIndex),
+                playerSlotIndex: named.slotIndex,
+                playerName: named.name
+            });
+            storage.savePlayerName(named.name);
+        }
+    }
+
+    async function enterRematchGame(rematchId: string) {
+        persistSeatForRematch(rematchId);
+        rematchError = null;
+        await goto(`/game/${rematchId}`);
+        loadedGameId = rematchId;
+        resetClientPlayState();
+        await loadGame();
+    }
+
+    async function handleRematch() {
+        if (!game || mySlotIndex === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(mySlotIndex);
+            game = { ...game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (!game || mySlotIndex === null || rematchBusy) {
+            if (!game?.rematchGameId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        if (!game.rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(mySlotIndex);
+            game = { ...game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to join rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function announceRematchArrival(slot: number) {
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.arrive(slot);
+            if (result.game) {
+                game = result.game;
+                if (result.game.status === 'ACTIVE' || result.started) {
+                    quantumState = result.game.quantumState;
+                    phase = 'playing';
+                }
+            }
+        } catch {
+            rematchArriveSentForGameId = null;
+            await loadGame({ silent: true });
+        }
+    }
+
+    async function handleHostStart() {
+        if (!game || mySlotIndex === null) return;
+        starting = true;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.start(mySlotIndex);
+            game = result.game;
+            quantumState = result.game.quantumState;
+            phase = 'playing';
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Failed to start';
+        } finally {
+            starting = false;
+        }
+    }
+
+    $effect(() => {
+        const g = game;
+        const slot = mySlotIndex;
+        if (!g || phase !== 'waiting' || slot === null) return;
+        if (g.status !== 'PENDING') return;
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === g.gameId) return;
+        rematchArriveSentForGameId = g.gameId;
+        void announceRematchArrival(slot);
+    });
+
+    $effect(() => {
+        const id = gameId;
+        if (!id || id === loadedGameId) return;
+        loadedGameId = id;
+        resetClientPlayState();
+        void loadGame();
     });
 </script>
 
@@ -368,7 +513,9 @@
         <WaitingRoomStatusMessage
             openSlotsCount={2 - game.players.filter(p => p.name).length}
             {gameId}
-            waitingText="Waiting for the other player to join..."
+            waitingText={game.rematchArrivedSlots !== undefined
+                ? REMATCH_WAITING_TEXT
+                : 'Waiting for the other player to join...'}
         />
         {#if mySlotIndex === null && game.players.some(p => !p.name)}
             <NameInput
@@ -385,6 +532,13 @@
                 <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} {slotLabel} />
             {/each}
         </div>
+        {#if isHost && game.rematchArrivedSlots !== undefined}
+            <div class="host-actions">
+                <Button variant="primary" onclick={handleHostStart} disabled={starting}>
+                    {starting ? 'Starting…' : 'Start game'}
+                </Button>
+            </div>
+        {/if}
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && quantumState}
@@ -403,6 +557,8 @@
                     isConnected={wsConnected}
                     {isGameOver}
                     {activeSlot}
+                    {rematchBusy}
+                    {rematchError}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
                         showInstructionsModal = true;
@@ -412,6 +568,8 @@
                         showResignConfirm = true;
                     }}
                     onLeave={() => goto('/')}
+                    onRematch={handleRematch}
+                    onJoinRematch={g.rematchGameId ? handleJoinRematch : undefined}
                 />
             {/snippet}
             {#snippet main()}
@@ -492,6 +650,10 @@
         display: flex;
         gap: 1rem;
         flex-wrap: wrap;
+        justify-content: center;
+    }
+    .host-actions {
+        display: flex;
         justify-content: center;
     }
 </style>

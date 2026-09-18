@@ -1,6 +1,14 @@
 <script lang="ts">
     import { onMount, createEventDispatcher } from 'svelte';
-    import { AdBanner, ConnectionStatus, InviteLinkButton, NameInput, PlayWindowBanner, useWaitingRoomSync } from 'shared-ui';
+    import {
+        AdBanner,
+        ConnectionStatus,
+        InviteLinkButton,
+        NameInput,
+        PlayWindowBanner,
+        REMATCH_WAITING_TEXT,
+        useWaitingRoomSync
+    } from 'shared-ui';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import {
@@ -249,7 +257,12 @@
             />
 
             <div class="status-message">
-                {#if openSlots > 0}
+                {#if game?.rematchArrivedSlots !== undefined}
+                    <p>{REMATCH_WAITING_TEXT}</p>
+                    {#if isCreator}
+                        <p class="share-hint">The host can also start early.</p>
+                    {/if}
+                {:else if openSlots > 0}
                     <p>⏳ Waiting for {openSlots} more player{openSlots !== 1 ? 's' : ''}...</p>
                     <p class="share-hint">
                         Invite friends (game <strong>{gameId}</strong>):
@@ -268,9 +281,13 @@
         </div>
 
         <footer>
-            {#if isCreator && openSlots > 0}
+            {#if isCreator && (openSlots > 0 || game?.rematchArrivedSlots !== undefined)}
                 <button class="start-btn" data-testid="start-game-btn" on:click={handleStartGame} disabled={loading}>
-                    {loading ? 'Starting...' : 'Start Anyway'}
+                    {loading
+                        ? 'Starting...'
+                        : openSlots > 0
+                          ? 'Start Anyway'
+                          : 'Start Game'}
                 </button>
             {/if}
             <button class="leave-btn" on:click={handleLeaveGame}> Leave Game </button>

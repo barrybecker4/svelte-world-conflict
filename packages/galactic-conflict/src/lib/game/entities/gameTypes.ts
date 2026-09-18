@@ -287,6 +287,8 @@ export interface PendingGameData {
     gameType?: string;
     players: Array<{ slotIndex: number; name: string }>;
     pendingConfiguration?: PendingGameConfiguration;
+    /** Present on rematch lobbies; WaitingRoomShell / status uses this for rematch copy. */
+    rematchArrivedSlots?: number[];
 }
 
 // ==================== STATE DELTA (legacy helpers) ====================

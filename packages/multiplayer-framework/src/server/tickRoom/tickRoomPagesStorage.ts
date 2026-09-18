@@ -62,11 +62,28 @@ export function mergeTickRoomLoadRecords<TRecord extends TickRoomPagesGameRecord
         return kvRecord;
     }
 
+    if (remoteRecord?.status === 'COMPLETED') {
+        return remoteRecord;
+    }
+
+    // Prefer in-sim finished ACTIVE (room may still be ACTIVE until finishGame persists COMPLETED).
+    const finishedActive = [roomRecord, remoteRecord, kvRecord].find(
+        r =>
+            r?.status === 'ACTIVE' &&
+            r.gameState &&
+            typeof r.gameState === 'object' &&
+            'phase' in r.gameState &&
+            (r.gameState as { phase?: string }).phase === 'finished'
+    );
+    if (finishedActive) {
+        return finishedActive;
+    }
+
     if (roomRecord?.status === 'ACTIVE') {
         return roomRecord;
     }
 
-    if (remoteRecord?.status === 'ACTIVE' || remoteRecord?.status === 'COMPLETED') {
+    if (remoteRecord?.status === 'ACTIVE') {
         return remoteRecord;
     }
 

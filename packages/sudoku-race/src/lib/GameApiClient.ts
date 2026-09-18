@@ -5,7 +5,9 @@ import {
     fetchOpenGames,
     postNamedSeatJoin,
     postJsonRejectingConflict,
-    postNamedSeatStart
+    postNamedSeatStart,
+    postRematch,
+    postRematchArrive
 } from 'multiplayer-framework/shared';
 
 export interface CreateGameResponse {
@@ -17,6 +19,12 @@ export interface CreateGameResponse {
 
 export interface OpenGamesResponse {
     games: OpenGameInfo[];
+}
+
+export interface RematchResponse {
+    rematchGameId: string;
+    game: GameRecord;
+    created: boolean;
 }
 
 export class GameApiClient {
@@ -72,5 +80,13 @@ export class GameApiClient {
         reason?: string;
     }> {
         return postJsonRejectingConflict(`/api/game/${this.gameId}/set-cell`, body, 'set cell');
+    }
+
+    async rematch(playerSlotIndex: number): Promise<RematchResponse> {
+        return postRematch(this.gameId, playerSlotIndex);
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean; game: GameRecord }> {
+        return postRematchArrive(this.gameId, playerSlotIndex);
     }
 }

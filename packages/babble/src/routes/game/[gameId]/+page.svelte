@@ -197,7 +197,8 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
-        enabled: () => room.uiPhase === 'waiting' || room.uiPhase === 'playing',
+        enabled: () =>
+            room.uiPhase === 'waiting' || room.uiPhase === 'playing' || room.uiPhase === 'completed',
         pollMode: () => room.syncPollMode(),
         fetchState: () => {
             void room.loadGame({ silent: true });

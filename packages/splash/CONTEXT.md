@@ -34,6 +34,7 @@
 - Particle contact keeps soup at ~1-cell rest spacing so piles occupy volume and overflow (Jp-based Tait pressure does not see packing density). Side gutters use the same rest. A wall window next to a packed gutter flows into the emptier room; seepage still pulls a full basin into an empty gutter. Open basins are not vacuumed into the gutter. Only a floor that seals continuously to a gutter is blocked underneath, so a thick wall lip or staircase is not treated as a sealed crawlspace.
 - **MPM modules**: MLS-MPM loop in `SplashSim.ts`; Occupancy under `mpm/occupancy/` (`grid`, `flow`, `collide`, `overflowSpill`, `overflowSeepage`); emit/drain in `emitDrain.ts`; particle contact in `particleContact.ts`.
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO.
+- **Rematch**: Sibling game from a COMPLETED match copying seats and settings. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start.
 - **ACTIVE `local`**: browser runs `reduceSplash` at 10 Hz; no SplashRoom. Finish via `POST /api/game/:id/complete`.
 - **ACTIVE `room`**: SplashRoom DO ticks at 10 Hz; room WebSocket for input/sync.
 - Package: `packages/splash`

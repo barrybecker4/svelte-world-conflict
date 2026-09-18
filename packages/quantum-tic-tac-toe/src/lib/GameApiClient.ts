@@ -4,8 +4,17 @@ import {
     fetchGameById,
     fetchOpenGames,
     postNamedSeatJoin,
-    postJson
+    postNamedSeatStart,
+    postJson,
+    postRematch,
+    postRematchArrive
 } from 'multiplayer-framework/shared';
+
+export type RematchResponse = {
+    rematchGameId: string;
+    game: GameRecord;
+    created: boolean;
+};
 
 export type CreateGameSeat =
     | { kind: 'human'; name: string }
@@ -73,5 +82,17 @@ export class GameApiClient {
 
     async resign(playerSlotIndex: number): Promise<{ gameState: QuantumTTTState; status: string }> {
         return postJson(`/api/game/${this.gameId}/resign`, { playerSlotIndex }, 'resign');
+    }
+
+    async start(playerSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {
+        return postNamedSeatStart(this.gameId, playerSlotIndex);
+    }
+
+    async rematch(playerSlotIndex: number): Promise<RematchResponse> {
+        return postRematch(this.gameId, playerSlotIndex);
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean; game: GameRecord }> {
+        return postRematchArrive(this.gameId, playerSlotIndex);
     }
 }

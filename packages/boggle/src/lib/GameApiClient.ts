@@ -5,7 +5,9 @@ import {
     fetchOpenGames,
     postNamedSeatJoin,
     postJsonRejectingConflict,
-    postNamedSeatStart
+    postNamedSeatStart,
+    postRematch,
+    postRematchArrive
 } from 'multiplayer-framework/shared';
 
 export interface CreateGameResponse {
@@ -24,6 +26,12 @@ export interface AddWordResponse {
     reason?: string;
     word?: string;
     game?: GameRecord;
+}
+
+export interface RematchResponse {
+    rematchGameId: string;
+    game: GameRecord;
+    created: boolean;
 }
 
 export class GameApiClient {
@@ -62,5 +70,13 @@ export class GameApiClient {
 
     async addWord(body: { playerSlotIndex: number; word: string }): Promise<AddWordResponse> {
         return postJsonRejectingConflict(`/api/game/${this.gameId}/add-word`, body, 'add word');
+    }
+
+    async rematch(playerSlotIndex: number): Promise<RematchResponse> {
+        return postRematch(this.gameId, playerSlotIndex);
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean; game: GameRecord }> {
+        return postRematchArrive(this.gameId, playerSlotIndex);
     }
 }

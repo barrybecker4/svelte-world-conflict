@@ -12,4 +12,8 @@ export interface GameRecord {
     /** ACTIVE: `local` = browser sim (no SnakeRoom); `room` = Tick Room DO. */
     playMode?: SnakePlayMode;
     pendingConfiguration?: PendingGameConfiguration;
+    /** Sibling rematch game id; set on the COMPLETED source. */
+    rematchGameId?: string;
+    /** Human seats that opened a rematch lobby. */
+    rematchArrivedSlots?: number[];
 }

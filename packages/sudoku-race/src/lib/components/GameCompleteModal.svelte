@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, Modal, TruncatedName } from 'shared-ui';
+    import { Button, Modal, RematchActions, TruncatedName } from 'shared-ui';
     import type { GameRecord, Player } from '$lib/game/types';
     import SudokuGrid from './SudokuGrid.svelte';
     import { formatElapsedMs } from '$lib/formatElapsed';
@@ -11,10 +11,25 @@
         isOpen: boolean;
         game: GameRecord;
         mySlotIndex: number | null;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
         onClose: () => void;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
     }
 
-    let { isOpen, game, mySlotIndex, onClose }: Props = $props();
+    let {
+        isOpen,
+        game,
+        mySlotIndex,
+        rematchBusy = false,
+        rematchError = null,
+        onClose,
+        onRematch,
+        onJoinRematch
+    }: Props = $props();
+
+    const hasRematch = $derived(!!game.rematchGameId);
 
     const s = $derived(game.sudoku);
     const isCompetitive = $derived(s.settings.playMode === 'competitive');
@@ -230,11 +245,28 @@
     </div>
 
     {#snippet footer()}
-        <Button variant="primary" onclick={onClose} data-testid="dismiss-complete-modal">Continue</Button>
+        <div class="complete-footer">
+            <RematchActions
+                {hasRematch}
+                {rematchBusy}
+                {rematchError}
+                {onRematch}
+                {onJoinRematch}
+            />
+            <Button variant="primary" onclick={onClose} data-testid="dismiss-complete-modal">Continue</Button>
+        </div>
     {/snippet}
 </Modal>
 
 <style>
+    .complete-footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        justify-content: center;
+        align-items: center;
+    }
+
     .complete-modal {
         display: flex;
         flex-direction: column;

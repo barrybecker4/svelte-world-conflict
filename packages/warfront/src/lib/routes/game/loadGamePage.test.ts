@@ -28,7 +28,28 @@ describe('parseGetGameResponse', () => {
                 gameId: 'wf_1',
                 players: [{ slotIndex: 0, name: 'Host' }],
                 pendingConfiguration: undefined,
-                createdAt: undefined
+                createdAt: undefined,
+                rematchArrivedSlots: undefined
+            }
+        });
+    });
+
+    it('preserves rematchArrivedSlots on PENDING rematch lobbies', () => {
+        const data = {
+            status: 'PENDING',
+            gameId: 'wf_rematch',
+            players: [{ slotIndex: 0, name: 'Host' }],
+            rematchArrivedSlots: []
+        } as GetGameResponse;
+        expect(parseGetGameResponse('wf_rematch', data)).toEqual({
+            kind: 'pending',
+            pending: {
+                status: 'PENDING',
+                gameId: 'wf_rematch',
+                players: [{ slotIndex: 0, name: 'Host' }],
+                pendingConfiguration: undefined,
+                createdAt: undefined,
+                rematchArrivedSlots: []
             }
         });
     });

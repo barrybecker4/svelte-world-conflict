@@ -23,7 +23,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 gameId: gameRecord.gameId,
                 players: gameRecord.players,
                 pendingConfiguration: gameRecord.pendingConfiguration,
-                createdAt: gameRecord.createdAt
+                createdAt: gameRecord.createdAt,
+                rematchArrivedSlots: gameRecord.rematchArrivedSlots
             });
         }
 
@@ -36,7 +37,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             status: gameRecord.status,
             gameId: gameRecord.gameId,
             gameState: gameRecord.gameState,
-            playMode: gameRecord.playMode ?? 'room'
+            playMode: gameRecord.playMode ?? 'room',
+            rematchGameId: gameRecord.rematchGameId
         });
     } catch (error) {
         return handleApiError(error, 'loading game');

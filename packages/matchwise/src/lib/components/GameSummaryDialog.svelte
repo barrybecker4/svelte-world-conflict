@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Button, Modal } from 'shared-ui';
+    import { Button, Modal, RematchActions } from 'shared-ui';
     import type { GameRecord } from '$lib/game/types';
     import { buildGameSummaryRows, formatWinnerHeadline } from '$lib/game/gameSummary';
 
@@ -78,32 +78,14 @@
             </table>
         </div>
 
-        {#if rematchError}
-            <p class="rematch-error" role="alert">{rematchError}</p>
-        {/if}
-
         <div class="actions">
-            {#if hasRematch && onJoinRematch}
-                <Button
-                    variant="primary"
-                    size="md"
-                    onclick={onJoinRematch}
-                    disabled={rematchBusy}
-                    data-testid="game-summary-join-rematch"
-                >
-                    {rematchBusy ? 'Joining…' : 'Join rematch'}
-                </Button>
-            {:else if onRematch}
-                <Button
-                    variant="primary"
-                    size="md"
-                    onclick={onRematch}
-                    disabled={rematchBusy}
-                    data-testid="game-summary-rematch"
-                >
-                    {rematchBusy ? 'Starting…' : 'Rematch'}
-                </Button>
-            {/if}
+            <RematchActions
+                {hasRematch}
+                {rematchBusy}
+                {rematchError}
+                {onRematch}
+                {onJoinRematch}
+            />
             {#if onHome}
                 <Button variant="secondary" size="md" onclick={onHome} data-testid="game-summary-home">
                     Home
@@ -214,17 +196,11 @@
         padding: 0.1rem 0.35rem;
     }
 
-    .rematch-error {
-        margin: 0;
-        text-align: center;
-        color: #f87171;
-        font-size: 0.875rem;
-    }
-
     .actions {
         display: flex;
         flex-wrap: wrap;
         gap: 0.6rem;
         justify-content: center;
+        align-items: center;
     }
 </style>

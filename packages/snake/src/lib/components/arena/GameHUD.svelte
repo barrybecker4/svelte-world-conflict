@@ -2,14 +2,31 @@
     import type { SnakeState } from '$lib/game/entities/gameTypes';
     import { lengthInWidths } from '$lib/game/settings/resolveSettings';
     import { buildLeaderboard } from '$lib/game/ui/leaderboard';
+    import { RematchActions } from 'shared-ui';
 
     interface Props {
         state: SnakeState;
         localSlotIndex?: number | null;
         showResultOverlay?: boolean;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        hasRematch?: boolean;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
+        onHome?: () => void;
     }
 
-    let { state, localSlotIndex = null, showResultOverlay = $bindable(false) }: Props = $props();
+    let {
+        state,
+        localSlotIndex = null,
+        showResultOverlay = $bindable(false),
+        rematchBusy = false,
+        rematchError = null,
+        hasRematch = false,
+        onRematch,
+        onJoinRematch,
+        onHome
+    }: Props = $props();
 
     const winners = $derived(
         (state.matchWinnerIds ?? [])
@@ -20,6 +37,10 @@
     const thickness = $derived(state.gameplaySettings.snakeThickness);
     const standings = $derived(buildLeaderboard(state));
     const winnerSlots = $derived(new Set(state.matchWinnerIds ?? []));
+
+    function dismiss() {
+        showResultOverlay = false;
+    }
 </script>
 
 <div class="hud" data-testid="game-hud">
@@ -58,15 +79,15 @@
 </div>
 
 {#if state.phase === 'finished' && showResultOverlay}
-    <div
-        class="overlay"
-        role="button"
-        tabindex="0"
-        aria-label="Dismiss result"
-        onclick={() => (showResultOverlay = false)}
-        onkeydown={e => (e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null)}
-    >
-        <div class="result-card" data-testid="match-result-dialog">
+    <div class="overlay" role="presentation">
+        <div
+            class="result-card"
+            data-testid="match-result-dialog"
+            role="dialog"
+            aria-label="Game result"
+            onclick={e => e.stopPropagation()}
+            onkeydown={e => e.stopPropagation()}
+        >
             {#if state.endReason === 'idle_timeout'}
                 <h2>Game ended — players were idle</h2>
             {:else if winners.length === 1}
@@ -88,7 +109,23 @@
                 {/each}
             </ol>
 
-            <p class="dismiss-hint">Tap anywhere to dismiss</p>
+            <div class="actions">
+                <RematchActions
+                    {hasRematch}
+                    {rematchBusy}
+                    {rematchError}
+                    {onRematch}
+                    {onJoinRematch}
+                />
+                {#if onHome}
+                    <button type="button" class="secondary-btn" data-testid="result-home" onclick={onHome}>
+                        Home
+                    </button>
+                {/if}
+                <button type="button" class="secondary-btn" data-testid="result-dismiss" onclick={dismiss}>
+                    Close
+                </button>
+            </div>
         </div>
     </div>
 {/if}
@@ -176,7 +213,6 @@
         align-items: center;
         justify-content: center;
         z-index: 50;
-        cursor: pointer;
     }
     .result-card {
         background: #1e293b;
@@ -239,9 +275,23 @@
         color: var(--game-accent-primary, #4ade80);
         white-space: nowrap;
     }
-    .dismiss-hint {
-        color: #6b7280;
-        font-size: 0.8rem;
-        margin: 0;
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: center;
+        align-items: center;
+    }
+    .secondary-btn {
+        background: transparent;
+        border: 1px solid #64748b;
+        color: #e2e8f0;
+        border-radius: 0.5rem;
+        padding: 0.5rem 1rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .secondary-btn:hover {
+        border-color: #94a3b8;
     }
 </style>

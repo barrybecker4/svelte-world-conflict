@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Modal } from 'shared-ui';
+    import { Button, Modal, RematchActions } from 'shared-ui';
     import { useDraggableModal } from 'shared-ui';
     import type { GalacticGameStateData } from '$lib/game/entities/gameTypes';
 
@@ -7,10 +7,25 @@
         isOpen: boolean;
         gameState: GalacticGameStateData;
         currentPlayerId: number | null;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        hasRematch?: boolean;
         onclose: () => void;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
     }
 
-    let { isOpen, gameState, currentPlayerId, onclose }: Props = $props();
+    let {
+        isOpen,
+        gameState,
+        currentPlayerId,
+        rematchBusy = false,
+        rematchError = null,
+        hasRematch = false,
+        onclose,
+        onRematch,
+        onJoinRematch
+    }: Props = $props();
 
     let modalWrapper = $state<HTMLDivElement | undefined>(undefined);
 
@@ -76,6 +91,19 @@
                 has conquered the galaxy!
             </p>
         {/if}
+
+        <div class="actions">
+            <RematchActions
+                {hasRematch}
+                {rematchBusy}
+                {rematchError}
+                {onRematch}
+                {onJoinRematch}
+            />
+            <Button variant="ghost" size="md" onclick={onclose} data-testid="game-result-close">
+                Close
+            </Button>
+        </div>
     </div>
 </Modal>
 
@@ -206,5 +234,13 @@
     .winner-name {
         font-weight: bold;
         text-shadow: 0 0 8px currentColor;
+    }
+
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 1.25rem;
     }
 </style>

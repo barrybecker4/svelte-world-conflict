@@ -33,3 +33,6 @@ _Avoid_: standings
 **Answer key**:
 The complete list of dictionary-valid words formable on the **Board**, revealed after the **Round** ends.
 _Avoid_: solution list, cheat sheet
+
+**Rematch**:
+A new game created from a completed game that copies seats, host, `maxPlayers`, round duration, and board size. Idempotent via `rematchGameId` on the source game. Solo rematches auto-start. Multiplayer rematches open a short lobby; each seated human **arrives** when they open the rematch page, and the game auto-starts once every named human seat has arrived (`rematchArrivedSlots`). The results screen offers rematch as soon as scores are revealed (`ACTIVE` + `RESULTS` is promoted to COMPLETED). Other players see **Join rematch** once `rematchGameId` is set; clients stay subscribed through COMPLETED so that link arrives. Uses shared `createRematchRouteKit` (see multiplayer-framework **Rematch**).

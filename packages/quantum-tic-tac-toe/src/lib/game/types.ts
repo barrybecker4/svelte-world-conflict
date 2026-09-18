@@ -80,6 +80,13 @@ export interface GameRecord {
     hostSlotIndex?: 0 | 1;
     /** Set when the game ended by resignation (opponent wins). */
     endReason?: GameEndReason;
+    /** Sibling game created for rematch; set on the completed source game. */
+    rematchGameId?: string;
+    /**
+     * Seated slots that have entered a rematch lobby.
+     * When every named human seat has arrived, the rematch auto-starts.
+     */
+    rematchArrivedSlots?: number[];
 }
 
 export interface OpenGameInfo {

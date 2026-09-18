@@ -1,19 +1,32 @@
 <script lang="ts">
     import type { SplashState } from '$lib/game/entities/gameTypes';
     import { formatCountdownText, formatMatchClock } from '$lib/client/gameSession/splashSession';
+    import { RematchActions } from 'shared-ui';
 
     interface Props {
         gameState: SplashState;
         localSlotIndex: number | null;
         countdownText?: string;
         showResultOverlay?: boolean;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        hasRematch?: boolean;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
+        onHome?: () => void;
     }
 
     let {
         gameState,
         localSlotIndex: _localSlotIndex,
         countdownText = '',
-        showResultOverlay = $bindable(false)
+        showResultOverlay = $bindable(false),
+        rematchBusy = false,
+        rematchError = null,
+        hasRematch = false,
+        onRematch,
+        onJoinRematch,
+        onHome
     }: Props = $props();
 
     // Refresh clock ~4 Hz while mounted
@@ -41,6 +54,10 @@
         if (winners.length === 1) return `${winners[0]!.name} wins!`;
         return `${winners.map(w => w.name).join(' & ')} tie!`;
     });
+
+    function dismiss() {
+        showResultOverlay = false;
+    }
 </script>
 
 <div class="hud-layer" data-testid="game-hud">
@@ -60,18 +77,32 @@
     </div>
 
     {#if gameState.phase === 'finished' && showResultOverlay}
-        <div
-            class="result-overlay"
-            role="button"
-            tabindex="0"
-            aria-label="Dismiss result"
-            data-testid="result-overlay"
-            onclick={() => (showResultOverlay = false)}
-            onkeydown={e => (e.key === 'Enter' || e.key === ' ' ? (showResultOverlay = false) : null)}
-        >
-            <div class="result-card">
+        <div class="result-overlay" role="presentation" data-testid="result-overlay">
+            <div
+                class="result-card"
+                role="dialog"
+                aria-label="Game result"
+                onclick={e => e.stopPropagation()}
+                onkeydown={e => e.stopPropagation()}
+            >
                 <h2 data-testid="winner-banner">{winnerLabel}</h2>
-                <p class="dismiss-hint">Click anywhere to dismiss</p>
+                <div class="actions">
+                    <RematchActions
+                        {hasRematch}
+                        {rematchBusy}
+                        {rematchError}
+                        {onRematch}
+                        {onJoinRematch}
+                    />
+                    {#if onHome}
+                        <button type="button" class="secondary-btn" data-testid="result-home" onclick={onHome}>
+                            Home
+                        </button>
+                    {/if}
+                    <button type="button" class="secondary-btn" data-testid="result-dismiss" onclick={dismiss}>
+                        Close
+                    </button>
+                </div>
             </div>
         </div>
     {/if}
@@ -129,7 +160,6 @@
         align-items: center;
         justify-content: center;
         background: rgba(0, 0, 0, 0.6);
-        cursor: pointer;
         pointer-events: auto;
         animation: result-fade-in 0.25s ease;
     }
@@ -141,16 +171,31 @@
         text-align: center;
         box-shadow: 0 0 40px var(--game-accent-glow);
         animation: result-pop-in 0.35s ease;
+        max-width: min(24rem, calc(100vw - 2rem));
     }
     .result-card h2 {
         color: var(--game-accent);
         font-size: 1.75rem;
-        margin: 0 0 0.75rem;
+        margin: 0 0 1rem;
     }
-    .dismiss-hint {
-        color: #6b7280;
-        font-size: 0.8rem;
-        margin: 0;
+    .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: center;
+        align-items: center;
+    }
+    .secondary-btn {
+        background: transparent;
+        border: 1px solid #64748b;
+        color: #e2e8f0;
+        border-radius: 0.5rem;
+        padding: 0.5rem 1rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .secondary-btn:hover {
+        border-color: #94a3b8;
     }
     @keyframes result-fade-in {
         from {

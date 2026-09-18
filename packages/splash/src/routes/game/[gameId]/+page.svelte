@@ -7,6 +7,8 @@
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import type { SplashState, PendingGameData } from '$lib/game/entities/gameTypes';
     import type { SplashPlayMode } from '$lib/game/playMode';
+    import { GameApiClient } from '$lib/client/api/GameApiClient';
+    import { loadGameCreator } from '$lib/client/storage/clientStorage';
 
     type GameApiResponse =
         | PendingGameData
@@ -15,6 +17,7 @@
               gameId: string;
               gameState: SplashState;
               playMode?: SplashPlayMode;
+              rematchGameId?: string;
           }
         | { error: string };
 
@@ -24,6 +27,7 @@
     let pendingGame = $state<PendingGameData | null>(null);
     let loading = $state(true);
     let error = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
 
     onMount(() => {
         loadGame();
@@ -68,6 +72,26 @@
             loading = false;
         }
     }
+
+    $effect(() => {
+        const g = pendingGame;
+        const id = gameId;
+        if (!g || !id || g.status !== 'PENDING') return;
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === id) return;
+        const creator = loadGameCreator(id);
+        if (creator == null || typeof creator.playerSlotIndex !== 'number') return;
+        rematchArriveSentForGameId = id;
+        void GameApiClient.arrive(id, creator.playerSlotIndex)
+            .then(result => {
+                if (result.started) {
+                    void loadGame({ showLoading: false });
+                }
+            })
+            .catch(() => {
+                rematchArriveSentForGameId = null;
+            });
+    });
 </script>
 
 <svelte:head>

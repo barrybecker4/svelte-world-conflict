@@ -43,7 +43,8 @@
     import {
         canSubmitWords,
         isWordEntryClosedError,
-        joinBoggleGame
+        joinBoggleGame,
+        saveBogglePlayerSession
     } from '$lib/client/playerSession';
     import { getErrorMessage } from '$lib/errorMessage';
 
@@ -55,6 +56,10 @@
     let wordDraft = $state('');
     let boardPath = $state<BoardCell[]>([]);
     let starting = $state(false);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
+    let loadedGameId: string | null = null;
 
     let tickId: ReturnType<typeof setInterval> | null = null;
     let countdownSoundState: CountdownSoundState = INITIAL_COUNTDOWN_SOUND_STATE;
@@ -100,7 +105,8 @@
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (room.mySlotIndex !== null ? String(room.mySlotIndex) : undefined),
-        enabled: () => room.uiPhase === 'waiting' || room.uiPhase === 'playing',
+        enabled: () =>
+            room.uiPhase === 'waiting' || room.uiPhase === 'playing' || room.uiPhase === 'completed',
         pollMode: () => room.syncPollMode(),
         fetchState: () => {
             void room.loadGame({ silent: true });
@@ -121,6 +127,104 @@
             room.error = getErrorMessage(e) || 'Failed to start';
         } finally {
             starting = false;
+        }
+    }
+
+    function resetClientPlayState() {
+        rematchBusy = false;
+        rematchError = null;
+        rematchArriveSentForGameId = null;
+        wordError = null;
+        wordDraft = '';
+        boardPath = [];
+        starting = false;
+        showQuitConfirm = false;
+        countdownSoundState = INITIAL_COUNTDOWN_SOUND_STATE;
+        phaseExpiryFlags = { timerExpiredScheduled: false, resultsExpiredScheduled: false };
+    }
+
+    /** Same-route navigations (/game/a → /game/b) reuse this page; force a fresh load. */
+    async function enterRematchGame(rematchId: string) {
+        const seat =
+            room.mySlotIndex !== null
+                ? room.game?.players.find(p => p.slotIndex === room.mySlotIndex)
+                : undefined;
+        const named =
+            seat?.name.trim()
+                ? seat
+                : room.game?.players.find(
+                      p =>
+                          p.name.trim() &&
+                          p.name.trim() === (room.myPlayerName ?? storage.loadPlayerName() ?? '').trim()
+                  );
+        if (named?.name.trim()) {
+            saveBogglePlayerSession(storage, rematchId, {
+                slotIndex: named.slotIndex,
+                name: named.name
+            });
+        }
+
+        rematchError = null;
+        await goto(`/game/${rematchId}`);
+        loadedGameId = rematchId;
+        resetClientPlayState();
+        await room.loadGame();
+    }
+
+    async function handleRematch() {
+        if (!room.game || room.mySlotIndex === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(room.mySlotIndex);
+            // Keep rematchGameId on the completed record for other clients' Join rematch UI.
+            room.game = { ...room.game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = getErrorMessage(e) || 'Failed to start rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (!room.game || room.mySlotIndex === null || rematchBusy) {
+            if (!room.game?.rematchGameId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        if (!room.game.rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(room.mySlotIndex);
+            room.game = { ...room.game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = getErrorMessage(e) || 'Failed to join rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function announceRematchArrival(slot: number) {
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.arrive(slot);
+            if (result.game) {
+                room.game = result.game;
+                if (result.game.status === 'ACTIVE' || result.started) {
+                    room.uiPhase = 'playing';
+                    playSoundSafe(audioSystem, SOUNDS.GAME_STARTED);
+                }
+            }
+        } catch {
+            rematchArriveSentForGameId = null;
+            await room.loadGame({ silent: true });
         }
     }
 
@@ -217,8 +321,27 @@
         }
     });
 
-    onMount(() => {
+    $effect(() => {
+        const g = room.game;
+        const slot = room.mySlotIndex;
+        if (!g || room.uiPhase !== 'waiting' || slot === null) return;
+        if (g.status !== 'PENDING') return;
+        // Rematch lobbies track arrival so the table starts when everyone is present.
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === g.gameId) return;
+        rematchArriveSentForGameId = g.gameId;
+        void announceRematchArrival(slot);
+    });
+
+    $effect(() => {
+        const id = gameId;
+        if (!id || id === loadedGameId) return;
+        loadedGameId = id;
+        resetClientPlayState();
         void room.loadGame();
+    });
+
+    onMount(() => {
         tickId = setInterval(() => tick++, 1000);
     });
 
@@ -266,6 +389,10 @@
                     {tick}
                     isConnected={wsConnected}
                     {isGameOver}
+                    rematchBusy={rematchBusy}
+                    rematchError={rematchError}
+                    onRematch={handleRematch}
+                    onJoinRematch={g.rematchGameId ? handleJoinRematch : undefined}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
                         showInstructionsModal = true;
@@ -314,7 +441,14 @@
                         {/if}
 
                         {#if isGameOver}
-                            <BoggleResults game={g} players={g.players} />
+                            <BoggleResults
+                                game={g}
+                                players={g.players}
+                                {rematchBusy}
+                                {rematchError}
+                                onRematch={handleRematch}
+                                onJoinRematch={g.rematchGameId ? handleJoinRematch : undefined}
+                            />
                         {/if}
                     </div>
                 </div>

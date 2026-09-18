@@ -21,6 +21,11 @@
         onLeave?: (() => void) | null;
         onShowInstructions?: (() => void) | null;
         hasResigned?: boolean;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        hasRematch?: boolean;
+        onRematch?: (() => void) | null;
+        onJoinRematch?: (() => void) | null;
     }
 
     let {
@@ -31,7 +36,12 @@
         onResign = null,
         onLeave = null,
         onShowInstructions = null,
-        hasResigned = false
+        hasResigned = false,
+        rematchBusy = false,
+        rematchError = null,
+        hasRematch = false,
+        onRematch = null,
+        onJoinRematch = null
     }: Props = $props();
 
     // Use the store directly for reactive connection status
@@ -214,6 +224,11 @@
     isOpen={showGameResultDialog}
     {gameState}
     {currentPlayerId}
+    {rematchBusy}
+    {rematchError}
+    {hasRematch}
+    onRematch={onRematch ?? undefined}
+    onJoinRematch={onJoinRematch ?? undefined}
     onclose={() => (resultDialogDismissed = true)}
 />
 

@@ -100,6 +100,38 @@ describe('mergeTickRoomLoadRecords', () => {
         expect(mergeTickRoomLoadRecords(kv, remote, null, false)).toEqual(remote);
     });
 
+    it('prefers finished ACTIVE room over playing Shared ACTIVE', () => {
+        const remote: TestRecord = {
+            gameId: '1',
+            status: 'ACTIVE',
+            lastUpdateAt: 5,
+            gameState: { phase: 'playing' }
+        };
+        const room: TestRecord = {
+            gameId: '1',
+            status: 'ACTIVE',
+            lastUpdateAt: 9,
+            gameState: { phase: 'finished' }
+        };
+        expect(mergeTickRoomLoadRecords(null, remote, room, false)).toEqual(room);
+    });
+
+    it('prefers remote COMPLETED over room ACTIVE', () => {
+        const remote: TestRecord = {
+            gameId: '1',
+            status: 'COMPLETED',
+            lastUpdateAt: 8,
+            gameState: { phase: 'finished' }
+        };
+        const room: TestRecord = {
+            gameId: '1',
+            status: 'ACTIVE',
+            lastUpdateAt: 9,
+            gameState: { phase: 'playing' }
+        };
+        expect(mergeTickRoomLoadRecords(null, remote, room, false)).toEqual(remote);
+    });
+
     it('prefers newer PENDING from remote over stale KV', () => {
         const kv: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 1 };
         const remote: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 20 };

@@ -62,6 +62,9 @@ _Avoid_: resupply (when you mean the game event)
 Risk-style random losses applied during **Battle** resolution.
 _Avoid_: combat roll (in player-facing text)
 
+**Rematch**:
+Sibling game from a COMPLETED match that copies seats and create-time settings (`neutralPlanetCount`, `armadaSpeed`, `gameDuration`, `productionRate`, etc.). Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId` on the source. Solo / single-human rematches auto-start; multi-human rematches stay PENDING until each human **arrives** (`rematchArrivedSlots`) or the host starts. Uses shared `createRematchRouteKit` (see multiplayer-framework **Rematch**).
+
 ## Action-sync (real-time play)
 
 **Action**:

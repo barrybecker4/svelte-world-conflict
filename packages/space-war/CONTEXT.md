@@ -15,6 +15,12 @@
 - Ships respawn after configurable delay (2–10s) at planet-free locations.
 - World wraps at 6000×5000 px; each client sees a viewport centered on their ship.
 
+## Language
+
+| Term | Meaning |
+| ---- | ------- |
+| **Rematch** | Sibling game from a COMPLETED match copying seats and settings. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start. |
+
 ## Technical
 
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO (`resolveTickRoomPlayMode` / **Local Tick Session**).

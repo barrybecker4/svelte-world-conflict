@@ -17,7 +17,7 @@
     import { SpaceWarSyncClient, cloneGameState } from '$lib/client/sync/SpaceWarSyncClient';
     import { InputHandler } from '$lib/client/input/InputHandler';
     import { shouldApplyControlWhileDisabled } from '$lib/client/input/controlSubmit';
-    import { loadGameCreator, loadGameConfiguration } from '$lib/client/stores/clientStorage';
+    import { loadGameCreator, loadGameConfiguration, saveGameCreator } from '$lib/client/stores/clientStorage';
     import { SPACE_WAR_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { VERSION } from '$lib/version';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
@@ -84,6 +84,10 @@
     let rafId: number | null = null;
     let localSlotIndex = $state<number | null>(null);
     let showResultOverlay = $state(false);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    let rematchGameId = $state<string | undefined>(undefined);
+    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
     let showResignConfirmModal = $state(false);
     let showInstructionsModal = $state(false);
     let hasResigned = $state(false);
@@ -150,6 +154,16 @@
             await GameApiClient.completeLocalGame(gameId, state);
         } catch (error) {
             logger.error('[SpaceWarGame] Failed to complete local game:', error);
+            completeInFlight = false;
+        }
+    }
+
+    /** Ensure Pages record is COMPLETED before rematch (local finish is async; room may lag). */
+    async function ensureRecordCompletedForRematch() {
+        if (latestState.phase !== 'finished') return;
+        if (playMode === 'local') {
+            completeInFlight = false;
+            await persistLocalComplete(latestState);
         }
     }
 
@@ -424,6 +438,10 @@
         if (rafId !== null) cancelAnimationFrame(rafId);
         if (warningInterval) clearInterval(warningInterval);
         if (resultDelayTimer) clearTimeout(resultDelayTimer);
+        if (rematchPollTimer) {
+            clearInterval(rematchPollTimer);
+            rematchPollTimer = null;
+        }
         if (diagUpdateInterval) clearInterval(diagUpdateInterval);
         if (handleDiagKey) document.removeEventListener('keydown', handleDiagKey);
         window.removeEventListener('keydown', onZoomKey);
@@ -448,6 +466,95 @@
         }
         goto('/');
     }
+
+    async function enterRematchGame(rematchId: string) {
+        const creator = loadGameCreator(gameId);
+        const seat =
+            localSlotIndex !== null
+                ? latestState.players.find(p => p.slotIndex === localSlotIndex)
+                : undefined;
+        if (seat && !seat.isAI) {
+            saveGameCreator(rematchId, {
+                playerId: String(seat.slotIndex),
+                playerSlotIndex: seat.slotIndex,
+                playerName: seat.name,
+                isCreator: creator?.isCreator ?? seat.slotIndex === 0
+            });
+        }
+        if (playMode !== 'local') {
+            roomClient.disconnect();
+        }
+        rematchError = null;
+        showResultOverlay = false;
+        location.assign(`/game/${rematchId}`);
+    }
+
+    async function handleRematch() {
+        if (localSlotIndex === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            await ensureRecordCompletedForRematch();
+            const result = await GameApiClient.rematch(gameId, localSlotIndex, latestState);
+            rematchGameId = result.rematchGameId;
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+            showResultOverlay = true;
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (localSlotIndex === null || rematchBusy) {
+            if (!rematchGameId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        if (!rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            await ensureRecordCompletedForRematch();
+            const result = await GameApiClient.rematch(gameId, localSlotIndex, latestState);
+            rematchGameId = result.rematchGameId;
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to join rematch';
+            showResultOverlay = true;
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    $effect(() => {
+        if (!showResultOverlay || latestState.phase !== 'finished') {
+            if (rematchPollTimer) {
+                clearInterval(rematchPollTimer);
+                rematchPollTimer = null;
+            }
+            return;
+        }
+        const poll = async () => {
+            try {
+                const data = (await GameApiClient.getGame(gameId)) as { rematchGameId?: string };
+                if (data.rematchGameId) rematchGameId = data.rematchGameId;
+            } catch {
+                /* ignore poll errors */
+            }
+        };
+        void poll();
+        rematchPollTimer = setInterval(() => void poll(), 2000);
+        return () => {
+            if (rematchPollTimer) {
+                clearInterval(rematchPollTimer);
+                rematchPollTimer = null;
+            }
+        };
+    });
 
     async function handleConfirmResign() {
         if (localSlotIndex === null) {
@@ -506,7 +613,18 @@
                         zoom={viewportZoom}
                         {renderPositionsRef}
                     />
-                    <GameHUD gameState={latestState} {localSlotIndex} {countdownText} bind:showResultOverlay />
+                    <GameHUD
+                        gameState={latestState}
+                        {localSlotIndex}
+                        {countdownText}
+                        bind:showResultOverlay
+                        {rematchBusy}
+                        {rematchError}
+                        hasRematch={!!rematchGameId}
+                        onRematch={localSlotIndex !== null ? handleRematch : undefined}
+                        onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
+                        onHome={handleNewGame}
+                    />
                     <MobileShipControls
                         disabled={!canControl}
                         cloakActive={localControl.cloak}

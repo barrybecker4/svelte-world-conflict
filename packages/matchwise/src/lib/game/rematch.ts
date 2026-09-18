@@ -1,9 +1,26 @@
 import type { GameRecord, Player } from './types';
 import { normalizeSettings } from './gameOptions';
 import { createInitialMatchwiseState } from './logic';
-import { activateGameFromLobby, countNamedPlayers } from './startFromLobby';
+import { activateGameFromLobby } from './startFromLobby';
+import {
+    isSeatedPlayer,
+    markRematchArrival as markSharedRematchArrival,
+    shouldAutoStartRematch,
+    type MarkRematchArrivalResult
+} from 'multiplayer-framework/shared';
 
-export function createRematchRecord(source: GameRecord, newGameId: string, now = Date.now()): GameRecord {
+export { isSeatedPlayer, namedHumanSeatIndexes as namedSeatIndexes } from 'multiplayer-framework/shared';
+
+/**
+ * Create rematch sibling.
+ * Solo / single-human rematch auto-starts; multiplayer waits until every human arrives.
+ */
+export function createRematchRecord(
+    source: GameRecord,
+    newGameId: string,
+    now = Date.now(),
+    _initiatorSlotIndex = 0
+): GameRecord {
     const settings = normalizeSettings(source.matchwise.settings);
     const players: Player[] = source.players.map(p => ({
         slotIndex: p.slotIndex,
@@ -25,55 +42,27 @@ export function createRematchRecord(source: GameRecord, newGameId: string, now =
         rematchArrivedSlots: []
     };
 
-    // Solo rematch auto-starts; multiplayer waits until every named seat arrives.
-    if (source.maxPlayers === 1 || countNamedPlayers(game) <= 1) {
+    // Solo / single-human rematch auto-starts; multiplayer waits until every human arrives.
+    if (shouldAutoStartRematch(game)) {
         activateGameFromLobby(game, now);
     }
 
     return game;
 }
 
-export function isSeatedPlayer(game: GameRecord, slotIndex: number): boolean {
-    const player = game.players.find(p => p.slotIndex === slotIndex);
-    return !!player?.name.trim();
-}
-
-export function namedSeatIndexes(game: GameRecord): number[] {
-    return game.players.filter(p => p.name.trim()).map(p => p.slotIndex);
-}
-
 /**
- * Record that a seated player opened the rematch lobby.
- * Starts the game when every named seat has arrived.
+ * Record rematch arrival and activate when every named human has arrived.
+ * Thin wrapper over the shared helper for unit tests and local callers.
  */
 export function markRematchArrival(
     game: GameRecord,
     slotIndex: number,
     now = Date.now()
 ): { started: boolean; alreadyArrived: boolean } {
-    if (game.status !== 'PENDING') {
-        return { started: false, alreadyArrived: true };
+    const result: MarkRematchArrivalResult = markSharedRematchArrival(game, slotIndex, now);
+    if (result.allArrived && game.status === 'PENDING') {
+        activateGameFromLobby(game, now);
+        return { started: true, alreadyArrived: result.alreadyArrived };
     }
-    if (!isSeatedPlayer(game, slotIndex)) {
-        return { started: false, alreadyArrived: false };
-    }
-
-    const arrived = new Set(game.rematchArrivedSlots ?? []);
-    const alreadyArrived = arrived.has(slotIndex);
-    arrived.add(slotIndex);
-    game.rematchArrivedSlots = [...arrived].sort((a, b) => a - b);
-    game.lastUpdateAt = now;
-
-    const named = namedSeatIndexes(game);
-    if (named.length === 0) {
-        return { started: false, alreadyArrived };
-    }
-
-    const allArrived = named.every(slot => arrived.has(slot));
-    if (!allArrived) {
-        return { started: false, alreadyArrived };
-    }
-
-    activateGameFromLobby(game, now);
-    return { started: true, alreadyArrived };
+    return { started: false, alreadyArrived: result.alreadyArrived };
 }

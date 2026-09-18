@@ -1,6 +1,14 @@
 <script lang="ts">
     import type { GameRecord } from '$lib/game/types';
-    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
+    import {
+        AudioButton,
+        Button,
+        ConnectionStatus,
+        FeedbackButton,
+        FeedbackDialog,
+        IconButton,
+        RematchActions
+    } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { VERSION } from '$lib/version';
 
@@ -10,9 +18,13 @@
         isConnected?: boolean;
         isGameOver?: boolean;
         activeSlot?: number | null;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
         onShowInstructions?: () => void;
         onResign?: () => void;
         onLeave?: () => void;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
     }
 
     let {
@@ -21,12 +33,17 @@
         isConnected = false,
         isGameOver = false,
         activeSlot = null,
+        rematchBusy = false,
+        rematchError = null,
         onShowInstructions = undefined,
         onResign = undefined,
-        onLeave = undefined
+        onLeave = undefined,
+        onRematch = undefined,
+        onJoinRematch = undefined
     }: Props = $props();
 
     let showFeedbackDialog = $state(false);
+    const hasRematch = $derived(!!game.rematchGameId);
 
     const localPlayer = $derived(
         mySlotIndex !== null ? game.players.find(p => p.slotIndex === mySlotIndex) : undefined
@@ -76,17 +93,26 @@
         {/each}
     </div>
 
-    {#if isGameOver && onLeave}
+    {#if isGameOver}
         <div class="action-section">
-            <Button
-                variant="primary"
-                size="md"
-                onclick={onLeave}
-                customClass="leave-btn"
-                data-testid="leave-btn"
-            >
-                Play again
-            </Button>
+            <RematchActions
+                {hasRematch}
+                {rematchBusy}
+                {rematchError}
+                {onRematch}
+                onJoinRematch={hasRematch ? onJoinRematch : undefined}
+            />
+            {#if onLeave}
+                <Button
+                    variant="secondary"
+                    size="md"
+                    onclick={onLeave}
+                    customClass="leave-btn"
+                    data-testid="leave-btn"
+                >
+                    Home
+                </Button>
+            {/if}
         </div>
     {/if}
 
@@ -203,6 +229,9 @@
         padding-top: 0.75rem;
         border-top: 1px solid #374151;
         margin-bottom: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
     }
 
     :global(.leave-btn) {

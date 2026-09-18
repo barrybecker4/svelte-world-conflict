@@ -19,6 +19,12 @@
 - Local (`playMode: local`) progress is checkpointed in the tab (`sessionStorage`) so refresh resumes the same match.
 - Scoring and elimination live in `match/` (`goalScoring`, `elimination`) — not under physics.
 
+## Language
+
+| Term | Meaning |
+| ---- | ------- |
+| **Rematch** | Sibling game from a COMPLETED match copying seats and settings. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start. |
+
 ## Technical
 
 - **playMode**: `local` = browser sim (≤1 human); `room` = Tick Room DO at **30 Hz** with `tickSync: 'snapshot'`, `relayClientActions: false`, and projected tick snapshots (static table geometry omitted on ticks; clients merge). Missed mallet inputs cannot desync scores across browsers for more than one tick. **Redeploy the room worker** when changing host sync — Pages alone is not enough.

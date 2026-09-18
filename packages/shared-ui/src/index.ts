@@ -58,6 +58,18 @@ export { default as FeedbackDialog } from './components/modals/FeedbackDialog.sv
 export { default as HistoricalStatsModal } from './components/modals/HistoricalStatsModal.svelte';
 export { default as ConfirmationModal } from './components/modals/ConfirmationModal.svelte';
 
+// Rematch
+export { default as RematchActions } from './components/rematch/RematchActions.svelte';
+export {
+    useRematchNavigation,
+    enterRematchGame,
+    REMATCH_WAITING_TEXT
+} from './composables/useRematchNavigation.svelte';
+export type {
+    EnterRematchGameOptions,
+    UseRematchNavigationOptions
+} from './composables/useRematchNavigation.svelte';
+
 // Composables
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
 export { useLobbyHomePage, type LobbyHomeView, type LobbyGamesManager } from './composables/useLobbyHomePage.svelte';

@@ -13,7 +13,8 @@ function asPending(data: GetGameResponse, gameId: string): PendingGameData {
         gameId: data.gameId ?? gameId,
         players: (data.players ?? []) as PendingGameData['players'],
         pendingConfiguration: data.pendingConfiguration as PendingGameData['pendingConfiguration'],
-        createdAt: data.createdAt as number | undefined
+        createdAt: data.createdAt as number | undefined,
+        rematchArrivedSlots: data.rematchArrivedSlots
     };
 }
 

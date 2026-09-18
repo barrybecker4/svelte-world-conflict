@@ -208,6 +208,39 @@ export class GameApiClient {
     }
 
     /**
+     * Create or return linked rematch sibling for a completed game.
+     */
+    static async rematch(
+        gameId: string,
+        playerSlotIndex: number
+    ): Promise<{ rematchGameId: string; created: boolean }> {
+        return this.makeApiRequest(
+            `/api/game/${gameId}/rematch`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerSlotIndex })
+            },
+            'Failed to create rematch'
+        );
+    }
+
+    /**
+     * Record rematch lobby arrival for a seated human.
+     */
+    static async arrive(gameId: string, playerSlotIndex: number): Promise<{ started: boolean }> {
+        return this.makeApiRequest(
+            `/api/game/${gameId}/arrive`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerSlotIndex })
+            },
+            'Failed to record rematch arrival'
+        );
+    }
+
+    /**
      * Trigger event processing on the server.
      */
     static async processEvents(): Promise<any> {

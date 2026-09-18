@@ -89,4 +89,37 @@ export class GameApiClient {
             'Failed to complete local game'
         );
     }
+
+    static async rematch(
+        gameId: string,
+        playerSlotIndex: number,
+        gameState?: WebHockeyState
+    ): Promise<{ rematchGameId: string; created: boolean }> {
+        const body: { playerSlotIndex: number; gameState?: WebHockeyState } = { playerSlotIndex };
+        if (gameState) body.gameState = gameState;
+        return this.makeApiRequest(
+            `/api/game/${gameId}/rematch`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            },
+            'Failed to create rematch'
+        );
+    }
+
+    static async arrive(
+        gameId: string,
+        playerSlotIndex: number
+    ): Promise<{ started: boolean }> {
+        return this.makeApiRequest(
+            `/api/game/${gameId}/arrive`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ playerSlotIndex })
+            },
+            'Failed to record rematch arrival'
+        );
+    }
 }

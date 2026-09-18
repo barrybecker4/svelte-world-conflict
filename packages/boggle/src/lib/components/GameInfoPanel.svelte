@@ -4,7 +4,7 @@
     import { GAME_TITLE } from '$lib/config/gameBranding';
     import { VERSION } from '$lib/version';
     import { formatTimer, secsUntilPhaseEnd } from '$lib/game/timer';
-    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton, TruncatedName } from 'shared-ui';
+    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton, RematchActions, TruncatedName } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
 
     interface Props {
@@ -18,6 +18,10 @@
         onShowInstructions?: () => void;
         onResign?: () => void;
         onLeave?: () => void;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
     }
 
     let {
@@ -29,7 +33,11 @@
         tick = 0,
         onShowInstructions = undefined,
         onResign = undefined,
-        onLeave = undefined
+        onLeave = undefined,
+        rematchBusy = false,
+        rematchError = null,
+        onRematch = undefined,
+        onJoinRematch = undefined
     }: Props = $props();
 
     let showFeedbackDialog = $state(false);
@@ -71,11 +79,29 @@
         {/each}
     </div>
 
-    {#if isGameOver && onLeave}
+    {#if isGameOver && (onLeave || onRematch)}
         <div class="action-section">
-            <Button variant="primary" size="md" onclick={onLeave} customClass="leave-btn" data-testid="leave-btn">
-                Play Again
-            </Button>
+            {#if onRematch}
+                <RematchActions
+                    hasRematch={!!game.rematchGameId}
+                    {rematchBusy}
+                    {rematchError}
+                    {onRematch}
+                    onJoinRematch={game.rematchGameId ? onJoinRematch : undefined}
+                    class="panel-rematch"
+                />
+            {/if}
+            {#if onLeave}
+                <Button
+                    variant={onRematch ? 'secondary' : 'primary'}
+                    size="md"
+                    onclick={onLeave}
+                    customClass="leave-btn"
+                    data-testid="leave-btn"
+                >
+                    {onRematch ? 'Home' : 'Play Again'}
+                </Button>
+            {/if}
         </div>
     {/if}
 
@@ -172,6 +198,17 @@
         padding-top: 0.75rem;
         border-top: 1px solid #374151;
         margin-bottom: 0.75rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .action-section :global(.panel-rematch) {
+        width: 100%;
+    }
+
+    .action-section :global(.panel-rematch button) {
+        width: 100%;
     }
 
     :global(.leave-btn) {

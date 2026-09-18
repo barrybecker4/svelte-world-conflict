@@ -64,6 +64,13 @@ export interface GameRecord {
     createdAt: number;
     lastUpdateAt: number;
     activity?: { at: number; message: string }[];
+    /** Sibling game created for rematch; set on the completed source game. */
+    rematchGameId?: string;
+    /**
+     * Seated slots that have entered a rematch lobby.
+     * When every named seat has arrived, the rematch auto-starts.
+     */
+    rematchArrivedSlots?: number[];
 }
 
 export interface OpenGameInfo {

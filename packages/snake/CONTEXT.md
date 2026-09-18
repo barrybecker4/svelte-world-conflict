@@ -21,6 +21,7 @@ Real-time multiplayer Snake for 1–6 players (human or AI). Continuous heading,
 | **Seat / AI** | Lobby slots: Set, AI (easy/medium/hard), Open, Disabled. |
 | **playMode** | `local` = browser sim (≤1 human); `room` = Tick Room DO. Uses framework `resolveTickRoomPlayMode` / **Local Tick Session**. |
 | **SnakeRoom** | Durable Object action relay for `playMode: room` (`tickDrive: client`). |
+| **Rematch** | Sibling game from a COMPLETED match. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start. |
 
 ## Rules (v1)
 

@@ -5,12 +5,19 @@ import { gameRecordToLobbySummary } from '$lib/server/lobby/lobbySummary';
 
 const GAME_IDENTIFIER = 'quantum-tic-tac-toe';
 
-type WireState = QuantumTTTState & { status: GameRecord['status'] };
+type WireState = QuantumTTTState & {
+    status: GameRecord['status'];
+    rematchGameId?: string;
+};
 
 export const WebSocketNotifications = createRedactedGameWebSocketNotifier<GameRecord, WireState>({
     gameIdentifier: GAME_IDENTIFIER,
     websocketConfig: WEBSOCKET_CONFIG,
-    toWire: game => ({ ...game.quantumState, status: game.status }),
+    toWire: game => ({
+        ...game.quantumState,
+        status: game.status,
+        ...(game.rematchGameId ? { rematchGameId: game.rematchGameId } : {})
+    }),
     toLobbySummary: game => gameRecordToLobbySummary(game),
     wrapStartedPayload: true
 });

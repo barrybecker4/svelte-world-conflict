@@ -92,7 +92,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
                 status: gameRecord.status,
                 players: gameRecord.players.map(p => ({ slotIndex: p.slotIndex, name: p.name })),
                 pendingConfiguration: gameRecord.pendingConfiguration,
-                createdAt: gameRecord.createdAt
+                createdAt: gameRecord.createdAt,
+                rematchArrivedSlots: gameRecord.rematchArrivedSlots
             });
         }
 
@@ -135,7 +136,8 @@ export const GET: RequestHandler = async ({ params, platform }) => {
             gameId: gameRecord.gameId,
             status: gameRecord.status,
             gameState: gameRecord.gameState,
-            actionSeq: gameRecord.gameState?.actionSeq ?? 0
+            actionSeq: gameRecord.gameState?.actionSeq ?? 0,
+            rematchGameId: gameRecord.rematchGameId
         });
     } catch (error) {
         return handleApiError(error, 'getting game', { platform });

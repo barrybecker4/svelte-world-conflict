@@ -16,7 +16,7 @@
     import type { GalacticConflictAction } from '$lib/game/actions/types';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
     import { RequestThrottler } from '$lib/client/utils/requestThrottler';
-    import { loadGameCreator } from '$lib/client/stores/clientStorage';
+    import { loadGameCreator, saveGameCreator } from '$lib/client/stores/clientStorage';
     import { startGalacticEventKeepAlive } from '$lib/client/hooks/useGalacticEventKeepAlive';
     import {
         gameState,
@@ -57,6 +57,10 @@
     let sourcePlanet = $state<Planet | null>(null);
     let destinationPlanet = $state<Planet | null>(null);
     let visibilityRefetchHandler: (() => void) | null = null;
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    let rematchGameId = $state<string | undefined>(undefined);
+    let rematchPollTimer: ReturnType<typeof setInterval> | null = null;
 
     function processPresentationEvents(action?: GalacticConflictAction) {
         if (action?.type !== 'advanceSimulation' || !action.presentation) return;
@@ -501,6 +505,89 @@
         goto('/');
     }
 
+    async function enterRematchGame(rematchId: string) {
+        const creator = loadGameCreator(gameId);
+        const seat =
+            $currentPlayerId !== null
+                ? $gameState?.players.find(p => p.slotIndex === $currentPlayerId)
+                : undefined;
+        if (seat && !seat.isAI) {
+            saveGameCreator(rematchId, {
+                playerId: String(seat.slotIndex),
+                playerSlotIndex: seat.slotIndex,
+                playerName: seat.name,
+                isCreator: creator?.isCreator ?? seat.slotIndex === 0
+            });
+        }
+        wsClient.disconnect();
+        rematchError = null;
+        location.assign(`/game/${rematchId}`);
+    }
+
+    async function handleRematch() {
+        if ($currentPlayerId === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const result = await GameApiClient.rematch(gameId, $currentPlayerId);
+            rematchGameId = result.rematchGameId;
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if ($currentPlayerId === null || rematchBusy) {
+            if (!rematchGameId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        if (!rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const result = await GameApiClient.rematch(gameId, $currentPlayerId);
+            rematchGameId = result.rematchGameId;
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to join rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    $effect(() => {
+        const completed = $gameState?.status === 'COMPLETED';
+        if (!completed) {
+            if (rematchPollTimer) {
+                clearInterval(rematchPollTimer);
+                rematchPollTimer = null;
+            }
+            return;
+        }
+        const poll = async () => {
+            try {
+                const data = (await GameApiClient.getGame(gameId)) as { rematchGameId?: string };
+                if (data.rematchGameId) rematchGameId = data.rematchGameId;
+            } catch {
+                /* ignore poll errors */
+            }
+        };
+        void poll();
+        rematchPollTimer = setInterval(() => void poll(), 2000);
+        return () => {
+            if (rematchPollTimer) {
+                clearInterval(rematchPollTimer);
+                rematchPollTimer = null;
+            }
+        };
+    });
+
     function handleDismissTooltip(tooltipId: string) {
         tutorialTips.dismissTooltip(tooltipId);
         // Update tooltips after dismissal
@@ -529,6 +616,11 @@
                         showInstructionsModal = true;
                     }}
                     {hasResigned}
+                    {rematchBusy}
+                    {rematchError}
+                    hasRematch={!!rematchGameId}
+                    onRematch={$currentPlayerId !== null ? handleRematch : null}
+                    onJoinRematch={rematchGameId ? handleJoinRematch : null}
                 />
             {/snippet}
             {#snippet main()}

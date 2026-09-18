@@ -11,6 +11,9 @@ The land battlefield (walkability grid + optional water + theme). Players see a 
 Fixed lobby grouping of commanders who share a `teamId`. Allies share fog vision, do not auto-attack each other, and can assist/repair and share shield cover. Economies and research stay per-commander. Free-for-all assigns each commander a unique team.
 _Avoid_: alliance (implies mid-match diplomacy)
 
+**Rematch**:
+Sibling game from a COMPLETED match copying seats, teams, spawn indexes, and settings. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start.
+
 **River / water**:
 Terrain that most units cannot enter. **Engineers** and **Scouts** may **ford** water at reduced speed; all other units must cross at a **bridge**.
 

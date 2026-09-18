@@ -116,4 +116,23 @@ describe('useWaitingRoomSync', () => {
         expect(onGameUpdate).toHaveBeenCalledWith({ board: [] });
         expect(fetchState).not.toHaveBeenCalled();
     });
+
+    it('refetches on gameUpdate while playing when no onGameUpdate handler is provided', async () => {
+        const fetchState = vi.fn();
+        useWaitingRoomSync({
+            gameId: () => 'game-1',
+            wsConfig: { workerUrl: 'https://worker.example' } as never,
+            enabled: () => true,
+            pollMode: () => 'playing',
+            fetchState
+        });
+
+        await flushPromises();
+
+        const gameUpdateHandler = mockOnGameUpdate.mock.calls[0]![0] as (data: unknown) => void;
+        fetchState.mockClear();
+        gameUpdateHandler({ rematchGameId: 'next' });
+
+        expect(fetchState).toHaveBeenCalled();
+    });
 });

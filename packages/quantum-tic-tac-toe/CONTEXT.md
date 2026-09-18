@@ -41,3 +41,6 @@ _Avoid_: timeline, branch
 **Playing**:
 Phase of normal spooky/classical placement before a **Collapse choice** is required.
 _Avoid_: main phase, open play
+
+**Rematch**:
+A sibling game created from a completed game that copies both seats (names, AI difficulty), `hostSlotIndex`, and opens a fresh board. Idempotent via `rematchGameId` on the source. Human+AI rematches auto-start. Two-human rematches stay PENDING until every named human **arrives** (`rematchArrivedSlots`) or the host starts early via `/start`. Uses shared `createRematchRouteKit` (see multiplayer-framework **Rematch**).

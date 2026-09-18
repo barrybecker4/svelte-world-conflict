@@ -190,7 +190,7 @@ export async function withRetry<T>(
 export async function startGame(
     gameId: string,
     gameStorage: GameStorage
-): Promise<{ success: boolean; gameState?: any }> {
+): Promise<{ success: boolean; gameState?: GalacticGameStateData; game?: GameRecord }> {
     try {
         const gameRecord = await gameStorage.loadGame(gameId);
 
@@ -211,6 +211,7 @@ export async function startGame(
         gameRecord.gameState = stateForPersistence(gameState.toJSON());
         gameRecord.players = gameState.players;
         delete gameRecord.pendingConfiguration;
+        delete gameRecord.rematchArrivedSlots;
 
         await gameStorage.saveGame(gameRecord);
 
@@ -220,7 +221,7 @@ export async function startGame(
 
         logger.info(`Game ${gameId} started with ${gameRecord.players.length} players`);
 
-        return { success: true, gameState: gameRecord.gameState };
+        return { success: true, gameState: gameRecord.gameState, game: gameRecord };
     } catch (error) {
         logger.error(`Failed to start game ${gameId}:`, error);
         return { success: false };

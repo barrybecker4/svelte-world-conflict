@@ -62,7 +62,9 @@ export function advanceBogglePhases(game: GameRecord, now: number): boolean {
         changed = true;
     }
 
-    if (b.phase === 'RESULTS' && now >= b.phaseEndsAt) {
+    // Score reveal is the end of the round. Rematch is offered on the results
+    // screen, and shared rematch requires COMPLETED (not a 30s RESULTS dwell).
+    if (b.phase === 'RESULTS') {
         finishGame(game);
         changed = true;
     }

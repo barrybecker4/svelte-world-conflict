@@ -24,6 +24,7 @@ export type GetGameResponse =
           gameId: string;
           gameState?: SplashState;
           playMode?: SplashPlayMode;
+          rematchGameId?: string;
       };
 
 export interface OpenGamesResponse {
@@ -83,5 +84,23 @@ export class GameApiClient {
 
     static async completeLocalGame(gameId: string, gameState: SplashState): Promise<void> {
         await postJson(`/api/game/${gameId}/complete`, { gameState }, 'Failed to complete local game');
+    }
+
+    static rematch(
+        gameId: string,
+        playerSlotIndex: number,
+        gameState?: SplashState
+    ): Promise<{ rematchGameId: string; created: boolean }> {
+        const body: { playerSlotIndex: number; gameState?: SplashState } = { playerSlotIndex };
+        if (gameState) body.gameState = gameState;
+        return postJson(`/api/game/${gameId}/rematch`, body, 'Failed to create rematch');
+    }
+
+    static arrive(gameId: string, playerSlotIndex: number): Promise<{ started: boolean }> {
+        return postJson(
+            `/api/game/${gameId}/arrive`,
+            { playerSlotIndex },
+            'Failed to record rematch arrival'
+        );
     }
 }

@@ -54,7 +54,8 @@ describe('getGamePayload', () => {
                 gameId: 'sn_1',
                 players: record.players,
                 pendingConfiguration: record.pendingConfiguration,
-                createdAt: 10
+                createdAt: 10,
+                rematchArrivedSlots: undefined
             }
         });
         expect(storage.ensureRoomStarted).not.toHaveBeenCalled();
@@ -85,7 +86,8 @@ describe('getGamePayload', () => {
                 status: 'ACTIVE',
                 gameId: 'sn_1',
                 gameState: state,
-                playMode: 'local'
+                playMode: 'local',
+                rematchGameId: undefined
             }
         });
     });
@@ -120,7 +122,8 @@ describe('getGamePayload', () => {
                 status: 'ACTIVE',
                 gameId: 'sn_1',
                 gameState: refreshed.gameState,
-                playMode: 'room'
+                playMode: 'room',
+                rematchGameId: undefined
             }
         });
     });

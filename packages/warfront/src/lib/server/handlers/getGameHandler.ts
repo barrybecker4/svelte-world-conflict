@@ -9,12 +9,14 @@ export type GetGamePayload =
           players: GameRecord['players'];
           pendingConfiguration: GameRecord['pendingConfiguration'];
           createdAt: number;
+          rematchArrivedSlots?: number[];
       }
     | {
           status: GameRecord['status'];
           gameId: string;
           gameState: GameRecord['gameState'];
           playMode: WarfrontPlayMode;
+          rematchGameId?: string;
       };
 
 export type GetGameResult =
@@ -39,7 +41,8 @@ export async function getGamePayload(
                 gameId: gameRecord.gameId,
                 players: gameRecord.players,
                 pendingConfiguration: gameRecord.pendingConfiguration,
-                createdAt: gameRecord.createdAt
+                createdAt: gameRecord.createdAt,
+                rematchArrivedSlots: gameRecord.rematchArrivedSlots
             }
         };
     }
@@ -58,7 +61,8 @@ export async function getGamePayload(
             status: gameRecord.status,
             gameId: gameRecord.gameId,
             gameState: gameRecord.gameState,
-            playMode: gameRecord.playMode ?? 'room'
+            playMode: gameRecord.playMode ?? 'room',
+            rematchGameId: gameRecord.rematchGameId
         }
     };
 }

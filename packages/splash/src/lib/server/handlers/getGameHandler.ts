@@ -9,12 +9,14 @@ export type GetGamePayload =
           players: GameRecord['players'];
           pendingConfiguration: GameRecord['pendingConfiguration'];
           createdAt: number;
+          rematchArrivedSlots?: number[];
       }
     | {
           status: GameRecord['status'];
           gameId: string;
           gameState: GameRecord['gameState'];
           playMode: SplashPlayMode;
+          rematchGameId?: string;
       };
 
 export type GetGameResult = { kind: 'not_found' } | { kind: 'ok'; payload: GetGamePayload };
@@ -37,7 +39,8 @@ export async function getGamePayload(
                 gameId: gameRecord.gameId,
                 players: gameRecord.players,
                 pendingConfiguration: gameRecord.pendingConfiguration,
-                createdAt: gameRecord.createdAt
+                createdAt: gameRecord.createdAt,
+                rematchArrivedSlots: gameRecord.rematchArrivedSlots
             }
         };
     }
@@ -61,7 +64,8 @@ export async function getGamePayload(
             status: gameRecord.status,
             gameId: gameRecord.gameId,
             gameState: gameRecord.gameState,
-            playMode
+            playMode,
+            rematchGameId: gameRecord.rematchGameId
         }
     };
 }

@@ -13,6 +13,10 @@ export interface GameRecord {
     lastUpdateAt: number;
     gameType: 'MULTIPLAYER' | 'AI';
     pendingConfiguration?: PendingGameConfiguration;
+    /** Sibling rematch game id; set on the COMPLETED source. */
+    rematchGameId?: string;
+    /** Human seats that opened a rematch lobby. */
+    rematchArrivedSlots?: number[];
 }
 
 /** Error entry for daily statistics */

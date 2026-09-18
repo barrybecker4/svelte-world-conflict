@@ -17,7 +17,8 @@ vi.mock('$lib/server/websocket/WebSocketNotifier', () => ({
 }));
 
 vi.mock('multiplayer-framework/server', () => ({
-    requirePlatform: (platform: unknown) => requirePlatform(platform)
+    requirePlatform: (platform: unknown) => requirePlatform(platform),
+    recordPlatformPlay: vi.fn()
 }));
 
 import { createGameFromRequest } from './createGameHandler';

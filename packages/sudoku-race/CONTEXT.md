@@ -50,3 +50,6 @@ When `allowCellNotes` is on, each player may leave short private free-text notes
 ## Lifecycle
 
 `PENDING` (lobby) → `ACTIVE` (playing) → `COMPLETED` (results). Host may start early or lobby auto-starts when all seats are filled.
+
+**Rematch**:
+A new game created from a completed game that copies seats, host, `maxPlayers`, and settings. Idempotent via `rematchGameId` on the source game. Solo rematches auto-start. Multiplayer rematches open a short lobby; each seated human **arrives** when they open the rematch page, and the game auto-starts once every named human seat has arrived (`rematchArrivedSlots`). Other players see **Join rematch** once `rematchGameId` is set; clients stay subscribed through COMPLETED so that link arrives. Uses shared `createRematchRouteKit` (see multiplayer-framework **Rematch**).

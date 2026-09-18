@@ -13,6 +13,7 @@ Real-time multiplayer tank arena inspired by classic arcade combat. Up to six pl
 | **Slot**           | Pre-game player position (`Set`, `AI`, `Open`, `Disabled`) — same model as Galactic Conflict.                                                    |
 | **playMode** | `local` = browser sim (≤1 human); `room` = Tick Room DO. Uses framework `resolveTickRoomPlayMode` / **Local Tick Session**. |
 | **TankBattleRoom** | Durable Object (room worker) for `playMode: room` — 20 Hz authoritative ticks, WebSocket input, `gameUpdate`. |
+| **Rematch** | Sibling game from a COMPLETED match copying seats and settings. Initiator stays seated; other humans become Open so the lobby lists the game. Idempotent via `rematchGameId`. Solo auto-starts; multi-human waits for join / arrivals (`rematchArrivedSlots`) or host start. |
 
 ## Rules (v1)
 

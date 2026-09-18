@@ -5,6 +5,8 @@
     import WaitingRoom from '$lib/components/waitingRoom/WaitingRoom.svelte';
     import { goto } from '$app/navigation';
     import { clearGameStores } from '$lib/client/stores/gameStateStore';
+    import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { loadGameCreator } from '$lib/client/stores/clientStorage';
     import type { GalacticGameStateData, PendingGameData } from '$lib/game/entities/gameTypes';
 
     type GameApiResponse =
@@ -14,38 +16,47 @@
               players: Array<{ slotIndex: number; name: string }>;
               pendingConfiguration?: any;
               createdAt?: number;
+              rematchArrivedSlots?: number[];
           }
-        | { status: 'ACTIVE' | 'COMPLETED'; gameId: string; gameState: GalacticGameStateData }
+        | {
+              status: 'ACTIVE' | 'COMPLETED';
+              gameId: string;
+              gameState: GalacticGameStateData;
+              rematchGameId?: string;
+          }
         | { error: string };
 
-    let gameId: string | undefined;
-    let gameState: GalacticGameStateData | null = null;
-    let pendingGame: PendingGameData | null = null;
-    let loading = true;
-    let error: string | null = null;
+    let gameId = $derived($page.params.gameId);
+    let gameState = $state<GalacticGameStateData | null>(null);
+    let pendingGame = $state<PendingGameData | null>(null);
+    let loading = $state(true);
+    let error = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
 
-    $: gameId = $page.params.gameId;
-
-    onMount(async () => {
-        await loadGame();
+    onMount(() => {
+        void loadGame();
     });
 
-    async function loadGame() {
+    async function loadGame(options: { showLoading?: boolean } = {}) {
         if (!gameId) {
             error = 'Game ID is required';
             loading = false;
             return;
         }
 
-        loading = true;
+        const showLoading = options.showLoading ?? (!gameState && !pendingGame);
+        if (showLoading) {
+            loading = true;
+        }
         error = null;
-        clearGameStores();
+        if (showLoading) {
+            clearGameStores();
+        }
 
         try {
             const response = await fetch(`/api/game/${gameId}`);
 
             if (!response.ok) {
-                // Try to extract error message from response body
                 let errorMessage = response.statusText;
                 try {
                     const errorData = (await response.json()) as { error?: string };
@@ -80,12 +91,32 @@
     }
 
     function handleGameStarted() {
-        loadGame();
+        void loadGame({ showLoading: false });
     }
 
     function handleGameLeft() {
         goto('/');
     }
+
+    $effect(() => {
+        const g = pendingGame;
+        const id = gameId;
+        if (!g || !id || g.status !== 'PENDING') return;
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === id) return;
+        const creator = loadGameCreator(id);
+        if (creator == null || typeof creator.playerSlotIndex !== 'number') return;
+        rematchArriveSentForGameId = id;
+        void GameApiClient.arrive(id, creator.playerSlotIndex)
+            .then(result => {
+                if (result.started) {
+                    void loadGame({ showLoading: false });
+                }
+            })
+            .catch(() => {
+                rematchArriveSentForGameId = null;
+            });
+    });
 </script>
 
 <svelte:head>
@@ -101,7 +132,7 @@
     <div class="error-container">
         <h2>Error</h2>
         <p>{error}</p>
-        <button class="game-button game-button-primary" on:click={() => goto('/')}> Return Home </button>
+        <button class="game-button game-button-primary" onclick={() => goto('/')}> Return Home </button>
     </div>
 {:else if pendingGame && gameId}
     <WaitingRoom {gameId} initialGame={pendingGame} on:gameStarted={handleGameStarted} on:gameLeft={handleGameLeft} />
@@ -111,7 +142,7 @@
     <div class="error-container">
         <h2>Game Not Found</h2>
         <p>The requested game could not be found.</p>
-        <button class="game-button game-button-primary" on:click={() => goto('/')}> Return Home </button>
+        <button class="game-button game-button-primary" onclick={() => goto('/')}> Return Home </button>
     </div>
 {/if}
 

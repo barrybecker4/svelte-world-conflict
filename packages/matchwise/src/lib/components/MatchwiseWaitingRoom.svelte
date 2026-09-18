@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { GameRecord } from '$lib/game/types';
-    import { Button, GameInfoHeader, NameInput, PlayerSlotCard, PlayWindowBanner, WaitingRoomStatusMessage } from 'shared-ui';
+    import { Button, GameInfoHeader, NameInput, PlayerSlotCard, PlayWindowBanner, WaitingRoomStatusMessage, REMATCH_WAITING_TEXT } from 'shared-ui';
     import type { PlayWindowSchedule } from 'multiplayer-framework/shared';
     import { getWaitingRoomSlotInfo } from 'shared-ui';
 
@@ -52,7 +52,7 @@
         openSlotsCount={game.maxPlayers - joinedCount}
         gameId={game.gameId}
         waitingText={game.rematchArrivedSlots !== undefined
-            ? 'Rematch starts automatically when every player is here. The host can also start early.'
+            ? REMATCH_WAITING_TEXT
             : 'The game starts when all seats are filled, or the host can start early.'}
     />
     {#if playWindowSchedule && joinedCount === 1}
