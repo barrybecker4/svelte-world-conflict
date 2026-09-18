@@ -4,7 +4,7 @@ import { ApiError } from '$lib/server/api';
 import { createGameRecord, type CreateGameRequest } from '$lib/server/gameCreation';
 import { logger } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { recordPlatformPlay, requirePlatform } from 'multiplayer-framework/server';
 
 export async function createGameFromRequest(
     body: CreateGameRequest,
@@ -27,7 +27,6 @@ export async function createGameFromRequest(
     const gameStorage = GameStorage.create(plat);
     await gameStorage.saveGame(gameRecord);
 
-    const { recordPlatformPlay } = await import('multiplayer-framework/server');
     void recordPlatformPlay(plat.env?.AUTH_KV, creatorUserId, 'splash', 'started');
 
     if (gameRecord.status === 'PENDING') {

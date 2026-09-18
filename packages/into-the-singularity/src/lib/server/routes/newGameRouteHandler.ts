@@ -15,6 +15,7 @@ import { GameStatsService } from '$lib/server/storage/GameStatsService';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifications';
 import type { GameState, GameRecord } from '$lib/game/types';
 import { logger } from 'multiplayer-framework/shared';
+import { recordPlatformPlay } from 'multiplayer-framework/server';
 import { normalizeGameConfiguration } from '$lib/game/state/normalizeGameConfiguration';
 import { assignSimulationSeedToGameState } from '$lib/game/simulation/simulationRng';
 import { fetchBtcAndGoldForDate } from '$lib/server/market/fetchInitialAssetPrices';
@@ -101,7 +102,6 @@ export async function handleCreateNewGame(
     await notifyLobbyIfPending(gameRecord);
     await recordStats(platform, gameRecord);
 
-    const { recordPlatformPlay } = await import('multiplayer-framework/server');
     void recordPlatformPlay(platform.env?.AUTH_KV, creatorUserId, 'into-the-singularity', 'started');
 
     if (gameRecord.status === 'ACTIVE' && gameState) {

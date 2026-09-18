@@ -15,7 +15,7 @@ import {
 } from '$lib/game/ai/aiDifficulty';
 import { logger, findDuplicatePlayerName, type PlayerLike } from 'multiplayer-framework/shared';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { requirePlatform } from 'multiplayer-framework/server';
+import { recordPlatformPlayForUsers, requirePlatform } from 'multiplayer-framework/server';
 
 interface CreateGameRequest {
     playerName?: string;
@@ -60,7 +60,6 @@ export const POST: RequestHandler = async ({ request, platform, locals }) => {
         const { GameStatsService } = await import('$lib/server/storage/GameStatsService');
         await GameStatsService.create(plat).recordGameStarted(gameRecord);
 
-        const { recordPlatformPlayForUsers } = await import('multiplayer-framework/server');
         void recordPlatformPlayForUsers(
             plat.env?.AUTH_KV,
             gameRecord.players.filter(p => !p.isAI).map(p => p.userId),

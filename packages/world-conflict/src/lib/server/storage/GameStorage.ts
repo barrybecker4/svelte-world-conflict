@@ -8,6 +8,7 @@ import {
     mergeNamedSeatKvAndRemote,
     type WorkerGameRecordStore
 } from 'multiplayer-framework/shared';
+import { recordPlatformPlayForUsers } from 'multiplayer-framework/server';
 import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
@@ -145,7 +146,6 @@ export class GameStorage {
                     logger.warn(`No stats service available for game ${game.gameId}`);
                 }
 
-                const { recordPlatformPlayForUsers } = await import('multiplayer-framework/server');
                 void recordPlatformPlayForUsers(
                     this.platform?.env?.AUTH_KV,
                     game.players.filter(p => !p.isAI).map(p => p.userId),
