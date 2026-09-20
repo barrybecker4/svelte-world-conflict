@@ -30,7 +30,10 @@ Streaming resources. Extractors and power plants produce income per second; cons
 A mass deposit on the map. Build a **Mass Extractor** on it to harvest.
 
 **Engineer**:
-Construction unit. Places structure blueprints and builds them over time; multiple engineers can assist the same job. Right-click a damaged own unit or complete structure to **repair** it (same build power and resource drain as construction). On-site builders show a **build beam** (power line) to the target while contributing build power. Queued blueprints (not yet begun) cannot be damaged by enemies; once construction progress starts they can be destroyed. Engineers can **ford** rivers (reduced speed); they cannot build on water.
+Construction unit. Places structure blueprints and builds them over time; multiple engineers can assist the same job. Right-click a damaged own unit or complete structure to **repair** it (same build power and resource drain as construction). **On-site** builders show a **build beam** (power line) to the target while contributing build power. Queued blueprints (not yet begun) cannot be damaged by enemies; once construction progress starts they can be destroyed. Engineers can **ford** rivers (reduced speed); they cannot build on water. On-site rules, build/assist power, construction/repair drains, and the build-beam / build-hum read model live in `game/simulation/construction/constructionWork.ts` — shared by economy, approach movement, Commander orders (path-start), renderer beams, and build-hum audio.
+
+**On-site**:
+Engineer close enough to contribute build/repair power and show a **build beam** (settle range includes path-arrival pads). Same gate for economy power, beams, and build hum.
 
 **Land Factory**:
 Produces combat and support units; can **auto-build** one or more chosen types (round-robin) whenever idle and resources allow.
@@ -109,6 +112,7 @@ Mines are scattered randomly inside designated zones each match; spawn positions
 - **ACTIVE `room`**: server tick **10 Hz** (`TICK_MS = 100`) in `WarfrontRoom` Durable Object
 - Sync: action relay + deterministic local reducer (same pattern as Tank Battle)
 - Commander orders: `game/actions/commanderOrders.ts` (humans via `reduceWarfront`, AI via apply helpers inside `tickFrame`)
+- Engineer construction: `game/simulation/construction/constructionWork.ts` (on-site, build power, construction/repair drains, build-beam / build-hum read model)
 - Research Plant lifecycle: `game/research/researchPlant.ts` (see Language)
 - Client render: **PixiJS v8** (WebGPU/WebGL), authored sprites + spritesheets (`static/art/`), LOD by zoom, fog overlay, canvas minimap
 - Client **MatchSession**: room WebSocket (or local tick session) + action sync + fog vision + audio/FX (Arena HUD stays in Svelte)

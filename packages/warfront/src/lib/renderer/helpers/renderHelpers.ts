@@ -1,6 +1,9 @@
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { normalizeArenaWalkable } from '$lib/game/maps/normalizeArena';
-import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
+
+export {
+    collectBuildBeamLinks,
+    type BuildBeamLink
+} from '$lib/game/simulation/construction/constructionWork';
 
 export interface Point2 {
     x: number;
@@ -83,40 +86,6 @@ export function explosionVisual(
     const radius = maxRadius * (0.28 + life * 0.72);
     const fade = Math.max(0, 1 - life);
     return { life, radius, fade, maxRadius, totalTicks };
-}
-
-export interface BuildBeamLink {
-    unitId: string;
-    targetId: string;
-    fromX: number;
-    fromY: number;
-    toX: number;
-    toY: number;
-}
-
-/**
- * On-site engineer → structure/unit links (same gate as build power / build hum):
- * active build|assist order, path cleared, target still exists.
- */
-export function collectBuildBeamLinks(state: WarfrontState): BuildBeamLink[] {
-    const links: BuildBeamLink[] = [];
-    for (const id of Object.keys(state.units)) {
-        const unit = state.units[id]!;
-        const order = unit.orders[0];
-        if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
-        if (unit.path !== null) continue;
-        const target = state.structures[order.targetId] ?? state.units[order.targetId];
-        if (!target || !isBuilderOnSite(unit, target)) continue;
-        links.push({
-            unitId: id,
-            targetId: target.id,
-            fromX: unit.x,
-            fromY: unit.y,
-            toX: target.x,
-            toY: target.y
-        });
-    }
-    return links;
 }
 
 /** Deterministic jagged bolt polyline for lightning tracers. */

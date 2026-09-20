@@ -1,9 +1,9 @@
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import type { EconomyState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { collectBuildPower } from '$lib/game/simulation/construction/constructionWork';
 import { collectDrainRequests } from '$lib/game/simulation/economy/economyDrains';
 import {
     accumulateIncome,
-    collectBuildPower,
     ownedStructures,
     type IncomeTotals
 } from '$lib/game/simulation/economy/economyIncome';

@@ -5,7 +5,7 @@ import type { CommandOrder } from '$lib/game/actions/types';
 import { canProduce, ownedStructure, ownedUnits } from '$lib/game/actions/ownership';
 import { refundProduction } from '$lib/game/actions/demolish';
 import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
-import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
+import { isBuilderOnSite } from '$lib/game/simulation/construction/constructionWork';
 import { setUnitDestination } from '$lib/game/simulation/units/movement';
 import { dist, isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import { areAllied, isHostile } from '$lib/game/teams/teams';

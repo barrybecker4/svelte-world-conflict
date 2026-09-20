@@ -1,6 +1,6 @@
 import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
+import { hasActiveBuildWork } from '$lib/game/simulation/construction/constructionWork';
 
 export interface StateUpdateEffects {
     playFireSound: boolean;
@@ -26,17 +26,7 @@ export interface StateUpdateEffects {
 
 /** True when a local engineer is stopped at a build/assist target (mirrors economy build-power). */
 export function isLocalBuildHumActive(state: WarfrontState, localSlotIndex: number): boolean {
-    for (const id of Object.keys(state.units)) {
-        const unit = state.units[id]!;
-        if (unit.owner !== localSlotIndex) continue;
-        const order = unit.orders[0];
-        if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
-        if (unit.path !== null) continue;
-        const target = state.structures[order.targetId] ?? state.units[order.targetId];
-        if (!target || !isBuilderOnSite(unit, target)) continue;
-        return true;
-    }
-    return false;
+    return hasActiveBuildWork(state, localSlotIndex);
 }
 
 function sizeRank(size: 'small' | 'medium' | 'large'): number {

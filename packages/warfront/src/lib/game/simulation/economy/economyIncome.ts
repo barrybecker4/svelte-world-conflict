@@ -3,11 +3,8 @@ import {
     EXTRACTION_UPGRADE_MULTIPLIER,
     POWER_UPGRADE_MULTIPLIER
 } from '$lib/game/constants/researchProjects';
-import { effectiveUnitStats } from '$lib/game/research/researchEffects';
 import type { StructureState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 import { isStructureComplete, sortedIds } from '$lib/game/simulation/entityHelpers';
-import { areAllied } from '$lib/game/teams/teams';
 
 export interface IncomeTotals {
     massIncome: number;
@@ -46,23 +43,4 @@ export function accumulateIncome(
         energyStorage += def.energyStorage;
     }
     return { massIncome, energyIncome, massStorage, energyStorage };
-}
-
-export function collectBuildPower(state: WarfrontState, slot: number): Map<string, number> {
-    const buildPowerByTarget = new Map<string, number>();
-    for (const id of sortedIds(state.units)) {
-        const unit = state.units[id]!;
-        // Ally engineers can contribute; the structure/unit owner pays.
-        if (!areAllied(state, unit.owner, slot)) continue;
-        const order = unit.orders[0];
-        if (!order || (order.kind !== 'build' && order.kind !== 'assist') || !order.targetId) continue;
-        if (unit.path !== null) continue;
-        const target = state.structures[order.targetId] ?? state.units[order.targetId];
-        if (!target || target.owner !== slot || !isBuilderOnSite(unit, target)) continue;
-        if ('orders' in target && target.id === unit.id) continue;
-        const power = effectiveUnitStats(unit.type, state.research[unit.owner]?.unlocked ?? []).buildPower;
-        if (power <= 0) continue;
-        buildPowerByTarget.set(order.targetId, (buildPowerByTarget.get(order.targetId) ?? 0) + power);
-    }
-    return buildPowerByTarget;
 }
