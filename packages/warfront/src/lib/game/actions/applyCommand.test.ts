@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyCommand } from '$lib/game/actions/applyCommand';
+import { applyCommand } from '$lib/game/actions/commanderOrders';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
 function makePlayingState(): WarfrontState {

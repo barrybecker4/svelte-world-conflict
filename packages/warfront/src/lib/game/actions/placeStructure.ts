@@ -2,11 +2,10 @@ import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/struc
 import { hasResearch } from '$lib/game/constants/researchEligibility';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
 import type { StructureState, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
+import { assignUnitOrder } from '$lib/game/actions/commanderOrders';
 import { makeStructureState } from '$lib/game/actions/makeStructureState';
 import { isPlaying } from '$lib/game/actions/ownership';
-import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 import { distSq, nextEntityId } from '$lib/game/simulation/entityHelpers';
-import { setUnitDestination } from '$lib/game/simulation/units/movement';
 import {
     blockStructureCells,
     type PlacementResult,
@@ -51,22 +50,17 @@ function assignBuildOrder(
     structure: StructureState,
     queue: boolean
 ): void {
-    const order = {
-        kind: 'build' as const,
-        x: structure.x,
-        y: structure.y,
-        targetId: structure.id
-    };
-    if (queue && builder.orders.length > 0) {
-        builder.orders.push(order);
-        return;
-    }
-    builder.orders = [order];
-    builder.targetId = null;
-    builder.path = null;
-    if (!isBuilderOnSite(builder, structure)) {
-        setUnitDestination(state, builder, structure.x, structure.y);
-    }
+    assignUnitOrder(
+        state,
+        builder,
+        {
+            kind: 'build',
+            x: structure.x,
+            y: structure.y,
+            targetId: structure.id
+        },
+        queue
+    );
 }
 
 function createBlueprintFromPlacement(

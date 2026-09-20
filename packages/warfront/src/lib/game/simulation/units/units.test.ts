@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyCommand } from '$lib/game/actions/applyCommand';
+import { applyCommand } from '$lib/game/actions/commanderOrders';
 import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';

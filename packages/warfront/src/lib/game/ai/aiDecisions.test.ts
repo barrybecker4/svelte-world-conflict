@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getAiConfig } from '$lib/game/ai/aiDifficultyConfig';
 import { findAttackTarget, findDefenseThreat, manageArmy } from '$lib/game/ai/aiArmy';
 import { manageEconomy } from '$lib/game/ai/aiEconomy';
-import { pickUnitType } from '$lib/game/ai/aiProduction';
+import { manageProduction, pickUnitType } from '$lib/game/ai/aiProduction';
 import { manageResearch } from '$lib/game/ai/aiResearch';
 import { buildView } from '$lib/game/ai/aiView';
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
@@ -316,5 +316,63 @@ describe('manageResearch', () => {
         manageResearch(state, view);
 
         expect(state.research[0]!.active).toEqual(['advancedArtillery']);
+    });
+});
+
+describe('manageProduction', () => {
+    it('sets Land Factory auto-build through applyReplaceAutoBuild', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        state.gameplaySettings.fogOfWar = false;
+        const player = makeTestPlayer(0, true);
+        const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
+        const factory = addStructure(state, {
+            owner: 0,
+            type: 'factory',
+            x: hq.x + 120,
+            y: hq.y
+        });
+        addUnit(state, { owner: 0, type: 'tank' });
+        addUnit(state, { owner: 0, type: 'tank' });
+        addUnit(state, { owner: 0, type: 'mobileArtillery' });
+
+        const view = buildView(state, player, getAiConfig('medium'));
+        manageProduction(state, view);
+
+        expect(factory.autoBuild).toEqual(['tank']);
+    });
+
+    it('does not set auto-build on an incomplete factory', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const player = makeTestPlayer(0, true);
+        const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
+        const factory = addStructure(state, {
+            owner: 0,
+            type: 'factory',
+            x: hq.x + 120,
+            y: hq.y,
+            buildProgress: 0.4
+        });
+
+        const view = buildView(state, player, getAiConfig('medium'));
+        manageProduction(state, view);
+
+        expect(factory.autoBuild).toEqual([]);
+    });
+
+    it('queues engineers at HQ via applyQueueUnit when under target', () => {
+        const state = makeTestState(1);
+        state.phase = 'playing';
+        const player = makeTestPlayer(0, true);
+        const hq = Object.values(state.structures).find(s => s.type === 'hq')!;
+        expect(Object.values(state.units).filter(u => u.owner === 0 && u.type === 'engineer').length).toBeLessThan(
+            4
+        );
+
+        const view = buildView(state, player, getAiConfig('medium'));
+        manageProduction(state, view);
+
+        expect(hq.buildQueue).toEqual(['engineer']);
     });
 });

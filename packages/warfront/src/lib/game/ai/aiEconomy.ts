@@ -1,6 +1,6 @@
 import { STRUCTURE_TYPES, type StructureTypeId } from '$lib/game/constants/structureTypes';
 import type { Mine, WarfrontState } from '$lib/game/entities/gameTypes';
-import { applyCommand } from '$lib/game/actions/applyCommand';
+import { applyCommand } from '$lib/game/actions/commanderOrders';
 import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
 import { getStateRng, persistRngState } from '$lib/game/ai/stateRng';
 import type { AiView } from '$lib/game/ai/aiView';

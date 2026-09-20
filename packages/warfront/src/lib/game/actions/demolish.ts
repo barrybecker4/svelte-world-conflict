@@ -87,19 +87,6 @@ function refundForStructure(state: WarfrontState, structure: StructureState): vo
     creditEconomy(state, structure.owner, mass, energy);
 }
 
-/** Clear factory queue and refund any in-progress production. */
-export function applyClearQueue(
-    state: WarfrontState,
-    slotIndex: number,
-    structureId: string
-): void {
-    const structure = ownedStructure(state, slotIndex, structureId);
-    if (!structure) return;
-    refundProduction(state, slotIndex, structure.production);
-    structure.buildQueue = [];
-    structure.production = null;
-}
-
 /** Demolish owned units/structures (not HQ) and reclaim a fraction of remaining build value. */
 export function applyDemolish(
     state: WarfrontState,

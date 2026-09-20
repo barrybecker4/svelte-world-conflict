@@ -373,27 +373,23 @@
             });
             return;
         }
-        submit({ type: 'queueUnit', slotIndex: localSlotIndex, structureId, unitType });
+        controller?.queueUnit(structureId, unitType);
     }
 
     function handleClearQueue(structureId: string): void {
-        if (localSlotIndex === null || !canCommand()) return;
-        submit({ type: 'clearQueue', slotIndex: localSlotIndex, structureId });
+        controller?.clearQueue(structureId);
     }
 
     function handleSetAutoBuild(structureId: string, unitType: UnitTypeId): void {
-        if (localSlotIndex === null || !canCommand()) return;
-        submit({ type: 'setAutoBuild', slotIndex: localSlotIndex, structureId, unitType });
+        controller?.setAutoBuild(structureId, unitType);
     }
 
     function handleSetHoldFire(structureIds: string[], holdFire: boolean): void {
-        if (localSlotIndex === null || !canCommand()) return;
-        submit({ type: 'setHoldFire', slotIndex: localSlotIndex, structureIds, holdFire });
+        controller?.setHoldFire(structureIds, holdFire);
     }
 
     function handleSetResearch(projectId: ResearchProjectId, active: boolean): void {
-        if (localSlotIndex === null || !canCommand()) return;
-        submit({ type: 'setResearchProject', slotIndex: localSlotIndex, projectId, active });
+        controller?.setResearchProject(projectId, active);
     }
 
     function handleCloseResult(): void {

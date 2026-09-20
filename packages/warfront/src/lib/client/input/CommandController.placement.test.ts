@@ -108,6 +108,76 @@ describe('CommandController control groups, stop, refresh, placement', () => {
         expect(submitted[0]).toMatchObject({ type: 'stop', unitIds: [unitId] });
     });
 
+    it('HUD verbs submit when canCommand; no-op when slot missing', () => {
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        controller.queueUnit(hq.id, 'engineer');
+        controller.clearQueue(hq.id);
+        controller.setAutoBuild(hq.id, 'engineer');
+        controller.setHoldFire([hq.id], true);
+        controller.setResearchProject('improvedExtraction', true);
+        expect(submitted).toEqual([
+            { type: 'queueUnit', slotIndex: 0, structureId: hq.id, unitType: 'engineer' },
+            { type: 'clearQueue', slotIndex: 0, structureId: hq.id },
+            { type: 'setAutoBuild', slotIndex: 0, structureId: hq.id, unitType: 'engineer' },
+            { type: 'setHoldFire', slotIndex: 0, structureIds: [hq.id], holdFire: true },
+            {
+                type: 'setResearchProject',
+                slotIndex: 0,
+                projectId: 'improvedExtraction',
+                active: true
+            }
+        ]);
+
+        submitted.length = 0;
+        controller.destroy();
+        controller = new CommandController(makeRenderer(canvas), {
+            getState: () => state,
+            getVision: () => null,
+            getLocalSlot: () => null,
+            canCommand: () => true,
+            submit: action => submitted.push(action),
+            onSelectionChange: ids => selectionChanges.push(ids)
+        });
+        controller.queueUnit(hq.id, 'engineer');
+        expect(submitted).toHaveLength(0);
+    });
+
+    it('demolishSelected uses demolishSelection (skips HQ)', () => {
+        const hq = Object.values(state.structures).find(s => s.owner === 0 && s.type === 'hq')!;
+        const factoryId = `s_demo_${state.nextEntityId++}`;
+        state.structures[factoryId] = {
+            id: factoryId,
+            owner: 0,
+            type: 'factory',
+            x: hq.x + 100,
+            y: hq.y,
+            hp: 100,
+            buildProgress: 1,
+            buildQueue: [],
+            production: null,
+            autoBuild: [],
+            rallyX: null,
+            rallyY: null,
+            mineId: null,
+            targetId: null,
+            fireCooldown: 0,
+            scanCooldown: 0,
+            holdFire: false,
+            heading: 0,
+            blockedCells: [],
+            shieldPool: 0,
+            shieldQuietTicks: 0
+        };
+        controller.selection = new Set([unitId, hq.id, factoryId]);
+        controller.demolishSelected();
+        expect(submitted).toHaveLength(1);
+        expect(submitted[0]).toMatchObject({
+            type: 'demolish',
+            unitIds: [unitId],
+            structureIds: [factoryId]
+        });
+    });
+
     it('refreshSelection drops dead entities and notifies', () => {
         controller.selection = new Set([unitId]);
         selectionChanges.length = 0;

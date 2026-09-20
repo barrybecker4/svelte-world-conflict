@@ -1,9 +1,8 @@
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import type { UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
-import { canProduce } from '$lib/game/actions/ownership';
+import { applyQueueUnit, applyReplaceAutoBuild } from '$lib/game/actions/commanderOrders';
 import type { AiView } from '$lib/game/ai/aiView';
-import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { isStructureComplete } from '$lib/game/simulation/entityHelpers';
 
 const ENGINEER_TARGET = 4;
@@ -19,20 +18,13 @@ export function manageProduction(state: WarfrontState, view: AiView): void {
 
         if (factory.type === 'hq') {
             if (needEngineers && !factory.production && factory.buildQueue.length === 0) {
-                factory.buildQueue.push('engineer');
+                applyQueueUnit(state, slot, factory.id, 'engineer');
             }
             continue;
         }
 
         const desired = pickUnitType(state, view, unlocked);
-        const current = normalizeAutoBuild(factory.autoBuild);
-        factory.autoBuild = current;
-        if (
-            (current.length !== 1 || current[0] !== desired) &&
-            canProduce(state, factory, slot, desired)
-        ) {
-            factory.autoBuild = [desired];
-        }
+        applyReplaceAutoBuild(state, slot, factory.id, desired);
     }
 }
 

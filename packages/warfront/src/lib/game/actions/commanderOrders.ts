@@ -1,10 +1,13 @@
-import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
+import { isStationaryArtillery, STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
+import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
 import type { UnitOrder, UnitState, WarfrontState } from '$lib/game/entities/gameTypes';
 import type { CommandOrder } from '$lib/game/actions/types';
-import { ownedUnits } from '$lib/game/actions/ownership';
+import { canProduce, ownedStructure, ownedUnits } from '$lib/game/actions/ownership';
+import { refundProduction } from '$lib/game/actions/demolish';
+import { normalizeAutoBuild } from '$lib/game/maps/normalizeArena';
 import { isBuilderOnSite } from '$lib/game/simulation/units/buildSite';
 import { setUnitDestination } from '$lib/game/simulation/units/movement';
-import { dist } from '$lib/game/simulation/entityHelpers';
+import { dist, isStructureComplete } from '$lib/game/simulation/entityHelpers';
 import { areAllied, isHostile } from '$lib/game/teams/teams';
 
 /** Skip repath when the unit is already executing the same ground order nearby. */
@@ -17,7 +20,16 @@ function hasEquivalentGroundOrder(unit: UnitState, order: CommandOrder): boolean
     return dist(current.x, current.y, order.x, order.y) <= SAME_DEST_SLOP;
 }
 
-function pushOrder(state: WarfrontState, unit: UnitState, order: UnitOrder, queue: boolean): void {
+/**
+ * Assign a unit order (replace or queue). Shared by click-command and place-structure
+ * so queue / holdFire / path rules cannot diverge.
+ */
+export function assignUnitOrder(
+    state: WarfrontState,
+    unit: UnitState,
+    order: UnitOrder,
+    queue: boolean
+): void {
     if (queue && unit.orders.length > 0) {
         unit.orders.push(order);
         return;
@@ -72,7 +84,7 @@ function applyBuildAssistOrders(
         if (!areAllied(state, structure.owner, slotIndex)) return true;
         for (const unit of units) {
             if (UNIT_TYPES[unit.type].buildPower <= 0) continue;
-            pushOrder(
+            assignUnitOrder(
                 state,
                 unit,
                 { kind: order.kind, x: structure.x, y: structure.y, targetId: order.targetId },
@@ -88,7 +100,7 @@ function applyBuildAssistOrders(
         for (const unit of units) {
             if (UNIT_TYPES[unit.type].buildPower <= 0) continue;
             if (unit.id === targetUnit.id) continue;
-            pushOrder(
+            assignUnitOrder(
                 state,
                 unit,
                 { kind: 'assist', x: targetUnit.x, y: targetUnit.y, targetId: order.targetId },
@@ -110,7 +122,7 @@ function applyAttackOrders(
     const target = state.units[order.targetId] ?? state.structures[order.targetId];
     if (!target || !isHostile(state, target.owner, slotIndex)) return true;
     for (const unit of units) {
-        pushOrder(
+        assignUnitOrder(
             state,
             unit,
             { kind: 'attack', x: order.x, y: order.y, targetId: order.targetId },
@@ -131,10 +143,11 @@ function applyMoveOrders(
     const needing = queue ? units : units.filter(u => !hasEquivalentGroundOrder(u, order));
     if (needing.length === 0) return;
     for (const dest of spreadMoveDestinations(needing, order.x, order.y)) {
-        pushOrder(state, dest.unit, { kind: order.kind, x: dest.x, y: dest.y }, queue);
+        assignUnitOrder(state, dest.unit, { kind: order.kind, x: dest.x, y: dest.y }, queue);
     }
 }
 
+/** Unit move / attack-move / attack / build / assist. */
 export function applyCommand(
     state: WarfrontState,
     slotIndex: number,
@@ -148,4 +161,112 @@ export function applyCommand(
     if (applyBuildAssistOrders(state, slotIndex, units, order, queue)) return;
     if (applyAttackOrders(state, slotIndex, units, order, queue)) return;
     applyMoveOrders(state, units, order, queue);
+}
+
+/** Clear orders and hold fire until the next attack or attack-move. */
+export function applyStop(state: WarfrontState, slotIndex: number, unitIds: string[]): void {
+    for (const unit of ownedUnits(state, slotIndex, unitIds)) {
+        unit.orders = [];
+        unit.path = null;
+        unit.targetId = null;
+        unit.holdFire = true;
+    }
+}
+
+/** Stationary Artillery / Heavy Artillery Hold Fire toggle. */
+export function applySetHoldFire(
+    state: WarfrontState,
+    slotIndex: number,
+    structureIds: string[],
+    holdFire: boolean
+): void {
+    for (const structureId of structureIds) {
+        const structure = ownedStructure(state, slotIndex, structureId);
+        if (
+            structure &&
+            isStationaryArtillery(structure.type) &&
+            isStructureComplete(structure)
+        ) {
+            structure.holdFire = holdFire;
+            if (holdFire) structure.targetId = null;
+        }
+    }
+}
+
+/** Enqueue a unit at a Land Factory / HQ when canProduce allows. */
+export function applyQueueUnit(
+    state: WarfrontState,
+    slotIndex: number,
+    structureId: string,
+    unitType: UnitTypeId
+): void {
+    const structure = ownedStructure(state, slotIndex, structureId);
+    if (structure && canProduce(state, structure, slotIndex, unitType)) {
+        structure.buildQueue.push(unitType);
+    }
+}
+
+/** Toggle a unit type in a factory's auto-build list. */
+export function applySetAutoBuild(
+    state: WarfrontState,
+    slotIndex: number,
+    structureId: string,
+    unitType: UnitTypeId
+): void {
+    const structure = ownedStructure(state, slotIndex, structureId);
+    if (!structure) return;
+    structure.autoBuild = normalizeAutoBuild(structure.autoBuild);
+    const idx = structure.autoBuild.indexOf(unitType);
+    if (idx >= 0) {
+        structure.autoBuild.splice(idx, 1);
+    } else if (canProduce(state, structure, slotIndex, unitType)) {
+        structure.autoBuild.push(unitType);
+    }
+}
+
+/**
+ * Replace auto-build with a single desired type (AI Land Factory composition).
+ * No-op when already set or canProduce rejects.
+ */
+export function applyReplaceAutoBuild(
+    state: WarfrontState,
+    slotIndex: number,
+    structureId: string,
+    unitType: UnitTypeId
+): void {
+    const structure = ownedStructure(state, slotIndex, structureId);
+    if (!structure) return;
+    const current = normalizeAutoBuild(structure.autoBuild);
+    structure.autoBuild = current;
+    if (current.length === 1 && current[0] === unitType) return;
+    if (!canProduce(state, structure, slotIndex, unitType)) return;
+    structure.autoBuild = [unitType];
+}
+
+/** Clear factory queue and refund any in-progress production. */
+export function applyClearQueue(
+    state: WarfrontState,
+    slotIndex: number,
+    structureId: string
+): void {
+    const structure = ownedStructure(state, slotIndex, structureId);
+    if (!structure) return;
+    refundProduction(state, slotIndex, structure.production);
+    structure.buildQueue = [];
+    structure.production = null;
+}
+
+/** Set Land Factory rally point. */
+export function applySetRally(
+    state: WarfrontState,
+    slotIndex: number,
+    structureId: string,
+    x: number,
+    y: number
+): void {
+    const structure = ownedStructure(state, slotIndex, structureId);
+    if (structure && STRUCTURE_TYPES[structure.type].isFactory) {
+        structure.rallyX = x;
+        structure.rallyY = y;
+    }
 }

@@ -1,4 +1,6 @@
 import type { StructureTypeId } from '$lib/game/constants/structureTypes';
+import type { UnitTypeId } from '$lib/game/constants/unitTypes';
+import type { ResearchProjectId } from '$lib/game/constants/researchProjects';
 import { clientToWorld } from '$lib/client/input/pointer/clientToWorld';
 import { CameraInput } from '$lib/client/input/camera/cameraInput';
 import {
@@ -22,6 +24,7 @@ import {
     pickAllMobileUnits,
     splitSelection
 } from '$lib/client/input/selection';
+import { demolishSelection } from '$lib/game/ui/commandPanelModel';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
 export type { ControllerHooks, ControllerMode } from '$lib/client/input/controllerTypes';
@@ -100,22 +103,49 @@ export class CommandController {
         if (!this.hooks.canCommand()) return;
         const slot = this.hooks.getLocalSlot();
         if (slot === null) return;
-        const state = this.hooks.getState();
-        const unitIds: string[] = [];
-        const structureIds: string[] = [];
-        for (const id of this.selection) {
-            const unit = state.units[id];
-            if (unit && unit.owner === slot) {
-                unitIds.push(id);
-                continue;
-            }
-            const structure = state.structures[id];
-            if (structure && structure.owner === slot && structure.type !== 'hq') {
-                structureIds.push(id);
-            }
-        }
-        if (unitIds.length === 0 && structureIds.length === 0) return;
-        this.hooks.submit({ type: 'demolish', slotIndex: slot, unitIds, structureIds });
+        const targets = demolishSelection(this.hooks.getState(), this.selection, slot);
+        if (!targets) return;
+        this.hooks.submit({
+            type: 'demolish',
+            slotIndex: slot,
+            unitIds: targets.unitIds,
+            structureIds: targets.structureIds
+        });
+    }
+
+    queueUnit(structureId: string, unitType: UnitTypeId): void {
+        if (!this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        this.hooks.submit({ type: 'queueUnit', slotIndex: slot, structureId, unitType });
+    }
+
+    clearQueue(structureId: string): void {
+        if (!this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        this.hooks.submit({ type: 'clearQueue', slotIndex: slot, structureId });
+    }
+
+    setAutoBuild(structureId: string, unitType: UnitTypeId): void {
+        if (!this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        this.hooks.submit({ type: 'setAutoBuild', slotIndex: slot, structureId, unitType });
+    }
+
+    setHoldFire(structureIds: string[], holdFire: boolean): void {
+        if (!this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        this.hooks.submit({ type: 'setHoldFire', slotIndex: slot, structureIds, holdFire });
+    }
+
+    setResearchProject(projectId: ResearchProjectId, active: boolean): void {
+        if (!this.hooks.canCommand()) return;
+        const slot = this.hooks.getLocalSlot();
+        if (slot === null) return;
+        this.hooks.submit({ type: 'setResearchProject', slotIndex: slot, projectId, active });
     }
 
     /** Prune dead entities from the selection; call after every authoritative update. */

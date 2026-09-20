@@ -64,6 +64,10 @@ Clears a mobile unit's orders and holds fire (no idle auto-acquire) until the ne
 **Demolish**:
 Destroy selected owned units or non-HQ structures and reclaim 75% of their remaining build value (scaled by construction progress / HP). Incomplete blueprints and factory production in progress are included.
 
+**Commander order**:
+A match-time instruction issued by a commander: unit move / attack-move / attack / build / assist, **Stop**, **Hold Fire**, Land Factory queue / auto-build / rally, place-structure, or **Demolish**. Humans and AI issue the same orders through one apply path (`game/actions/commanderOrders.ts`); the wire still uses `WarfrontAction` types. Research project selection stays on the Research Plant lifecycle.
+_Avoid_: command (alone — collides with `CommandController` and wire `type: 'command'`)
+
 **Fog of war** (optional):
 Terrain and mines stay visible; enemy units are hidden outside friendly vision; previously seen enemy buildings appear as ghosts.
 
@@ -104,6 +108,7 @@ Mines are scattered randomly inside designated zones each match; spawn positions
 - **ACTIVE `local`**: browser runs `reduceWarfront` at 10 Hz; no WarfrontRoom. Finish via `POST /api/game/:id/complete`.
 - **ACTIVE `room`**: server tick **10 Hz** (`TICK_MS = 100`) in `WarfrontRoom` Durable Object
 - Sync: action relay + deterministic local reducer (same pattern as Tank Battle)
+- Commander orders: `game/actions/commanderOrders.ts` (humans via `reduceWarfront`, AI via apply helpers inside `tickFrame`)
 - Research Plant lifecycle: `game/research/researchPlant.ts` (see Language)
 - Client render: **PixiJS v8** (WebGPU/WebGL), authored sprites + spritesheets (`static/art/`), LOD by zoom, fog overlay, canvas minimap
 - Client **MatchSession**: room WebSocket (or local tick session) + action sync + fog vision + audio/FX (Arena HUD stays in Svelte)
