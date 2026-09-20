@@ -12,8 +12,8 @@
     let { tooltip, x, y }: Props = $props();
 
     let tipEl = $state<HTMLElement | null>(null);
-    let left = $state(x);
-    let top = $state(y + TECH_TREE_NODE_HEIGHT / 2 + 8);
+    let left = $state(0);
+    let top = $state(0);
 
     $effect(() => {
         void tooltip;

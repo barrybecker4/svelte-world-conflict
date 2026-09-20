@@ -57,7 +57,7 @@ export class GameStorage {
             keyPrefix: GAME_KEY_PREFIX,
             roomClient: WarfrontRoomClient.create(platform),
             remoteStore: this.remoteStore,
-            offlineHint: 'Start it with: npm run dev:wrangler -w warfront (or npm run dev:full -w warfront)',
+            offlineHint: 'Start it with: npm run dev -w warfront (or npm run dev:wrangler -w warfront)',
             isLocalActive: game => game.playMode === 'local',
             onAfterSave: async (game, previousStatus) => {
                 await recordGameStatsAfterSave(this.platform, game, previousStatus);

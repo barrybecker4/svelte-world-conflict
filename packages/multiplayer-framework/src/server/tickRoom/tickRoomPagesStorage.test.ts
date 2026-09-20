@@ -137,6 +137,26 @@ describe('mergeTickRoomLoadRecords', () => {
         const remote: TestRecord = { gameId: '1', status: 'PENDING', lastUpdateAt: 20 };
         expect(mergeTickRoomLoadRecords(kv, remote, null, false)).toEqual(remote);
     });
+
+    it('copies rematchGameId from KV onto finished ACTIVE room snapshot', () => {
+        const kv = {
+            gameId: '1',
+            status: 'ACTIVE' as const,
+            lastUpdateAt: 8,
+            gameState: { phase: 'finished' },
+            rematchGameId: 'rematch-1'
+        };
+        const room: TestRecord = {
+            gameId: '1',
+            status: 'ACTIVE',
+            lastUpdateAt: 9,
+            gameState: { phase: 'finished' }
+        };
+        expect(mergeTickRoomLoadRecords(kv as TestRecord, null, room, true)).toEqual({
+            ...room,
+            rematchGameId: 'rematch-1'
+        });
+    });
 });
 
 describe('createTickRoomPagesStorage', () => {

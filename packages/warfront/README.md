@@ -4,26 +4,26 @@ Supreme Commander–inspired land RTS for 1–8 players (humans or AI). Build ba
 
 ## Development
 
-Usual setup — **two terminals**:
+One command starts the shared lobby WebSocket worker, Vite, Pages/KV, and the room worker:
 
 ```bash
-# Terminal 1 (repo root) — shared WebSocket worker for lobby notify
-npm run dev:websocket
-
-# Terminal 2 — warfront app (Vite + Pages/KV + room worker)
-cd packages/warfront && npm run dev
-# or from repo root: npm run dev -w warfront
+npm run dev -w warfront
+# or: cd packages/warfront && npm run dev
 ```
 
-App: http://localhost:5186 · Room worker: http://127.0.0.1:8793
+- App: http://localhost:5186
+- Shared lobby WebSocket worker: http://localhost:8787
+- Room worker: http://127.0.0.1:8793
+
+Lobby create/join push uses the shared worker on **8787** (`WEBSOCKET_CONFIG.localHost`). In-match traffic uses the Warfront room worker on **8793**. Do not paper over a missing 8787 with lobby HTTP polling — fix the notify path or start the worker.
 
 The room worker auto-restarts if wrangler crashes and persists Durable Object state under `worker/.wrangler/state` so an in-progress match is not wiped. `npm run dev` still clears that state on a fresh start (`dev:clean`). Editing Svelte/UI files can still force a Vite full page reload in the browser — prefer not saving HUD/components mid-match if you want an uninterrupted session.
 
 Optional shortcuts:
 
 ```bash
-# One terminal instead of two (starts websocket + warfront together)
-npm run dev:full -w warfront
+# App + room only (no lobby WebSocket on 8787) — when the shared worker is already running
+npm run dev:wrangler -w warfront
 
 # Solo / AI-only: skip the room worker (sim runs in the browser)
 npm run dev:local -w warfront

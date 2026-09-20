@@ -2,7 +2,7 @@ import type { Player, PendingGameConfiguration } from '$lib/game/entities/gameTy
 import { createOpenGamesCacheHelpers } from 'multiplayer-framework/shared';
 import type { GameRecord } from './GameStorage';
 
-export const OPEN_GAMES_KEY = 'tb_open_games';
+export const OPEN_GAMES_KEY = 'wf_open_games';
 
 export interface OpenGamesList {
     games: Array<{
@@ -19,7 +19,8 @@ export interface OpenGamesList {
 }
 
 /**
- * Create game info object for cache
+ * Create game info object for cache.
+ * Always includes pendingConfiguration.playerSlots so rematch Open seats stay joinable in the lobby.
  */
 export function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
     const enabledSlots = game.pendingConfiguration?.playerSlots?.filter(s => s.type !== 'Disabled') ?? [];
@@ -38,7 +39,8 @@ export function createGameInfo(game: GameRecord): OpenGamesList['games'][0] {
     };
 }
 
-function shouldKeepInOpenCache(game: GameRecord): boolean {
+/** True when PENDING rematch (or lobby) still has an unfilled Open seat. */
+export function shouldKeepInOpenCache(game: GameRecord): boolean {
     if (game.status !== 'PENDING' || !game.pendingConfiguration?.playerSlots) return false;
     return game.pendingConfiguration.playerSlots.some(slot => {
         if (slot.type !== 'Open') return false;

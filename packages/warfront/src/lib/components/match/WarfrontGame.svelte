@@ -464,8 +464,10 @@
         }
     }
 
+    // Poll while finished (not only while the overlay is open) so Join rematch
+    // still appears after Close, and during the overlay delay before it opens.
     $effect(() => {
-        if (!showResultOverlay || latestState.phase !== 'finished') {
+        if (latestState.phase !== 'finished') {
             if (rematchPollTimer) {
                 clearInterval(rematchPollTimer);
                 rematchPollTimer = null;
@@ -529,6 +531,11 @@
                     {isConnected}
                     onResign={localSlotIndex !== null ? () => (showResignConfirmModal = true) : undefined}
                     onLeave={handleLeave}
+                    rematchBusy={rematchBusy}
+                    rematchError={rematchError}
+                    hasRematch={!!rematchGameId}
+                    onRematch={localSlotIndex !== null ? handleRematch : undefined}
+                    onJoinRematch={rematchGameId ? handleJoinRematch : undefined}
                     onShowInstructions={() => {
                         sidePanelOpen = false;
                         showInstructionsModal = true;

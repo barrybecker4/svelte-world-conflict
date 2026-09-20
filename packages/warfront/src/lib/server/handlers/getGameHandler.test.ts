@@ -156,4 +156,68 @@ describe('getGamePayload', () => {
             }
         });
     });
+
+    it('returns rematchGameId on COMPLETED without preferring the room', async () => {
+        const state = { gameId: 'wf_1', phase: 'finished' } as WarfrontState;
+        const completed: GameRecord = {
+            gameId: 'wf_1',
+            status: 'COMPLETED',
+            players: [createPlayer('Host', 0, false), createPlayer('Guest', 1, false)],
+            createdAt: 1,
+            lastUpdateAt: 3,
+            gameType: 'MULTIPLAYER',
+            gameState: state,
+            rematchGameId: 'wf_rematch'
+        };
+        const storage = {
+            loadGame: vi.fn(async () => completed),
+            ensureRoomStarted: vi.fn()
+        };
+
+        const result = await getGamePayload('wf_1', storage as never);
+        expect(storage.ensureRoomStarted).not.toHaveBeenCalled();
+        expect(storage.loadGame).toHaveBeenCalledOnce();
+        expect(result).toEqual({
+            kind: 'ok',
+            payload: {
+                status: 'COMPLETED',
+                gameId: 'wf_1',
+                gameState: state,
+                playMode: 'room',
+                rematchGameId: 'wf_rematch'
+            }
+        });
+    });
+
+    it('skips preferRoom refresh for ACTIVE finished so rematchGameId is not dropped', async () => {
+        const state = { gameId: 'wf_1', phase: 'finished' } as WarfrontState;
+        const finished: GameRecord = {
+            gameId: 'wf_1',
+            status: 'ACTIVE',
+            players: [createPlayer('Host', 0, false), createPlayer('Guest', 1, false)],
+            createdAt: 1,
+            lastUpdateAt: 3,
+            gameType: 'MULTIPLAYER',
+            gameState: state,
+            rematchGameId: 'wf_rematch'
+        };
+        const storage = {
+            loadGame: vi.fn(async () => finished),
+            ensureRoomStarted: vi.fn()
+        };
+
+        const result = await getGamePayload('wf_1', storage as never);
+        expect(storage.ensureRoomStarted).not.toHaveBeenCalled();
+        expect(storage.loadGame).toHaveBeenCalledOnce();
+        expect(result).toEqual({
+            kind: 'ok',
+            payload: {
+                status: 'ACTIVE',
+                gameId: 'wf_1',
+                gameState: state,
+                playMode: 'room',
+                rematchGameId: 'wf_rematch'
+            }
+        });
+    });
 });

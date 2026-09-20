@@ -4,7 +4,15 @@
     import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { listIdleEngineers, listIdleFactories } from '$lib/client/input/selection';
     import { playerCanCommand } from '$lib/game/ui/matchCommand';
-    import { AudioButton, Button, ConnectionStatus, FeedbackButton, FeedbackDialog, IconButton } from 'shared-ui';
+    import {
+        AudioButton,
+        Button,
+        ConnectionStatus,
+        FeedbackButton,
+        FeedbackDialog,
+        IconButton,
+        RematchActions
+    } from 'shared-ui';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { VERSION } from '$lib/version';
     import PlayerLeaderboard from './PlayerLeaderboard.svelte';
@@ -17,6 +25,11 @@
         isConnected?: boolean;
         onResign?: () => void;
         onLeave?: () => void;
+        rematchBusy?: boolean;
+        rematchError?: string | null;
+        hasRematch?: boolean;
+        onRematch?: () => void;
+        onJoinRematch?: () => void;
         onShowInstructions?: () => void;
         onSelectFreeEngineer?: () => void;
         onSelectIdleFactory?: () => void;
@@ -35,6 +48,11 @@
         isConnected = false,
         onResign = undefined,
         onLeave = undefined,
+        rematchBusy = false,
+        rematchError = null,
+        hasRematch = false,
+        onRematch = undefined,
+        onJoinRematch = undefined,
         onShowInstructions = undefined,
         onSelectFreeEngineer = undefined,
         onSelectIdleFactory = undefined,
@@ -149,6 +167,18 @@
         </div>
     {/if}
 
+    {#if isFinished && ((hasRematch && onJoinRematch) || onRematch)}
+        <div class="rematch-section" data-testid="info-panel-rematch">
+            <RematchActions
+                {hasRematch}
+                {rematchBusy}
+                {rematchError}
+                {onRematch}
+                {onJoinRematch}
+            />
+        </div>
+    {/if}
+
     {#if (isFinished || isSpectating) && onLeave}
         <div class="action-section">
             <Button
@@ -231,10 +261,18 @@
         width: 100%;
         margin-top: 0;
     }
+    .rematch-section {
+        padding-top: 0.75rem;
+        border-top: 1px solid #374151;
+    }
     .action-section {
         padding-top: 0.75rem;
         border-top: 1px solid #374151;
         margin-bottom: 0.75rem;
+    }
+    .rematch-section + .action-section {
+        border-top: none;
+        padding-top: 0.5rem;
     }
     :global(.leave-btn) {
         width: 100%;

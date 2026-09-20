@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createRematchRecord } from './rematch';
+import { createGameInfo, shouldKeepInOpenCache } from '$lib/server/storage/OpenGamesCache';
+import { apiRowToWarfrontLobbyGame } from '$lib/client/lobby/lobbyState';
+import { getLobbySlotInfo } from 'shared-ui';
 import type { GameRecord } from '$lib/server/storage/types';
-import type { WarfrontState } from '$lib/game/entities/gameTypes';
+import type { Player, WarfrontState } from '$lib/game/entities/gameTypes';
 
 function completedSource(humans: number, ai = 0): GameRecord {
-    const players = [];
+    const players: Player[] = [];
     for (let i = 0; i < humans; i++) {
         players.push({
             slotIndex: i,
@@ -30,7 +33,7 @@ function completedSource(humans: number, ai = 0): GameRecord {
             name: `Bot${i}`,
             color: '#aaa',
             isAI: true,
-            difficulty: 'medium' as const,
+            difficulty: 'medium',
             spawnIndex: slot,
             eliminated: false,
             unitsBuilt: 0,
@@ -53,7 +56,7 @@ function completedSource(humans: number, ai = 0): GameRecord {
             matchMode: 'teams'
         },
         players
-    } as WarfrontState;
+    } as unknown as WarfrontState;
 
     return {
         gameId: 'old',
@@ -94,5 +97,26 @@ describe('createRematchRecord', () => {
                 expect.objectContaining({ slotIndex: 1, type: 'Open' })
             ])
         );
+    });
+
+    it('lists multi-human rematch in open-games cache with a joinable Open seat', () => {
+        const rematch = createRematchRecord(completedSource(2), 'new-duo', 100, 0);
+        expect(shouldKeepInOpenCache(rematch)).toBe(true);
+
+        const info = createGameInfo(rematch);
+        expect(info.maxPlayers).toBe(2);
+        expect(info.playerCount).toBe(1);
+        expect(info.pendingConfiguration?.playerSlots).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ slotIndex: 0, type: 'Set' }),
+                expect.objectContaining({ slotIndex: 1, type: 'Open' })
+            ])
+        );
+
+        const lobbyGame = apiRowToWarfrontLobbyGame(info as unknown as Record<string, unknown>);
+        expect(lobbyGame.maxPlayers).toBe(2);
+        expect(getLobbySlotInfo(lobbyGame, 0).canJoin).toBe(false);
+        expect(getLobbySlotInfo(lobbyGame, 1).canJoin).toBe(true);
+        expect(getLobbySlotInfo(lobbyGame, 1).type).toBe('open');
     });
 });

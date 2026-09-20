@@ -1,5 +1,12 @@
 <script lang="ts">
-    import { GameInstructionsModal, Lobby, NameInput, PlatformAuthChip, useLobbyWebSocket } from 'shared-ui';
+    import { untrack } from 'svelte';
+    import {
+        GameInstructionsModal,
+        Lobby,
+        NameInput,
+        PlatformAuthChip,
+        useLobbyWebSocket
+    } from 'shared-ui';
     import Home from '$lib/components/home/Home.svelte';
     import GameConfiguration from '$lib/components/configuration/GameConfiguration.svelte';
     import { TUTORIAL_CARDS } from '$lib/game/constants/tutorialContent';
@@ -10,7 +17,7 @@
     import { playWindows } from '$lib/config/playWindows';
 
     let { data } = $props();
-    const page = useHomeLobbyPage(data.user?.displayName ?? null);
+    const page = useHomeLobbyPage(untrack(() => data.user?.displayName ?? null));
 
     useLobbyWebSocket({
         config: WEBSOCKET_CONFIG,

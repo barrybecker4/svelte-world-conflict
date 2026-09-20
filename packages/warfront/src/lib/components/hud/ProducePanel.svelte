@@ -201,11 +201,6 @@
         outline: 2px solid var(--game-accent, #38bdf8);
         outline-offset: 1px;
     }
-    .cmd-btn.danger {
-        border-color: #7f1d1d;
-        color: #fca5a5;
-        flex: 0;
-    }
     .cmd-btn.small {
         flex: 0;
         min-height: 24px;

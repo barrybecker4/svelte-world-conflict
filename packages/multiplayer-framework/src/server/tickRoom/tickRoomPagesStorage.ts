@@ -76,6 +76,14 @@ export function mergeTickRoomLoadRecords<TRecord extends TickRoomPagesGameRecord
             (r.gameState as { phase?: string }).phase === 'finished'
     );
     if (finishedActive) {
+        // Rematch links rematchGameId on Pages/KV (or remote); room snapshots omit it.
+        const rematchGameId =
+            (kvRecord as { rematchGameId?: string } | null)?.rematchGameId ??
+            (remoteRecord as { rematchGameId?: string } | null)?.rematchGameId ??
+            (finishedActive as { rematchGameId?: string }).rematchGameId;
+        if (rematchGameId && !(finishedActive as { rematchGameId?: string }).rematchGameId) {
+            return { ...finishedActive, rematchGameId } as TRecord;
+        }
         return finishedActive;
     }
 

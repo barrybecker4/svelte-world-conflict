@@ -47,7 +47,11 @@ export async function getGamePayload(
         };
     }
 
-    if (gameRecord.status === 'ACTIVE' && gameRecord.playMode !== 'local') {
+    // Finished matches must not prefer the room snapshot — rematchGameId lives on the
+    // Pages/KV record (often COMPLETED) while the room may still be ACTIVE+finished.
+    const phase = gameRecord.gameState?.phase;
+    const isFinished = gameRecord.status === 'COMPLETED' || phase === 'finished';
+    if (gameRecord.status === 'ACTIVE' && gameRecord.playMode !== 'local' && !isFinished) {
         await gameStorage.ensureRoomStarted(gameId);
         const refreshed = await gameStorage.loadGame(gameId, { preferRoom: true });
         if (refreshed?.gameState) {

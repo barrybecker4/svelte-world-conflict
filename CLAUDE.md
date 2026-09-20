@@ -27,7 +27,7 @@ npm run dev:wrangler -w matchwise                     # Pattern-matching card ra
 npm run dev:wrangler -w babble                        # Scrabble-inspired word placement (port 5185)
 npm run dev -w depths-and-dragons
 npm run dev -w tank-battle
-npm run dev -w warfront                              # SupCom-style land RTS (Vite 5186 + room worker 8793)
+npm run dev -w warfront                              # SupCom-style land RTS (WS 8787 + Vite 5186 + room 8793)
 npm run dev -w snake                                 # Multiplayer Snake (Vite 5187 + room worker 8794)
 npm run dev -w web-hockey                            # Web Hockey puck arena (Vite 5188 + room worker 8795)
 npm run dev -w splash                                # MLS-MPM fluid arena (Vite 5189 + room worker 8796)
