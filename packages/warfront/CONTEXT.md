@@ -7,6 +7,9 @@ Supreme Commander–inspired land RTS: streaming mass/energy, HQ elimination, an
 **Arena**:
 The land battlefield (walkability grid + optional water + theme). Players see a camera viewport; the minimap shows the full arena.
 
+**Pathfind budget**:
+Per `tickFrame` cap on full A* searches so AI wave repaths cannot freeze the sim. Exhausted slots defer pathing to a later tick (clear path; no wall-driving steer). Player orders outside the tick are uncapped. Stuck recovery may force a search. Owned by `game/simulation/units/movement.ts` (`runWithPathfindBudget`).
+
 **Team**:
 Fixed lobby grouping of commanders who share a `teamId`. Allies share fog vision, do not auto-attack each other, and can assist/repair and share shield cover. Economies and research stay per-commander. Free-for-all assigns each commander a unique team.
 _Avoid_: alliance (implies mid-match diplomacy)
@@ -113,6 +116,7 @@ Mines are scattered randomly inside designated zones each match; spawn positions
 - Sync: action relay + deterministic local reducer (same pattern as Tank Battle)
 - Commander orders: `game/actions/commanderOrders.ts` (humans via `reduceWarfront`, AI via apply helpers inside `tickFrame`)
 - Engineer construction: `game/simulation/construction/constructionWork.ts` (on-site, build power, construction/repair drains, build-beam / build-hum read model)
+- Arena movement / pathfind budget: `game/simulation/units/movement.ts` (`runWithPathfindBudget` wraps AI + simulateTick)
 - Research Plant lifecycle: `game/research/researchPlant.ts` (see Language)
 - Client render: **PixiJS v8** (WebGPU/WebGL), authored sprites + spritesheets (`static/art/`), LOD by zoom, fog overlay, canvas minimap
 - Client **MatchSession**: room WebSocket (or local tick session) + action sync + fog vision + audio/FX (Arena HUD stays in Svelte)

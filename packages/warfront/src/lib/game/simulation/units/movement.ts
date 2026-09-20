@@ -1,3 +1,14 @@
+/**
+ * Arena movement: destination A*, per-tick pathfind budget, stepping, stuck recovery.
+ *
+ * Pathfind budget contract:
+ * 1. Budget miss → path = null (defer A* to a later tick; never wall-driving steer)
+ * 2. Stuck timeout → path = null
+ * 3. Travel with path === null mid-order → setUnitDestination(..., { force: true })
+ *
+ * Budget wraps both AI and simulateTick via runWithPathfindBudget (player orders
+ * outside a tick are uncapped).
+ */
 import { WARFRONT_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
 import { UNIT_TYPES } from '$lib/game/constants/unitTypes';
@@ -10,7 +21,6 @@ import {
     isWorldWater
 } from '$lib/game/maps/grid';
 import { findPath } from '$lib/game/simulation/map/pathfinding';
-import { consumePathfindSlot, notePathfindCall } from '$lib/game/simulation/map/pathfindBudget';
 import type { SpatialHash } from '$lib/game/simulation/spatialHash';
 import { isUnit } from '$lib/game/simulation/spatialHash';
 import { dist } from '$lib/game/simulation/entityHelpers';
@@ -20,6 +30,69 @@ const C = WARFRONT_CONSTANTS;
 const FULL_PATH_EXPANSIONS = 6000;
 /** Cheaper chase repaths when the unit already has a path. */
 const CHASE_PATH_EXPANSIONS = 1800;
+
+/** Bounds A* cost per tickFrame so mass AI attackMove / chase repaths cannot freeze the sim. */
+const DEFAULT_PATHFIND_BUDGET = 32;
+
+let inTick = false;
+let remaining = DEFAULT_PATHFIND_BUDGET;
+let calls = 0;
+let spentMs = 0;
+let budgetHits = 0;
+
+function beginTickPathfindBudget(budget = DEFAULT_PATHFIND_BUDGET): void {
+    inTick = true;
+    remaining = budget;
+    calls = 0;
+    spentMs = 0;
+    budgetHits = 0;
+}
+
+function endTickPathfindBudget(): void {
+    inTick = false;
+}
+
+function notePathfindCall(ms: number, usedFullSearch: boolean): void {
+    calls += 1;
+    spentMs += ms;
+    if (!usedFullSearch) budgetHits += 1;
+}
+
+/** @returns false when this tick's A* budget is exhausted (defer pathing). */
+function consumePathfindSlot(): boolean {
+    if (!inTick) return true;
+    if (remaining <= 0) return false;
+    remaining -= 1;
+    return true;
+}
+
+/**
+ * Run AI + simulateTick under the per-tick pathfind budget.
+ * Always ends the budget even if `fn` throws.
+ */
+export function runWithPathfindBudget<T>(fn: () => T, budget = DEFAULT_PATHFIND_BUDGET): T {
+    beginTickPathfindBudget(budget);
+    try {
+        return fn();
+    } finally {
+        endTickPathfindBudget();
+    }
+}
+
+/** Test/diagnostics: reset so searches outside a tick are unlimited. */
+export function endPathfindBudgetForTests(): void {
+    endTickPathfindBudget();
+}
+
+export function getPathfindStats(): {
+    calls: number;
+    spentMs: number;
+    budgetHits: number;
+    remaining: number;
+    inTick: boolean;
+} {
+    return { calls, spentMs, budgetHits, remaining, inTick };
+}
 
 function canStand(
     state: WarfrontState,
@@ -31,7 +104,11 @@ function canStand(
     return hasWorldClearance(state.arena, x, y, radius, canCrossWater);
 }
 
-/** Assign a fresh path toward (x, y), or clear movement when pathing fails. */
+/**
+ * Assign a fresh path toward (x, y), or clear movement when pathing fails.
+ * @param opts.chase — cheaper A* expansion cap when already pathing toward a moving target
+ * @param opts.force — bypass pathfind budget (stuck recovery only)
+ */
 export function setUnitDestination(
     state: WarfrontState,
     unit: UnitState,
@@ -45,7 +122,7 @@ export function setUnitDestination(
     unit.moveStuckTicks = 0;
     const t0 = performance.now();
     if (!opts?.force && !consumePathfindSlot()) {
-        // Defer until a later tick — straight-line steer drives units into walls.
+        // Defer until a later tick — do not install a straight-line waypoint (drives into walls).
         unit.path = null;
         notePathfindCall(performance.now() - t0, false);
         return;
@@ -111,8 +188,14 @@ function separationPush(
 /**
  * Advance a moving unit one tick along its path with separation steering.
  * Returns true when the current path is finished.
+ * Stuck timeout clears path so callers can force-repath.
  */
-export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): boolean {
+export function stepUnitMovement(
+    state: WarfrontState,
+    unit: UnitState,
+    hash: SpatialHash,
+    dtSec: number
+): boolean {
     if (!unit.path || unit.path.length === 0) return true;
 
     const def = UNIT_TYPES[unit.type];
@@ -198,7 +281,12 @@ export function stepUnitMovement(state: WarfrontState, unit: UnitState, hash: Sp
 }
 
 /** Idle units drift apart slightly when overlapping (post-production pileups). */
-export function stepIdleSeparation(state: WarfrontState, unit: UnitState, hash: SpatialHash, dtSec: number): void {
+export function stepIdleSeparation(
+    state: WarfrontState,
+    unit: UnitState,
+    hash: SpatialHash,
+    dtSec: number
+): void {
     const def = UNIT_TYPES[unit.type];
     const canCrossWater = def.canCrossWater;
     const radius = def.radius;

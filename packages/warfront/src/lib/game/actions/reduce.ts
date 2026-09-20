@@ -16,10 +16,7 @@ import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
 import { processWarfrontAI } from '$lib/game/ai/WarfrontAI';
 import { setResearchActive } from '$lib/game/research/researchPlant';
 import { destroyStructure } from '$lib/game/simulation/combat/damage';
-import {
-    beginTickPathfindBudget,
-    endTickPathfindBudget
-} from '$lib/game/simulation/map/pathfindBudget';
+import { runWithPathfindBudget } from '$lib/game/simulation/units/movement';
 import { simulateTick } from '$lib/game/simulation/tick';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
 
@@ -81,13 +78,10 @@ export function reduceWarfront(state: WarfrontState, action: WarfrontAction): Wa
             break;
         }
         case 'tickFrame':
-            beginTickPathfindBudget();
-            try {
+            runWithPathfindBudget(() => {
                 processWarfrontAI(state);
                 simulateTick(state);
-            } finally {
-                endTickPathfindBudget();
-            }
+            });
             break;
         case 'resign':
             applyResign(state, action.slotIndex);
