@@ -3,6 +3,7 @@
     import { findDigitConflicts } from '$lib/game/conflicts';
     import type { GridSize } from '$lib/game/constants';
     import type { Player } from '$lib/game/types';
+    import { isTouchLikePointer } from '$lib/client/cellDigitTarget';
     import {
         VALIDATION_CORRECT_COLOR,
         VALIDATION_WRONG_COLOR,
@@ -28,6 +29,8 @@
         players?: Player[];
         mySlotIndex?: number | null;
         onSelect?: (row: number, col: number) => void;
+        onCellPointerDown?: (row: number, col: number, event: PointerEvent) => void;
+        onCellPointerUp?: (row: number, col: number, event: PointerEvent) => void;
         onOpenNotes?: (row: number, col: number) => void;
     }
 
@@ -48,6 +51,8 @@
         players = [],
         mySlotIndex = null,
         onSelect,
+        onCellPointerDown,
+        onCellPointerUp,
         onOpenNotes
     }: Props = $props();
 
@@ -227,9 +232,20 @@
         onSelect?.(row, col);
     }
 
-    /** Touch/pen: select on pointerdown so iOS sticky :hover cannot swallow the click. */
+    /**
+     * Touch/pen: do not select on pointerdown. iPad can hit a bottom-grid cell
+     * on finger-down and still fire the numpad click; committing here would
+     * steal the digit. pointerup still selects when the tap ends on the cell
+     * (iOS sticky :hover can swallow the compatibility click).
+     */
     function handlePointerDown(e: PointerEvent, row: number, col: number) {
-        if (e.pointerType === 'mouse' || e.button !== 0) return;
+        if (!isTouchLikePointer(e)) return;
+        onCellPointerDown?.(row, col, e);
+    }
+
+    function handlePointerUp(e: PointerEvent, row: number, col: number) {
+        if (!isTouchLikePointer(e)) return;
+        onCellPointerUp?.(row, col, e);
         selectCell(row, col);
     }
 </script>
@@ -251,6 +267,7 @@
                         disabled={!editable || !!givens[r]?.[c]}
                         aria-pressed={selectedRow === r && selectedCol === c}
                         onpointerdown={e => handlePointerDown(e, r, c)}
+                        onpointerup={e => handlePointerUp(e, r, c)}
                         onclick={() => selectCell(r, c)}
                         data-testid="sudoku-cell-{r}-{c}"
                         aria-label={cellAriaLabel(r, c)}

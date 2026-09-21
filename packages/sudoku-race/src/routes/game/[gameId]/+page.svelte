@@ -26,6 +26,7 @@
     import GameCompleteModal from '$lib/components/GameCompleteModal.svelte';
     import { canEditBoard, joinSudokuGame, saveSudokuPlayerSession } from '$lib/client/playerSession';
     import { getBoardForClient, getValidationForClient } from '$lib/client/boardView';
+    import { createCellDigitTracker } from '$lib/client/cellDigitTarget';
     import {
         clearGameNotes,
         clearNotesForFilledCells,
@@ -47,6 +48,7 @@
     let starting = $state(false);
     let selectedRow = $state<number | null>(null);
     let selectedCol = $state<number | null>(null);
+    const digitTracker = createCellDigitTracker();
     let showCandidates = $state(false);
     let cellNotes = $state<CellNotesMap>({});
     let showNoteModal = $state(false);
@@ -271,6 +273,7 @@
         starting = false;
         selectedRow = null;
         selectedCol = null;
+        digitTracker.clear();
         showCandidates = false;
         cellNotes = {};
         showNoteModal = false;
@@ -369,13 +372,36 @@
     }
 
     function handleSelect(row: number, col: number) {
+        digitTracker.select(row, col);
         selectedRow = row;
         selectedCol = col;
+    }
+
+    function handleCellPointerDown(row: number, col: number, event: PointerEvent) {
+        digitTracker.onCellPointerDown(row, col, event.pointerId, event.timeStamp);
+    }
+
+    function handleCellPointerUp(row: number, col: number, event: PointerEvent) {
+        digitTracker.onCellPointerUp(row, col, event.pointerId, event.timeStamp);
+        const sel = digitTracker.getSelected();
+        selectedRow = sel?.row ?? null;
+        selectedCol = sel?.col ?? null;
+    }
+
+    function handleNumpadPointerDown(event: PointerEvent) {
+        digitTracker.onNumpadPointerDown(event.pointerId, event.timeStamp);
+    }
+
+    function syncSelectionFromTracker() {
+        const sel = digitTracker.getSelected();
+        selectedRow = sel?.row ?? null;
+        selectedCol = sel?.col ?? null;
     }
 
     function openNotesForCell(row: number, col: number) {
         if (!allowCellNotes || !canEdit) return;
         if (isGivenAt(row, col) || (myBoard?.[row]?.[col] ?? 0) !== 0) return;
+        digitTracker.select(row, col);
         selectedRow = row;
         selectedCol = col;
         noteModalRow = row;
@@ -408,17 +434,29 @@
         void goto('/');
     }
 
-    async function setCellValue(value: number) {
-        if (!room.game || room.mySlotIndex === null || selectedRow === null || selectedCol === null) return;
-        if (!canEditSelectedCell) return;
+    async function setCellValue(value: number, eventTime?: number) {
+        const target =
+            eventTime !== undefined ? digitTracker.digitTarget(eventTime) : digitTracker.getSelected();
+        if (!target || !room.game || room.mySlotIndex === null) return;
+        if (!canEditCell(target.row, target.col)) return;
+
+        const row = target.row;
+        const col = target.col;
+        digitTracker.onDigitApplied();
+        syncSelectionFromTracker();
+        if (selectedRow === null || selectedCol === null) {
+            digitTracker.select(row, col);
+            selectedRow = row;
+            selectedCol = col;
+        }
 
         actionError = null;
         try {
             const api = new GameApiClient(gameId);
             const result = await api.setCell({
                 playerSlotIndex: room.mySlotIndex,
-                row: selectedRow,
-                col: selectedCol,
+                row,
+                col,
                 value
             });
             if (result.game) {
@@ -470,6 +508,17 @@
 
     function isGivenAt(row: number, col: number): boolean {
         return !!givens[row]?.[col];
+    }
+
+    function isCellLockedByTeammate(row: number, col: number): boolean {
+        if (!allowValidation || room.mySlotIndex === null) return false;
+        if (myValidation?.[row]?.[col] !== 'correct') return false;
+        const credited = enteredBySlot?.[row]?.[col];
+        return credited !== undefined && credited >= 0 && credited !== room.mySlotIndex;
+    }
+
+    function canEditCell(row: number, col: number): boolean {
+        return canEdit && !isGivenAt(row, col) && !isCellLockedByTeammate(row, col);
     }
 
     function moveSelection(dr: number, dc: number) {
@@ -674,6 +723,8 @@
                                     mySlotIndex={room.mySlotIndex}
                                     editable={canEdit}
                                     onSelect={handleSelect}
+                                    onCellPointerDown={handleCellPointerDown}
+                                    onCellPointerUp={handleCellPointerUp}
                                     onOpenNotes={openNotesForCell}
                                 />
 
@@ -682,7 +733,8 @@
                                         <Button
                                             variant="secondary"
                                             size="md"
-                                            onclick={() => setCellValue(d)}
+                                            onclick={e => setCellValue(d, e.timeStamp)}
+                                            onpointerdown={handleNumpadPointerDown}
                                             disabled={!canEditSelectedCell}
                                         >
                                             {formatDigit(d)}
@@ -691,7 +743,8 @@
                                     <Button
                                         variant="secondary"
                                         size="md"
-                                        onclick={() => setCellValue(0)}
+                                        onclick={e => setCellValue(0, e.timeStamp)}
+                                        onpointerdown={handleNumpadPointerDown}
                                         disabled={!canEditSelectedCell}
                                     >
                                         Clear
@@ -859,6 +912,10 @@
         width: 100%;
         max-width: 100%;
         margin-inline: auto;
+        position: relative;
+        z-index: 4;
+        background: #09090b;
+        padding-top: 0.15rem;
     }
 
     .numpad :global(.btn-base) {
