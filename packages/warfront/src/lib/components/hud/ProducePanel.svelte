@@ -2,6 +2,7 @@
     import type { Snippet } from 'svelte';
     import { STRUCTURE_TYPES } from '$lib/game/constants/structureTypes';
     import { UNIT_TYPES, type UnitTypeId } from '$lib/game/constants/unitTypes';
+    import { produceButtonTitle } from '$lib/game/ui/unitRoleHint';
     import type { StructureState } from '$lib/game/entities/gameTypes';
     import type { StructureIncomeLine } from '$lib/game/ui/commandPanelModel';
     import { LONG_PRESS_MS } from '$lib/client/input/pointer/touchGestures';
@@ -107,7 +108,7 @@
             <button
                 class="build-btn"
                 class:active={autoBuild.includes(type)}
-                title="{unitDef.name} — {unitDef.massCost} mass, {unitDef.energyCost} energy. Tap to queue, long-press or right-click to toggle auto-build."
+                title={produceButtonTitle(type)}
                 onclick={() => onProduceClick(type)}
                 onpointerdown={e => onProducePointerDown(type, e)}
                 onpointerup={e => onProducePointerUp(type, e)}
