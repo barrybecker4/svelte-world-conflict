@@ -1,5 +1,9 @@
 import type { DurableObjectState } from '@cloudflare/workers-types';
-import { createTickRoomHost, createTickRoomNotifyPortFromWorkerUrl } from './createTickRoomHost';
+import {
+    createTickRoomHost,
+    createTickRoomNotifyPortFromWorkerUrl,
+    createTickRoomSharedStorePortFromWorkerUrl
+} from './createTickRoomHost';
 import type {
     TickRoomAdapter,
     TickRoomActionBase,
@@ -42,7 +46,8 @@ export function defineTickRoomDurableObject<
                     gameId,
                     doStorage: wrapDoStorage(state),
                     kv: adapter.getKvNamespace(env),
-                    notifier: createTickRoomNotifyPortFromWorkerUrl<TState, TAction>(workerUrl)
+                    notifier: createTickRoomNotifyPortFromWorkerUrl<TState, TAction>(workerUrl),
+                    sharedStore: createTickRoomSharedStorePortFromWorkerUrl(workerUrl)
                 },
                 adapter,
                 env

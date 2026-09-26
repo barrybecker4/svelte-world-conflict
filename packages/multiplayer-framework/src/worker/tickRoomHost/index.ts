@@ -9,9 +9,14 @@ export type {
     TickRoomKvPort,
     TickRoomNotifyPort,
     TickRoomRecord,
+    TickRoomSharedStorePort,
     ValidateResignResult
 } from './types';
 export { TICK_ROOM_STORAGE_KEY } from './types';
-export { createTickRoomHost, createTickRoomNotifyPortFromWorkerUrl } from './createTickRoomHost';
+export {
+    createTickRoomHost,
+    createTickRoomNotifyPortFromWorkerUrl,
+    createTickRoomSharedStorePortFromWorkerUrl
+} from './createTickRoomHost';
 export { defineTickRoomDurableObject } from './defineTickRoomDurableObject';
 export { createFakeDoStorage } from './fakeDoStorage';

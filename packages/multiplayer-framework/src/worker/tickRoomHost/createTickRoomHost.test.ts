@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createTickRoomHost } from './createTickRoomHost';
 import { createFakeDoStorage } from './fakeDoStorage';
-import type { TickRoomAdapter, TickRoomNotifyPort, TickRoomRecord } from './types';
+import type { TickRoomAdapter, TickRoomNotifyPort, TickRoomRecord, TickRoomSharedStorePort } from './types';
+import { createTickRoomSharedStorePortFromWorkerUrl } from './createTickRoomHost';
 import { TICK_ROOM_STORAGE_KEY } from './types';
 
 interface TestState {
@@ -91,6 +92,9 @@ describe('createTickRoomHost', () => {
             gameAction: vi.fn(async () => {}),
             gameEnded: vi.fn(async () => {})
         };
+        const sharedStore: TickRoomSharedStorePort<TestRecord> = {
+            save: vi.fn(async () => {})
+        };
         const wsPair = opts?.withWebSocket ? createFakeWebSocketPair() : null;
 
         let clock = 10_000;
@@ -178,6 +182,7 @@ describe('createTickRoomHost', () => {
                     }
                 },
                 notifier,
+                sharedStore,
                 now: () => clock,
                 createWebSocketPair: wsPair
                     ? () => ({ client: wsPair.client, server: wsPair.server })
@@ -191,6 +196,7 @@ describe('createTickRoomHost', () => {
             host,
             doStorage,
             notifier,
+            sharedStore,
             kvPuts,
             wsPair,
             advance: (ms: number) => (clock += ms)
@@ -417,7 +423,7 @@ describe('createTickRoomHost', () => {
     });
 
     it('validateResign finishes the game and calls gameEnded', async () => {
-        const { host, doStorage, notifier } = setup();
+        const { host, doStorage, notifier, sharedStore } = setup();
         await host.fetch(
             new Request('https://room/start', {
                 method: 'POST',
@@ -435,6 +441,10 @@ describe('createTickRoomHost', () => {
         expect(await doStorage.get(TICK_ROOM_STORAGE_KEY)).toBeUndefined();
         expect(notifier.gameEnded).toHaveBeenCalledOnce();
         expect(notifier.gameSnapshot).toHaveBeenCalled();
+        expect(sharedStore.save).toHaveBeenCalledOnce();
+        const saved = (sharedStore.save as ReturnType<typeof vi.fn>).mock.calls[0]![0] as TestRecord;
+        expect(saved.status).toBe('COMPLETED');
+        expect(saved.gameState?.phase).toBe('finished');
     });
 
     it('does not schedule alarm when quiescent', async () => {
@@ -953,5 +963,27 @@ describe('createTickRoomHost client tickDrive', () => {
         });
 
         expect(notifier.gameEnded).toHaveBeenCalled();
+    });
+});
+
+describe('createTickRoomSharedStorePortFromWorkerUrl', () => {
+    it('puts the completed record on the shared game-state worker', async () => {
+        const fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true }), { status: 200 }));
+        vi.stubGlobal('fetch', fetchMock);
+        try {
+            const port = createTickRoomSharedStorePortFromWorkerUrl<{ gameId: string; status: string }>(
+                'http://127.0.0.1:8787/'
+            );
+            await port.save({ gameId: 'wf-1', status: 'COMPLETED' });
+            expect(fetchMock).toHaveBeenCalledOnce();
+            const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+            expect(url).toBe('http://127.0.0.1:8787/state?gameId=wf-1');
+            expect(init.method).toBe('PUT');
+            expect(JSON.parse(String(init.body))).toEqual({
+                gameRecord: { gameId: 'wf-1', status: 'COMPLETED' }
+            });
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });

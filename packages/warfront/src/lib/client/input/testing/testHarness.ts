@@ -54,7 +54,8 @@ export function makeRenderer(canvas: FakeCanvas): WarfrontRenderer {
         viewHeight: 600,
         setSelection: vi.fn(),
         setLasso: vi.fn(),
-        setPlacementPreview: vi.fn()
+        setPlacementPreview: vi.fn(),
+        setOrderPathPreview: vi.fn()
     } as unknown as WarfrontRenderer;
 }
 

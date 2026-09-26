@@ -34,6 +34,11 @@ import { ProjectileLayer } from '$lib/renderer/fx/projectileLayer';
 import { phaseOffset } from '$lib/renderer/fx/phaseOffset';
 import { hashString, lerpAngle } from '$lib/renderer/helpers/renderHelpers';
 import { generateGlowTexture, generateScorchTexture } from '$lib/renderer/terrain/textures';
+import {
+    committedOrderPaths,
+    type CommittedOrderPath,
+    type OrderPathPreview
+} from '$lib/game/ui/orderPathFeedback';
 import { rallyMarkersForSelection } from '$lib/game/ui/rallyPoints';
 import {
     loadWarfrontArt,
@@ -75,6 +80,15 @@ const FX_GRAPHICS_RECYCLE_MS = 2_000;
 /** Icons keep at least this many screen pixels of size. */
 const ICON_MIN_SCREEN = 10;
 const DECAL_RESOLUTION = 0.25;
+/** Move routes, distinct from the green factory rally line. */
+const MOVE_ROUTE_COLOR = 0x38bdf8;
+/** Attack-move routes and the armed hover preview. */
+const ATTACK_MOVE_ROUTE_COLOR = 0xfb923c;
+/** Quiet trace: readable over fog and rock, not a neon overlay. */
+const ROUTE_STROKE_WIDTH = 1.5;
+const ROUTE_STROKE_ALPHA = 0.5;
+const ROUTE_MARK_RADIUS = 4;
+const ROUTE_MARK_ALPHA = 0.65;
 
 interface Ghost {
     id: string;
@@ -117,6 +131,8 @@ export class WarfrontRenderer {
     private rangePreview = new Graphics();
     private placementGhost: Container | null = null;
     private rallyGraphics = new Graphics();
+    private orderPathGraphics = new Graphics();
+    private orderPathPreview: OrderPathPreview | null = null;
 
     private decalTexture: RenderTexture | null = null;
     private scorchTexture!: Texture;
@@ -201,6 +217,7 @@ export class WarfrontRenderer {
         this.fxLayer.addChild(this.fxGraphics);
         this.world.addChild(this.rangePreview);
         this.buildFog(state);
+        this.world.addChild(this.orderPathGraphics);
         this.app.stage.addChild(this.world);
         this.app.stage.addChild(this.overlayLayer);
 
@@ -305,6 +322,7 @@ export class WarfrontRenderer {
         this.syncMines(state);
         this.stampNewExplosionDecals(state);
         this.updateRallyMarkers();
+        this.drawOrderPaths();
     }
 
     private syncUnits(state: WarfrontState, tickAdvanced: boolean): void {
@@ -545,6 +563,49 @@ export class WarfrontRenderer {
             }
         }
         this.updateRallyMarkers();
+        this.drawOrderPaths();
+    }
+
+    /** Hover polyline while attack-move is armed. Null clears it. */
+    setOrderPathPreview(preview: OrderPathPreview | null): void {
+        this.orderPathPreview = preview;
+        this.drawOrderPaths();
+    }
+
+    private drawOrderPaths(): void {
+        this.orderPathGraphics.clear();
+        if (!this.state) return;
+        for (const line of committedOrderPaths(this.state, this.selectedIds, this.localSlot)) {
+            this.strokeRoute(line.points, this.routeColor(line.kind));
+            this.markDestination(line.destination, this.routeColor(line.kind));
+        }
+        if (!this.orderPathPreview || this.orderPathPreview.points.length === 0) return;
+        this.strokeRoute(this.orderPathPreview.points, ATTACK_MOVE_ROUTE_COLOR);
+        const hoverEnd = this.orderPathPreview.points[this.orderPathPreview.points.length - 1]!;
+        this.markDestination(hoverEnd, ATTACK_MOVE_ROUTE_COLOR);
+    }
+
+    private routeColor(kind: CommittedOrderPath['kind']): number {
+        return kind === 'attackMove' ? ATTACK_MOVE_ROUTE_COLOR : MOVE_ROUTE_COLOR;
+    }
+
+    private strokeRoute(points: Array<{ x: number; y: number }>, color: number): void {
+        if (points.length < 2) return;
+        let path = this.orderPathGraphics.moveTo(points[0]!.x, points[0]!.y);
+        for (let i = 1; i < points.length; i++) {
+            path = path.lineTo(points[i]!.x, points[i]!.y);
+        }
+        path.stroke({
+            width: ROUTE_STROKE_WIDTH,
+            color,
+            alpha: ROUTE_STROKE_ALPHA,
+            cap: 'butt',
+            join: 'bevel'
+        });
+    }
+
+    private markDestination(point: { x: number; y: number }, color: number): void {
+        this.orderPathGraphics.circle(point.x, point.y, ROUTE_MARK_RADIUS).fill({ color, alpha: ROUTE_MARK_ALPHA });
     }
 
     private updateRallyMarkers(): void {

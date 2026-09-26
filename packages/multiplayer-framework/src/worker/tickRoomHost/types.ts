@@ -147,11 +147,18 @@ export interface TickRoomKvPort {
     put(key: string, value: string): Promise<void>;
 }
 
+/** Shared game-state store (Pages reads this; room KV is not the Pages KV in local dev). */
+export interface TickRoomSharedStorePort<TRecord> {
+    save(record: TRecord): Promise<void>;
+}
+
 export interface TickRoomHostPorts<TState extends TickRoomGameState, TAction> {
     gameId: string;
     doStorage: TickRoomDoStoragePort;
     kv: TickRoomKvPort;
     notifier: TickRoomNotifyPort<TState, TAction>;
+    /** When set, finish publishes COMPLETED here so later reads do not probe the room. */
+    sharedStore?: TickRoomSharedStorePort<TickRoomRecord<TState>>;
     now?: () => number;
     createWebSocketPair?: () => { client: WebSocket; server: WebSocket };
 }

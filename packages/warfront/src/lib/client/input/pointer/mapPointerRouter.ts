@@ -56,6 +56,8 @@ export interface MapPointerHost {
     issueRallyAt: (clientX: number, clientY: number) => void;
     confirmPlacement: (keepPlacing: boolean) => void;
     refreshPlacementPreview: (cursorX: number, cursorY: number) => void;
+    /** World cursor while attack-move is armed. The host recomputes only on a new cell. */
+    refreshAttackMovePreview: (worldX: number, worldY: number) => void;
 }
 
 /**
@@ -458,6 +460,11 @@ export class MapPointerRouter {
         if (this.host.mode.kind === 'placing') {
             this.host.refreshPlacementPreview(this.cursor.x, this.cursor.y);
             return;
+        }
+
+        if (this.host.mode.kind === 'attackMove') {
+            const world = this.toWorld(e.clientX, e.clientY);
+            this.host.refreshAttackMovePreview(world.x, world.y);
         }
 
         if (this.pointerDown && this.pointerDown.button === 0) {

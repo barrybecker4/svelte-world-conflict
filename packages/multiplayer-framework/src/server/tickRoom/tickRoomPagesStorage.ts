@@ -123,6 +123,19 @@ export function mergeTickRoomLoadRecords<TRecord extends TickRoomPagesGameRecord
     return roomRecord ?? remoteRecord ?? kvRecord;
 }
 
+/** Match is over on this record — the room snapshot is no longer authoritative. */
+export function isTerminalMatchRecord(record: TickRoomPagesGameRecord | null): boolean {
+    if (!record) return false;
+    if (record.status === 'COMPLETED') return true;
+    const state = record.gameState;
+    return (
+        !!state &&
+        typeof state === 'object' &&
+        'phase' in state &&
+        (state as { phase?: string }).phase === 'finished'
+    );
+}
+
 export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameRecord>(
     config: TickRoomPagesStorageConfig<TRecord>
 ): TickRoomPagesStorage<TRecord> {
@@ -285,13 +298,17 @@ export function createTickRoomPagesStorage<TRecord extends TickRoomPagesGameReco
         const preferRoom = options?.preferRoom === true;
         const remoteRecord = await loadRemoteSafe(gameId);
 
+        // A finished record is enough. Probing an idle room keeps GET /state alive
+        // after the match (rematch poll, refresh) whenever Shared is still ACTIVE.
         const shouldProbeRoom =
-            preferRoom ||
-            kvRecord?.status === 'PENDING' ||
-            remoteRecord?.status === 'PENDING' ||
-            kvRecord?.status === 'ACTIVE' ||
-            remoteRecord?.status === 'ACTIVE' ||
-            (!kvRecord && !remoteRecord);
+            !isTerminalMatchRecord(kvRecord) &&
+            !isTerminalMatchRecord(remoteRecord) &&
+            (preferRoom ||
+                kvRecord?.status === 'PENDING' ||
+                remoteRecord?.status === 'PENDING' ||
+                kvRecord?.status === 'ACTIVE' ||
+                remoteRecord?.status === 'ACTIVE' ||
+                (!kvRecord && !remoteRecord));
 
         const roomRecord = shouldProbeRoom ? await loadRoomSafe(gameId) : null;
 

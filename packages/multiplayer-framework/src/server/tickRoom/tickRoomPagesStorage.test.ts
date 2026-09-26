@@ -311,6 +311,61 @@ describe('createTickRoomPagesStorage', () => {
         await expect(storage.loadGame('1', { preferRoom: true })).resolves.toEqual(roomGame);
     });
 
+    it('does not probe the room when KV is already COMPLETED and Shared is still ACTIVE', async () => {
+        const kv = createMemoryKv();
+        const room = createFakeRoom();
+        const remoteActive: TestRecord = {
+            gameId: '1',
+            status: 'ACTIVE',
+            lastUpdateAt: 2,
+            gameState: { ok: true }
+        };
+        const remote = createFakeRemote(new Map([['1', remoteActive]]));
+        const completed: TestRecord = {
+            gameId: '1',
+            status: 'COMPLETED',
+            lastUpdateAt: 9,
+            gameState: { ok: true }
+        };
+        await kv.put('g:1', completed);
+        room.records.set('1', remoteActive);
+        const storage = createTickRoomPagesStorage({
+            kv,
+            keyPrefix: 'g:',
+            roomClient: room,
+            remoteStore: remote,
+            offlineHint: 'start worker'
+        });
+
+        await expect(storage.loadGame('1')).resolves.toEqual(completed);
+        await expect(storage.loadGame('1', { preferRoom: true })).resolves.toEqual(completed);
+        expect(room.loadGame).not.toHaveBeenCalled();
+    });
+
+    it('does not probe the room when Shared is COMPLETED even if KV is still ACTIVE', async () => {
+        const kv = createMemoryKv();
+        const room = createFakeRoom();
+        const remoteCompleted: TestRecord = {
+            gameId: '1',
+            status: 'COMPLETED',
+            lastUpdateAt: 9,
+            gameState: { phase: 'finished' }
+        };
+        const remote = createFakeRemote(new Map([['1', remoteCompleted]]));
+        await kv.put('g:1', { gameId: '1', status: 'ACTIVE', lastUpdateAt: 1, gameState: { ok: true } });
+        room.records.set('1', { gameId: '1', status: 'ACTIVE', lastUpdateAt: 8, gameState: { ok: true } });
+        const storage = createTickRoomPagesStorage({
+            kv,
+            keyPrefix: 'g:',
+            roomClient: room,
+            remoteStore: remote,
+            offlineHint: 'start worker'
+        });
+
+        await expect(storage.loadGame('1')).resolves.toEqual(remoteCompleted);
+        expect(room.loadGame).not.toHaveBeenCalled();
+    });
+
     it('loadPendingGame prefers remote PENDING over KV', async () => {
         const kv = createMemoryKv();
         const room = createFakeRoom();

@@ -24,7 +24,9 @@ import {
     pickAllMobileUnits,
     splitSelection
 } from '$lib/client/input/selection';
+import { worldToCol, worldToRow } from '$lib/game/maps/grid';
 import { demolishSelection } from '$lib/game/ui/commandPanelModel';
+import { previewOrderPath } from '$lib/game/ui/orderPathFeedback';
 import type { WarfrontRenderer } from '$lib/renderer/WarfrontRenderer';
 
 export type { ControllerHooks, ControllerMode } from '$lib/client/input/controllerTypes';
@@ -52,6 +54,10 @@ export class CommandController {
     private detachKeyFns: Array<() => void> = [];
     /** True after the first successful placeStructure in the current placing session. */
     private placedThisSession = false;
+    /** Cell key of the last attack-move hover search. Null forces the next search. */
+    private previewCellKey: string | null = null;
+    /** World point used for that search, so a selection change can refresh without a new cell. */
+    private previewWorld: { x: number; y: number } | null = null;
 
     constructor(renderer: WarfrontRenderer, hooks: ControllerHooks) {
         this.renderer = renderer;
@@ -87,7 +93,12 @@ export class CommandController {
 
     setAttackMoveMode(): void {
         if (!this.hooks.canCommand()) return;
-        if (this.selection.size > 0) this.setMode({ kind: 'attackMove' });
+        if (this.selection.size === 0) return;
+        this.setMode({ kind: 'attackMove' });
+        const cursor = this.pointer.getCursor();
+        const world = this.toWorld(cursor.x, cursor.y);
+        this.previewCellKey = null;
+        this.refreshAttackMovePreview(world.x, world.y);
     }
 
     stopSelected(): void {
@@ -237,14 +248,41 @@ export class CommandController {
             issueAttackMoveCommand: (x, y, q) => this.issueAttackMoveCommand(x, y, q),
             issueRallyAt: (x, y) => this.issueRallyAt(x, y),
             confirmPlacement: keep => this.confirmPlacement(keep),
-            refreshPlacementPreview: (x, y) => this.refreshPlacementPreview(x, y)
+            refreshPlacementPreview: (x, y) => this.refreshPlacementPreview(x, y),
+            refreshAttackMovePreview: (x, y) => this.refreshAttackMovePreview(x, y)
         };
     }
 
     private setMode(mode: ControllerMode): void {
+        const endPreview = this.mode.kind === 'attackMove' && mode.kind !== 'attackMove';
         if (mode.kind !== 'placing') this.placedThisSession = false;
         this.mode = mode;
+        if (endPreview) this.clearOrderPathPreview();
         this.hooks.onModeChange?.(mode);
+    }
+
+    private clearOrderPathPreview(): void {
+        this.previewCellKey = null;
+        this.previewWorld = null;
+        this.renderer.setOrderPathPreview(null);
+    }
+
+    /** Recompute the attack-move hover path only when the cursor enters a new cell. */
+    private refreshAttackMovePreview(worldX: number, worldY: number): void {
+        if (this.mode.kind !== 'attackMove') return;
+        const key = `${worldToCol(worldX)}:${worldToRow(worldY)}`;
+        if (key === this.previewCellKey) return;
+        this.previewCellKey = key;
+        this.previewWorld = { x: worldX, y: worldY };
+        this.renderer.setOrderPathPreview(
+            previewOrderPath(
+                this.hooks.getState(),
+                this.selection,
+                worldX,
+                worldY,
+                this.hooks.getLocalSlot()
+            )
+        );
     }
 
     private selectAndCenter(id: string, x: number, y: number): boolean {
@@ -257,6 +295,9 @@ export class CommandController {
     private emitSelection(): void {
         this.renderer.setSelection(this.selection);
         this.hooks.onSelectionChange(new Set(this.selection));
+        if (this.mode.kind !== 'attackMove' || !this.previewWorld) return;
+        this.previewCellKey = null;
+        this.refreshAttackMovePreview(this.previewWorld.x, this.previewWorld.y);
     }
 
     private replaceSelection(ids: Set<string>): void {

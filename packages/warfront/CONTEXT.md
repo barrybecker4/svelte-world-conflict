@@ -75,7 +75,7 @@ A match-time instruction issued by a commander: unit move / attack-move / attack
 _Avoid_: command (alone — collides with `CommandController` and wire `type: 'command'`)
 
 **Fog of war** (optional):
-Terrain and mines stay visible; enemy units are hidden outside friendly vision; previously seen enemy buildings appear as ghosts.
+Terrain and mines stay visible; enemy units are hidden outside friendly vision; previously seen enemy buildings appear as ghosts. Selected move and attack-move routes stay drawn through fog, including the bridge detour.
 
 **Scorched earth** (optional fade):
 Cosmetic explosion scorch marks on the arena. Lobby setting controls how long they linger before fading (1 minute, 5 minutes, or never).

@@ -14,7 +14,8 @@ import type {
     TickRoomHost,
     TickRoomHostPorts,
     TickRoomNotifyPort,
-    TickRoomRecord
+    TickRoomRecord,
+    TickRoomSharedStorePort
 } from './types';
 import { TICK_ROOM_STORAGE_KEY } from './types';
 
@@ -444,6 +445,13 @@ export function createTickRoomHost<
         running = false;
         gameRecord.status = 'COMPLETED';
         await persistToKv(gameRecord);
+        if (ports.sharedStore) {
+            try {
+                await ports.sharedStore.save(gameRecord);
+            } catch (error) {
+                console.warn(`[${log}] shared store complete failed:`, error);
+            }
+        }
         if (adapter.onGameCompleted) {
             await adapter.onGameCompleted({ record: gameRecord, env });
         }
@@ -954,6 +962,26 @@ export function createTickRoomHost<
             }
 
             await scheduleNextTickIfActive();
+        }
+    };
+}
+
+/** Publish a finished record to the shared game-state worker (`PUT /state`). */
+export function createTickRoomSharedStorePortFromWorkerUrl<TRecord extends { gameId: string }>(
+    workerUrl: string
+): TickRoomSharedStorePort<TRecord> {
+    const base = workerUrl.replace(/\/$/, '');
+    return {
+        async save(record) {
+            const response = await fetch(`${base}/state?gameId=${encodeURIComponent(record.gameId)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gameRecord: record })
+            });
+            if (!response.ok) {
+                const text = await response.text().catch(() => '');
+                throw new Error(`shared store save failed (${response.status}): ${text}`);
+            }
         }
     };
 }
