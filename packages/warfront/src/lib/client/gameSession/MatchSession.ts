@@ -35,6 +35,8 @@ export interface MatchSessionHooks {
     onRefreshSelection: () => void;
     onShowResultOverlayImmediate: () => void;
     onScheduleResultOverlay: (won: boolean) => void;
+    /** Local HQ alert just opened. The shell pulses the minimap; the camera stays put. */
+    onHqUnderAttack: () => void;
     /** Called when a local (browser-authoritative) match finishes. */
     onLocalFinished?: (state: WarfrontState) => void;
     /** Optional Pixi frame timing for local stall diagnostics. */
@@ -52,6 +54,7 @@ export class MatchSession {
 
     private hooks: MatchSessionHooks;
     private fireThrottle = { lastAt: 0 };
+    private hqAlert = { lastAt: 0 };
     private core: TickRoomMatchSession<WarfrontAction> | null = null;
     private localSession: LocalWarfrontSession | null = null;
     private localPerf: LocalPerfDiagnostics | null = null;
@@ -164,13 +167,15 @@ export class MatchSession {
             newState,
             localSlotIndex,
             this.hooks.effectSinks,
-            this.fireThrottle
+            this.fireThrottle,
+            this.hqAlert
         );
         if (outcome.clearGhosts) this.hooks.onClearGhosts();
         if (outcome.showResultOverlayImmediate) this.hooks.onShowResultOverlayImmediate();
         if (outcome.scheduleResultOverlay) {
             this.hooks.onScheduleResultOverlay(outcome.scheduleResultOverlay.won);
         }
+        if (outcome.hqUnderAttack) this.hooks.onHqUnderAttack();
     }
 }
 

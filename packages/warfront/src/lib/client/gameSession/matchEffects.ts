@@ -5,6 +5,9 @@ import { computeStateUpdateEffects } from '$lib/client/gameSession/stateUpdateEf
 import { localPlayerWon, ordinal } from '$lib/game/ui/battleResults';
 
 export const FIRE_SOUND_THROTTLE_MS = 180;
+/** One HQ-under-attack alert per this window, not on every hit. */
+export const HQ_ALERT_COOLDOWN_MS = 12_000;
+const HQ_ALERT_TOAST_MS = 6_000;
 
 export interface MatchEffectSinks {
     playSound: (sound: SoundType) => void;
@@ -27,6 +30,8 @@ export interface MatchEffectOutcome {
     scheduleResultOverlay: { won: boolean } | null;
     /** Local player was just eliminated mid-match (HQ destroyed, not full finish). */
     justEliminated: boolean;
+    /** Local HQ lost HP and the 12s alert window was open. */
+    hqUnderAttack: boolean;
 }
 
 /**
@@ -38,7 +43,8 @@ export function applyMatchUpdateEffects(
     next: WarfrontState,
     localSlotIndex: number | null,
     sinks: MatchEffectSinks,
-    fireThrottle: { lastAt: number }
+    fireThrottle: { lastAt: number },
+    hqAlert: { lastAt: number } = { lastAt: 0 }
 ): MatchEffectOutcome {
     if (!prev) {
         if (next.phase === 'finished') {
@@ -46,14 +52,16 @@ export function applyMatchUpdateEffects(
                 clearGhosts: true,
                 showResultOverlayImmediate: true,
                 scheduleResultOverlay: null,
-                justEliminated: false
+                justEliminated: false,
+                hqUnderAttack: false
             };
         }
         return {
             clearGhosts: false,
             showResultOverlayImmediate: false,
             scheduleResultOverlay: null,
-            justEliminated: false
+            justEliminated: false,
+            hqUnderAttack: false
         };
     }
 
@@ -89,7 +97,18 @@ export function applyMatchUpdateEffects(
             compact: true
         });
     }
-    if (effects.playWarningSound) sinks.playSound(SOUNDS.WARNING);
+    const hqUnderAttack =
+        effects.playWarningSound && (hqAlert.lastAt === 0 || now - hqAlert.lastAt >= HQ_ALERT_COOLDOWN_MS);
+    if (hqUnderAttack) {
+        hqAlert.lastAt = now;
+        sinks.playSound(SOUNDS.WARNING);
+        sinks.toast({
+            message: 'HQ under attack. Press F to jump home.',
+            variant: 'warning',
+            duration: HQ_ALERT_TOAST_MS,
+            compact: true
+        });
+    }
     sinks.setBuildHum(effects.buildHumActive && next.phase === 'playing');
 
     if (effects.justEliminated && !effects.justFinished) {
@@ -119,7 +138,8 @@ export function applyMatchUpdateEffects(
             clearGhosts: true,
             showResultOverlayImmediate: false,
             scheduleResultOverlay: { won },
-            justEliminated: effects.justEliminated
+            justEliminated: effects.justEliminated,
+            hqUnderAttack
         };
     }
 
@@ -127,6 +147,7 @@ export function applyMatchUpdateEffects(
         clearGhosts: false,
         showResultOverlayImmediate: false,
         scheduleResultOverlay: null,
-        justEliminated: effects.justEliminated
+        justEliminated: effects.justEliminated,
+        hqUnderAttack
     };
 }

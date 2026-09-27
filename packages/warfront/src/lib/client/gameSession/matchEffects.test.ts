@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { SOUNDS } from '$lib/client/audio/sounds';
-import { applyMatchUpdateEffects } from '$lib/client/gameSession/matchEffects';
+import { applyMatchUpdateEffects, HQ_ALERT_COOLDOWN_MS } from '$lib/client/gameSession/matchEffects';
 import { computeMatchVision } from '$lib/client/gameSession/MatchSession';
 import { makeTestState } from '$lib/game/state/testStateFactory';
 
@@ -73,6 +73,86 @@ describe('applyMatchUpdateEffects', () => {
                 variant: 'warning'
             })
         );
+        expect(outcome.hqUnderAttack).toBe(false);
+    });
+
+    it('alerts on the first local HQ HP drop, skips hits inside 12 seconds, and alerts again after', () => {
+        const prev = makeTestState(2);
+        prev.phase = 'playing';
+        const hq = Object.values(prev.structures).find(s => s.type === 'hq' && s.owner === 0)!;
+        const alert = { lastAt: 0 };
+        const s = sinks();
+
+        const first = structuredClone(prev);
+        first.structures[hq.id]!.hp = hq.hp - 10;
+        const firstOutcome = applyMatchUpdateEffects(prev, first, 0, s, { lastAt: 0 }, alert);
+
+        expect(firstOutcome.hqUnderAttack).toBe(true);
+        expect(alert.lastAt).toBe(1000);
+        expect(s.playSound).toHaveBeenCalledTimes(1);
+        expect(s.playSound).toHaveBeenCalledWith(SOUNDS.WARNING);
+        expect(s.toast).toHaveBeenCalledWith(
+            expect.objectContaining({
+                message: 'HQ under attack. Press F to jump home.',
+                variant: 'warning',
+                duration: 6000
+            })
+        );
+
+        s.playSound.mockClear();
+        s.toast.mockClear();
+        s.now.mockReturnValue(1000 + HQ_ALERT_COOLDOWN_MS - 1);
+        const second = structuredClone(first);
+        second.structures[hq.id]!.hp -= 10;
+        const secondOutcome = applyMatchUpdateEffects(first, second, 0, s, { lastAt: 0 }, alert);
+
+        expect(secondOutcome.hqUnderAttack).toBe(false);
+        expect(s.playSound).not.toHaveBeenCalled();
+        expect(s.toast).not.toHaveBeenCalled();
+        expect(alert.lastAt).toBe(1000);
+
+        s.now.mockReturnValue(1000 + HQ_ALERT_COOLDOWN_MS);
+        const third = structuredClone(second);
+        third.structures[hq.id]!.hp -= 10;
+        const thirdOutcome = applyMatchUpdateEffects(second, third, 0, s, { lastAt: 0 }, alert);
+
+        expect(thirdOutcome.hqUnderAttack).toBe(true);
+        expect(s.playSound).toHaveBeenCalledTimes(1);
+        expect(s.playSound).toHaveBeenCalledWith(SOUNDS.WARNING);
+        expect(alert.lastAt).toBe(1000 + HQ_ALERT_COOLDOWN_MS);
+    });
+
+    it('does not alert for non-HQ damage or another commander HQ', () => {
+        const prev = makeTestState(2);
+        prev.phase = 'playing';
+        const hq = Object.values(prev.structures).find(s => s.type === 'hq' && s.owner === 0)!;
+        const plant = structuredClone(hq);
+        plant.id = 'plant';
+        plant.type = 'powerPlant';
+        prev.structures[plant.id] = plant;
+
+        const damagedPlant = structuredClone(prev);
+        damagedPlant.structures[plant.id]!.hp -= 10;
+        const plantAlert = { lastAt: 0 };
+        const plantSinks = sinks();
+        const plantOutcome = applyMatchUpdateEffects(prev, damagedPlant, 0, plantSinks, { lastAt: 0 }, plantAlert);
+
+        expect(plantOutcome.hqUnderAttack).toBe(false);
+        expect(plantSinks.playSound).not.toHaveBeenCalledWith(SOUNDS.WARNING);
+        expect(plantSinks.toast).not.toHaveBeenCalled();
+        expect(plantAlert.lastAt).toBe(0);
+
+        const damagedEnemy = structuredClone(prev);
+        const enemyHq = Object.values(damagedEnemy.structures).find(s => s.type === 'hq' && s.owner === 1)!;
+        enemyHq.hp -= 10;
+        const enemyAlert = { lastAt: 0 };
+        const enemySinks = sinks();
+        const enemyOutcome = applyMatchUpdateEffects(prev, damagedEnemy, 0, enemySinks, { lastAt: 0 }, enemyAlert);
+
+        expect(enemyOutcome.hqUnderAttack).toBe(false);
+        expect(enemySinks.playSound).not.toHaveBeenCalledWith(SOUNDS.WARNING);
+        expect(enemySinks.toast).not.toHaveBeenCalled();
+        expect(enemyAlert.lastAt).toBe(0);
     });
 
     it('throttles repeated fire (tracer) sounds', () => {

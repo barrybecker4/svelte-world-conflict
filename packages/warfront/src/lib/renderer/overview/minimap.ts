@@ -31,7 +31,8 @@ export class Minimap {
         viewW: number,
         viewH: number,
         localSlot: number | null,
-        vision: VisionGrid | null
+        vision: VisionGrid | null,
+        hqPulseUntil = 0
     ): void {
         if (!this.terrainCache) this.terrainCache = this.buildTerrainCache(state);
         const ctx = require2dContext(this.canvas, 'Minimap');
@@ -48,7 +49,7 @@ export class Minimap {
             this.drawFog(ctx, vision!, sx, sy, state);
         }
 
-        this.drawEntities(ctx, state, sx, sy, fogOn, localSlot, vision);
+        this.drawEntities(ctx, state, sx, sy, fogOn, localSlot, vision, hqPulseUntil);
 
         const halfW = viewW / 2 / camera.zoom;
         const halfH = viewH / 2 / camera.zoom;
@@ -87,7 +88,8 @@ export class Minimap {
         sy: number,
         fogOn: boolean,
         localSlot: number | null,
-        vision: VisionGrid | null
+        vision: VisionGrid | null,
+        hqPulseUntil: number
     ): void {
         for (const id of Object.keys(state.structures)) {
             const s = state.structures[id]!;
@@ -107,6 +109,13 @@ export class Minimap {
                 ctx.strokeStyle = '#ffffff';
                 ctx.lineWidth = 1;
                 ctx.strokeRect(s.x * sx - 3, s.y * sy - 3, 6, 6);
+                if (localSlot !== null && s.owner === localSlot && performance.now() < hqPulseUntil) {
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(s.x * sx, s.y * sy, 8, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
             }
         }
         for (const id of Object.keys(state.units)) {

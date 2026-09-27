@@ -24,7 +24,7 @@ Terrain that most units cannot enter. **Engineers** and **Scouts** may **ford** 
 A fixed dry land gap across a river. Bridges are map features (not buildable). Structures may be placed on bridges; they count as land.
 
 **HQ (Command Nexus)**:
-Each player's starting fortified headquarters. Unrebuildable — destroy it and that player is eliminated.
+Each player's starting fortified headquarters. Unrebuildable — destroy it and that player is eliminated. The first HP loss in an attack warns you (toast, sound, minimap pulse); F jumps the camera home.
 
 **Mass / Energy**:
 Streaming resources. Extractors and power plants produce income per second; construction and production drain per second. If drain exceeds income + storage, builds stall rather than cancel.

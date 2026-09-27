@@ -34,6 +34,7 @@
     import { shouldOpenTechTreeForSelection } from '$lib/game/research/researchPlant';
 
     const RESULT_OVERLAY_DELAY_MS = 1500;
+    const HQ_MINIMAP_PULSE_MS = 4_000;
     /**
      * Backup flush for local matches. Soft nav awaits a checkpoint via beforeNavigate;
      * pagehide keepalive covers hard unload. This interval + visibilitychange cover crashes
@@ -85,6 +86,7 @@
     let vision: VisionGrid | null = null;
     let session: MatchSession | null = null;
     let minimapInterval: ReturnType<typeof setInterval> | null = null;
+    let hqPulseUntil = 0;
     let checkpointInterval: ReturnType<typeof setInterval> | null = null;
     let resultDelayTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -279,6 +281,9 @@
                 showResultOverlay = true;
             },
             onScheduleResultOverlay: scheduleResultOverlay,
+            onHqUnderAttack: () => {
+                hqPulseUntil = performance.now() + HQ_MINIMAP_PULSE_MS;
+            },
             onLocalFinished: state => {
                 void persistLocalComplete(state);
             },
@@ -328,7 +333,15 @@
             if (!renderer || !minimap) return;
             const state = session?.getState();
             if (state) {
-                minimap.draw(state, renderer.camera, renderer.viewWidth, renderer.viewHeight, localSlotIndex, vision);
+                minimap.draw(
+                    state,
+                    renderer.camera,
+                    renderer.viewWidth,
+                    renderer.viewHeight,
+                    localSlotIndex,
+                    vision,
+                    hqPulseUntil
+                );
             }
         }, 120);
     });

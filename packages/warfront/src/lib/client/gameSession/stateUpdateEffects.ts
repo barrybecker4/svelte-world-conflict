@@ -88,7 +88,7 @@ function detectConstructionFx(
             continue;
         }
         if (before.buildProgress < 1 && s.buildProgress >= 1) playBuildCompleteSound = true;
-        if (s.hp < before.hp) playWarningSound = s.type === 'hq';
+        if (s.hp < before.hp && s.type === 'hq') playWarningSound = true;
         if (s.buildQueue.length > before.buildQueue.length) playQueueSound = true;
     }
 
