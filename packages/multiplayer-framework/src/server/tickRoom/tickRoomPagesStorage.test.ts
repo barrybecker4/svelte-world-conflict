@@ -8,7 +8,7 @@ type TestRecord = {
     gameId: string;
     status: 'PENDING' | 'ACTIVE' | 'COMPLETED';
     lastUpdateAt: number;
-    gameState?: { ok: boolean };
+    gameState?: { ok?: boolean; phase?: string };
 };
 
 function createMemoryKv(): StorageAdapter & { store: Map<string, unknown> } {

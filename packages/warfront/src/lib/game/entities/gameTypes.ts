@@ -22,6 +22,8 @@ export interface Player {
     userId?: string | null;
     difficulty?: AiDifficulty;
     eliminated: boolean;
+    /** FFA only. Fixed when the HQ falls; 1 is the winner. */
+    finishPlace?: number;
     /** Index into arena.spawns; used at match start then unused. */
     spawnIndex?: number;
     /** Stats for the results screen. */

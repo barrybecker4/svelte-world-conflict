@@ -82,6 +82,7 @@ describe('checkWinCondition', () => {
         expect(state.phase).toBe('finished');
         expect(state.winnerId).toBeUndefined();
         expect(state.winnerTeamId).toBeUndefined();
+        expect(state.players.every(p => p.finishPlace === undefined)).toBe(true);
     });
 });
 

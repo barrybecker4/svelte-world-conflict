@@ -38,4 +38,28 @@ describe('HQ destruction win', () => {
         expect(state.phase).toBe('finished');
         expect(state.winnerId).toBe(0);
     });
+
+    it('records FFA places 3, 2, and 1 as commanders are eliminated', () => {
+        const state = makePlayingState(3);
+        applyDamageToStructure(state, hqOf(state, 0), 99999, 1);
+        expect(state.phase).toBe('playing');
+        expect(state.players[0]!.finishPlace).toBe(3);
+
+        applyDamageToStructure(state, hqOf(state, 1), 99999, 2);
+        expect(state.phase).toBe('finished');
+        expect(state.players[0]!.finishPlace).toBe(3);
+        expect(state.players[1]!.finishPlace).toBe(2);
+        expect(state.players[2]!.finishPlace).toBe(1);
+    });
+
+    it('does not set finishPlace when a team match eliminates a commander', () => {
+        const state = makePlayingState(2);
+        state.gameplaySettings.matchMode = 'teams';
+        applyDamageToStructure(state, hqOf(state, 0), 99999, 1);
+
+        expect(state.phase).toBe('finished');
+        expect(state.winnerId).toBe(1);
+        expect(state.players[0]!.finishPlace).toBeUndefined();
+        expect(state.players[1]!.finishPlace).toBeUndefined();
+    });
 });

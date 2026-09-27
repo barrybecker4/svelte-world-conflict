@@ -92,6 +92,16 @@ export class GameApiClient {
         return this.makeApiRequest(`/api/game/${gameId}`, undefined, 'Failed to get game');
     }
 
+    /** KV-only rematch id. Does not load the room snapshot. */
+    static async getRematchGameId(gameId: string): Promise<string | undefined> {
+        const data = await this.makeApiRequest<{ rematchGameId?: string }>(
+            `/api/game/${gameId}?rematch=1`,
+            undefined,
+            'Failed to get rematch'
+        );
+        return data.rematchGameId;
+    }
+
     static async joinGame(gameId: string, playerName: string): Promise<JoinGameResponse> {
         return this.postJson(`/api/game/${gameId}/join`, { playerName }, 'Failed to join game');
     }

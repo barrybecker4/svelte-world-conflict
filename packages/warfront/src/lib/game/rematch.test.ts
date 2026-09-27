@@ -80,7 +80,9 @@ describe('createRematchRecord', () => {
     });
 
     it('keeps multi-human rematches pending with team/spawn preserved', () => {
-        const rematch = createRematchRecord(completedSource(2), 'new-duo', 100, 0);
+        const source = completedSource(2);
+        source.players[0]!.finishPlace = 2;
+        const rematch = createRematchRecord(source, 'new-duo', 100, 0);
         expect(rematch.status).toBe('PENDING');
         expect(rematch.rematchArrivedSlots).toEqual([]);
         expect(rematch.pendingConfiguration?.settings.arenaId).toBe('dustbowl');
@@ -88,7 +90,9 @@ describe('createRematchRecord', () => {
         expect(rematch.players.map(p => p.name)).toEqual(['P0']);
         expect(rematch.players.map(p => p.teamId)).toEqual([0]);
         expect(rematch.players.map(p => p.spawnIndex)).toEqual([0]);
-        expect(rematch.players.every(p => !p.eliminated && p.unitsBuilt === 0)).toBe(true);
+        expect(rematch.players.every(p => !p.eliminated && p.finishPlace === undefined && p.unitsBuilt === 0)).toBe(
+            true
+        );
         expect(rematch.pendingConfiguration?.playerSlots.map(s => s.teamId)).toEqual([0, 0]);
         expect(rematch.pendingConfiguration?.playerSlots.map(s => s.spawnIndex)).toEqual([0, 1]);
         expect(rematch.pendingConfiguration?.playerSlots).toEqual(

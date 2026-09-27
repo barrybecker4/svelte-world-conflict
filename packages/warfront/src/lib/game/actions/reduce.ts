@@ -15,10 +15,9 @@ import { isPlaying, ownedStructure } from '$lib/game/actions/ownership';
 import { applyPlaceStructure } from '$lib/game/actions/placeStructure';
 import { processWarfrontAI } from '$lib/game/ai/WarfrontAI';
 import { setResearchActive } from '$lib/game/research/researchPlant';
-import { destroyStructure } from '$lib/game/simulation/combat/damage';
+import { destroyStructure, eliminatePlayer } from '$lib/game/simulation/combat/damage';
 import { runWithPathfindBudget } from '$lib/game/simulation/units/movement';
 import { simulateTick } from '$lib/game/simulation/tick';
-import { checkWinCondition } from '$lib/game/simulation/winCondition';
 
 export function reduceWarfront(state: WarfrontState, action: WarfrontAction): WarfrontState {
     switch (action.type) {
@@ -109,7 +108,6 @@ function applyResign(state: WarfrontState, slotIndex: number): void {
     if (hq) {
         destroyStructure(state, hq, slotIndex);
     } else {
-        player.eliminated = true;
-        checkWinCondition(state);
+        eliminatePlayer(state, slotIndex, slotIndex);
     }
 }

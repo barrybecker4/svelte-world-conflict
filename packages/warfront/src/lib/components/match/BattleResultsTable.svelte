@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { WarfrontState } from '$lib/game/entities/gameTypes';
-    import { formatMatchDuration, sortedResultsPlayers } from '$lib/game/ui/battleResults';
+    import { formatMatchDuration, playerResultLabel, sortedResultsPlayers } from '$lib/game/ui/battleResults';
     import { playerOnWinningTeam, teamLabel } from '$lib/game/teams/teams';
 
     interface Props {
@@ -59,15 +59,7 @@
                     {#if showTeams}
                         <td class="col-team">{teamLabel(player.teamId)}</td>
                     {/if}
-                    <td class="col-result">
-                        {#if isWinner}
-                            Winner
-                        {:else if player.eliminated}
-                            Eliminated
-                        {:else}
-                            —
-                        {/if}
-                    </td>
+                    <td class="col-result">{playerResultLabel(player, gameState)}</td>
                     <td>{player.unitsBuilt}</td>
                     <td>{player.unitsKilled}</td>
                     <td>{player.unitsLost}</td>

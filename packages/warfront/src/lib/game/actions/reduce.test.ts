@@ -183,6 +183,23 @@ describe('reduceWarfront', () => {
         expect(Object.values(state.structures).some(s => s.owner === 0 && s.type === 'hq')).toBe(false);
         expect(state.phase).toBe('finished');
         expect(state.winnerId).toBe(1);
+        expect(state.players[0]!.finishPlace).toBe(2);
+        expect(state.players[1]!.finishPlace).toBe(1);
+    });
+
+    it('resign without an HQ uses the same FFA finish place', () => {
+        const state = makePlayingState(2);
+        for (const id of Object.keys(state.structures)) {
+            if (state.structures[id]!.owner === 0) delete state.structures[id];
+        }
+
+        reduceWarfront(state, { type: 'resign', slotIndex: 0 });
+
+        expect(state.players[0]!.eliminated).toBe(true);
+        expect(state.players[0]!.finishPlace).toBe(2);
+        expect(state.players[1]!.finishPlace).toBe(1);
+        expect(state.phase).toBe('finished');
+        expect(state.winnerId).toBe(1);
     });
 
     it('is deterministic: same actions produce identical states', () => {

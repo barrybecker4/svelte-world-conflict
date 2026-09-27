@@ -63,6 +63,7 @@ export function createRematchRecord(
         difficulty: p.difficulty,
         spawnIndex: p.spawnIndex,
         eliminated: false,
+        finishPlace: undefined,
         unitsBuilt: 0,
         unitsLost: 0,
         unitsKilled: 0,

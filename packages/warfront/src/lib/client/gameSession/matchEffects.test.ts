@@ -58,6 +58,7 @@ describe('applyMatchUpdateEffects', () => {
         prev.phase = 'playing';
         const next = structuredClone(prev);
         next.players[0]!.eliminated = true;
+        next.players[0]!.finishPlace = 4;
         next.phase = 'playing';
 
         const s = sinks();
@@ -68,7 +69,7 @@ describe('applyMatchUpdateEffects', () => {
         expect(s.playSound).toHaveBeenCalledWith(SOUNDS.WARNING);
         expect(s.toast).toHaveBeenCalledWith(
             expect.objectContaining({
-                message: 'Your HQ has fallen — you are eliminated',
+                message: 'Your HQ has fallen — 4th place',
                 variant: 'warning'
             })
         );

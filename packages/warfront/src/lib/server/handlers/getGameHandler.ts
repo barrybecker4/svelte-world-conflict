@@ -70,3 +70,15 @@ export async function getGamePayload(
         }
     };
 }
+
+/** Rematch overlay poll. KV only — must not wake the room after the match ends. */
+export async function getRematchLink(
+    gameId: string,
+    gameStorage: Pick<GameStorage, 'loadGame'>
+): Promise<{ kind: 'not_found' } | { kind: 'ok'; rematchGameId?: string }> {
+    const gameRecord = await gameStorage.loadGame(gameId, { preferKv: true });
+    if (!gameRecord) {
+        return { kind: 'not_found' };
+    }
+    return { kind: 'ok', rematchGameId: gameRecord.rematchGameId };
+}

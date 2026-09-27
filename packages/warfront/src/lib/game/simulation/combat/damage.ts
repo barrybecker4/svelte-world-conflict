@@ -9,7 +9,7 @@ import {
 } from '$lib/game/simulation/entityHelpers';
 import { unblockCells } from '$lib/game/simulation/map/placement';
 import { checkWinCondition } from '$lib/game/simulation/winCondition';
-import { areAllied, isHostile } from '$lib/game/teams/teams';
+import { alivePlayers, areAllied, isHostile } from '$lib/game/teams/teams';
 
 /** Live blast duration (~10Hz). Large lasts 3× for HQ / big shells. */
 const EXPLOSION_TICKS = 10;
@@ -125,10 +125,14 @@ export function destroyStructure(state: WarfrontState, structure: StructureState
     }
 }
 
-function eliminatePlayer(state: WarfrontState, slotIndex: number, attackerOwner: number): void {
+export function eliminatePlayer(state: WarfrontState, slotIndex: number, attackerOwner: number): void {
     const player = state.players.find(p => p.slotIndex === slotIndex);
     if (!player || player.eliminated) return;
     player.eliminated = true;
+    if (state.gameplaySettings.matchMode === 'ffa') {
+        const stillAlive = alivePlayers(state).length;
+        if (stillAlive >= 1) player.finishPlace = stillAlive + 1;
+    }
 
     for (const id of Object.keys(state.units)) {
         const unit = state.units[id]!;

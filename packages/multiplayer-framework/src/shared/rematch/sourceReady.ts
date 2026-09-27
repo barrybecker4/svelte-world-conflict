@@ -18,8 +18,8 @@ export function isFinishedRematchPhase(phase: string | undefined): boolean {
 /**
  * True when rematch is allowed.
  * Party games: status COMPLETED, or ACTIVE with play phase RESULTS.
- * Arena games: often still ACTIVE on Pages while clients already see phase finished
- * (room finish writes KV / clears DO storage before Shared store is updated).
+ * Arena games: Pages KV can still be ACTIVE while clients already see phase finished
+ * (room finish writes its own KV and the shared store, then clears room storage).
  */
 export function isRematchSourceReady<TGame extends RematchGameRecordLike>(
     game: TGame,

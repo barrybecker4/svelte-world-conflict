@@ -2,7 +2,7 @@ import { researchCompleteToast } from '$lib/game/constants/researchEligibility';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
 import { SOUNDS, type SoundType } from '$lib/client/audio/sounds';
 import { computeStateUpdateEffects } from '$lib/client/gameSession/stateUpdateEffects';
-import { localPlayerWon } from '$lib/game/ui/battleResults';
+import { localPlayerWon, ordinal } from '$lib/game/ui/battleResults';
 
 export const FIRE_SOUND_THROTTLE_MS = 180;
 
@@ -94,8 +94,15 @@ export function applyMatchUpdateEffects(
 
     if (effects.justEliminated && !effects.justFinished) {
         sinks.playSound(SOUNDS.WARNING);
+        const place =
+            next.gameplaySettings.matchMode === 'ffa'
+                ? next.players.find(p => p.slotIndex === localSlotIndex)?.finishPlace
+                : undefined;
         sinks.toast({
-            message: 'Your HQ has fallen — you are eliminated',
+            message:
+                place === undefined
+                    ? 'Your HQ has fallen — you are eliminated'
+                    : `Your HQ has fallen — ${ordinal(place)} place`,
             variant: 'warning',
             duration: 5000,
             compact: true

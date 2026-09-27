@@ -14,4 +14,8 @@ export function checkWinCondition(state: WarfrontState): void {
     state.winnerTeamId = winnerTeamId;
     state.winnerId = alive[0]?.slotIndex;
     state.phase = 'finished';
+    if (state.gameplaySettings.matchMode === 'ffa' && state.winnerId !== undefined) {
+        const winner = alive[0];
+        if (winner) winner.finishPlace = 1;
+    }
 }

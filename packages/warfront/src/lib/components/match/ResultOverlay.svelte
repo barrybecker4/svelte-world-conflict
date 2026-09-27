@@ -30,7 +30,15 @@
         onClose
     }: Props = $props();
 
-    const headline = $derived(resultHeadline(localSlotIndex, localWon, gameState.endReason));
+    const localPlayer = $derived(
+        localSlotIndex === null ? undefined : gameState.players.find(p => p.slotIndex === localSlotIndex)
+    );
+    const headline = $derived(
+        resultHeadline(localSlotIndex, localWon, gameState.endReason, {
+            matchMode: gameState.gameplaySettings.matchMode,
+            finishPlace: localPlayer?.finishPlace
+        })
+    );
     const idleTimeout = $derived(gameState.endReason === 'idle_timeout');
 </script>
 

@@ -466,6 +466,7 @@
 
     // Poll while finished (not only while the overlay is open) so Join rematch
     // still appears after Close, and during the overlay delay before it opens.
+    // KV only — a full game GET would keep waking the room after the sim stops.
     $effect(() => {
         if (latestState.phase !== 'finished') {
             if (rematchPollTimer) {
@@ -476,8 +477,8 @@
         }
         const poll = async () => {
             try {
-                const data = await GameApiClient.getGame(gameId);
-                if (data.rematchGameId) rematchGameId = data.rematchGameId;
+                const linked = await GameApiClient.getRematchGameId(gameId);
+                if (linked) rematchGameId = linked;
             } catch {
                 /* ignore poll errors */
             }

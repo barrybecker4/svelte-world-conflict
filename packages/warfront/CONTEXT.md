@@ -83,6 +83,7 @@ Cosmetic explosion scorch marks on the arena. Lobby setting controls how long th
 ## Match rules
 
 - Free-for-all or fixed **teams** (lobby setting). FFA is the default: each commander is on their own team.
+- In a free-for-all, a commander's finish place is fixed when their HQ falls (winner is 1st).
 - **Team**: commanders who share a `teamId`. Allies do not attack each other, share fog vision, and can assist/repair and cover with shields. Economies and research stay per-commander.
 - Last team with a standing HQ wins. Eliminated players lose remaining units/structures but still share a team Victory if teammates win.
 - Unit cap per player (default 100, configurable 25–2000).

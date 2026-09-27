@@ -72,6 +72,7 @@ export function createInitialState(gameId: string, players: Player[], settings?:
 
     players.forEach((player, i) => {
         player.eliminated = false;
+        player.finishPlace = undefined;
         player.unitsBuilt = 0;
         player.unitsLost = 0;
         player.unitsKilled = 0;

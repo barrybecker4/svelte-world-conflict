@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getGamePayload } from './getGameHandler';
+import { getGamePayload, getRematchLink } from './getGameHandler';
 import { createPlayer } from '$lib/server/api-utils';
 import type { GameRecord } from '$lib/server/storage/types';
 import type { WarfrontState } from '$lib/game/entities/gameTypes';
@@ -219,5 +219,23 @@ describe('getGamePayload', () => {
                 rematchGameId: 'wf_rematch'
             }
         });
+    });
+});
+
+describe('getRematchLink', () => {
+    it('reads rematchGameId from KV and does not prefer the room', async () => {
+        const storage = {
+            loadGame: vi.fn(async () => ({ rematchGameId: 'wf_next' }))
+        };
+        await expect(getRematchLink('wf_1', storage as never)).resolves.toEqual({
+            kind: 'ok',
+            rematchGameId: 'wf_next'
+        });
+        expect(storage.loadGame).toHaveBeenCalledWith('wf_1', { preferKv: true });
+    });
+
+    it('returns not_found when KV has no record', async () => {
+        const storage = { loadGame: vi.fn(async () => null) };
+        await expect(getRematchLink('wf_missing', storage as never)).resolves.toEqual({ kind: 'not_found' });
     });
 });
