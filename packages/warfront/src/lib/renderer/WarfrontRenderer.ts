@@ -163,7 +163,9 @@ export class WarfrontRenderer {
         const def = ARENAS[state.arena.arenaId];
         this.theme = THEMES[def.theme];
 
+        const hostedCanvas = container.querySelector('canvas');
         await this.app.init({
+            ...(hostedCanvas ? { canvas: hostedCanvas } : {}),
             resizeTo: container,
             antialias: true,
             background: this.theme.void,

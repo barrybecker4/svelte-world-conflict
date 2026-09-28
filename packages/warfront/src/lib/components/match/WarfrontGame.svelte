@@ -587,7 +587,19 @@
             {/snippet}
             {#snippet main()}
                 <div class="arena-area">
-                    <div class="renderer-host" bind:this={rendererContainer} data-testid="warfront-canvas"></div>
+                    <div class="renderer-host" bind:this={rendererContainer} data-testid="warfront-canvas">
+                        <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
+                        <canvas
+                            role="application"
+                            aria-label="Match view"
+                            aria-describedby="warfront-match-keys"
+                            tabindex="0"
+                        ></canvas>
+                    </div>
+                    <p id="warfront-match-keys" class="a11y-hint">
+                        F jumps home. A attack-move. S stop. Arrow keys pan. E selects the next idle engineer. Space or
+                        O toggles the overview. Tab opens the tech tree. Escape clears the selection.
+                    </p>
 
                     {#if rendererReady}
                         <div class="hud-top">
@@ -703,6 +715,21 @@
         display: block;
         touch-action: none;
         overscroll-behavior: none;
+    }
+    .renderer-host :global(canvas:focus-visible) {
+        outline: 2px solid var(--game-accent);
+        outline-offset: -2px;
+    }
+    .a11y-hint {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
     }
     .hud-top {
         position: absolute;

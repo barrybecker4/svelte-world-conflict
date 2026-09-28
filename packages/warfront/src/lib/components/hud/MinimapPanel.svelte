@@ -44,18 +44,24 @@
     }
 </script>
 
+<!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
 <canvas
     bind:this={canvas}
     width={size}
     height={size}
     class="minimap"
     data-testid="minimap"
+    role="application"
+    aria-label="Minimap"
+    aria-describedby="warfront-minimap-keys"
+    tabindex="0"
     onpointerdown={onPointerDown}
     onpointermove={onPointerMove}
     onpointerup={onPointerUp}
     onpointercancel={onPointerUp}
     oncontextmenu={e => e.preventDefault()}
 ></canvas>
+<p id="warfront-minimap-keys" class="a11y-hint">Drag to move the camera. F jumps home. Arrow keys pan.</p>
 
 <style>
     .minimap {
@@ -66,5 +72,20 @@
         cursor: crosshair;
         pointer-events: auto;
         touch-action: none;
+    }
+    .minimap:focus-visible {
+        outline: 2px solid var(--game-accent);
+        outline-offset: 2px;
+    }
+    .a11y-hint {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
     }
 </style>
