@@ -1,0 +1,17 @@
+name = "barricade"
+compatibility_date = "2024-05-15"
+pages_build_output_dir = "dist"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+PUBLIC_CF_BEACON_TOKEN = ""
+
+[[kv_namespaces]]
+binding = "BARRICADE_KV"
+id = "local-dev-storage-barricade"
+preview_id = "local-dev-storage-barricade"
+
+[[kv_namespaces]]
+binding = "AUTH_KV"
+id = "local-dev-auth-kv"
+preview_id = "local-dev-auth-kv"

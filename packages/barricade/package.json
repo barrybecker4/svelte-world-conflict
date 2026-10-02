@@ -1,0 +1,36 @@
+{
+    "name": "barricade",
+    "private": true,
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite dev --port 5192",
+        "dev:wrangler": "wrangler pages dev --local --kv BARRICADE_KV -- vite dev --port 5192",
+        "prebuild": "cd ../multiplayer-framework && npm run build",
+        "build": "node ../../scripts/pages-build.mjs",
+        "preview": "wrangler pages dev dist",
+        "prepare": "svelte-kit sync || echo ''",
+        "check": "svelte-kit sync && svelte-check --tsconfig tsconfig.json",
+        "test": "vitest run"
+    },
+    "devDependencies": {
+        "@sveltejs/adapter-cloudflare": "^7.2.9",
+        "@sveltejs/kit": "^2.70.3",
+        "@sveltejs/vite-plugin-svelte": "^7.3.0",
+        "@tailwindcss/vite": "^4.3.3",
+        "@types/node": "^24.0.1",
+        "svelte": "^5.56.10",
+        "svelte-check": "^4.7.6",
+        "tailwindcss": "^4.3.3",
+        "typescript": "6.0.3",
+        "vite": "8.2.2",
+        "vitest": "4.1.11"
+    },
+    "dependencies": {
+        "@cloudflare/workers-types": "^5.20260816.1",
+        "multiplayer-framework": "*",
+        "shared-ui": "*",
+        "wrangler": "^4.120.1"
+    },
+    "license": "AGPL-3.0-only"
+}

@@ -18,6 +18,7 @@ This monorepo has one **shared multiplayer platform** context and separate **gam
 - [Matchwise](./packages/matchwise/CONTEXT.md) — real-time pattern-matching card race (`packages/matchwise`)
 - [Sudoku Race](./packages/sudoku-race/CONTEXT.md) — multiplayer competitive/collaborative sudoku (`packages/sudoku-race`)
 - [Quantum Tic-Tac-Toe](./packages/quantum-tic-tac-toe/CONTEXT.md) — quantum marks and collapse
+- [Barricade](./packages/barricade/CONTEXT.md) — two-pawn race with walls and homes
 - [Into the Singularity](./packages/into-the-singularity/CONTEXT.md) — grand-strategy economic simulation
 - [Tank Battle](./packages/tank-battle/CONTEXT.md) — real-time neon tank arena combat
 - [Snake](./packages/snake/CONTEXT.md) — multiplayer continuous-heading Snake (1–6)

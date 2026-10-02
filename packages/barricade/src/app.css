@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+@import '../../shared-ui/src/styles/tokens.css';
+@import '../../shared-ui/src/styles/base.css';
+
+:root {
+    --game-accent: #f59e0b;
+    --game-accent-strong: #d97706;
+    --game-accent-soft: #fbbf24;
+    --game-accent-glow: rgba(245, 158, 11, 0.45);
+    --game-accent-selection: rgba(217, 119, 6, 0.3);
+}
+
+html {
+    background-color: #111827;
+}

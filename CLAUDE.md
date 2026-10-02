@@ -167,6 +167,7 @@ Ubiquitous language (what terms mean) lives in `CONTEXT.md` files, not in ADRs. 
 - **mastery-quest-core/**: Pure types, mastery logic, curated topics, and visibility filters for Mastery Quest
 - **depths-and-dragons/**: Depths & Dragons — unofficial 5e SRD multiplayer with AI game master (LLM session worker + SRD RAG). Production rules RAG requires local `packages/dnd-game-core/data/srd/raw/srd-5.2.md` plus `npm run ingest:srd`, `embed:srd`, and `upload:srd -w depths-and-dragons`. **State updates are LLM-only:** see [packages/depths-and-dragons/AGENTS.md](packages/depths-and-dragons/AGENTS.md) — do not infer HP, XP, map, or entity state from narrative with regex or string heuristics; improve bookkeeping prompts instead.
 - **quantum-tic-tac-toe/**: Quantum marks and collapse (smoke E2E)
+- **barricade/**: Two-player pawn race (walls and homes, port 5192)
 - **tic-tac-toe/**: Minimal grid template game
 - **dnd-game-core/**: Pure rules, maps, and validated diff schemas for Depths & Dragons
 - **e2e-shared/**: Shared Playwright config, fixtures, and helpers

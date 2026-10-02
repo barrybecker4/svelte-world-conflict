@@ -1,0 +1,76 @@
+export type Seat = 0 | 1;
+
+export interface Cell {
+    r: number;
+    c: number;
+}
+
+export type WallOrientation = 'vertical' | 'horizontal';
+
+export interface Wall {
+    orientation: WallOrientation;
+    r: number;
+    c: number;
+}
+
+export interface FullMove {
+    from: Cell;
+    to: Cell;
+    wall: Wall | null;
+}
+
+export type Phase = 'pawn' | 'wall' | 'done';
+
+export interface BarricadeState {
+    pawns: [Cell, Cell][];
+    /** east[r][c] blocks the edge between (r, c) and (r, c + 1). 14 × 10. */
+    east: boolean[][];
+    /** south[r][c] blocks the edge between (r, c) and (r + 1, c). 13 × 11. */
+    south: boolean[][];
+    walls: Wall[];
+    currentPlayer: Seat;
+    phase: Phase;
+    winner: Seat | null;
+}
+
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
+export interface Player {
+    slotIndex: number;
+    name: string;
+    color: string;
+    isAI: boolean;
+    aiDifficulty?: AiDifficulty;
+    userId?: string;
+}
+
+export type GameStatus = 'PENDING' | 'ACTIVE' | 'COMPLETED';
+
+export interface GameRecord {
+    gameId: string;
+    status: GameStatus;
+    players: Player[];
+    barricade: BarricadeState;
+    createdAt: number;
+    lastMoveAt: number;
+    lastUpdateAt: number;
+    currentPlayerSlot: number;
+    hostSlotIndex?: 0 | 1;
+}
+
+export interface OpenGameInfo {
+    gameId: string;
+    status: string;
+    createdAt: number;
+    playerCount: number;
+    maxPlayers: number;
+    players?: Player[];
+    hostSlotIndex?: 0 | 1;
+}
+
+export interface OpenGamesList {
+    games: OpenGameInfo[];
+    lastUpdated: number;
+}
+
+export type WallIssue = 'bounds' | 'overlap' | 'cross' | 'paths';

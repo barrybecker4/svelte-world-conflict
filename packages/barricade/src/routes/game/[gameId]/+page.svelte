@@ -1,0 +1,362 @@
+<script lang="ts">
+    import { page } from '$app/stores';
+    import { goto } from '$app/navigation';
+    import {
+        LoadingState,
+        Button,
+        GameInfoHeader,
+        NameInput,
+        PlayerSlotCard,
+        WaitingRoomStatusMessage,
+        useWaitingRoomSync
+    } from 'shared-ui';
+    import { createClientStorage } from 'multiplayer-framework/shared';
+    import { GameApiClient } from '$lib/GameApiClient';
+    import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
+    import Board from '$lib/components/Board.svelte';
+    import type { BarricadeState, Cell, GameRecord, Wall } from '$lib/game/types';
+
+    const storage = createClientStorage({ prefix: 'bar_' });
+
+    let phase = $state<'loading' | 'waiting' | 'playing' | 'completed' | 'error'>('loading');
+    let game = $state<GameRecord | null>(null);
+    let barricade = $state<BarricadeState | null>(null);
+    let mySlotIndex = $state<number | null>(null);
+    let error = $state<string | null>(null);
+    let wsConnected = $state(false);
+    let aiBusy = $state(false);
+    let joining = $state(false);
+    let joinError = $state<string | null>(null);
+    let moveBusy = $state(false);
+    let loadedGameId: string | null = null;
+
+    const gameId = $derived($page.params.gameId as string);
+    const myTurn = $derived(
+        barricade !== null &&
+            mySlotIndex !== null &&
+            barricade.winner === null &&
+            barricade.currentPlayer === mySlotIndex &&
+            !aiBusy &&
+            !moveBusy
+    );
+
+    function syncPollMode(): 'waiting' | 'playing' | 'none' {
+        if (phase === 'waiting') return 'waiting';
+        if (phase === 'playing' || phase === 'completed') return 'playing';
+        return 'none';
+    }
+
+    function applyRecord(data: GameRecord) {
+        game = data;
+        barricade = data.barricade;
+        if (data.status === 'PENDING') phase = 'waiting';
+        else if (data.status === 'COMPLETED' || data.barricade.winner !== null) phase = 'completed';
+        else phase = 'playing';
+    }
+
+    function handleWsGameUpdate(raw: BarricadeState & { status?: string }) {
+        if (!raw || typeof raw !== 'object' || !('pawns' in raw)) return;
+        const { status, ...state } = raw;
+        barricade = state as BarricadeState;
+        if (game && (status === 'PENDING' || status === 'ACTIVE' || status === 'COMPLETED')) {
+            game = { ...game, status, barricade: state as BarricadeState };
+        }
+        if (state.winner !== null || status === 'COMPLETED') phase = 'completed';
+    }
+
+    useWaitingRoomSync<BarricadeState & { status?: string }>({
+        gameId: () => gameId,
+        wsConfig: WEBSOCKET_CONFIG,
+        playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
+        enabled: () => phase === 'waiting' || phase === 'playing' || phase === 'completed',
+        pollMode: syncPollMode,
+        fetchState: () => loadGame({ silent: true }),
+        onGameUpdate: handleWsGameUpdate,
+        onConnectionChange: connected => {
+            wsConnected = connected;
+        }
+    });
+
+    const slotLabel = (slotIndex: number) => (slotIndex === 0 ? 'Amber' : 'Cyan');
+
+    function getSlotInfo(slotIndex: number) {
+        if (!game) return { type: 'disabled' as const, name: '', canJoin: false, color: '#6b7280' };
+        const p = game.players.find(x => x.slotIndex === slotIndex);
+        const host = game.hostSlotIndex ?? 0;
+        if (!p?.name) {
+            return { type: 'open' as const, name: 'Empty', canJoin: false, color: '#10b981', isCurrentPlayer: false };
+        }
+        if (p.isAI) {
+            return {
+                type: 'ai' as const,
+                name: p.name,
+                canJoin: false,
+                color: p.color,
+                isCurrentPlayer: mySlotIndex === slotIndex
+            };
+        }
+        if (slotIndex === host) {
+            return {
+                type: 'creator' as const,
+                name: p.name,
+                canJoin: false,
+                color: p.color,
+                isCurrentPlayer: mySlotIndex === slotIndex
+            };
+        }
+        return {
+            type: 'taken' as const,
+            name: p.name,
+            canJoin: false,
+            color: p.color,
+            isCurrentPlayer: mySlotIndex === slotIndex
+        };
+    }
+
+    async function loadGame(opts?: { silent?: boolean }) {
+        const silent = opts?.silent === true;
+        if (!silent) {
+            phase = 'loading';
+            error = null;
+        }
+        try {
+            const creator = storage.loadGameCreator(gameId);
+            const api = new GameApiClient(gameId);
+            const data = await api.getGameState();
+            mySlotIndex = creator?.playerSlotIndex ?? mySlotIndex;
+            applyRecord(data);
+        } catch (e) {
+            if (!silent) {
+                error = e instanceof Error ? e.message : 'Failed to load game';
+                phase = 'error';
+            }
+        }
+    }
+
+    function turnText(state: BarricadeState): string {
+        if (state.winner !== null) {
+            const winner = game?.players.find(p => p.slotIndex === state.winner);
+            return `${winner?.name ?? 'Player'} wins`;
+        }
+        const actor = game?.players.find(p => p.slotIndex === state.currentPlayer);
+        const name = actor?.name || (state.currentPlayer === 0 ? 'Amber' : 'Cyan');
+        if (state.phase === 'wall') return `${name} places a wall`;
+        return `${name} moves a pawn`;
+    }
+
+    async function send(body: {
+        type: 'pawn' | 'wall' | 'ai';
+        from?: Cell;
+        to?: Cell;
+        wall?: Wall;
+        playerSlotIndex?: number;
+    }) {
+        const api = new GameApiClient(gameId);
+        const res = await api.act(body);
+        barricade = res.gameState;
+        if (res.game) game = res.game;
+        else if (game) game = { ...game, status: res.status as GameRecord['status'], barricade: res.gameState };
+        phase = res.status === 'COMPLETED' || res.gameState.winner !== null ? 'completed' : 'playing';
+    }
+
+    async function handlePawn(from: Cell, to: Cell) {
+        if (!myTurn || mySlotIndex === null || moveBusy) return;
+        moveBusy = true;
+        error = null;
+        try {
+            await send({ type: 'pawn', from, to, playerSlotIndex: mySlotIndex });
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Move failed';
+        } finally {
+            moveBusy = false;
+        }
+    }
+
+    async function handleWall(wall: Wall) {
+        if (!myTurn || mySlotIndex === null || moveBusy) return;
+        moveBusy = true;
+        error = null;
+        try {
+            await send({ type: 'wall', wall, playerSlotIndex: mySlotIndex });
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Wall failed';
+        } finally {
+            moveBusy = false;
+        }
+    }
+
+    $effect(() => {
+        const s = barricade;
+        const g = game;
+        if (!s || !g || phase !== 'playing' || g.status !== 'ACTIVE') return;
+        if (s.phase !== 'pawn' || s.winner !== null) return;
+        const actor = g.players.find(p => p.slotIndex === s.currentPlayer);
+        if (!actor?.isAI || aiBusy || moveBusy) return;
+        aiBusy = true;
+        const slot = s.currentPlayer;
+        void (async () => {
+            try {
+                await new Promise(resolve => setTimeout(resolve, 200));
+                if (!barricade || barricade.currentPlayer !== slot || barricade.phase !== 'pawn') return;
+                await send({ type: 'ai' });
+            } catch (e) {
+                error = e instanceof Error ? e.message : 'AI move failed';
+            } finally {
+                aiBusy = false;
+            }
+        })();
+    });
+
+    async function handleJoinFromDeepLink(name: string) {
+        if (joining) return;
+        joining = true;
+        joinError = null;
+        try {
+            const result = await GameApiClient.joinGame(gameId, name);
+            storage.savePlayerName(name);
+            storage.saveGameCreator(gameId, {
+                playerId: String(result.player.slotIndex),
+                playerSlotIndex: result.player.slotIndex,
+                playerName: result.player.name
+            });
+            mySlotIndex = result.player.slotIndex;
+            await loadGame({ silent: true });
+        } catch (e) {
+            joinError = e instanceof Error ? e.message : 'Failed to join game';
+        } finally {
+            joining = false;
+        }
+    }
+
+    $effect(() => {
+        const id = gameId;
+        if (!id || id === loadedGameId) return;
+        loadedGameId = id;
+        aiBusy = false;
+        moveBusy = false;
+        error = null;
+        void loadGame();
+    });
+</script>
+
+{#if phase === 'loading'}
+    <div class="game-page">
+        <LoadingState loading={true} loadingText="Loading game..." />
+    </div>
+{:else if phase === 'error'}
+    <div class="game-page">
+        <p class="error">{error}</p>
+        <Button variant="secondary" onclick={() => goto('/')}>Back to home</Button>
+    </div>
+{:else if phase === 'waiting' && game}
+    <div class="game-page" data-testid="waiting-room">
+        <GameInfoHeader
+            {gameId}
+            playerCount={game.players.filter(p => p.name).length}
+            maxPlayers={2}
+            isConnected={wsConnected}
+        />
+        <WaitingRoomStatusMessage
+            openSlotsCount={2 - game.players.filter(p => p.name).length}
+            {gameId}
+            waitingText="Waiting for the other player to join..."
+        />
+        {#if mySlotIndex === null && game.players.some(p => !p.name)}
+            <NameInput
+                title="Join this game"
+                buttonText="Join game"
+                initialName={storage.loadPlayerName() ?? ''}
+                loading={joining}
+                error={joinError}
+                onsubmit={({ name }) => handleJoinFromDeepLink(name)}
+            />
+        {/if}
+        <div class="slots">
+            {#each [0, 1] as slotIndex}
+                <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} {slotLabel} />
+            {/each}
+        </div>
+        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+    </div>
+{:else if (phase === 'playing' || phase === 'completed') && game && barricade}
+    <div class="game-interface" data-testid="game-interface">
+        <header class="play-head">
+            <h1>Barricade</h1>
+            <p data-testid="turn-status">{turnText(barricade)}</p>
+            {#if error}
+                <p class="error">{error}</p>
+            {/if}
+        </header>
+        <div class="seats">
+            {#each game.players as player (player.slotIndex)}
+                <span class="seat" class:active={barricade.currentPlayer === player.slotIndex}>
+                    <i style:background={player.color}></i>
+                    {player.name || 'Open'}
+                </span>
+            {/each}
+        </div>
+        <div class="board-scroll">
+            <Board
+                position={barricade}
+                interactive={myTurn && phase === 'playing'}
+                onPawn={handlePawn}
+                onWall={handleWall}
+            />
+        </div>
+        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+    </div>
+{/if}
+
+<style>
+    .game-page,
+    .game-interface {
+        min-height: 100dvh;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        max-width: 48rem;
+        margin: 0 auto;
+    }
+    .slots {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+    .play-head h1 {
+        margin: 0;
+        font-size: 1.4rem;
+    }
+    .play-head p {
+        margin: 0.25rem 0 0;
+        color: #cbd5e1;
+    }
+    .error {
+        color: #fca5a5;
+    }
+    .seats {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    .seat {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: #94a3b8;
+    }
+    .seat.active {
+        color: #f8fafc;
+        font-weight: 600;
+    }
+    .seat i {
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 999px;
+        display: inline-block;
+    }
+    .board-scroll {
+        overflow: auto;
+        max-width: 100%;
+    }
+</style>

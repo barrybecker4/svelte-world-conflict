@@ -1,0 +1,69 @@
+import type { AiDifficulty, BarricadeState, Cell, GameRecord, OpenGameInfo, Wall } from '$lib/game/types';
+import {
+    postNamedSeatCreate,
+    fetchGameById,
+    fetchOpenGames,
+    postNamedSeatJoin,
+    postNamedSeatStart,
+    postJson
+} from 'multiplayer-framework/shared';
+
+export type CreateGameSeat =
+    { kind: 'human'; name: string } | { kind: 'open' } | { kind: 'ai'; difficulty: AiDifficulty };
+
+export interface CreateGameResponse {
+    gameId: string;
+    playerSlotIndex: number;
+    player: {
+        slotIndex: number;
+        name: string;
+        color: string;
+        isAI: boolean;
+        aiDifficulty?: AiDifficulty;
+    };
+    gameState: BarricadeState;
+}
+
+export interface ActResponse {
+    success: boolean;
+    gameState: BarricadeState;
+    status: string;
+    game: GameRecord;
+}
+
+export class GameApiClient {
+    constructor(private gameId: string) {}
+
+    async getGameState(): Promise<GameRecord> {
+        return fetchGameById(this.gameId);
+    }
+
+    static async createGame(seats: CreateGameSeat[]): Promise<CreateGameResponse> {
+        return postNamedSeatCreate({ seats });
+    }
+
+    static async getOpenGames(): Promise<OpenGameInfo[]> {
+        return fetchOpenGames();
+    }
+
+    static async joinGame(
+        gameId: string,
+        playerName: string
+    ): Promise<{ success: boolean; player: { slotIndex: number; name: string }; game: GameRecord }> {
+        return postNamedSeatJoin(gameId, playerName);
+    }
+
+    async act(body: {
+        type: 'pawn' | 'wall' | 'ai';
+        from?: Cell;
+        to?: Cell;
+        wall?: Wall;
+        playerSlotIndex?: number;
+    }): Promise<ActResponse> {
+        return postJson(`/api/game/${this.gameId}/act`, body, 'play');
+    }
+
+    async start(playerSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {
+        return postNamedSeatStart(this.gameId, playerSlotIndex);
+    }
+}
