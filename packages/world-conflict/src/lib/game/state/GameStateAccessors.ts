@@ -5,7 +5,7 @@
 import type { Player, Region, GameStateData, Soldier, Temple } from '$lib/game/entities/gameTypes';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { TEMPLE_UPGRADES, TEMPLE_UPGRADES_BY_NAME } from '$lib/game/constants/templeUpgradeDefinitions';
-import { generateSoldierId } from '$lib/game/utils/soldierIdGenerator';
+import { nextSoldierIdForState } from '$lib/game/utils/soldierIdGenerator';
 
 export class GameStateAccessors {
     constructor(public state: GameStateData) {}
@@ -146,8 +146,12 @@ export class GameStateAccessors {
         if (!this.state.soldiersByRegion[regionIndex]) {
             this.state.soldiersByRegion[regionIndex] = [];
         }
+        // Derive new IDs from the state itself (max existing ID + 1) so the server and every
+        // client replaying the same action produce identical, collision-free soldier IDs.
+        // A module-level counter resets per JS isolate / page load and caused duplicate IDs.
+        let nextId = nextSoldierIdForState(this.state);
         for (let i = 0; i < count; i++) {
-            this.state.soldiersByRegion[regionIndex].push({ i: generateSoldierId() });
+            this.state.soldiersByRegion[regionIndex].push({ i: nextId++ });
         }
     }
 

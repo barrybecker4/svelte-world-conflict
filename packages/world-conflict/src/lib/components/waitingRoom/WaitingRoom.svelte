@@ -20,6 +20,7 @@
     import { loadGameCreator, loadPlayerName, savePlayerName, saveGameCreator } from '$lib/client/stores/clientStorage';
     import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
     import { GameApiClient } from '$lib/client/gameController/GameApiClient';
+    import { findFreeOpenSlot } from '$lib/client/slots/slotUtils';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import { logger } from 'multiplayer-framework/shared';
     import type { PendingGameData } from '$lib/game/entities/gameTypes';
@@ -127,16 +128,16 @@
         joinLoading = true;
 
         try {
-            const slots = game?.pendingConfiguration?.playerSlots ?? [];
-            const openSlot = slots.find((s: any) => s.type === 'Open');
-
-            if (!openSlot) {
+            // Slots keep type 'Open' after someone joins them, so only count unoccupied ones.
+            if (!findFreeOpenSlot(game)) {
                 joinError = 'This game has no open slots.';
                 return;
             }
 
+            // Let the server pick the first free open slot from its authoritative roster; our
+            // copy may be stale (another player may have just taken the slot we would pick).
             const apiClient = new GameApiClient(currentGameId);
-            const result = await apiClient.joinGame(name, openSlot.slotIndex);
+            const result = await apiClient.joinGame(name);
 
             if (!result.player) {
                 joinError = 'Failed to join game';

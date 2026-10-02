@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    checkShouldAutoStart,
-    findTargetSlot,
-    validateJoinRequest
-} from './joinRouteHandler';
+import { checkShouldAutoStart, findTargetSlot, validateJoinRequest } from './joinRouteHandler';
 import type { GameRecord } from '$lib/server/storage/GameStorage';
 
 function pendingGame(overrides: Partial<GameRecord> = {}): GameRecord {
@@ -40,6 +36,20 @@ describe('validateJoinRequest', () => {
     it('accepts valid pending join', () => {
         expect(validateJoinRequest('g1', 'Ada', pendingGame()).valid).toBe(true);
     });
+
+    it("rejects the host's Set-slot name even if the host is missing from players", () => {
+        const game = pendingGame({
+            players: [],
+            pendingConfiguration: {
+                playerSlots: [
+                    { slotIndex: 0, type: 'Set', name: 'ChiefOfStaff', customName: 'ChiefOfStaff' },
+                    { slotIndex: 1, type: 'Open', name: 'Azure' }
+                ]
+            }
+        });
+        expect(validateJoinRequest('g1', 'chiefofstaff', game).valid).toBe(false);
+        expect(validateJoinRequest('g1', 'Strategizer', game).valid).toBe(true);
+    });
 });
 
 describe('findTargetSlot', () => {
@@ -59,6 +69,13 @@ describe('findTargetSlot', () => {
     it('auto-assigns first open slot', () => {
         const game = pendingGame();
         expect(findTargetSlot(game, undefined)).toEqual({ slotIndex: 0 });
+    });
+
+    it('auto-assign skips an Open slot that a player already occupies', () => {
+        const game = pendingGame({
+            players: [{ slotIndex: 0, name: 'Researcher' } as GameRecord['players'][number]]
+        });
+        expect(findTargetSlot(game, undefined)).toEqual({ slotIndex: 1 });
     });
 });
 

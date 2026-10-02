@@ -3,7 +3,6 @@
     import type { Region, GameStateData, Soldier } from '$lib/game/entities/gameTypes';
     import { smokeStore } from '$lib/client/stores/smokeStore';
     import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
-    import { logger } from 'multiplayer-framework/shared';
 
     export let x: number;
     export let y: number;
@@ -14,6 +13,7 @@
     let hiddenSoldierIds = new Set<number>(); // Track soldiers hidden during battle animation
     let isBattleInProgress = false; // Track if we're currently processing battle casualties
     let battleEndTimer: number | null = null; // Timer to clear battle state after animation
+    let soldierIdsWhenHidden = ''; // regionSoldierIds snapshot taken when casualties were hidden
 
     // Get soldiers for this region
     $: allSoldiers = getSoldiersToRender(gameState, region.index);
@@ -33,26 +33,20 @@
 
         const soldiersAtRegion = state.soldiersByRegion[regionIndex] || [];
 
-        // Deduplicate soldiers by ID to prevent Svelte keying errors
-        // This should not happen, but handle it gracefully if it does
-        const seenIds = new Set<number>();
-        const uniqueSoldiers = soldiersAtRegion.filter(soldier => {
-            if (seenIds.has(soldier.i)) {
-                // Log error but don't crash - deduplicate and continue
-                logger.error(`BUG: Duplicate soldier ID ${soldier.i} detected in region ${regionIndex}!`, {
-                    regionIndex,
-                    totalSoldiers: soldiersAtRegion.length,
-                    allSoldierIds: soldiersAtRegion.map(s => s.i)
-                });
-                return false;
-            }
-            seenIds.add(soldier.i);
-            return true;
-        });
+        // Never drop soldiers here: the count shown must match game state (the move dialog
+        // uses soldiersByRegion[...].length). Duplicate IDs (legacy games, see
+        // nextSoldierIdForState) get unique render keys in soldierRenderKeys instead.
+        return soldiersAtRegion;
+    }
 
-        // During animation, render all soldiers (including those moving away)
-        // The positioning logic will handle where they appear visually
-        return uniqueSoldiers;
+    /** Unique keyed-each keys even if two soldiers share an ID (first keeps the plain ID). */
+    function soldierRenderKeys(positions: { soldier: Soldier }[]): string[] {
+        const seen = new Map<number, number>();
+        return positions.map(({ soldier }) => {
+            const n = seen.get(soldier.i) ?? 0;
+            seen.set(soldier.i, n + 1);
+            return n === 0 ? String(soldier.i) : `${soldier.i}#${n}`;
+        });
     }
 
     interface SoldierPosition {
@@ -70,6 +64,7 @@
 
     // Layout from visible soldiers only so dots cluster correctly when hidden set is wrong
     $: visibleSoldierPositions = calculateSoldierPositions(visibleSoldiers, region, regions);
+    $: visibleSoldierKeys = soldierRenderKeys(visibleSoldierPositions);
 
     function positionForSoldierMovingToTarget(
         soldier: Soldier,
@@ -244,6 +239,7 @@
         defender.smokeAt.forEach(({ x, y }) => spawnSmokeAt(x, y));
 
         hiddenSoldierIds = newHidden;
+        soldierIdsWhenHidden = regionSoldierIds;
     }
 
     onMount(() => {
@@ -281,7 +277,16 @@
 
         // Full clear when no attacking soldiers and no hidden soldiers remain in game state
         const hiddenStillExist = Array.from(hiddenSoldierIds).some(hiddenId => allSoldiers.some(s => s.i === hiddenId));
+        const hasAnimationFlags = allSoldiers.some(
+            s => s.attackedRegion !== undefined || s.movingToRegion !== undefined
+        );
         if (soldiersWithAttackedRegion.length === 0 && !hiddenStillExist) {
+            hiddenSoldierIds = new Set();
+        } else if (!hasAnimationFlags && hiddenStillExist && regionSoldierIds !== soldierIdsWhenHidden) {
+            // The battle is over and the region's soldiers changed since we hid casualties, yet some
+            // hidden IDs are still present: those soldiers survived in the real state (the animation
+            // guessed the wrong casualties). Unhide them, or the board under-counts this region
+            // forever (e.g. shows 2 while the move dialog offers 4).
             hiddenSoldierIds = new Set();
         }
     }
@@ -296,7 +301,7 @@
     </text>
 {:else if showIndividualArmies}
     <!-- Show individual army markers with smooth positioning -->
-    {#each visibleSoldierPositions as { soldier, x: soldierX, y: soldierY, isAttacking } (soldier.i)}
+    {#each visibleSoldierPositions as { soldier, x: soldierX, y: soldierY, isAttacking }, idx (visibleSoldierKeys[idx])}
         <circle
             cx={soldierX}
             cy={soldierY}

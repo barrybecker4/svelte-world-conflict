@@ -51,6 +51,10 @@ export function calculateAirBonus(gameState: any, player: Player): number {
 export function eliminateAndAdvanceTurn(gameState: GameState, playerSlotIndex: number, playerName: string): GameState {
     // Eliminate the player - clear their regions and add to eliminatedPlayers
     PlayerEliminationService.eliminatePlayer(gameState.state, playerSlotIndex);
+    // This is an authoritative state transition: advance actionSeq so clients do not treat the
+    // broadcast snapshot as an idempotent same-seq checkpoint and skip it (which left the
+    // resigned player's regions still owned on other players' boards).
+    gameState.state.actionSeq = (gameState.state.actionSeq ?? 0) + 1;
 
     // Check if it's currently this player's turn - if so, advance to next player
     const wasTheirTurn = gameState.currentPlayerSlot === playerSlotIndex;

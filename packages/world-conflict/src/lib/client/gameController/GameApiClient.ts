@@ -178,9 +178,9 @@ export class GameApiClient {
     }
 
     /**
-     * Join a game in a specific slot
+     * Join a game in a specific slot, or (no preferredSlot) let the server pick the first free open slot
      */
-    async joinGame(playerName: string, preferredSlot: number): Promise<JoinGameResponse> {
+    async joinGame(playerName: string, preferredSlot?: number): Promise<JoinGameResponse> {
         const response = await fetch(`/api/game/${this.gameId}/join`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

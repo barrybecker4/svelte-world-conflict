@@ -49,7 +49,16 @@ export function validateJoinRequest(
         };
     }
 
-    const nameValidation = validatePlayerNameNotDuplicate(playerName, game.players as unknown as PlayerLike[]);
+    // Also reserve names of configured 'Set' slots (the host), so a joiner cannot take the host's
+    // name even if the host is momentarily missing from game.players.
+    const reservedSlotNames = (game.pendingConfiguration?.playerSlots ?? [])
+        .filter(slot => slot.type === 'Set')
+        .map(slot => ({ name: slot.customName || slot.name || '' }))
+        .filter(slot => slot.name.trim() !== '');
+    const nameValidation = validatePlayerNameNotDuplicate(playerName, [
+        ...(game.players as unknown as PlayerLike[]),
+        ...reservedSlotNames
+    ]);
     if (!nameValidation.valid) {
         return {
             valid: false,
@@ -89,9 +98,7 @@ export function findTargetSlot(
 
     if (game.pendingConfiguration?.playerSlots) {
         const playerSlots = game.pendingConfiguration.playerSlots;
-        const openSlots = playerSlots
-            .filter(slot => slot.type === 'Open')
-            .sort((a, b) => a.slotIndex - b.slotIndex);
+        const openSlots = playerSlots.filter(slot => slot.type === 'Open').sort((a, b) => a.slotIndex - b.slotIndex);
 
         const availableSlot = openSlots.find(slot => !game.players.some(p => p.slotIndex === slot.slotIndex));
 

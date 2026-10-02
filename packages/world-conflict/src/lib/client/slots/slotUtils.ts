@@ -128,6 +128,18 @@ export function getDefaultPlayerName(slotIndex: number): string {
 }
 
 /**
+ * First slot that is configured as Open AND not already occupied by a player.
+ * (A slot keeps type 'Open' after someone joins it, so checking type alone is not enough.)
+ */
+export function findFreeOpenSlot(game: any): { slotIndex: number } | undefined {
+    const slots: any[] = game?.pendingConfiguration?.playerSlots ?? [];
+    return slots
+        .filter(slot => slot?.type === 'Open')
+        .sort((a, b) => a.slotIndex - b.slotIndex)
+        .find(slot => !game.players?.some((p: any) => p.slotIndex === slot.slotIndex));
+}
+
+/**
  * Counts open slots in a game
  */
 export function countOpenSlots(game: any): number {
