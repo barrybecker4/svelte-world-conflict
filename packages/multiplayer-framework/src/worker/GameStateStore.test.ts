@@ -414,4 +414,34 @@ describe('GameStateStore', () => {
             expect(data.error).toBe('Error processing request');
         });
     });
+
+    describe('concurrent requests for different games', () => {
+        it('writes each record under its own gameId even when requests interleave', async () => {
+            const ctrl = { release: () => {} };
+            const delayedBody = new Promise<unknown>(resolve => {
+                ctrl.release = () => resolve({ gameRecord: { gameId: 'gameA', players: ['a'] } });
+            });
+            // PUT for gameA whose body arrives late (the DO yields while reading it)
+            const slowPut = {
+                url: stateUrl('/state', 'gameA'),
+                method: 'PUT',
+                json: () => delayedBody
+            } as unknown as Request;
+            const putPromise = gameStateStore.handleRequest(slowPut);
+
+            // Meanwhile a request for gameB starts and finishes
+            await storage.put(`${RECORD_KEY_PREFIX}gameB`, { gameId: 'gameB', players: ['b'], lastUpdateAt: 1 });
+            const getB = await gameStateStore.handleRequest(new Request(stateUrl('/state', 'gameB')));
+            expect(getB.status).toBe(200);
+
+            ctrl.release();
+            expect((await putPromise).status).toBe(200);
+
+            expect(await storage.get<any>(`${RECORD_KEY_PREFIX}gameA`)).toMatchObject({ gameId: 'gameA' });
+            expect(await storage.get<any>(`${RECORD_KEY_PREFIX}gameB`)).toMatchObject({
+                gameId: 'gameB',
+                players: ['b']
+            });
+        });
+    });
 });

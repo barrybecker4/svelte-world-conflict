@@ -6,6 +6,7 @@ import { GameState } from '$lib/game/state/GameState';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
+import { restoreMissingSetSlotPlayers } from './pendingRoster';
 import {
     logger,
     validatePlayerNameNotDuplicate,
@@ -190,7 +191,9 @@ export async function handleWorldConflictJoin(event: Pick<RequestEvent, 'params'
         }
 
         const newPlayer = createPlayer(playerName!.trim(), slotResult.slotIndex, false);
-        const updatedPlayers = [...game!.players, newPlayer];
+        // Never build the roster (and possibly auto-start) without the host: if the Set-slot player
+        // is missing from players, restore them rather than starting a game they are not seated in.
+        const updatedPlayers = restoreMissingSetSlotPlayers(game!, [...game!.players, newPlayer]);
 
         const updatedGame: GameRecord = {
             ...game!,

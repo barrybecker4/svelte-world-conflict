@@ -8,6 +8,12 @@ interface PutRequestBody {
     expectedLastUpdateAt?: number;
 }
 
+/** Storage keys for one request's game. */
+interface StateKeys {
+    storageKey: string;
+    metaKey: string;
+}
+
 /** Key for lightweight metadata (lastUpdateAt only) to avoid loading full record when not needed */
 const META_KEY_SUFFIX = '_meta';
 
@@ -60,9 +66,6 @@ function logWorkerHeapIfAvailable(context: string): void {
 export class GameStateStore {
     private readonly corsHeaders: Record<string, string>;
     private requestCount = 0;
-    /** Set per request from URL gameId when using keyed storage (SharedGameStateDO). */
-    private storageKey = '';
-    private metaKey = '';
 
     constructor(private storage: DurableObjectStorage) {
         this.corsHeaders = getCorsHeaders('GET, PUT, DELETE, OPTIONS');
@@ -81,8 +84,11 @@ export class GameStateStore {
                 headers: this.corsHeaders
             });
         }
-        this.storageKey = `${RECORD_KEY_PREFIX}${gameId}`;
-        this.metaKey = this.storageKey + META_KEY_SUFFIX;
+        // Keys are per request, never instance state: one SharedGameStateDO serves every game, and
+        // requests interleave at awaits (e.g. reading the body), so a shared field could be
+        // overwritten by another game's request and this request would read/write the wrong record.
+        const storageKey = `${RECORD_KEY_PREFIX}${gameId}`;
+        const keys: StateKeys = { storageKey, metaKey: storageKey + META_KEY_SUFFIX };
 
         // Preflight handled in worker, but safe to keep here too
         if (request.method === 'OPTIONS') {
@@ -91,16 +97,16 @@ export class GameStateStore {
 
         try {
             if (request.method === 'GET') {
-                return await this.handleGet(request);
+                return await this.handleGet(request, keys);
             }
 
             if (request.method === 'DELETE') {
-                return await this.handleDelete();
+                return await this.handleDelete(keys);
             }
 
             if (request.method === 'PUT') {
                 const body = (await request.json()) as PutRequestBody;
-                return await this.handlePut(body);
+                return await this.handlePut(body, keys);
             }
 
             return new Response(JSON.stringify({ error: 'Method not allowed' }), {
@@ -116,14 +122,14 @@ export class GameStateStore {
     /**
      * Handle GET request - retrieve game record or metadata only (meta=1 avoids loading full blob)
      */
-    private async handleGet(request: Request): Promise<Response> {
+    private async handleGet(request: Request, { storageKey, metaKey }: StateKeys): Promise<Response> {
         const url = new URL(request.url);
         const metaOnly = url.searchParams.get('meta') === '1';
 
         if (metaOnly) {
-            let meta = await this.storage.get<{ lastUpdateAt: number }>(this.metaKey);
+            let meta = await this.storage.get<{ lastUpdateAt: number }>(metaKey);
             if (!meta?.lastUpdateAt) {
-                const gameRecord = await this.storage.get<any>(this.storageKey);
+                const gameRecord = await this.storage.get<any>(storageKey);
                 if (!gameRecord?.lastUpdateAt) {
                     return new Response(JSON.stringify({ error: 'Game record not found' }), {
                         status: 404,
@@ -131,7 +137,7 @@ export class GameStateStore {
                     });
                 }
                 meta = { lastUpdateAt: gameRecord.lastUpdateAt };
-                await this.storage.put(this.metaKey, meta);
+                await this.storage.put(metaKey, meta);
             }
             return new Response(JSON.stringify({ lastUpdateAt: meta!.lastUpdateAt }), {
                 status: 200,
@@ -139,7 +145,7 @@ export class GameStateStore {
             });
         }
 
-        const gameRecord = await this.storage.get<unknown>(this.storageKey);
+        const gameRecord = await this.storage.get<unknown>(storageKey);
         if (!gameRecord) {
             return new Response(JSON.stringify({ error: 'Game record not found' }), {
                 status: 404,
@@ -164,7 +170,7 @@ export class GameStateStore {
     /**
      * Handle PUT request - store or update game record with optimistic locking
      */
-    private async handlePut(body: PutRequestBody): Promise<Response> {
+    private async handlePut(body: PutRequestBody, { storageKey, metaKey }: StateKeys): Promise<Response> {
         if (!body?.gameRecord || typeof body.gameRecord !== 'object') {
             return new Response(JSON.stringify({ error: 'Missing gameRecord' }), {
                 status: 400,
@@ -174,7 +180,7 @@ export class GameStateStore {
 
         // Use meta-only read for optimistic locking to avoid loading the full game record into
         // V8 heap on every PUT (which happens every tick). The metaKey stores only { lastUpdateAt }.
-        const existingMeta = await this.storage.get<{ lastUpdateAt: number }>(this.metaKey);
+        const existingMeta = await this.storage.get<{ lastUpdateAt: number }>(metaKey);
         const expected = body.expectedLastUpdateAt;
 
         if (expected !== undefined && existingMeta?.lastUpdateAt !== undefined) {
@@ -203,8 +209,8 @@ export class GameStateStore {
         const lastUpdateAt = isFirstWrite && preserved ? preserved : now;
         body.gameRecord.lastUpdateAt = lastUpdateAt;
 
-        await this.storage.put(this.storageKey, body.gameRecord);
-        await this.storage.put(this.metaKey, { lastUpdateAt });
+        await this.storage.put(storageKey, body.gameRecord);
+        await this.storage.put(metaKey, { lastUpdateAt });
         this.requestCount++;
         const shouldLog = this.requestCount % STATE_LOG_EVERY_N === 0;
         const sizeKB = shouldLog ? Math.round(JSON.stringify(body.gameRecord).length / 1024) : 0;
@@ -226,9 +232,9 @@ export class GameStateStore {
     /**
      * Handle DELETE request - remove game record
      */
-    private async handleDelete(): Promise<Response> {
-        await this.storage.delete(this.storageKey);
-        await this.storage.delete(this.metaKey);
+    private async handleDelete({ storageKey, metaKey }: StateKeys): Promise<Response> {
+        await this.storage.delete(storageKey);
+        await this.storage.delete(metaKey);
         return new Response(JSON.stringify({ success: true }), {
             status: 200,
             headers: this.corsHeaders
