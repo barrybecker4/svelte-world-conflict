@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy } from 'svelte';
     import type { BarricadeState, Cell, Wall } from '$lib/game/types';
     import { HOMES, legalPawnDestinations, legalWalls, sameCell } from '$lib/game/rules';
 
@@ -18,7 +19,38 @@
     const wallHit = 18;
 
     let selected = $state<0 | 1 | null>(null);
+    let boardEl = $state<HTMLDivElement | null>(null);
+    let hover = $state<Cell | null>(null);
+    let drag = $state<{
+        pointerId: number;
+        index: 0 | 1;
+        startX: number;
+        startY: number;
+        x: number;
+        y: number;
+        moved: boolean;
+    } | null>(null);
     let layoutKey = '';
+    let suppressClick = false;
+    let listening = false;
+
+    function detachDragListeners() {
+        if (!listening || typeof window === 'undefined') return;
+        listening = false;
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
+        window.removeEventListener('pointercancel', onPointerCancel);
+    }
+
+    function attachDragListeners() {
+        if (listening || typeof window === 'undefined') return;
+        listening = true;
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', onPointerCancel);
+    }
+
+    onDestroy(() => detachDragListeners());
 
     $effect(() => {
         const pawns = position.pawns
@@ -29,6 +61,9 @@
         if (layoutKey === key) return;
         layoutKey = key;
         selected = null;
+        drag = null;
+        hover = null;
+        detachDragListeners();
     });
 
     const seat = $derived(position.currentPlayer);
@@ -58,7 +93,79 @@
         return null;
     }
 
+    function cellAt(clientX: number, clientY: number): Cell | null {
+        if (!boardEl) return null;
+        const rect = boardEl.getBoundingClientRect();
+        const x = clientX - rect.left - pad;
+        const y = clientY - rect.top - pad;
+        const c = Math.floor(x / step);
+        const r = Math.floor(y / step);
+        if (r < 0 || c < 0 || r >= 14 || c >= 11) return null;
+        const insideX = x - c * step;
+        const insideY = y - r * step;
+        if (insideX < 0 || insideY < 0 || insideX > cell || insideY > cell) return null;
+        return { r, c };
+    }
+
+    function onCellPointerDown(event: PointerEvent, r: number, c: number) {
+        if (event.button !== 0) return;
+        if (!interactive || position.phase !== 'pawn' || position.winner !== null) return;
+        const pawn = pawnAt(r, c);
+        if (!pawn || pawn.seat !== seat) return;
+        selected = pawn.index;
+        hover = null;
+        drag = {
+            pointerId: event.pointerId,
+            index: pawn.index,
+            startX: event.clientX,
+            startY: event.clientY,
+            x: event.clientX,
+            y: event.clientY,
+            moved: false
+        };
+        attachDragListeners();
+    }
+
+    function onPointerMove(event: PointerEvent) {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        const dx = event.clientX - drag.startX;
+        const dy = event.clientY - drag.startY;
+        const moved = drag.moved || dx * dx + dy * dy > 36;
+        drag = { ...drag, x: event.clientX, y: event.clientY, moved };
+        if (!moved) {
+            hover = null;
+            return;
+        }
+        const target = cellAt(event.clientX, event.clientY);
+        const next = target && isDest(target.r, target.c) ? target : null;
+        if (next?.r !== hover?.r || next?.c !== hover?.c) hover = next;
+    }
+
+    function onPointerUp(event: PointerEvent) {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        const fromCell = position.pawns[seat][drag.index];
+        const moved = drag.moved;
+        const target = cellAt(event.clientX, event.clientY);
+        drag = null;
+        hover = null;
+        detachDragListeners();
+        if (!moved || !target || !isDest(target.r, target.c)) return;
+        suppressClick = true;
+        queueMicrotask(() => {
+            suppressClick = false;
+        });
+        onPawn(fromCell, target);
+    }
+
+    function onPointerCancel(event: PointerEvent) {
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        drag = null;
+        hover = null;
+        detachDragListeners();
+    }
+
     function clickCell(r: number, c: number) {
+        if (suppressClick) return;
         if (!interactive || position.phase !== 'pawn' || position.winner !== null) return;
         const pawn = pawnAt(r, c);
         if (pawn && pawn.seat === seat) {
@@ -86,6 +193,8 @@
 
 <div
     class="board"
+    class:dragging={drag !== null}
+    bind:this={boardEl}
     style:width="{pad * 2 + 11 * step - gap}px"
     style:height="{pad * 2 + 14 * step - gap}px"
     data-testid="board"
@@ -98,6 +207,8 @@
                 type="button"
                 class="cell"
                 class:dest={isDest(r, c)}
+                class:hot={hover?.r === r && hover?.c === c}
+                class:mine={pawn?.seat === seat && interactive && position.phase === 'pawn'}
                 class:home-amber={home === 0}
                 class:home-cyan={home === 1}
                 class:selected={from ? sameCell(from, { r, c }) : false}
@@ -107,6 +218,7 @@
                 style:width="{cell}px"
                 style:height="{cell}px"
                 aria-label={pawn ? `Pawn of seat ${pawn.seat + 1}` : `Square ${r + 1}, ${c + 1}`}
+                onpointerdown={e => onCellPointerDown(e, r, c)}
                 onclick={() => clickCell(r, c)}
             >
                 {#if pawn}
@@ -114,6 +226,7 @@
                         class="pawn"
                         class:amber={pawn.seat === 0}
                         class:cyan={pawn.seat === 1}
+                        class:lifted={drag?.moved === true && drag.index === pawn.index && pawn.seat === seat}
                         data-testid="pawn-{pawn.seat}-{pawn.index}"
                     ></span>
                 {/if}
@@ -143,6 +256,16 @@
             onclick={() => onWall(wall)}
         ></button>
     {/each}
+
+    {#if drag?.moved}
+        <div
+            class="pawn ghost"
+            class:amber={seat === 0}
+            class:cyan={seat === 1}
+            style:left="{drag.x}px"
+            style:top="{drag.y}px"
+        ></div>
+    {/if}
 </div>
 
 <style>
@@ -167,9 +290,35 @@
     .cell.home-cyan {
         background: rgba(34, 211, 238, 0.16);
     }
+    .cell.mine {
+        touch-action: none;
+        cursor: grab;
+    }
+    .board.dragging .cell.mine {
+        cursor: grabbing;
+    }
     .cell.dest {
-        background: rgba(245, 158, 11, 0.38);
-        border-color: var(--game-accent);
+        background: rgba(245, 158, 11, 0.1);
+    }
+    .cell.dest::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 6px;
+        height: 6px;
+        transform: translate(-50%, -50%);
+        border-radius: 999px;
+        background: rgba(251, 191, 36, 0.5);
+        pointer-events: none;
+    }
+    .cell.dest.hot {
+        background: rgba(245, 158, 11, 0.18);
+    }
+    .cell.dest.hot::after {
+        width: 8px;
+        height: 8px;
+        background: rgba(251, 191, 36, 0.75);
     }
     .cell.selected {
         outline: 2px solid var(--game-accent);
@@ -193,6 +342,16 @@
     }
     .pawn.cyan {
         background: #22d3ee;
+    }
+    .pawn.lifted {
+        opacity: 0.35;
+    }
+    .pawn.ghost {
+        position: fixed;
+        z-index: 20;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        opacity: 0.92;
     }
     .wall {
         position: absolute;
