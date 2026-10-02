@@ -196,6 +196,7 @@ Adding a custom domain does **not** redirect `*.pages.dev` by itself. Use accoun
 | Source (actual Pages hostname) | Target |
 | --- | --- |
 | `https://babble-ay2.pages.dev/` | `https://babble.barrybecker4.org/` |
+| `https://barricade.pages.dev/` | `https://barricade.barrybecker4.org/` (update source hostname after first Pages deploy if Cloudflare assigns a GUID suffix) |
 | `https://boggle-10g.pages.dev/` | `https://word-shake.barrybecker4.org/` |
 | `https://capablanca-shogi.pages.dev/` | `https://capablanca-shogi.barrybecker4.org/` |
 | `https://depths-and-dragons.pages.dev/` | `https://depths-and-dragons.barrybecker4.org/` |
@@ -395,6 +396,14 @@ For every **game** Pages project:
 - Root directory: `packages/quantum-tic-tac-toe`
 - Build command: `cd ../.. && npm install && cd packages/quantum-tic-tac-toe && npm run build:ci`
 
+**barricade**
+
+- Root directory: `packages/barricade`
+- Build command: `cd ../.. && npm install && cd packages/barricade && npm run build:ci`
+- Build output directory: `dist`
+- Production KV binding `BARRICADE_KV` is a placeholder in `packages/barricade/wrangler.toml` under `[env.production]` until you create the namespace and paste the id
+- No room worker. The shared WebSocket worker URL is already set in `packages/barricade/src/lib/websocket-config.ts`
+
 **tic-tac-toe**
 
 - Root directory: `packages/tic-tac-toe`
@@ -491,6 +500,16 @@ Builds are longer than a Vite-only build (Playwright Chromium install + Vitest +
 Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with the [quantum-tic-tac-toe settings](#cloudflare-build-settings-copy-paste).
 
 The package [`packages/quantum-tic-tac-toe/package.json`](packages/quantum-tic-tac-toe/package.json) `prebuild` builds `multiplayer-framework`; the app depends on `shared-ui` via the workspace lockfile at the repo root, so the full repository must be connected (same as the other games).
+
+### Step 1b2: Create Barricade Pages Project
+
+Use the same dashboard flow as [Step 1](#step-1-create-galactic-conflict-pages-project), with the [barricade settings](#cloudflare-build-settings-copy-paste).
+
+Use **Connect to Git** (not direct upload via `wrangler pages deploy`) so pushes rebuild automatically. The package [`packages/barricade/package.json`](packages/barricade/package.json) `prebuild` builds `multiplayer-framework`; `shared-ui` is linked via the workspace lockfile at the repo root.
+
+There is no Barricade room worker. Players use the shared worker already deployed as `multiplayer-games-websocket`.
+
+After the first Git-based deploy, configure [build watch paths](#for-barricade-project) and the [KV binding](#for-barricade) below. Paste the real `BARRICADE_KV` namespace id into `wrangler.toml` before that deploy, or production saves will miss the namespace.
 
 ### Step 1c: Create Usage Stats Pages Project
 
@@ -642,6 +661,19 @@ Configure build watch paths so each project only rebuilds when its own code chan
      - `packages/*/node_modules/*`
      - `.git/*`
 
+#### For Barricade Project:
+
+1. Go to your **barricade** Pages project
+2. Navigate to **Settings** → **Builds**
+3. Under **Build watch paths**, configure:
+   - **Include paths:**
+     - `packages/barricade/*`
+     - `packages/multiplayer-framework/*` (shared dependency)
+     - `packages/shared-ui/*` (lobby / waiting room components)
+   - **Exclude paths:**
+     - `packages/*/node_modules/*`
+     - `.git/*`
+
 #### For Quantum Tic-Tac-Toe Project:
 
 1. Go to your **quantum-tic-tac-toe** Pages project
@@ -786,6 +818,27 @@ npx wrangler kv namespace create "GALACTIC_CONFLICT_KV"
 
 Then put the production id into `wrangler.toml` under `[env.production]` for `GALACTIC_CONFLICT_KV`.
 
+#### For Barricade:
+
+Bindings and non-secret vars are declared in [`packages/barricade/wrangler.toml`](packages/barricade/wrangler.toml) (Pages project name: `barricade`).
+
+- **KV**: `BARRICADE_KV` (game; placeholder id `00000000000000000000000000000000` until you replace it) + `AUTH_KV` (shared `f78b2e9e…`, same as account-platform / Quantum Tic-Tac-Toe)
+- **Vars (preview/production)**: `AUTH_COOKIE_DOMAIN=.barrybecker4.org`, `AUTH_COOKIE_NAME=bb4_auth_session`, `ACCOUNT_PLATFORM_URL`, `AUTH_APP_BASE_URL=https://barricade.barrybecker4.org`
+- **Secret (required for SSO)**: `SESSION_SIGNING_SECRET` — same value as account-platform. Without it, the game treats players as guests.
+  ```bash
+  npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name=barricade
+  ```
+  Cloudflare Pages only attaches secrets to **new deployments** — redeploy (or wait for the next Git deploy) after putting the secret.
+- **WebSocket URL**: already set in [`packages/barricade/src/lib/websocket-config.ts`](packages/barricade/src/lib/websocket-config.ts) to the shared worker (`multiplayer-games-websocket`).
+
+Create the game namespace (do not create a second `AUTH_KV`):
+
+```bash
+npx wrangler kv namespace create "BARRICADE_KV"
+```
+
+Then put that production id into `packages/barricade/wrangler.toml` under `[env.production]` and `[env.preview]` for `BARRICADE_KV` (same id in both; there is no separate preview namespace).
+
 #### For Quantum Tic-Tac-Toe:
 
 1. Create KV namespaces if needed:
@@ -838,12 +891,12 @@ Every multiplayer Pages app binds shared **`AUTH_KV`** (`f78b2e9e…`) and auth 
 
 Already documented above: `galactic-conflict`, `world-conflict`, `sudoku-race`, `matchwise`, `snake`.
 
-Also set for: `babble`, `boggle` (custom domain `word-shake.barrybecker4.org`), `capablanca-shogi`, `fermi-showdown`, `galactopoly`, `into-the-singularity`, `quantum-tic-tac-toe`, `space-war`, `splash`, `tank-battle`, `tic-tac-toe`, `warfront`, `web-hockey`.
+Also set for: `babble`, `barricade`, `boggle` (custom domain `word-shake.barrybecker4.org`), `capablanca-shogi`, `fermi-showdown`, `galactopoly`, `into-the-singularity`, `quantum-tic-tac-toe`, `space-war`, `splash`, `tank-battle`, `tic-tac-toe`, `warfront`, `web-hockey`.
 
 ```bash
 # From repo root — value must match account-platform (e.g. root .dev.vars)
 SECRET=$(grep '^SESSION_SIGNING_SECRET=' .dev.vars | cut -d= -f2-)
-for project in babble boggle capablanca-shogi fermi-showdown galactopoly into-the-singularity \
+for project in babble barricade boggle capablanca-shogi fermi-showdown galactopoly into-the-singularity \
   quantum-tic-tac-toe space-war splash tank-battle tic-tac-toe warfront web-hockey; do
   printf '%s' "$SECRET" | npx wrangler pages secret put SESSION_SIGNING_SECRET --project-name="$project"
 done
@@ -1019,6 +1072,9 @@ npm run deploy -w tic-tac-toe
 
 # Quantum Tic-Tac-Toe
 npm run deploy -w quantum-tic-tac-toe
+
+# Barricade (paste the real BARRICADE_KV id into wrangler.toml first)
+npm run deploy -w barricade
 
 # Sudoku Race
 npm run deploy -w sudoku-race

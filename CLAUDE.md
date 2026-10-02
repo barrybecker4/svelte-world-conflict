@@ -68,6 +68,7 @@ npm run deploy -w mastery-quest                       # Mastery Quest Pages app
 npm run deploy:mastery-quest-session                  # Mastery Quest session worker
 npm run deploy -w sudoku-race
 npm run deploy -w matchwise
+npm run deploy -w barricade
 npm run deploy -w babble
 npm run deploy -w tank-battle
 npm run deploy -w warfront
@@ -80,6 +81,8 @@ npm run deploy:splash-room
 For **fermi-showdown** production, create a Cloudflare KV namespace and set its id in [packages/fermi-showdown/wrangler.toml](packages/fermi-showdown/wrangler.toml) under `[env.production]` for `FERMI_SHOWDOWN_KV` (the repo uses a placeholder id until you replace it).
 
 For **sudoku-race** production, create `SUDOKU_RACE_KV` and set its id in [packages/sudoku-race/wrangler.toml](packages/sudoku-race/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
+
+For **barricade** production, create `BARRICADE_KV` and set its id in [packages/barricade/wrangler.toml](packages/barricade/wrangler.toml) under `[env.production]` (the repo uses a placeholder id until you replace it). Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md). There is no separate room worker; the shared WebSocket worker is already configured.
 
 For **matchwise** production, create `MATCHWISE_KV` and set its id in [packages/matchwise/wrangler.toml](packages/matchwise/wrangler.toml) under `[env.production]`. Connect a Git-backed Cloudflare Pages project — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
