@@ -1,5 +1,7 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte';
+    import { getContext, type Snippet } from 'svelte';
+    import { DRAGGABLE_MODALS_CONTEXT } from '../../composables/draggableModalContext';
+    import { useDraggableModal } from '../../composables/useDraggableModal.svelte';
     import IconButton from './IconButton.svelte';
     import Panel from './Panel.svelte';
     import Section from './Section.svelte';
@@ -12,6 +14,8 @@
         width?: string;
         height?: string;
         customClass?: string;
+        /** Drag the dialog by its title bar. Also on when a parent sets `DRAGGABLE_MODALS_CONTEXT`. */
+        draggable?: boolean;
         wrapper?: HTMLDivElement | undefined;
         onclose?: () => void;
         children?: Snippet;
@@ -26,12 +30,25 @@
         width = '500px',
         height = '90vh',
         customClass = '',
+        draggable = false,
         wrapper = $bindable(undefined),
         onclose,
         children,
         footer
     }: Props = $props();
     let previouslyFocused: HTMLElement | null = null;
+    const draggableFromContext = getContext<boolean>(DRAGGABLE_MODALS_CONTEXT) === true;
+
+    useDraggableModal(
+        () => isOpen && (draggable || draggableFromContext),
+        () =>
+            wrapper
+                ? {
+                      wrapper,
+                      header: wrapper.querySelector('[data-drag-handle], .modal-header-section') as HTMLElement | null
+                  }
+                : null
+    );
 
     $effect(() => {
         if (isOpen) {

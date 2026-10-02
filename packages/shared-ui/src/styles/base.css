@@ -106,6 +106,24 @@ body {
  * Component-scoped btn/icon-btn rules live in Button.svelte / IconButton.svelte;
  * this block covers any unscoped or game-local .btn-sm / .icon-btn-* usage.
  */
+/* Title bar of a dialog that can be dragged aside (see useDraggableModal). */
+.modal-drag-handle {
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.modal-drag-handle :is(button, a, input, textarea, select, label) {
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+body.modal-dragging,
+body.modal-dragging * {
+    cursor: grabbing !important;
+    user-select: none !important;
+}
+
 @media (pointer: coarse) {
     .btn-sm {
         min-height: 44px;

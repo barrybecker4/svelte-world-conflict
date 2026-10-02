@@ -4,7 +4,7 @@ export interface DraggableModalElements {
 }
 
 /**
- * Makes a modal draggable by its header (or entire wrapper as fallback).
+ * Makes a modal draggable by its title bar (`data-drag-handle` or `.modal-header-section`).
  * Uses pointer events so mouse, touch, and pen input all work, and attaches
  * window move/up listeners on pointerdown so dragging works reliably even
  * when many modal instances are mounted.
@@ -13,6 +13,8 @@ export function useDraggableModal(isActive: () => boolean, getElements: () => Dr
     let offset = $state({ x: 0, y: 0 });
     let dragging = false;
     let dragStart = { x: 0, y: 0 };
+    let pointerOrigin = { x: 0, y: 0 };
+    let suppressClick = false;
     let activePointerId: number | null = null;
 
     function applyTransform(el: HTMLElement, x: number, y: number) {
@@ -27,6 +29,7 @@ export function useDraggableModal(isActive: () => boolean, getElements: () => Dr
         if (!dragging) return;
         dragging = false;
         activePointerId = null;
+        document.body.classList.remove('modal-dragging');
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
         window.removeEventListener('pointercancel', onPointerUp);
@@ -39,6 +42,9 @@ export function useDraggableModal(isActive: () => boolean, getElements: () => Dr
 
         const x = event.clientX - dragStart.x;
         const y = event.clientY - dragStart.y;
+        if (Math.hypot(event.clientX - pointerOrigin.x, event.clientY - pointerOrigin.y) > 4) {
+            suppressClick = true;
+        }
         offset.x = x;
         offset.y = y;
         applyTransform(elements.wrapper, x, y);
@@ -46,22 +52,35 @@ export function useDraggableModal(isActive: () => boolean, getElements: () => Dr
 
     function onPointerUp(event: PointerEvent) {
         if (event.pointerId !== activePointerId) return;
+        const shouldSuppressClick = suppressClick;
         stopDragging();
+        if (!shouldSuppressClick) return;
+
+        const stopClick = (clickEvent: MouseEvent) => {
+            clickEvent.preventDefault();
+            clickEvent.stopPropagation();
+            window.removeEventListener('click', stopClick, true);
+        };
+        window.addEventListener('click', stopClick, true);
+        setTimeout(() => window.removeEventListener('click', stopClick, true), 50);
     }
 
     function onPointerDown(event: PointerEvent) {
         if (!isActive()) return;
 
         const target = event.target as HTMLElement;
-        if (target.closest('button')) return;
+        if (target.closest('button, a, input, textarea, select, label')) return;
 
         const elements = getElements();
         if (!elements?.wrapper) return;
 
         dragging = true;
+        suppressClick = false;
         activePointerId = event.pointerId;
+        pointerOrigin = { x: event.clientX, y: event.clientY };
         dragStart.x = event.clientX - offset.x;
         dragStart.y = event.clientY - offset.y;
+        document.body.classList.add('modal-dragging');
         event.preventDefault();
 
         window.addEventListener('pointermove', onPointerMove);
@@ -83,13 +102,20 @@ export function useDraggableModal(isActive: () => boolean, getElements: () => Dr
         if (!elements?.wrapper) return;
 
         let headerEl: HTMLElement | null = null;
+        let addedTitle = false;
         const attachedWrapper = elements.wrapper;
 
         const attach = () => {
             headerEl =
-                elements.header ?? (attachedWrapper.querySelector('.modal-header-section') as HTMLElement | null);
+                elements.header ??
+                (attachedWrapper.querySelector('[data-drag-handle], .modal-header-section') as HTMLElement | null);
 
             if (headerEl) {
+                headerEl.classList.add('modal-drag-handle');
+                if (!headerEl.title) {
+                    headerEl.title = 'Drag to move';
+                    addedTitle = true;
+                }
                 headerEl.addEventListener('pointerdown', onPointerDown);
             }
 
@@ -101,6 +127,8 @@ export function useDraggableModal(isActive: () => boolean, getElements: () => Dr
         return () => {
             clearTimeout(timeoutId);
             if (headerEl) {
+                headerEl.classList.remove('modal-drag-handle');
+                if (addedTitle) headerEl.removeAttribute('title');
                 headerEl.removeEventListener('pointerdown', onPointerDown);
             }
             clearTransform(attachedWrapper);

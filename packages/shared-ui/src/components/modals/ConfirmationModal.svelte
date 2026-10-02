@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { getContext } from 'svelte';
+    import { DRAGGABLE_MODALS_CONTEXT } from '../../composables/draggableModalContext';
+    import { useDraggableModal } from '../../composables/useDraggableModal.svelte';
     import Button from '../ui/Button.svelte';
 
     interface Props {
@@ -9,6 +12,8 @@
         confirmText?: string;
         cancelText?: string;
         variant?: 'danger' | 'warning' | 'primary';
+        /** Drag the dialog by its title. Also on when a parent sets `DRAGGABLE_MODALS_CONTEXT`. */
+        draggable?: boolean;
         onconfirm?: () => void;
         oncancel?: () => void;
     }
@@ -21,9 +26,24 @@
         confirmText = 'Confirm',
         cancelText = 'Cancel',
         variant = 'danger',
+        draggable = false,
         onconfirm,
         oncancel
     }: Props = $props();
+
+    let dialogElement = $state<HTMLDivElement | undefined>(undefined);
+    const draggableFromContext = getContext<boolean>(DRAGGABLE_MODALS_CONTEXT) === true;
+
+    useDraggableModal(
+        () => isOpen && (draggable || draggableFromContext),
+        () =>
+            dialogElement
+                ? {
+                      wrapper: dialogElement,
+                      header: dialogElement.querySelector('[data-drag-handle]') as HTMLElement | null
+                  }
+                : null
+    );
 
     function handleConfirm() {
         onconfirm?.();
@@ -45,7 +65,6 @@
         }
     }
 
-    let dialogElement = $state<HTMLDivElement | undefined>(undefined);
     let previouslyFocused: HTMLElement | null = null;
 
     $effect(() => {
@@ -90,7 +109,7 @@
             aria-labelledby="confirmation-modal-title"
             tabindex="-1"
         >
-            <h2 id="confirmation-modal-title" style="color: {currentVariant.titleColor}">
+            <h2 id="confirmation-modal-title" data-drag-handle style="color: {currentVariant.titleColor}">
                 {title}
             </h2>
             <p class="main-message">{message}</p>

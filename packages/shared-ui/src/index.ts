@@ -72,6 +72,7 @@ export type {
 
 // Composables
 export { useDraggableModal } from './composables/useDraggableModal.svelte';
+export { DRAGGABLE_MODALS_CONTEXT } from './composables/draggableModalContext';
 export { useLobbyHomePage, type LobbyHomeView, type LobbyGamesManager } from './composables/useLobbyHomePage.svelte';
 export { useNamedSeatGameRoom } from './composables/useNamedSeatGameRoom.svelte';
 export { useLobbyPolling } from './composables/useLobbyPolling';

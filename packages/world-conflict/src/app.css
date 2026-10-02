@@ -38,6 +38,13 @@
     user-select: none;
 }
 
+/* Keep the map visible behind dialogs; drag the title bar to move them aside. */
+.modal-backdrop,
+.modal-overlay {
+    backdrop-filter: none !important;
+    background: rgba(0, 0, 0, 0.12) !important;
+}
+
 /* Suppress AdSense mobile anchor overlays; we only use explicit AdBanner slots */
 :global(ins.adsbygoogle[data-anchor-status]) {
     display: none !important;
