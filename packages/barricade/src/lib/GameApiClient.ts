@@ -5,7 +5,9 @@ import {
     fetchOpenGames,
     postNamedSeatJoin,
     postNamedSeatStart,
-    postJson
+    postJson,
+    postRematch,
+    postRematchArrive
 } from 'multiplayer-framework/shared';
 
 export type CreateGameSeat =
@@ -23,6 +25,12 @@ export interface CreateGameResponse {
     };
     gameState: BarricadeState;
 }
+
+export type RematchResponse = {
+    rematchGameId: string;
+    game: GameRecord;
+    created: boolean;
+};
 
 export interface ActResponse {
     success: boolean;
@@ -65,5 +73,13 @@ export class GameApiClient {
 
     async start(playerSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {
         return postNamedSeatStart(this.gameId, playerSlotIndex);
+    }
+
+    async rematch(playerSlotIndex: number): Promise<RematchResponse> {
+        return postRematch(this.gameId, playerSlotIndex);
+    }
+
+    async arrive(playerSlotIndex: number): Promise<{ started: boolean; game: GameRecord }> {
+        return postRematchArrive(this.gameId, playerSlotIndex);
     }
 }

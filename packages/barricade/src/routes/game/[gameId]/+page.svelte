@@ -8,12 +8,15 @@
         NameInput,
         PlayerSlotCard,
         WaitingRoomStatusMessage,
-        useWaitingRoomSync
+        useWaitingRoomSync,
+        REMATCH_WAITING_TEXT
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import Board from '$lib/components/Board.svelte';
+    import ResultDialog from '$lib/components/ResultDialog.svelte';
+    import { audioSystem, SOUNDS } from '$lib/client/audio';
     import type { BarricadeState, Cell, GameRecord, Wall } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'bar_' });
@@ -28,9 +31,17 @@
     let joining = $state(false);
     let joinError = $state<string | null>(null);
     let moveBusy = $state(false);
+    let rematchBusy = $state(false);
+    let rematchError = $state<string | null>(null);
+    let rematchArriveSentForGameId = $state<string | null>(null);
+    let starting = $state(false);
+    let showResult = $state(false);
+    let resultDismissed = $state(false);
+    let soundedKey = $state<string | null>(null);
     let loadedGameId: string | null = null;
 
     const gameId = $derived($page.params.gameId as string);
+    const isHost = $derived(mySlotIndex !== null && game != null && mySlotIndex === (game.hostSlotIndex ?? 0));
     const myTurn = $derived(
         barricade !== null &&
             mySlotIndex !== null &&
@@ -46,7 +57,26 @@
         return 'none';
     }
 
+    function playResultSound(winner: number) {
+        const key = `${gameId}:${winner}`;
+        if (soundedKey === key) return;
+        soundedKey = key;
+        if (typeof window === 'undefined') return;
+        const localWon = mySlotIndex === null || mySlotIndex === winner;
+        const sound = localWon ? SOUNDS.GAME_WON : SOUNDS.GAME_LOST;
+        audioSystem.playSound(sound).catch(() => {});
+    }
+
+    /** Dialog and fanfare only when a home is reached during this visit, not on reload. */
+    function noteLiveWin(next: BarricadeState) {
+        const live = phase === 'playing' && (barricade === null || barricade.winner === null) && next.winner !== null;
+        if (!live || next.winner === null) return;
+        if (!resultDismissed) showResult = true;
+        playResultSound(next.winner);
+    }
+
     function applyRecord(data: GameRecord) {
+        noteLiveWin(data.barricade);
         game = data;
         barricade = data.barricade;
         if (data.status === 'PENDING') phase = 'waiting';
@@ -54,17 +84,26 @@
         else phase = 'playing';
     }
 
-    function handleWsGameUpdate(raw: BarricadeState & { status?: string }) {
+    function handleWsGameUpdate(raw: BarricadeState & { status?: string; rematchGameId?: string }) {
         if (!raw || typeof raw !== 'object' || !('pawns' in raw)) return;
-        const { status, ...state } = raw;
-        barricade = state as BarricadeState;
-        if (game && (status === 'PENDING' || status === 'ACTIVE' || status === 'COMPLETED')) {
-            game = { ...game, status, barricade: state as BarricadeState };
+        const { status, rematchGameId, ...state } = raw;
+        const next = state as BarricadeState;
+        noteLiveWin(next);
+        barricade = next;
+        if (game) {
+            const nextStatus =
+                status === 'PENDING' || status === 'ACTIVE' || status === 'COMPLETED' ? status : game.status;
+            game = {
+                ...game,
+                status: nextStatus,
+                barricade: next,
+                ...(rematchGameId ? { rematchGameId } : {})
+            };
         }
-        if (state.winner !== null || status === 'COMPLETED') phase = 'completed';
+        if (next.winner !== null || status === 'COMPLETED') phase = 'completed';
     }
 
-    useWaitingRoomSync<BarricadeState & { status?: string }>({
+    useWaitingRoomSync<BarricadeState & { status?: string; rematchGameId?: string }>({
         gameId: () => gameId,
         wsConfig: WEBSOCKET_CONFIG,
         playerId: () => (mySlotIndex !== null ? String(mySlotIndex) : undefined),
@@ -153,6 +192,7 @@
     }) {
         const api = new GameApiClient(gameId);
         const res = await api.act(body);
+        noteLiveWin(res.gameState);
         barricade = res.gameState;
         if (res.game) game = res.game;
         else if (game) game = { ...game, status: res.status as GameRecord['status'], barricade: res.gameState };
@@ -228,13 +268,131 @@
         }
     }
 
+    function resetClientPlayState() {
+        rematchBusy = false;
+        rematchError = null;
+        rematchArriveSentForGameId = null;
+        starting = false;
+        aiBusy = false;
+        moveBusy = false;
+        error = null;
+        showResult = false;
+        resultDismissed = false;
+        soundedKey = null;
+    }
+
+    function persistSeatForRematch(rematchId: string) {
+        const seat = mySlotIndex !== null ? game?.players.find(p => p.slotIndex === mySlotIndex) : undefined;
+        const named = seat?.name.trim()
+            ? seat
+            : game?.players.find(p => p.name.trim() && p.name.trim() === (storage.loadPlayerName() ?? '').trim());
+        if (named?.name.trim()) {
+            storage.saveGameCreator(rematchId, {
+                playerId: String(named.slotIndex),
+                playerSlotIndex: named.slotIndex,
+                playerName: named.name
+            });
+            storage.savePlayerName(named.name);
+        }
+    }
+
+    async function enterRematchGame(rematchId: string) {
+        persistSeatForRematch(rematchId);
+        rematchError = null;
+        await goto(`/game/${rematchId}`);
+        loadedGameId = rematchId;
+        resetClientPlayState();
+        await loadGame();
+    }
+
+    async function handleRematch() {
+        if (!game || mySlotIndex === null || rematchBusy) return;
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(mySlotIndex);
+            game = { ...game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to start rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function handleJoinRematch() {
+        if (!game || mySlotIndex === null || rematchBusy) {
+            if (!game?.rematchGameId) rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        if (!game.rematchGameId) {
+            rematchError = 'Rematch is not ready yet';
+            return;
+        }
+        rematchBusy = true;
+        rematchError = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.rematch(mySlotIndex);
+            game = { ...game, rematchGameId: result.rematchGameId };
+            await enterRematchGame(result.rematchGameId);
+        } catch (e) {
+            rematchError = e instanceof Error ? e.message : 'Failed to join rematch';
+        } finally {
+            rematchBusy = false;
+        }
+    }
+
+    async function announceRematchArrival(slot: number) {
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.arrive(slot);
+            if (result.game) {
+                game = result.game;
+                if (result.game.status === 'ACTIVE' || result.started) {
+                    barricade = result.game.barricade;
+                    phase = 'playing';
+                }
+            }
+        } catch {
+            rematchArriveSentForGameId = null;
+            await loadGame({ silent: true });
+        }
+    }
+
+    async function handleHostStart() {
+        if (!game || mySlotIndex === null) return;
+        starting = true;
+        try {
+            const api = new GameApiClient(gameId);
+            const result = await api.start(mySlotIndex);
+            game = result.game;
+            barricade = result.game.barricade;
+            phase = 'playing';
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Failed to start';
+        } finally {
+            starting = false;
+        }
+    }
+
+    $effect(() => {
+        const g = game;
+        const slot = mySlotIndex;
+        if (!g || phase !== 'waiting' || slot === null) return;
+        if (g.status !== 'PENDING') return;
+        if (g.rematchArrivedSlots === undefined) return;
+        if (rematchArriveSentForGameId === g.gameId) return;
+        rematchArriveSentForGameId = g.gameId;
+        void announceRematchArrival(slot);
+    });
+
     $effect(() => {
         const id = gameId;
         if (!id || id === loadedGameId) return;
         loadedGameId = id;
-        aiBusy = false;
-        moveBusy = false;
-        error = null;
+        resetClientPlayState();
         void loadGame();
     });
 </script>
@@ -259,7 +417,9 @@
         <WaitingRoomStatusMessage
             openSlotsCount={2 - game.players.filter(p => p.name).length}
             {gameId}
-            waitingText="Waiting for the other player to join..."
+            waitingText={game.rematchArrivedSlots !== undefined
+                ? REMATCH_WAITING_TEXT
+                : 'Waiting for the other player to join...'}
         />
         {#if mySlotIndex === null && game.players.some(p => !p.name)}
             <NameInput
@@ -276,13 +436,20 @@
                 <PlayerSlotCard {slotIndex} slotInfo={getSlotInfo(slotIndex)} {slotLabel} />
             {/each}
         </div>
+        {#if isHost && game.rematchArrivedSlots !== undefined}
+            <Button variant="primary" onclick={handleHostStart} disabled={starting}>
+                {starting ? 'Starting…' : 'Start game'}
+            </Button>
+        {/if}
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && barricade}
     <div class="game-interface" data-testid="game-interface">
         <header class="play-head">
             <h1>Barricade</h1>
-            <p data-testid="turn-status">{turnText(barricade)}</p>
+            {#if barricade.winner === null || !showResult}
+                <p data-testid="turn-status">{turnText(barricade)}</p>
+            {/if}
             {#if error}
                 <p class="error">{error}</p>
             {/if}
@@ -295,7 +462,7 @@
                 </span>
             {/each}
         </div>
-        <div class="board-scroll">
+        <div class="board-stage">
             <Board
                 position={barricade}
                 interactive={myTurn && phase === 'playing'}
@@ -303,7 +470,25 @@
                 onWall={handleWall}
             />
         </div>
-        <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+        <div class="leave">
+            <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
+        </div>
+        {#if showResult && barricade.winner !== null}
+            {@const winnerSlot = barricade.winner}
+            <ResultDialog
+                winnerName={game.players.find(p => p.slotIndex === winnerSlot)?.name || 'Player'}
+                localWon={mySlotIndex !== null && mySlotIndex === winnerSlot}
+                hasRematch={Boolean(game.rematchGameId)}
+                {rematchBusy}
+                {rematchError}
+                onRematch={mySlotIndex !== null ? handleRematch : undefined}
+                onJoinRematch={game.rematchGameId ? handleJoinRematch : undefined}
+                onClose={() => {
+                    showResult = false;
+                    resultDismissed = true;
+                }}
+            />
+        {/if}
     </div>
 {/if}
 
@@ -317,6 +502,31 @@
         gap: 1rem;
         max-width: 48rem;
         margin: 0 auto;
+    }
+    .game-interface {
+        position: relative;
+        box-sizing: border-box;
+        width: 100%;
+        height: 100dvh;
+        max-width: none;
+        overflow: hidden;
+    }
+    .play-head,
+    .seats,
+    .leave {
+        flex-shrink: 0;
+    }
+    .board-stage {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+    .leave {
+        align-self: center;
+        width: fit-content;
+        max-width: 16rem;
     }
     .slots {
         display: grid;
@@ -354,9 +564,5 @@
         height: 0.75rem;
         border-radius: 999px;
         display: inline-block;
-    }
-    .board-scroll {
-        overflow: auto;
-        max-width: 100%;
     }
 </style>

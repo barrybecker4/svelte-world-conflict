@@ -7,6 +7,7 @@ const GAME_IDENTIFIER = 'barricade';
 
 type WireState = BarricadeState & {
     status: GameRecord['status'];
+    rematchGameId?: string;
 };
 
 export const WebSocketNotifications = createRedactedGameWebSocketNotifier<GameRecord, WireState>({
@@ -14,7 +15,8 @@ export const WebSocketNotifications = createRedactedGameWebSocketNotifier<GameRe
     websocketConfig: WEBSOCKET_CONFIG,
     toWire: game => ({
         ...game.barricade,
-        status: game.status
+        status: game.status,
+        ...(game.rematchGameId ? { rematchGameId: game.rematchGameId } : {})
     }),
     toLobbySummary: game => gameRecordToLobbySummary(game),
     wrapStartedPayload: true

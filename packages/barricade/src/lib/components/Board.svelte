@@ -2,6 +2,7 @@
     import { onDestroy } from 'svelte';
     import type { BarricadeState, Cell, Wall } from '$lib/game/types';
     import { HOMES, legalPawnDestinations, legalWalls, sameCell } from '$lib/game/rules';
+    import { BOARD_GAP, BOARD_PAD, fitCellSize } from './boardFit';
 
     interface Props {
         position: BarricadeState;
@@ -12,11 +13,13 @@
 
     let { position, interactive, onPawn, onWall }: Props = $props();
 
-    const cell = 44;
-    const gap = 2;
-    const step = cell + gap;
-    const pad = 8;
+    const gap = BOARD_GAP;
+    const pad = BOARD_PAD;
     const wallHit = 18;
+    let stageWidth = $state(0);
+    let stageHeight = $state(0);
+    const cell = $derived(stageWidth > 0 && stageHeight > 0 ? fitCellSize(stageWidth, stageHeight) : 44);
+    const step = $derived(cell + gap);
 
     let selected = $state<0 | 1 | null>(null);
     let boardEl = $state<HTMLDivElement | null>(null);
@@ -191,12 +194,14 @@
     const cols = Array.from({ length: 11 }, (_, c) => c);
 </script>
 
+<div class="fit" bind:clientWidth={stageWidth} bind:clientHeight={stageHeight}>
 <div
     class="board"
     class:dragging={drag !== null}
     bind:this={boardEl}
     style:width="{pad * 2 + 11 * step - gap}px"
     style:height="{pad * 2 + 14 * step - gap}px"
+    style:--pawn="{Math.max(22, Math.round(cell / 2))}px"
     data-testid="board"
 >
     {#each rows as r (r)}
@@ -267,8 +272,18 @@
         ></div>
     {/if}
 </div>
+</div>
 
 <style>
+    .fit {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 0;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
     .board {
         position: relative;
         background: #0f172a;
@@ -331,8 +346,8 @@
         z-index: 3;
     }
     .pawn {
-        width: 22px;
-        height: 22px;
+        width: var(--pawn, 22px);
+        height: var(--pawn, 22px);
         border-radius: 999px;
         box-shadow: inset 0 0 0 2px rgba(15, 23, 42, 0.45);
         pointer-events: none;
