@@ -65,7 +65,7 @@
         "@types/uuid": "^10.0.0",
         "seedrandom": "^3.0.5",
         "uuid": "^11.1.0",
-        "wrangler": "^4.120.1"
+        "wrangler": "^4.147.0"
     },
     "license": "AGPL-3.0-only"
 }
