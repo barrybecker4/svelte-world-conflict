@@ -373,11 +373,50 @@
     .wall.hit {
         padding: 0;
         border: 0;
-        background: rgba(226, 232, 240, 0.28);
+        background: transparent;
         min-width: 18px;
         min-height: 18px;
     }
-    .wall.hit:hover {
-        background: rgba(245, 158, 11, 0.7);
+    .wall.hit::after {
+        content: '';
+        position: absolute;
+        border-radius: 999px;
+        background: rgba(251, 191, 36, 0.45);
+        pointer-events: none;
+    }
+    .wall.hit.horizontal::after {
+        left: 6px;
+        right: 6px;
+        top: 50%;
+        height: 2px;
+        transform: translateY(-50%);
+    }
+    .wall.hit:not(.horizontal)::after {
+        top: 6px;
+        bottom: 6px;
+        left: 50%;
+        width: 2px;
+        transform: translateX(-50%);
+    }
+    .wall.hit:hover,
+    .wall.hit:focus-visible {
+        z-index: 4;
+    }
+    .wall.hit:hover::after,
+    .wall.hit:focus-visible::after {
+        background: #e2e8f0;
+        box-shadow: 0 0 0 2px #fbbf24;
+    }
+    .wall.hit.horizontal:hover::after,
+    .wall.hit.horizontal:focus-visible::after {
+        left: 0;
+        right: 0;
+        height: 8px;
+    }
+    .wall.hit:not(.horizontal):hover::after,
+    .wall.hit:not(.horizontal):focus-visible::after {
+        top: 0;
+        bottom: 0;
+        width: 8px;
     }
 </style>
