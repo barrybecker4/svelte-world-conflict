@@ -18,9 +18,9 @@ const CANDIDATE_CAP = 5;
 const WALLS_PER_STEP = 4;
 
 export function depthFor(difficulty: AiDifficulty): number {
-    if (difficulty === 'easy') return 2;
-    if (difficulty === 'hard') return 4;
-    return 3;
+    if (difficulty === 'easy') return 1;
+    if (difficulty === 'hard') return 3;
+    return 2;
 }
 
 function moveKey(move: FullMove): string {
