@@ -17,6 +17,7 @@
     import Board from '$lib/components/Board.svelte';
     import ResultDialog from '$lib/components/ResultDialog.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
+    import { chooseAiMoveAsync, depthFor } from '$lib/game/ai';
     import type { BarricadeState, Cell, GameRecord, Wall } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'bar_' });
@@ -28,6 +29,8 @@
     let error = $state<string | null>(null);
     let wsConnected = $state(false);
     let aiBusy = $state(false);
+    let aiProgress = $state(0);
+    let aiSearchLock = false;
     let joining = $state(false);
     let joinError = $state<string | null>(null);
     let moveBusy = $state(false);
@@ -231,18 +234,39 @@
         if (!s || !g || phase !== 'playing' || g.status !== 'ACTIVE') return;
         if (s.phase !== 'pawn' || s.winner !== null) return;
         const actor = g.players.find(p => p.slotIndex === s.currentPlayer);
-        if (!actor?.isAI || aiBusy || moveBusy) return;
+        if (!actor?.isAI || aiSearchLock || moveBusy || mySlotIndex === null) return;
+        aiSearchLock = true;
         aiBusy = true;
+        aiProgress = 0;
         const slot = s.currentPlayer;
+        const depth = depthFor(actor.aiDifficulty ?? 'medium');
         void (async () => {
             try {
-                await new Promise(resolve => setTimeout(resolve, 200));
+                await new Promise(resolve => setTimeout(resolve, 0));
                 if (!barricade || barricade.currentPlayer !== slot || barricade.phase !== 'pawn') return;
-                await send({ type: 'ai' });
+                const move = await chooseAiMoveAsync(s, depth, fraction => {
+                    aiProgress = fraction;
+                });
+                if (!barricade || barricade.currentPlayer !== slot || barricade.phase !== 'pawn') return;
+                aiProgress = 1;
+                await send({
+                    type: 'ai',
+                    from: move.from,
+                    to: move.to,
+                    ...(move.wall ? { wall: move.wall } : {}),
+                    playerSlotIndex: slot
+                });
             } catch (e) {
-                error = e instanceof Error ? e.message : 'AI move failed';
+                const message = e instanceof Error ? e.message : 'AI move failed';
+                if (message === 'Not an AI turn') {
+                    await loadGame({ silent: true });
+                } else {
+                    error = message;
+                }
             } finally {
+                aiSearchLock = false;
                 aiBusy = false;
+                aiProgress = 0;
             }
         })();
     });
@@ -462,6 +486,21 @@
                 </span>
             {/each}
         </div>
+        {#if aiBusy}
+            <div class="thinking" data-testid="ai-thinking" role="status" aria-live="polite">
+                <p class="thinking-label">Computer is thinking… {Math.round(aiProgress * 100)}%</p>
+                <div
+                    class="thinking-track"
+                    role="progressbar"
+                    aria-label="Computer is thinking"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={Math.round(aiProgress * 100)}
+                >
+                    <div class="thinking-fill" style:width="{aiProgress * 100}%"></div>
+                </div>
+            </div>
+        {/if}
         <div class="board-stage">
             <Board
                 position={barricade}
@@ -513,8 +552,32 @@
     }
     .play-head,
     .seats,
-    .leave {
+    .leave,
+    .thinking {
         flex-shrink: 0;
+    }
+    .thinking {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+    .thinking-label {
+        margin: 0;
+        color: #e2e8f0;
+        font-size: 0.95rem;
+    }
+    .thinking-track {
+        height: 0.5rem;
+        border-radius: 999px;
+        background: #1e293b;
+        border: 1px solid #334155;
+        overflow: hidden;
+    }
+    .thinking-fill {
+        height: 100%;
+        background: #f59e0b;
+        border-radius: 999px;
+        transition: width 80ms linear;
     }
     .board-stage {
         flex: 1 1 auto;

@@ -1,6 +1,6 @@
 import { chooseAiMove, depthFor } from '$lib/game/ai';
-import { applyFullMove, applyPawnMove, applyWall } from '$lib/game/rules';
-import type { Cell, GameRecord, Wall } from '$lib/game/types';
+import { applyFullMove, applyPawnMove, applyWall, isLegalFullMove } from '$lib/game/rules';
+import type { Cell, FullMove, GameRecord, Wall } from '$lib/game/types';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
 function sync(game: GameRecord, now: number): void {
@@ -41,7 +41,15 @@ export function applyBarricadeAction(
         if (!player?.isAI || game.barricade.phase !== 'pawn') {
             return { ok: false, status: 400, error: 'Not an AI turn' };
         }
-        playAiTurn(game);
+        if (body.from && body.to) {
+            const move: FullMove = { from: body.from, to: body.to, wall: body.wall ?? null };
+            if (!isLegalFullMove(game.barricade, move)) {
+                return { ok: false, status: 400, error: 'Illegal computer move' };
+            }
+            game.barricade = applyFullMove(game.barricade, move);
+        } else {
+            playAiTurn(game);
+        }
         sync(game, now);
         return { ok: true };
     }
@@ -70,7 +78,6 @@ export function applyBarricadeAction(
         return { ok: false, status: 400, error: message };
     }
 
-    playAiTurn(game);
     sync(game, now);
     return { ok: true };
 }

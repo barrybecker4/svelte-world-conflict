@@ -280,10 +280,16 @@ function withWall(state: BarricadeState, wall: Wall): BarricadeState {
     };
 }
 
-export function wallIssue(state: BarricadeState, wall: Wall): WallIssue | null {
+export function wallShapeIssue(state: BarricadeState, wall: Wall): WallIssue | null {
     if (!inWallBounds(wall)) return 'bounds';
     if (overlaps(state, wall)) return 'overlap';
     if (crosses(state, wall)) return 'cross';
+    return null;
+}
+
+export function wallIssue(state: BarricadeState, wall: Wall): WallIssue | null {
+    const shape = wallShapeIssue(state, wall);
+    if (shape) return shape;
     const next = withWall(state, wall);
     if (pathPairCount(next, 0) < 4 || pathPairCount(next, 1) < 4) return 'paths';
     return null;
@@ -420,25 +426,43 @@ export function wallsCoveringEdge(edge: string): Wall[] {
 }
 
 export function shortestPathEdges(state: BarricadeState, player: Seat, pawn: Cell, home: Cell): Map<string, number> {
-    const dist = distances(state, player, home, pawn);
+    const fromHome = distances(state, player, home, pawn);
+    const fromPawn = distances(state, player, pawn, pawn);
     const edges = new Map<string, number>();
+    const goal = fromHome[index(pawn.r, pawn.c)];
+    if (goal <= 0) return edges;
+
+    const onPath = new Uint8Array(ROWS * COLS);
+    const order: number[] = [];
+    for (let i = 0; i < ROWS * COLS; i++) {
+        if (fromHome[i] < 0 || fromPawn[i] < 0) continue;
+        if (fromHome[i] + fromPawn[i] !== goal) continue;
+        onPath[i] = 1;
+        order.push(i);
+    }
+    order.sort((a, b) => fromPawn[a] - fromPawn[b]);
+
+    const ways = new Float64Array(ROWS * COLS);
+    ways[index(pawn.r, pawn.c)] = 1;
     const blocked = blockedMask(state, player, pawn);
-    if (dist[index(pawn.r, pawn.c)] < 0) return edges;
-    for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-            const d = dist[index(r, c)];
-            if (d < 0) continue;
-            eachMove(
-                state,
-                r,
-                c,
-                (nr, nc) => blocked[index(nr, nc)] === 0,
-                (nr, nc, used) => {
-                    if (dist[index(nr, nc)] !== d - 1) return;
-                    for (const edge of used) edges.set(edge, (edges.get(edge) ?? 0) + 1);
-                }
-            );
-        }
+    for (const cur of order) {
+        const r = Math.floor(cur / COLS);
+        const c = cur % COLS;
+        const weight = ways[cur];
+        if (weight <= 0) continue;
+        const step = fromPawn[cur];
+        eachMove(
+            state,
+            r,
+            c,
+            (nr, nc) => blocked[index(nr, nc)] === 0,
+            (nr, nc, used) => {
+                const next = index(nr, nc);
+                if (onPath[next] === 0 || fromPawn[next] !== step + 1) return;
+                ways[next] += weight;
+                for (const edge of used) edges.set(edge, (edges.get(edge) ?? 0) + weight);
+            }
+        );
     }
     return edges;
 }
@@ -449,12 +473,12 @@ export function opponentPathWalls(state: BarricadeState, mover: Seat): Wall[] {
     for (const pawn of state.pawns[opponent]) {
         for (const home of HOMES[mover]) {
             const edges = shortestPathEdges(state, opponent, pawn, home);
-            for (const edge of edges.keys()) {
+            for (const [edge, weight] of edges) {
                 for (const wall of wallsCoveringEdge(edge)) {
                     const key = `${wall.orientation}:${wall.r}:${wall.c}`;
                     const prev = hits.get(key);
-                    if (prev) prev.hits += 1;
-                    else hits.set(key, { wall, hits: 1 });
+                    if (prev) prev.hits += weight;
+                    else hits.set(key, { wall, hits: weight });
                 }
             }
         }
