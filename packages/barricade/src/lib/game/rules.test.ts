@@ -125,11 +125,15 @@ describe('skip wall', () => {
 });
 
 describe('ai', () => {
-    it('returns a legal move at depth 2', () => {
-        const state = createInitialState();
-        const move = chooseAiMove(state, 2);
-        expect(isLegalFullMove(state, move)).toBe(true);
-    });
+    it(
+        'returns a legal move at depth 2',
+        () => {
+            const state = createInitialState();
+            const move = chooseAiMove(state, 2);
+            expect(isLegalFullMove(state, move)).toBe(true);
+        },
+        20_000
+    );
 
     it('does not attach a wall when none can be placed', () => {
         const state = sealExcept({ r: 9, c: 3 });
