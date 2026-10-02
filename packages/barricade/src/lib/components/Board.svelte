@@ -7,11 +7,13 @@
     interface Props {
         position: BarricadeState;
         interactive: boolean;
-        onPawn: (from: Cell, to: Cell) => void;
+        travel?: { from: Cell; to: Cell; seat: 0 | 1; at: 'start' | 'end' } | null;
+        previewWall?: Wall | null;
+        onPawn: (from: Cell, to: Cell, gesture: 'drag' | 'click') => void;
         onWall: (wall: Wall) => void;
     }
 
-    let { position, interactive, onPawn, onWall }: Props = $props();
+    let { position, interactive, travel = null, previewWall = null, onPawn, onWall }: Props = $props();
 
     const gap = BOARD_GAP;
     const pad = BOARD_PAD;
@@ -35,6 +37,7 @@
     } | null>(null);
     let layoutKey = '';
     let suppressClick = false;
+    let suppressPulse = $state(false);
     let listening = false;
 
     function detachDragListeners() {
@@ -66,7 +69,12 @@
         selected = null;
         drag = null;
         hover = null;
+        suppressPulse = false;
         detachDragListeners();
+    });
+
+    $effect(() => {
+        if (interactive) suppressPulse = false;
     });
 
     const seat = $derived(position.currentPlayer);
@@ -75,6 +83,13 @@
         from && position.phase === 'pawn' && interactive ? legalPawnDestinations(position, from) : []
     );
     const walls = $derived(position.phase === 'wall' && interactive ? legalWalls(position) : []);
+    const showPulse = $derived(
+        position.phase === 'pawn' &&
+            position.winner === null &&
+            travel === null &&
+            drag?.moved !== true &&
+            !suppressPulse
+    );
 
     function pawnAt(r: number, c: number): { seat: 0 | 1; index: 0 | 1 } | null {
         for (const owner of [0, 1] as const) {
@@ -153,11 +168,12 @@
         hover = null;
         detachDragListeners();
         if (!moved || !target || !isDest(target.r, target.c)) return;
+        suppressPulse = true;
         suppressClick = true;
         queueMicrotask(() => {
             suppressClick = false;
         });
-        onPawn(fromCell, target);
+        onPawn(fromCell, target, 'drag');
     }
 
     function onPointerCancel(event: PointerEvent) {
@@ -176,7 +192,7 @@
             return;
         }
         if (!from || !isDest(r, c)) return;
-        onPawn(from, { r, c });
+        onPawn(from, { r, c }, 'click');
     }
 
     function wallStyle(wall: Wall): string {
@@ -232,12 +248,30 @@
                         class:amber={pawn.seat === 0}
                         class:cyan={pawn.seat === 1}
                         class:lifted={drag?.moved === true && drag.index === pawn.index && pawn.seat === seat}
+                        class:pulse={showPulse && pawn.seat === seat}
+                        class:traveling={travel !== null &&
+                            pawn.seat === travel.seat &&
+                            travel.from.r === r &&
+                            travel.from.c === c}
                         data-testid="pawn-{pawn.seat}-{pawn.index}"
                     ></span>
                 {/if}
             </button>
         {/each}
     {/each}
+
+    {#if travel}
+        {@const travelCell = travel.at === 'end' ? travel.to : travel.from}
+        <div
+            class="pawn traveler"
+            class:amber={travel.seat === 0}
+            class:cyan={travel.seat === 1}
+            style:left="{pad + travelCell.c * step + cell / 2}px"
+            style:top="{pad + travelCell.r * step + cell / 2}px"
+            data-testid="pawn-travel"
+            aria-hidden="true"
+        ></div>
+    {/if}
 
     {#each position.walls as wall (`${wall.orientation}-${wall.r}-${wall.c}`)}
         <div
@@ -247,6 +281,16 @@
             aria-hidden="true"
         ></div>
     {/each}
+
+    {#if previewWall}
+        <div
+            class="wall placed arriving"
+            class:horizontal={previewWall.orientation === 'horizontal'}
+            style={wallStyle(previewWall)}
+            data-testid="wall-arriving"
+            aria-hidden="true"
+        ></div>
+    {/if}
 
     {#each walls as wall (`hit-${wall.orientation}-${wall.r}-${wall.c}`)}
         <button
@@ -305,6 +349,21 @@
     .cell.home-cyan {
         background: rgba(34, 211, 238, 0.16);
     }
+    .cell.home-amber::before,
+    .cell.home-cyan::before {
+        content: '';
+        position: absolute;
+        inset: 14%;
+        border-radius: 999px;
+        pointer-events: none;
+        z-index: 1;
+    }
+    .cell.home-amber::before {
+        border: 4px solid #f59e0b;
+    }
+    .cell.home-cyan::before {
+        border: 4px solid #22d3ee;
+    }
     .cell.mine {
         touch-action: none;
         cursor: grab;
@@ -346,11 +405,59 @@
         z-index: 3;
     }
     .pawn {
+        position: relative;
+        z-index: 2;
         width: var(--pawn, 22px);
         height: var(--pawn, 22px);
+        font-size: var(--pawn, 22px);
         border-radius: 999px;
         box-shadow: inset 0 0 0 2px rgba(15, 23, 42, 0.45);
         pointer-events: none;
+    }
+    .pawn.pulse::after {
+        content: '';
+        position: absolute;
+        inset: -6%;
+        border-radius: inherit;
+        z-index: -1;
+        pointer-events: none;
+        animation: pawn-pulse 1.2s ease-in-out infinite;
+    }
+    .pawn.pulse.amber::after {
+        box-shadow:
+            0 0 0 0.06em rgba(245, 158, 11, 0.95),
+            0 0 0.1em 0 rgba(245, 158, 11, 0.55);
+    }
+    .pawn.pulse.cyan::after {
+        box-shadow:
+            0 0 0 0.06em rgba(34, 211, 238, 0.95),
+            0 0 0.1em 0 rgba(34, 211, 238, 0.55);
+    }
+    @keyframes pawn-pulse {
+        0%,
+        100% {
+            opacity: 0.35;
+        }
+        50% {
+            opacity: 1;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .pawn.pulse::after {
+            animation: none;
+            opacity: 0.9;
+        }
+    }
+    .pawn.traveling {
+        visibility: hidden;
+    }
+    .pawn.traveler {
+        position: absolute;
+        z-index: 6;
+        transform: translate(-50%, -50%);
+        transition:
+            left 420ms ease-in-out,
+            top 420ms ease-in-out;
     }
     .pawn.amber {
         background: #f59e0b;
@@ -384,6 +491,19 @@
     .wall.placed:not(.horizontal) {
         width: 8px !important;
         margin-left: 5px;
+    }
+    .wall.arriving {
+        animation: wall-place 240ms ease-out;
+    }
+    @keyframes wall-place {
+        from {
+            opacity: 0;
+            scale: 0.72;
+        }
+        to {
+            opacity: 1;
+            scale: 1;
+        }
     }
     .wall.hit {
         padding: 0;

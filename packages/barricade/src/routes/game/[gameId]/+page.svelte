@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { tick } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import {
@@ -18,7 +19,7 @@
     import ResultDialog from '$lib/components/ResultDialog.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { chooseAiMoveAsync, depthFor } from '$lib/game/ai';
-    import type { BarricadeState, Cell, GameRecord, Wall } from '$lib/game/types';
+    import type { BarricadeState, Cell, GameRecord, Seat, Wall } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'bar_' });
 
@@ -31,6 +32,12 @@
     let aiBusy = $state(false);
     let aiProgress = $state(0);
     let aiSearchLock = false;
+    let heardKey = '';
+    let travel = $state<{ from: Cell; to: Cell; seat: Seat; at: 'start' | 'end' } | null>(null);
+    let previewWall = $state<Wall | null>(null);
+
+    const pawnGlideMs = 450;
+    const wallPlaceMs = 260;
     let joining = $state(false);
     let joinError = $state<string | null>(null);
     let moveBusy = $state(false);
@@ -70,6 +77,82 @@
         audioSystem.playSound(sound).catch(() => {});
     }
 
+    function playCue(sound: typeof SOUNDS.PAWN_MOVE | typeof SOUNDS.WALL) {
+        if (typeof window === 'undefined') return;
+        audioSystem.playSound(sound).catch(() => {});
+    }
+
+    function changeKey(state: BarricadeState): string {
+        const pawns = state.pawns.map(pair => pair.map(cell => `${cell.r},${cell.c}`).join(';')).join('|');
+        const walls = state.walls
+            .map(wall => `${wall.orientation}:${wall.r},${wall.c}`)
+            .sort()
+            .join('|');
+        return `${pawns}#${walls}`;
+    }
+
+    function predictedKey(state: BarricadeState, from: Cell, to: Cell, wall: Wall | null): string {
+        const pawns: BarricadeState['pawns'] = [
+            [{ ...state.pawns[0][0] }, { ...state.pawns[0][1] }],
+            [{ ...state.pawns[1][0] }, { ...state.pawns[1][1] }]
+        ];
+        for (const pair of pawns) {
+            for (const cell of pair) {
+                if (cell.r === from.r && cell.c === from.c) {
+                    cell.r = to.r;
+                    cell.c = to.c;
+                }
+            }
+        }
+        const walls = wall ? [...state.walls, wall] : state.walls;
+        return changeKey({ ...state, pawns, walls });
+    }
+
+    function keyWithWall(state: BarricadeState, wall: Wall): string {
+        return changeKey({ ...state, walls: [...state.walls, wall] });
+    }
+
+    function noteMotion(prev: BarricadeState | null, next: BarricadeState) {
+        if (!prev || (phase !== 'playing' && phase !== 'completed')) {
+            heardKey = changeKey(next);
+            return;
+        }
+        const key = changeKey(next);
+        if (key === heardKey) return;
+        let moved = false;
+        for (let seat = 0; seat < 2; seat++) {
+            for (let index = 0; index < 2; index++) {
+                const before = prev.pawns[seat][index];
+                const after = next.pawns[seat][index];
+                if (before.r !== after.r || before.c !== after.c) moved = true;
+            }
+        }
+        const walled = next.walls.length > prev.walls.length;
+        if (!moved && !walled) return;
+        heardKey = key;
+        if (moved) playCue(SOUNDS.PAWN_MOVE);
+        if (walled) playCue(SOUNDS.WALL);
+    }
+
+    function wait(ms: number) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function glidePawn(from: Cell, to: Cell, seat: Seat) {
+        playCue(SOUNDS.PAWN_MOVE);
+        travel = { from, to, seat, at: 'start' };
+        await tick();
+        await wait(30);
+        travel = { from, to, seat, at: 'end' };
+        await wait(pawnGlideMs);
+    }
+
+    async function showWall(wall: Wall) {
+        playCue(SOUNDS.WALL);
+        previewWall = wall;
+        await wait(wallPlaceMs);
+    }
+
     /** Dialog and fanfare only when a home is reached during this visit, not on reload. */
     function noteLiveWin(next: BarricadeState) {
         const live = phase === 'playing' && (barricade === null || barricade.winner === null) && next.winner !== null;
@@ -79,7 +162,9 @@
     }
 
     function applyRecord(data: GameRecord) {
+        const prev = barricade;
         noteLiveWin(data.barricade);
+        noteMotion(prev, data.barricade);
         game = data;
         barricade = data.barricade;
         if (data.status === 'PENDING') phase = 'waiting';
@@ -92,6 +177,7 @@
         const { status, rematchGameId, ...state } = raw;
         const next = state as BarricadeState;
         noteLiveWin(next);
+        noteMotion(barricade, next);
         barricade = next;
         if (game) {
             const nextStatus =
@@ -196,21 +282,28 @@
         const api = new GameApiClient(gameId);
         const res = await api.act(body);
         noteLiveWin(res.gameState);
+        noteMotion(barricade, res.gameState);
         barricade = res.gameState;
         if (res.game) game = res.game;
         else if (game) game = { ...game, status: res.status as GameRecord['status'], barricade: res.gameState };
         phase = res.status === 'COMPLETED' || res.gameState.winner !== null ? 'completed' : 'playing';
     }
 
-    async function handlePawn(from: Cell, to: Cell) {
+    async function handlePawn(from: Cell, to: Cell, gesture: 'drag' | 'click' = 'click') {
         if (!myTurn || mySlotIndex === null || moveBusy) return;
         moveBusy = true;
         error = null;
+        const seat = mySlotIndex as Seat;
         try {
-            await send({ type: 'pawn', from, to, playerSlotIndex: mySlotIndex });
+            if (barricade) heardKey = predictedKey(barricade, from, to, null);
+            if (gesture === 'drag') playCue(SOUNDS.PAWN_MOVE);
+            else await glidePawn(from, to, seat);
+            await send({ type: 'pawn', from, to, playerSlotIndex: seat });
         } catch (e) {
             error = e instanceof Error ? e.message : 'Move failed';
+            if (barricade) heardKey = changeKey(barricade);
         } finally {
+            travel = null;
             moveBusy = false;
         }
     }
@@ -220,10 +313,14 @@
         moveBusy = true;
         error = null;
         try {
+            if (barricade) heardKey = keyWithWall(barricade, wall);
+            await showWall(wall);
             await send({ type: 'wall', wall, playerSlotIndex: mySlotIndex });
         } catch (e) {
             error = e instanceof Error ? e.message : 'Wall failed';
+            if (barricade) heardKey = changeKey(barricade);
         } finally {
+            previewWall = null;
             moveBusy = false;
         }
     }
@@ -249,6 +346,11 @@
                 });
                 if (!barricade || barricade.currentPlayer !== slot || barricade.phase !== 'pawn') return;
                 aiProgress = 1;
+                aiBusy = false;
+                heardKey = predictedKey(barricade, move.from, move.to, move.wall);
+                await glidePawn(move.from, move.to, slot);
+                if (move.wall) await showWall(move.wall);
+                if (!barricade || barricade.currentPlayer !== slot || barricade.phase !== 'pawn') return;
                 await send({
                     type: 'ai',
                     from: move.from,
@@ -264,6 +366,9 @@
                     error = message;
                 }
             } finally {
+                if (barricade && heardKey !== changeKey(barricade)) heardKey = changeKey(barricade);
+                travel = null;
+                previewWall = null;
                 aiSearchLock = false;
                 aiBusy = false;
                 aiProgress = 0;
@@ -505,6 +610,8 @@
             <Board
                 position={barricade}
                 interactive={myTurn && phase === 'playing'}
+                {travel}
+                {previewWall}
                 onPawn={handlePawn}
                 onWall={handleWall}
             />
