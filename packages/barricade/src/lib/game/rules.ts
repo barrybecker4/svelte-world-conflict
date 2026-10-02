@@ -330,6 +330,14 @@ function passTurn(state: BarricadeState): BarricadeState {
     };
 }
 
+/** End the wall step without placing one. A win is already finished before this step. */
+export function skipWall(state: BarricadeState): BarricadeState {
+    if (state.phase !== 'wall' || state.winner !== null) {
+        throw new Error('It is not time to skip a wall');
+    }
+    return passTurn(state);
+}
+
 function stepPawn(state: BarricadeState, from: Cell, to: Cell): BarricadeState {
     const player = state.currentPlayer;
     const pawns = clonePawns(state.pawns);

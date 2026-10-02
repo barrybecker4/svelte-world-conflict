@@ -25,7 +25,14 @@
 </script>
 
 <div class="result-overlay" data-testid="result-overlay">
-    <div class="result-card" role="dialog" aria-modal="true" aria-label="Game over">
+    <div
+        class="result-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Game over"
+        tabindex="-1"
+        onkeydown={event => event.stopPropagation()}
+    >
         <h2 class:victory={localWon}>{localWon ? 'Victory' : 'Defeat'}</h2>
         <p class="winner-line" data-testid="result-winner">{winnerName} wins</p>
         <div class="actions">

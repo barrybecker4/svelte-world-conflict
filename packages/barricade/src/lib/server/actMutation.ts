@@ -1,5 +1,5 @@
 import { chooseAiMove, depthFor } from '$lib/game/ai';
-import { applyFullMove, applyPawnMove, applyWall, isLegalFullMove } from '$lib/game/rules';
+import { applyFullMove, applyPawnMove, applyWall, isLegalFullMove, skipWall } from '$lib/game/rules';
 import type { Cell, FullMove, GameRecord, Wall } from '$lib/game/types';
 import type { MutateApplyResult } from 'multiplayer-framework/shared';
 
@@ -70,6 +70,8 @@ export function applyBarricadeAction(
         } else if (body.type === 'wall') {
             if (!body.wall) return { ok: false, status: 400, error: 'Missing wall' };
             game.barricade = applyWall(game.barricade, body.wall);
+        } else if (body.type === 'skip') {
+            game.barricade = skipWall(game.barricade);
         } else {
             return { ok: false, status: 400, error: 'Unknown action' };
         }

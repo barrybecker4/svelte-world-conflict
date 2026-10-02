@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { tick } from 'svelte';
+    import { onMount, tick } from 'svelte';
     import { page } from '$app/stores';
     import { goto } from '$app/navigation';
     import {
@@ -10,15 +10,21 @@
         PlayerSlotCard,
         WaitingRoomStatusMessage,
         useWaitingRoomSync,
+        CollapsibleSidePanel,
+        GameInstructionsModal,
+        ConfirmationModal,
         REMATCH_WAITING_TEXT
     } from 'shared-ui';
     import { createClientStorage } from 'multiplayer-framework/shared';
     import { GameApiClient } from '$lib/GameApiClient';
     import { WEBSOCKET_CONFIG } from '$lib/websocket-config';
     import Board from '$lib/components/Board.svelte';
+    import GameInfoPanel from '$lib/components/GameInfoPanel.svelte';
     import ResultDialog from '$lib/components/ResultDialog.svelte';
     import { audioSystem, SOUNDS } from '$lib/client/audio';
     import { chooseAiMoveAsync, depthFor } from '$lib/game/ai';
+    import { TUTORIAL_CARDS } from '$lib/tutorialContent';
+    import { VERSION } from '$lib/version';
     import type { BarricadeState, Cell, GameRecord, Seat, Wall } from '$lib/game/types';
 
     const storage = createClientStorage({ prefix: 'bar_' });
@@ -47,6 +53,9 @@
     let starting = $state(false);
     let showResult = $state(false);
     let resultDismissed = $state(false);
+    let sidePanelOpen = $state(false);
+    let showInstructionsModal = $state(false);
+    let showResignConfirm = $state(false);
     let soundedKey = $state<string | null>(null);
     let loadedGameId: string | null = null;
 
@@ -268,12 +277,17 @@
         }
         const actor = game?.players.find(p => p.slotIndex === state.currentPlayer);
         const name = actor?.name || (state.currentPlayer === 0 ? 'Amber' : 'Cyan');
-        if (state.phase === 'wall') return `${name} places a wall`;
-        return `${name} moves a pawn`;
+        if (state.phase === 'wall') {
+            if (mySlotIndex === state.currentPlayer) {
+                return `${name} places a wall. Press Escape to skip the wall and end your turn.`;
+            }
+            return `${name} places a wall`;
+        }
+        return `${name}'s turn to move a pawn and place a wall`;
     }
 
     async function send(body: {
-        type: 'pawn' | 'wall' | 'ai';
+        type: 'pawn' | 'wall' | 'skip' | 'ai';
         from?: Cell;
         to?: Cell;
         wall?: Wall;
@@ -307,6 +321,37 @@
             moveBusy = false;
         }
     }
+
+    async function skipWallTurn() {
+        if (!myTurn || mySlotIndex === null || moveBusy || barricade?.phase !== 'wall') return;
+        moveBusy = true;
+        error = null;
+        try {
+            await send({ type: 'skip', playerSlotIndex: mySlotIndex });
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Could not skip the wall';
+        } finally {
+            moveBusy = false;
+        }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        if (showResult || showInstructionsModal || showResignConfirm || sidePanelOpen) return;
+        if (typeof document !== 'undefined' && document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+        const target = event.target;
+        if (target instanceof Element && target.closest('[role="dialog"], [aria-modal="true"]')) return;
+        if (barricade?.phase !== 'wall' || phase !== 'playing') return;
+        event.preventDefault();
+        event.stopPropagation();
+        void skipWallTurn();
+    }
+
+    onMount(() => {
+        const onKey = (event: KeyboardEvent) => handleEscape(event);
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+    });
 
     async function handleWall(wall: Wall) {
         if (!myTurn || mySlotIndex === null || moveBusy) return;
@@ -407,7 +452,27 @@
         error = null;
         showResult = false;
         resultDismissed = false;
+        showInstructionsModal = false;
+        showResignConfirm = false;
+        sidePanelOpen = false;
         soundedKey = null;
+    }
+
+    async function confirmResign() {
+        showResignConfirm = false;
+        if (game?.status !== 'ACTIVE' || (mySlotIndex !== 0 && mySlotIndex !== 1)) return;
+        error = null;
+        try {
+            const api = new GameApiClient(gameId);
+            const res = await api.resign(mySlotIndex);
+            noteLiveWin(res.gameState);
+            barricade = res.gameState;
+            if (res.game) game = res.game;
+            else if (game) game = { ...game, status: 'COMPLETED', barricade: res.gameState };
+            phase = 'completed';
+        } catch (e) {
+            error = e instanceof Error ? e.message : 'Resign failed';
+        }
     }
 
     function persistSeatForRematch(rematchId: string) {
@@ -526,6 +591,28 @@
     });
 </script>
 
+{#if showInstructionsModal}
+    <GameInstructionsModal
+        tutorialCards={TUTORIAL_CARDS}
+        gameTitle="Barricade"
+        subtitle="Pawns, walls, and home bases"
+        version={VERSION}
+        oncomplete={() => (showInstructionsModal = false)}
+        onclose={() => (showInstructionsModal = false)}
+    />
+{/if}
+
+{#if showResignConfirm}
+    <ConfirmationModal
+        isOpen={showResignConfirm}
+        title="Resign?"
+        message="Are you sure you want to resign? Your opponent will win the game."
+        confirmText="Resign"
+        onconfirm={confirmResign}
+        oncancel={() => (showResignConfirm = false)}
+    />
+{/if}
+
 {#if phase === 'loading'}
     <div class="game-page">
         <LoadingState loading={true} loadingText="Loading game..." />
@@ -573,62 +660,83 @@
         <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
     </div>
 {:else if (phase === 'playing' || phase === 'completed') && game && barricade}
+    {@const g = game}
+    {@const board = barricade}
+    {@const isGameOver = phase === 'completed' || board.winner !== null}
     <div class="game-interface" data-testid="game-interface">
-        <header class="play-head">
-            <h1>Barricade</h1>
-            {#if barricade.winner === null || !showResult}
-                <p data-testid="turn-status">{turnText(barricade)}</p>
-            {/if}
-            {#if error}
-                <p class="error">{error}</p>
-            {/if}
-        </header>
-        <div class="seats">
-            {#each game.players as player (player.slotIndex)}
-                <span class="seat" class:active={barricade.currentPlayer === player.slotIndex}>
-                    <i style:background={player.color}></i>
-                    {player.name || 'Open'}
-                </span>
-            {/each}
-        </div>
-        {#if aiBusy}
-            <div class="thinking" data-testid="ai-thinking" role="status" aria-live="polite">
-                <p class="thinking-label">Computer is thinking… {Math.round(aiProgress * 100)}%</p>
-                <div
-                    class="thinking-track"
-                    role="progressbar"
-                    aria-label="Computer is thinking"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    aria-valuenow={Math.round(aiProgress * 100)}
-                >
-                    <div class="thinking-fill" style:width="{aiProgress * 100}%"></div>
+        <CollapsibleSidePanel bind:open={sidePanelOpen} mainClass="barricade-main">
+            {#snippet panel()}
+                <GameInfoPanel
+                    game={g}
+                    {mySlotIndex}
+                    isConnected={wsConnected}
+                    {isGameOver}
+                    activeSlot={board.currentPlayer}
+                    {rematchBusy}
+                    {rematchError}
+                    onShowInstructions={() => {
+                        sidePanelOpen = false;
+                        showInstructionsModal = true;
+                    }}
+                    onResign={mySlotIndex !== null && !isGameOver
+                        ? () => {
+                              sidePanelOpen = false;
+                              showResignConfirm = true;
+                          }
+                        : undefined}
+                    onLeave={() => goto('/')}
+                    onRematch={mySlotIndex !== null ? handleRematch : undefined}
+                    onJoinRematch={g.rematchGameId ? handleJoinRematch : undefined}
+                />
+            {/snippet}
+            {#snippet main()}
+                <div class="play-column">
+                    <header class="play-head">
+                        {#if board.winner === null || !showResult}
+                            <p data-testid="turn-status">{turnText(board)}</p>
+                        {/if}
+                        {#if error}
+                            <p class="error">{error}</p>
+                        {/if}
+                    </header>
+                    {#if aiBusy && board.phase === 'pawn'}
+                        <div class="thinking" data-testid="ai-thinking" role="status" aria-live="polite">
+                            <p class="thinking-label">Computer is thinking… {Math.round(aiProgress * 100)}%</p>
+                            <div
+                                class="thinking-track"
+                                role="progressbar"
+                                aria-label="Computer is thinking"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                                aria-valuenow={Math.round(aiProgress * 100)}
+                            >
+                                <div class="thinking-fill" style:width="{aiProgress * 100}%"></div>
+                            </div>
+                        </div>
+                    {/if}
+                    <div class="board-stage">
+                        <Board
+                            position={board}
+                            interactive={myTurn && phase === 'playing'}
+                            {travel}
+                            {previewWall}
+                            onPawn={handlePawn}
+                            onWall={handleWall}
+                        />
+                    </div>
                 </div>
-            </div>
-        {/if}
-        <div class="board-stage">
-            <Board
-                position={barricade}
-                interactive={myTurn && phase === 'playing'}
-                {travel}
-                {previewWall}
-                onPawn={handlePawn}
-                onWall={handleWall}
-            />
-        </div>
-        <div class="leave">
-            <Button variant="secondary" onclick={() => goto('/')}>Leave</Button>
-        </div>
-        {#if showResult && barricade.winner !== null}
-            {@const winnerSlot = barricade.winner}
+            {/snippet}
+        </CollapsibleSidePanel>
+        {#if showResult && board.winner !== null}
+            {@const winnerSlot = board.winner}
             <ResultDialog
-                winnerName={game.players.find(p => p.slotIndex === winnerSlot)?.name || 'Player'}
+                winnerName={g.players.find(p => p.slotIndex === winnerSlot)?.name || 'Player'}
                 localWon={mySlotIndex !== null && mySlotIndex === winnerSlot}
-                hasRematch={Boolean(game.rematchGameId)}
+                hasRematch={Boolean(g.rematchGameId)}
                 {rematchBusy}
                 {rematchError}
                 onRematch={mySlotIndex !== null ? handleRematch : undefined}
-                onJoinRematch={game.rematchGameId ? handleJoinRematch : undefined}
+                onJoinRematch={g.rematchGameId ? handleJoinRematch : undefined}
                 onClose={() => {
                     showResult = false;
                     resultDismissed = true;
@@ -639,8 +747,7 @@
 {/if}
 
 <style>
-    .game-page,
-    .game-interface {
+    .game-page {
         min-height: 100dvh;
         padding: 1rem;
         display: flex;
@@ -656,10 +763,27 @@
         height: 100dvh;
         max-width: none;
         overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    .game-interface :global(.collapsible-root),
+    .game-interface :global(.collapsible-layout),
+    .game-interface :global(.barricade-main) {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+    }
+    .play-column {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        height: 100%;
+        min-height: 0;
+        padding: 1rem;
+        box-sizing: border-box;
     }
     .play-head,
-    .seats,
-    .leave,
     .thinking {
         flex-shrink: 0;
     }
@@ -693,46 +817,16 @@
         display: flex;
         flex-direction: column;
     }
-    .leave {
-        align-self: center;
-        width: fit-content;
-        max-width: 16rem;
-    }
     .slots {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 0.75rem;
     }
-    .play-head h1 {
-        margin: 0;
-        font-size: 1.4rem;
-    }
     .play-head p {
-        margin: 0.25rem 0 0;
+        margin: 0;
         color: #cbd5e1;
     }
     .error {
         color: #fca5a5;
-    }
-    .seats {
-        display: flex;
-        gap: 1rem;
-        flex-wrap: wrap;
-    }
-    .seat {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        color: #94a3b8;
-    }
-    .seat.active {
-        color: #f8fafc;
-        font-weight: 600;
-    }
-    .seat i {
-        width: 0.75rem;
-        height: 0.75rem;
-        border-radius: 999px;
-        display: inline-block;
     }
 </style>

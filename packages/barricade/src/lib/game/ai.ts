@@ -107,6 +107,7 @@ async function wallsForStepCoop(state: BarricadeState, mover: Seat, tick: () => 
 }
 
 function wallChoices(state: BarricadeState, mover: Seat): Wall[] {
+    if (state.phase !== 'wall' || state.winner !== null) return [];
     const onPaths = wallsForStep(state, mover);
     if (onPaths.length > 0) return onPaths;
     return legalWalls(state).slice(0, 1);
@@ -263,6 +264,7 @@ function yieldToPaint(): Promise<void> {
 }
 
 async function wallChoicesCoop(state: BarricadeState, mover: Seat, tick: () => Promise<void>): Promise<Wall[]> {
+    if (state.phase !== 'wall' || state.winner !== null) return [];
     const onPaths = await wallsForStepCoop(state, mover, tick);
     if (onPaths.length > 0) return onPaths;
     return legalWalls(state).slice(0, 1);

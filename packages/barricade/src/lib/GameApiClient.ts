@@ -62,13 +62,17 @@ export class GameApiClient {
     }
 
     async act(body: {
-        type: 'pawn' | 'wall' | 'ai';
+        type: 'pawn' | 'wall' | 'skip' | 'ai';
         from?: Cell;
         to?: Cell;
         wall?: Wall;
         playerSlotIndex?: number;
     }): Promise<ActResponse> {
         return postJson(`/api/game/${this.gameId}/act`, body, 'play');
+    }
+
+    async resign(playerSlotIndex: number): Promise<ActResponse> {
+        return postJson(`/api/game/${this.gameId}/resign`, { playerSlotIndex }, 'resign');
     }
 
     async start(playerSlotIndex: number): Promise<{ success: boolean; game: GameRecord }> {

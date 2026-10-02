@@ -1,17 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { chooseAiMove } from './ai';
 import {
+    applyFullMove,
     applyPawnMove,
     applyWall,
     createInitialState,
+    hasLegalWall,
     isLegalFullMove,
     legalPawnDestinations,
     pathPairCount,
+    skipWall,
     wallIssue
 } from './rules';
+import type { BarricadeState } from './types';
 
 function hasCell(cells: { r: number; c: number }[], r: number, c: number): boolean {
     return cells.some(cell => cell.r === r && cell.c === c);
+}
+
+/** Every wall edge is closed except one step the current pawn can still take. */
+function sealExcept(openSouth: { r: number; c: number }): BarricadeState {
+    const state = createInitialState();
+    for (const row of state.east) row.fill(true);
+    for (const row of state.south) row.fill(true);
+    state.south[openSouth.r][openSouth.c] = false;
+    return state;
 }
 
 describe('pawn moves', () => {
@@ -50,6 +63,25 @@ describe('pawn moves', () => {
         expect(next.winner).toBe(0);
         expect(next.phase).toBe('done');
     });
+
+    it('ends the turn when every wall slot is blocked', () => {
+        const state = sealExcept({ r: 9, c: 3 });
+        expect(hasLegalWall(state)).toBe(false);
+        const next = applyPawnMove(state, { r: 10, c: 3 }, { r: 9, c: 3 });
+        expect(next.winner).toBeNull();
+        expect(next.phase).toBe('pawn');
+        expect(next.currentPlayer).toBe(1);
+        expect(next.walls).toHaveLength(0);
+    });
+
+    it('still wins on the opponent home when no wall can be placed', () => {
+        const state = sealExcept({ r: 3, c: 3 });
+        state.pawns[0][0] = { r: 4, c: 3 };
+        expect(hasLegalWall(state)).toBe(false);
+        const next = applyPawnMove(state, { r: 4, c: 3 }, { r: 3, c: 3 });
+        expect(next.winner).toBe(0);
+        expect(next.phase).toBe('done');
+    });
 });
 
 describe('walls', () => {
@@ -81,10 +113,32 @@ describe('walls', () => {
     });
 });
 
+describe('skip wall', () => {
+    it('ends the turn without placing a wall', () => {
+        let state = applyPawnMove(createInitialState(), { r: 10, c: 3 }, { r: 9, c: 3 });
+        expect(state.phase).toBe('wall');
+        state = skipWall(state);
+        expect(state.phase).toBe('pawn');
+        expect(state.currentPlayer).toBe(1);
+        expect(state.walls).toHaveLength(0);
+    });
+});
+
 describe('ai', () => {
     it('returns a legal move at depth 2', () => {
         const state = createInitialState();
         const move = chooseAiMove(state, 2);
         expect(isLegalFullMove(state, move)).toBe(true);
+    });
+
+    it('does not attach a wall when none can be placed', () => {
+        const state = sealExcept({ r: 9, c: 3 });
+        const move = chooseAiMove(state, 1);
+        expect(move.wall).toBeNull();
+        expect(isLegalFullMove(state, move)).toBe(true);
+        const next = applyFullMove(state, move);
+        expect(next.phase).toBe('pawn');
+        expect(next.currentPlayer).toBe(1);
+        expect(next.winner).toBeNull();
     });
 });
