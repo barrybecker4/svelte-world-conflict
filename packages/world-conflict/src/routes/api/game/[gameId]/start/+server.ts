@@ -6,16 +6,15 @@ import { Region } from '$lib/game/entities/Region';
 import { handleApiError } from '$lib/server/api-utils';
 import { GAME_CONSTANTS } from '$lib/game/constants/gameConstants';
 import { WebSocketNotifications } from '$lib/server/websocket/WebSocketNotifier';
-import { AI_PERSONALITIES } from '$lib/game/entities/aiPersonalities';
-import { getPlayerConfig } from '$lib/game/constants/playerConfigs';
 import { validateAiDifficulty, defaultGameSettings } from '$lib/game/utils/gameConfigurationUtils';
-import { getAiLevelFromDifficulty } from '$lib/server/ai/AiHeuristics';
 import { logger } from 'multiplayer-framework/shared';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { fillRemainingSlotsWithAI } from '$lib/server/routes/pendingRoster';
 
 /**
  * Start a pending multiplayer game
- * Forces the game to start even with open slots by filling them with AI players
+ * Forces the game to start even with open slots by filling them with AI players.
+ * The host ('Set' slot) is always seated: if missing from players it is restored, never replaced.
  */
 export const POST: RequestHandler = async ({ params, platform }) => {
     try {
@@ -96,69 +95,9 @@ export const POST: RequestHandler = async ({ params, platform }) => {
     }
 };
 
-function getPersonalitiesForLevel(aiDifficulty: string): typeof AI_PERSONALITIES {
-    const targetLevel = getAiLevelFromDifficulty(aiDifficulty);
-    const matching = AI_PERSONALITIES.filter(p => p.level === targetLevel);
-    return matching.length > 0 ? matching : [...AI_PERSONALITIES];
-}
-
-function fillRemainingSlotsWithAI(game: any, aiDifficulty: string): any[] {
-    const players = [...game.players];
-    const availablePersonalities = getPersonalitiesForLevel(aiDifficulty);
-
-    if (game.pendingConfiguration?.playerSlots) {
-        const playerSlots = game.pendingConfiguration.playerSlots;
-        const activeSlots = playerSlots.filter((slot: any) => slot && slot.type !== 'Off');
-
-        for (const slot of activeSlots) {
-            // Use slotIndex property (not index) as saved by GameConfiguration
-            const slotIndex = slot.slotIndex;
-
-            if (slot.type === 'Open' && !players.find(p => p.slotIndex === slotIndex)) {
-                // Pick personality from those matching the difficulty level
-                const personality = availablePersonalities[slotIndex % availablePersonalities.length];
-
-                // Get default name from player config (not stored in slot)
-                const playerConfig = getPlayerConfigForSlot(slotIndex);
-                const aiName = playerConfig.defaultName;
-
-                players.push({
-                    id: `ai_${slotIndex}`,
-                    slotIndex: slotIndex,
-                    name: aiName,
-                    color: getPlayerConfig(slotIndex).colorStart,
-                    isAI: true,
-                    personality: personality.name
-                });
-            }
-        }
-    } else {
-        // Fill up to max players
-        while (players.length < GAME_CONSTANTS.MAX_PLAYERS) {
-            const aiIndex = players.length;
-            const personality = availablePersonalities[aiIndex % availablePersonalities.length];
-
-            players.push({
-                id: `ai_${aiIndex}`,
-                slotIndex: aiIndex,
-                name: `AI Player ${aiIndex + 1}`,
-                color: getPlayerConfig(aiIndex).colorStart,
-                isAI: true,
-                personality: personality.name
-            });
-        }
-    }
-
-    return players;
-}
-
 function reconstructRegions(regionData: any): Region[] {
     if (!regionData?.length) {
         return [];
     }
     return regionData.map((data: any) => new Region(data));
-}
-
-function getPlayerConfigForSlot(slotIndex: number) {
-    return getPlayerConfig(slotIndex);
 }

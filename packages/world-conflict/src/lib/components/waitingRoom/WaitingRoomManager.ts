@@ -97,9 +97,13 @@ export class WaitingRoomManager {
 
     async leaveGame(onSuccess: () => void) {
         try {
-            await this.apiClient.leaveGame(this.currentPlayerId?.toString() || '');
+            const { removeGameCreator, loadGameCreator } = await import('$lib/client/stores/clientStorage');
+            // Send our seat name so the server can refuse if this slot belongs to someone else.
+            const creator = loadGameCreator(this.gameId);
+            const playerName =
+                creator && creator.playerSlotIndex === this.currentPlayerId ? creator.playerName : undefined;
+            await this.apiClient.leaveGame(this.currentPlayerId?.toString() || '', playerName);
 
-            const { removeGameCreator } = await import('$lib/client/stores/clientStorage');
             removeGameCreator(this.gameId);
             onSuccess();
         } catch (err) {

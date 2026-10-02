@@ -7,9 +7,12 @@ import { checkGameEnd } from '$lib/game/mechanics/endGameLogic';
 import { logger } from 'multiplayer-framework/shared';
 import { eliminateAndAdvanceTurn, getActiveSlots } from '$lib/server/utils/playerGameUtils';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { removePlayerFromPendingGame, validatePendingLeaveIdentity } from '$lib/server/routes/pendingRoster';
 
 interface QuitGameRequest {
     playerId: string;
+    /** Name of the leaving player; when given, must match the seat (guards against stale identity). */
+    playerName?: string;
     reason?: 'RESIGN' | 'DISCONNECT' | 'TIMEOUT';
 }
 
@@ -21,7 +24,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         const body = (await request.json()) as QuitGameRequest;
-        const { playerId, reason = 'RESIGN' } = body;
+        const { playerId, playerName, reason = 'RESIGN' } = body;
 
         if (!playerId) {
             return json({ error: 'Player ID is required' }, { status: 400 });
@@ -42,6 +45,11 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
         }
 
         if (game.status === 'PENDING') {
+            const identityError = validatePendingLeaveIdentity(player, playerName);
+            if (identityError) {
+                logger.warn(`Rejected leave for pending game ${gameId}: ${identityError}`);
+                return json({ error: identityError }, { status: 409 });
+            }
             return await quitFromPendingGame(gameId, game, playerSlotIndex, player, playerId, gameStorage);
         } else {
             return await quitFromActiveGame(gameId, game, player, gameStorage);
@@ -72,12 +80,7 @@ async function quitFromPendingGame(
             gameDeleted: true
         });
     } else {
-        const updatedPlayers = game.players.filter(p => p.slotIndex !== playerSlotIndex);
-        const updatedGame = {
-            ...game,
-            players: updatedPlayers,
-            lastMoveAt: Date.now()
-        };
+        const updatedGame = removePlayerFromPendingGame(game, playerSlotIndex);
 
         await gameStorage.saveGame(updatedGame);
         logger.info(`Player ${player.name} left pending game ${gameId}`);

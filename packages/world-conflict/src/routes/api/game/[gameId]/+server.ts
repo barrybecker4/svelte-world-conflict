@@ -6,6 +6,7 @@ import type { Player } from '$lib/game/state/GameState';
 import { handleApiError } from '$lib/server/api-utils';
 import { logger } from 'multiplayer-framework/shared';
 import { requirePlatform } from 'multiplayer-framework/server';
+import { removePlayerFromPendingGame } from '$lib/server/routes/pendingRoster';
 
 interface QuitGameRequest {
     playerId: string;
@@ -97,12 +98,7 @@ export const POST: RequestHandler = async ({ params, request, platform }) => {
                 });
             } else {
                 // Remove this player from the game
-                const updatedPlayers = game.players.filter((p: Player) => p.slotIndex !== playerSlotIndex);
-                const updatedGame = {
-                    ...game,
-                    players: updatedPlayers,
-                    lastMoveAt: Date.now()
-                };
+                const updatedGame = removePlayerFromPendingGame(game, playerSlotIndex);
 
                 logger.debug('saveGame after removing player. gameId: ' + updatedGame.gameId);
                 await gameStorage.saveGame(updatedGame);

@@ -205,11 +205,11 @@ export class GameApiClient {
     /**
      * Leave a game (from waiting room)
      */
-    async leaveGame(playerId: string): Promise<LeaveGameResponse> {
+    async leaveGame(playerId: string, playerName?: string): Promise<LeaveGameResponse> {
         const response = await fetch(`/api/game/${this.gameId}/quit`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ playerId })
+            body: JSON.stringify({ playerId, playerName })
         });
 
         return GameApiClient.handleResponse<LeaveGameResponse>(response, 'leave game');

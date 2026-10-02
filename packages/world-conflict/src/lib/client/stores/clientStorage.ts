@@ -1,6 +1,6 @@
 /**
  * World Conflict client storage
- * Uses a single key for the current game (wc_creator); player name, config, and instructions use the framework.
+ * Seat identity is stored per game (wc_creator:<gameId>); player name, config, and instructions use the framework.
  */
 import {
     createClientStorage,
@@ -28,8 +28,6 @@ export interface GameConfiguration {
     playerSlots: PlayerSlotConfig[];
 }
 
-const CREATOR_KEY = 'wc_creator';
-
 // Create storage instance with World Conflict prefix
 const storage = createClientStorage({ prefix: 'wc_' });
 
@@ -42,9 +40,65 @@ export function savePlayerName(name: string): void {
     storage.savePlayerName(name);
 }
 
+/**
+ * Seat identity ("which slot am I in this game") is stored per game under `wc_creator:<gameId>`.
+ * It used to be one global `wc_creator` key, so joining or creating another game in the same
+ * browser profile (another tab, or several players sharing a profile) overwrote or cleared the
+ * seat for every other game. The legacy key is still read, but only when its gameId matches, and
+ * is migrated to the per-game key on first read.
+ */
+export const LEGACY_CREATOR_KEY = 'wc_creator';
+const CREATOR_KEY_PREFIX = 'wc_creator:';
+/** Keep at most this many per-game seat entries; older ones are pruned on save. */
+export const MAX_CREATOR_ENTRIES = 20;
+
+export function creatorKey(gameId: string): string {
+    return `${CREATOR_KEY_PREFIX}${gameId}`;
+}
+
+type StoredCreator = { gameId: string; savedAt?: number } & GameCreatorInfo;
+
+function parseStored(raw: string | null): StoredCreator | null {
+    if (!raw) return null;
+    try {
+        const parsed = JSON.parse(raw) as StoredCreator;
+        return parsed && typeof parsed === 'object' && typeof parsed.gameId === 'string' ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function toCreatorInfo(stored: StoredCreator): GameCreatorInfo {
+    const { gameId: _g, savedAt: _s, ...data } = stored;
+    return {
+        ...data,
+        isCreator: 'isCreator' in data ? data.isCreator : false
+    } as GameCreatorInfo;
+}
+
+/** Remove the oldest per-game seat entries beyond MAX_CREATOR_ENTRIES. */
+function pruneCreatorEntries(): void {
+    const entries: { key: string; savedAt: number }[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith(CREATOR_KEY_PREFIX)) continue;
+        entries.push({ key, savedAt: parseStored(localStorage.getItem(key))?.savedAt ?? 0 });
+    }
+    if (entries.length <= MAX_CREATOR_ENTRIES) return;
+    entries.sort((a, b) => b.savedAt - a.savedAt);
+    for (const { key } of entries.slice(MAX_CREATOR_ENTRIES)) {
+        localStorage.removeItem(key);
+    }
+}
+
 export function saveGameCreator(gameId: string, creatorInfo: GameCreatorInfo): void {
     try {
-        localStorage.setItem(CREATOR_KEY, JSON.stringify({ gameId, ...creatorInfo }));
+        const stored: StoredCreator = { ...creatorInfo, gameId, savedAt: Date.now() };
+        localStorage.setItem(creatorKey(gameId), JSON.stringify(stored));
+        if (parseStored(localStorage.getItem(LEGACY_CREATOR_KEY))?.gameId === gameId) {
+            localStorage.removeItem(LEGACY_CREATOR_KEY);
+        }
+        pruneCreatorEntries();
     } catch (error) {
         logger.error('Error saving game creator:', error);
         throw new Error(`Failed to save game creator: ${error instanceof Error ? error.message : String(error)}`);
@@ -53,24 +107,33 @@ export function saveGameCreator(gameId: string, creatorInfo: GameCreatorInfo): v
 
 export function loadGameCreator(gameId: string): GameCreatorInfo | null {
     try {
-        const raw = localStorage.getItem(CREATOR_KEY);
-        if (!raw) return null;
-        const stored = JSON.parse(raw) as { gameId: string } & GameCreatorInfo;
-        if (stored.gameId !== gameId) return null;
-        const { gameId: _g, ...data } = stored;
-        return {
-            ...data,
-            isCreator: 'isCreator' in data ? data.isCreator : false
-        } as GameCreatorInfo;
+        const stored = parseStored(localStorage.getItem(creatorKey(gameId)));
+        if (stored?.gameId === gameId) return toCreatorInfo(stored);
+
+        // Legacy single-key entry (games in progress before per-game keys): use it only if it is for
+        // this game, and migrate it so other games can no longer clobber it.
+        const legacy = parseStored(localStorage.getItem(LEGACY_CREATOR_KEY));
+        if (legacy?.gameId !== gameId) return null;
+        const info = toCreatorInfo(legacy);
+        try {
+            saveGameCreator(gameId, info);
+        } catch {
+            // Migration is best-effort; the legacy entry still answers this read.
+        }
+        return info;
     } catch (error) {
         logger.error('Error loading game creator:', error);
         return null;
     }
 }
 
-export function removeGameCreator(_gameId?: string): void {
+/** Forget this browser's seat in one game (other games' seats are untouched). */
+export function removeGameCreator(gameId: string): void {
     try {
-        localStorage.removeItem(CREATOR_KEY);
+        localStorage.removeItem(creatorKey(gameId));
+        if (parseStored(localStorage.getItem(LEGACY_CREATOR_KEY))?.gameId === gameId) {
+            localStorage.removeItem(LEGACY_CREATOR_KEY);
+        }
     } catch (error) {
         logger.error('Error clearing game creator:', error);
     }
