@@ -14,6 +14,7 @@ AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
 AUTH_COOKIE_NAME = "bb4_auth_session"
 ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
 AUTH_APP_BASE_URL = "https://into-the-singularity.barrybecker4.org"
+VITE_CARTO_BASEMAP_KEY = "cb1_48k1_2_c7716bc2dc247f24058bb0b5"
 
 [[kv_namespaces]]
 binding = "INTO_THE_SINGULARITY_KV"
@@ -48,6 +49,7 @@ AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
 AUTH_COOKIE_NAME = "bb4_auth_session"
 ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
 AUTH_APP_BASE_URL = "https://into-the-singularity.barrybecker4.org"
+VITE_CARTO_BASEMAP_KEY = "cb1_48k1_2_c7716bc2dc247f24058bb0b5"
 
 [env.production]
 kv_namespaces = [
@@ -67,4 +69,5 @@ AUTH_COOKIE_DOMAIN = ".barrybecker4.org"
 AUTH_COOKIE_NAME = "bb4_auth_session"
 ACCOUNT_PLATFORM_URL = "https://account.barrybecker4.org"
 AUTH_APP_BASE_URL = "https://into-the-singularity.barrybecker4.org"
+VITE_CARTO_BASEMAP_KEY = "cb1_48k1_2_c7716bc2dc247f24058bb0b5"
 

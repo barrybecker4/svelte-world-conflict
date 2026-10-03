@@ -540,7 +540,14 @@
 
             map.setMaxBounds(L.latLngBounds(L.latLng(-85, -180), L.latLng(85, 180)));
 
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            const cartoBasemapUrl = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+            const rawCartoKey = import.meta.env.VITE_CARTO_BASEMAP_KEY;
+            const cartoKey = typeof rawCartoKey === 'string' ? rawCartoKey.trim() : '';
+            const cartoTileUrl = cartoKey
+                ? `${cartoBasemapUrl}?key=${encodeURIComponent(cartoKey)}`
+                : cartoBasemapUrl;
+
+            L.tileLayer(cartoTileUrl, {
                 attribution:
                     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
                 subdomains: 'abcd',
