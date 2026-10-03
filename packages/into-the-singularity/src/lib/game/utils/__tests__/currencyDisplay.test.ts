@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { SATOSHI_SUB_UNIT_TIERS } from 'shared-ui/utils/satoshiUnitTooltip';
 import {
     btcAmountExceedsDisplayCap,
     CurrencyDisplay,
@@ -107,9 +108,45 @@ describe('CurrencyDisplay', () => {
 
         it('should never show 0 sat for positive BTC amounts', () => {
             const tinyBtc = 0.0000000001; // 0.01 sat
-            const result = formatBitcoinAmount(tinyBtc);
-            expect(result).not.toBe('0 sat');
-            expect(result).toContain('sat');
+            expect(formatBitcoinAmount(tinyBtc)).toBe('0.01 sat');
+        });
+
+        it('formats amounts below 0.01 sat as a short coefficient and 1000× unit', () => {
+            const asBtc = (sats: number) => sats / 100_000_000;
+            const examples: [number, string][] = [
+                [0.0128, '0.0128 sat'],
+                [0.00128, '1.28 msat'],
+                [1.28e-6, '1.28 \u03BCsat'],
+                [1.28e-9, '1.28 nsat'],
+                // 1.28e-17 sat = 12.8 atto-satoshi. 1.28e-20 sat = 12.8 zepto-satoshi.
+                [1.28e-17, '12.80 asat'],
+                [1.28e-20, '12.80 zsat']
+            ];
+            for (const [sats, expected] of examples) {
+                const formatted = formatBitcoinAmount(asBtc(sats));
+                expect(formatted).toBe(expected);
+                expect(formatted).not.toMatch(/e[+-]/i);
+            }
+            expect(formatChartBitcoin(asBtc(0.00128))).toBe('1.28 msat');
+        });
+
+        it('keeps the minus on the coefficient for a negative amount below 0.01 sat', () => {
+            const formatted = formatBitcoinAmount(-0.00128 / 100_000_000);
+            expect(formatted).toBe('-1.28 msat');
+            expect(formatted).not.toMatch(/e[+-]/i);
+        });
+
+        it('uses a distinct suffix every 1000× from milli-sat through 10^-63', () => {
+            const asBtc = (sats: number) => sats / 100_000_000;
+            for (const tier of SATOSHI_SUB_UNIT_TIERS) {
+                const formatted = formatBitcoinAmount(asBtc(1.28 * 10 ** tier.exponent));
+                expect(formatted).toBe(`1.28 ${tier.suffix}`);
+                expect(formatted).not.toMatch(/e[+-]/i);
+            }
+            const belowFloor = formatBitcoinAmount(asBtc(1.28e-66));
+            const floorSuffix = SATOSHI_SUB_UNIT_TIERS[SATOSHI_SUB_UNIT_TIERS.length - 1].suffix;
+            expect(belowFloor).toBe(`0.00 ${floorSuffix}`);
+            expect(belowFloor).not.toMatch(/e[+-]/i);
         });
 
         it('should display BTC (not sat) for amounts >= 0.001', () => {

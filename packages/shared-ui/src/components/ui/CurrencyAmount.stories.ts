@@ -30,6 +30,12 @@ export const BtcSats: Story = {
     }
 };
 
+export const SubSat: Story = {
+    args: {
+        value: '12.80 asat'
+    }
+};
+
 export const CustomTitle: Story = {
     args: {
         value: '$1.2B',

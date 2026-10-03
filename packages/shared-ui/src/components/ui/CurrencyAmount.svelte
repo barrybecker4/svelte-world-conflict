@@ -1,5 +1,6 @@
 <script lang="ts">
     import { getCurrencyScaleTooltip, type CurrencyScaleTooltipMode } from '../../utils/currencyScaleTooltip';
+    import { getSatoshiUnitTooltip, splitTrailingSatUnit } from '../../utils/satoshiUnitTooltip';
 
     interface Props {
         value: string;
@@ -20,25 +21,25 @@
                 : undefined)
     );
 
-    const SAT_TOOLTIP = 'sat = Satoshi. There are 100,000,000 Satoshis in a Bitcoin';
-
-    function splitCurrencyParts(v: string): { symbol: string; number: string; isSat: boolean } {
+    function splitCurrencyParts(v: string): { symbol: string; number: string; unit: string } {
         if (!v || typeof v !== 'string') {
-            return { symbol: '', number: v ?? '', isSat: false };
+            return { symbol: '', number: v ?? '', unit: '' };
         }
-        if (v.endsWith(' sat')) {
-            return { symbol: '', number: v.slice(0, -4).trimEnd(), isSat: true };
+        const sat = splitTrailingSatUnit(v);
+        if (sat) {
+            return { symbol: '', number: sat.number, unit: sat.unit };
         }
         if (v.startsWith('$')) {
-            return { symbol: '$', number: v.slice(1), isSat: false };
+            return { symbol: '$', number: v.slice(1), unit: '' };
         }
         if (v.startsWith('\u20BF')) {
-            return { symbol: '\u20BF', number: v.slice(1), isSat: false };
+            return { symbol: '\u20BF', number: v.slice(1), unit: '' };
         }
-        return { symbol: '', number: v, isSat: false };
+        return { symbol: '', number: v, unit: '' };
     }
 
     const parts = $derived(splitCurrencyParts(value));
+    const unitTooltip = $derived(parts.unit ? getSatoshiUnitTooltip(parts.unit) : undefined);
 </script>
 
 {#if parts.symbol}
@@ -46,12 +47,13 @@
         <span class="currency-symbol">{parts.symbol}</span><span class="currency-number">{parts.number}</span>
     </span>
 {/if}
-{#if !parts.symbol && parts.isSat}
+{#if !parts.symbol && parts.unit}
     <span class="currency-amount" title={resolvedTitle}>
-        <span class="currency-number">{parts.number}</span> <span class="currency-unit" title={SAT_TOOLTIP}>sat</span>
+        <span class="currency-number">{parts.number}</span>{' '}
+        <span class="currency-unit" title={unitTooltip}>{parts.unit}</span>
     </span>
 {/if}
-{#if !parts.symbol && !parts.isSat}
+{#if !parts.symbol && !parts.unit}
     <span class="currency-number" title={resolvedTitle}>{parts.number}</span>
 {/if}
 

@@ -1,3 +1,4 @@
+import { SATOSHI_SUB_UNIT_TIERS } from 'shared-ui/utils/satoshiUnitTooltip';
 import { formatShortScaleCoefficient, SHORT_SCALE_SUFFIX_TIERS } from '$lib/utils/shortScaleSuffixTiers';
 
 const MAX_SIGNIFICANT_DIGITS = 5;
@@ -70,8 +71,37 @@ function addCommasToFixed(value: number): string {
     return decPart !== undefined ? `${withCommas}.${decPart}` : withCommas;
 }
 
+const SUB_SAT_COMPACT_BELOW = 0.01;
+
+function coefficientNumber(text: string): number {
+    return Number(text.replace(/,/g, ''));
+}
+
+/**
+ * Below 0.01 sat, pick the 1000× tier whose coefficient is in [1, 1000)
+ * and print it like a short dollar coefficient. The floor tier is 10^-63.
+ */
+function formatCompactSubSats(absSats: number): string {
+    const tiers = SATOSHI_SUB_UNIT_TIERS;
+    let index = tiers.length - 1;
+    for (let i = 0; i < tiers.length; i++) {
+        if (absSats / 10 ** tiers[i].exponent >= 1 - 1e-8) {
+            index = i;
+            break;
+        }
+    }
+    while (index > 0) {
+        const text = formatShortScaleCoefficient(absSats / 10 ** tiers[index].exponent);
+        if (coefficientNumber(text) < 1000) return `${text} ${tiers[index].suffix}`;
+        index -= 1;
+    }
+    const text = formatShortScaleCoefficient(absSats / 10 ** tiers[0].exponent);
+    return `${text} ${tiers[0].suffix}`;
+}
+
 /** Sub-satoshi and small fractional sat counts avoid collapsing to 0 sat from toPrecision truncation. */
 function formatFractionalOrSmallSats(absSats: number): string {
+    if (absSats < SUB_SAT_COMPACT_BELOW) return formatCompactSubSats(absSats);
     const decimals = Math.min(21, Math.max(SATS_MIN_SIG_DIGITS, Math.ceil(-Math.log10(absSats)) + 2));
     let s = absSats.toFixed(decimals).replace(/\.?0+$/, '');
     if (s !== '0') return `${s} sat`;
@@ -83,7 +113,10 @@ function formatFractionalOrSmallSats(absSats: number): string {
 function formatSats(sats: number): string {
     if (!Number.isFinite(sats) || sats === 0) return '0 sat';
     const abs = Math.abs(sats);
-    if (abs < 1) return formatFractionalOrSmallSats(abs);
+    if (abs < 1) {
+        const formatted = formatFractionalOrSmallSats(abs);
+        return sats < 0 ? `-${formatted}` : formatted;
+    }
     if (abs < SATS_SIGNIFICANT_DIGITS_THRESHOLD) {
         if (abs > 0 && abs < 0.01) {
             const decimals = Math.min(14, Math.max(SATS_MIN_SIG_DIGITS, Math.ceil(-Math.log10(abs)) + 2));
@@ -102,7 +135,7 @@ function formatSats(sats: number): string {
 
 export function formatBitcoinAmount(btc: number | null | undefined): string {
     if (btc == null || isNaN(btc)) return '₿0';
-    if (btc > 0 && btc < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
+    if (btc !== 0 && Math.abs(btc) < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
     const abs = Math.abs(btc);
     if (abs >= 1_000_000) {
         return formatChartBitcoin(btc);
@@ -122,7 +155,7 @@ export function formatUSD(amount: number | null | undefined): string {
 
 export function formatChartBitcoin(btc: number | null | undefined): string {
     if (btc == null || isNaN(btc)) return '₿0';
-    if (btc > 0 && btc < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
+    if (btc !== 0 && Math.abs(btc) < SATOSHI_THRESHOLD_BTC) return formatSats(btc * SATOSHI_PER_BTC);
     const value = btc;
     for (const { divisor, suffix } of SHORT_SCALE_SUFFIX_TIERS) {
         if (value >= divisor) {

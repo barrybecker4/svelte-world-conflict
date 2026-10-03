@@ -123,6 +123,7 @@ export type {
 
 // Utils
 export * from './utils/currencyScaleTooltip';
+export * from './utils/satoshiUnitTooltip';
 export * from './utils/slotUtils';
 export { getLobbySlotInfo } from './utils/lobbySlotInfo';
 export { getWaitingRoomSlotInfo, type WaitingRoomSlotInfo } from './utils/waitingRoomSlotInfo';
